@@ -26,7 +26,8 @@ Tooling: pnpm workspaces + Turborepo, Biome (lint + format), TypeScript, Vitest.
 
 - Node 26 (`.nvmrc`), pnpm 12
 - Docker (for Postgres and the production images)
-- Android: Android SDK + an emulator or a device with USB debugging, JDK 17+
+- Android: Android SDK + an emulator or a device with USB debugging, and a JDK between 17 and 25. Gradle 9.4 can't run on JDK 26+, so on macOS point to Android Studio's bundled one:
+  `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`
 
 ## Develop
 
