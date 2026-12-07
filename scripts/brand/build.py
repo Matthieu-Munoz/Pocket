@@ -1,0 +1,604 @@
+"""Build every Pocket brand asset from one geometry definition.
+
+Run through scripts/brand/build.sh (pnpm brand), which sets up the Python
+environment and checks the command-line tools. Spec:
+docs/design/07-iconography.md and docs/design/05-shape-elevation.md.
+
+Outputs (all committed):
+  apps/mobile/assets/brand/   SVG masters
+  apps/mobile/assets/images/  app icon layers, splash, favicon, notification and shortcut icons
+  apps/mobile/assets/fonts/   static Google Sans Flex instances (Android)
+  apps/web/src/app/           favicon.ico, icon.svg, apple-icon.png
+  packages/shared/src/brand.ts  the shape, glyph and wordmark paths for code
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CACHE = Path(__file__).resolve().parent / ".cache"
+BRAND = ROOT / "apps/mobile/assets/brand"
+IMAGES = ROOT / "apps/mobile/assets/images"
+FONTS = ROOT / "apps/mobile/assets/fonts"
+WEB_APP = ROOT / "apps/web/src/app"
+SHARED_BRAND_TS = ROOT / "packages/shared/src/brand.ts"
+
+# Google Sans Flex, pinned to a google/fonts commit and checksum (OFL 1.1, no reserved names).
+FONT_COMMIT = "fa826bb2a3e26df8c1bee99351fc0d039aeed7d2"
+FONT_BASE = f"https://raw.githubusercontent.com/google/fonts/{FONT_COMMIT}/ofl/googlesansflex"
+FONT_FILES = {
+    "GoogleSansFlex[ROND,opsz,slnt,wdth,wght].ttf": "a9ac770798857d5e8ac593ced42b22e40a7c08cec98319f92b0eccc2783a77ba",
+    "OFL.txt": "fc13d69f63e36d284b6e383d4d1463d8ad404f0aa065e57cf961252d51063137",
+}
+
+
+# --------------------------------------------------------------------------
+# Colors: read from the canonical tokens, never typed here.
+# --------------------------------------------------------------------------
+
+TOKENS = json.loads((ROOT / "docs/design/tokens.json").read_text())
+
+
+def role(name: str, scheme: str = "light") -> str:
+    return TOKENS["color"]["role"][name][scheme]["$value"].upper()
+
+
+ENCRE = role("primary")  # #3A47E7
+ENCRE_DARK = role("primary", "dark")  # #BEC2FF
+SURLIGNEUR = role("tertiaryContainer")  # #FFE255
+PAGE = role("surface")  # #FAF9F9
+PAGE_DARK = role("surface", "dark")  # #121414
+WHITE = role("onPrimary")  # #FFFFFF
+
+
+# --------------------------------------------------------------------------
+# Geometry
+# --------------------------------------------------------------------------
+
+
+def n(v: float) -> str:
+    """Compact number for SVG paths."""
+    s = f"{v:.3f}".rstrip("0").rstrip(".")
+    return "0" if s in ("-0", "") else s
+
+
+def pt(p: tuple[float, float]) -> str:
+    return f"{n(p[0])} {n(p[1])}"
+
+
+# The pocket shape: Material 3 Expressive "Arch" turned 180 degrees. Arch is a
+# square whose two top corners are fully round (clamped to a semicircle) and
+# whose bottom corners use 20% rounding of the unit circumradius, i.e. 0.2/sqrt(2)
+# = 14.1% of the side. Turned over: flat top with small corners, round bottom.
+TOP_CORNER = 0.2 / math.sqrt(2)
+
+
+class Pocket:
+    """The pocket outline as a sequence of line and arc segments (clockwise)."""
+
+    def __init__(self, x: float, y: float, w: float):
+        self.x, self.y, self.w = x, y, w
+        r = TOP_CORNER * w
+        big = w / 2
+        self.r = r
+        # (kind, data): line -> (p0, p1); arc -> (center, radius, a0, a1) in degrees, y down.
+        self.segments = [
+            ("line", ((x + r, y), (x + w - r, y))),
+            ("arc", ((x + w - r, y + r), r, -90.0, 0.0)),
+            ("line", ((x + w, y + r), (x + w, y + big))),
+            ("arc", ((x + big, y + big), big, 0.0, 90.0)),
+            ("arc", ((x + big, y + big), big, 90.0, 180.0)),
+            ("line", ((x, y + big), (x, y + r))),
+            ("arc", ((x + r, y + r), r, 180.0, 270.0)),
+        ]
+
+    @staticmethod
+    def point(seg, t: float) -> tuple[float, float]:
+        kind, data = seg
+        if kind == "line":
+            (x0, y0), (x1, y1) = data
+            return (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
+        (cx, cy), rad, a0, a1 = data
+        a = math.radians(a0 + (a1 - a0) * t)
+        return (cx + rad * math.cos(a), cy + rad * math.sin(a))
+
+    @staticmethod
+    def seg_path(seg, t0: float, t1: float) -> str:
+        """Path command drawing seg from t0 to t1 (pen already at t0)."""
+        kind, data = seg
+        end = Pocket.point(seg, t1)
+        if kind == "line":
+            return f"L{pt(end)}"
+        rad = data[1]
+        return f"A{n(rad)} {n(rad)} 0 0 1 {pt(end)}"
+
+    def path(self) -> str:
+        d = f"M{pt(self.point(self.segments[0], 0))}"
+        for seg in self.segments:
+            d += self.seg_path(seg, 0, 1)
+        return d + "Z"
+
+    def clipped_below(self, inside) -> str:
+        """Path of the part of the pocket where inside(p) is true.
+
+        The cut must enter and leave the outline exactly once (true for the
+        straight seam under the highlighter bar). The closing Z is the cut.
+        """
+        pieces: list[tuple[int, float, float]] = []
+        for i, seg in enumerate(self.segments):
+            a, b = inside(self.point(seg, 0)), inside(self.point(seg, 1))
+            if a and b:
+                pieces.append((i, 0.0, 1.0))
+            elif a != b:
+                lo, hi = 0.0, 1.0
+                for _ in range(60):
+                    mid = (lo + hi) / 2
+                    if inside(self.point(seg, mid)) == a:
+                        lo = mid
+                    else:
+                        hi = mid
+                t = (lo + hi) / 2
+                pieces.append((i, t, 1.0) if b else (i, 0.0, t))
+        # Start at the entry point: the first piece that starts mid-segment.
+        start = next(k for k, (_, t0, _) in enumerate(pieces) if t0 > 0)
+        pieces = pieces[start:] + pieces[:start]
+        i, t0, _ = pieces[0]
+        d = f"M{pt(self.point(self.segments[i], t0))}"
+        for i, t0, t1 in pieces:
+            d += self.seg_path(self.segments[i], t0, t1)
+        return d + "Z"
+
+
+def rotate(p, c, deg):
+    a = math.radians(deg)
+    x, y = p[0] - c[0], p[1] - c[1]
+    return (c[0] + x * math.cos(a) - y * math.sin(a), c[1] + x * math.sin(a) + y * math.cos(a))
+
+
+def rounded_rect_path(cx, cy, w, h, rx, deg) -> str:
+    """A rounded rectangle centred on (cx, cy), rotated by deg, as one path."""
+    x0, y0, x1, y1 = cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2
+    pts = [
+        (x0 + rx, y0), (x1 - rx, y0), (x1, y0 + rx), (x1, y1 - rx),
+        (x1 - rx, y1), (x0 + rx, y1), (x0, y1 - rx), (x0, y0 + rx),
+    ]  # fmt: skip
+    p = [rotate(q, (cx, cy), deg) for q in pts]
+    a = f"A{n(rx)} {n(rx)} 0 0 1 "
+    return (
+        f"M{pt(p[0])}L{pt(p[1])}{a}{pt(p[2])}L{pt(p[3])}{a}{pt(p[4])}"
+        f"L{pt(p[5])}{a}{pt(p[6])}L{pt(p[7])}{a}{pt(p[0])}Z"
+    )
+
+
+# The mark, on the 108 x 108 dp adaptive icon canvas (07-iconography.md).
+CANVAS = 108.0
+POCKET_W = 44.0
+BAR_W, BAR_H, BAR_RX, BAR_DEG = 44.0, 9.0, 4.0, -4.0
+SEAM = 2.0  # the gap between bar and pocket in single-color versions
+# The bar sits centred on the pocket's top edge, so the mark's ink box runs from
+# about top - 6 to top + 44. Top at 35 centres that box on the canvas.
+POCKET_X, POCKET_Y = (CANVAS - POCKET_W) / 2, 35.0
+
+
+class Mark:
+    def __init__(self, seam: float = SEAM):
+        self.pocket = Pocket(POCKET_X, POCKET_Y, POCKET_W)
+        self.bar_c = (CANVAS / 2, POCKET_Y)
+        self.seam = seam
+
+    def bar(self) -> str:
+        return rounded_rect_path(*self.bar_c, BAR_W, BAR_H, BAR_RX, BAR_DEG)
+
+    def body(self) -> str:
+        """The pocket below the seam (single-color versions)."""
+        cx, cy = self.bar_c
+        offset = BAR_H / 2 + self.seam
+
+        def inside(p):
+            # Distance below the bar's centre line, in the bar's own frame.
+            local = rotate(p, (cx, cy), -BAR_DEG)
+            return local[1] - cy > offset
+
+        return self.pocket.clipped_below(inside)
+
+    def glyph(self) -> str:
+        """Single-color glyph: bar + seam + pocket."""
+        return self.bar() + self.body()
+
+    def bbox(self) -> tuple[float, float, float, float]:
+        xs, ys = [], []
+        for seg in self.pocket.segments:
+            for k in range(41):
+                x, y = Pocket.point(seg, k / 40)
+                xs.append(x)
+                ys.append(y)
+        cx, cy = self.bar_c
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                x, y = rotate((cx + sx * BAR_W / 2, cy + sy * BAR_H / 2), (cx, cy), BAR_DEG)
+                xs.append(x)
+                ys.append(y)
+        return min(xs), min(ys), max(xs), max(ys)
+
+
+def square_box(bbox, pad: float) -> tuple[float, float, float]:
+    """A square (x, y, size) around bbox with pad on the longest side."""
+    x0, y0, x1, y1 = bbox
+    size = max(x1 - x0, y1 - y0) + 2 * pad
+    return ((x0 + x1) / 2 - size / 2, (y0 + y1) / 2 - size / 2, size)
+
+
+def svg(view: str, body: str, extra: str = "") -> str:
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}"{extra}>\n{body}\n</svg>\n'
+    )
+
+
+# --------------------------------------------------------------------------
+# SVG masters
+# --------------------------------------------------------------------------
+
+
+def build_svgs() -> dict[str, str]:
+    mark = Mark()
+    small = Mark(seam=4.0)  # wider seam that survives 24 dp (notification icon)
+    full = f"0 0 {n(CANVAS)} {n(CANVAS)}"
+    out: dict[str, str] = {}
+    # Color versions use the same seam as the single-color glyph: the pocket
+    # stops 2 dp under the bar, so the two never touch.
+    color_body = mark.body()
+
+    # The plain shape in a 100 unit box (pot avatars, Home empty state).
+    shape = Pocket(0, 0, 100).path()
+    out["pocket-shape.svg"] = svg("0 0 100 100", f'<path fill="currentColor" d="{shape}"/>')
+    # Home before setup: 96 dp, 2 dp outline stroke, no fill. Inset by half the stroke.
+    inset = Pocket(1, 1, 94).path()
+    out["pocket-outline.svg"] = svg(
+        "0 0 96 96",
+        f'<path fill="none" stroke="currentColor" stroke-width="2" d="{inset}"/>',
+    )
+
+    gx, gy, gs = square_box(mark.bbox(), 0)
+    glyph_view = f"{n(gx)} {n(gy)} {n(gs)} {n(gs)}"
+    out["pocket-glyph.svg"] = svg(glyph_view, f'<path fill="currentColor" d="{mark.glyph()}"/>')
+
+    fg = f'<path fill="{WHITE}" d="{color_body}"/>\n<path fill="{SURLIGNEUR}" d="{mark.bar()}"/>'
+    out["app-icon-foreground.svg"] = svg(full, fg)
+    out["app-icon-background.svg"] = svg(full, f'<rect width="{n(CANVAS)}" height="{n(CANVAS)}" fill="{ENCRE}"/>')
+    out["app-icon-monochrome.svg"] = svg(full, f'<path fill="#000000" d="{mark.glyph()}"/>')
+    out["app-icon.svg"] = svg(
+        full, f'<rect width="{n(CANVAS)}" height="{n(CANVAS)}" fill="{ENCRE}"/>\n{fg}'
+    )
+
+    # Splash: the glyph alone, no background (Encre on the light page, Encre
+    # dark on the dark page). Square canvas around the glyph.
+    out["splash-icon.svg"] = svg(glyph_view, f'<path fill="{ENCRE}" d="{mark.glyph()}"/>')
+    out["splash-icon-dark.svg"] = svg(glyph_view, f'<path fill="{ENCRE_DARK}" d="{mark.glyph()}"/>')
+
+    # Notification small icon: white silhouette, 24 dp grid, 20 dp live area.
+    sx, sy, ss = square_box(small.bbox(), 0)
+    scale_pad = ss * 2 / 20  # 2 dp padding on a 24 dp icon
+    notif_view = f"{n(sx - scale_pad)} {n(sy - scale_pad)} {n(ss + 2 * scale_pad)} {n(ss + 2 * scale_pad)}"
+    out["notification-icon.svg"] = svg(notif_view, f'<path fill="#FFFFFF" d="{small.glyph()}"/>')
+
+    # Web favicon: the mark on a rounded square (corner 22%) cut from the
+    # adaptive icon's 72 dp visible area. Dark mode: Encre dark tile, page-dark pocket.
+    tile = 72.0
+    o = (CANVAS - tile) / 2
+    tile_rect = f'<rect class="tile" x="{n(o)}" y="{n(o)}" width="{n(tile)}" height="{n(tile)}" rx="{n(tile * 0.22)}"/>'
+    style = (
+        "<style>\n"
+        f"  .tile {{ fill: {ENCRE}; }}\n  .pocket {{ fill: {WHITE}; }}\n  .bar {{ fill: {SURLIGNEUR}; }}\n"
+        "  @media (prefers-color-scheme: dark) {\n"
+        f"    .tile {{ fill: {ENCRE_DARK}; }}\n    .pocket {{ fill: {PAGE_DARK}; }}\n"
+        "  }\n</style>"
+    )
+    marks = f'<path class="pocket" d="{color_body}"/>\n<path class="bar" d="{mark.bar()}"/>'
+    tile_view = f"{n(o)} {n(o)} {n(tile)} {n(tile)}"
+    out["favicon.svg"] = svg(tile_view, f"<title>Pocket</title>\n{style}\n{tile_rect}\n{marks}")
+    out["favicon-light.svg"] = svg(
+        tile_view,
+        f'<rect x="{n(o)}" y="{n(o)}" width="{n(tile)}" height="{n(tile)}" rx="{n(tile * 0.22)}" fill="{ENCRE}"/>\n'
+        f'<path fill="{WHITE}" d="{color_body}"/>\n<path fill="{SURLIGNEUR}" d="{mark.bar()}"/>',
+    )
+    # Apple touch icon: full bleed (iOS rounds it), same crop.
+    out["apple-icon.svg"] = svg(
+        tile_view,
+        f'<rect x="{n(o)}" y="{n(o)}" width="{n(tile)}" height="{n(tile)}" fill="{ENCRE}"/>\n'
+        f'<path fill="{WHITE}" d="{color_body}"/>\n<path fill="{SURLIGNEUR}" d="{mark.bar()}"/>',
+    )
+
+    # Quick-add launcher shortcut: Material Symbols Rounded "add" (wght 400) in
+    # white on Encre. The symbol's plus spans 14 of its 24 units with a 2 unit
+    # stroke; drawn here 40 dp wide on the 108 dp adaptive canvas.
+    arm = 40.0
+    stroke = arm * 2 / 14
+    c = CANVAS / 2
+    plus = (
+        f'<path d="M{n(c - arm / 2 + stroke / 2)} {n(c)}H{n(c + arm / 2 - stroke / 2)}'
+        f'M{n(c)} {n(c - arm / 2 + stroke / 2)}V{n(c + arm / 2 - stroke / 2)}" '
+        f'stroke="{WHITE}" stroke-width="{n(stroke)}" stroke-linecap="round" fill="none"/>'
+    )
+    out["shortcut-add-foreground.svg"] = svg(full, plus)
+
+    return out
+
+
+# --------------------------------------------------------------------------
+# Wordmark (outlined from the variable font)
+# --------------------------------------------------------------------------
+
+WORDMARK_TEXT = "pocket"
+# 07-iconography.md: wght 650, ROND 100, wdth 105, tracking -1%. opsz 24 sits
+# in the middle of its sizes (20 px sidebar to ~32 px on the login screen).
+WORDMARK_AXES = {"wght": 650, "ROND": 100, "wdth": 105, "opsz": 24}
+WORDMARK_TRACKING = -0.01
+
+
+def build_wordmark(vf_path: Path) -> tuple[str, str]:
+    import uharfbuzz as hb
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+
+    blob = hb.Blob.from_file_path(str(vf_path))
+    face = hb.Face(blob)
+    font = hb.Font(face)
+    font.set_variations(WORDMARK_AXES)
+    upem = face.upem
+    buf = hb.Buffer()
+    buf.add_str(WORDMARK_TEXT)
+    buf.guess_segment_properties()
+    hb.shape(font, buf, {"kern": True, "liga": True})
+
+    pen = SVGPathPen(None, ntos=n)
+    x = 0.0
+    last = len(buf.glyph_infos) - 1
+    for i, (info, pos) in enumerate(zip(buf.glyph_infos, buf.glyph_positions)):
+        # Flip y (font units are y up) and place on the baseline at y = 0.
+        tpen = TransformPen(pen, (1, 0, 0, -1, x + pos.x_offset, -pos.y_offset))
+        font.draw_glyph_with_pen(info.codepoint, tpen)
+        x += pos.x_advance + (WORDMARK_TRACKING * upem if i < last else 0)
+
+    d = pen.getCommands()
+    # Tight ink box, measured with a bounds pen.
+    from fontTools.pens.boundsPen import BoundsPen
+
+    bpen = BoundsPen(None)
+    x = 0.0
+    for i, (info, pos) in enumerate(zip(buf.glyph_infos, buf.glyph_positions)):
+        font.draw_glyph_with_pen(info.codepoint, TransformPen(bpen, (1, 0, 0, -1, x + pos.x_offset, -pos.y_offset)))
+        x += pos.x_advance + (WORDMARK_TRACKING * upem if i < last else 0)
+    x0, y0, x1, y1 = bpen.bounds
+    view = f"{n(x0)} {n(y0)} {n(x1 - x0)} {n(y1 - y0)}"
+    return view, d
+
+
+# --------------------------------------------------------------------------
+# Android font instances (03-typography.md, "Font files")
+# --------------------------------------------------------------------------
+
+# name -> axes. Words: ROND 0, wdth 100. Every axis is pinned.
+FONT_INSTANCES = {
+    "PocketText-Regular": {"wght": 400, "opsz": 16},
+    "PocketText-Medium": {"wght": 500, "opsz": 16},
+    "PocketText-SemiBold": {"wght": 600, "opsz": 16},
+    "PocketDisplay-Medium": {"wght": 500, "opsz": 36},
+    "PocketNum-Medium": {"wght": 500, "ROND": 60, "opsz": 16},
+    "PocketNum-SemiBold": {"wght": 600, "ROND": 60, "opsz": 28},
+    "PocketNum-Pencil": {"wght": 450, "ROND": 60, "slnt": -10, "opsz": 16},
+    "PocketNum-PencilLarge": {"wght": 550, "ROND": 60, "slnt": -10, "opsz": 28},
+    "PocketHero-SemiBold": {"wght": 600, "wdth": 110, "ROND": 100, "opsz": 144},
+    "PocketHero-Medium": {"wght": 500, "wdth": 110, "ROND": 100, "opsz": 72},
+}
+AXIS_DEFAULTS = {"wght": 400, "opsz": 16, "ROND": 0, "wdth": 100, "slnt": 0}
+
+# Latin, French punctuation, euro, the no-break spaces and the minus sign.
+UNICODES = (
+    list(range(0x20, 0x7F))
+    + list(range(0xA0, 0x100))
+    + [0x152, 0x153, 0x178, 0x2BC, 0x2C6, 0x2DC]
+    + [0x2009, 0x2011, 0x2013, 0x2014, 0x2018, 0x2019, 0x201A, 0x201C, 0x201D, 0x201E]
+    + [0x2022, 0x2026, 0x202F, 0x2030, 0x2039, 0x203A, 0x20AC, 0x2212]
+)
+
+KEEP_NAME_IDS = {0, 5, 7, 8, 9, 11, 12, 13, 14}
+
+
+def build_fonts(vf_path: Path, ofl_path: Path) -> list[Path]:
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
+
+    FONTS.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name, axes in FONT_INSTANCES.items():
+        family, style = name.split("-")
+        location = {**AXIS_DEFAULTS, **axes}
+        vf = TTFont(vf_path)
+        font = instancer.instantiateVariableFont(vf, location)
+
+        options = subset.Options()
+        options.layout_features = ["*"]
+        options.name_IDs = ["*"]
+        options.name_languages = ["*"]
+        options.notdef_outline = True
+        options.glyph_names = False
+        options.hinting = False
+        sub = subset.Subsetter(options)
+        sub.populate(unicodes=UNICODES)
+        sub.subset(font)
+
+        table = font["name"]
+        table.names = [r for r in table.names if r.nameID in KEEP_NAME_IDS]
+        full = f"{family} {style}"
+        for nid, value in {
+            1: family,
+            2: "Regular" if style == "Regular" else style,
+            3: f"Pocket:{name}:{','.join(f'{k}={v}' for k, v in sorted(location.items()))}",
+            4: full,
+            6: name,
+        }.items():
+            table.setName(value, nid, 3, 1, 0x409)
+        os2 = font["OS/2"]
+        os2.usWeightClass = int(location["wght"])
+        if location["slnt"]:
+            font["post"].italicAngle = float(location["slnt"])
+
+        # Keep the source font's head.modified so rebuilds are byte-identical.
+        font.recalcTimestamp = False
+        out = FONTS / f"{name}.ttf"
+        font.save(out)
+        written.append(out)
+    shutil.copyfile(ofl_path, FONTS / "OFL.txt")
+    return written
+
+
+# --------------------------------------------------------------------------
+# Rasterising
+# --------------------------------------------------------------------------
+
+
+def rasterize(svg_path: Path, png_path: Path, size: int) -> None:
+    png_path.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        ["rsvg-convert", "-w", str(size), "-h", str(size), "-o", str(png_path), str(svg_path)],
+        check=True,
+    )
+    # Strip metadata (dates) so rebuilding without changes gives identical files.
+    subprocess.run(["magick", str(png_path), "-strip", f"PNG32:{png_path}"], check=True)
+
+
+def flatten(png_path: Path) -> None:
+    """Remove the alpha channel (opaque icons, e.g. Apple touch)."""
+    subprocess.run(
+        ["magick", str(png_path), "-background", "white", "-alpha", "remove", "-alpha", "off", "-strip", f"PNG24:{png_path}"],
+        check=True,
+    )
+
+
+def fetch_font() -> tuple[Path, Path]:
+    CACHE.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for name, digest in FONT_FILES.items():
+        path = CACHE / name
+        if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            url = f"{FONT_BASE}/{urllib.request.quote(name)}"
+            print(f"  downloading {url}")
+            with urllib.request.urlopen(url) as r:
+                data = r.read()
+            got = hashlib.sha256(data).hexdigest()
+            if got != digest:
+                sys.exit(f"checksum mismatch for {name}: {got}")
+            path.write_bytes(data)
+        paths.append(path)
+    return paths[0], paths[1]
+
+
+def ts_module(shape: str, glyph_view: str, glyph: str, wm_view: str, wm: str) -> str:
+    return f"""// Generated by scripts/brand/build.py (pnpm brand). Do not edit by hand.
+// Spec: docs/design/05-shape-elevation.md (pocket shape) and
+// docs/design/07-iconography.md (glyph, wordmark).
+
+/** A single-color vector: render as one path with fill = the color you need. */
+export type BrandPath = {{ viewBox: string; d: string }};
+
+/**
+ * The pocket shape (Material 3 Expressive Arch turned over), in a 100 unit box.
+ * Used only for pot avatars, the app icon and Home before setup.
+ */
+export const POCKET_SHAPE: BrandPath = {{
+  viewBox: "0 0 100 100",
+  d: "{shape}",
+}};
+
+/** The pocket glyph: the shape with the highlighter bar above a seam. */
+export const POCKET_GLYPH: BrandPath = {{
+  viewBox: "{glyph_view}",
+  d: "{glyph}",
+}};
+
+/** The "pocket" wordmark, outlined. Color it onSurface, never Encre. Alt text: "Pocket". */
+export const WORDMARK: BrandPath = {{
+  viewBox: "{wm_view}",
+  d: "{wm}",
+}};
+"""
+
+
+def main() -> None:
+    for tool in ("rsvg-convert", "magick"):
+        if not shutil.which(tool):
+            sys.exit(f"{tool} is required (brew install librsvg imagemagick)")
+
+    print("▶ SVG masters")
+    BRAND.mkdir(parents=True, exist_ok=True)
+    svgs = build_svgs()
+
+    print("▶ Font")
+    vf_path, ofl_path = fetch_font()
+    wm_view, wm_d = build_wordmark(vf_path)
+    svgs["wordmark.svg"] = svg(wm_view, f'<path fill="currentColor" d="{wm_d}"/>')
+    for name, content in svgs.items():
+        (BRAND / name).write_text(content)
+    print(f"  {len(svgs)} SVGs in {BRAND.relative_to(ROOT)}")
+
+    print("▶ Android font instances")
+    for p in build_fonts(vf_path, ofl_path):
+        print(f"  {p.relative_to(ROOT)} ({p.stat().st_size // 1024} KB)")
+
+    print("▶ Rasters")
+    jobs = [
+        # Mobile (Expo resizes these per density).
+        ("app-icon.svg", IMAGES / "icon.png", 1024),
+        ("app-icon-foreground.svg", IMAGES / "android-icon-foreground.png", 1024),
+        ("app-icon-monochrome.svg", IMAGES / "android-icon-monochrome.png", 1024),
+        ("splash-icon.svg", IMAGES / "splash-icon.png", 1024),
+        ("splash-icon-dark.svg", IMAGES / "splash-icon-dark.png", 1024),
+        ("notification-icon.svg", IMAGES / "notification-icon.png", 96),
+        ("shortcut-add-foreground.svg", IMAGES / "shortcut-add-foreground.png", 1024),
+        ("favicon-light.svg", IMAGES / "favicon.png", 48),
+        # Web.
+        ("apple-icon.svg", WEB_APP / "apple-icon.png", 180),
+    ]
+    for src, dst, size in jobs:
+        rasterize(BRAND / src, dst, size)
+    flatten(WEB_APP / "apple-icon.png")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        sizes = []
+        for s in (16, 32, 48):
+            p = Path(tmp) / f"{s}.png"
+            rasterize(BRAND / "favicon-light.svg", p, s)
+            sizes.append(str(p))
+        subprocess.run(["magick", *sizes, str(WEB_APP / "favicon.ico")], check=True)
+    shutil.copyfile(BRAND / "favicon.svg", WEB_APP / "icon.svg")
+    for _, dst, _ in jobs:
+        print(f"  {dst.relative_to(ROOT)}")
+    print(f"  {(WEB_APP / 'favicon.ico').relative_to(ROOT)}, {(WEB_APP / 'icon.svg').relative_to(ROOT)}")
+
+    print("▶ Shared paths")
+    mark = Mark()
+    gx, gy, gs = square_box(mark.bbox(), 0)
+    SHARED_BRAND_TS.write_text(
+        ts_module(
+            Pocket(0, 0, 100).path(),
+            f"{n(gx)} {n(gy)} {n(gs)} {n(gs)}",
+            mark.glyph(),
+            wm_view,
+            wm_d,
+        )
+    )
+    print(f"  {SHARED_BRAND_TS.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

@@ -18,7 +18,8 @@
     "db:generate": "pnpm --filter @pocket/db generate",
     "db:migrate": "pnpm --filter @pocket/db migrate",
     "db:studio": "pnpm --filter @pocket/db studio",
-    "verify": "./scripts/verify.sh"
+    "verify": "./scripts/verify.sh",
+    "brand": "./scripts/brand/build.sh"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

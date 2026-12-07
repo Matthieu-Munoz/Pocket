@@ -7,14 +7,10 @@
     "icon": "./assets/images/icon.png",
     "scheme": "pocket",
     "userInterfaceStyle": "automatic",
-    "ios": {
-      "icon": "./assets/expo.icon"
-    },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#3A47E7",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -29,9 +25,30 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#FAF9F9",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 96,
+          "dark": {
+            "backgroundColor": "#121414",
+            "image": "./assets/images/splash-icon-dark.png"
+          }
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/PocketDisplay-Medium.ttf",
+            "./assets/fonts/PocketHero-Medium.ttf",
+            "./assets/fonts/PocketHero-SemiBold.ttf",
+            "./assets/fonts/PocketNum-Medium.ttf",
+            "./assets/fonts/PocketNum-Pencil.ttf",
+            "./assets/fonts/PocketNum-PencilLarge.ttf",
+            "./assets/fonts/PocketNum-SemiBold.ttf",
+            "./assets/fonts/PocketText-Medium.ttf",
+            "./assets/fonts/PocketText-Regular.ttf",
+            "./assets/fonts/PocketText-SemiBold.ttf"
+          ]
         }
       ]
     ],

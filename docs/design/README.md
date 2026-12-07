@@ -65,6 +65,6 @@ Pocket is a French school notebook made modern: plans are written in **pencil** 
 
 ## Status
 
-Version 1, December 2026: complete for the v1 scope in [../spec/04-v1-scope.md](../spec/04-v1-scope.md). Nothing is implemented yet; the Android and web apps still show Expo and Next.js placeholders.
+Version 1, December 2026: complete for the v1 scope in [../spec/04-v1-scope.md](../spec/04-v1-scope.md). Brand assets are built (icons, splash, favicons, fonts, wordmark: [07-iconography.md](07-iconography.md#asset-files), `pnpm brand`); screens are not implemented yet.
 
 Changing the system: edit the relevant file and, for anything in the decisions log, say why in the commit. Token changes go through [tokens.json](tokens.json) and the regeneration inputs in [02-color.md](02-color.md#regenerating), never a one-off hex in a component.

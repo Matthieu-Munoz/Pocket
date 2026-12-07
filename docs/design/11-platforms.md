@@ -66,7 +66,7 @@ Rule of thumb: if it's in [components/system-components.md](components/system-co
 | Icons                    | `expo-symbols` (Material Symbols on Android) or Expo UI `Icon`                                    | [07-iconography.md](07-iconography.md)                                |
 | Locale                   | French formatting via `Intl` (Hermes supports `Intl.NumberFormat` and `DateTimeFormat`)           | [03-typography.md](03-typography.md#money)                            |
 
-Placeholders to replace in `app.json`: adaptive icon background `#E6F4FE`, splash background `#208AEF` and the Expo default images.
+Icon, splash and fonts are set in `app.json` from the files in [07-iconography.md](07-iconography.md#asset-files). The Android app has no iOS-specific icon: iOS, if ever built, uses `icon.png`.
 
 ## Web (Next.js 16, Tailwind 4)
 

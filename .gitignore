@@ -38,3 +38,7 @@ npm-debug.log*
 .pnpm-debug.log*
 .metro-health-check*
 next-env.d.ts
+
+# brand asset build (scripts/brand)
+scripts/brand/.venv/
+scripts/brand/.cache/

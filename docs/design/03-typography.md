@@ -178,3 +178,7 @@ Set axes with `font-variation-settings` per style, and `font-feature-settings: "
 | `PocketHero-Medium`     | wght 500, wdth 110, ROND 100, opsz 72  | `amount.heroCents`, `amount.key`      |
 
 Tabular figures on Android: `fontVariant: ['tabular-nums']` in React Native; `fontFeatureSettings = "tnum"` in Compose.
+
+The files are in `apps/mobile/assets/fonts/` with the OFL licence, built by `pnpm brand` ([07-iconography.md](07-iconography.md#asset-files)) and embedded by the `expo-font` config plugin, so each family name is its file name (`fontFamily: 'PocketNum-Pencil'`). Every axis is pinned; text instances use `ROND 0`, `wdth 100`.
+
+Google Sans Flex has no `→` (U+2192), the range arrow in budget month ranges. Android and browsers draw it from the system font. It sits on the baseline like the font's own glyphs; if it ever looks off, use the en dash range (_5 juil. – 4 août_) instead.
