@@ -1,0 +1,283 @@
+# Home (Accueil)
+
+**Answers:** how much can I still spend this month?
+
+Home is the screen the owner opens several times a day for a few seconds. It leads with one number, *Reste à dépenser*, then shows where that number comes from. Everything else on the screen is smaller and calmer than the hero.
+
+Routes: Android `/(tabs)/index`, web `/`. Both accept `?month=2026-11` to show another budget month.
+
+The example data used in every wireframe in this folder is listed in [README.md](README.md#example-data).
+
+## Entry points
+
+- App launch (Android) and `/` (web), once logged in and set up.
+- Navigation bar *Accueil* (Android), sidebar *Accueil* (web).
+- After saving an expense from Add opened on Home: Add collapses back into the FAB and the number settles.
+- After the quick-add shortcut saves (see [add.md](add.md#entry-points)).
+- After finishing setup, the weekly check-in or month close.
+- Tapping the app with no notification target.
+
+## Android layout
+
+360dp phone, current month, a month left to close (so the close banner shows).
+
+```
+┌──────────────────────────────────────────┐
+│  ‹   Décembre  ▾   ›                 ✻   │ top app bar 64dp
+│      5 déc. → 4 janv.                    │ month switcher + settings
+├──────────────────────────────────────────┤
+│ ┌──────────────────────────────────────┐ │
+│ │ ✓  Novembre est terminé.             │ │ Home banner (one at a time)
+│ │    Clôture-le en 10 secondes.        │ │
+│ │                        Clôturer      │ │ text button
+│ └──────────────────────────────────────┘ │
+│                                          │
+│             Reste à dépenser             │ labelLarge, onSurfaceVariant
+│          ░░░░░░░░░░░░░░░░░░░░            │
+│             785,65 €                     │ amount.hero, highlighter swipe
+│          ░░░░░░░░░░░░░░░░░░░░            │
+│                                          │
+│      30,21 €            120,86 €         │ amount.title (ink)
+│      par jour           cette semaine    │ bodyMedium
+│                                          │
+│  Dépenses courantes                      │ titleMedium
+│                                          │
+│  (◎) Courses                 22,00 €     │ weekly line: this week first
+│      Cette semaine           sur 35 €    │
+│      ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░               │
+│      64,30 € sur 155 € ce mois-ci        │ bodySmall, pencil for 155 €
+│                                          │
+│  (◎) Sorties                 80,00 €     │
+│                              sur 60 €    │
+│      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│////         │ stripes past the plan mark
+│      20 € de plus que prévu              │
+│      Prendre sur une autre ligne         │ text button
+│                                          │
+│  (◎) Carburant               50,00 €     │
+│                              sur 80 €    │
+│      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░             │
+│                                          │
+│  (◎) Cadeaux                 45,00 €     │
+│                             sur 150 €    │
+│  (◎) Animaux                 12,90 €     │
+│                              sur 40 €    │
+│  (◎) Coiffeur          Rien dépensé      │
+│                              sur 25 €    │
+│                                          │
+│  À venir ce mois-ci                      │ titleMedium
+│                                          │
+│  ┊◎┊ Électricité              68 €       │ dashed avatar, pencil amount
+│      À valider, aujourd'hui   Valider    │ trailing text button
+│  (◎) Téléphone             15,99 €       │
+│      Le 12                    ↯          │ bolt = automatique
+│  (◎) Netflix               13,49 €       │
+│      Le 15                    ↯          │
+│  (◎) Prêt étudiant            95 €       │
+│      Le 15                    ↯          │
+│                                          │
+│  Hors plan                    23,50 €    │ one row, ink
+│  3 dépenses                         ›    │
+│                                          │
+│                        ┌──────────────┐  │
+│                        │ +  Dépense   │  │ extended FAB
+│                        └──────────────┘  │
+├──────────────────────────────────────────┤
+│  ⌂ Accueil  ▤ Activité  ✎ Plan  ▣ Comptes│ navigation bar
+└──────────────────────────────────────────┘
+```
+
+Notes:
+
+- The hero block is centered (see [04-layout.md](../04-layout.md#alignment)). The cents `,65 €` are `amount.heroCents`, half size, baseline-aligned, `onSurfaceVariant`.
+- Weekly lines lead with this week's spending against the weekly amount; the month figure sits underneath in `bodySmall`. Monthly lines show the month only.
+- Spending lines appear in plan order (group order, then line order in the group), never re-sorted by how full they are. A stable order lets the eye find *Courses* in the same place every time.
+- Group headers are not shown on Home: there are rarely more than ten spending lines, and each row's avatar already carries the group color and icon.
+- The extended FAB collapses to the small FAB on scroll down and extends again on scroll up (M3 behavior). The list ends with `space.20` bottom padding so the FAB never covers the *Hors plan* row.
+- The sync status icon (`cloud_off`, `sync` or `sync_problem`) appears in the top app bar to the left of `settings` only when there is something to say (see [Sync status](../components/pocket-components.md#sync-status)).
+
+## Web layout
+
+Expanded (≥ 840px), following [Home on expanded web](../04-layout.md#home-on-expanded-web).
+
+```
+┌──────────────┬──────────────────────────────────────────────────────────────────────┐
+│ pocket       │                                                                      │
+│ [+ Ajouter]  │  ‹  Décembre  ›   5 déc. → 4 janv.                                   │ page header
+│              │                                                                      │
+│ ⌂ Accueil    │  ┌────────────────────────────────────────────────────────────────┐  │
+│ ▤ Activité   │  │ ✓  Novembre est terminé. Clôture-le en 10 secondes.  Clôturer  │  │ banner, full width
+│ ✎ Plan       │  └────────────────────────────────────────────────────────────────┘  │
+│ ▦ À venir    │                                                                      │
+│ ▣ Comptes    │  ┌──── main, max 640 ─────────────────────┐   ┌──── side 360 ──────┐ │
+│ ▥ Rapports   │  │ Reste à dépenser                        │   │ À venir ce mois-ci │ │
+│ ↻ Abonnements│  │ ░░░░░░░░░░░░░░░░░░░░░░░                 │   │                    │ │
+│              │  │ 785,65 €                  (hero 88px)   │   │ Électricité   68 € │ │
+│              │  │ ░░░░░░░░░░░░░░░░░░░░░░░                 │   │ À valider [Valider]│ │
+│              │  │                                         │   │ Téléphone 15,99 €  │ │
+│              │  │ 30,21 € par jour   120,86 € cette sem.  │   │ Le 12            ↯ │ │
+│              │  │                                         │   │ Netflix   13,49 €  │ │
+│              │  │ Dépenses courantes                      │   │ Le 15            ↯ │ │
+│              │  │ Courses   ▓▓▓▓▓▓▓▓░░░░  22,00 € sur 35 €│   │ Prêt étudiant 95 € │ │
+│              │  │           64,30 € sur 155 € ce mois-ci  │   │ Le 15            ↯ │ │
+│              │  │ Sorties   ▓▓▓▓▓▓▓▓▓▓│// 80,00 € sur 60 €│   │                    │ │
+│              │  │           20 € de plus que prévu        │   │ Hors plan          │ │
+│              │  │           Prendre sur une autre ligne   │   │ 3 dépenses 23,50 € │ │
+│              │  │ Carburant ▓▓▓▓▓▓░░░░░░  50,00 € sur 80 €│   │                    │ │
+│              │  │ Cadeaux   ▓▓░░░░░░░░░░ 45,00 € sur 150 €│   └────────────────────┘ │
+│              │  │ Animaux   ▓▓▓░░░░░░░░░  12,90 € sur 40 €│                          │
+│              │  │ Coiffeur  ░░░░░░░░░░░░  Rien dépensé    │                          │
+│              │  └─────────────────────────────────────────┘                          │
+│ ✻ Réglages   │                                                                      │
+└──────────────┴──────────────────────────────────────────────────────────────────────┘
+```
+
+- The hero is left aligned on web, like a page title. Per day and this week sit on one line under it.
+- Line rows on web put the progress bar inline between the name and the amounts (one row per line, 48px), because the width allows it.
+- The pane boxes in the wireframe are layout regions, not cards: no border, no shadow, no fill.
+- **Large (≥ 1200px):** same, the side pane grows to 400px.
+- **Below 1100px:** the side pane moves under the main column (À venir, then Hors plan), matching the Android order.
+- **Medium (600 to 839px):** navigation rail, one column max 640px, Android order. The rail's FAB opens Add as a dialog.
+- **Compact (< 600px):** identical to Android, with the bottom navigation bar and extended FAB, and the `settings` icon in the top app bar; Add opens full screen.
+
+## Content hierarchy
+
+1. **Banner** (only when one applies): above the hero because it's time-bound and short, but visually quiet (no highlighter, no color fill beyond `surfaceContainerLow`) so the hero stays the biggest and brightest thing.
+2. **Hero, *Reste à dépenser*.** The only `amount.hero` in the app. The only highlighted thing on the screen.
+3. **Per day and this week**, two steps smaller (`amount.title`), side by side. They answer "can I afford this today / this week?".
+4. **Dépenses courantes**: where the variable money goes. These lines are what the owner can still influence this month, so they come before the fixed items.
+5. **À venir ce mois-ci**: bills, income and savings still due. Fixed, mostly automatic, so they come after the lines the owner controls.
+6. **Hors plan**: one row with the total. Last because it should be small; it still counts in the hero.
+
+Planned figures (*sur 35 €*, upcoming amounts) are pencil; real figures (*22,00 €*) are ink. Real comes first in every pair.
+
+## Components
+
+| Part | Component |
+|---|---|
+| Top app bar (Android) | [Top app bars](../components/system-components.md#top-app-bars) (small, with the month switcher as title) |
+| Month switcher | [Month switcher](../components/pocket-components.md#month-switcher), behavior in [Month navigation](../patterns.md#month-navigation) |
+| Banner | [Home banner](../components/pocket-components.md#home-banner); which one shows is in [Banners](#banners) below |
+| Hero | [Hero amount](../components/pocket-components.md#hero-amount) |
+| Per day, this week | [Summary figures](../components/pocket-components.md#summary-figures) |
+| Section titles | `titleMedium`, no component |
+| Spending lines | [Line row](../components/pocket-components.md#line-row) with [Line progress](../components/pocket-components.md#line-progress) and [Avatars](../components/pocket-components.md#avatars) |
+| Upcoming items | [Upcoming row](../components/pocket-components.md#upcoming-row) |
+| Hors plan | [Lists](../components/system-components.md#lists) one-line row with trailing amount |
+| Add | [FAB](../components/system-components.md#fab) (extended, *Dépense*) |
+| Breakdown sheet | [Bottom sheets](../components/system-components.md#bottom-sheets) |
+| Move money | [Move money sheet](../components/pocket-components.md#move-money-sheet) |
+| Loading | [Progress and loading](../components/system-components.md#progress-and-loading) |
+| Refresh | [Pull to refresh](../components/system-components.md#pull-to-refresh) |
+| Navigation | [Navigation bar](../components/system-components.md#navigation-bar), [Web sidebar](../components/system-components.md#web-sidebar) |
+
+## Data and formulas
+
+All from [02-concepts.md](../../spec/02-concepts.md#left-to-spend-this-month-one-pool), for the budget month shown.
+
+| Figure | Formula | Example |
+|---|---|---|
+| *Reste à dépenser* | expected income − committed − spent | 2 580 − 1 518,65 − 275,70 = **785,65 €** |
+| expected income | Σ income lines: actual if settled, else planned (+ income with no line) | 2 400 + 180 = 2 580 € |
+| committed | Σ bill lines + Σ savings lines, actual if settled, else planned | 1 188,48 + 329,17 = 1 518,65 € |
+| spent | Σ expenses − refunds this budget month, on lines and hors plan, excluding pot-paid | 275,70 € |
+| *par jour* | left to spend ÷ days left in the budget month, today included | 785,65 ÷ 26 = **30,21 €** (10 déc. → 4 janv.) |
+| *cette semaine* | per day × days left in this week (today included, Monday to Sunday), counting only days in this budget month | 30,2173 × 4 = **120,86 €** (jeudi → dimanche) |
+| Line progress (monthly) | spent on the line this month vs planned (+ rollover carry if on) | Sorties 80,00 € sur 60 € |
+| Weekly line, this week | spending on the line Monday to Sunday, across budget months, vs weekly amount | Courses 22,00 € sur 35 € |
+| Weekly line, month | weekly amount × days in the budget month ÷ 7 | 35 × 31 ÷ 7 = 155 € |
+| Upcoming | dated lines not yet settled this month, ordered by due day | see [Lines on their day](../../spec/02-concepts.md#lines-on-their-day) |
+| Hors plan | Σ expenses − refunds with no line this month | 23,50 €, 3 dépenses |
+
+Rounding: *par jour* and *cette semaine* are computed from unrounded values and rounded down to the cent for display, so the two figures never promise more than the hero holds.
+
+Rollover lines show their carried amount in the plan figure (*sur 90 €* when 30 € was carried onto a 60 € line) with a `redo` icon after it; the breakdown is in the line's Activity header.
+
+## Banners
+
+At most one banner at a time, above the hero. When several apply, the highest in this list wins; the others wait (and are reachable from their own screens).
+
+| Priority | Banner | Shows when | Copy | Action → |
+|---|---|---|---|---|
+| 1 | Sync failed | Android: operations still unsent after automatic retries | `sync_problem` *3 opérations n'ont pas pu être envoyées.* | *Réessayer* (retries in place) |
+| 2 | Month to close | A past budget month is not closed | `event_available` *Novembre est terminé.* / *Clôture-le en 10 secondes.* | *Clôturer* → [month-close.md](month-close.md) |
+| 3 | Check-in due | From the check-in reminder time (default Sunday 19:00) until the end of Monday, if this week's check-in isn't done | `checklist` *Le point de la semaine* / *189 € dépensés cette semaine.* | *Faire le point* → [weekly-check-in.md](weekly-check-in.md) |
+| 4 | Pending transfers | At least one *virement à faire* exists | `pending` *180 € à reprendre de la poche Voyage* (one) or *2 virements à faire* (several) | *Voir* → Comptes, pending section ([accounts.md](accounts.md#pending-transfers)) |
+
+Why this order: a sync failure means the numbers on screen may be wrong, so it comes first. An unclosed month blocks the leftover from reaching its pot and skews nothing else, but it's the habit the app depends on. The check-in is time-limited, so it beats pending transfers, which persist and are also listed in Comptes.
+
+Rules:
+
+- The banner can be dismissed with a swipe or its `close` icon until the next app start (month close and check-in) or until the state changes (sync, transfers). Dismissing never hides the underlying item elsewhere.
+- Offline on Android is not a banner: queued operations are normal and shown by the sync status icon only.
+- Offline on web is not a Home banner either: it's the app-level banner from [Offline and sync](../patterns.md#offline-and-sync), shown above every page.
+- Banners use `surfaceContainerLow`, `corner.large`, a 24dp leading icon in `onSurfaceVariant` and a trailing text button in *Encre*. No highlighter, no group color, no error red (even for sync failed, the icon carries it).
+
+## States
+
+| State | What changes |
+|---|---|
+| **Loading** (first open, no cache) | Hero area shows a `surfaceContainerHigh` block the size of the hero; three skeleton line rows. After 2s, *Synchronisation…* under a `LoadingIndicator`. With a cache (normal case on Android), cached numbers show at once and update in place without the settle animation. |
+| **Empty, before setup** | Full-page empty state: 96dp outlined pocket shape, *Prépare ton premier mois*, button *Commencer* → [setup.md](setup.md). If setup was started and left: *Reprendre les premiers pas*. No FAB, no month switcher. |
+| **No spending lines** | *Dépenses courantes* section is replaced by one sentence *Aucune dépense courante prévue.* with text button *Ajouter une ligne* → line editor. The hero still works (income − bills − savings − spent). |
+| **Nothing left due** | *À venir ce mois-ci* shows *Tout est passé ce mois-ci* in `bodyMedium`, no action. |
+| **No hors plan** | The *Hors plan* row is hidden. |
+| **First month** | Same layout. Before-Pocket entries count in the hero and line progress; the breakdown sheet lists them as *Avant Pocket*. Lines that were already paid before setup don't appear in À venir. |
+| **Overspent line** | Row shows stripes past the plan mark, *20 € de plus que prévu*, and *Prendre sur une autre ligne*. Weekly line over its week: *8 € de plus cette semaine*. No color change on the group avatar or the amount. |
+| **Zero** (*Reste à dépenser* = 0) | Hero `0,00 €` in ink, no highlighter. Under it: *Plus rien à dépenser jusqu'au 4 janvier.* Per day and this week show `0,00 €`. |
+| **Negative** | Hero `−48,00 €` in ink, no highlighter, real minus sign. Under it: *48 € de plus que le plan ce mois-ci.* and the text button *Prendre sur une autre ligne*, which opens the [Move money sheet](../components/pocket-components.md#move-money-sheet) prefilled with the 48 € and offering only this month's unsettled savings lines (moving between spending lines wouldn't change the one pool). Per day and this week are hidden (a negative per-day figure means nothing). |
+| **Last day of the month** | Per day equals the hero; this week is hidden when it would equal per day. |
+| **Closed past month** | Hero label becomes *Reste du mois*, figure is the snapshot leftover in ink, no highlighter, no per day / this week. A status line under it: *Clôturé, envoyé à la poche Voyage* (or *gardé pour décembre*). Lines show final real vs planned. À venir is replaced by nothing (all settled). If changed after close: `edit_calendar` *Modifié après clôture : −12 €*. Text button *Voir la clôture* → month close summary. |
+| **Past month not closed** | Same as current month, figures as of its last day, plus a button *Clôturer novembre* in place of per day / this week. |
+| **Future month** | Hero label becomes *Marge prévue*, figure in pencil (slanted, `onSurfaceVariant`), no highlighter, no per day / this week. Lines show planned amounts only (*155 € prévus*), no progress bars. À venir lists every dated line of that month in pencil. Text button *Voir les mois à venir* → [ahead.md](ahead.md). |
+| **Offline (Android)** | Works fully from the local data; new expenses are queued; sync status icon `cloud_off`. |
+| **Offline (web)** | App-level banner; figures stay visible but stale; Add and Valider are disabled with a tooltip. |
+| **Error loading (no cache)** | Empty state with `cloud_off`, *Le serveur ne répond pas. Réessaie dans un moment.* and *Réessayer*. |
+
+## Interactions
+
+| Target | Gesture | Result |
+|---|---|---|
+| Hero | Tap | Breakdown bottom sheet *D'où vient ce chiffre* (web: popover anchored to the hero): *Revenus attendus 2 580 €*, *Charges et épargne −1 518,65 €*, *Déjà dépensé −275,70 €*, *Reste à dépenser 785,65 €*; in the first month an extra line *Dont avant Pocket*. Rows tap through to Plan or Activity. |
+| Per day / this week | Tap | Same breakdown sheet, scrolled to a short line explaining the division: *785,65 € pour 26 jours* / *4 jours restants cette semaine*. |
+| Month switcher chevrons | Tap | Previous / next budget month (shared axis X). Range: first month after setup to 12 months ahead. |
+| Month switcher title | Tap | Menu of months (closed ones marked *Clôturé*); *Revenir à ce mois-ci* when away from the current month. |
+| Line row | Tap | Activity filtered to that line for the month, with a header showing its progress and *Modifier la ligne* ([activity.md](activity.md#filtered-by-a-line)). |
+| *Prendre sur une autre ligne* | Tap | [Move money sheet](../components/pocket-components.md#move-money-sheet) with the overspent line as target and the amount prefilled (20 €). See [Overspending and moving money](../patterns.md#overspending-and-moving-money). |
+| Upcoming row | Tap | Line editor for that line (Plan). |
+| *Valider* on a due row | Tap | Confirm sheet: amount prefilled (68 €, editable with the keypad), account, date today. *Valider* → row leaves À venir, hero updates (number settles), snackbar *Électricité validée : 71,20 €* with *Annuler*. See [Due and automatic items](../patterns.md#due-and-automatic-items). |
+| *Hors plan* row | Tap | Activity filtered to *Hors plan* for the month. |
+| Banner action | Tap | As in the banner table. |
+| FAB *Dépense* | Tap | Add, container transform from the FAB ([add.md](add.md)). |
+| Settings icon | Tap | [settings.md](settings.md). |
+| Page | Pull down (Android) | Sync now; M3 Expressive pull-to-refresh indicator. |
+| Upcoming row | Long-press (Android), `more_vert` on hover (web) | Menu: *Valider* (à valider rows), *Pas ce mois-ci* (skips this occurrence, with undo: [Due and automatic items](../patterns.md#due-and-automatic-items)), *Modifier la ligne*. |
+| Line row | Long-press | Nothing in v1 (no menu). |
+
+**Web keyboard:** the page is a normal tab order (banner action, month switcher, hero breakdown button, line rows, upcoming rows and their *Valider* buttons). The sidebar's *+ Ajouter* is the first focusable element after the skip link. No custom shortcuts (spec: keyboard shortcuts are *Never*).
+
+## Motion
+
+- The number settles after an expense: [the signature moment](../06-motion-haptics.md#the-signature-moment-the-number-settles). On Home it replaces the snackbar.
+- Due item confirmed: dashed outline becomes solid, pencil becomes ink, then the row collapses out of À venir ([Smaller moments](../06-motion-haptics.md#smaller-moments)).
+- Auto-logged items are not highlighted on Home (the hero owns the screen's one highlight); the highlight plays in Activity instead.
+- Month switch: shared axis X. The hero does not roll between months; it cross-fades.
+- Reduced motion: [as specified](../06-motion-haptics.md#reduced-motion).
+
+Haptics: `CONFIRM` on *Valider*, `SEGMENT_TICK` on month switch.
+
+## Accessibility
+
+- Heading structure: page title is the month (h1 on web, *Décembre* announced as heading on Android), then h2 for *Reste à dépenser* block (visually it's a label), *Dépenses courantes*, *À venir ce mois-ci*, *Hors plan*. Banner is a `region` with its own label, announced before the hero.
+- Reading order: banner, hero, per day, this week, lines, upcoming, hors plan, FAB.
+- Hero TalkBack label: *Reste à dépenser : 785 euros 65, jusqu'au 4 janvier.* Negative: *Reste à dépenser : moins 48 euros. 48 euros de plus que le plan ce mois-ci.* Future: *Marge prévue pour janvier : 702 euros 35, prévu.*
+- Hero is a button (*Voir le détail*) for the breakdown.
+- Line row label: *Courses, cette semaine 22 euros sur 35 prévus. Ce mois-ci 64 euros 30 sur 155 prévus.* Overspent: *Sorties, 80 euros sur 60 prévus, 20 euros de plus que prévu.*
+- Upcoming row: *Électricité, 68 euros prévus, à valider aujourd'hui.* The *Valider* button is its own target (48dp).
+- Progress bars expose value text, not a percentage alone.
+- The settle animation is not announced; a polite live region announces the new hero value once after it changes.
+
+## Copy
+
+From [09-content.md](../09-content.md): *Reste à dépenser*, *par jour*, *cette semaine*, *Dépenses courantes*, *À venir ce mois-ci*, *Hors plan*, *Dépense* (FAB), *20 € de plus que prévu*, *8 € de plus cette semaine*, *Plus rien à dépenser jusqu'au 4 janvier.*, *48 € de plus que le plan ce mois-ci.*, *Prendre sur une autre ligne*, *Tout est dépensé*, *Rien dépensé*, *Tout est passé ce mois-ci*, *Prépare ton premier mois*, *Commencer*, *Valider*, *À valider*, *Électricité validée : 71,20 €*, *Novembre est terminé*, *Clôture-le en 10 secondes.*, *Le point de la semaine*, *Faire le point*, *180 € à reprendre de la poche Voyage*, *3 opérations n'ont pas pu être envoyées.*, *Réessayer*, *Reste du mois*, *Marge prévue*, *Modifié après clôture : −12 €*, *Le serveur ne répond pas. Réessaie dans un moment.*
+
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): *Cette semaine* (row label), *64,30 € sur 155 € ce mois-ci*, *3 dépenses*, *Le 12*, *Clôturer*, *Voir*, *2 virements à faire*, *189 € dépensés cette semaine.*, *D'où vient ce chiffre*, *Revenus attendus*, *Charges et épargne*, *Déjà dépensé*, *Dont avant Pocket*, *785,65 € pour 26 jours*, *4 jours restants cette semaine*, *Aucune dépense courante prévue.*, *Reprendre les premiers pas*, *Clôturé, envoyé à la poche Voyage*, *Clôturé, gardé pour décembre*, *Voir la clôture*, *Voir les mois à venir*, *Revenir à ce mois-ci*, *Modifier la ligne*, *Voir le détail*.

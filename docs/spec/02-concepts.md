@@ -11,7 +11,7 @@ The unit of budgeting. A budget month **starts on a set day** and runs to the da
 - **default: the 5th** (the owner's payday), so "July" runs from 5 July to 4 August;
 - can be set to the 1st for calendar months.
 
-A budget month is named after the calendar month it starts in. It is **open** (current or future) or **closed** (reviewed, locked). Changing the start day only affects months that aren't closed yet.
+A budget month is named after the calendar month it starts in. It is **open** (current or future) or **closed** (reviewed, locked). Changing the start day takes effect **from the next budget month**: the current month keeps its dates, the next one runs from its usual start to the day before the new start day (the one transition month), and every month after starts on the new day. Closed months never change.
 
 **Day 29–31 rule** (builder's call, confirm if it matters): if the start day is later than the last day of a month, that month starts on its last day.
 
@@ -57,6 +57,7 @@ A spending line can be planned **per week** instead of per month: *Groceries, �
 - **planned for the month** = weekly amount × days in the budget month ÷ 7, rounded to the cent;
 - **this week's progress** = spending on that line from Monday to Sunday of the current week, against the weekly amount, whichever budget month the days fall in;
 - a week that straddles two budget months counts each day's spending in the month it belongs to; only the "this week" view spans both.
+- a **month override** on a weekly line is an extra amount for that month only (positive or negative), on top of weekly × days ÷ 7. Moving money into or out of a weekly line (*take from another line*) writes such an override; the weekly amount itself doesn't change, and the extra shows on the current week's progress.
 
 ### Instalment purchase
 

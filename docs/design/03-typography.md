@@ -1,0 +1,180 @@
+# 3. Typography
+
+One typeface, **Google Sans Flex**, for everything on Android and web. Personality comes from how its axes are used: crisp for words, soft and round for numbers, slanted for anything planned.
+
+## The typeface
+
+**Google Sans Flex** (SIL Open Font License, Google Fonts, added November 2025). It is the typeface Material 3 Expressive is designed around, so native components look right in it.
+
+Variable axes Pocket uses:
+
+| Axis | Range | Pocket use |
+|---|---|---|
+| `wght` weight | 1 to 1000 | 400 text, 500 labels and titles, 600 headings and the hero |
+| `wdth` width | 25 to 151 | 100 everywhere, 110 for the hero amount (a touch wide and sturdy) |
+| `opsz` optical size | 1 to 144 | Matches the point size (auto on web; fixed per static instance on Android) |
+| `ROND` roundness | 0 to 100 | 0 for words, 60 for amounts, 100 for the hero amount |
+| `slnt` slant | −10 to 0 | −10 for planned amounts (pencil), 0 otherwise |
+
+OpenType features: `tnum` (tabular figures) on every amount, `lnum` lining figures, `zero` off. `ss01` and `ss02` stay off unless a later review picks them.
+
+Fallback stack: `"Google Sans Flex", "Roboto Flex", Roboto, system-ui, sans-serif`. Both fallbacks have tabular figures; slant and roundness are lost, so pencil numbers must still be distinguishable by color and context (they are: see [Pencil and ink](#pencil-and-ink)).
+
+## Type scale
+
+Pocket uses the Material 3 type-scale **roles** with Pocket's values. Sizes are `sp` on Android and `rem` on web (1rem = 16px; values below in px).
+
+| Role | Size / line height | Weight | Tracking | Pocket uses it for |
+|---|---|---|---|---|
+| `displayLarge` | 57 / 64 | 500 | −0.5 | Web hero amount fallback only (the hero has its own style) |
+| `displayMedium` | 45 / 52 | 500 | −0.25 | Month close leftover on web |
+| `displaySmall` | 36 / 44 | 500 | 0 | Big secondary figures: pot balance on its detail screen, month close leftover on Android |
+| `headlineLarge` | 32 / 40 | 500 | 0 | Web page titles (*Plan*, *Activité*) |
+| `headlineMedium` | 28 / 36 | 500 | 0 | Android large top app bar titles, setup step titles |
+| `headlineSmall` | 24 / 32 | 500 | 0 | Dialog titles, sheet titles, empty-state headline |
+| `titleLarge` | 22 / 28 | 500 | 0 | Android small top app bar title, card-level figures |
+| `titleMedium` | 16 / 24 | 600 | 0 | Section titles on a page (*Dépenses courantes*, *À venir*), list row primary text when emphasised |
+| `titleSmall` | 14 / 20 | 600 | 0.1 | Group headers inside lists, day headers in Activity |
+| `bodyLarge` | 16 / 24 | 400 | 0 | List row primary text, form values, paragraphs |
+| `bodyMedium` | 14 / 20 | 400 | 0.1 | Secondary row text, descriptions, helper text |
+| `bodySmall` | 12 / 16 | 400 | 0.2 | Meta (account, date, tag), chart axis labels |
+| `labelLarge` | 14 / 20 | 500 | 0.1 | Buttons, tabs, chips, segmented buttons |
+| `labelMedium` | 12 / 16 | 500 | 0.3 | Navigation bar labels, badges, small chips |
+| `labelSmall` | 11 / 16 | 500 | 0.4 | Chart annotations, the "modifié après clôture" note. Never smaller. |
+
+Notes:
+
+- Weights are one step heavier than Material's Roboto baseline for headlines and titles, because Google Sans Flex is lighter in color at the same weight. Body stays at 400.
+- Tracking is tighter than the Roboto baseline (Google Sans Flex is already open). Values are in hundredths of an em ×100 as Compose expects (`0.1` = 0.1sp at 14sp ≈ 0.007em). On web use `letter-spacing` in `em`: `0.1` → `0.007em`.
+- Use the **emphasized** variant (+100 weight) only for a single word or figure that must stand out inside a run of the same role, such as the amount in *Il reste **42 €** pour 3 jours*. Never for whole paragraphs.
+
+### Amount styles
+
+Money has its own styles. All of them: `tnum`, `lnum`, `ROND 60` (soft numerals) unless noted.
+
+| Style | Size / line | Weight | Axes | Where |
+|---|---|---|---|---|
+| `amount.hero` | Android 64 / 68, web 88 / 92 | 600 | `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5% | *Reste à dépenser* on Home. One per app. |
+| `amount.heroCents` | 50% of hero | 500 | same as hero | The `,56 €` part of the hero, baseline-aligned |
+| `amount.display` | 36 / 44 | 600 | `ROND 60` | Month close leftover, pot balance, loan remaining on detail screens |
+| `amount.title` | 22 / 28 | 600 | `ROND 60` | Per day / this week beside the hero, account balances, totals in section headers |
+| `amount.body` | 16 / 24 | 500 | `ROND 60` | Amounts in list rows (transactions, lines) |
+| `amount.small` | 14 / 20 | 500 | `ROND 60` | Second amount in a row (*sur 140 €*), year grid cells on web |
+| `amount.caption` | 12 / 16 | 500 | `ROND 60` | Chart labels, inline notes |
+| `amount.key` | 28 / 32 | 500 | `ROND 100` | Keypad digits |
+| `amount.entry` | 56 / 60 | 600 | `wdth 110`, `ROND 100` | The amount being typed on Add |
+
+The hero shrinks to fit its width, down to 44 (Android) or 56 (web), before the cents part drops below the baseline on a second line. It never truncates.
+
+## Pencil and ink
+
+The core of [the direction](01-direction.md#the-idea-le-cahier), applied to type.
+
+| | Ink (real) | Pencil (planned) |
+|---|---|---|
+| Color | `pocket.ink` (`onSurface`) | `pocket.pencil` (`onSurfaceVariant`) |
+| Slant | `slnt 0` (upright) | `slnt −10` (oblique) |
+| Weight | style weight | style weight −50 |
+| Prefix in compact contexts | none | none: the style carries it. Use the word *prévu* in labels when space allows. |
+
+Examples (style → rendering):
+
+- Line row: *Courses*, then **92 €** (ink) *sur 140 €* (pencil).
+- Coming month: *Marge prévue* *1 240 €* (pencil, whole figure, since everything in the future is planned).
+- Year grid: past months show ink, future months pencil, the current month shows ink with the planned figure in pencil beneath it.
+- Due bill (automatic off): *Électricité* *68 €* (pencil) until confirmed, then **71,20 €** (ink).
+
+The slant is a reinforcement, not the only signal: pencil figures also differ in color, and a label or column says *prévu* / *réel* wherever both kinds appear in one view. Screen readers announce planned amounts with the word *prévu* (see [10-accessibility.md](10-accessibility.md)).
+
+Never slant words. Never slant a real amount for emphasis.
+
+## Money
+
+Format with `Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })`, then apply Pocket's display rules.
+
+| Rule | Example |
+|---|---|
+| Thousands separator is a narrow no-break space (U+202F); the space before € is a no-break space (U+00A0). Never let an amount wrap. | `1 234,56 €` |
+| Decimal comma. | `12,40 €` |
+| Minus is the real minus sign (U+2212), not a hyphen. | `−48 €` |
+| Plus sign only on money coming in, in lists that mix in and out. | `+1 850,00 €` |
+| **Real** amounts always show cents. | `35,00 €` |
+| **Planned** amounts hide cents when they are zero. | `35 €`, `116,67 €` |
+| Hero: euros large, cents half size, baseline-aligned, `onSurfaceVariant`. When cents are zero they still show (`,00`) so the number doesn't jump in width as you spend. | `1 234,56 €` |
+| Year grid and charts round to the euro; the exact value is in the tooltip or detail. | `1 235` (column header says *€*) |
+| Percent with a narrow no-break space. | `80 %` |
+| Large compact numbers are never abbreviated (no *1,2 k€*). Pocket's numbers fit. | |
+
+Sign conventions per context:
+
+- Expense lists: expenses unsigned (it's a spending list), refunds and income with `+`.
+- Account history: signed both ways (`−12,40 €`, `+300,00 €`), because direction matters for a balance.
+- Margins and leftovers: signed only when negative (`−48 €`); positive is unsigned.
+- Overspend is described in words (*20 € de plus que prévu*), not as a negative number.
+
+## Dates and time
+
+French formats, Monday-first weeks (spec).
+
+| Context | Format | Example |
+|---|---|---|
+| Day header in lists | weekday + day + month | *Lundi 7 décembre* (*Aujourd'hui*, *Hier* for the last two days) |
+| Compact date in a row | day + short month | *7 déc.* |
+| Full numeric (forms, export) | dd/mm/yyyy | *07/12/2026* |
+| Budget month name | month + year when not the current year | *Juillet*, *Juillet 2027* |
+| Budget month range | day + short month, both ends | *5 juil. → 4 août* (arrow is the range glyph, not decoration) |
+| Week | *Semaine du 7 déc.* | |
+| Time | 24-hour with colon | *20:30* |
+| Relative due date | plain words | *Demain*, *Dans 3 jours*, *Le 15* |
+
+Month and weekday names are lowercase in running text (*en juillet*) and capitalised at the start of a title or label (*Juillet 2026*).
+
+## French typography details
+
+- No-break space before `:`, narrow no-break space before `;`, `!`, `?` and inside guillemets `« … »`. Pocket's copy rarely needs `!`.
+- Typographic apostrophe `’` (U+2019), never `'`.
+- Ellipsis `…` (one character).
+- Sentence case everywhere: *Ajouter une dépense*, not *Ajouter Une Dépense*. No all caps anywhere, including buttons (Material 3 no longer uses all-caps buttons).
+- Numbers below ten are written as digits in the UI (*3 jours*), not words.
+
+## Layout of text
+
+- Body line length: 45 to 70 characters on web (`max-width: 68ch` on paragraphs and forms). Lists and tables can be wider.
+- Left aligned. Amounts are right aligned in lists and tables so tabular figures line up by the decimal comma. Centered text only for the hero block, empty states and the keypad display.
+- Paragraph spacing: one line height of the role.
+- Truncation: line, group and account names truncate with an ellipsis after one line in rows, two lines in detail headers. Amounts never truncate; the label next to them gives way.
+- Hyphenation off (French UI words are short; hyphenated amounts are unreadable).
+
+## Scaling
+
+- Respect the system font size on Android (up to 200%, nonlinear scaling from Android 14) and browser zoom on web.
+- At 130% and above, rows that put a label and an amount side by side stack the amount under the label instead of truncating.
+- The hero and `amount.entry` scale nonlinearly (they're already large) and shrink-to-fit applies after scaling.
+- Never set a fixed height on a text container.
+
+## Font files
+
+**Web:** load the variable font from Google Fonts with the axes Pocket uses, latin subset, `font-display: swap`:
+
+```
+family=Google+Sans+Flex:opsz,slnt,wdth,wght,ROND@6..144,-10..0,100..110,400..600,0..100
+```
+
+Set axes with `font-variation-settings` per style, and `font-feature-settings: "tnum", "lnum"` on amounts.
+
+**Android:** React Native and Compose handle font weights reliably, other axes less so. Ship **static instances** generated from the variable font (fonttools `varLib.instancer`), subset to Latin, French punctuation, `€`, U+202F, U+00A0 and U+2212. Load them with `expo-font` and reference them by name from both React Native text and Expo UI `Text`.
+
+| File | Axes | Styles that use it |
+|---|---|---|
+| `PocketText-Regular` | wght 400, opsz 16 | body roles |
+| `PocketText-Medium` | wght 500, opsz 16 | label roles |
+| `PocketText-SemiBold` | wght 600, opsz 16 | title roles |
+| `PocketDisplay-Medium` | wght 500, opsz 36 | display and headline roles |
+| `PocketNum-Medium` | wght 500, ROND 60, opsz 16 | `amount.body`, `.small`, `.caption` |
+| `PocketNum-SemiBold` | wght 600, ROND 60, opsz 28 | `amount.title`, `.display` |
+| `PocketNum-Pencil` | wght 450, ROND 60, slnt −10, opsz 16 | pencil amounts at body sizes |
+| `PocketNum-PencilLarge` | wght 550, ROND 60, slnt −10, opsz 28 | pencil amounts at title/display sizes |
+| `PocketHero-SemiBold` | wght 600, wdth 110, ROND 100, opsz 144 | `amount.hero`, `amount.entry` |
+| `PocketHero-Medium` | wght 500, wdth 110, ROND 100, opsz 72 | `amount.heroCents`, `amount.key` |
+
+Tabular figures on Android: `fontVariant: ['tabular-nums']` in React Native; `fontFeatureSettings = "tnum"` in Compose.

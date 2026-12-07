@@ -1,0 +1,141 @@
+# Reports (Rapports)
+
+**Answers:** did I save money each month, and where did a month's money go?
+
+Two reports, no more ([Reports in v1](../../spec/03-features.md#reports)): income, spending and saved per month; spending by group for one month. Web only ([What runs where](../../spec/04-v1-scope.md#what-runs-where)); the compact web layout exists for a phone browser, but the Android app has no Reports screen. Chart rules are in [08-data-viz.md](../08-data-viz.md).
+
+Route: web `/reports`, with `?month=2026-11` for the second report.
+
+## Entry points
+
+- Web sidebar *Rapports*.
+- Month close summary (web): *Voir les rapports* under the leftover.
+- Home on a closed month (web): the page header overflow *Voir dans les rapports*.
+
+## The example
+
+Pocket in use since juillet 2026; juillet to octobre closed, novembre ended but not closed, décembre in progress (as of jeudi 10 décembre).
+
+| Month | Entrées | Dépenses | Épargné | Reste du mois |
+|---|---|---|---|---|
+| Juillet | 2 580,00 € | 2 110,83 € | 469,17 € | 140,00 € |
+| Août | 2 580,00 € | 2 062,83 € | 329,17 € | 188,00 € |
+| Septembre | 2 580,00 € | 2 343,83 € | 424,17 € | 95,00 € |
+| Octobre | 2 580,00 € | 2 019,83 € | 560,17 € | 231,00 € |
+| Novembre | 2 580,00 € | 2 013,43 € | 329,17 € | à clôturer |
+| Décembre (en cours) | 2 580,00 € | 1 271,70 € | 329,17 € | |
+
+*Épargné* includes leftovers sent to a pot at close (juillet 140 €, septembre 95 €, octobre 231 €). Août's 188 € was kept for septembre, which is why septembre could spend more and still leave 95 €.
+
+## Web layout (expanded)
+
+Wide page (max 1440px). The two reports stack; no dashboard grid.
+
+```
+┌────────────┬─────────────────────────────────────────────────────────────────────────────────────┐
+│ Sidebar    │ Rapports                                                                            │ headlineLarge
+│            │                                                                                     │
+│            │ Entrées, dépenses et épargne par mois                                               │ titleMedium
+│            │ ■ Entrées  ■ Dépenses  ■ Épargné                     [ 6 mois | 12 mois ]           │ legend + segmented
+│            │                                                                                     │
+│            │  2 580 ┤ ██          ██          ██          ██          ██          ██             │
+│            │        │ ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ┊▓▓┊        │ Entrées primary,
+│            │        │ ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ┊▓▓┊        │ Dépenses secondary,
+│            │        │ ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░       │ Épargné Mimosa accent;
+│            │      0 ┼──────────────────────────────────────────────────────────────────────     │ current month: real
+│            │          juil.       août        sept.       oct.        nov.        déc.           │ fill + dashed outline
+│            │                                                          à clôturer  en cours       │ to the planned figure
+│            │                                                                                     │
+│            │  Mois        Entrées      Dépenses     Épargné     Reste du mois                    │ table under the chart
+│            │  Juillet   2 580,00 €   2 110,83 €   469,17 €       140,00 €                        │ (the accessible source)
+│            │  Août      2 580,00 €   2 062,83 €   329,17 €       188,00 €                        │
+│            │  ...                                                                                │
+│            │                                                                                     │
+│            │ Dépenses par groupe                               ‹  Novembre  ›                    │ titleMedium + switcher
+│            │                                                                                     │
+│            │  Logement      ████████████████████████████████████│/ 851,20 € sur 848 €             │ group accent fill,
+│            │  Hors plan     ████████████████████████              521,05 €                       │ dashed tick at plan,
+│            │  Transport     ███████████████    ┊                  288,00 € sur 296 €             │ stripes past plan
+│            │  Courses       ███████    ┊                          141,30 € sur 150 €             │
+│            │  Prêts         █████┊                                 95,00 € sur 95 €              │
+│            │  Sorties       ██   ┊                                 48,50 € sur 60 €              │
+│            │  Animaux       ██ ┊                                   38,90 € sur 40 €              │
+│            │  Abonnements   █ ┊                                    29,48 € sur 29,48 €           │
+│            │  Santé           ┊                                     0,00 € sur 25 €              │
+│            │  Cadeaux         ┊                                     0,00 € sur 20 €              │
+│            │                                                                                     │
+│            │  Total  2 013,43 € sur 1 563,48 € prévus, hors plan compris                         │
+└────────────┴─────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Report 1** shows the last 6 months by default (12 with the segmented button), starting no earlier than the first month. Closed and ended months are real (solid fills). The current month shows real so far as a solid fill inside a dashed, hatched outline at its full planned height, per the pencil rule ([Planned vs real](../patterns.md#planned-vs-real)). A table with exact figures sits under the chart and is always visible.
+- **Report 2** shows one month, chosen with a month switcher (default: the last ended month). Bars are horizontal, sorted by real amount descending, colored with each group's accent; the plan is a dashed tick at the planned length; spending past the plan shows the neutral overspend stripes. *Hors plan* uses the neutral unplanned color and has no tick. Savings are excluded (they're not spending).
+- Axes round to the euro; the table and bar labels show cents (real amounts).
+- **Large (≥ 1200px):** the reports sit side by side only if each keeps at least 560px; otherwise they stack.
+- **Medium:** stacked; report 1 shows 6 months.
+- **Compact:** report 1 becomes the table only (one row per month) with a small inline bar per row; report 2 keeps horizontal bars at full width.
+
+## Content hierarchy
+
+Report 1 answers the most important question (*did I save money?*), so it comes first. Report 2 drills into one month. Each chart has a title that says what it shows, in sentence case; no subtitles, no annotations beyond the month states (*à clôturer*, *en cours*). No highlighter on this page.
+
+## Components
+
+[Segmented buttons](../components/system-components.md#segmented-buttons), [Month switcher](../components/pocket-components.md#month-switcher), [Money](../components/pocket-components.md#money), [Tooltips](../components/system-components.md#tooltips), [Lists](../components/system-components.md#lists) (table rows), [Empty state](../components/pocket-components.md#empty-state). Chart anatomy and colors: [08-data-viz.md](../08-data-viz.md), [Charts and data](../02-color.md#charts-and-data).
+
+## Data
+
+| Figure | Formula |
+|---|---|
+| *Entrées* | Σ income transactions in the budget month (with or without a line) |
+| *Dépenses* | Σ expenses − refunds on bills, spending lines and hors plan, excluding pot-paid expenses (they lower a pot, not the month) |
+| *Épargné* | Σ savings-line transactions settled in the month + the leftover sent to a pot at that month's close |
+| *Reste du mois* | the closed month's leftover ([Month close](../../spec/02-concepts.md#month-close)) |
+| Group real | Σ expenses − refunds on the group's lines (bills and spending), excluding pot-paid |
+| Group planned | Σ planned bills (except pot-paid) and spending of the group's lines for the month |
+| Current month | real so far, against the month's plan |
+
+Check: for a closed month without carries, *Entrées* − *Dépenses* − savings lines = *Reste du mois* (juillet: 2 580 − 2 110,83 − 329,17 = 140). Closed months come from their snapshot plus changes after close.
+
+## States
+
+| State | What shows |
+|---|---|
+| **Loading** | Chart areas as blocks of their final height (no layout shift), table skeleton. |
+| **Before the first close** | Report 1: [Empty state](../components/pocket-components.md#empty-state) *Les rapports apparaissent après ton premier mois clôturé*. Report 2 still works for the current month (real so far vs plan). |
+| **Fewer months than the range** | Only existing months, left aligned; no empty slots. |
+| **No spending in a group** | No bar; label and *0,00 € sur 25 €* shown. |
+| **Group over plan** | Stripes past the dashed tick; the label adds *3,20 € de plus que prévu*. No color change. |
+| **Negative leftover** | *Reste du mois* with the real minus sign, ink. |
+| **Changed after close** | `edit_calendar` in the month's table row, tooltip *Modifié après clôture : −12 €*. |
+| **Offline (web)** | Readable from the last load, with the app-level banner. |
+
+## Interactions
+
+| Target | Gesture | Result |
+|---|---|---|
+| Month (report 1) | Hover / focus | Tooltip with the three exact figures. |
+| Month (report 1) | Click | Sets report 2 to that month and scrolls to it. |
+| Group bar (report 2) | Click | Activity filtered by the group's lines and the month. |
+| *Hors plan* bar | Click | Activity filtered to hors plan for the month. |
+| Range segmented button | Click | 6 or 12 months. |
+| Month switcher | Click | Report 2 month. |
+
+**Web keyboard:** each month in report 1 and each bar in report 2 is a button in the tab order; `Enter` does the click action; tooltips also show on focus.
+
+## Motion
+
+Bars grow from zero once on first load (standard spatial.default, no overshoot); changing month in report 2 animates bar lengths with the standard spring. Reduced motion: values appear without growth. See [Motion system](../06-motion-haptics.md#motion-system).
+
+## Accessibility
+
+- Headings: *Rapports* (h1), each report title (h2).
+- Report 1 chart is `role="img"` with a summary label (*Entrées, dépenses et épargne de juillet à décembre. Détail dans le tableau suivant.*); the table carries the data with real column headers.
+- Report 2 bars are buttons labelled *Logement, 851 euros 20 sur 848 euros prévus, 3 euros 20 de plus que prévu.*
+- Color is never the only signal: the legend has labels, planned is dashed and hatched, overspend is striped and written out.
+
+## Copy
+
+From [09-content.md](../09-content.md) and [02-color.md](../02-color.md#charts-and-data): *Rapports*, *Reste du mois*, *Hors plan*, *Les rapports apparaissent après ton premier mois clôturé*, *Modifié après clôture : −12 €*, *Entrées*, *Dépenses*, *Épargné*.
+
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): *Entrées, dépenses et épargne par mois*, *6 mois*, *12 mois*, *Mois*, *Dépenses par groupe*, *851,20 € sur 848 €*, *Total*, *2 013,43 € sur 1 563,48 € prévus, hors plan compris*, *en cours*, *à clôturer*, *Voir les rapports*, *Voir dans les rapports*, *Entrées, dépenses et épargne de juillet à décembre. Détail dans le tableau suivant.*
