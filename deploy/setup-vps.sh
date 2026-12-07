@@ -27,6 +27,6 @@ fi
 
 # 3. Daily database backup at 03:15 (user crontab, 14 days kept)
 line="15 3 * * * $DIR/deploy/backup.sh >> $BACKUPS/backup.log 2>&1"
-( crontab -l 2>/dev/null | grep -v 'deploy/backup.sh' ; echo "$line" ) | crontab -
+{ crontab -l 2>/dev/null | grep -v 'deploy/backup.sh' || true; echo "$line"; } | crontab -
 
 echo "VPS ready for Pocket. Deploy with ./deploy/deploy.sh from your machine."
