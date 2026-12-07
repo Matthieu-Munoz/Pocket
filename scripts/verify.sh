@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Local CI: the full set of checks to run before merging or deploying.
+# GitHub Actions is not used for this project; this script is the CI.
+#
+#   pnpm verify            lint, typecheck, tests, web build, mobile bundle
+#   pnpm verify --docker   ...plus building both production Docker images
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+step() { printf '\n\033[1;34m▶ %s\033[0m\n' "$*"; }
+
+step "Install (frozen lockfile)"
+pnpm install --frozen-lockfile
+
+step "Lint and format check (Biome)"
+pnpm lint
+
+step "Typecheck"
+pnpm typecheck
+
+step "Unit tests"
+pnpm test
+
+step "Build web"
+pnpm build
+
+step "Bundle Android app (Metro)"
+out="$(mktemp -d)"
+(cd apps/mobile && CI=1 npx expo export --platform android --output-dir "$out" >/dev/null)
+rm -rf "$out"
+
+if [[ "${1:-}" == "--docker" ]]; then
+  step "Build production Docker images"
+  docker build --target web -t pocket-web:verify .
+  docker build --target migrate -t pocket-migrate:verify .
+fi
+
+printf '\n\033[1;32m✔ All checks passed\033[0m\n'

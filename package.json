@@ -1,0 +1,28 @@
+{
+  "name": "pocket",
+  "private": true,
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@pocket/web",
+    "dev:mobile": "pnpm --filter @pocket/mobile start",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @pocket/db generate",
+    "db:migrate": "pnpm --filter @pocket/db migrate",
+    "db:studio": "pnpm --filter @pocket/db studio",
+    "verify": "./scripts/verify.sh"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "turbo": "2.11.14",
+    "typescript": "~6.0.3"
+  }
+}

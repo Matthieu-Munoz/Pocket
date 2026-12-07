@@ -1,0 +1,23 @@
+# Local development services. The Next.js app itself runs on the host
+# (`pnpm dev`) for fast reloads; only Postgres runs in Docker.
+name: pocket-dev
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: pocket
+      POSTGRES_PASSWORD: pocket
+      POSTGRES_DB: pocket
+    ports:
+      - "54329:5432"
+    volumes:
+      - pocket-dev-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pocket -d pocket"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pocket-dev-db:

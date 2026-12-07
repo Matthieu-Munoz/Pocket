@@ -1,0 +1,40 @@
+# dependencies
+node_modules/
+
+# build output
+.next/
+out/
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+coverage/
+
+# env files (commit only the *.example ones)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Expo / Android
+.expo/
+web-build/
+expo-env.d.ts
+apps/mobile/android/
+apps/mobile/ios/
+*.jks
+*.keystore
+!debug.keystore
+*.p8
+*.p12
+*.key
+*.apk
+*.aab
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+.pnpm-debug.log*
+.metro-health-check*
+next-env.d.ts
