@@ -1,6 +1,6 @@
 # Deploying Pocket
 
-Target: Ubuntu VPS `51.77.145.211` running CloudPanel, domain `pocket.matthieu-mnz.fr` on Cloudflare.
+Target: Ubuntu 24.04 VPS `51.77.145.211` (shared with other apps), domain `pocket.matthieu-mnz.fr` served through a Cloudflare Tunnel.
 
 ## 1. Deploy user and SSH access (once)
 
@@ -51,24 +51,22 @@ Clones the repo to `/opt/pocket`, generates `/opt/pocket/.env.production`
 (random Postgres password) and installs a daily `pg_dump` cron job for
 `pocket-deploy` (`/opt/pocket-backups`, 14 days).
 
-## 3. DNS (Cloudflare)
+## 3. Public hostname (Cloudflare Tunnel)
 
-`A  pocket  51.77.145.211`. Create it **DNS only** (grey cloud) first so Let's Encrypt can validate, then switch it to **Proxied**. SSL/TLS mode for the zone: **Full (strict)**.
+The VPS publishes its apps through the Cloudflare Tunnel `vps-main`
+(cloudflared on the VPS); ports 80/443 and CloudPanel are not in the path,
+and Cloudflare terminates HTTPS.
 
-## 4. CloudPanel reverse proxy
+Cloudflare dashboard → Networking → Tunnels → `vps-main` → Routes →
+Add route → Published application:
 
-UI: _Add Site → Create a Reverse Proxy_, domain `pocket.matthieu-mnz.fr`, reverse proxy URL `http://127.0.0.1:3500`. Then _SSL/TLS → Actions → New Let's Encrypt Certificate_.
+- Hostname: `pocket.matthieu-mnz.fr`
+- Service URL: `http://127.0.0.1:3500`
 
-Or as root on the VPS (CloudPanel needs root, so this stays a manual step):
+Cloudflare creates the DNS record itself. Port 3100 is taken by another app
+on this VPS; keep `WEB_PORT` and the route in sync if it ever changes.
 
-```bash
-clpctl site:add:reverse-proxy --domainName=pocket.matthieu-mnz.fr \
-  --reverseProxyUrl=http://127.0.0.1:3500 \
-  --siteUser=pocket-site --siteUserPassword='<strong password>'
-clpctl lets-encrypt:install:certificate --domainName=pocket.matthieu-mnz.fr
-```
-
-## 5. Deploy
+## 4. Deploy
 
 ```bash
 git push origin main

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pocket app setup on the VPS, run as the unprivileged `pocket-deploy` user
-# (no sudo). The root-only steps (user creation, Docker, /opt dirs,
-# CloudPanel) are done once by hand: see deploy/README.md. Idempotent.
+# (no sudo). The root-only steps (user creation, Docker, /opt dirs) and the
+# Cloudflare Tunnel route are done once by hand: see deploy/README.md. Idempotent.
 #   ssh pocket-vps 'bash -s' < deploy/setup-vps.sh
 set -euo pipefail
 
