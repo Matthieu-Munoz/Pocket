@@ -30,9 +30,11 @@ out="$(mktemp -d)"
 rm -rf "$out"
 
 if [[ "${1:-}" == "--docker" ]]; then
-  step "Build production Docker images"
-  docker build --target web -t pocket-web:verify .
-  docker build --target migrate -t pocket-migrate:verify .
+  # Build from the committed tree (git archive), like the VPS does, so files
+  # that exist only locally (untracked, ignored, empty dirs) can't hide bugs.
+  step "Build production Docker images (from HEAD)"
+  git archive HEAD | docker build --target web -t pocket-web:verify -
+  git archive HEAD | docker build --target migrate -t pocket-migrate:verify -
 fi
 
 printf '\n\033[1;32m✔ All checks passed\033[0m\n'
