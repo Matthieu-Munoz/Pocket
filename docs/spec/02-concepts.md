@@ -1,0 +1,202 @@
+# 2. Concepts
+
+The words Pocket uses, what they mean, and how the numbers are worked out. The UI, the API (`packages/shared`) and the database (`packages/db`) all use these names. The UI is in French; the code and these docs use the English names below.
+
+## The pieces
+
+### Budget month
+
+The unit of budgeting. A budget month **starts on a set day** and runs to the day before that date in the next month. The start day is a setting:
+
+- **default: the 5th** (the owner's payday), so "July" runs from 5 July to 4 August;
+- can be set to the 1st for calendar months.
+
+A budget month is named after the calendar month it starts in. It is **open** (current or future) or **closed** (reviewed, locked). Changing the start day only affects months that aren't closed yet.
+
+**Day 29–31 rule** (builder's call, confirm if it matters): if the start day is later than the last day of a month, that month starts on its last day.
+
+### Week
+
+Monday to Sunday (French convention). Weeks are used for weekly lines and the weekly check-in. A week can straddle two budget months; see [weekly lines](#weekly-lines).
+
+### Group
+
+A named set of lines with an icon and a colour: *Housing, Transport, Subscriptions, Social, Pets…* One level only: groups don't contain groups. Setup suggests starter groups (taken from the old Notion tags); lines are always created by hand.
+
+### Line
+
+Something you plan for. Each line belongs to a group and has a **kind**:
+
+| Kind | Example | What it means |
+|---|---|---|
+| **Income** | Salary, meal vouchers, bonus | Money expected in |
+| **Bill** | Rent, phone, loan payment, car insurance | A fixed amount that leaves on a known day |
+| **Spending** | Groceries, fuel, going out | A target for variable day-to-day spending |
+| **Savings** | Trip fund, general savings | Money set aside into a pot |
+
+A line has a **schedule**:
+
+- an amount and a **frequency**: monthly, **weekly** (spending lines only), every N months (quarterly, yearly), or **once** in a given month;
+- for bills and income, a **day** it's due;
+- an optional **start** and **end** month;
+- **month overrides**: a different amount for one specific budget month (for a weekly line, a different weekly amount), without touching the others.
+
+Dated lines (bills, income, savings) have an **automatic** flag:
+
+- **on** (rent, subscriptions, a standing order to savings): logged by itself on the due day, at the planned amount;
+- **off** (electricity, taxes, a salary that varies by a few euros): shows as *due* and waits for one tap, where the amount can be changed.
+
+Defaults: on for bills, off for income and savings. Bill lines can also be flagged **subscription**: listed in the subscriptions view with monthly and yearly totals.
+
+A line can be **archived**: it stops appearing in new months but keeps its history.
+
+### Weekly lines
+
+A spending line can be planned **per week** instead of per month: *Groceries, €35 a week*. It still belongs to the monthly budget:
+
+- **planned for the month** = weekly amount × days in the budget month ÷ 7, rounded to the cent;
+- **this week's progress** = spending on that line from Monday to Sunday of the current week, against the weekly amount, whichever budget month the days fall in;
+- a week that straddles two budget months counts each day's spending in the month it belongs to; only the "this week" view spans both.
+
+### Instalment purchase
+
+A purchase paid over several months (*a computer, four monthly payments*). You enter the total and either the number of months or each payment; Pocket creates a bill line with a start and an end and shows *paid so far / still to pay*. Builder's call: whether this is a bill line with extra fields or its own small object, as long as it appears in the plan like any bill.
+
+### Plan
+
+For a given budget month, the plan is the set of planned amounts that every active line's schedule produces for it, after overrides. The plan for future months is always computed from the lines, never copied, so changing a line changes every month that isn't closed.
+
+### Transaction
+
+Something that really happened. Every transaction has a date, an amount in integer cents, an account, an optional line, an optional **description** and optional **tags**. Types:
+
+| Type | Effect |
+|---|---|
+| **Expense** | Money out of an account. With a line or *unplanned* (no line). |
+| **Income** | Money into an account, usually on an income line. |
+| **Refund** | Money back into an account that lowers a line's spending (not income). |
+| **Transfer** | Money moved between two of your accounts or pots. Not spending. A transfer into a pot on a savings line *does* settle that line. |
+| **Adjustment** | The gap recorded when you correct an account balance to what the bank shows. Not counted as spending or income in the budget. |
+
+A transaction belongs to the budget month that contains its date, unless its **counts for** month says otherwise. That field exists for money that arrives or leaves a few days early or late across a month boundary (salary paid on Friday the 4th because the 5th is a Saturday):
+
+- set automatically when a transaction on a dated line falls within 7 days before that line's due date in the next budget month;
+- shown on the transaction and changeable by hand.
+
+### Tag
+
+A free label on transactions, across lines: *Holidays Brittany*, *Birthday Léa*. Tags can be filtered on and totalled. They don't have a budget.
+
+### Account
+
+A place money sits, with a balance: **current account**, **savings**, **meal-voucher card**, **cash**, **loan**. Its balance is the starting balance plus all its transactions and adjustments. One account is the **default** for new expenses; a line can have its own default (groceries → meal-voucher card).
+
+A **loan** account holds what you still owe. Each payment on the loan's bill line lowers it by the full payment. Pocket doesn't model interest. The *remaining* figure is what's left to pay in total, interest included, which is what a fixed-payment French consumer loan shows anyway. A balance fix corrects it if needed. The end date is the bill line's end month.
+
+### Pot
+
+A savings goal with a balance, optionally a target amount and date (*Trip fund: €1,800 of €3,000 by June*). Pots live inside a savings account; several pots can share one account, and the account balance is the sum of its pots plus anything unassigned. Money gets into a pot through a savings line (a transfer from the current account into the pot).
+
+**Spending from a pot.** A savings account usually can't pay a card, so the holiday is paid from the current account. Logging an expense "from the trip fund":
+
+1. records the expense on the account that paid it (current account), marked as paid from the pot: it doesn't count in *left to spend*;
+2. creates a **pending transfer** from the pot back to the current account for the same amount, confirmed with one tap when the money is actually moved at the bank. Until then the pot shows it as *owed back*.
+
+If the pot doesn't hold enough, the pot covers what it has and the rest counts as normal spending in the month. A pot never goes below zero.
+
+### Set-aside (sinking fund)
+
+A pot tied to a future, non-monthly bill: *Car insurance, €350 each July*. Pocket proposes the monthly savings amount (€350 ÷ 12) as a savings line into that pot, and when the bill comes it is paid from the pot, so the month it lands in isn't hit.
+
+## The numbers
+
+All amounts are integer cents (`@pocket/shared` money helpers). "Actual" means "transactions logged". A line is **settled** for a month once a transaction on it exists in that month.
+
+### Left to spend this month (one pool)
+
+The home-screen number:
+
+```
+expected income  = Σ income lines:  actual if settled, else planned
+committed        = Σ bill lines:    actual if settled, else planned
+                 + Σ savings lines: actual if settled, else planned
+spent            = Σ expenses − refunds in this budget month (on lines and unplanned),
+                   excluding anything paid from a pot
+
+left to spend    = expected income − committed − spent
+per day          = left to spend ÷ days left in the budget month (today included)
+left this week   = per day × days left in this week (today included, Monday–Sunday),
+                   counting only days that are in the current budget month
+```
+
+The home screen shows *left to spend* as the main figure, with *per day* and *left this week* beside it. Weekly lines also show their own week in the line list (*Groceries: this week €22 of €35*).
+
+Spending lines don't lock money away: their planned amounts are a guide shown as progress (*Groceries €92 of €140*, or *this week €22 of €35*). Transfers and adjustments never change this number, except transfers that settle a savings line.
+
+A bill paid from a pot (set-aside) settles its line but doesn't reduce *left to spend*, up to what the pot covered. Bill and savings transactions are counted once, in *committed*, never again in *spent*. Income with no line still adds to expected income.
+
+### Line progress
+
+For each spending line in the current budget month: spent so far vs planned, plus rollover if that line has it on. Weekly lines also show this week's progress.
+
+### Rollover
+
+Off by default; can be turned on per spending line. At month close, a rollover line's unspent amount (or overspend) is **kept out of the leftover** and moves to next month:
+
+- the line's planned amount next month goes up (or down) by that amount;
+- next month's *left to spend* goes up (or down) by the same amount, as a carried entry.
+
+So the same euros are never both sent to a pot and kept on the line.
+
+### Lines on their day
+
+When a dated line's due day arrives, it is logged by itself (automatic on) or shows as *due* (automatic off), on the line's default account. Lines still due keep counting at their planned amount in *left to spend*.
+
+### Coming months
+
+For each future budget month, from the plan alone:
+
+```
+expected margin = Σ income planned − Σ bills planned (except bills paid from a pot)
+                − Σ savings planned − Σ spending planned
+```
+
+Alongside it: pot balances and loan balances projected month by month from the savings and bill lines. A pot-funded bill lowers the pot's projection in its month, not the margin.
+
+### Month close
+
+When a budget month ends, Pocket shows each line's planned vs actual, the rollover lines' carry, and the month's **leftover** (*left to spend* on its last day, minus rollover carries).
+
+- **Positive leftover:** send it to a pot (creates a pending transfer current account → savings, confirmed with a tap once done at the bank), or carry it into next month (a budget-only entry: it raises next month's *left to spend* and changes no account balance). Default: Pocket asks each time.
+- **Negative leftover:** carry it into next month (lowers next month's *left to spend*) or cover it from a pot (pending transfer pot → current account).
+
+Then the month is **closed**: Pocket stores a snapshot of its planned, actual and leftover figures.
+
+**Transactions arriving after close** (an offline expense from the 4th synced on the 6th, a forgotten receipt) are accepted: they really happened, and balances must stay right. They count in the closed month's actual figures, the month shows *changed after close: −€12*, and that difference is carried into the current open month automatically. The leftover choice already made is not redone. A month can also be reopened by hand and closed again.
+
+### First month after setup
+
+Setup asks for today's balances, which already include whatever happened since the month started. So for the current budget month only, setup asks:
+
+- which income and dated lines already happened this month (checkboxes, planned amount, editable);
+- how much was already spent on day-to-day things (one total, optionally per line).
+
+These are **before-Pocket entries**: they count in the budget (*left to spend* is right on day one) but don't change any account balance. From then on, everything is logged normally.
+
+### Weekly check-in
+
+A short weekly review, prompted by a notification (default: Sunday evening):
+
+- this week's spending on weekly lines and in total;
+- unplanned expenses to give a line, if you want;
+- bills and income due next week;
+- an optional balance check of the main account.
+
+It replaces the "do it every week" ritual of envelope budgeting without the envelopes.
+
+## Settings (v1)
+
+- Budget month start day (default 5).
+- Default account.
+- Reminder times: daily logging reminder (on/off, time; skipped if something was logged that day), weekly check-in (day, time), month close (on/off).
+- Theme follows the phone.
