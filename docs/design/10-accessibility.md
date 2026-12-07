@@ -27,7 +27,7 @@ Pocket targets **WCAG 2.2 level AA** on web and the equivalent on Android (Mater
 | Group                      | group color          | icon and name                                                         |
 | Error                      | error red            | icon and message text                                                 |
 
-**High contrast:** the generated high-contrast schemes ([02-color.md](02-color.md#material-3-color-roles)) apply when Android's contrast setting is high or `prefers-contrast: more` on web. In high contrast, hatch patterns use `outline` instead of `outlineVariant`.
+**High contrast:** the generated high-contrast schemes ([02-color.md](02-color.md#material-3-color-roles)) apply when Android's contrast setting is high or `prefers-contrast: more` on web. In high contrast, hatch patterns use `outline` instead of `outlineVariant`, the highlighter keeps its standard values with ink on it, and light group accents take their on-container value so progress fills stay above 3:1 on the darker track ([02-color.md](02-color.md#the-pocket-layer)).
 
 **Forced colors (Windows high contrast) on web:** use system colors; hatches become `CanvasText` lines; the highlighter becomes `Mark`/`MarkText`.
 

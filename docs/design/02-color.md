@@ -134,6 +134,14 @@ Pocket-specific semantic tokens, each mapped onto a role so it themes and switch
 | `pocket.divider`     | `#C5C6C9`             | `#454749`             | `outlineVariant`                                   | Hairlines between list sections (1dp, or 1px on web).                                                                                                                                                             |
 | `pocket.unplanned`   | `#E3E2E3` / `#454749` | `#343536` / `#C5C6C9` | `surfaceContainerHighest` / `onSurfaceVariant`     | The neutral avatar of unplanned expenses (no group).                                                                                                                                                              |
 
+**In high contrast** every Pocket token keeps its role mapping, read from the high-contrast scheme, with three exceptions:
+
+| Token                | Light, high contrast     | Dark, high contrast      | Why                                                                                                                                                                                     |
+| -------------------- | ------------------------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pocket.highlight`   | `#FFE255` (tertiary T90) | `#534600` (tertiary T30) | The high-contrast `tertiaryContainer` (`#554900` light, `#DEC22D` dark) leaves the hero's ink digits at 2.2:1 and 1.8:1. The standard highlighter values keep them at 16.3:1 and 9.4:1. |
+| `pocket.onHighlight` | `onSurface` (`#000000`)  | `onSurface` (`#FFFFFF`)  | 16.3:1 and 9.4:1 on the highlighter above.                                                                                                                                              |
+| `pocket.pencilHatch` | `outline`                | `outline`                | Hatches must stay visible: `outline` is 13.3:1 and 16.2:1 on the page.                                                                                                                  |
+
 ### The highlighter: where it's allowed
 
 The highlighter is a budget, not a style. At most **one highlighted thing per screen**, except search results (where each match is highlighted, like a real highlighter on a page).
@@ -169,7 +177,9 @@ Each group color has three tokens per theme:
 
 - **container**: background of the group's icon avatar and group chips (light T94 at chroma ≤16, dark T22 at chroma ≤22);
 - **onContainer**: the icon and text on that container (≥8:1 in both themes);
-- **accent**: progress bar fills and chart segments (3.6:1 against the light page, 8.6:1 against the dark page; meets the 3:1 non-text minimum).
+- **accent**: progress bar fills and chart segments. Against the page it is 3.6:1 in light and 8.6:1 in dark. Against the progress track (`surfaceContainerHigh`) it is 3.1:1 in light and 6.7:1 in dark. Both meet the 3:1 non-text minimum.
+
+In high contrast, containers and on-containers keep their standard values (≥8:1). The light high-contrast track (`#D4D4D5`) drops the light accent to 2.5:1, so in light high contrast **accent takes the on-container value** (6.3:1 on the track). The dark accent stays at 5.1:1 on the dark high-contrast track.
 
 Rules:
 
