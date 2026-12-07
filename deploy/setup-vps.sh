@@ -1,51 +1,32 @@
 #!/usr/bin/env bash
-# One-time VPS setup for Pocket (Ubuntu + CloudPanel). Idempotent.
-# Run on the VPS as a sudo-capable user:
-#   curl -fsSL https://raw.githubusercontent.com/Matthieu-Munoz/Pocket/main/deploy/setup-vps.sh | bash
-# or copy it over and run `bash setup-vps.sh`.
+# Pocket app setup on the VPS, run as the unprivileged `pocket-deploy` user
+# (no sudo). The root-only steps (user creation, Docker, /opt dirs,
+# CloudPanel) are done once by hand: see deploy/README.md. Idempotent.
+#   ssh pocket-vps 'bash -s' < deploy/setup-vps.sh
 set -euo pipefail
 
 DIR=/opt/pocket
+BACKUPS=/opt/pocket-backups
 REPO=https://github.com/Matthieu-Munoz/Pocket.git
-DOMAIN=pocket.matthieu-mnz.fr
 
-# 1. Docker Engine + compose plugin (official repo)
-if ! command -v docker >/dev/null; then
-  echo "Installing Docker…"
-  curl -fsSL https://get.docker.com | sudo sh
-fi
-sudo usermod -aG docker "$USER" || true
+docker info >/dev/null 2>&1 || { echo "No Docker access: is $USER in the docker group?" >&2; exit 1; }
+[[ -w "$DIR" && -w "$BACKUPS" ]] || { echo "$DIR and $BACKUPS must exist and be owned by $USER" >&2; exit 1; }
 
-# 2. Code
-if [[ ! -d "$DIR/.git" ]]; then
-  sudo mkdir -p "$DIR"
-  sudo chown "$USER":"$USER" "$DIR"
-  git clone "$REPO" "$DIR"
-fi
+# 1. Code
+[[ -d "$DIR/.git" ]] || git clone "$REPO" "$DIR"
 
-# 3. Production secrets (generated once, never committed)
+# 2. Production secrets (generated once, never committed)
 if [[ ! -f "$DIR/.env.production" ]]; then
+  umask 077
   cat > "$DIR/.env.production" <<ENV
 POSTGRES_PASSWORD=$(openssl rand -hex 32)
 WEB_PORT=3100
 ENV
-  chmod 600 "$DIR/.env.production"
   echo "Created $DIR/.env.production"
 fi
 
-# 4. Daily database backup at 03:15, 14 days kept
-sudo tee /etc/cron.d/pocket-backup >/dev/null <<CRON
-15 3 * * * $USER $DIR/deploy/backup.sh >> /var/log/pocket-backup.log 2>&1
-CRON
+# 3. Daily database backup at 03:15 (user crontab, 14 days kept)
+line="15 3 * * * $DIR/deploy/backup.sh >> $BACKUPS/backup.log 2>&1"
+( crontab -l 2>/dev/null | grep -v 'deploy/backup.sh' ; echo "$line" ) | crontab -
 
-cat <<NEXT
-
-VPS ready. Remaining steps:
-  1. CloudPanel reverse proxy (as root):
-       clpctl site:add:reverse-proxy --domainName=$DOMAIN \\
-         --reverseProxyUrl=http://127.0.0.1:3100 \\
-         --siteUser=pocket --siteUserPassword='<strong password>'
-       clpctl lets-encrypt:install:certificate --domainName=$DOMAIN
-  2. Log out and back in (docker group), then from your machine:
-       ./deploy/deploy.sh
-NEXT
+echo "VPS ready for Pocket. Deploy with ./deploy/deploy.sh from your machine."
