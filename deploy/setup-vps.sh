@@ -20,7 +20,7 @@ if [[ ! -f "$DIR/.env.production" ]]; then
   umask 077
   cat > "$DIR/.env.production" <<ENV
 POSTGRES_PASSWORD=$(openssl rand -hex 32)
-WEB_PORT=3100
+WEB_PORT=3500
 ENV
   echo "Created $DIR/.env.production"
 fi

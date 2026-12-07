@@ -57,13 +57,13 @@ Clones the repo to `/opt/pocket`, generates `/opt/pocket/.env.production`
 
 ## 4. CloudPanel reverse proxy
 
-UI: _Add Site → Create a Reverse Proxy_, domain `pocket.matthieu-mnz.fr`, reverse proxy URL `http://127.0.0.1:3100`. Then _SSL/TLS → Actions → New Let's Encrypt Certificate_.
+UI: _Add Site → Create a Reverse Proxy_, domain `pocket.matthieu-mnz.fr`, reverse proxy URL `http://127.0.0.1:3500`. Then _SSL/TLS → Actions → New Let's Encrypt Certificate_.
 
 Or as root on the VPS (CloudPanel needs root, so this stays a manual step):
 
 ```bash
 clpctl site:add:reverse-proxy --domainName=pocket.matthieu-mnz.fr \
-  --reverseProxyUrl=http://127.0.0.1:3100 \
+  --reverseProxyUrl=http://127.0.0.1:3500 \
   --siteUser=pocket-site --siteUserPassword='<strong password>'
 clpctl lets-encrypt:install:certificate --domainName=pocket.matthieu-mnz.fr
 ```

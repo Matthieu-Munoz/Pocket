@@ -71,7 +71,7 @@ pnpm verify --docker   # + production Docker images
 ```
 Cloudflare (DNS + proxy, SSL Full strict)
   → VPS 51.77.145.211, CloudPanel nginx (pocket.matthieu-mnz.fr, Let's Encrypt)
-    → 127.0.0.1:3100 → docker compose: web (Next.js) → db (Postgres 18)
+    → 127.0.0.1:3500 → docker compose: web (Next.js) → db (Postgres 18)
 ```
 
 - One-time server setup: a dedicated `pocket-deploy` user, then [`deploy/setup-vps.sh`](deploy/setup-vps.sh) (clone to `/opt/pocket`, generated `.env.production`, daily DB backup) and the CloudPanel reverse proxy, see [`deploy/README.md`](deploy/README.md).
