@@ -34,7 +34,7 @@ Pocket keeps what worked (lines, planned amounts, recurring things, a year view)
 These break ties when a design question comes up.
 
 1. **Logging an expense takes under 5 seconds.** Amount first, likely lines on top, today's date, the default account. Anything slower than that is a bug.
-2. **One number first.** The home screen leads with *left to spend this month*. Categories and charts come second.
+2. **One number first.** The home screen leads with _left to spend this month_. Categories and charts come second.
 3. **Plan and actual never share a cell.** Every number is either planned or real, and the app always shows which.
 4. **Never force a choice at the till.** An expense can be logged without a line ("unplanned"); it still counts.
 5. **Fixed things happen by themselves.** Rent, loans and subscriptions show up on their day without being typed again.
@@ -42,7 +42,7 @@ These break ties when a design question comes up.
 7. **Loose accounts, not accounting.** Pocket knows roughly how much is in each account and corrects itself when you type the real balance. No ticking off bank statements.
 8. **No guilt.** Overspending is shown plainly, in neutral colours, with a way to fix it (move money from another line). No red alarms, no streaks.
 9. **Your data stays yours.** Self-hosted, no ads, full export at any time.
-10. **Fewer features, finished.** A feature ships complete on both apps or not at all. When in doubt, it goes to *Later*.
+10. **Fewer features, finished.** A feature ships complete on both apps or not at all. When in doubt, it goes to _Later_.
 
 ## Not doing (non-goals)
 
@@ -59,7 +59,7 @@ These break ties when a design question comes up.
 Pocket fails, even if every feature works, if:
 
 - logging feels like a chore and gets skipped for days;
-- the *left to spend* number is wrong often enough that it isn't trusted;
+- the _left to spend_ number is wrong often enough that it isn't trusted;
 - setup takes more than about 10 minutes, or needs typing a year of history;
 - it turns back into a spreadsheet you have to maintain.
 
@@ -67,4 +67,4 @@ Pocket fails, even if every feature works, if:
 
 - Still used every week after three months.
 - Every month gets closed.
-- The owner checks *left to spend* before a non-routine purchase, and trusts it.
+- The owner checks _left to spend_ before a non-routine purchase, and trusts it.

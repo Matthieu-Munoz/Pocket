@@ -1,42 +1,42 @@
 # 8. Charts and data display
 
-Pocket has few charts on purpose (spec: *one number first*, *fewer features, finished*). A sentence or a single bar beats a chart; a chart appears only where comparing several values over time or across groups is the point.
+Pocket has few charts on purpose (spec: _one number first_, _fewer features, finished_). A sentence or a single bar beats a chart; a chart appears only where comparing several values over time or across groups is the point.
 
 ## Inventory
 
-| Visual | Where | Form | Why this form |
-|---|---|---|---|
-| Line progress | Home, Plan, check-in | Single horizontal bar per line | Part of a list row; see [components/pocket-components.md#line-progress](components/pocket-components.md#line-progress) |
-| Pot target progress | Accounts, pot detail | Single bar | Same reading as line progress |
-| Loan paid progress | Accounts, loan detail | Single bar | Same |
-| Coming months margin | À venir | One horizontal bar per month in a list | Reads as a list on a phone; months are rows, not an x-axis |
-| Income, spending, saved per month | Rapports (web) | Grouped vertical bars, 12 months | Comparing three values month by month |
-| Spending by group | Rapports (web), month close | Horizontal bars sorted by amount, with a plan mark | Ranking; names stay readable |
-| Year grid | À venir (web) | Table | Exact numbers matter more than shape; see [components/pocket-components.md#year-grid](components/pocket-components.md#year-grid) |
+| Visual                            | Where                       | Form                                               | Why this form                                                                                                                    |
+| --------------------------------- | --------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Line progress                     | Home, Plan, check-in        | Single horizontal bar per line                     | Part of a list row; see [components/pocket-components.md#line-progress](components/pocket-components.md#line-progress)           |
+| Pot target progress               | Accounts, pot detail        | Single bar                                         | Same reading as line progress                                                                                                    |
+| Loan paid progress                | Accounts, loan detail       | Single bar                                         | Same                                                                                                                             |
+| Coming months margin              | À venir                     | One horizontal bar per month in a list             | Reads as a list on a phone; months are rows, not an x-axis                                                                       |
+| Income, spending, saved per month | Rapports (web)              | Grouped vertical bars, 12 months                   | Comparing three values month by month                                                                                            |
+| Spending by group                 | Rapports (web), month close | Horizontal bars sorted by amount, with a plan mark | Ranking; names stay readable                                                                                                     |
+| Year grid                         | À venir (web)               | Table                                              | Exact numbers matter more than shape; see [components/pocket-components.md#year-grid](components/pocket-components.md#year-grid) |
 
-Not used: pie and donut charts (hard to compare, and a ring around the hero would compete with it), line charts of balances (projected balance is *Later*), sparklines in rows (noise next to exact numbers), stacked area, 3D anything.
+Not used: pie and donut charts (hard to compare, and a ring around the hero would compete with it), line charts of balances (projected balance is _Later_), sparklines in rows (noise next to exact numbers), stacked area, 3D anything.
 
 ## Encoding rules
 
 ### Pencil and ink in charts
 
-| Value | Mark |
-|---|---|
-| Real (actual, closed months, logged) | **Solid** fill in the series color |
-| Planned (plan, future months, projections) | **Pencil**: 1.5dp `pocket.pencilLine` outline + 45° hatch in `pocket.pencilHatch` (lines 1dp, spacing 4dp), no fill |
-| Current month | Solid for the real part, pencil for the planned remainder stacked after it, so the bar reads "done so far + still expected" |
-| Overspend | `pocket.over` stripes on `pocket.overTrack`, extending past a 2dp plan mark |
+| Value                                      | Mark                                                                                                                        |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Real (actual, closed months, logged)       | **Solid** fill in the series color                                                                                          |
+| Planned (plan, future months, projections) | **Pencil**: 1.5dp `pocket.pencilLine` outline + 45° hatch in `pocket.pencilHatch` (lines 1dp, spacing 4dp), no fill         |
+| Current month                              | Solid for the real part, pencil for the planned remainder stacked after it, so the bar reads "done so far + still expected" |
+| Overspend                                  | `pocket.over` stripes on `pocket.overTrack`, extending past a 2dp plan mark                                                 |
 
 The hatch direction is always bottom-left to top-right. Planned values never use a lighter tint of the series color alone: a pale bar reads as "less", not "planned".
 
 ### Series colors
 
-| Series | Color token | Light | Dark |
-|---|---|---|---|
-| Entrées (income) | `primary` | `#3A47E7` | `#BEC2FF` |
-| Dépenses (spending, all kinds) | `secondary` | `#5E5D67` | `#C7C5D0` |
-| Épargné (saved) | `group.mimosa.accent` | `#A08000` | `#D4AC22` |
-| A group | `group.<color>.accent` | see [02-color.md](02-color.md#group-colors) | |
+| Series                         | Color token            | Light                                       | Dark      |
+| ------------------------------ | ---------------------- | ------------------------------------------- | --------- |
+| Entrées (income)               | `primary`              | `#3A47E7`                                   | `#BEC2FF` |
+| Dépenses (spending, all kinds) | `secondary`            | `#5E5D67`                                   | `#C7C5D0` |
+| Épargné (saved)                | `group.mimosa.accent`  | `#A08000`                                   | `#D4AC22` |
+| A group                        | `group.<color>.accent` | see [02-color.md](02-color.md#group-colors) |           |
 
 The three report series differ in lightness as well as hue (blue mid-dark, grey mid, yellow-brown mid-light), so they stay apart in greyscale and for the common color-vision deficiencies. They are also always labelled directly.
 
@@ -45,14 +45,14 @@ The three report series differ in lightness as well as hue (blue mid-dark, grey 
 - Bars start at zero. Always.
 - Gridlines: at most 4 horizontal lines, 1px solid `outlineVariant` at 60% opacity. Never dashed (dashed means planned).
 - Zero line: 1px `outline`.
-- Axis labels: `bodySmall`, `onSurfaceVariant`, amounts rounded to the euro with the `€` in the axis title, not on each tick (*en €*).
-- Month labels: short French month (*janv.*, *févr.*…); the current month label in `onSurface` with the highlighter behind it.
+- Axis labels: `bodySmall`, `onSurfaceVariant`, amounts rounded to the euro with the `€` in the axis title, not on each tick (_en €_).
+- Month labels: short French month (_janv._, _févr._…); the current month label in `onSurface` with the highlighter behind it.
 - Direct labels over legends: label the series on the bars or next to the last bar. A legend appears only when three series share a chart (the report), as a row of `labelMedium` items with 12dp swatches above the chart, in the same order as the bars.
 - Values on bars: only on the selected bar (tap or hover), never on all bars.
 
 ### Negative values
 
-Coming months can have a negative expected margin. The bar extends to the left of (or below) the zero line in the same pencil treatment, and the figure is written with a minus (`−120 €`). No color change. The month row adds the sentence *Le plan dépasse les revenus de 120 €.*
+Coming months can have a negative expected margin. The bar extends to the left of (or below) the zero line in the same pencil treatment, and the figure is written with a minus (`−120 €`). No color change. The month row adds the sentence _Le plan dépasse les revenus de 120 €._
 
 ## Chart specs
 
@@ -69,7 +69,7 @@ Revenus 2 450 €   Sorties prévues 2 110 €
 - Bar length = expected margin on a scale shared by all rows (max absolute margin = full width), so months compare at a glance.
 - All figures pencil (it's all plan). The current month is not in this list; it lives on Home.
 - Tap a row: the month's plan (line by line) opens.
-- Pot and loan projections appear as chips under the row when something notable happens that month: *Voyage atteint 3 000 €*, *Prêt auto terminé*.
+- Pot and loan projections appear as chips under the row when something notable happens that month: _Voyage atteint 3 000 €_, _Prêt auto terminé_.
 
 ### Income, spending, saved per month (Rapports, web)
 
@@ -87,8 +87,8 @@ Revenus 2 450 €   Sorties prévues 2 110 €
 
 - Last 12 budget months, closed months solid; the current month shows real-so-far solid with the plan remainder in pencil.
 - Each group: three bars 12px wide, 2px apart, 16px between months; bar top corners `corner.extraSmall`.
-- Hover or focus a month: a tooltip card (`inverseSurface`, `inverseOnSurface`, `corner.small`) with the three exact figures and *Reste du mois*.
-- Below the chart: a plain sentence for the selected month (*En novembre : 2 450 € entrés, 2 080 € dépensés, 300 € épargnés.*).
+- Hover or focus a month: a tooltip card (`inverseSurface`, `inverseOnSurface`, `corner.small`) with the three exact figures and _Reste du mois_.
+- Below the chart: a plain sentence for the selected month (_En novembre : 2 450 € entrés, 2 080 € dépensés, 300 € épargnés._).
 
 ### Spending by group (Rapports web, month close)
 
@@ -100,22 +100,22 @@ Transport     ████████|░░░░░░                     95
 Hors plan     ████                                48 €
 ```
 
-- Sorted by real amount, descending. *Hors plan* last regardless of amount.
+- Sorted by real amount, descending. _Hors plan_ last regardless of amount.
 - Fill: group accent. The plan mark: 2dp tick in `onSurface` at the planned amount; unused plan shown as `pocket.overTrack`; overspend as stripes past the tick.
 - Real amount in ink (`amount.small`), planned in pencil.
 - Tap a row: Activity filtered to that group and month.
 
 ## Interaction
 
-| Platform | Inspect a value | Keyboard |
-|---|---|---|
-| Android | Tap a bar or row: it gets a 2dp `onSurface` outline and its values appear above the chart. Tap elsewhere to clear. | n/a |
-| Web | Hover or focus shows the tooltip. Click pins it. | Chart is one tab stop; arrow keys move between months/rows; `Escape` clears. |
+| Platform | Inspect a value                                                                                                    | Keyboard                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Android  | Tap a bar or row: it gets a 2dp `onSurface` outline and its values appear above the chart. Tap elsewhere to clear. | n/a                                                                          |
+| Web      | Hover or focus shows the tooltip. Click pins it.                                                                   | Chart is one tab stop; arrow keys move between months/rows; `Escape` clears. |
 
 ## Accessibility
 
-- Every chart has a text summary right under it (one sentence) and a **Voir en tableau** text button that swaps the chart for a table with the same data (*Mois*, *Entrées*, *Dépenses*, *Épargné*; planned values marked *prévu* in their own column).
-- Screen readers get the chart as a list of its values, not as an image: each bar is announced *Novembre : entrées 2 450 euros, dépenses 2 080 euros, épargné 300 euros*.
+- Every chart has a text summary right under it (one sentence) and a **Voir en tableau** text button that swaps the chart for a table with the same data (_Mois_, _Entrées_, _Dépenses_, _Épargné_; planned values marked _prévu_ in their own column).
+- Screen readers get the chart as a list of its values, not as an image: each bar is announced _Novembre : entrées 2 450 euros, dépenses 2 080 euros, épargné 300 euros_.
 - No information is carried by color alone: series are labelled, planned is hatched as well as grey, overspend has stripes and a sentence.
 - Bars and marks meet 3:1 against the page (group accents are 3.6:1 on light, 8.6:1 on dark).
 

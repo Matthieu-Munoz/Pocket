@@ -10,189 +10,189 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 
 ## Answers to the open questions
 
-| Question | Answer | Why |
-|---|---|---|
-| What “left to spend” counts | **One pool**: Expected income − bills − savings − everything spent so far. Line amounts are a guide, not money locked away. | One number that moves every time you spend is easier to read. Line progress still shows below it. |
-| When a bill's day comes | **Automatic if the amount is fixed, confirm if it varies**: Rent and subscriptions go in alone; electricity or tax asks first. | No chores for fixed amounts, but no wrong numbers for the ones that move. |
-| Unspent money on a line at month end | **You choose per line (off by default)**: Turn rollover on for lumpy lines like clothes or gifts. | Most lines are simpler without it; a few lumpy ones need it. |
-| What happens to the month's leftover | **Ask me at month close**: Move it to a savings pot, or keep it for next month. | A 10-second month-close moment is the habit that makes the plan real. |
-| When a month starts | **On payday**: You pick a day (e.g. the 27th). The month runs payday to payday. | Owner's choice: payday is the 5th, so a month runs from the 5th to the 4th. The start day is a setting, and can be set back to the 1st. |
-| App language | **French**: Labels, dates and amounts in French. | It's your app and your Notion was in French. Built so a second language can be added later. |
+| Question                             | Answer                                                                                                                         | Why                                                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| What “left to spend” counts          | **One pool**: Expected income − bills − savings − everything spent so far. Line amounts are a guide, not money locked away.    | One number that moves every time you spend is easier to read. Line progress still shows below it.                                       |
+| When a bill's day comes              | **Automatic if the amount is fixed, confirm if it varies**: Rent and subscriptions go in alone; electricity or tax asks first. | No chores for fixed amounts, but no wrong numbers for the ones that move.                                                               |
+| Unspent money on a line at month end | **You choose per line (off by default)**: Turn rollover on for lumpy lines like clothes or gifts.                              | Most lines are simpler without it; a few lumpy ones need it.                                                                            |
+| What happens to the month's leftover | **Ask me at month close**: Move it to a savings pot, or keep it for next month.                                                | A 10-second month-close moment is the habit that makes the plan real.                                                                   |
+| When a month starts                  | **On payday**: You pick a day (e.g. the 27th). The month runs payday to payday.                                                | Owner's choice: payday is the 5th, so a month runs from the 5th to the 4th. The start day is a setting, and can be set back to the 1st. |
+| App language                         | **French**: Labels, dates and amounts in French.                                                                               | It's your app and your Notion was in French. Built so a second language can be added later.                                             |
 
 ## Planning the month
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| Budget lines | Each thing you plan for (rent, groceries, salary, trip fund) is a line with an expected monthly amount. | **In v1** | The heart of the app: your Notion rows. |
-| Lines repeat on their own | A monthly line shows up in every future month without retyping. No new table each year. | **In v1** | Fixes the yearly restart from Notion. |
-| Non-monthly lines | Yearly, quarterly or every N months (car insurance once a year, taxes in September). | **In v1** | Your car insurance and taxes need it. |
-| One-off planned items | Something expected once, in a given month: a bonus in July, a tax bill in September. | **In v1** | Makes the coming months accurate. |
-| Change one month only | Rent goes up in July; this month's groceries planned higher. Without touching other months. | **In v1** | Happens every year with rent and charges. |
-| Start and end dates on a line | A loan ends in 2028, a subscription stops in March, a new one starts. | **In v1** | Keeps the future right without cleanup. |
-| Spread a purchase over months | One purchase paid in several monthly instalments (e.g. a computer paid over four months). | **In v1** | Owner's call: big purchases (like a computer) get paid over several months. |
-| Set aside monthly for a yearly cost | Put €30 aside each month so the €350 insurance doesn't hurt when it lands. | **In v1** | Owner's call: spread yearly costs (insurance, taxes) into monthly set-asides. |
-| Weekly budgets | Plan per week instead of per month. | **In v1** | Owner's note: life runs monthly, but groceries are spent weekly. A line planned per week (around €35 a week, varying) gives precision next to the monthly budget. |
-| Suggest amounts from history | “You spent €152 a month on groceries lately, plan that?” | Later | Needs a few months of real data first. |
-| Envelope (zero-based) budgeting | Give every euro you have a job until nothing is unassigned (YNAB style). | Later | Later, as an optional mode. The owner is fine with a weekly session, so the weekly check-in reminder ships in v1. |
-| 50/30/20 rule view | Split income into needs, wants and savings and check the ratios. | Never | A rough rule, little use once you have a real plan. |
+| Feature                             | What it means                                                                                           | Decision  | Why                                                                                                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Budget lines                        | Each thing you plan for (rent, groceries, salary, trip fund) is a line with an expected monthly amount. | **In v1** | The heart of the app: your Notion rows.                                                                                                                           |
+| Lines repeat on their own           | A monthly line shows up in every future month without retyping. No new table each year.                 | **In v1** | Fixes the yearly restart from Notion.                                                                                                                             |
+| Non-monthly lines                   | Yearly, quarterly or every N months (car insurance once a year, taxes in September).                    | **In v1** | Your car insurance and taxes need it.                                                                                                                             |
+| One-off planned items               | Something expected once, in a given month: a bonus in July, a tax bill in September.                    | **In v1** | Makes the coming months accurate.                                                                                                                                 |
+| Change one month only               | Rent goes up in July; this month's groceries planned higher. Without touching other months.             | **In v1** | Happens every year with rent and charges.                                                                                                                         |
+| Start and end dates on a line       | A loan ends in 2028, a subscription stops in March, a new one starts.                                   | **In v1** | Keeps the future right without cleanup.                                                                                                                           |
+| Spread a purchase over months       | One purchase paid in several monthly instalments (e.g. a computer paid over four months).               | **In v1** | Owner's call: big purchases (like a computer) get paid over several months.                                                                                       |
+| Set aside monthly for a yearly cost | Put €30 aside each month so the €350 insurance doesn't hurt when it lands.                              | **In v1** | Owner's call: spread yearly costs (insurance, taxes) into monthly set-asides.                                                                                     |
+| Weekly budgets                      | Plan per week instead of per month.                                                                     | **In v1** | Owner's note: life runs monthly, but groceries are spent weekly. A line planned per week (around €35 a week, varying) gives precision next to the monthly budget. |
+| Suggest amounts from history        | “You spent €152 a month on groceries lately, plan that?”                                                | Later     | Needs a few months of real data first.                                                                                                                            |
+| Envelope (zero-based) budgeting     | Give every euro you have a job until nothing is unassigned (YNAB style).                                | Later     | Later, as an optional mode. The owner is fine with a weekly session, so the weekly check-in reminder ships in v1.                                                 |
+| 50/30/20 rule view                  | Split income into needs, wants and savings and check the ratios.                                        | Never     | A rough rule, little use once you have a real plan.                                                                                                               |
 
 ## Logging what you spend
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| Add an expense | Amount, line, date (today by default), optional note. | **In v1** | Core. |
-| Five-second entry | Open, type amount, tap a line, done. The keypad is the first thing you see. | **In v1** | Entry fatigue is the #1 reason people quit. |
-| Likely lines first | Your most used lines (and ones due today) appear first, so you rarely scroll. | **In v1** | Makes five-second entry real. |
-| Log income received | Salary actually arrived, possibly a little different from what was planned. | **In v1** | Planned vs actual needs both sides. |
-| Edit and delete, with undo | Fix a wrong amount, delete a mistake, undo it right after. | **In v1** | Mistakes are normal when entry is fast. |
-| Spending outside the plan | Log something with no line yet. It still counts, and shows as unplanned. | **In v1** | Never force a choice at the till. |
-| Refunds | Money back lowers that line's spending instead of counting as income. | **In v1** | Cheap, and keeps numbers honest. |
-| List of everything logged | Scroll the month's spending, newest first, grouped by day. | **In v1** | Basic trust: see what's in there. |
-| Search and filter | Find by text, amount, line, account or date. | **In v1** | “When did I last pay the vet?” |
-| Tags | Labels across lines, like “Holidays 2026”, to total a trip. | **In v1** | Owner's note: some details don't fit in a line. Tags plus a free description on each expense. |
-| Edit many at once | Move ten expenses to another line in one go. | Later | Matters mostly once import exists. |
-| Split one purchase across lines | A €60 supermarket receipt: €45 groceries, €15 pharmacy. | Never | Owner's note: almost never needed; two entries do the job. |
-| Receipt photo | Attach a photo of the receipt to an expense. | Never | Owner's call: not needed. |
-| Scan a receipt to fill the amount | Read the total from a photo. | Never | Slower than typing a number. |
-| Where you spent (location) | Record the place on each expense. | Never | Noise for a budget. |
-| Pending vs cleared status | Mark whether the bank has posted each transaction. | Never | You chose loose accounts, not bank matching. |
+| Feature                           | What it means                                                                 | Decision  | Why                                                                                           |
+| --------------------------------- | ----------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------- |
+| Add an expense                    | Amount, line, date (today by default), optional note.                         | **In v1** | Core.                                                                                         |
+| Five-second entry                 | Open, type amount, tap a line, done. The keypad is the first thing you see.   | **In v1** | Entry fatigue is the #1 reason people quit.                                                   |
+| Likely lines first                | Your most used lines (and ones due today) appear first, so you rarely scroll. | **In v1** | Makes five-second entry real.                                                                 |
+| Log income received               | Salary actually arrived, possibly a little different from what was planned.   | **In v1** | Planned vs actual needs both sides.                                                           |
+| Edit and delete, with undo        | Fix a wrong amount, delete a mistake, undo it right after.                    | **In v1** | Mistakes are normal when entry is fast.                                                       |
+| Spending outside the plan         | Log something with no line yet. It still counts, and shows as unplanned.      | **In v1** | Never force a choice at the till.                                                             |
+| Refunds                           | Money back lowers that line's spending instead of counting as income.         | **In v1** | Cheap, and keeps numbers honest.                                                              |
+| List of everything logged         | Scroll the month's spending, newest first, grouped by day.                    | **In v1** | Basic trust: see what's in there.                                                             |
+| Search and filter                 | Find by text, amount, line, account or date.                                  | **In v1** | “When did I last pay the vet?”                                                                |
+| Tags                              | Labels across lines, like “Holidays 2026”, to total a trip.                   | **In v1** | Owner's note: some details don't fit in a line. Tags plus a free description on each expense. |
+| Edit many at once                 | Move ten expenses to another line in one go.                                  | Later     | Matters mostly once import exists.                                                            |
+| Split one purchase across lines   | A €60 supermarket receipt: €45 groceries, €15 pharmacy.                       | Never     | Owner's note: almost never needed; two entries do the job.                                    |
+| Receipt photo                     | Attach a photo of the receipt to an expense.                                  | Never     | Owner's call: not needed.                                                                     |
+| Scan a receipt to fill the amount | Read the total from a photo.                                                  | Never     | Slower than typing a number.                                                                  |
+| Where you spent (location)        | Record the place on each expense.                                             | Never     | Noise for a budget.                                                                           |
+| Pending vs cleared status         | Mark whether the bank has posted each transaction.                            | Never     | You chose loose accounts, not bank matching.                                                  |
 
 ## Bills and recurring
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| Bills logged on their day | Rent, loans and subscriptions get recorded on their date (see the answers above for how). | **In v1** | Removes most of the monthly typing. |
-| What's coming up | List of bills and income still due this month, with dates. | **In v1** | Answers “what's still going to leave?” |
-| Subscriptions total | All your subscriptions together: €40/month, €480/year. | **In v1** | Owner's call. |
-| Calendar view | Month calendar with paydays and bills on their days. | Later | The upcoming list does the job first. |
-| Detect subscriptions automatically | Spot repeating charges from bank data. | Never | Needs bank sync; you know your subscriptions. |
+| Feature                            | What it means                                                                             | Decision  | Why                                           |
+| ---------------------------------- | ----------------------------------------------------------------------------------------- | --------- | --------------------------------------------- |
+| Bills logged on their day          | Rent, loans and subscriptions get recorded on their date (see the answers above for how). | **In v1** | Removes most of the monthly typing.           |
+| What's coming up                   | List of bills and income still due this month, with dates.                                | **In v1** | Answers “what's still going to leave?”        |
+| Subscriptions total                | All your subscriptions together: €40/month, €480/year.                                    | **In v1** | Owner's call.                                 |
+| Calendar view                      | Month calendar with paydays and bills on their days.                                      | Later     | The upcoming list does the job first.         |
+| Detect subscriptions automatically | Spot repeating charges from bank data.                                                    | Never     | Needs bank sync; you know your subscriptions. |
 
 ## This month at a glance
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| Left to spend this month | One big number on the home screen (see the answers above). | **In v1** | The question you open the app for. |
-| Per day until month end | “€23 a day for 12 days.” | **In v1** | Shown next to the weekly figures (owner's note). |
-| Progress on each line | Groceries €92 of €140, Fuel €50 of €50, Going out €70 of €50. | **In v1** | Shows where the number comes from. |
-| Calm overspending | Going over shows clearly but without red alarms or guilt; you can move money from another line. | **In v1** | Guilt is a top reason people quit. |
-| Month close | At month end: planned vs actual per line, and what to do with the leftover. Then the month is locked. | **In v1** | The step your Notion couldn't do. |
-| Browse past months | Go back to any closed month and see its plan and actuals. | **In v1** | History is the point of logging. |
+| Feature                  | What it means                                                                                         | Decision  | Why                                              |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------ |
+| Left to spend this month | One big number on the home screen (see the answers above).                                            | **In v1** | The question you open the app for.               |
+| Per day until month end  | “€23 a day for 12 days.”                                                                              | **In v1** | Shown next to the weekly figures (owner's note). |
+| Progress on each line    | Groceries €92 of €140, Fuel €50 of €50, Going out €70 of €50.                                         | **In v1** | Shows where the number comes from.               |
+| Calm overspending        | Going over shows clearly but without red alarms or guilt; you can move money from another line.       | **In v1** | Guilt is a top reason people quit.               |
+| Month close              | At month end: planned vs actual per line, and what to do with the leftover. Then the month is locked. | **In v1** | The step your Notion couldn't do.                |
+| Browse past months       | Go back to any closed month and see its plan and actuals.                                             | **In v1** | History is the point of logging.                 |
 
 ## Looking ahead
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| The next months | For each coming month: expected income, planned spending and savings, and what should be left. | **In v1** | You asked for it explicitly. |
-| Year grid | Lines down, months across, planned and actual side by side. Your Notion table, done right. | **In v1** | Your familiar view, without the mixing. |
-| Projected balance | Main account balance day by day for the next 30–60 days, from bills and paydays. | Later | Needs accounts to be reliable first. |
-| What-if | “If I buy a €900 PC in March, what do the next months look like?” | Later | A one-off planned item already answers it roughly. |
+| Feature           | What it means                                                                                  | Decision  | Why                                                |
+| ----------------- | ---------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------- |
+| The next months   | For each coming month: expected income, planned spending and savings, and what should be left. | **In v1** | You asked for it explicitly.                       |
+| Year grid         | Lines down, months across, planned and actual side by side. Your Notion table, done right.     | **In v1** | Your familiar view, without the mixing.            |
+| Projected balance | Main account balance day by day for the next 30–60 days, from bills and paydays.               | Later     | Needs accounts to be reliable first.               |
+| What-if           | “If I buy a €900 PC in March, what do the next months look like?”                              | Later     | A one-off planned item already answers it roughly. |
 
 ## Accounts
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| A few accounts | Current account, savings, meal-voucher card, cash. Each with its balance. | **In v1** | Decided: option B. |
-| Start from today's balance | Type each account's current balance once; no history needed. | **In v1** | Easy start, no backfilling. |
-| Default account | Expenses come from the main account unless you pick another. Lines can have their own default (groceries → meal vouchers). | **In v1** | Keeps entry fast. |
-| Transfers | Moving €300 to savings is not spending. | **In v1** | Required for savings to make sense. |
-| Correct a balance | Type what the bank shows; Pocket records the gap as an adjustment. | **In v1** | How loose accounts stay honest. |
-| Meal-voucher card | An account your employer credits every month, spent on food. | **In v1** | You receive meal vouchers on a separate card. |
-| Archive an account | Hide a closed account, keep its history. | **In v1** | Cheap housekeeping. |
-| Deferred-debit card | French “débit différé”: card spending leaves the account once at month end. | Never | Owner's call: not needed. |
-| Other currencies | Accounts or expenses in USD, GBP… converted to euros. | Never | Log what your bank charged in euros. |
-| Full bank matching | Tick every transaction against the statement (option C). | Never | Decided: too heavy. |
+| Feature                    | What it means                                                                                                              | Decision  | Why                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------- | --------------------------------------------- |
+| A few accounts             | Current account, savings, meal-voucher card, cash. Each with its balance.                                                  | **In v1** | Decided: option B.                            |
+| Start from today's balance | Type each account's current balance once; no history needed.                                                               | **In v1** | Easy start, no backfilling.                   |
+| Default account            | Expenses come from the main account unless you pick another. Lines can have their own default (groceries → meal vouchers). | **In v1** | Keeps entry fast.                             |
+| Transfers                  | Moving €300 to savings is not spending.                                                                                    | **In v1** | Required for savings to make sense.           |
+| Correct a balance          | Type what the bank shows; Pocket records the gap as an adjustment.                                                         | **In v1** | How loose accounts stay honest.               |
+| Meal-voucher card          | An account your employer credits every month, spent on food.                                                               | **In v1** | You receive meal vouchers on a separate card. |
+| Archive an account         | Hide a closed account, keep its history.                                                                                   | **In v1** | Cheap housekeeping.                           |
+| Deferred-debit card        | French “débit différé”: card spending leaves the account once at month end.                                                | Never     | Owner's call: not needed.                     |
+| Other currencies           | Accounts or expenses in USD, GBP… converted to euros.                                                                      | Never     | Log what your bank charged in euros.          |
+| Full bank matching         | Tick every transaction against the statement (option C).                                                                   | Never     | Decided: too heavy.                           |
 
 ## Savings and goals
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| Savings pots with a balance | General savings and trip fund, each showing how much is in it. | **In v1** | Your two Notion savings lines, with memory. |
-| Target and progress | Trip fund: €1,800 of €3,000 by June, €300 a month keeps you on track. | **In v1** | Small to build, motivating. |
-| Spend from a pot | Pay the holiday from the trip fund: it lowers the pot, not this month's budget. | **In v1** | In Notion the holiday counted twice: saved, then spent. |
-| Several pots in one bank account | Trip fund and general savings both live in one Livret A, split inside Pocket. | **In v1** | Likely how your pots really sit. Say if they're separate accounts. |
-| Automatic saving suggestions | Pocket suggests or moves money to savings by itself. | Never | You decide at month close. |
+| Feature                          | What it means                                                                   | Decision  | Why                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------ |
+| Savings pots with a balance      | General savings and trip fund, each showing how much is in it.                  | **In v1** | Your two Notion savings lines, with memory.                        |
+| Target and progress              | Trip fund: €1,800 of €3,000 by June, €300 a month keeps you on track.           | **In v1** | Small to build, motivating.                                        |
+| Spend from a pot                 | Pay the holiday from the trip fund: it lowers the pot, not this month's budget. | **In v1** | In Notion the holiday counted twice: saved, then spent.            |
+| Several pots in one bank account | Trip fund and general savings both live in one Livret A, split inside Pocket.   | **In v1** | Likely how your pots really sit. Say if they're separate accounts. |
+| Automatic saving suggestions     | Pocket suggests or moves money to savings by itself.                            | Never     | You decide at month close.                                         |
 
 ## Loans and money owed
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| Loans with what's left | Each loan shows its monthly payment, how much is still owed and when it ends. | **In v1** | You have two loans running. |
-| Money owed to people | What you still owe a friend or relative, going down as you pay back. | Later | A budget line works until then. |
-| Debt payoff planner | Snowball or avalanche simulations, debt-free date. | Never | Fixed loans don't need it. |
+| Feature                | What it means                                                                 | Decision  | Why                             |
+| ---------------------- | ----------------------------------------------------------------------------- | --------- | ------------------------------- |
+| Loans with what's left | Each loan shows its monthly payment, how much is still owed and when it ends. | **In v1** | You have two loans running.     |
+| Money owed to people   | What you still owe a friend or relative, going down as you pay back.          | Later     | A budget line works until then. |
+| Debt payoff planner    | Snowball or avalanche simulations, debt-free date.                            | Never     | Fixed loans don't need it.      |
 
 ## Categories
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| Groups of lines | Lines sit in groups: Housing, Transport, Subscriptions, Social… (your Notion tags). | **In v1** | One level of grouping, no deeper. |
-| Starter groups | Suggested groups (based on the old Notion tags) offered at setup. | **In v1** | Ideas only: the lines themselves are created by hand at setup. |
-| Icon and colour per group | Recognise a group at a glance. | **In v1** | Helps five-second entry. |
-| Archive a line | Stop a line without losing its history. | **In v1** | Replaces keeping empty rows “just in case”. |
-| Merge two lines | Combine “Restaurant” and “Going out” with their history. | Later | Occasional cleanup. |
-| Automatic categorising | Guess the line from a merchant name. | Never | Only matters with bank import. |
+| Feature                   | What it means                                                                       | Decision  | Why                                                            |
+| ------------------------- | ----------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------- |
+| Groups of lines           | Lines sit in groups: Housing, Transport, Subscriptions, Social… (your Notion tags). | **In v1** | One level of grouping, no deeper.                              |
+| Starter groups            | Suggested groups (based on the old Notion tags) offered at setup.                   | **In v1** | Ideas only: the lines themselves are created by hand at setup. |
+| Icon and colour per group | Recognise a group at a glance.                                                      | **In v1** | Helps five-second entry.                                       |
+| Archive a line            | Stop a line without losing its history.                                             | **In v1** | Replaces keeping empty rows “just in case”.                    |
+| Merge two lines           | Combine “Restaurant” and “Going out” with their history.                            | Later     | Occasional cleanup.                                            |
+| Automatic categorising    | Guess the line from a merchant name.                                                | Never     | Only matters with bank import.                                 |
 
 ## Reports
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| Income, spending, saved per month | Did I save money this month? A simple bar per month. | **In v1** | The one chart that matters most. |
-| Spending by group | Where this month's money went, by group. | **In v1** | Table stakes. |
-| Trends over 12 months | Each group or line month by month. | Later | The year grid covers most of it at first. |
-| This month vs usual | Groceries are 20% above your 6-month average. | Later | Needs history. |
-| Net worth | Accounts and pots minus loans, over time. | Later | Falls out of accounts + loans later. |
-| Year in review | An end-of-year summary. | Later | Fun, not essential. |
-| Custom reports | Build your own charts and queries. | Never | Power-user territory. |
-| AI assistant | Ask questions about your money in chat. | Never | Not the app's job. |
+| Feature                           | What it means                                        | Decision  | Why                                       |
+| --------------------------------- | ---------------------------------------------------- | --------- | ----------------------------------------- |
+| Income, spending, saved per month | Did I save money this month? A simple bar per month. | **In v1** | The one chart that matters most.          |
+| Spending by group                 | Where this month's money went, by group.             | **In v1** | Table stakes.                             |
+| Trends over 12 months             | Each group or line month by month.                   | Later     | The year grid covers most of it at first. |
+| This month vs usual               | Groceries are 20% above your 6-month average.        | Later     | Needs history.                            |
+| Net worth                         | Accounts and pots minus loans, over time.            | Later     | Falls out of accounts + loans later.      |
+| Year in review                    | An end-of-year summary.                              | Later     | Fun, not essential.                       |
+| Custom reports                    | Build your own charts and queries.                   | Never     | Power-user territory.                     |
+| AI assistant                      | Ask questions about your money in chat.              | Never     | Not the app's job.                        |
 
 ## Import, export and bank
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| Export everything | Download all your data as CSV or JSON, any time. | **In v1** | Your data, never locked in. |
-| Import bank files | Load an OFX or CSV export from your bank, with a preview and duplicate check. | Later | Check which formats Sumeria exports before building it. |
-| Rules for imports | “If it says CARREFOUR, put it in Groceries.” | Later | Comes with bank import. |
-| Import your Notion budgets | One-time import of 2025–2026 lines and amounts as the starting plan and history. | Never | Owner's note: Pocket starts from scratch, entered by hand. Notion stays a reference for categories and dev planning only. |
-| Automatic bank sync | Pull transactions from your bank (Enable Banking, free, reconnect every 3–6 months). | Never | Owner's note: the bank (Sumeria) isn't on any sync service such as Enable Banking. |
+| Feature                    | What it means                                                                        | Decision  | Why                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Export everything          | Download all your data as CSV or JSON, any time.                                     | **In v1** | Your data, never locked in.                                                                                               |
+| Import bank files          | Load an OFX or CSV export from your bank, with a preview and duplicate check.        | Later     | Check which formats Sumeria exports before building it.                                                                   |
+| Rules for imports          | “If it says CARREFOUR, put it in Groceries.”                                         | Later     | Comes with bank import.                                                                                                   |
+| Import your Notion budgets | One-time import of 2025–2026 lines and amounts as the starting plan and history.     | Never     | Owner's note: Pocket starts from scratch, entered by hand. Notion stays a reference for categories and dev planning only. |
+| Automatic bank sync        | Pull transactions from your bank (Enable Banking, free, reconnect every 3–6 months). | Never     | Owner's note: the bank (Sumeria) isn't on any sync service such as Enable Banking.                                        |
 
 ## Notifications
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| Reminder to log | An evening nudge if nothing was logged today. | **In v1** | Owner's call. A local reminder on the phone; no push server needed. |
-| Month close reminder | “July is over, close it in 10 seconds.” | **In v1** | Owner's call. A local reminder when a budget month ends. |
-| Weekly summary | Sunday recap: spent, left, anything unusual. | **In v1** | Owner's call. Also the reminder for the weekly check-in. |
-| Line almost used | “Going out: 80% used.” | Later | The home screen shows it already. |
-| Bill coming up | “Car insurance €350 in 3 days.” | Later | Most bills leave automatically. |
-| Low balance alert | Main account under €200. | Never | Loose balances make it unreliable. |
+| Feature              | What it means                                 | Decision  | Why                                                                 |
+| -------------------- | --------------------------------------------- | --------- | ------------------------------------------------------------------- |
+| Reminder to log      | An evening nudge if nothing was logged today. | **In v1** | Owner's call. A local reminder on the phone; no push server needed. |
+| Month close reminder | “July is over, close it in 10 seconds.”       | **In v1** | Owner's call. A local reminder when a budget month ends.            |
+| Weekly summary       | Sunday recap: spent, left, anything unusual.  | **In v1** | Owner's call. Also the reminder for the weekly check-in.            |
+| Line almost used     | “Going out: 80% used.”                        | Later     | The home screen shows it already.                                   |
+| Bill coming up       | “Car insurance €350 in 3 days.”               | Later     | Most bills leave automatically.                                     |
+| Low balance alert    | Main account under €200.                      | Never     | Loose balances make it unreliable.                                  |
 
 ## Login and privacy
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| Login | Only you can open your Pocket. Today the server has no login at all. | **In v1** | It's on the public internet. |
-| Second factor or passkey | Phone or passkey on top of the password. | Later | Good hardening after v1. |
-| Fingerprint lock on Android | The app asks for your fingerprint when opened. | Later | Your phone is already locked. |
-| Hide amounts | Blur numbers when showing the app to someone. | Later | Cheap if wanted. |
-| End-to-end encryption | The server can't read your data. | Never | It's your own server. |
+| Feature                     | What it means                                                        | Decision  | Why                           |
+| --------------------------- | -------------------------------------------------------------------- | --------- | ----------------------------- |
+| Login                       | Only you can open your Pocket. Today the server has no login at all. | **In v1** | It's on the public internet.  |
+| Second factor or passkey    | Phone or passkey on top of the password.                             | Later     | Good hardening after v1.      |
+| Fingerprint lock on Android | The app asks for your fingerprint when opened.                       | Later     | Your phone is already locked. |
+| Hide amounts                | Blur numbers when showing the app to someone.                        | Later     | Cheap if wanted.              |
+| End-to-end encryption       | The server can't read your data.                                     | Never     | It's your own server.         |
 
 ## Apps and comfort
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| Android app | The main way to log and check. | **In v1** | Already set up. |
-| Web app | Same data on a computer: planning, year grid, month close. | **In v1** | Planning is nicer on a big screen. |
-| Quick-add shortcut | Long-press the app icon → “Add expense”, straight to the keypad. | **In v1** | Cheap, and saves seconds every day. |
-| Log without signal | Expenses added offline are kept on the phone and sent when back online. | **In v1** | Entry must never fail at the till. |
-| Dark mode | Follows the phone's setting. | **In v1** | Table stakes. |
-| French formats | € 1 234,56, dates as 07/12/2026, weeks start Monday. | **In v1** | Table stakes in France. |
-| First-run setup | Add accounts and their balances, pick starter groups, create your lines. About ten minutes. | **In v1** | A working app the same evening. |
-| Home-screen widget | See “left to spend” and add an expense without opening the app. | Later | Android widgets are their own project. |
-| Keyboard shortcuts (web) | Add, search and move between months from the keyboard. | Never | Owner's call. |
-| iPhone app | An iOS version. | Never | You use Android. |
+| Feature                  | What it means                                                                               | Decision  | Why                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------- | --------- | -------------------------------------- |
+| Android app              | The main way to log and check.                                                              | **In v1** | Already set up.                        |
+| Web app                  | Same data on a computer: planning, year grid, month close.                                  | **In v1** | Planning is nicer on a big screen.     |
+| Quick-add shortcut       | Long-press the app icon → “Add expense”, straight to the keypad.                            | **In v1** | Cheap, and saves seconds every day.    |
+| Log without signal       | Expenses added offline are kept on the phone and sent when back online.                     | **In v1** | Entry must never fail at the till.     |
+| Dark mode                | Follows the phone's setting.                                                                | **In v1** | Table stakes.                          |
+| French formats           | € 1 234,56, dates as 07/12/2026, weeks start Monday.                                        | **In v1** | Table stakes in France.                |
+| First-run setup          | Add accounts and their balances, pick starter groups, create your lines. About ten minutes. | **In v1** | A working app the same evening.        |
+| Home-screen widget       | See “left to spend” and add an expense without opening the app.                             | Later     | Android widgets are their own project. |
+| Keyboard shortcuts (web) | Add, search and move between months from the keyboard.                                      | Never     | Owner's call.                          |
+| iPhone app               | An iOS version.                                                                             | Never     | You use Android.                       |
 
 ## Sharing with others
 
-| Feature | What it means | Decision | Why |
-|---|---|---|---|
-| Shared budget with a partner | Two logins on the same data. | Never | Decided: just you. |
-| Split costs with others | “I paid €80, we split it 50/50.” | Never | Splitwise and Tricount do this well. |
+| Feature                      | What it means                    | Decision | Why                                  |
+| ---------------------------- | -------------------------------- | -------- | ------------------------------------ |
+| Shared budget with a partner | Two logins on the same data.     | Never    | Decided: just you.                   |
+| Split costs with others      | “I paid €80, we split it 50/50.” | Never    | Splitwise and Tricount do this well. |

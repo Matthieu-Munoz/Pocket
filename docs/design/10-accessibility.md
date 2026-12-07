@@ -4,28 +4,28 @@ Pocket targets **WCAG 2.2 level AA** on web and the equivalent on Android (Mater
 
 ## Color and contrast
 
-| Requirement | Pocket |
-|---|---|
-| Body text ≥ 4.5:1 | `onSurface` 16.3:1 (light) / 14.3:1 (dark); `onSurfaceVariant` (pencil, secondary text) 8.9:1 / 10.8:1 |
-| Large text ≥ 3:1 | All display and headline roles use `onSurface` or `primary` |
-| UI components and graphics ≥ 3:1 | Group accents 3.6:1 (light) / 8.6:1 (dark); `outline` 4.3:1 / 5.9:1 |
-| Interactive text | `primary` 6.2:1 / 10.9:1 |
-| Highlighted text | `pocket.onHighlight` on `pocket.highlight`: 13.2:1 / 7.3:1 |
-| Disabled | Exempt, but still legible (38% opacity) |
+| Requirement                      | Pocket                                                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Body text ≥ 4.5:1                | `onSurface` 16.3:1 (light) / 14.3:1 (dark); `onSurfaceVariant` (pencil, secondary text) 8.9:1 / 10.8:1 |
+| Large text ≥ 3:1                 | All display and headline roles use `onSurface` or `primary`                                            |
+| UI components and graphics ≥ 3:1 | Group accents 3.6:1 (light) / 8.6:1 (dark); `outline` 4.3:1 / 5.9:1                                    |
+| Interactive text                 | `primary` 6.2:1 / 10.9:1                                                                               |
+| Highlighted text                 | `pocket.onHighlight` on `pocket.highlight`: 13.2:1 / 7.3:1                                             |
+| Disabled                         | Exempt, but still legible (38% opacity)                                                                |
 
 `outlineVariant` (1.6:1) is only for decorative dividers and hatching, never for a boundary someone needs to see to use a control.
 
 **Never color alone.** Every color meaning has a second signal:
 
-| Meaning | Color | Second signal |
-|---|---|---|
-| Planned | pencil grey | slanted numerals, dashed outline or hatch, the word *prévu* in labels |
-| Overspend | neutral grey stripes | stripes pattern, plan tick mark, sentence *20 € de plus que prévu* |
-| Interactive | Encre blue | button shape, underline for inline links, state layer on hover/press |
-| Selected | secondaryContainer | check icon or filled icon |
-| Highlight (today, matches) | yellow | bold weight for matches, *Aujourd'hui* text for today |
-| Group | group color | icon and name |
-| Error | error red | icon and message text |
+| Meaning                    | Color                | Second signal                                                         |
+| -------------------------- | -------------------- | --------------------------------------------------------------------- |
+| Planned                    | pencil grey          | slanted numerals, dashed outline or hatch, the word _prévu_ in labels |
+| Overspend                  | neutral grey stripes | stripes pattern, plan tick mark, sentence _20 € de plus que prévu_    |
+| Interactive                | Encre blue           | button shape, underline for inline links, state layer on hover/press  |
+| Selected                   | secondaryContainer   | check icon or filled icon                                             |
+| Highlight (today, matches) | yellow               | bold weight for matches, _Aujourd'hui_ text for today                 |
+| Group                      | group color          | icon and name                                                         |
+| Error                      | error red            | icon and message text                                                 |
 
 **High contrast:** the generated high-contrast schemes ([02-color.md](02-color.md#material-3-color-roles)) apply when Android's contrast setting is high or `prefers-contrast: more` on web. In high contrast, hatch patterns use `outline` instead of `outlineVariant`.
 
@@ -35,7 +35,7 @@ Pocket targets **WCAG 2.2 level AA** on web and the equivalent on Android (Mater
 
 - Touch targets ≥ 48 × 48dp on Android and touch web; ≥ 24 × 24px with spacing on mouse-first web controls (WCAG 2.5.8), Pocket uses 40px.
 - Keypad keys ≥ 64dp tall.
-- No action requires a gesture only: swipe-to-delete on a transaction row always has the same action in the row's detail and its long-press menu. Drag to reorder (groups, lines) always has *Monter* / *Descendre* menu actions.
+- No action requires a gesture only: swipe-to-delete on a transaction row always has the same action in the row's detail and its long-press menu. Drag to reorder (groups, lines) always has _Monter_ / _Descendre_ menu actions.
 - No action depends on long-press only; long-press is a shortcut.
 - Nothing is triggered on pointer down; actions fire on release and can be cancelled by moving away.
 
@@ -50,49 +50,49 @@ Pocket targets **WCAG 2.2 level AA** on web and the equivalent on Android (Mater
 
 Screen readers must hear amounts the way a person would say them. Every amount component exposes a spoken label:
 
-| Display | Spoken (content description / `aria-label`) |
-|---|---|
-| `1 234,56 €` | *1 234 euros 56* |
-| `35 €` (planned) | *35 euros prévus* |
-| `−48 €` | *moins 48 euros* |
-| `+1 850,00 €` | *plus 1 850 euros* |
-| Line row *Courses 92 € sur 140 €* | *Courses, 92 euros dépensés sur 140 prévus, reste 48 euros* |
-| Over line | *Sorties, 130 euros dépensés sur 110 prévus, 20 euros de plus que prévu* |
-| Weekly sub-line | *Cette semaine, 22 euros sur 35 prévus* |
+| Display                           | Spoken (content description / `aria-label`)                              |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| `1 234,56 €`                      | _1 234 euros 56_                                                         |
+| `35 €` (planned)                  | _35 euros prévus_                                                        |
+| `−48 €`                           | _moins 48 euros_                                                         |
+| `+1 850,00 €`                     | _plus 1 850 euros_                                                       |
+| Line row _Courses 92 € sur 140 €_ | _Courses, 92 euros dépensés sur 140 prévus, reste 48 euros_              |
+| Over line                         | _Sorties, 130 euros dépensés sur 110 prévus, 20 euros de plus que prévu_ |
+| Weekly sub-line                   | _Cette semaine, 22 euros sur 35 prévus_                                  |
 
-The visual slant of planned figures is invisible to a screen reader, so the word *prévus* is always spoken for planned amounts.
+The visual slant of planned figures is invisible to a screen reader, so the word _prévus_ is always spoken for planned amounts.
 
 ### The home number
 
-- The hero is the screen's first heading (`heading` role on Android, `<h1>` on web) with the label *Reste à dépenser : 1 234 euros 56, soit 41 euros par jour jusqu'au 4 janvier*.
+- The hero is the screen's first heading (`heading` role on Android, `<h1>` on web) with the label _Reste à dépenser : 1 234 euros 56, soit 41 euros par jour jusqu'au 4 janvier_.
 - When it changes while the screen is open (an auto-logged bill, a sync), it's announced once through a **polite** live region. Not on every digit of the roll animation.
 
 ### Structure
 
-- Each screen has one level-1 heading; sections (*Dépenses courantes*, *À venir ce mois-ci*) are level-2 headings so TalkBack users can jump between them.
-- Rows are single focusable items with one combined description, not a stop for each text fragment. Actions inside a row (e.g. *Valider* on a due bill) are exposed as TalkBack custom actions and as separate tab stops on web.
+- Each screen has one level-1 heading; sections (_Dépenses courantes_, _À venir ce mois-ci_) are level-2 headings so TalkBack users can jump between them.
+- Rows are single focusable items with one combined description, not a stop for each text fragment. Actions inside a row (e.g. _Valider_ on a due bill) are exposed as TalkBack custom actions and as separate tab stops on web.
 - Reading order follows visual order. The FAB comes after the main content in focus order but is reachable directly (it's a landmark-level control).
-- Decorative icons (next to a labelled text) are hidden from screen readers. Icon-only buttons have labels (*Mois précédent*, *Réglages*, *Supprimer*).
-- Progress bars expose value and range (*92 sur 140*) and their row's description; the bar itself isn't a separate stop.
+- Decorative icons (next to a labelled text) are hidden from screen readers. Icon-only buttons have labels (_Mois précédent_, _Réglages_, _Supprimer_).
+- Progress bars expose value and range (_92 sur 140_) and their row's description; the bar itself isn't a separate stop.
 - Charts: see [08-data-viz.md](08-data-viz.md#accessibility).
 
 ### Announcements
 
-| Event | Announcement |
-|---|---|
-| Snackbar | Read automatically (polite). With TalkBack on, snackbars with an action stay until dismissed instead of timing out. |
-| Validation error on save | Focus moves to the first invalid field; its error is read. |
-| Expense saved on Home | *Dépense enregistrée, reste à dépenser 1 191 euros 06* |
-| Offline save | *Enregistrée sur le téléphone, envoi dès que possible* |
-| Month closed | *Juillet clôturé* |
+| Event                    | Announcement                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Snackbar                 | Read automatically (polite). With TalkBack on, snackbars with an action stay until dismissed instead of timing out. |
+| Validation error on save | Focus moves to the first invalid field; its error is read.                                                          |
+| Expense saved on Home    | _Dépense enregistrée, reste à dépenser 1 191 euros 06_                                                              |
+| Offline save             | _Enregistrée sur le téléphone, envoi dès que possible_                                                              |
+| Month closed             | _Juillet clôturé_                                                                                                   |
 
 ## Keyboard (web)
 
-Pocket has no custom keyboard shortcuts (spec: *Never*), but everything must work with a keyboard using standard keys.
+Pocket has no custom keyboard shortcuts (spec: _Never_), but everything must work with a keyboard using standard keys.
 
 - Logical tab order: sidebar, then page header, then content, then side pane.
 - **Visible focus ring** on every focusable element: 2px `primary` outline, 2px offset, following the element's corners. Never removed; `:focus-visible` only (not on mouse click).
-- A *Aller au contenu* skip link as the first tab stop.
+- A _Aller au contenu_ skip link as the first tab stop.
 - Lists of rows: each row is one tab stop; `Enter` opens it; actions inside are reachable with `Tab`.
 - Year grid: a real `<table>` with `<th scope>`; arrow keys move between cells once the grid has focus (roving tabindex); `Enter` opens the cell's detail.
 - Dialogs: native `<dialog>` (focus trapped, `Escape` closes, focus returns to the trigger).
@@ -108,7 +108,7 @@ Pocket has no custom keyboard shortcuts (spec: *Never*), but everything must wor
 
 ## Motion
 
-- Respect Android *Remove animations* and `prefers-reduced-motion`; see [06-motion-haptics.md](06-motion-haptics.md#reduced-motion).
+- Respect Android _Remove animations_ and `prefers-reduced-motion`; see [06-motion-haptics.md](06-motion-haptics.md#reduced-motion).
 - Nothing flashes. Nothing auto-plays except loading indicators.
 
 ## Time limits
@@ -119,8 +119,8 @@ Pocket has no custom keyboard shortcuts (spec: *Never*), but everything must wor
 ## Forms
 
 - Every field has a visible label (floating label is fine) and, when needed, helper text. Placeholders never replace labels.
-- Errors: text below the field in `error`, the field's indicator in `error`, an error icon, and the message read by the screen reader. Errors describe the fix (*Indique un montant*).
-- Required fields are few; optional ones say *(facultatif)* in the label rather than marking required ones with `*`.
+- Errors: text below the field in `error`, the field's indicator in `error`, an error icon, and the message read by the screen reader. Errors describe the fix (_Indique un montant_).
+- Required fields are few; optional ones say _(facultatif)_ in the label rather than marking required ones with `*`.
 - Autocomplete: login fields use `username` / `current-password` so password managers work.
 
 ## Testing checklist

@@ -13,16 +13,16 @@ Hand-copying values into either app is how the two drift apart. If the generatio
 
 ### Naming across platforms
 
-| Token | tokens.json | Mobile theme (TS) | Web CSS variable | Tailwind utility |
-|---|---|---|---|---|
-| Role | `color.role.primary` | `colors.primary` | `--color-primary` | `bg-primary`, `text-primary` |
-| On-role | `color.role.onPrimary` | `colors.onPrimary` | `--color-on-primary` | `text-on-primary` |
-| Surface container | `color.role.surfaceContainerHigh` | `colors.surfaceContainerHigh` | `--color-surface-container-high` | `bg-surface-container-high` |
-| Pocket token | `color.pocket.pencil` | `pocket.pencil` | `--color-pencil` | `text-pencil` |
-| Group | `color.group.menthe.light.accent` | `groups.menthe.accent` | `--color-group-menthe-accent` | `bg-group-menthe-accent` |
-| Space | `space.4` | `space[4]` | `--spacing-4` (Tailwind's own 4px scale already matches: `p-4` = 16px) | `p-4`, `gap-2` |
-| Corner | `corner.medium` | `corner.medium` | `--radius-medium` | `rounded-medium` |
-| Type role | `typography.bodyLarge` | `type.bodyLarge` | `--text-body-large` (+ line height) | `text-body-large` |
+| Token             | tokens.json                       | Mobile theme (TS)             | Web CSS variable                                                       | Tailwind utility             |
+| ----------------- | --------------------------------- | ----------------------------- | ---------------------------------------------------------------------- | ---------------------------- |
+| Role              | `color.role.primary`              | `colors.primary`              | `--color-primary`                                                      | `bg-primary`, `text-primary` |
+| On-role           | `color.role.onPrimary`            | `colors.onPrimary`            | `--color-on-primary`                                                   | `text-on-primary`            |
+| Surface container | `color.role.surfaceContainerHigh` | `colors.surfaceContainerHigh` | `--color-surface-container-high`                                       | `bg-surface-container-high`  |
+| Pocket token      | `color.pocket.pencil`             | `pocket.pencil`               | `--color-pencil`                                                       | `text-pencil`                |
+| Group             | `color.group.menthe.light.accent` | `groups.menthe.accent`        | `--color-group-menthe-accent`                                          | `bg-group-menthe-accent`     |
+| Space             | `space.4`                         | `space[4]`                    | `--spacing-4` (Tailwind's own 4px scale already matches: `p-4` = 16px) | `p-4`, `gap-2`               |
+| Corner            | `corner.medium`                   | `corner.medium`               | `--radius-medium`                                                      | `rounded-medium`             |
+| Type role         | `typography.bodyLarge`            | `type.bodyLarge`              | `--text-body-large` (+ line height)                                    | `text-body-large`            |
 
 Tailwind's default spacing scale (multiples of 4px) is the same as Pocket's, so web spacing uses Tailwind's numbers directly. Colors, radii and type are replaced with Pocket's: Tailwind's default palette (`blue-500`, `gray-200`…) is not used anywhere.
 
@@ -37,8 +37,8 @@ Tailwind's default spacing scale (multiples of 4px) is the same as Pocket's, so 
 
 ### What renders natively vs in React Native
 
-| Rendered with Expo UI (Jetpack Compose) | Rendered in React Native (Pocket components) |
-|---|---|
+| Rendered with Expo UI (Jetpack Compose)                                                                                                                                                                                                                                    | Rendered in React Native (Pocket components)                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Buttons, icon buttons, FAB, segmented buttons, chips, text fields, switches, checkboxes, radios, sliders, date and time pickers, menus, dropdowns, modal bottom sheets, dialogs, snackbars, top app bars, search bar, loading indicator, pull to refresh, tooltips, badges | Hero amount, money text, line progress, line and transaction rows, keypad, amount entry, pot tiles, charts and the year grid (web), month switcher, setup progress, empty states |
 
 Rule of thumb: if it's in [components/system-components.md](components/system-components.md), it's native; if it's in [components/pocket-components.md](components/pocket-components.md), it's React Native (possibly hosting native children, like a native `Switch` inside a custom row). Long lists use React Native's virtualized lists with Pocket rows; Compose `LazyColumn` is used only for lists made entirely of native list items, if ever.
@@ -52,19 +52,19 @@ Rule of thumb: if it's in [components/system-components.md](components/system-co
 
 ### System integration
 
-| Feature | Platform piece | Design spec |
-|---|---|---|
-| Edge-to-edge | Default on Android 15+; safe-area insets via `react-native-safe-area-context` | [04-layout.md](04-layout.md#android-compact-window) |
-| Status bar | Icons dark on light pages, light on dark; transparent | |
-| Navigation bar (system) | Transparent, gesture navigation assumed; 3-button nav gets a translucent `surfaceContainer` scrim | |
-| Splash screen | `expo-splash-screen` config plugin | [07-iconography.md](07-iconography.md#splash-screen) |
-| Adaptive and themed icon | `app.json` `android.adaptiveIcon` (foreground, background, monochrome) | [07-iconography.md](07-iconography.md#app-icon) |
-| Quick-add shortcut | Static launcher shortcut (config plugin) deep-linking to the Add route (`pocket://add`) | [09-content.md](09-content.md#quick-add-shortcut-launcher-long-press) |
-| Local notifications | `expo-notifications` with two channels (*Rappels*, *Clôture du mois*), monochrome small icon | [09-content.md](09-content.md#notifications-android-local) |
-| Haptics | `expo-haptics` Android semantic haptics | [06-motion-haptics.md](06-motion-haptics.md#haptics-android) |
-| Fonts | `expo-font`, static instances of Google Sans Flex | [03-typography.md](03-typography.md#font-files) |
-| Icons | `expo-symbols` (Material Symbols on Android) or Expo UI `Icon` | [07-iconography.md](07-iconography.md) |
-| Locale | French formatting via `Intl` (Hermes supports `Intl.NumberFormat` and `DateTimeFormat`) | [03-typography.md](03-typography.md#money) |
+| Feature                  | Platform piece                                                                                    | Design spec                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Edge-to-edge             | Default on Android 15+; safe-area insets via `react-native-safe-area-context`                     | [04-layout.md](04-layout.md#android-compact-window)                   |
+| Status bar               | Icons dark on light pages, light on dark; transparent                                             |                                                                       |
+| Navigation bar (system)  | Transparent, gesture navigation assumed; 3-button nav gets a translucent `surfaceContainer` scrim |                                                                       |
+| Splash screen            | `expo-splash-screen` config plugin                                                                | [07-iconography.md](07-iconography.md#splash-screen)                  |
+| Adaptive and themed icon | `app.json` `android.adaptiveIcon` (foreground, background, monochrome)                            | [07-iconography.md](07-iconography.md#app-icon)                       |
+| Quick-add shortcut       | Static launcher shortcut (config plugin) deep-linking to the Add route (`pocket://add`)           | [09-content.md](09-content.md#quick-add-shortcut-launcher-long-press) |
+| Local notifications      | `expo-notifications` with two channels (_Rappels_, _Clôture du mois_), monochrome small icon      | [09-content.md](09-content.md#notifications-android-local)            |
+| Haptics                  | `expo-haptics` Android semantic haptics                                                           | [06-motion-haptics.md](06-motion-haptics.md#haptics-android)          |
+| Fonts                    | `expo-font`, static instances of Google Sans Flex                                                 | [03-typography.md](03-typography.md#font-files)                       |
+| Icons                    | `expo-symbols` (Material Symbols on Android) or Expo UI `Icon`                                    | [07-iconography.md](07-iconography.md)                                |
+| Locale                   | French formatting via `Intl` (Hermes supports `Intl.NumberFormat` and `DateTimeFormat`)           | [03-typography.md](03-typography.md#money)                            |
 
 Placeholders to replace in `app.json`: adaptive icon background `#E6F4FE`, splash background `#208AEF` and the Expo default images.
 
@@ -80,14 +80,14 @@ Placeholders to replace in `app.json`: adaptive icon background `#E6F4FE`, splas
 
 The web has no component library. Each component in [components/system-components.md](components/system-components.md) is built once as a React component that reproduces the Material anatomy with Pocket's tokens. Prefer native HTML where it carries behaviour and accessibility for free:
 
-| Need | Native element |
-|---|---|
-| Dialogs, the Add dialog, confirmations | `<dialog>` with `showModal()` |
-| Menus anchored to a button | Popover API (`popover`) with CSS anchor positioning where supported |
-| Switch | `<input type="checkbox" role="switch">` |
-| Date input | Pocket date picker on web (Monday-first, French), with a plain text input fallback accepting `dd/mm/yyyy` |
-| Tables (year grid, activity at wide sizes) | `<table>` |
-| Disclosure (expand a group) | `<details>`/`<summary>` or a button with `aria-expanded` |
+| Need                                       | Native element                                                                                            |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Dialogs, the Add dialog, confirmations     | `<dialog>` with `showModal()`                                                                             |
+| Menus anchored to a button                 | Popover API (`popover`) with CSS anchor positioning where supported                                       |
+| Switch                                     | `<input type="checkbox" role="switch">`                                                                   |
+| Date input                                 | Pocket date picker on web (Monday-first, French), with a plain text input fallback accepting `dd/mm/yyyy` |
+| Tables (year grid, activity at wide sizes) | `<table>`                                                                                                 |
+| Disclosure (expand a group)                | `<details>`/`<summary>` or a button with `aria-expanded`                                                  |
 
 ### Layout
 
