@@ -18,7 +18,7 @@ import {
   spokenMoney,
   spokenRange,
 } from "@pocket/shared";
-import { overIncome, PLAN_COPY, planOf } from "./copy";
+import { de, overIncome, PLAN_COPY, planOf } from "./copy";
 import type { GroupSection } from "./plan-data";
 import { monthWords, type ScheduleOptions, scheduleSegments } from "./schedule";
 
@@ -43,7 +43,7 @@ export function lineLabel(p: PlannedLine, opts: ScheduleOptions): string {
   if (p.carried > 0) {
     const from = monthName(parseMonthKey(addMonths(p.month, -1))[1], "long");
     const carried = spokenMoney(p.carried).replace(/ euros?$/, "");
-    return `${line.name}, ${inMonth}, dont ${carried} reportés de ${from}.`;
+    return `${line.name}, ${inMonth}, dont ${carried} reportés ${de(from)}.`;
   }
   if (line.frequency === "weekly") {
     return `${line.name}, ${amount}, ${spokenMoney(line.amount)} par semaine.`;

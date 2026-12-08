@@ -85,6 +85,21 @@ describe("lineLabel (plan.md § Accessibility)", () => {
     );
   });
 
+  it("elides de before a vowel in a rollover carry (_reportés d’octobre_)", () => {
+    expect(
+      lineLabel(
+        planned(line(X.lines.cadeaux), {
+          month: m("2026-11"),
+          planned: 12000,
+          carried: 3000,
+        }),
+        { month: m("2026-11"), currentMonth: m("2026-12") },
+      ),
+    ).toBe(
+      "Cadeaux, 150 euros prévus en novembre, dont 30 reportés d’octobre.",
+    );
+  });
+
   it("reads an override with the usual amount", () => {
     expect(
       lineLabel(
@@ -132,6 +147,13 @@ describe("month switcher", () => {
     );
     expect(summaryRegionLabel(m("2027-01"), m("2026-12"))).toBe(
       "Plan de janvier 2027",
+    );
+    expect(summaryRegionLabel(m("2027-04"), m("2026-12"))).toBe(
+      "Plan d’avril 2027",
+    );
+    expect(summaryRegionLabel(m("2026-08"), m("2026-12"))).toBe("Plan d’août");
+    expect(summaryRegionLabel(m("2026-10"), m("2026-12"))).toBe(
+      "Plan d’octobre",
     );
   });
 });

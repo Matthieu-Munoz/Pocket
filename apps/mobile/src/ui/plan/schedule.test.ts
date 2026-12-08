@@ -151,6 +151,41 @@ describe("scheduleSummary (pocket-components § Schedule summary, examples)", ()
   });
 });
 
+describe("schedule bounds elide de before a vowel (_d’avril_, _d’août_, _d’octobre_)", () => {
+  it("says à partir d’avril, d’août", () => {
+    const later: Line = { ...byId(X.lines.sorties), startMonth: m("2027-04") };
+    expect(scheduleSummary(later, at)).toBe(
+      "Tous les mois, à partir d’avril 2027",
+    );
+    expect(
+      scheduleSummary(
+        { ...later, startMonth: m("2026-08") },
+        { month: m("2026-07"), currentMonth: m("2026-07") },
+      ),
+    ).toBe("Tous les mois, à partir d’août");
+  });
+
+  it("says d’avril à juillet, d’octobre 2026 à … for an instalment range", () => {
+    const ordinateur: Line = {
+      ...byId(X.lines.ordinateur),
+      startMonth: m("2027-04"),
+      endMonth: m("2027-07"),
+    };
+    const april = { month: m("2027-04"), currentMonth: m("2027-04") } as const;
+    expect(scheduleSummary(ordinateur, april)).toBe(
+      "Tous les mois, prélevé le 8, automatique, d’avril à juillet",
+    );
+    expect(
+      scheduleSummary(
+        { ...ordinateur, startMonth: m("2026-10"), endMonth: m("2027-01") },
+        at,
+      ),
+    ).toBe(
+      "Tous les mois, prélevé le 8, automatique, d’octobre 2026 à janvier 2027",
+    );
+  });
+});
+
 describe("fitSegments: whole segments drop when the row is too narrow", () => {
   const segments = scheduleSegments(byId(X.lines.pretAuto), at);
 

@@ -34,11 +34,22 @@ export const PLAN_COPY = {
   current: "en cours",
 } as const;
 
+const VOWEL = /^[aeiouyàâéèêëîïôûù]/i;
+
+/**
+ * _de mars_, _d’avril_: French elides _de_ before a vowel. 09-content's
+ * templates are written with consonant-initial months; avril, août and
+ * octobre need the elision (same rule as web's schedule summary).
+ */
+export function de(word: string): string {
+  return VOWEL.test(word) ? `d’${word}` : `de ${word}`;
+}
+
 /** _à partir de mars_, _jusqu’à mars 2028_, _de novembre 2026 à février 2027_ (09-content § Schedules). */
 export const bounds = {
-  from: (month: string) => `à partir de ${month}`,
+  from: (month: string) => `à partir ${de(month)}`,
   until: (month: string) => `jusqu’à ${month}`,
-  range: (from: string, to: string) => `de ${from} à ${to}`,
+  range: (from: string, to: string) => `${de(from)} à ${to}`,
 };
 
 /** _en juillet_, _en janvier, avril, juillet et octobre_ (09-content § Schedules). */
@@ -57,5 +68,5 @@ export const usual = (cents: Cents) => `${formatMoney(cents)} d’habitude`;
 export const overIncome = (cents: Cents) =>
   `Le plan dépasse les revenus de ${formatMoney(cents)}.`;
 
-/** _Plan de décembre_ (plan.md § Copy, the summary region). */
-export const planOf = (month: string) => `Plan de ${month}`;
+/** _Plan de décembre_, _Plan d’avril_ (plan.md § Copy, the summary region). */
+export const planOf = (month: string) => `Plan ${de(month)}`;
