@@ -16,7 +16,7 @@ describe("MonthSwitcher", () => {
 
   it("sets the month name in headlineLarge on web page headers, titleLarge in the compact bar", () => {
     expect(html).toMatch(
-      /<p class="[^"]*text-title-large min-\[600px\]:text-headline-large/,
+      /<p class="[^"]*text-title-large medium:text-headline-large/,
     );
   });
 });

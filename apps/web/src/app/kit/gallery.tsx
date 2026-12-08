@@ -44,7 +44,7 @@ export function Gallery() {
   return (
     <SnackbarProvider>
       <NavigationShell banner={<OfflineBanner />} onAdd={() => {}}>
-        <div className="mx-auto w-full max-w-[45rem] px-4 pb-28 min-[600px]:px-6 min-[840px]:px-8">
+        <div className="mx-auto w-full max-w-[45rem] px-4 pb-28 medium:px-6 expanded:px-8">
           <TopAppBar
             title="Plan"
             topLevel
@@ -395,7 +395,7 @@ function Sections() {
       </Section>
 
       <Section title="Field states">
-        <div className="grid gap-4 min-[600px]:grid-cols-2">
+        <div className="grid gap-4 medium:grid-cols-2">
           <TextField label="Nom" defaultValue="Courses" />
           <TextField
             label="Nom"

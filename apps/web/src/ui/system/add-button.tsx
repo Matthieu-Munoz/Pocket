@@ -89,10 +89,10 @@ export function AddButton({
         className={cx(
           "pointer-events-none absolute inset-x-[6%] -top-3 h-2 rounded-full",
           fab ? "-rotate-4" : "-rotate-1",
-          flat ? "bg-on-surface/12" : "bg-tertiary-fixed",
+          flat ? "bg-on-surface/12" : "bg-hero-swipe",
         )}
       />
-      <Icon name="add" weight={500} />
+      <Icon name="add" weight="navigation" />
       {fab ? null : label}
       {offline ? (
         <PlainTooltip

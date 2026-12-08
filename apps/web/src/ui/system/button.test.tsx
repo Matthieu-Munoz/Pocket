@@ -70,7 +70,7 @@ describe("AddButton", () => {
     );
     expect(html).toContain('aria-label="Ajouter une dépense"');
     expect(html).toContain("press-base-primary");
-    expect(html).toContain("bg-tertiary-fixed");
+    expect(html).toContain("bg-hero-swipe");
   });
 
   it("shows its label in the sidebar", () => {

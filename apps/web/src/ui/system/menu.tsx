@@ -104,7 +104,7 @@ export function Menu({
 
   const renderItem = (item: MenuItem) => {
     const classes = cx(
-      "state-layer flex h-menu-item-dense w-full items-center gap-3 rounded-small px-3 text-start text-label-large outline-none focus-visible:outline-none focus-visible:before:opacity-(--state-layer-focus) pointer-coarse:h-12",
+      "state-layer flex h-menu-item-dense w-full items-center gap-3 rounded-small px-3 text-start text-label-large outline-none focus-visible:outline-none focus-visible:before:opacity-(--state-layer-focus) pointer-coarse:h-touch-target",
       item.destructive ? "text-error" : "text-on-surface",
     );
     const content = (

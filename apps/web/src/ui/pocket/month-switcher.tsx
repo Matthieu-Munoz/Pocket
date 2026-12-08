@@ -46,7 +46,7 @@ export function MonthSwitcher({
       />
       {/* titleLarge at compact, as in Android's bar; headlineLarge from medium,
           where the switcher heads the page (pocket-components § Month switcher). */}
-      <p className="flex items-center gap-2 px-1 text-title-large min-[600px]:text-headline-large text-on-surface">
+      <p className="flex items-center gap-2 px-1 text-title-large medium:text-headline-large text-on-surface">
         <span
           aria-hidden
           // The current month is marked with the highlighter (rebrand § Surligneur; D21: a text-box fill).

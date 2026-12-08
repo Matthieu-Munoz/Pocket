@@ -20,7 +20,42 @@ describe("globals.css", () => {
   });
 
   it("sets the page on surface (the tinted Papier page) with the token font", () => {
-    expect(css).toMatch(/@apply bg-surface text-on-surface font-sans/);
+    expect(css).toMatch(/@apply bg-surface text-on-surface/);
+    // next/font's family first, then the token's own stack (no copy of it here).
+    expect(css).toContain(
+      "font-family: var(--font-google-sans-flex), var(--font-sans);",
+    );
+    expect(css).not.toMatch(/"Roboto Flex"/);
+  });
+
+  it("takes the icon axes from the icon tokens (no hand-written grade or weight)", () => {
+    expect(css).not.toMatch(/--icon-grade:\s*-?\d/);
+    const icon = block("@utility icon {");
+    expect(icon).toContain('"FILL" var(--icon-fill, var(--icon-fill-default))');
+    expect(icon).toContain(
+      '"wght" var(--icon-weight, var(--icon-weight-default))',
+    );
+    expect(icon).toContain('"GRAD" var(--icon-grade)');
+  });
+
+  it("reads the amount axes and the pencil modifier from the tokens", () => {
+    expect(block("@utility num-ink {")).toContain(
+      "var(--text-amount-body--font-variation-settings)",
+    );
+    expect(block("@utility num-pencil {")).toContain(
+      "var(--pencil-amount-body-font-variation-settings)",
+    );
+    expect(css).not.toMatch(/"slnt" -10|"ROND" 60/);
+  });
+
+  it("has no text wordmark style: the wordmark is the outlined SVG", () => {
+    expect(css).not.toContain("@utility wordmark");
+  });
+
+  it("fades state layers on the effects-fast spring, not its cubic fallback", () => {
+    const layer = block("@utility state-layer {");
+    expect(layer).toContain("var(--easing-effects-fast)");
+    expect(layer).not.toContain("fallback");
   });
 
   it("applies the ROND axis of every display and headline role", () => {

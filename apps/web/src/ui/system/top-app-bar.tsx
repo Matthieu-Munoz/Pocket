@@ -50,7 +50,7 @@ export function TopAppBar({
 }: TopAppBarProps) {
   return (
     <header className={cx("contents", className)}>
-      <div className="app-bar-scrolled sticky top-0 z-30 flex h-top-app-bar-small items-center gap-1 bg-surface px-1 min-[600px]:hidden">
+      <div className="app-bar-scrolled sticky top-0 z-30 flex h-top-app-bar-small items-center gap-1 bg-surface px-1 medium:hidden">
         {navigation ? <div className="shrink-0">{navigation}</div> : null}
         <div className={cx("min-w-0 flex-1", !navigation && "ps-3")}>
           {titleSlot ?? (
@@ -63,7 +63,7 @@ export function TopAppBar({
           <div className="flex shrink-0 items-center">{actions}</div>
         ) : null}
       </div>
-      <div className="hidden items-center gap-2 pt-10 pb-6 min-[600px]:flex">
+      <div className="hidden items-center gap-2 pt-10 pb-6 medium:flex">
         {navigation ? <div className="shrink-0">{navigation}</div> : null}
         <div className="min-w-0 flex-1">
           {titleSlot ?? (

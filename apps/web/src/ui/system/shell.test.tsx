@@ -42,7 +42,7 @@ describe("NavigationShell", () => {
       html.indexOf("Masquer la barre latérale"),
     );
     expect(header).toMatch(/<svg[^>]*class="[^"]*size-wordmark-sidebar/);
-    expect(header).toContain("fill-tertiary-fixed");
+    expect(header).toContain("fill-hero-swipe");
     expect(header).toContain("h-wordmark-sidebar");
   });
 
@@ -62,7 +62,7 @@ describe("NavigationShell", () => {
       html.indexOf('href="/settings"'),
     );
     expect(html).toMatch(
-      /<p class="[^"]*min-\[600px\]:hidden[^"]*"><a[^>]*href="\/pocket\.apk"[^>]*>Télécharger l’app Android<\/a>/,
+      /<p class="[^"]*medium:hidden[^"]*"><a[^>]*href="\/pocket\.apk"[^>]*>Télécharger l’app Android<\/a>/,
     );
   });
 
@@ -102,7 +102,7 @@ describe("brand marks", () => {
 
   it("draws the bar in Surligneur on a brand surface", () => {
     const html = renderToStaticMarkup(<PocketGlyph tone="onBrand" bar />);
-    expect(html).toContain("fill-tertiary-fixed");
+    expect(html).toContain("fill-hero-swipe");
     expect(html).toContain("fill-on-brand");
   });
 

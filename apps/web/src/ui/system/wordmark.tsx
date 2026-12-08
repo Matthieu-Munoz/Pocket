@@ -69,7 +69,7 @@ export function PocketGlyph({
     >
       {bar ? (
         <>
-          <path className="fill-tertiary-fixed" d={barPath} />
+          <path className="fill-hero-swipe" d={barPath} />
           <path d={pocketPath} />
         </>
       ) : (

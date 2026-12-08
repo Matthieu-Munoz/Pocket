@@ -49,7 +49,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--spacing-navigation-bar)+0.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center min-[600px]:start-[calc(var(--spacing-navigation-rail)+1.5rem)] min-[600px]:bottom-6 min-[600px]:justify-start min-[840px]:start-[calc(var(--spacing-web-sidebar)+1.5rem)]"
+        className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--spacing-navigation-bar)+0.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center medium:start-[calc(var(--spacing-navigation-rail)+1.5rem)] medium:bottom-6 medium:justify-start expanded:start-[calc(var(--spacing-web-sidebar)+1.5rem)]"
       >
         {current ? (
           <Snackbar
@@ -91,7 +91,7 @@ function Snackbar({
       onPointerLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="pointer-events-auto flex min-h-snackbar-one-line w-full max-w-snackbar-max-width items-center gap-2 rounded-small bg-inverse-surface ps-4 pe-2 py-1 text-body-medium text-inverse-on-surface shadow-level3 min-[600px]:w-auto"
+      className="pointer-events-auto flex min-h-snackbar-one-line w-full max-w-snackbar-max-width items-center gap-2 rounded-small bg-inverse-surface ps-4 pe-2 py-1 text-body-medium text-inverse-on-surface shadow-level3 medium:w-auto"
     >
       <p className="line-clamp-2 flex-1 py-2">{item.message}</p>
       {item.action ? (

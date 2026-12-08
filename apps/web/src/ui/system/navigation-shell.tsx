@@ -45,7 +45,7 @@ export function NavigationShell({
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="min-h-dvh min-[600px]:flex">
+    <div className="min-h-dvh medium:flex">
       <a
         href="#contenu"
         className="sr-only z-50 rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
@@ -64,7 +64,7 @@ export function NavigationShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {collapsed ? (
-          <div className="hidden px-8 pt-4 min-[840px]:block">
+          <div className="hidden px-8 pt-4 expanded:block">
             <IconButton
               icon="left_panel_open"
               label="Afficher la barre latérale"
@@ -78,12 +78,12 @@ export function NavigationShell({
         <main
           id="contenu"
           tabIndex={-1}
-          className="flex-1 pb-[calc(var(--spacing-navigation-bar)+env(safe-area-inset-bottom))] outline-none min-[600px]:pb-0"
+          className="flex-1 pb-[calc(var(--spacing-navigation-bar)+env(safe-area-inset-bottom))] outline-none medium:pb-0"
         >
           {children}
           {/* Below 600px there is no sidebar or rail, so the APK link closes
               every page: the phone's browser is where it gets installed. */}
-          <p className="px-4 pt-8 pb-6 text-center min-[600px]:hidden">
+          <p className="px-4 pt-8 pb-6 text-center medium:hidden">
             <a
               href={APP_DOWNLOAD.href}
               download
@@ -97,7 +97,7 @@ export function NavigationShell({
 
       {/* The compact FAB floats over content: shown only once Add exists. */}
       {addHref || onAdd ? (
-        <div className="fixed end-4 bottom-[calc(var(--spacing-navigation-bar)+1rem+env(safe-area-inset-bottom))] z-30 min-[600px]:hidden">
+        <div className="fixed end-4 bottom-[calc(var(--spacing-navigation-bar)+1rem+env(safe-area-inset-bottom))] z-30 medium:hidden">
           <AddButton
             placement="fab"
             tooltip="aboveEnd"
@@ -131,7 +131,7 @@ function Sidebar({
       id="barre-laterale"
       aria-label={NAV_LABEL}
       className={cx(
-        "sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden bg-surface-container-low min-[840px]:flex",
+        "sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden bg-surface-container-low expanded:flex",
         collapsed ? "w-0" : "w-web-sidebar px-3 pt-4 pb-3",
         "motion-safe:transition-[width] motion-safe:duration-(--duration-spatial-default) motion-safe:ease-(--easing-spatial-default)",
       )}
@@ -179,7 +179,7 @@ function Sidebar({
               <Icon
                 name="cloud_off"
                 size={20}
-                weight={500}
+                weight="navigation"
                 className="text-on-surface-variant"
               />
               Synchronisation
@@ -211,7 +211,7 @@ function SidebarLink({ item, selected }: { item: NavItem; selected: boolean }) {
       item={item}
       aria-current={selected ? "page" : undefined}
       className={cx(
-        "state-layer focus-inset flex h-web-sidebar-item items-center gap-2 rounded-full ps-3 text-label-large pointer-coarse:h-12",
+        "state-layer focus-inset flex h-web-sidebar-item items-center gap-2 rounded-full ps-3 text-label-large pointer-coarse:h-touch-target",
         selected
           ? "bg-nav-indicator text-on-nav-indicator focus-visible:outline-on-nav-indicator"
           : "text-on-surface",
@@ -220,7 +220,7 @@ function SidebarLink({ item, selected }: { item: NavItem; selected: boolean }) {
       <Icon
         name={item.icon}
         size={20}
-        weight={500}
+        weight="navigation"
         filled={selected}
         className={selected ? undefined : "text-on-surface-variant"}
       />
@@ -243,7 +243,7 @@ function Rail({
   return (
     <nav
       aria-label={NAV_LABEL}
-      className="sticky top-0 z-20 hidden h-dvh w-navigation-rail shrink-0 flex-col items-center bg-surface-container-low pt-4 min-[600px]:flex min-[840px]:hidden"
+      className="sticky top-0 z-20 hidden h-dvh w-navigation-rail shrink-0 flex-col items-center bg-surface-container-low pt-4 medium:flex expanded:hidden"
     >
       {/* Outside the scrolling part, so its tooltip can open over the page. */}
       <AddButton
@@ -298,7 +298,7 @@ function IndicatorLink({
       item={item}
       aria-current={selected ? "page" : undefined}
       className={cx(
-        "group/nav flex h-16 w-full flex-col items-center justify-center gap-1 outline-none",
+        "group/nav flex h-navigation-bar w-full flex-col items-center justify-center gap-1 outline-none",
         className,
       )}
     >
@@ -310,7 +310,7 @@ function IndicatorLink({
             : "text-on-surface-variant",
         )}
       >
-        <Icon name={item.icon} weight={500} filled={selected} />
+        <Icon name={item.icon} weight="navigation" filled={selected} />
       </span>
       <span
         className={cx(
@@ -329,7 +329,7 @@ function BottomBar({ active }: { active: string | null }) {
   return (
     <nav
       aria-label={NAV_LABEL}
-      className="fixed inset-x-0 bottom-0 z-30 bg-surface-container pb-[env(safe-area-inset-bottom)] min-[600px]:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 bg-surface-container pb-[env(safe-area-inset-bottom)] medium:hidden"
     >
       <ul className="grid h-navigation-bar grid-cols-4">
         {items.map((item) => (

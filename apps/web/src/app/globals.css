@@ -6,35 +6,19 @@
  * from @pocket/tokens (docs/design/tokens.json); this file only wires them.
  */
 
-/* next/font serves Google Sans Flex under a generated family name
-   (--font-google-sans-flex, set on <html> by the root layout); the token's
-   fallbacks follow it. */
-@theme inline {
-  --font-sans:
-    var(--font-google-sans-flex), "Google Sans Flex", "Roboto Flex", Roboto,
-    system-ui, sans-serif;
-}
-
-:root {
-  /* Material Symbols grade: 0 in light, −25 in dark (07-iconography). */
-  --icon-grade: 0;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --icon-grade: -25;
-  }
-}
-
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
 
-  /* The page is the tinted Papier surface (rebrand § Color). */
+  /* The page is the tinted Papier surface (rebrand § Color). next/font
+     serves Google Sans Flex under a generated family name
+     (--font-google-sans-flex, set on <html> by the root layout); the token's
+     own stack (`typography.family.base`) follows it. */
   body {
-    @apply bg-surface text-on-surface font-sans text-body-large antialiased;
+    @apply bg-surface text-on-surface text-body-large antialiased;
+    font-family: var(--font-google-sans-flex), var(--font-sans);
     hyphens: none;
   }
 
@@ -98,16 +82,17 @@
   font-feature-settings: "tnum", "lnum";
 }
 
+/* Ink: the amount styles' axes (ROND 60 from display down to caption). */
 @utility num-ink {
   font-feature-settings: "tnum", "lnum";
-  font-variation-settings: "ROND" 60;
+  font-variation-settings: var(--text-amount-body--font-variation-settings);
   white-space: nowrap;
 }
 
 /* Amounts typed into fields (03-typography § Amount styles): `amount.title`
    (22/28, 600), or for a form's main amount `amount.display`'s weight at
-   `headlineSmall` size (24/32). Pair with num-ink (value: tabular, ROND 60)
-   or num-pencil (the `€`). */
+   `headlineSmall` size (24/32). Pair with num-ink: the value and its `€`
+   are upright; the `€` only takes the pencil colour (text-pencil). */
 @utility amount-field {
   font-size: var(--text-amount-title);
   line-height: var(--text-amount-title--line-height);
@@ -134,25 +119,18 @@
   font-feature-settings: var(--text-amount-hero-cents--font-feature-settings);
 }
 
-/* Pencil: planned amounts are slanted (slnt −10); the weight drop is set by MoneyText. */
+/* Pencil: planned amounts are slanted (the pencil modifier, slnt −10); the
+   weight drop comes from --pencil-amount-<style>-font-weight (MoneyText). */
 @utility num-pencil {
   font-feature-settings: "tnum", "lnum";
-  font-variation-settings:
-    "ROND" 60,
-    "slnt" -10;
+  font-variation-settings: var(--pencil-amount-body-font-variation-settings);
   font-synthesis: none;
   white-space: nowrap;
 }
 
-/* The wordmark's axes (07-iconography § Wordmark). */
-@utility wordmark {
-  font-variation-settings:
-    "ROND" 100,
-    "wdth" 105;
-}
-
-/* Material Symbols Rounded, loaded in the root layout. Axes come from custom
-   properties the Icon component sets. */
+/* Material Symbols Rounded, loaded in the root layout. Axes come from the
+   icon tokens (07-iconography: FILL 0, wght 400, GRAD 0 light / −25 dark);
+   the Icon component overrides fill, weight and optical size. */
 @utility icon {
   /* biome-ignore lint/a11y/useGenericFontNames: an icon font has no generic fallback */
   font-family: "Material Symbols Rounded";
@@ -173,9 +151,9 @@
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "liga";
   font-variation-settings:
-    "FILL" var(--icon-fill, 0),
-    "wght" var(--icon-weight, 400),
-    "GRAD" var(--icon-grade, 0),
+    "FILL" var(--icon-fill, var(--icon-fill-default)),
+    "wght" var(--icon-weight, var(--icon-weight-default)),
+    "GRAD" var(--icon-grade),
     "opsz" var(--icon-optical-size, 24);
 }
 
@@ -196,8 +174,7 @@
     background-color: currentColor;
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--duration-effects-fast)
-      var(--easing-effects-fast-fallback);
+    transition: opacity var(--duration-effects-fast) var(--easing-effects-fast);
   }
 
   &:hover::before {
