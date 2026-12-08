@@ -77,7 +77,20 @@ export type PocketToken =
   | "divider"
   | "object"
   | "unplannedContainer"
-  | "onUnplanned";
+  | "onUnplanned"
+  | "brand"
+  | "onBrand"
+  | "brandPencil"
+  | "field"
+  | "fieldBorder"
+  | "focusHalo"
+  | "pressBasePrimary"
+  | "pressBaseSecondary"
+  | "pressBaseKey"
+  | "heroSwipe"
+  | "onHeroSwipe"
+  | "navIndicator"
+  | "onNavIndicator";
 export type PocketColors = Record<PocketToken, string>;
 
 export type GroupColor =
@@ -322,6 +335,19 @@ export const pocket: Record<Scheme, PocketColors> = {
     object: "#FFFFFF",
     unplannedContainer: "#F4F2FF",
     onUnplanned: "#444654",
+    brand: "#3A47E7",
+    onBrand: "#FFFFFF",
+    brandPencil: "#E0E0FF",
+    field: "#FFFFFF",
+    fieldBorder: "#757685",
+    focusHalo: "#E0E0FF",
+    pressBasePrimary: "#000BA6",
+    pressBaseSecondary: "#3A47E7",
+    pressBaseKey: "#757685",
+    heroSwipe: "#FFE255",
+    onHeroSwipe: "#211B00",
+    navIndicator: "#FFE255",
+    onNavIndicator: "#534600",
   },
   dark: {
     ink: "#E2E1EE",
@@ -337,6 +363,19 @@ export const pocket: Record<Scheme, PocketColors> = {
     object: "#1A1D3B",
     unplannedContainer: "#0D102E",
     onUnplanned: "#C5C5D6",
+    brand: "#1A27D0",
+    onBrand: "#E0E0FF",
+    brandPencil: "#BEC2FF",
+    field: "#1A1D3B",
+    fieldBorder: "#8F909F",
+    focusHalo: "#1A27D0",
+    pressBasePrimary: "#7A85FF",
+    pressBaseSecondary: "#BEC2FF",
+    pressBaseKey: "#080B29",
+    heroSwipe: "#FFE255",
+    onHeroSwipe: "#211B00",
+    navIndicator: "#534600",
+    onNavIndicator: "#FFE255",
   },
   highContrastLight: {
     ink: "#000000",
@@ -352,6 +391,19 @@ export const pocket: Record<Scheme, PocketColors> = {
     object: "#FFFFFF",
     unplannedContainer: "#F4F2FF",
     onUnplanned: "#000000",
+    brand: "#000A99",
+    onBrand: "#FFFFFF",
+    brandPencil: "#FFFFFF",
+    field: "#FFFFFF",
+    fieldBorder: "#292B38",
+    focusHalo: "#F4F2FF",
+    pressBasePrimary: "#000469",
+    pressBaseSecondary: "#000A99",
+    pressBaseKey: "#292B38",
+    heroSwipe: "#554900",
+    onHeroSwipe: "#FFFFFF",
+    navIndicator: "#554900",
+    onNavIndicator: "#FFFFFF",
   },
   highContrastDark: {
     ink: "#FFFFFF",
@@ -367,6 +419,19 @@ export const pocket: Record<Scheme, PocketColors> = {
     object: "#2B2E4D",
     unplannedContainer: "#0D102E",
     onUnplanned: "#FFFFFF",
+    brand: "#F0EEFF",
+    onBrand: "#000000",
+    brandPencil: "#000000",
+    field: "#2B2E4D",
+    fieldBorder: "#EFEEFF",
+    focusHalo: "#0D102E",
+    pressBasePrimary: "#E0E0FF",
+    pressBaseSecondary: "#F0EEFF",
+    pressBaseKey: "#EFEEFF",
+    heroSwipe: "#FFE255",
+    onHeroSwipe: "#000000",
+    navIndicator: "#DEC22D",
+    onNavIndicator: "#0F0B00",
   },
 };
 
@@ -691,38 +756,44 @@ export const type = {
   displayLarge: {
     fontSize: 57,
     lineHeight: 64,
-    fontWeight: 500,
+    fontWeight: 550,
     letterSpacing: -0.5,
+    fontVariationSettings: '"ROND" 100',
   },
   displayMedium: {
     fontSize: 45,
     lineHeight: 52,
-    fontWeight: 500,
+    fontWeight: 550,
     letterSpacing: -0.25,
+    fontVariationSettings: '"ROND" 100',
   },
   displaySmall: {
     fontSize: 36,
     lineHeight: 44,
-    fontWeight: 500,
+    fontWeight: 550,
     letterSpacing: 0,
+    fontVariationSettings: '"ROND" 100',
   },
   headlineLarge: {
     fontSize: 32,
     lineHeight: 40,
-    fontWeight: 500,
+    fontWeight: 550,
     letterSpacing: 0,
+    fontVariationSettings: '"ROND" 100',
   },
   headlineMedium: {
     fontSize: 28,
     lineHeight: 36,
-    fontWeight: 500,
+    fontWeight: 550,
     letterSpacing: 0,
+    fontVariationSettings: '"ROND" 100',
   },
   headlineSmall: {
     fontSize: 24,
     lineHeight: 32,
-    fontWeight: 500,
+    fontWeight: 550,
     letterSpacing: 0,
+    fontVariationSettings: '"ROND" 100',
   },
   titleLarge: {
     fontSize: 22,
@@ -915,7 +986,7 @@ export const size = {
   button: 40,
   buttonMedium: 56,
   chip: 32,
-  textField: 56,
+  textField: 52,
   textFieldDense: 40,
   switchTrackWidth: 52,
   navIndicatorWidth: 56,
@@ -948,6 +1019,10 @@ export const size = {
   menuItemDense: 40,
   menuMinWidth: 112,
   menuMaxWidth: 280,
+  pressDepth: 3,
+  fieldBorder: 1.5,
+  fieldBorderFocus: 2,
+  focusHalo: 4,
 } as const;
 
 /** Elevation levels in dp, and the scrim opacity. */
