@@ -1,6 +1,6 @@
 // Sending the queue and refreshing the cache, and the Sync status data
 // (patterns.md § Sync status, pocket-components § Sync status).
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { dataStore } from "./device";
 import {
   SENDING_SHOWN_AFTER_MS,
@@ -38,25 +38,17 @@ export function useSyncStatus(): SyncStatus {
     store.getStatus,
   );
   const sending = status.state === "sending";
-  // When the current send started, and what was shown before it.
-  const since = useRef<number | null>(null);
-  const before = useRef<SyncStatus>(status);
-  const [, setTick] = useState(0);
-  if (sending && since.current === null) since.current = Date.now();
-  if (!sending) since.current = null;
+  // The status shown before the current send, and whether it has lasted.
+  const [before, setBefore] = useState<SyncStatus>(status);
+  const [lasted, setLasted] = useState(false);
   useEffect(() => {
+    if (!sending) setBefore(status);
+  }, [sending, status]);
+  useEffect(() => {
+    setLasted(false);
     if (!sending) return;
-    // Re-render once the threshold passes, to show `sending` then.
-    const timer = setTimeout(
-      () => setTick((n) => n + 1),
-      SENDING_SHOWN_AFTER_MS,
-    );
+    const timer = setTimeout(() => setLasted(true), SENDING_SHOWN_AFTER_MS);
     return () => clearTimeout(timer);
   }, [sending]);
-  const sendingFor = since.current === null ? 0 : Date.now() - since.current;
-  const shown = shownSyncStatus(status, before.current, sendingFor);
-  useEffect(() => {
-    before.current = shown;
-  });
-  return shown;
+  return shownSyncStatus(status, before, lasted ? SENDING_SHOWN_AFTER_MS : 0);
 }
