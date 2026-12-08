@@ -158,6 +158,17 @@ describe("line rules", () => {
     ).toEqual([["instalmentCount"]]);
   });
 
+  it("an instalment count of 0 says how to fix it", () => {
+    const r = lineSchema.safeParse({
+      ...loyer(),
+      instalmentTotal: 120000,
+      instalmentCount: 0,
+    });
+    expect(r.success ? [] : r.error.issues.map((i) => i.message)).toContain(
+      "Indique au moins 1 mois",
+    );
+  });
+
   it("create applies the same rules, id optional", () => {
     const {
       id: _id,

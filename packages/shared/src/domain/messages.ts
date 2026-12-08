@@ -25,6 +25,8 @@ export const SCHEMA_MESSAGES = {
   endBeforeStart: "La fin doit être après le début",
   savingsWithoutPot: "Choisis la poche",
   instalmentHalf: "Indique le montant total et le nombre de mois",
+  /** _Nombre de mois_ typed as 0 in the instalment form. */
+  instalmentCountMin: "Indique au moins 1 mois",
   instalmentNeither: "Indique le nombre de mois ou chaque paiement",
   instalmentSum: "Les paiements doivent faire le montant total",
   transferWithoutDestination: "Choisis le compte de destination",

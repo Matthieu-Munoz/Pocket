@@ -59,7 +59,7 @@ export const lineFields = {
   /** Loan payment line: the loan account it pays down. */
   loanAccountId: idSchema.nullable(),
   instalmentTotal: positiveCentsSchema.nullable(),
-  instalmentCount: z.int().min(1).nullable(),
+  instalmentCount: z.int().min(1, M.instalmentCountMin).nullable(),
   sortOrder: sortOrderSchema,
 };
 
