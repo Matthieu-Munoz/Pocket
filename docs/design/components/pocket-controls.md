@@ -358,11 +358,11 @@ Error messages come from [../09-content.md](../09-content.md#errors) (_Indique u
 
 ### Accessibility
 
-- The label is the accessible name (`accessibilityLabel` equal to the label on Android, `<label for>` on web); supporting and error text are linked (`aria-describedby` on web, read after the label on Android). Errors are announced: `aria-invalid="true"` + the message in a polite live region on web, `accessibilityLiveRegion` on Android (assertive on login, as before the rebrand).
+- The label is the accessible name (`accessibilityLabel` equal to the label on Android, `<label for>` on web); supporting and error text are linked (`aria-describedby` on web, read after the label on Android). Errors are announced: `aria-invalid="true"` + the message in a polite live region on web, `accessibilityLiveRegion` on Android ; all field errors are polite.
 - Labels are always visible above the field; never placeholder-only, search excepted (placeholder + `aria-label` with the same words).
 - Android: `returnKeyType` _next_ between fields and _done_ on the last; the IME inset keeps the field and the primary button visible.
 - Web: `inputmode="decimal"` on amounts, `inputmode="numeric"` on days; search is `<input type="search">` in a `role="search"` landmark, the result count in a polite live region (_12 opérations_); `Escape` clears, then blurs. Android: TalkBack announces the result count after typing stops.
-- Select and date triggers announce as buttons that open a list or a picker (_Fréquence, Mensuelle, menu déroulant_), with their current value.
+- Select and date triggers announce as buttons that open a list or a picker (_Fréquence, Tous les mois, menu déroulant_), with their current value.
 
 ### Do / don't
 
@@ -401,7 +401,7 @@ Layout: Add's line picker wraps (at most two rows, never scrolled: [Line picker]
 | Gap between chips | `space.2` horizontal, `space.2` vertical (wrap)                                                                                                                                                              |
 | Unselected        | `pocket.field` fill, 1.5dp `outlineVariant` border, label `onSurfaceVariant`, icon `primary` (option chips) or `onSurfaceVariant`                                                                            |
 | Selected          | `primaryContainer` fill, no border, label `onPrimaryContainer`, leading `check` (`FILL 1`) replaces the icon; on a line chip the avatar stays and its icon becomes `check`, so the group color stays visible |
-| Input chip        | Unselected look, trailing `close` 18dp                                                                                                                                                                       |
+| Input chip        | Unselected look, trailing `close` 18dp. Targets on Android: the label part is at least 48dp wide; the `close` face is 38dp, centered in its own 48dp target                                                  |
 | Base, elevation   | None: chips select, they don't press down                                                                                                                                                                    |
 
 Group colors appear only inside the 24dp avatar, never as the chip's fill ([../02-color.md](../02-color.md#group-colors)). The highlighter never appears on a chip.
@@ -414,7 +414,7 @@ Activity filter chips open a picker and carry a trailing `expand_more` while uns
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hover (web) | 8% state layer                                                                                                                                      |
 | Focus       | 10% + focus ring (2px `primary`, 2px offset outside, `corner.small`)                                                                                |
-| Pressed     | 10% (+ ripple on Android)                                                                                                                           |
+| Pressed     | 10% on the visible face, on both platforms; no ripple on Android (the ripple would fill the 48dp layout target, not the 32dp chip)                  |
 | Selected    | Fill `spring.effects.fast`, the leading icon cross-fades to `check` ([Chip select](../06-motion-haptics.md#touch-reactions)); haptic `SEGMENT_TICK` |
 | Disabled    | Label `onSurface` 38%, border `onSurface` 12%. Not used in v1.                                                                                      |
 
@@ -465,7 +465,7 @@ Four or more options use radio buttons ([Selection controls](#selection-controls
 
 ### States
 
-Hover 8%, focus 10% + web focus ring (inset 2px, following the segment's shape: `primary`, or `onPrimaryContainer` on the selected segment), pressed 10%. Selection change: the fill with `spring.effects.fast`; the check enters by widening the segment (`spring.spatial.fast`, [Selected segment](../06-motion-haptics.md#touch-reactions)). Haptic `SEGMENT_TICK`. Disabled segments are not used.
+Hover 8%, focus 10% + web focus ring (inset 2px, following the segment's shape: `primary`, or `onPrimaryContainer` on the selected segment), pressed 10%. Selection change: the fill with `spring.effects.fast`; on Android, where segments are equal, the check fades and scales in and the label shifts inside the segment; on web, where segments are as wide as their content, the check enters by widening the segment (`spring.spatial.fast`, [Selected segment](../06-motion-haptics.md#touch-reactions)). Pressed is a 10% layer on the visible face, no ripple on Android, as for chips. Haptic `SEGMENT_TICK`. Disabled segments are not used.
 
 ### Accessibility
 
