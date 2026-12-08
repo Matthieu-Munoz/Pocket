@@ -2,7 +2,7 @@
 
 A personal budget app: simple, good-looking, no bloat. Web (Next.js) and Android (Expo / React Native), backed by Postgres on a self-hosted VPS.
 
-Live at **https://pocket.matthieu-mnz.fr**.
+Live at **https://pocket.matthieu-mnz.fr**. There is no login for now: the web app, the Android app and the API open without credentials. Google sign-in is planned ([design](docs/superpowers/specs/2026-12-08-google-accounts-design.md)).
 
 ## Docs
 
