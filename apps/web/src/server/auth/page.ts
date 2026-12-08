@@ -3,6 +3,7 @@
 // withSession (request.ts) instead.
 import "server-only";
 import { SESSION_COOKIE } from "@pocket/shared";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -13,7 +14,10 @@ import { readSession, type Session } from "./sessions";
 /** The live session behind the `pocket_session` cookie, or null. Once per render. */
 export const getPageSession = cache(async (): Promise<Session | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  return token ? readSession(getDb(), token) : null;
+  if (!token) return null;
+  // readSession compares expiry with `new Date()`: request-time only.
+  await io();
+  return readSession(getDb(), token);
 });
 
 /**

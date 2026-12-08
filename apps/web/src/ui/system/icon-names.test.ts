@@ -9,7 +9,9 @@ describe("materialSymbolsHref", () => {
   });
 
   it("stays inside the font's axis ranges (opsz starts at 20, or Google answers 400)", () => {
-    expect(materialSymbolsHref(["add"])).toContain("@20..48,400..500,0..1,-25..0&");
+    expect(materialSymbolsHref(["add"])).toContain(
+      "@20..48,400..500,0..1,-25..0&",
+    );
   });
 
   it("has no duplicate in the app's list", () => {

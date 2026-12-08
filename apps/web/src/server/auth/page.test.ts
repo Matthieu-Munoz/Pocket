@@ -19,6 +19,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/server/db", () => ({ getDb: () => t.db }));
+const io = vi.fn(async () => {});
+vi.mock("next/cache", () => ({ io }));
 
 const { getPageSession, requirePageSession } = await import("./page");
 
@@ -36,6 +38,13 @@ describe("requirePageSession", () => {
     const session = await requirePageSession("/plan");
     expect(session.client).toBe("web");
     expect(await getPageSession()).toMatchObject({ client: "web" });
+  });
+
+  it("marks the check as request-time I/O (it reads the clock) under Cache Components", async () => {
+    io.mockClear();
+    cookieValue = "any";
+    await getPageSession();
+    expect(io).toHaveBeenCalled();
   });
 
   it("redirects to login with next and the expired note when the session is gone", async () => {
