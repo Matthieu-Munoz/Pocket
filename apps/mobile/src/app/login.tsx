@@ -1,7 +1,6 @@
 // Login (screens/login.md, Android layout): glyph, wordmark, one password
 // field, one filled button, centered above the keyboard. An expired session
 // lands here with _Ta session a expiré. Reconnecte-toi._ above the field.
-import type { TextFieldRef } from "@expo/ui/jetpack-compose";
 import { ERROR_MESSAGES } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { Image } from "expo-image";
@@ -11,6 +10,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  type TextInputInstance,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -33,7 +33,7 @@ export default function Login() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { expired } = useSession();
-  const field = useRef<TextFieldRef>(null);
+  const field = useRef<TextInputInstance>(null);
   const password = useRef("");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<LoginFeedback>(IDLE);
@@ -63,8 +63,8 @@ export default function Login() {
       setSubmitting(false);
       if (next.fieldError && next.lockedForSeconds === null) {
         // Wrong password: keep the value, selected, so retyping replaces it.
-        await field.current?.focus();
-        await field.current?.setSelection(0, password.current.length);
+        field.current?.focus();
+        field.current?.setSelection(0, password.current.length);
       }
     }
   }
@@ -125,22 +125,14 @@ export default function Login() {
             ref={field}
             label={COPY.login.password}
             password
-            imeAction="done"
+            returnKeyType="go"
             onChangeText={onChangeText}
             onSubmit={() => void submit()}
             errorText={feedback.fieldError}
+            errorLiveRegion="assertive"
             readOnly={submitting}
             testID="login-password"
           />
-          {feedback.fieldError ? (
-            // TalkBack reads the error out as soon as it appears.
-            <Text
-              accessibilityLiveRegion="assertive"
-              style={styles.visuallyHidden}
-            >
-              {feedback.fieldError}
-            </Text>
-          ) : null}
           <View style={styles.button}>
             <Button
               variant="primary"
