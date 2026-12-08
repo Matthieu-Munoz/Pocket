@@ -398,6 +398,7 @@ FONT_INSTANCES = {
     "PocketNum-PencilLarge": {"wght": 550, "ROND": 60, "slnt": -10, "opsz": 28},
     "PocketHero-SemiBold": {"wght": 600, "wdth": 110, "ROND": 100, "opsz": 144},
     "PocketHero-Medium": {"wght": 500, "wdth": 110, "ROND": 100, "opsz": 72},
+    "PocketKey-Medium": {"wght": 500, "ROND": 100, "opsz": 28},
 }
 AXIS_DEFAULTS = {"wght": 400, "opsz": 16, "ROND": 0, "wdth": 100, "slnt": 0}
 
