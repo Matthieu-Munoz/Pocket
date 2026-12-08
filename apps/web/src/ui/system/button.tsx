@@ -1,26 +1,31 @@
 "use client";
 
+import { pressLook } from "@pocket/shared";
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import type { IconName } from "./icon-names";
+import { pressClasses } from "./press";
 import { ButtonProgress } from "./progress";
 
-export type ButtonVariant = "filled" | "tonal" | "outlined" | "text";
+export type ButtonVariant = "primary" | "secondary" | "tonal" | "text";
 
+// Rebrand § Buttons: pills; primary and secondary sit on a press base.
 const VARIANTS: Record<ButtonVariant, string> = {
-  filled: "bg-primary text-on-primary",
-  tonal: "bg-secondary-container text-on-secondary-container",
-  outlined: "border border-outline text-primary",
+  primary: "bg-primary text-on-primary",
+  secondary:
+    "border-(length:--spacing-field-border) border-primary bg-field text-primary",
+  tonal: "bg-primary-container text-on-primary-container",
   text: "text-primary",
 };
 
 const DISABLED: Record<ButtonVariant, string> = {
-  filled: "disabled:bg-on-surface/12 disabled:text-on-surface/38",
+  primary: "disabled:bg-on-surface/12 disabled:text-on-surface/38",
+  secondary:
+    "disabled:border-on-surface/12 disabled:bg-transparent disabled:text-on-surface/38",
   tonal: "disabled:bg-on-surface/12 disabled:text-on-surface/38",
-  outlined: "disabled:border-on-surface/12 disabled:text-on-surface/38",
   text: "disabled:text-on-surface/38",
 };
 
@@ -45,31 +50,43 @@ export type ButtonProps = Omit<
   href?: string;
 };
 
+/**
+ * The classes of a button (or a link drawn as one). A disabled button is
+ * flat: no base, no travel (pressLook).
+ */
 export function buttonClasses({
-  variant = "filled",
+  variant = "primary",
   size = "small",
   destructive = false,
   fullWidth = false,
+  disabled = false,
   className,
 }: Pick<
   ButtonProps,
-  "variant" | "size" | "destructive" | "fullWidth" | "className"
+  "variant" | "size" | "destructive" | "fullWidth" | "disabled" | "className"
 >) {
   return cx(
-    "state-layer morph inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-full whitespace-nowrap",
+    "state-layer inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap",
     size === "medium"
-      ? "h-button-medium px-6 text-title-medium [--morph-radius:var(--radius-large-increased)]"
+      ? "h-button-medium px-6 text-title-medium"
       : "h-button px-4 text-label-large",
     destructive && variant === "text" ? "text-error" : VARIANTS[variant],
     DISABLED[variant],
+    pressClasses(
+      pressLook({ variant, pressed: false, disabled, reducedMotion: false }),
+    ),
     fullWidth && "w-full",
     className,
   );
 }
 
-/** M3 button: filled, filled tonal, outlined or text (system-components § Buttons). */
+/**
+ * Pocket's button: primary (Encre pill on its base), secondary (white pill,
+ * Encre border, on the Encre base), tonal, text (rebrand § Buttons). Fires
+ * on release; sliding off cancels.
+ */
 export function Button({
-  variant = "filled",
+  variant = "primary",
   size = "small",
   icon,
   children,
@@ -85,11 +102,14 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const online = useOnline();
+  const offlineBlocked = writes && !online;
+  const flat = Boolean(disabled) || offlineBlocked;
   const classes = buttonClasses({
     variant,
     size,
     destructive,
     fullWidth,
+    disabled: href ? Boolean(disabled) : flat,
     className,
   });
   const iconSize = size === "medium" ? 24 : 20;
@@ -122,12 +142,12 @@ export function Button({
     );
   }
 
-  const offlineBlocked = writes && !online;
   return (
     <button
       type={type}
       className={classes}
-      disabled={disabled || offlineBlocked}
+      disabled={flat}
+      data-writes={writes || undefined}
       aria-busy={loading || undefined}
       aria-disabled={loading || undefined}
       // A loading submit button must not submit again.

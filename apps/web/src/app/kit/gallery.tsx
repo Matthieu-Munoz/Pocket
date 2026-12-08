@@ -141,7 +141,7 @@ function Sections() {
           <Button variant="tonal" icon="add">
             Ajouter
           </Button>
-          <Button variant="outlined">Exporter en CSV</Button>
+          <Button variant="secondary">Exporter en CSV</Button>
           <Button variant="text">Annuler</Button>
           <Button loading>Enregistrer</Button>
           <Button disabled>Continuer</Button>
@@ -268,11 +268,11 @@ function Sections() {
 
       <Section title="Dialog, Snackbar">
         <div className="flex flex-wrap gap-2">
-          <Button variant="outlined" onClick={() => setDialog(true)}>
+          <Button variant="secondary" onClick={() => setDialog(true)}>
             Supprimer la ligne
           </Button>
           <Button
-            variant="outlined"
+            variant="secondary"
             onClick={() =>
               snackbar.show("Ligne archivée", {
                 label: "Annuler",
@@ -283,7 +283,7 @@ function Sections() {
             Archiver la ligne
           </Button>
           <Button
-            variant="outlined"
+            variant="secondary"
             onClick={() => snackbar.show("Juillet clôturé")}
           >
             Clôturer juillet
