@@ -1,0 +1,167 @@
+import type { Line, MonthKey, PlanContext } from "@pocket/shared";
+import {
+  exampleIds,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
+import { describe, expect, it } from "vitest";
+import { buildPlanView, planContext } from "./plan-view";
+
+const DEC = "2026-12" as MonthKey;
+
+/** The example world as a fresh database has it: no Ordinateur, nothing carried. */
+function ctx(lines: Line[] = exampleWorld.lines): PlanContext {
+  return planContext({
+    rules: exampleWorld.rules,
+    groups: exampleWorld.groups,
+    lines: lines.filter((l) => l.id !== exampleIds.lines.ordinateur),
+    overrides: [],
+  });
+}
+
+describe("buildPlanView", () => {
+  it("décembre in a first month: 2 580, 1 997,65, 582,35 (plan.md § Data)", () => {
+    const view = buildPlanView({ month: DEC, current: DEC, ctx: ctx() });
+    expect(view.summary).toEqual({
+      income: 258000,
+      expenses: 199765,
+      margin: 58235,
+    });
+    const totals = Object.fromEntries(
+      view.groups.map((g) => [g.group.name, g.total]),
+    );
+    expect(totals).toMatchObject({
+      Logement: 84800,
+      Courses: 15500,
+      Cadeaux: 12000,
+      Épargne: 32917,
+      Revenus: 258000,
+      Prêts: 31100,
+    });
+  });
+
+  it("keeps groups in order and lists lines that don't occur this month at 0", () => {
+    const view = buildPlanView({ month: DEC, current: DEC, ctx: ctx() });
+    expect(view.groups.map((g) => g.group.name)).toEqual([
+      "Logement",
+      "Courses",
+      "Transport",
+      "Abonnements",
+      "Sorties",
+      "Santé",
+      "Animaux",
+      "Cadeaux",
+      "Épargne",
+      "Revenus",
+      "Prêts",
+    ]);
+    const abonnements = view.groups.find((g) => g.group.name === "Abonnements");
+    expect(
+      abonnements?.rows.map((r) => [r.line.name, r.amount, r.occurs]),
+    ).toEqual([
+      ["Téléphone", 1599, true],
+      ["Netflix", 1349, true],
+      ["Stockage en ligne", 0, false],
+    ]);
+  });
+
+  it("hides lines that start later and counts them for the footer", () => {
+    const later = exampleWorld.lines.map((l) =>
+      l.name === "Sorties" || l.name === "Coiffeur"
+        ? { ...l, startMonth: "2027-03" as MonthKey }
+        : l,
+    );
+    const view = buildPlanView({
+      month: "2027-01" as MonthKey,
+      current: DEC,
+      ctx: ctx(later),
+    });
+    expect(view.notStarted).toEqual({ count: 2, month: "2027-03" });
+    const sorties = view.groups.find((g) => g.group.name === "Sorties");
+    expect(sorties?.rows).toEqual([]);
+
+    const shown = buildPlanView({
+      month: "2027-01" as MonthKey,
+      current: DEC,
+      ctx: ctx(later),
+      showNotStarted: true,
+    });
+    expect(
+      shown.groups.find((g) => g.group.name === "Sorties")?.rows,
+    ).toHaveLength(1);
+  });
+
+  it("drops lines that ended, and archived groups", () => {
+    const view = buildPlanView({
+      month: "2028-01" as MonthKey,
+      current: DEC,
+      ctx: ctx(),
+    });
+    const prets = view.groups.find((g) => g.group.name === "Prêts");
+    expect(prets?.rows.map((r) => r.line.name)).toEqual(["Prêt auto"]);
+
+    const archived = planContext({
+      rules: exampleWorld.rules,
+      groups: exampleWorld.groups.map((g) =>
+        g.name === "Sorties"
+          ? { ...g, archivedAt: "2026-12-01T10:00:00.000Z" }
+          : g,
+      ),
+      lines: [],
+      overrides: [],
+    });
+    expect(
+      buildPlanView({ month: DEC, current: DEC, ctx: archived }).groups.map(
+        (g) => g.group.name,
+      ),
+    ).not.toContain("Sorties");
+  });
+
+  it("an override shows the month's amount and the usual one", () => {
+    const base = ctx();
+    const withOverride: PlanContext = {
+      ...base,
+      overrides: [
+        {
+          id: exampleIds.settings,
+          lineId: exampleIds.lines.loyer,
+          month: "2027-01" as MonthKey,
+          amount: 0,
+          createdAt: "2026-12-08T10:00:00.000Z",
+          updatedAt: "2026-12-08T10:00:00.000Z",
+        },
+      ],
+    };
+    const jan = buildPlanView({
+      month: "2027-01" as MonthKey,
+      current: DEC,
+      ctx: withOverride,
+    });
+    const loyer = jan.groups[0]?.rows[0];
+    expect([loyer?.line.name, loyer?.amount, loyer?.override]).toEqual([
+      "Loyer",
+      0,
+      0,
+    ]);
+  });
+
+  it("an archived line still shows in its archive month, marked", () => {
+    const archivedLoyer = exampleWorld.lines.map((l) =>
+      l.name === "Loyer" ? { ...l, archivedAt: "2026-12-08T10:00:00.000Z" } : l,
+    );
+    const dec = buildPlanView({
+      month: DEC,
+      current: DEC,
+      ctx: ctx(archivedLoyer),
+    });
+    const row = dec.groups[0]?.rows.find((r) => r.line.name === "Loyer");
+    expect([row?.amount, row?.archived]).toEqual([78000, true]);
+    const jan = buildPlanView({
+      month: "2027-01" as MonthKey,
+      current: DEC,
+      ctx: ctx(archivedLoyer),
+    });
+    expect(jan.groups[0]?.rows.map((r) => r.line.name)).toEqual([
+      "Électricité",
+    ]);
+  });
+});
