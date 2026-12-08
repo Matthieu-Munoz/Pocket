@@ -139,11 +139,39 @@ describe("occursIn", () => {
   });
 });
 
+describe("instalmentSchedule", () => {
+  it("is ceil(total ÷ count) each, the last payment takes the remainder", () => {
+    expect(instalmentSchedule(89999, 4)).toEqual([22500, 22500, 22500, 22499]);
+    expect(instalmentSchedule(120000, 4)).toEqual([30000, 30000, 30000, 30000]);
+    expect(instalmentSchedule(100, 3)).toEqual([34, 34, 32]);
+    expect(instalmentSchedule(5, 1)).toEqual([5]);
+  });
+
+  it("always adds up to the total", () => {
+    for (const [total, count] of [
+      [89999, 4],
+      [100001, 7],
+      [35000, 12],
+      [12, 12],
+    ] as const) {
+      const payments = instalmentSchedule(total, count);
+      expect(payments).toHaveLength(count);
+      expect(payments.reduce((a, b) => a + b, 0)).toBe(total);
+      for (const p of payments) expect(p).toBeGreaterThan(0);
+    }
+  });
+
+  it("refuses a count below 1 or a payment of 0 or less", () => {
+    expect(() => instalmentSchedule(100, 0)).toThrow(RangeError);
+    expect(() => instalmentSchedule(100, 1.5)).toThrow(RangeError);
+    expect(() => instalmentSchedule(2, 3)).toThrow(RangeError); // a payment would be 0 or negative
+  });
+});
+
 describe("schedule (Phase 1)", () => {
   it.todo("example world: Courses plans 155,00 € in 2026-12 (15500)");
   it.todo("weekly 40 € in a 31-day month plans 177,14 € (17714)");
   it.todo("an override of 0 on Loyer for 2027-01 plans 0");
-  it.todo("instalmentSchedule(89999, 4) is [22500, 22500, 22500, 22499]");
   it.todo(
     "planSummary of décembre: income 258000, expenses 202765, margin 55235 (Cadeaux carry +30 € counts, Assurance auto paid from a pot does not)",
   );
@@ -152,7 +180,6 @@ describe("schedule (Phase 1)", () => {
     const calls = [
       () => plannedAmount(loyer, DEC, ctx),
       () => dueDate(loyer, DEC, W.rules),
-      () => instalmentSchedule(89999, 4),
       () => planFor(DEC, ctx),
       () => planSummary([]),
     ];

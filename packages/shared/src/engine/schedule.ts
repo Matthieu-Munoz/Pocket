@@ -65,7 +65,20 @@ export function planSummary(planned: PlannedLine[]): PlanSummary {
 
 /** `ceil(total ÷ count)` each, the last payment takes the remainder. */
 export function instalmentSchedule(total: Cents, count: number): Cents[] {
-  return notImplemented("schedule.instalmentSchedule", total, count);
+  if (!Number.isInteger(count) || count < 1) {
+    throw new RangeError(`Instalment count must be 1 or more, got ${count}`);
+  }
+  if (!Number.isInteger(total)) {
+    throw new RangeError(`Instalment total must be whole cents, got ${total}`);
+  }
+  const each = Math.ceil(total / count);
+  const last = total - each * (count - 1);
+  if (each <= 0 || last <= 0) {
+    throw new RangeError(
+      `${total} in ${count} payments leaves a payment of 0 or less`,
+    );
+  }
+  return [...Array.from({ length: count - 1 }, () => each), last];
 }
 
 /** Every line occurring in the month, in plan order, with its planned amount. */
