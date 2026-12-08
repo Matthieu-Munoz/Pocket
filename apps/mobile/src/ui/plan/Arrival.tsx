@@ -17,6 +17,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
@@ -52,20 +53,23 @@ export function ArrivalScope({
   style?: StyleProp<ViewStyle>;
 }) {
   const reduced = useReducedMotion();
-  const [pass, setPass] = useState<Pass>({ id: 0, active: false });
+  // The first pass starts with the first render, so nothing shows before it.
+  const [pass, setPass] = useState<Pass>({ id: 1, active: true });
+  const focused = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      setPass((p) => ({ id: p.id + 1, active: true }));
+      if (focused.current) setPass((p) => ({ id: p.id + 1, active: true }));
+      focused.current = true;
     }, []),
   );
   // After the commit that started it, later mounts aren't part of the pass.
   useEffect(() => {
-    if (pass.active) setPass((p) => ({ ...p, active: false }));
-  }, [pass.active]);
+    if (pass.active) setPass({ id: pass.id, active: false });
+  }, [pass]);
 
   const opacity = useSharedValue(reduced ? 0 : 1);
   useEffect(() => {
-    if (!reduced || pass.id === 0) return;
+    if (!reduced) return;
     opacity.value = 0;
     opacity.value = withSpring(1, REDUCED_FADE);
   }, [reduced, pass.id, opacity]);
@@ -96,7 +100,7 @@ export function Arrive({
     opacity.value = 0;
     offset.value = withDelay(delay, withSpring(0, RISE));
     opacity.value = withDelay(delay, withSpring(1, FADE));
-  }, [pass.active, index, offset, opacity]);
+  }, [pass.id, pass.active, index, offset, opacity]);
   const style = useAnimatedStyle(() => ({
     opacity: opacity.value,
     transform: [{ translateY: offset.value }],
