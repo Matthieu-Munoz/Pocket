@@ -697,10 +697,10 @@ Enter: slides up + fade (`spring.spatial.default`); exit 150ms. Swipe to dismiss
 
 ### What and where
 
-| Type  | Where                                                                                                                                                                                                                                        |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Plain | Every icon-only button on web (hover and focus), and on Android on long-press; the collapsed Add button and the rail's Add button; web year grid cells and chart marks (exact value: _1 234,56 €_ when the cell shows _1 235_)               |
-| Rich  | `info` icon buttons (_D’où vient ce chiffre_) next to the two figures whose source isn't on screen: _Marge prévue_ and _Avant Pocket_ in Setup. Summary figures (_par jour_, _cette semaine_) have none: their breakdown sheet explains them |
+| Type  | Where                                                                                                                                                                                                                                                                                                                                                                               |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plain | Every icon-only button on web (hover and focus), and on Android on long-press; the collapsed Add button and the rail's Add button; on the web, any Add button while offline (_Disponible en ligne_, its description rather than its name: [Add button](pocket-controls.md#add-button)); web year grid cells and chart marks (exact value: _1 234,56 €_ when the cell shows _1 235_) |
+| Rich  | `info` icon buttons (_D’où vient ce chiffre_) next to the two figures whose source isn't on screen: _Marge prévue_ and _Avant Pocket_ in Setup. Summary figures (_par jour_, _cette semaine_) have none: their breakdown sheet explains them                                                                                                                                        |
 
 ### Native mapping
 

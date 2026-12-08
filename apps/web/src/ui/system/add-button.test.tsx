@@ -55,3 +55,41 @@ describe("AddButton offline (web: online only)", () => {
     expect(html).not.toMatch(/\bpress\b/);
   });
 });
+
+describe("AddButton tooltip (system-components § Tooltips)", () => {
+  const tooltip = (html: string) =>
+    /<span([^>]*data-tooltip[^>]*)>([^<]*)<\/span>/.exec(html);
+
+  it("names the icon-only pocket in a plain tooltip, hidden from screen readers", () => {
+    const t = tooltip(
+      renderToStaticMarkup(<AddButton placement="fab" onClick={() => {}} />),
+    );
+    expect(t?.[2]).toBe("Ajouter une dépense");
+    expect(t?.[1]).toContain('aria-hidden="true"');
+  });
+
+  it("gives the labelled sidebar button no tooltip while online", () => {
+    const html = renderToStaticMarkup(
+      <AddButton placement="sidebar" onClick={() => {}} />,
+    );
+    expect(tooltip(html)).toBeNull();
+  });
+
+  it("offline: stays focusable, aria-disabled, and explains itself in its tooltip", () => {
+    net.online = false;
+    for (const placement of ["fab", "sidebar"] as const) {
+      const html = renderToStaticMarkup(
+        <AddButton placement={placement} onClick={() => {}} />,
+      );
+      const button = /<button[^>]*>/.exec(html)?.[0] ?? "";
+      expect(button).toContain('aria-disabled="true"');
+      expect(button).not.toMatch(/\sdisabled=""/);
+      const t = tooltip(html);
+      expect(t?.[2]).toBe("Disponible en ligne");
+      const id = /aria-describedby="([^"]+)"/.exec(button)?.[1];
+      expect(id).toBeTruthy();
+      expect(t?.[1]).toContain(`id="${id}"`);
+      expect(t?.[1]).not.toContain("aria-hidden");
+    }
+  });
+});

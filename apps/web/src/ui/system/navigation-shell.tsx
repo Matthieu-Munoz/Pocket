@@ -98,7 +98,12 @@ export function NavigationShell({
       {/* The compact FAB floats over content: shown only once Add exists. */}
       {addHref || onAdd ? (
         <div className="fixed end-4 bottom-[calc(var(--spacing-navigation-bar)+1rem+env(safe-area-inset-bottom))] z-30 min-[600px]:hidden">
-          <AddButton placement="fab" href={addHref} onClick={onAdd} />
+          <AddButton
+            placement="fab"
+            tooltip="aboveEnd"
+            href={addHref}
+            onClick={onAdd}
+          />
         </div>
       ) : null}
       <BottomBar active={active} />
@@ -238,38 +243,42 @@ function Rail({
   return (
     <nav
       aria-label={NAV_LABEL}
-      className="sticky top-0 hidden h-dvh w-navigation-rail shrink-0 flex-col items-center overflow-y-auto bg-surface-container-low py-4 min-[600px]:flex min-[840px]:hidden"
+      className="sticky top-0 z-20 hidden h-dvh w-navigation-rail shrink-0 flex-col items-center bg-surface-container-low pt-4 min-[600px]:flex min-[840px]:hidden"
     >
+      {/* Outside the scrolling part, so its tooltip can open over the page. */}
       <AddButton
         placement="fab"
+        tooltip="end"
         href={add.addHref}
         onClick={add.onAdd}
         className="mb-10"
       />
-      <ul className="flex flex-col gap-1">
-        {main.map((item) => (
-          <li key={item.href}>
-            <IndicatorLink item={item} selected={active === item.href} />
-          </li>
-        ))}
-      </ul>
-      <ul className="mt-auto flex flex-col items-center gap-1">
-        {online ? null : (
-          // space.2 above App Android: the list's gap-1 plus mb-1.
-          <li className="mb-1">
-            <Icon
-              name="cloud_off"
-              label={SYNC_LABEL}
-              className="text-on-surface-variant"
-            />
-          </li>
-        )}
-        {[APP_DOWNLOAD, ...bottom].map((item) => (
-          <li key={item.href}>
-            <IndicatorLink item={item} selected={active === item.href} />
-          </li>
-        ))}
-      </ul>
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto pb-4">
+        <ul className="flex flex-col gap-1">
+          {main.map((item) => (
+            <li key={item.href}>
+              <IndicatorLink item={item} selected={active === item.href} />
+            </li>
+          ))}
+        </ul>
+        <ul className="mt-auto flex flex-col items-center gap-1">
+          {online ? null : (
+            // space.2 above App Android: the list's gap-1 plus mb-1.
+            <li className="mb-1">
+              <Icon
+                name="cloud_off"
+                label={SYNC_LABEL}
+                className="text-on-surface-variant"
+              />
+            </li>
+          )}
+          {[APP_DOWNLOAD, ...bottom].map((item) => (
+            <li key={item.href}>
+              <IndicatorLink item={item} selected={active === item.href} />
+            </li>
+          ))}
+        </ul>
+      </div>
     </nav>
   );
 }

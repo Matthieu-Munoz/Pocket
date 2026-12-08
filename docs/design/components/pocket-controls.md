@@ -48,14 +48,14 @@ Things you press sit on a solid base and press down into it (D29). It is the onl
 
 `pressLook({ variant, pressed, disabled, reducedMotion })` returns `{ offset, base, animate }`. `offset` is how far the object has moved down (0 or 3), `base` the token under it, `animate` whether the move is animated.
 
-| Variant (`PressVariant`)    | Base at rest                | Pressed             | Disabled                |
-| --------------------------- | --------------------------- | ------------------- | ----------------------- |
-| `primary`                   | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat |
-| `secondary`                 | `pocket.pressBaseSecondary` | offset 3, same base | offset 0, no base, flat |
-| `add` (the Add button)      | `pocket.pressBasePrimary`   | offset 3, same base | never disabled          |
-| `key` (keypad digits)       | `pocket.pressBaseKey`       | offset 3, same base | offset 0, no base, flat |
-| `keySave` (keypad save key) | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat |
-| `tonal`, `text`             | none                        | offset 0            | offset 0                |
+| Variant (`PressVariant`)    | Base at rest                | Pressed             | Disabled                                                              |
+| --------------------------- | --------------------------- | ------------------- | --------------------------------------------------------------------- |
+| `primary`                   | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat                                               |
+| `secondary`                 | `pocket.pressBaseSecondary` | offset 3, same base | offset 0, no base, flat                                               |
+| `add` (the Add button)      | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat (web offline only; never disabled on Android) |
+| `key` (keypad digits)       | `pocket.pressBaseKey`       | offset 3, same base | offset 0, no base, flat                                               |
+| `keySave` (keypad save key) | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat                                               |
+| `tonal`, `text`             | none                        | offset 0            | offset 0                                                              |
 
 `animate` is false when `reducedMotion` is on (the pressed position shows at once) and when the control is disabled. The base colors per scheme, including high contrast, are in [../02-color.md](../02-color.md#the-pocket-layer).
 
@@ -262,12 +262,12 @@ It is not a brand surface (D24): it is on a base and acts. The Home hero card ab
 
 ### States
 
-Hover 8% (web, mouse), focus 10% + focus ring (2px `primary`, 2px offset, following the pocket and its base), pressed: press-down + 10%. Never disabled; offline it still opens Add (Android queues; the web's Add explains it can't save while offline, [../patterns.md](../patterns.md#web-online-only)).
+Hover 8% (web, mouse), focus 10% + focus ring (2px `primary`, 2px offset, following the pocket and its base), pressed: press-down + 10%. Never disabled on Android: offline it still opens Add and the save is queued. On the web it is disabled while offline, like every control that writes ([../patterns.md](../patterns.md#web-online-only)): flat, no base, `onSurface` 12% container and 38% content, the bar in `onSurface` 12%. It stays focusable (`aria-disabled`) and its plain tooltip says _Disponible en ligne_, as the button's description (`aria-describedby`), on hover and focus, in every placement, the sidebar's included.
 
 ### Accessibility
 
 - The accessible name is always _Ajouter une dépense_ (09-content), extended, collapsed, rail or sidebar: _Dépense_ and _Ajouter_ alone are too short out of context, and the name starts with the visible label's meaning.
-- Collapsed and rail: tooltip on long-press (Android) and hover/focus (web).
+- Collapsed and rail: tooltip _Ajouter une dépense_ on long-press (Android) and hover/focus (web), above the compact FAB and after the rail's button. The sidebar button has its visible label and no tooltip, except offline on the web (_Disponible en ligne_, see States).
 - Web keyboard: the floating button is in the tab order after the main content's first control; in the rail and sidebar, before the destinations.
 - Target 56dp (48px in the sidebar), at or above the 48dp minimum.
 
