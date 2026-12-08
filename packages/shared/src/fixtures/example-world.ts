@@ -34,8 +34,15 @@ import {
   tagSchema,
   transactionSchema,
 } from "../domain";
-import { type Id, idSchema, isoDateSchema } from "../domain/primitives";
+import {
+  type Id,
+  type IsoDate,
+  idSchema,
+  isoDateSchema,
+  type MonthKey,
+} from "../domain/primitives";
 import { DEFAULT_REMINDERS } from "../domain/settings";
+import { budgetMonthOf, type MonthStartRule } from "../engine/calendar";
 
 /** Stable hand-written UUIDs (version 7 layout), readable by entity: 01xx accounts, 02xx pots… */
 const uid = (hex: string) =>
@@ -561,6 +568,11 @@ type TxInput = {
   createdAt?: string;
 };
 
+/** The example world's budget months start on the 5th. */
+const RULES: MonthStartRule[] = [
+  { fromMonth: "2026-07" as MonthKey, startDay: 5 },
+];
+
 const tx = ({ source = "manual", createdAt, ...t }: TxInput) => {
   const at =
     createdAt ??
@@ -576,7 +588,9 @@ const tx = ({ source = "manual", createdAt, ...t }: TxInput) => {
     tags: [],
     beforePocket: false,
     source,
-    occurrenceMonth: source === "manual" ? null : t.date.slice(0, 7),
+    // The budget month the occurrence belongs to, not the calendar month.
+    occurrenceMonth:
+      source === "manual" ? null : budgetMonthOf(t.date as IsoDate, RULES),
     deletedAt: null,
     clientOpId: null,
     ...t,
@@ -1038,7 +1052,7 @@ export type ExampleWorld = z.infer<typeof exampleWorldSchema>;
 /** Parsed on load, so a fixture that drifts from the schemas fails loudly. */
 export const exampleWorld: ExampleWorld = exampleWorldSchema.parse({
   today: "2026-12-10",
-  rules: [{ fromMonth: "2026-07", startDay: 5 }],
+  rules: RULES,
   settings: {
     id: exampleIds.settings,
     defaultAccountId: A.compteCourant,
