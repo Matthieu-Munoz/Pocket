@@ -19,7 +19,13 @@ import {
   todayIn,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { type ReactElement, useEffect, useMemo, useState } from "react";
+import {
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { type LocalData, useLocalData } from "@/data/local";
@@ -30,25 +36,29 @@ import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { AddButton } from "../system/AddButton";
 import { Button } from "../system/Button";
+import { IconButton } from "../system/IconButton";
 import { PocketHost } from "../system/PocketHost";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { ActivitySkeleton } from "./ActivitySkeleton";
 import { ACTIVITY_COPY as C, seePlanOf } from "./copy";
-import { DayHeader } from "./DayHeader";
+import { groupByDay, monthTransactions } from "./days";
+import { FilterChips } from "./FilterChips";
 import {
-  type DaySection,
-  dayHeader,
-  groupByDay,
-  monthTransactions,
-  type RowContext,
-  rowContext,
-  rowText,
-} from "./days";
-import { openAdd, openPlan, openTransaction } from "./routes";
-import { useSessionMonth } from "./session";
-import { TransactionRow } from "./TransactionRow";
+  type ActivityFilters,
+  isSearching,
+  NO_FILTERS,
+  searchContext,
+} from "./filters";
+import { pushDays } from "./list-items";
+import { openAdd, openPlan } from "./routes";
+import { SearchView } from "./SearchView";
+import {
+  useSessionFilters,
+  useSessionMonth,
+  useSessionSearchOpen,
+} from "./session";
 import { useOlderMonth } from "./useOlderMonth";
 
 /** _Ajouter une dépense_ (09-content § Navigation and titles: the Add button's name). */
@@ -63,27 +73,65 @@ export function ActivityScreen() {
   const { data, loading, error } = useLocalData();
   const today = useToday();
   const snackbar = useSnackbar();
+  const [filters, setFilters] = useSessionFilters();
+  const [searchOpen, setSearchOpen] = useSessionSearchOpen();
+  const searching = data !== null && (searchOpen || isSearching(filters));
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    setFilters(NO_FILTERS);
+  }, [setSearchOpen, setFilters]);
+  const first = data ? monthBounds(data.rules, today).first : null;
   return (
     <GestureHandlerRootView style={styles.root}>
-      <Screen title={COPY.tabs.activity} topLevel>
-        {data ? (
-          <MonthView data={data} today={today} />
-        ) : loading ? (
-          <Loading />
-        ) : (
-          <EmptyState
-            icon="cloud_off"
-            title={error?.message ?? ERROR_MESSAGES.network}
-            action={<RetryButton />}
-          />
-        )}
-      </Screen>
-      <View
-        pointerEvents="box-none"
-        style={[styles.dock, { bottom: space[4] + snackbar.height }]}
-      >
-        <AddButton label={ADD_LABEL} onPress={openAdd} />
-      </View>
+      {searching && data && first ? (
+        <SearchView
+          data={data}
+          today={today}
+          first={first}
+          filters={filters}
+          onFilters={setFilters}
+          onClose={closeSearch}
+        />
+      ) : (
+        <Screen
+          title={COPY.tabs.activity}
+          topLevel
+          actions={
+            data ? (
+              <IconButton
+                icon="search"
+                label={C.search}
+                onPress={() => setSearchOpen(true)}
+              />
+            ) : null
+          }
+        >
+          {data ? (
+            <MonthView
+              data={data}
+              today={today}
+              filters={filters}
+              onFilters={setFilters}
+            />
+          ) : loading ? (
+            <Loading />
+          ) : (
+            <EmptyState
+              icon="cloud_off"
+              title={error?.message ?? ERROR_MESSAGES.network}
+              action={<RetryButton />}
+            />
+          )}
+        </Screen>
+      )}
+      {searching ? null : (
+        <View
+          pointerEvents="box-none"
+          style={[styles.dock, { bottom: space[4] + snackbar.height }]}
+        >
+          <AddButton label={ADD_LABEL} onPress={openAdd} />
+        </View>
+      )}
     </GestureHandlerRootView>
   );
 }
@@ -142,7 +190,17 @@ function Refreshable({ children }: { children: ReactElement }) {
   );
 }
 
-function MonthView({ data, today }: { data: LocalData; today: IsoDate }) {
+function MonthView({
+  data,
+  today,
+  filters,
+  onFilters,
+}: {
+  data: LocalData;
+  today: IsoDate;
+  filters: ActivityFilters;
+  onFilters: (f: ActivityFilters) => void;
+}) {
   const rules = useMemo(
     () => rulesOrDefault(data.rules, today),
     [data.rules, today],
@@ -156,7 +214,10 @@ function MonthView({ data, today }: { data: LocalData; today: IsoDate }) {
     picked && picked >= bounds.first && picked <= bounds.last
       ? picked
       : bounds.current;
-  const ctx = useMemo(() => rowContext(data, today), [data, today]);
+  const ctx = useMemo(
+    () => searchContext({ ...data, rules }, today),
+    [data, rules, today],
+  );
   const future = month > bounds.current;
   const cached = data.months.includes(month);
   const older = useOlderMonth(month, !future && !cached);
@@ -181,6 +242,11 @@ function MonthView({ data, today }: { data: LocalData; today: IsoDate }) {
     />,
   ];
   if (text.note) items.push(<MonthNote key="note" note={text.note} />);
+  items.push(
+    <View key="chips" style={styles.chips}>
+      <FilterChips filters={filters} ctx={ctx} onChange={onFilters} />
+    </View>,
+  );
   const sticky: number[] = [];
   if (!cached && !future && older.state.status !== "ready") {
     items.push(
@@ -212,7 +278,7 @@ function MonthView({ data, today }: { data: LocalData; today: IsoDate }) {
       />,
     );
   } else {
-    pushDays(items, sticky, days, ctx, data);
+    pushDays(items, sticky, days, { ctx, delivery: data.delivery });
   }
 
   return (
@@ -226,35 +292,6 @@ function MonthView({ data, today }: { data: LocalData; today: IsoDate }) {
       </ScreenScrollView>
     </Refreshable>
   );
-}
-
-/** Day headers (sticky) and their rows, appended to the scroll view's children. */
-function pushDays(
-  items: ReactElement[],
-  sticky: number[],
-  days: DaySection[],
-  ctx: RowContext,
-  data: LocalData,
-) {
-  for (const day of days) {
-    sticky.push(items.length);
-    items.push(
-      <DayHeader
-        key={`h-${day.key}`}
-        label={day.label}
-        header={dayHeader(day)}
-      />,
-    );
-    for (const tx of day.transactions) {
-      items.push(
-        <TransactionRow
-          key={tx.id}
-          text={rowText(tx, ctx, data.delivery[tx.id])}
-          onPress={() => openTransaction(tx.id)}
-        />,
-      );
-    }
-  }
 }
 
 function EmptyMonth({
@@ -283,4 +320,5 @@ const styles = StyleSheet.create({
   // Lists end with `space.20` (04-layout § Android compact window), clear of the Add button.
   list: { paddingBottom: space[20] },
   dock: { position: "absolute", right: space[4] },
+  chips: { paddingBottom: space[2] },
 });

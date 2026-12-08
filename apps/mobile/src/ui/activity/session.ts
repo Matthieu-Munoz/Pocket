@@ -4,6 +4,7 @@
 // Module state, so a cold start (a new JS context) clears it.
 import type { MonthKey } from "@pocket/shared";
 import { useState } from "react";
+import { type ActivityFilters, NO_FILTERS } from "./filters";
 
 let month: MonthKey | null = null;
 
@@ -27,6 +28,29 @@ export function useSessionMonth() {
     () => month,
     (v) => {
       month = v;
+    },
+  );
+}
+
+let filters: ActivityFilters = NO_FILTERS;
+let searchOpen = false;
+
+/** The search view's query and filters. */
+export function useSessionFilters() {
+  return useSessionState<ActivityFilters>(
+    () => filters,
+    (v) => {
+      filters = v;
+    },
+  );
+}
+
+/** The search view is open (the `search` icon). */
+export function useSessionSearchOpen() {
+  return useSessionState<boolean>(
+    () => searchOpen,
+    (v) => {
+      searchOpen = v;
     },
   );
 }

@@ -1,0 +1,256 @@
+import {
+  activitySummary,
+  formatMoney,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  type Transaction,
+} from "@pocket/shared";
+import { describe, expect, it } from "vitest";
+import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
+import { summaryText } from "./copy";
+import {
+  type ActivityFilters,
+  chipLabels,
+  filterTransactions,
+  highlightRanges,
+  isSearching,
+  NO_FILTERS,
+  reachesBeyondCache,
+  searchContext,
+  setFilterCount,
+  UNPLANNED,
+} from "./filters";
+
+const b = bootstrapFixture();
+const T = ids.transactions;
+const L = ids.lines;
+const A = ids.accounts;
+const P = ids.pots;
+const d = (s: string) => s as IsoDate;
+const m = (s: string) => s as MonthKey;
+
+function like(id: string, changes: Partial<Transaction>): Transaction {
+  const base = b.transactions.find((t) => t.id === T.croquettes);
+  return { ...base, id: tid(id), ...changes } as Transaction;
+}
+
+const vet = like("1", {
+  description: "Vétérinaire",
+  amount: 6500,
+  date: d("2026-10-12"),
+  countsFor: m("2026-10"),
+});
+const deleted = like("2", {
+  description: "Vétérinaire",
+  deletedAt: "2026-12-10T09:00:00.000Z",
+});
+const before = like("3", {
+  beforePocket: true,
+  lineId: L.courses,
+  description: null,
+  amount: 3000,
+});
+const txs = [...b.transactions, vet, deleted, before];
+const ctx = searchContext(b);
+
+const search = (f: Partial<ActivityFilters>) =>
+  filterTransactions(txs, { ...NO_FILTERS, ...f }, ctx);
+const idsOf = (f: Partial<ActivityFilters>) =>
+  new Set(search(f).results.map((t) => t.id));
+
+describe("the query", () => {
+  it("ignores case and accents: veterinaire finds Vétérinaire, live rows only", () => {
+    expect(idsOf({ query: "veterinaire" })).toEqual(new Set([vet.id]));
+    expect(idsOf({ query: "VÉTÉ" })).toEqual(new Set([vet.id]));
+  });
+
+  it("reads 12 as every amount from 12,00 € to 12,99 €", () => {
+    const found = search({ query: "12" });
+    expect(new Set(found.results.map((t) => t.id))).toEqual(
+      new Set([T.croquettes, T.horsPlanApresCloture]),
+    );
+    expect(found.amountMatches.has(T.croquettes)).toBe(true);
+  });
+
+  it("reads 12,90, 12.90 and 12,9 as exactly 12,90 €", () => {
+    for (const query of ["12,90", "12.90", "12,9"]) {
+      expect(idsOf({ query })).toEqual(new Set([T.croquettes]));
+    }
+  });
+
+  it("matches line and group names", () => {
+    expect(idsOf({ query: "sorties" })).toEqual(
+      new Set([T.sortiesResto, T.sortiesCine]),
+    );
+    expect(idsOf({ query: "logement" })).toEqual(new Set([T.loyer]));
+  });
+
+  it("matches tag, account and pot names", () => {
+    expect(idsOf({ query: "anniversaire" })).toEqual(new Set([T.sortiesResto]));
+    expect(idsOf({ query: "titres" })).toEqual(
+      new Set([T.coursesDimanche, T.coursesMardi, T.titresRestaurant]),
+    );
+    expect(idsOf({ query: "voyage" })).toEqual(
+      new Set([T.virementVoyage, T.virementResteNovembre, T.billetsDeTrain]),
+    );
+  });
+
+  it("needs every word somewhere", () => {
+    expect(idsOf({ query: "ciné lea" })).toEqual(new Set([T.sortiesCine]));
+    expect(idsOf({ query: "ciné carburant" })).toEqual(new Set());
+  });
+});
+
+describe("the filters", () => {
+  it("Ligne: these lines, or Hors plan (expenses and refunds without a line)", () => {
+    expect(idsOf({ lines: [L.courses] })).toEqual(
+      new Set([T.coursesDimanche, T.coursesMardi, before.id]),
+    );
+    expect(idsOf({ lines: [UNPLANNED] })).toEqual(
+      new Set([
+        T.billetsDeTrain,
+        T.horsPlanApresCloture,
+        T.cordonnerie,
+        T.quincaillerie,
+        T.pharmacie,
+      ]),
+    );
+  });
+
+  it("Étiquette by id, Compte by account or pot, either side of a transfer", () => {
+    expect(idsOf({ tags: [ids.tags.anniversaireLea] })).toEqual(
+      new Set([T.sortiesResto]),
+    );
+    expect(idsOf({ accounts: [A.carteTitresRestaurant] })).toEqual(
+      new Set([T.coursesDimanche, T.coursesMardi, T.titresRestaurant]),
+    );
+    expect(idsOf({ pots: [P.voyage] })).toEqual(
+      new Set([T.virementVoyage, T.virementResteNovembre, T.billetsDeTrain]),
+    );
+  });
+
+  it("Type, with Avant Pocket its own type", () => {
+    expect(idsOf({ types: ["transfer"] })).toEqual(
+      new Set([
+        T.virementVoyage,
+        T.virementEpargneGenerale,
+        T.virementResteNovembre,
+      ]),
+    );
+    expect(idsOf({ types: ["beforePocket"] })).toEqual(new Set([before.id]));
+  });
+
+  it("AND across chips, OR within one", () => {
+    expect(
+      idsOf({ lines: [L.courses, L.sorties], accounts: [A.compteCourant] }),
+    ).toEqual(new Set([T.sortiesResto, T.sortiesCine, before.id]));
+  });
+
+  it("Période: this month, last month, this year, all", () => {
+    expect(idsOf({ query: "veterinaire", period: "thisMonth" })).toEqual(
+      new Set(),
+    );
+    expect(idsOf({ query: "veterinaire", period: "thisYear" })).toEqual(
+      new Set([vet.id]),
+    );
+    expect(idsOf({ query: "veterinaire", period: "all" })).toEqual(
+      new Set([vet.id]),
+    );
+    expect(idsOf({ query: "12", period: "lastMonth" })).toEqual(
+      new Set([T.horsPlanApresCloture]),
+    );
+  });
+
+  it("knows when Activity is searching, and how many chips are set", () => {
+    expect(isSearching(NO_FILTERS)).toBe(false);
+    expect(isSearching({ ...NO_FILTERS, query: "  " })).toBe(false);
+    expect(isSearching({ ...NO_FILTERS, query: "12" })).toBe(true);
+    expect(isSearching({ ...NO_FILTERS, types: ["income"] })).toBe(true);
+    expect(
+      setFilterCount({ ...NO_FILTERS, lines: [L.courses], tags: [] as Id[] }),
+    ).toBe(1);
+    expect(
+      setFilterCount({ ...NO_FILTERS, period: "all", types: ["income"] }),
+    ).toBe(2);
+  });
+});
+
+describe("chip labels", () => {
+  it("names an unset chip, and a set one with its value", () => {
+    const labels = chipLabels(
+      { ...NO_FILTERS, lines: [L.courses, UNPLANNED], types: ["income"] },
+      ctx,
+    );
+    expect(labels).toEqual({
+      period: "Période",
+      lines: "Ligne : Courses, Hors plan",
+      tags: "Étiquette",
+      accounts: "Compte",
+      types: "Type : Revenu",
+    });
+    expect(
+      chipLabels({ ...NO_FILTERS, period: "lastMonth", pots: [P.voyage] }, ctx),
+    ).toMatchObject({
+      period: "Période : Mois dernier",
+      accounts: "Compte : Voyage",
+    });
+  });
+});
+
+describe("the summary row", () => {
+  it("says the count and the spending total, or de dépenses when others are mixed in", () => {
+    const tag = search({ tags: [ids.tags.anniversaireLea] }).results;
+    expect(summaryText(activitySummary(tag))).toBe(
+      `1 opération, ${formatMoney(4200)} au total`,
+    );
+    const mixed = search({ accounts: [A.carteTitresRestaurant] }).results;
+    expect(summaryText(activitySummary(mixed))).toBe(
+      `3 opérations, ${formatMoney(6430)} de dépenses`,
+    );
+    const income = search({ types: ["income"] }).results;
+    expect(summaryText(activitySummary(income))).toBe(
+      `2 opérations, ${formatMoney(258000, { sign: "ledger" })} au total`,
+    );
+  });
+});
+
+describe("highlightRanges", () => {
+  it("marks each word's match on the original text, accents and case ignored", () => {
+    expect(highlightRanges("Vétérinaire du chat", "veterinaire")).toEqual([
+      [0, 11],
+    ]);
+    expect(highlightRanges("Ciné avec Léa", "léa ciné")).toEqual([
+      [0, 4],
+      [10, 13],
+    ]);
+    expect(highlightRanges("Bœuf bourguignon", "boeuf")).toEqual([[0, 4]]);
+    expect(highlightRanges("Courses", "")).toEqual([]);
+    expect(highlightRanges("Courses", "12")).toEqual([]);
+  });
+});
+
+describe("reachesBeyondCache", () => {
+  const months = b.months; // 2025-12 … 2026-12
+  it("is true only when the period starts before the oldest cached month and after the first", () => {
+    const all = { ...NO_FILTERS, query: "x" };
+    expect(reachesBeyondCache(all, months, m("2026-07"), ctx)).toBe(false);
+    expect(reachesBeyondCache(all, months, m("2024-03"), ctx)).toBe(true);
+    expect(
+      reachesBeyondCache(
+        { ...all, period: "thisYear" },
+        months,
+        m("2024-03"),
+        ctx,
+      ),
+    ).toBe(false);
+    expect(
+      reachesBeyondCache(
+        { ...all, period: "lastMonth" },
+        months,
+        m("2024-03"),
+        ctx,
+      ),
+    ).toBe(false);
+  });
+});
