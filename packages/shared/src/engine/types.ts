@@ -5,6 +5,7 @@
 // MonthSnapshot in `domain/`); they are re-exported here, never redeclared, so
 // `@pocket/shared` exports one type per name.
 import type { Account } from "../domain/accounts";
+import type { Group } from "../domain/groups";
 import type { Line, LineOverride } from "../domain/lines";
 import type { CarriedEntry, MonthClose } from "../domain/months";
 import type { Pot } from "../domain/pots";
@@ -41,6 +42,7 @@ export class NotImplementedError extends Error {
  * Everything the plan and the projections read: the stored world, without a
  * month. Every `MonthInput` is a `PlanContext`.
  *
+ * - `groups`: archived ones included; their `sortOrder` gives the plan order.
  * - `lines`: archived ones included (their history still counts); a line's
  *   schedule decides whether it occurs in a month.
  * - `transactions`: all of them, soft-deleted ones included (`deletedAt` set),
@@ -49,6 +51,7 @@ export class NotImplementedError extends Error {
  */
 export type PlanContext = {
   rules: MonthStartRule[];
+  groups: Group[];
   lines: Line[];
   overrides: LineOverride[];
   transactions: Transaction[];

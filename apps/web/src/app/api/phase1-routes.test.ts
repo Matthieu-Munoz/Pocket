@@ -140,6 +140,8 @@ const CASES: Case[] = [
   { key: "linesArchive", params: () => ({ id: ids.line }) },
   { key: "linesUnarchive", params: () => ({ id: ids.line }) },
   { key: "linesDelete", params: () => ({ id: ids.line }) },
+  { key: "groupsArchive", params: () => ({ id: ids.group }) },
+  { key: "groupsUnarchive", params: () => ({ id: ids.group }) },
   { key: "groupsDelete", params: () => ({ id: ids.group }) },
 ];
 
@@ -189,7 +191,7 @@ describe("route files", () => {
 
   it("covers every Phase 1 route of the lane once", () => {
     expect(keys.size).toBe(CASES.length);
-    expect(keys.size).toBe(26);
+    expect(keys.size).toBe(28);
   });
 
   it("each file exports exactly the methods the route table gives its path", async () => {

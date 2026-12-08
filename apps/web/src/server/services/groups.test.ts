@@ -11,6 +11,7 @@ import {
   patchGroup,
   unarchiveGroup,
 } from "./groups";
+import { unarchiveLine } from "./lines";
 
 let t: TestDb;
 
@@ -159,6 +160,25 @@ describe("archive a group", () => {
     // Archiving again keeps the first archive time.
     const again = await archiveGroup(t.db, sorties.id);
     expect(again.archivedAt).toBe(archived.archivedAt);
+  });
+
+  it("archiving an archived group archives a line made active since at the current time, and unarchive brings it back", async () => {
+    const sorties = await createGroup(t.db, courses);
+    const a = await addLine(sorties);
+    const first = await archiveGroup(t.db, sorties.id);
+    await unarchiveLine(t.db, a.id);
+    await new Promise((r) => setTimeout(r, 5));
+
+    const again = await archiveGroup(t.db, sorties.id);
+    expect(again.archivedAt).toBe(first.archivedAt);
+    const lineTime = await lineArchivedAt(a.id);
+    expect(lineTime).not.toBeNull();
+    expect(Date.parse(lineTime ?? "")).toBeGreaterThan(
+      Date.parse(first.archivedAt ?? ""),
+    );
+
+    await unarchiveGroup(t.db, sorties.id);
+    expect(await lineArchivedAt(a.id)).toBeNull();
   });
 
   it("unarchive brings back the group and the lines archived with it, not the older ones", async () => {

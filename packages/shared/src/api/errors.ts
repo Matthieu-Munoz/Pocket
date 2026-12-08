@@ -40,6 +40,12 @@ export const ERROR_MESSAGES = {
   bad_response: SERVER_DOWN,
 } as const satisfies Partial<Record<ErrorCode, string>>;
 
+/** 400 `invalid` messages the server adds to the schemas' own (09-content § Errors). */
+export const VALIDATION_MESSAGES = {
+  /** A month override below 0 on a line that isn't weekly (only a weekly extra can be negative). */
+  negativeOverride: "Le montant ne peut pas être négatif",
+} as const;
+
 /** 409 `conflict` messages (09-content § Errors, the API-only rows). */
 export const CONFLICT_MESSAGES = {
   groupHasLines: "Ce groupe a encore des lignes",

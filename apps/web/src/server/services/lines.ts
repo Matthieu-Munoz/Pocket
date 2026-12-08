@@ -19,6 +19,7 @@ import {
   type MonthKey,
   monthKeySchema,
   newId,
+  VALIDATION_MESSAGES,
 } from "@pocket/shared";
 import type { z } from "zod";
 import {
@@ -53,6 +54,49 @@ async function findLine(db: DbOrTx, id: Id): Promise<Line> {
   return row;
 }
 
+const KIND_RANK: Record<Line["kind"], number> = {
+  income: 0,
+  bill: 1,
+  savings: 2,
+  spending: 3,
+};
+
+/** plan.md's default order within a group: kind, then due day (none last), then name. */
+export function compareDefaultOrder(
+  a: Pick<Line, "kind" | "dueDay" | "name">,
+  b: Pick<Line, "kind" | "dueDay" | "name">,
+): number {
+  return (
+    KIND_RANK[a.kind] - KIND_RANK[b.kind] ||
+    (a.dueDay ?? 32) - (b.dueDay ?? 32) ||
+    a.name.localeCompare(b.name, "fr", { sensitivity: "base" })
+  );
+}
+
+/** The sortOrder a new line takes in its group, making room for it. */
+async function defaultPlace(
+  tx: DbOrTx,
+  groupId: Id,
+  line: Pick<Line, "kind" | "dueDay" | "name">,
+): Promise<number> {
+  const siblings = await tx
+    .select()
+    .from(lines)
+    .where(sql`${lines.groupId} = ${groupId}`)
+    .orderBy(...listOrder(lines));
+  const next = siblings.find((s) => compareDefaultOrder(line, s) < 0);
+  if (!next) {
+    return nextSortOrder(tx, lines, sql`${lines.groupId} = ${groupId}`);
+  }
+  await tx
+    .update(lines)
+    .set({ sortOrder: sql`${lines.sortOrder} + 1` })
+    .where(
+      sql`${lines.groupId} = ${groupId} and ${lines.sortOrder} >= ${next.sortOrder}`,
+    );
+  return next.sortOrder;
+}
+
 /** The lines (active, or archived only) in sort order, and the overrides of those lines. */
 export async function listLines(
   db: Db,
@@ -74,7 +118,13 @@ export async function listLines(
   return { lines: rows, overrides };
 }
 
-/** Checked with the spec's cross-field rules (400); last in its group unless `sortOrder` is given. */
+/**
+ * Checked with the spec's cross-field rules (400). Without `sortOrder` the
+ * line takes the default place in its group (plan.md: income, bills, savings,
+ * spending, then due day, then name): before the first line that sorts after
+ * it, the lines from there on move down one. The owner can still drag lines
+ * anywhere afterwards.
+ */
 export async function createLine(
   db: Db,
   input: z.input<typeof lineCreateSchema>,
@@ -88,12 +138,7 @@ export async function createLine(
       });
       if (!group) throw notFound();
       const sortOrder =
-        body.sortOrder ??
-        (await nextSortOrder(
-          tx,
-          lines,
-          sql`${lines.groupId} = ${body.groupId}`,
-        ));
+        body.sortOrder ?? (await defaultPlace(tx, body.groupId, body));
       const [row] = await tx
         .insert(lines)
         .values({ ...body, id: body.id ?? newId(), sortOrder })
@@ -131,6 +176,17 @@ export async function patchLine(
           lines,
           sql`${lines.groupId} = ${patch.groupId}`,
         );
+      }
+      // An override means an extra on a weekly line and a replacement on any
+      // other: switching to or from weekly would change what each one means,
+      // so they go (closed months keep their snapshots).
+      if (
+        patch.frequency !== undefined &&
+        (patch.frequency === "weekly") !== (stored.frequency === "weekly")
+      ) {
+        await tx
+          .delete(lineOverrides)
+          .where(sql`${lineOverrides.lineId} = ${id}`);
       }
       const [row] = await tx
         .update(lines)
@@ -176,14 +232,6 @@ export async function unarchiveLine(db: Db, id: Id): Promise<Line> {
 }
 
 /**
- * A negative override on a line that isn't weekly. Developer-only English
- * (roadmap §2.5) until 09-content § Errors has a French message for it: the
- * override sheet only offers a negative amount on a weekly line.
- */
-export const NEGATIVE_OVERRIDE_MESSAGE =
-  "Only a weekly line's override can be negative";
-
-/**
  * Sets the line's amount for one budget month; a second put on the same month
  * replaces it. On a weekly line the amount is an extra on top of the weekly
  * plan, positive or negative; on any other line it replaces the planned
@@ -200,7 +248,7 @@ export async function putOverride(
   return orNotFound(async () => {
     const line = await findLine(db, lineId);
     if (body.amount < 0 && line.frequency !== "weekly") {
-      throw invalid(NEGATIVE_OVERRIDE_MESSAGE);
+      throw invalid(VALIDATION_MESSAGES.negativeOverride);
     }
     const [row] = await db
       .insert(lineOverrides)

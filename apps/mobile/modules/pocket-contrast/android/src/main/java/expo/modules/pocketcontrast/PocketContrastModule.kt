@@ -49,10 +49,21 @@ class PocketContrastModule : Module() {
     }
 
     OnStopObserving {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        listener?.let { uiModeManager?.removeContrastChangeListener(it) }
-      }
-      listener = null
+      removeListener()
     }
+
+    // A JS reload destroys the module without calling OnStopObserving: drop
+    // the listener here too, or each reload leaves one behind holding a dead
+    // ReactContext.
+    OnDestroy {
+      removeListener()
+    }
+  }
+
+  private fun removeListener() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      listener?.let { uiModeManager?.removeContrastChangeListener(it) }
+    }
+    listener = null
   }
 }

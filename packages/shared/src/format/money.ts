@@ -46,14 +46,23 @@ export function formatMoney(
 
 const SPACES = /[\s  ]/g;
 const AMOUNT = /^(\d*)(?:[.,](\d*))?$/;
+/** `1 234`, `12 345 678`, optionally signed: groups of three after the first. */
+const THOUSANDS = /^[-\u2212]?\d{1,3}(?:\s\d{3})*$/;
 
 /**
  * Reads what someone typed: `12,5`, `12.50`, `1 234,56`, `1234`, `35 €`, a
  * leading `-` or `−`. Null when empty, invalid, or more than 2 decimals.
  */
 export function parseMoney(input: string): Cents | null {
-  let text = input.replace(SPACES, "");
-  if (text.endsWith("€")) text = text.slice(0, -1);
+  let text = input.trim();
+  if (text.endsWith("€")) text = text.slice(0, -1).trimEnd();
+  // Spaces only as thousands separators (`1 234 567`): a space anywhere else
+  // is a typo, likely for the decimal comma (`12 5`), and must not silently
+  // become an amount 100 times larger.
+  const wholePart = text.split(/[.,]/)[0] ?? "";
+  if (/\s/.test(wholePart) && !THOUSANDS.test(wholePart)) return null;
+  if (/[.,].*\s/.test(text)) return null;
+  text = text.replace(SPACES, "");
   let negative = false;
   if (text.startsWith("-") || text.startsWith(MINUS)) {
     negative = true;

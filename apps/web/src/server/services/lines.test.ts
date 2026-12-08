@@ -265,12 +265,61 @@ describe("overrides", () => {
     await expect(putOverride(t.db, bill.id, JAN, -5000)).rejects.toMatchObject({
       status: 400,
       code: "invalid",
+      message: "Le montant ne peut pas être négatif",
     });
     expect((await listLines(t.db, {})).overrides).toEqual([]);
 
     const weekly = await createLine(t.db, courses());
     const less = await putOverride(t.db, weekly.id, JAN, -5500);
     expect(less).toMatchObject({ lineId: weekly.id, amount: -5500 });
+  });
+});
+
+describe("switching to or from weekly", () => {
+  it("drops the line's overrides, whose meaning would change", async () => {
+    const weekly = await createLine(t.db, courses());
+    await putOverride(t.db, weekly.id, JAN, -5500);
+    await patchLine(t.db, weekly.id, { frequency: "monthly", amount: 60000 });
+    expect((await listLines(t.db, {})).overrides).toEqual([]);
+
+    const bill = await createLine(t.db, loyer());
+    await putOverride(t.db, bill.id, JAN, 0);
+    await patchLine(t.db, bill.id, { amount: 81000 });
+    await patchLine(t.db, bill.id, { frequency: "every2" });
+    expect((await listLines(t.db, {})).overrides).toHaveLength(1);
+  });
+});
+
+describe("default place in the group", () => {
+  it("orders new lines income, bills, savings, spending, then due day, then name", async () => {
+    const mk = (
+      name: string,
+      kind: "income" | "bill" | "spending",
+      dueDay: number | null,
+    ) =>
+      createLine(t.db, {
+        groupId: logement.id,
+        name,
+        kind,
+        amount: 1000,
+        frequency: "monthly",
+        dueDay,
+        startMonth: "2026-07",
+      });
+    await mk("Courses", "spending", null);
+    await mk("Loyer", "bill", 5);
+    await mk("Salaire", "income", 5);
+    await mk("Eau", "bill", 20);
+    await mk("Assurance", "bill", 5);
+    const { lines } = await listLines(t.db, {});
+    expect(lines.map((l) => l.name)).toEqual([
+      "Salaire",
+      "Assurance",
+      "Loyer",
+      "Eau",
+      "Courses",
+    ]);
+    expect(lines.map((l) => l.sortOrder)).toEqual([0, 1, 2, 3, 4]);
   });
 });
 

@@ -99,26 +99,32 @@ export async function deleteGroup(db: Db, id: Id): Promise<void> {
   }
 }
 
-/** The group and its active lines, at one time; repeated archiving keeps the first time. */
+/**
+ * The group and its active lines, at one time. Archiving an archived group
+ * keeps the group's time and archives any line made active since at the
+ * current time (never backdated: the engine stops planning a line after its
+ * archive month).
+ */
 export async function archiveGroup(db: Db, id: Id): Promise<Group> {
+  const now = nowIso();
   return db.transaction(async (tx) => {
     const [row] = await tx
       .update(groups)
       .set({
-        archivedAt: sql`coalesce(${groups.archivedAt}, ${nowIso()}::timestamptz)`,
+        archivedAt: sql`coalesce(${groups.archivedAt}, ${now}::timestamptz)`,
       })
       .where(sql`${groups.id} = ${id}`)
       .returning();
     if (!row) throw notFound();
     await tx
       .update(lines)
-      .set({ archivedAt: row.archivedAt })
+      .set({ archivedAt: now })
       .where(sql`${lines.groupId} = ${id} and ${lines.archivedAt} is null`);
     return row;
   });
 }
 
-/** The group and the lines archived with it (same `archivedAt`). */
+/** The group and the lines archived with it or after it (`archivedAt` ≥ the group's); lines archived before stay archived. */
 export async function unarchiveGroup(db: Db, id: Id): Promise<Group> {
   return db.transaction(async (tx) => {
     const group = await tx.query.groups.findFirst({
@@ -130,7 +136,7 @@ export async function unarchiveGroup(db: Db, id: Id): Promise<Group> {
       .update(lines)
       .set({ archivedAt: null })
       .where(
-        sql`${lines.groupId} = ${id} and ${lines.archivedAt} = (select ${groups.archivedAt} from ${groups} where ${groups.id} = ${id})`,
+        sql`${lines.groupId} = ${id} and ${lines.archivedAt} >= (select ${groups.archivedAt} from ${groups} where ${groups.id} = ${id})`,
       );
     const [row] = await tx
       .update(groups)

@@ -320,6 +320,36 @@ describe("plannedAmount", () => {
   });
 });
 
+describe("negative overrides", () => {
+  it("never plans below 0 on a line that isn't weekly", () => {
+    const c = buildMonthInput(W, DEC);
+    const loyer = W.lines.find((l) => l.id === X.lines.loyer);
+    if (!loyer) throw new Error("no Loyer");
+    expect(
+      plannedAmount(loyer, DEC, {
+        ...c,
+        overrides: [override(loyer.id, DEC, -5000)],
+      }),
+    ).toBe(0);
+  });
+});
+
+describe("dueDate in a start-day transition", () => {
+  // start day 5 until février 2027, 1 from mars 2027: budget month février
+  // runs 5 Feb → 28 Feb (24 days) and holds no 3rd, so the bill falls on its
+  // last day; the months around it are normal.
+  const rules = [
+    { fromMonth: "2026-07" as MonthKey, startDay: 5 },
+    { fromMonth: "2027-03" as MonthKey, startDay: 1 },
+  ];
+  const bill = line({ kind: "bill", dueDay: 3 });
+  it("falls on the transition month's last day when it holds no such day", () => {
+    expect(dueDate(bill, "2027-01" as MonthKey, rules)).toBe("2027-02-03");
+    expect(dueDate(bill, "2027-02" as MonthKey, rules)).toBe("2027-02-28");
+    expect(dueDate(bill, "2027-03" as MonthKey, rules)).toBe("2027-03-03");
+  });
+});
+
 describe("planFor", () => {
   const JAN = "2027-01" as MonthKey;
   const groupOrder = new Map(W.groups.map((g) => [g.id, g.sortOrder]));
@@ -368,6 +398,34 @@ describe("planFor", () => {
     expect(
       planFor(DEC, { ...ctx, lines: shuffled }).map((p) => p.line.name),
     ).toEqual(expectedDecemberOrder);
+  });
+
+  it("orders groups by their sortOrder, not by where their lines come in the input", () => {
+    const reversed = [...ctx.lines].reverse();
+    expect(
+      planFor(DEC, { ...ctx, lines: reversed }).map((p) => p.line.name),
+    ).toEqual(expectedDecemberOrder);
+    // moving the first group last moves its lines last
+    const [first, ...rest] = [...ctx.groups].sort(
+      (a, b) => a.sortOrder - b.sortOrder,
+    );
+    if (!first) throw new Error("no groups");
+    const moved = [...rest, { ...first, sortOrder: 999 }];
+    const names = planFor(DEC, { ...ctx, groups: moved }).map(
+      (p) => p.line.groupId,
+    );
+    expect(names.at(-1)).toBe(first.id);
+    expect(names[0]).not.toBe(first.id);
+  });
+
+  it("puts a line whose group is missing from ctx.groups last", () => {
+    const orphan = line({ name: "Orpheline", groupId: X.groups.logement });
+    const plan2 = planFor(DEC, {
+      ...ctx,
+      groups: ctx.groups.filter((g) => g.id !== X.groups.logement),
+      lines: [orphan],
+    });
+    expect(plan2.map((p) => p.line.name)).toEqual(["Orpheline"]);
   });
 
   it("gives each line its planned amount, override, carry and due date", () => {

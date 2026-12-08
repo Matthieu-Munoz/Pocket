@@ -17,6 +17,7 @@ import {
   budgetMonthRange,
   type MonthStartRule,
   monthsBetween,
+  startDayFor,
 } from "./calendar";
 import type { PlanContext, PlannedLine, PlanSummary } from "./types";
 
@@ -61,7 +62,8 @@ export function plannedAmount(
     const weekly = Math.round((line.amount * days) / 7);
     return Math.max(0, weekly + (override ?? 0));
   }
-  return override ?? line.amount;
+  // A negative override only makes sense as a weekly extra; never plan below 0.
+  return Math.max(0, override ?? line.amount);
 }
 
 /** The month's override amount for the line, or null. */
@@ -114,7 +116,7 @@ export function dueDate(
     return null;
   }
   const target =
-    line.dueDay < ruleStartDay(month, rules) ? addMonths(month, 1) : month;
+    line.dueDay < startDayFor(month, rules) ? addMonths(month, 1) : month;
   const [y, m] = parseMonthKey(target);
   const date = makeIsoDate(y, m, Math.min(line.dueDay, lastDayOfMonth(y, m)));
   // Never before the start (the start day is the rule's day, clamped the same
@@ -122,30 +124,6 @@ export function dueDate(
   const { end } = budgetMonthRange(month, rules);
   if (date > end) return end;
   return date;
-}
-
-/**
- * The start day the rules set for a month, before the day 29–31 clamp. Same
- * lookup as `budgetMonthRange`: the latest rule from that month or earlier,
- * else the earliest rule.
- */
-function ruleStartDay(month: MonthKey, rules: MonthStartRule[]): number {
-  let found: MonthStartRule | undefined;
-  for (const rule of rules) {
-    if (
-      rule.fromMonth <= month &&
-      (!found || rule.fromMonth > found.fromMonth)
-    ) {
-      found = rule;
-    }
-  }
-  if (!found) {
-    for (const rule of rules) {
-      if (!found || rule.fromMonth < found.fromMonth) found = rule;
-    }
-  }
-  if (!found) throw new Error("No month start rule");
-  return found.startDay;
 }
 
 /**
@@ -187,19 +165,17 @@ export function instalmentSchedule(total: Cents, count: number): Cents[] {
  * A month skipped by an override still shows, at 0; lines that don't occur or
  * were archived in an earlier budget month are left out.
  *
- * Plan order is group order, then line order in the group. `PlanContext`
- * carries no groups, so the group order is the order in which groups first
- * appear in `ctx.lines` (callers load lines sorted by group); within a group
- * lines sort by `sortOrder`.
+ * Plan order is group order (`ctx.groups` by `sortOrder`), then line order in
+ * the group (`sortOrder`). A line whose group isn't in `ctx.groups` comes last.
  */
 export function planFor(month: MonthKey, ctx: PlanContext): PlannedLine[] {
-  const groupRank = new Map<string, number>();
-  for (const line of ctx.lines) {
-    if (!groupRank.has(line.groupId)) {
-      groupRank.set(line.groupId, groupRank.size);
-    }
-  }
-  const rank = (line: Line) => groupRank.get(line.groupId) ?? 0;
+  const groupRank = new Map<string, number>(
+    [...ctx.groups]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((g, i) => [g.id, i]),
+  );
+  const rank = (line: Line) =>
+    groupRank.get(line.groupId) ?? Number.MAX_SAFE_INTEGER;
   return ctx.lines
     .filter(
       (line) =>

@@ -53,6 +53,20 @@ Gate: `pnpm verify` green in a clean worktree; `pnpm --filter @pocket/web e2e` g
 - **New copy** (added to 09-content § Errors and `@pocket/shared`): `ERROR_MESSAGES.not_found` _Cet élément n’existe plus_; `CONFLICT_MESSAGES.groupHasLines` _Ce groupe a encore des lignes_; `CONFLICT_MESSAGES.potNeedsSavingsAccount` _Une poche doit être dans un compte épargne_.
 - **Mobile Plan** moves from mobile-kit to its own wave 1b lane, mobile-plan-read, because it needs `planFor` and the plan API.
 
+### Decisions after wave 1a (apply to wave 1b)
+
+- **`PlanContext.groups`.** `PlanContext` (and so `MonthInput`, `buildMonthInput`) now carries `groups: Group[]`; `planFor` orders by group `sortOrder`, then line `sortOrder`, whatever order the lines come in. Every caller that builds a context passes the groups.
+- **`startDayFor`** is exported from `engine/calendar.ts`. `dueDate` compares the due day with the start-day setting (before the 29–31 clamp). A budget month that holds no such day (start-day transition, or start days 29–31) puts the date on its last day.
+- **Planned amounts are never negative**, whatever the override.
+- **Overrides and weekly.** Switching a line to or from weekly deletes its overrides. Otherwise each one would change meaning: an extra on a weekly line, a replacement on any other. A negative override on a line that isn't weekly is refused with _Le montant ne peut pas être négatif_ (`VALIDATION_MESSAGES.negativeOverride`).
+- **Line order.** A new line created without `sortOrder` takes its default place in the group: kind (income, bills, savings, spending), then due day, then name. After that the owner's order (`sortOrder`, drag or _Monter_/_Descendre_) is kept. plan.md is updated to say so.
+- **Group archive routes.** `POST groups/[id]/archive` and `/unarchive` exist (`apiRoutes.groupsArchive`, `groupsUnarchive`). Unarchive restores the lines archived with the group or after it, and leaves archived the lines that were archived before.
+- **Web routes are the English paths from screens/README** (`/activity`, `/ahead`, `/accounts`, `/reports`, `/subscriptions`, `/settings`), not French ones.
+- **Every page that reads data calls `requirePageSession()` itself.** The `(app)` layout's gate doesn't protect a page's data: Next can render a child segment even when the layout redirects. Server Actions check the session too.
+- **`useSearchParams` / `usePathname` under Cache Components:** a Client Component using them (including `useApiErrorHandler`) sits inside a `<Suspense>` boundary. The setup pages are outside `(app)`'s boundary, so they add their own.
+- **The compact Add button (FAB)** arrives with Add in Phase 2 (web-logging).
+- **parseMoney** accepts spaces only as thousands separators (`1 234 567`). `12 5` is invalid, not 1 250 €.
+
 ---
 
 ## Lane engine-schedule (wave 1a)
@@ -460,7 +474,7 @@ expect(formatRange({ start: "2026-12-05", end: "2027-01-04" })).toBe(
 ### Task P3: E2E: the example plan entered by hand
 
 - [ ] **Step 1:** `e2e/plan.spec.ts` (uses the `loggedIn` fixture on the harness's fresh database): step 1 keeps the 5th; step 2 creates the example world's accounts (Compte courant, Livret A, Titres-restaurant, the two loans) with their balances; step 3 the pots; step 4 the example groups; step 5 every line of the example world except Ordinateur, with the fixture's amounts, frequencies, anchors, due days, pots; finish. The test's clock: the app reads today from `todayIn(POCKET_TIME_ZONE, new Date())`; drive the test for month `2026-12` with `?month=2026-12` so the date doesn't matter. Then on `/plan?month=2026-12`: _Revenus prévus_ 2 580 €, _Dépenses prévues_ 2 027,65 € **minus** the Cadeaux carry, which a fresh database doesn't have: expect **1 997,65 €** and _Marge prévue_ **582,35 €** (the value setup.md's wireframe shows, since a first month has nothing carried). Courses reads _35 € chaque semaine, soit 155 € en décembre_.
-- [ ] **Step 2:** also: a weekly bill can't be saved (the message shows under _Fréquence_); _Changer pour un mois_ on Loyer for janvier 2027 to 0 shows 0 in janvier and 780 € in février.
+- [ ] **Step 2:** also: clearing the session cookie, then saving a line, lands on `/login?next=%2Fplan…&expired=1` with _Ta session a expiré. Reconnecte-toi._ (Review Focus 5). And: a weekly bill can't be saved (the message shows under _Fréquence_); _Changer pour un mois_ on Loyer for janvier 2027 to 0 shows 0 in janvier and 780 € in février.
 - [ ] **Step 3:** screenshots of setup step 5 and `/plan` at 390 and 1440 px, light and dark (scratchpad). Commit `test(web): the example plan entered by hand matches the fixture`.
 
 ---

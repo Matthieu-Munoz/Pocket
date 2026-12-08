@@ -85,7 +85,13 @@ describe("parseMoney", () => {
     expect(parseMoney("12a")).toBeNull();
     expect(parseMoney(",")).toBeNull();
     expect(parseMoney("-")).toBeNull();
-    expect(parseMoney("1 2 3")).toBe(12300);
+    // a space only groups thousands; anywhere else it is a typo, not ignored
+    expect(parseMoney("1 2 3")).toBeNull();
+    expect(parseMoney("12 5")).toBeNull();
+    expect(parseMoney("12 50")).toBeNull();
+    expect(parseMoney("1 234 567")).toBe(123456700);
+    expect(parseMoney("12, 5")).toBeNull();
+    expect(parseMoney("- 12")).toBeNull();
   });
 
   it("tells too many decimals apart from other invalid input", () => {
