@@ -13,7 +13,6 @@ import {
   plannedAmount,
   planSummary,
 } from "./schedule";
-import { NotImplementedError } from "./types";
 
 const DEC = "2026-12" as MonthKey;
 const ctx = buildMonthInput(W, DEC);
@@ -321,13 +320,158 @@ describe("plannedAmount", () => {
   });
 });
 
-describe("schedule (Phase 1)", () => {
-  it.todo(
-    "planSummary of décembre: income 258000, expenses 202765, margin 55235 (Cadeaux carry +30 € counts, Assurance auto paid from a pot does not)",
-  );
+describe("planFor", () => {
+  const JAN = "2027-01" as MonthKey;
+  const groupOrder = new Map(W.groups.map((g) => [g.id, g.sortOrder]));
+  const inPlanOrder = (a: Line, b: Line) =>
+    (groupOrder.get(a.groupId) ?? 0) - (groupOrder.get(b.groupId) ?? 0) ||
+    a.sortOrder - b.sortOrder;
+  const excluded = new Set<string>(W.baselineExcludes);
+  const expectedDecemberOrder = W.lines
+    .filter((l) => !excluded.has(l.id) && occursIn(l, DEC))
+    .sort(inPlanOrder)
+    .map((l) => l.name);
+  const plan = planFor(DEC, ctx);
 
-  it("is a stub until Phase 1", () => {
-    const calls = [() => planFor(DEC, ctx), () => planSummary([])];
-    for (const call of calls) expect(call).toThrow(NotImplementedError);
+  it("lists décembre's lines in plan order: group order, then line order", () => {
+    expect(plan.map((p) => p.line.name)).toEqual(expectedDecemberOrder);
+    // Ordinateur absent (baselineExcludes); Stockage and Assurance auto don't occur
+    expect(plan.map((p) => p.line.name)).toEqual([
+      "Loyer",
+      "Électricité",
+      "Courses",
+      "Carburant",
+      "Téléphone",
+      "Netflix",
+      "Sorties",
+      "Coiffeur",
+      "Animaux",
+      "Cadeaux",
+      "Voyage",
+      "Épargne générale",
+      "Provision assurance auto",
+      "Salaire",
+      "Titres-restaurant",
+      "Prêt auto",
+      "Prêt étudiant",
+    ]);
+    for (const p of plan) expect(p.month).toBe(DEC);
+  });
+
+  it("sorts a group's lines by their order whatever order they come in", () => {
+    // lines given group by group, each group's lines reversed
+    const shuffled = [...ctx.lines].sort(
+      (a, b) =>
+        (groupOrder.get(a.groupId) ?? 0) - (groupOrder.get(b.groupId) ?? 0) ||
+        b.sortOrder - a.sortOrder,
+    );
+    expect(
+      planFor(DEC, { ...ctx, lines: shuffled }).map((p) => p.line.name),
+    ).toEqual(expectedDecemberOrder);
+  });
+
+  it("gives each line its planned amount, override, carry and due date", () => {
+    expect(plan.find((p) => p.line.id === X.lines.courses)).toMatchObject({
+      planned: 15500,
+      override: null,
+      carried: 0,
+      dueDate: null,
+    });
+    expect(plan.find((p) => p.line.id === X.lines.cadeaux)).toMatchObject({
+      planned: 12000,
+      override: null,
+      carried: 3000,
+      dueDate: null,
+    });
+    expect(plan.find((p) => p.line.id === X.lines.loyer)).toMatchObject({
+      planned: 78000,
+      carried: 0,
+      dueDate: "2026-12-05",
+    });
+    expect(plan.find((p) => p.line.id === X.lines.netflix)?.dueDate).toBe(
+      "2026-12-15",
+    );
+  });
+
+  it("counts only the line's rollover carry into this month", () => {
+    const report = ctx.carried.find((c) => c.id === X.carried.reportCadeaux);
+    if (!report) throw new Error("no Cadeaux carry");
+    const carried = [
+      ...ctx.carried,
+      // into another month, and not a rollover: neither counts
+      { ...report, id: X.carried.resteAout, intoMonth: JAN },
+      { ...report, id: X.carried.resteAout, reason: "leftover" as const },
+    ];
+    const p = planFor(DEC, { ...ctx, carried }).find(
+      (l) => l.line.id === X.lines.cadeaux,
+    );
+    expect(p?.carried).toBe(3000);
+  });
+
+  it("keeps a skipped month at 0, with its override", () => {
+    const skip = { ...ctx, overrides: [override(loyer.id, DEC, 0)] };
+    expect(
+      planFor(DEC, skip).find((p) => p.line.id === X.lines.loyer),
+    ).toMatchObject({ planned: 0, override: 0 });
+    const extra = { ...ctx, overrides: [override(X.lines.courses, DEC, 2000)] };
+    expect(
+      planFor(DEC, extra).find((p) => p.line.id === X.lines.courses),
+    ).toMatchObject({ planned: 17500, override: 2000 });
+  });
+
+  it("drops a line archived in an earlier budget month", () => {
+    const lines = ctx.lines.map((l) =>
+      l.id === X.lines.loyer
+        ? { ...l, archivedAt: "2026-12-20T10:00:00.000Z" }
+        : l,
+    );
+    const archived = { ...ctx, lines };
+    const has = (month: MonthKey) =>
+      planFor(month, archived).some((p) => p.line.id === X.lines.loyer);
+    expect(has(DEC)).toBe(true);
+    expect(has(JAN)).toBe(false);
+  });
+
+  it("is empty when there are no lines", () => {
+    expect(planFor(DEC, { ...ctx, lines: [] })).toEqual([]);
+  });
+});
+
+describe("planSummary", () => {
+  it("décembre: income 2 580,00, expenses 2 027,65, margin 552,35", () => {
+    // bills 1 188,48 + savings 329,17 + spending 480 + Cadeaux carry 30
+    expect(planSummary(planFor(DEC, ctx))).toEqual({
+      income: 258000,
+      expenses: 202765,
+      margin: 55235,
+    });
+  });
+
+  it("leaves out a bill paid from a pot (Assurance auto in juillet 2027)", () => {
+    const JUL = "2027-07" as MonthKey;
+    const plan = planFor(JUL, ctx);
+    expect(plan.some((p) => p.line.id === X.lines.assuranceAuto)).toBe(true);
+    // bills 1 188,48 + savings 129,17 (Voyage ended in juin) + spending 480
+    expect(planSummary(plan)).toEqual({
+      income: 258000,
+      expenses: 179765,
+      margin: 78235,
+    });
+  });
+
+  it("is all zeros for an empty plan", () => {
+    expect(planSummary([])).toEqual({ income: 0, expenses: 0, margin: 0 });
+  });
+
+  it("gives a negative margin when the plan exceeds income", () => {
+    const noSalary = {
+      ...ctx,
+      overrides: [override(X.lines.salaire, DEC, 0)],
+    };
+    expect(planSummary(planFor(DEC, noSalary))).toEqual({
+      income: 18000,
+      expenses: 202765,
+      margin: -184765,
+    });
   });
 });

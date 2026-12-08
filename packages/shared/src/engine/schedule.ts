@@ -18,8 +18,17 @@ import {
   type MonthStartRule,
   monthsBetween,
 } from "./calendar";
-import { notImplemented } from "./stub";
 import type { PlanContext, PlannedLine, PlanSummary } from "./types";
+
+/** Months between two occurrences, by frequency (`once` is handled apart). */
+const EVERY_N_MONTHS: Record<Exclude<Frequency, "once">, number> = {
+  monthly: 1,
+  weekly: 1,
+  every2: 2,
+  every3: 3,
+  every6: 6,
+  yearly: 12,
+};
 
 /** Whether the line's schedule (frequency, anchor, start, end) has an occurrence in this budget month. */
 export function occursIn(line: Line, month: MonthKey): boolean {
@@ -32,16 +41,6 @@ export function occursIn(line: Line, month: MonthKey): boolean {
   const since = monthsBetween(anchor, month);
   return since >= 0 && since % every === 0;
 }
-
-/** Months between two occurrences, by frequency (`once` is handled apart). */
-const EVERY_N_MONTHS: Record<Exclude<Frequency, "once">, number> = {
-  monthly: 1,
-  weekly: 1,
-  every2: 2,
-  every3: 3,
-  every6: 6,
-  yearly: 12,
-};
 
 /**
  * The amount planned for the month: 0 if it doesn't occur; the override when
@@ -154,7 +153,15 @@ function ruleStartDay(month: MonthKey, rules: MonthStartRule[]): number {
  * _Dépenses prévues_ (bills paid from a pot left out), _Marge prévue_.
  */
 export function planSummary(planned: PlannedLine[]): PlanSummary {
-  return notImplemented("schedule.planSummary", planned);
+  let income = 0;
+  let expenses = 0;
+  for (const { line, planned: amount, carried } of planned) {
+    if (line.kind === "income") income += amount + carried;
+    else if (!(line.kind === "bill" && line.paidFromPotId !== null)) {
+      expenses += amount + carried;
+    }
+  }
+  return { income, expenses, margin: income - expenses };
 }
 
 /** `ceil(total ÷ count)` each, the last payment takes the remainder. */
@@ -175,7 +182,43 @@ export function instalmentSchedule(total: Cents, count: number): Cents[] {
   return [...Array.from({ length: count - 1 }, () => each), last];
 }
 
-/** Every line occurring in the month, in plan order, with its planned amount. */
+/**
+ * Every line occurring in the month, in plan order, with its planned amount.
+ * A month skipped by an override still shows, at 0; lines that don't occur or
+ * were archived in an earlier budget month are left out.
+ *
+ * Plan order is group order, then line order in the group. `PlanContext`
+ * carries no groups, so the group order is the order in which groups first
+ * appear in `ctx.lines` (callers load lines sorted by group); within a group
+ * lines sort by `sortOrder`.
+ */
 export function planFor(month: MonthKey, ctx: PlanContext): PlannedLine[] {
-  return notImplemented("schedule.planFor", month, ctx);
+  const groupRank = new Map<string, number>();
+  for (const line of ctx.lines) {
+    if (!groupRank.has(line.groupId)) {
+      groupRank.set(line.groupId, groupRank.size);
+    }
+  }
+  const rank = (line: Line) => groupRank.get(line.groupId) ?? 0;
+  return ctx.lines
+    .filter(
+      (line) =>
+        occursIn(line, month) && !archivedBefore(line, month, ctx.rules),
+    )
+    .sort((a, b) => rank(a) - rank(b) || a.sortOrder - b.sortOrder)
+    .map((line) => ({
+      line,
+      month,
+      planned: plannedAmount(line, month, ctx),
+      override: overrideFor(line, month, ctx),
+      carried: ctx.carried
+        .filter(
+          (c) =>
+            c.reason === "rollover" &&
+            c.lineId === line.id &&
+            c.intoMonth === month,
+        )
+        .reduce((sum, c) => sum + c.amount, 0),
+      dueDate: dueDate(line, month, ctx.rules),
+    }));
 }
