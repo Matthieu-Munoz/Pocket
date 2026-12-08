@@ -1,0 +1,143 @@
+// What the Plan list shows for a month (plan.md § Data, § States): groups in
+// order with their totals, each line's amount for the month, the summary
+// figures, and the lines that start later. Pure: the page builds it on the
+// server from the services' data; setup step 5 reuses it for its margin.
+import {
+  type Cents,
+  type Group,
+  type Line,
+  type LineOverride,
+  type MonthKey,
+  type MonthStartRule,
+  type PlanContext,
+  type PlanSummary,
+  planFor,
+  planSummary,
+} from "@pocket/shared";
+
+/**
+ * A PlanContext from what Phase 1 stores. Nothing is carried yet and there
+ * are no transactions, closes or pending transfers (Phases 2 to 5).
+ */
+export function planContext(input: {
+  rules: MonthStartRule[];
+  groups: Group[];
+  lines: Line[];
+  overrides: LineOverride[];
+}): PlanContext {
+  return {
+    ...input,
+    transactions: [],
+    carried: [],
+    pendingTransfers: [],
+    pots: [],
+    accounts: [],
+    closes: [],
+  };
+}
+
+export type PlanRow = {
+  line: Line;
+  /** Planned for the month, carry included; 0 when the line doesn't occur. */
+  amount: Cents;
+  /** The month's override, if any. */
+  override: Cents | null;
+  carried: Cents;
+  /** Whether the schedule has an occurrence this month. */
+  occurs: boolean;
+  /** Archived, but still planned in its archive month. */
+  archived: boolean;
+};
+
+export type PlanGroupView = { group: Group; total: Cents; rows: PlanRow[] };
+
+export type PlanView = {
+  summary: PlanSummary;
+  groups: PlanGroupView[];
+  /** Lines hidden because they start after the month, and the first month one starts. */
+  notStarted: { count: number; month: MonthKey } | null;
+};
+
+/**
+ * Active groups in order; in each, the active lines whose range holds the
+ * month (at 0 when the schedule skips it), and archived lines still planned
+ * in their archive month. Lines that start later are hidden unless
+ * `showNotStarted`; lines that already ended are hidden.
+ */
+export function buildPlanView({
+  month,
+  ctx,
+  showNotStarted = false,
+}: {
+  month: MonthKey;
+  current: MonthKey;
+  ctx: PlanContext;
+  showNotStarted?: boolean;
+}): PlanView {
+  const planned = planFor(month, ctx);
+  const byLine = new Map(planned.map((p) => [p.line.id, p]));
+  const summary = planSummary(planned);
+
+  let notStartedCount = 0;
+  let firstStart: MonthKey | null = null;
+
+  const groups = [...ctx.groups]
+    .filter((g) => g.archivedAt === null)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((group): PlanGroupView => {
+      const rows: PlanRow[] = [];
+      const lines = ctx.lines
+        .filter((l) => l.groupId === group.id)
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+      for (const line of lines) {
+        const p = byLine.get(line.id);
+        if (line.archivedAt !== null) {
+          if (p) {
+            rows.push({
+              line,
+              amount: p.planned + p.carried,
+              override: p.override,
+              carried: p.carried,
+              occurs: true,
+              archived: true,
+            });
+          }
+          continue;
+        }
+        if (line.endMonth !== null && line.endMonth < month) continue;
+        const startsLater =
+          (line.frequency === "once"
+            ? (line.anchorMonth ?? line.startMonth)
+            : line.startMonth) > month;
+        if (startsLater) {
+          notStartedCount += 1;
+          const start =
+            line.frequency === "once"
+              ? (line.anchorMonth ?? line.startMonth)
+              : line.startMonth;
+          if (firstStart === null || start < firstStart) firstStart = start;
+          if (!showNotStarted) continue;
+        }
+        if (line.frequency === "once" && !p && !startsLater) continue;
+        rows.push({
+          line,
+          amount: p ? p.planned + p.carried : 0,
+          override: p ? p.override : null,
+          carried: p ? p.carried : 0,
+          occurs: Boolean(p),
+          archived: false,
+        });
+      }
+      const total = rows.reduce((sum, r) => sum + r.amount, 0);
+      return { group, total, rows };
+    });
+
+  return {
+    summary,
+    groups,
+    notStarted:
+      notStartedCount > 0 && firstStart !== null
+        ? { count: notStartedCount, month: firstStart }
+        : null,
+  };
+}

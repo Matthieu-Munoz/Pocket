@@ -1,0 +1,73 @@
+// Everything Plan and setup read, through the services (the only database
+// code). Server only; callers check the session first.
+import "server-only";
+import {
+  addMonths,
+  budgetMonthOf,
+  type IsoDate,
+  type MonthKey,
+  type MonthStartRule,
+  monthOf,
+  POCKET_TIME_ZONE,
+  todayIn,
+} from "@pocket/shared";
+import { getDb } from "@/server/db";
+import { listAccounts } from "@/server/services/accounts";
+import { listGroups } from "@/server/services/groups";
+import { listLines } from "@/server/services/lines";
+import { listPots } from "@/server/services/pots";
+import { getSettingsResponse } from "@/server/services/settings";
+
+export type PlanData = Awaited<ReturnType<typeof loadPlanData>>;
+
+/**
+ * The stored world for Plan and setup: settings and rules, groups and lines
+ * (active and archived: archived lines still count in their archive month),
+ * overrides, accounts and pots; today and the budget month it falls in.
+ */
+export async function loadPlanData() {
+  const db = getDb();
+  // Read once per request (phase plan, Decisions: start day).
+  const today: IsoDate = todayIn(POCKET_TIME_ZONE, new Date());
+  const [
+    { settings, rules: storedRules },
+    groups,
+    archivedGroups,
+    active,
+    archived,
+    accounts,
+    pots,
+  ] = await Promise.all([
+    getSettingsResponse(db),
+    listGroups(db, {}),
+    listGroups(db, { archived: true }),
+    listLines(db, {}),
+    listLines(db, { archived: true }),
+    listAccounts(db, {}),
+    listPots(db, {}),
+  ]);
+  // Before step 1 there is no rule yet: calendar months until one is chosen.
+  const rules: MonthStartRule[] =
+    storedRules.length > 0
+      ? storedRules
+      : [{ fromMonth: monthOf(today), startDay: 1 }];
+  const current: MonthKey = budgetMonthOf(today, rules);
+  const first = storedRules[0]?.fromMonth;
+  return {
+    today,
+    settings,
+    rules,
+    hasRules: storedRules.length > 0,
+    current,
+    /** Month switcher range: the first month to 12 months ahead. */
+    min: first && first < current ? first : current,
+    max: addMonths(current, 12),
+    groups,
+    archivedGroups,
+    lines: active.lines,
+    archivedLines: archived.lines,
+    overrides: [...active.overrides, ...archived.overrides],
+    accounts,
+    pots,
+  };
+}

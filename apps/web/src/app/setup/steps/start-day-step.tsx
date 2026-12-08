@@ -1,0 +1,80 @@
+"use client";
+
+import type { IsoDate } from "@pocket/shared";
+import { useState } from "react";
+import { api } from "@/lib/api";
+import { RadioGroup } from "@/ui/system/radio-group";
+import { Select } from "@/ui/system/select";
+import { startDayPreview } from "../setup-steps";
+import { StepButtons, useSetupNav } from "./step-frame";
+
+type Choice = "1" | "5" | "other";
+
+const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
+  value: String(i + 1),
+  label: i === 0 ? "Le 1er du mois" : `Le ${i + 1}`,
+}));
+
+/**
+ * Step 1, _Début du mois_: _Le 1er du mois_, _Le 5_ (default, one tap) or
+ * _Un autre jour_, with the live preview of the current budget month.
+ */
+export function StartDayStep({
+  today,
+  startDay,
+}: {
+  today: IsoDate;
+  startDay: number;
+}) {
+  const { busy, advance } = useSetupNav("start-day");
+  const [choice, setChoice] = useState<Choice>(
+    startDay === 1 ? "1" : startDay === 5 ? "5" : "other",
+  );
+  const [other, setOther] = useState(
+    startDay === 1 || startDay === 5 ? 27 : startDay,
+  );
+  const day = choice === "other" ? other : Number(choice);
+  const preview = startDayPreview(today, day);
+
+  return (
+    <>
+      <RadioGroup<Choice>
+        legend="Début du mois"
+        className="[&>legend]:sr-only"
+        value={choice}
+        onChange={setChoice}
+        options={[
+          { value: "1", label: "Le 1er du mois" },
+          { value: "5", label: "Le 5" },
+          { value: "other", label: "Un autre jour" },
+        ]}
+      />
+      {choice === "other" ? (
+        <Select
+          label="Un autre jour"
+          className="mt-2 ms-4 max-w-60"
+          value={String(other)}
+          options={DAY_OPTIONS}
+          onChange={(event) => setOther(Number(event.target.value))}
+        />
+      ) : null}
+      <div aria-live="polite" className="mt-6 flex flex-col gap-1">
+        <p className="text-body-medium text-on-surface">{preview.sentence}</p>
+        {preview.february ? (
+          <p className="text-body-medium text-on-surface-variant">
+            {preview.february}
+          </p>
+        ) : null}
+      </div>
+      <StepButtons
+        step="start-day"
+        busy={busy}
+        onContinue={() =>
+          void advance("continue", async () => {
+            await api.settingsStartDay({ body: { startDay: day } });
+          })
+        }
+      />
+    </>
+  );
+}
