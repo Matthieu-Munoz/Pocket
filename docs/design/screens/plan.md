@@ -369,6 +369,7 @@ Group expand/collapse: height spring and the `expand_more` chevron turning 180°
 - Reordering has _Monter_ / _Descendre_ accessibility actions.
 - The schedule summary is a polite live region in the editor.
 - Color swatches have their French names as labels (_Ardoise, sélectionnée_).
+- Icon cells in the group editor have their French names as labels (_Maison, sélectionnée_), from [Group icons](../07-iconography.md#group-icons).
 
 ## Copy
 

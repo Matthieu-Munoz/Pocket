@@ -268,7 +268,7 @@ Hover 8% (web, mouse), focus 10% + focus ring (2px `primary`, 2px offset, follow
 
 - The accessible name is always _Ajouter une dépense_ (09-content), extended, collapsed, rail or sidebar: _Dépense_ and _Ajouter_ alone are too short out of context, and the name starts with the visible label's meaning.
 - Collapsed and rail: tooltip _Ajouter une dépense_ on long-press (Android) and hover/focus (web), above the compact FAB and after the rail's button. The sidebar button has its visible label and no tooltip, except offline on the web (_Disponible en ligne_, see States).
-- Web keyboard: the floating button is in the tab order after the main content's first control; in the rail and sidebar, before the destinations.
+- Focus order: the floating button (Android, web compact) comes after the main content; in the web rail and sidebar it is first in the navigation landmark, before the destinations ([Structure](../10-accessibility.md#structure)).
 - Target 56dp (48px in the sidebar), at or above the 48dp minimum.
 
 ### Do / don't
