@@ -266,14 +266,14 @@ One step, one question, one title. The live preview at the bottom of steps 1, 5 
 | _Continuer_          | Tap     | Saves the step, next step (shared axis X). `REJECT` with the field error if the step's requirement isn't met. |
 | _Passer_             | Tap     | Next step without saving anything for this one.                                                               |
 | Back arrow / gesture |         | Previous step; values already saved stay.                                                                     |
-| _Commencer_          | Tap     | Finishes setup, `CONFIRM`, Home (container fade).                                                             |
+| _Commencer_          | Tap     | Finishes setup, `CONFIRM`, Home (screen arrival).                                                             |
 | Added row `✎`        | Tap     | Its sheet, pre-filled; _Supprimer_ inside the sheet.                                                          |
 
 **Web keyboard:** standard form order; `Enter` in the last field of a sheet saves it.
 
 ## Motion
 
-Steps slide (shared axis X). The highlighter in the progress moves to the next step (spatial.default). On _Commencer_, Home appears and the hero draws its highlighter swipe for the first time ([The signature moment](../06-motion-haptics.md#the-signature-moment-the-number-settles), step 3 only).
+Steps slide (shared axis X). The highlighter in the progress moves to the next step (spatial.default). On _Commencer_, Home plays its [screen arrival](../06-motion-haptics.md#screen-arrival), which swipes the hero's highlighter in for the first time (no roll).
 
 ## Accessibility
 

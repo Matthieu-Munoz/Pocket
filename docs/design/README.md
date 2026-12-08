@@ -50,8 +50,8 @@ Pocket is a French school notebook made modern: plans are written in **pencil** 
 - Type: Google Sans Flex. Words crisp (`ROND 0`), amounts soft (`ROND 60`), hero round and wide (`ROND 100`, `wdth 110`), planned amounts slanted (`slnt −10`). Tabular figures on every amount.
 - Grid: 4dp. Phone margin 16dp, web 24 to 32px. Touch targets 48dp.
 - Corners: Material 3 scale, from 4 (tooltips) to full (buttons at rest); pots use the pocket shape.
-- Motion: Material 3 Expressive springs; standard (no overshoot) for numbers and bars, except the hero digit roll. Movement answers what you do; changes you didn’t cause cross-fade in place.
-- Icons: Material Symbols Rounded, weight 400, fill on selection.
+- Motion: Material 3 Expressive springs; standard (no overshoot) for numbers and bars, except the digit wheels (hero roll, digits typed on Add). Movement answers what you do; changes you didn’t cause cross-fade in place.
+- Icons: Material Symbols Rounded, weight 400 (500 in navigation), fill on selection.
 
 ## Principles (short)
 

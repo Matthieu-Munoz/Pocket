@@ -436,7 +436,7 @@ Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligne
 
 The progress example reads _780,00 € sur 848 €_: Loyer is paid, Électricité is still _à valider_.
 
-**States.** Collapsed / expanded (Plan): the `expand_more` icon rotates 180° (`spring.spatial.fast`), content height animates (`spring.spatial.default`). In Plan, every expanded group ends with a text button _Ajouter une ligne_ after its last line (leading `add` 18, the icon on the line names' edge; spoken _Ajouter une ligne dans Logement_); collapsing hides it with the lines. Empty group: the row stays, with _Aucune ligne dans ce groupe_ and the same button under it, both on the group name's edge. The rule: the button's icon lines up with the text just above it. Hover / pressed / focus: state layer, web focus ring.
+**States.** Collapsed / expanded (Plan): the `expand_more` icon rotates 180° (`spring.spatial.fast`), content height animates (`spring.standard.spatial.default`). In Plan, every expanded group ends with a text button _Ajouter une ligne_ after its last line (leading `add` 18, the icon on the line names' edge; spoken _Ajouter une ligne dans Logement_); collapsing hides it with the lines. Empty group: the row stays, with _Aucune ligne dans ce groupe_ and the same button under it, both on the group name's edge. The rule: the button's icon lines up with the text just above it. Hover / pressed / focus: state layer, web focus ring.
 
 **Accessibility.** Heading role, one level below the screen's section headings (h2 on Plan, where groups are the sections; h3 in the weekly check-in, under _Cette semaine_). Expandable headers are also buttons whose expanded state is exposed natively (`aria-expanded` on web, the expand/collapse state on Android), so the label doesn't repeat it: _Logement, 2 lignes, 848 euros prévus._
 
@@ -535,15 +535,15 @@ In account history (account detail), the same rows use the `ledger` sign mode: e
 
 **States.**
 
-| State                                 | Change                                                                                                                                                                                                                                               |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Just logged automatically             | `pocket.highlight` background behind the whole row, held 2s, then fades (`spring.effects.slow`). Only the first time the row is seen, only in Activity (Home's one highlight belongs to the hero). Text stays `pocket.onHighlight` while highlighted |
-| Waiting to be sent (Android, offline) | meta _Pas encore envoyée_ + `sync` in `onSurfaceVariant`; amount unchanged                                                                                                                                                                           |
-| Not sent after retries                | meta _Pas envoyée_ + `sync_problem`, icon in `error`; _Réessayer_ in the detail                                                                                                                                                                      |
-| Search match                          | matched text gets `pocket.highlight` behind it, `pocket.onHighlight`, weight +100 (several per screen allowed in search)                                                                                                                             |
-| Pressed / hovered / focused           | state layer over the row; web focus ring inset, `corner.small` ([10-accessibility.md](../10-accessibility.md#keyboard-web))                                                                                                                          |
-| Selected (web list-detail)            | `secondaryContainer` background                                                                                                                                                                                                                      |
-| Deleting                              | the row fades, then its height collapses, 150ms in all ([Delete with undo](../06-motion-haptics.md#other-changes)); undo reverses it                                                                                                                 |
+| State                                 | Change                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Just logged automatically             | `pocket.highlight` background behind the whole row, held 2s, then fades (`spring.effects.slow`). Only the first time the row is seen on that device, in any list that shows it (Activity, the line detail, the weekly check-in), never on Home (its one highlight belongs to the hero). Text stays `pocket.onHighlight` while highlighted |
+| Waiting to be sent (Android, offline) | meta _Pas encore envoyée_ + `sync` in `onSurfaceVariant`; amount unchanged                                                                                                                                                                                                                                                                |
+| Not sent after retries                | meta _Pas envoyée_ + `sync_problem`, icon in `error`; _Réessayer_ in the detail                                                                                                                                                                                                                                                           |
+| Search match                          | matched text gets `pocket.highlight` behind it, `pocket.onHighlight`, weight +100 (several per screen allowed in search)                                                                                                                                                                                                                  |
+| Pressed / hovered / focused           | state layer over the row; web focus ring inset, `corner.small` ([10-accessibility.md](../10-accessibility.md#keyboard-web))                                                                                                                                                                                                               |
+| Selected (web list-detail)            | `secondaryContainer` background                                                                                                                                                                                                                                                                                                           |
+| Deleting                              | the row fades, then its height collapses, 150ms in all ([Delete with undo](../06-motion-haptics.md#other-changes)); undo reverses it                                                                                                                                                                                                      |
 
 **Swipe to delete (Android).** End-to-start only. The row follows the finger over a `surfaceContainerHighest` background (the full row, no corner) showing `delete` (24dp, `onSurfaceVariant`) at the trailing edge. Threshold: 40% of the row width. Crossing it: the icon scales 1 → 1.2 (`spring.spatial.fast`), `GESTURE_THRESHOLD_ACTIVATE`; going back under: `GESTURE_THRESHOLD_DEACTIVATE`. Releasing past it deletes immediately, no dialog; snackbar _Dépense supprimée_ with _Annuler_. The background is neutral: no red behind a swipe ([02-color.md](../02-color.md#rules-of-thumb)). Built with `react-native-gesture-handler`'s swipeable. No swipe start-to-end, no swipe on web (web deletes from the detail pane).
 
@@ -740,7 +740,7 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 
 **States.** Empty, prefilled (pencil), typing, error (_Indique un montant_, _Le montant doit être supérieur à 0_), maximum reached (helper in `onSurfaceVariant`), disabled (web offline: `onSurface` 38%).
 
-**Motion.** A new digit enters from 8dp below with a fade (`spring.spatial.fast`); backspace sends the last digit upward. Grouping changes (`1 250`) shift digits with `spring.spatial.fast`, no overshoot on the comma. Reduced motion: digits appear and disappear without movement.
+**Motion.** A new digit enters from 8dp below with a fade (`spring.spatial.fast`); backspace sends the last digit upward. Grouping changes (`1 250`) shift digits with `spring.standard.spatial.fast`, no overshoot on the comma. Reduced motion: digits appear and disappear without movement.
 
 **Behavior.** Long-press pastes a copied amount (Android clipboard), parsed in French or dot-decimal format; an unparseable paste does nothing with `REJECT`. On web (medium and up) it is a real `<input inputmode="decimal">` centered in the same style with a visible caret, focused on open, accepting `,` and `.` as the decimal separator, formatting on input.
 
@@ -1082,7 +1082,7 @@ Closing a month fills the dot (`spring.spatial.default`): the only celebration m
 | Online, nothing pending  | nothing                                                                                                                                         | nothing                                                                                                                                                                                         |
 | Offline, queue empty     | `cloud_off` icon                                                                                                                                | app-level banner _Pas de connexion. Les modifications ne sont pas enregistrées._; expanded: sidebar item _Synchronisation_ with `cloud_off`; medium: rail status icon; compact: the banner only |
 | Offline, queue not empty | `cloud_off` with an M3 badge showing the count, `primary` / `onPrimary`                                                                         | (web has no queue)                                                                                                                                                                              |
-| Sending (over 300ms)     | `sync`, turning slowly (one turn per 1.2s; a progress indicator, the only icon allowed to move)                                                 | (no sending state: web writes go straight to the API)                                                                                                                                           |
+| Sending (over 300ms)     | `sync`, turning slowly (one turn per second, linear; a progress indicator, the only icon allowed to move)                                       | (no sending state: web writes go straight to the API)                                                                                                                                           |
 | Failed after retries     | `sync_problem` with an M3 badge showing the count, `error` / `onError`; Home banner _3 opérations n’ont pas pu être envoyées._ with _Réessayer_ | (no failed state: a failed web write shows its error where it was made)                                                                                                                         |
 
 Web's only state is offline, which includes the API not answering for more than 10 s. The web item never shows a count.
@@ -1143,21 +1143,21 @@ Android (360dp)                                       Web (content width)
 ```
 Janvier 2027                              Marge prévue   582,35 €
 ▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨                pencil bar, shared scale, no track
-Revenus 2 580 €      Sorties prévues 1 997,65 €
+Revenus 2 580 €      Dépenses prévues 1 997,65 €
 
 Février 2027                              Marge prévue   597,35 €
 ▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨
-Revenus 2 580 €      Sorties prévues 1 982,65 €
+Revenus 2 580 €      Dépenses prévues 1 982,65 €
  …
 Décembre 2027                             Marge prévue   782,35 €
 ▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨
-Revenus 2 580 €      Sorties prévues 1 797,65 €
+Revenus 2 580 €      Dépenses prévues 1 797,65 €
 ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐
 ┊ ▤ Prêt étudiant terminé ┊                                           projection chip, 24dp, request_quote icon
 └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
 ```
 
-**Parts.** Month name `titleMedium` (year always shown); label _Marge prévue_ `bodyMedium`, `onSurfaceVariant`, and the margin `amount.title`, **pencil**, end-aligned on the month's line (when they don't fit beside the month name, they wrap together to a second line, still end-aligned); bar; income and planned outgoings line (_Revenus_, _Sorties prévues_: charges, épargne and dépenses courantes), `bodySmall`, with pencil amounts, the two pairs separated by `space.6`; projection chips.
+**Parts.** Month name `titleMedium` (year always shown); label _Marge prévue_ `bodyMedium`, `onSurfaceVariant`, and the margin `amount.title`, **pencil**, end-aligned on the month's line (when they don't fit beside the month name, they wrap together to a second line, still end-aligned); bar; income and planned outgoings line (_Revenus_, _Dépenses prévues_: charges, épargne and dépenses courantes), `bodySmall`, with pencil amounts, the two pairs separated by `space.6`; projection chips.
 
 **The bar.** Follows [08-data-viz.md](../08-data-viz.md#coming-months-à-venir): length = the month's expected margin on a scale shared by all rows (the largest absolute margin is the full width). Drawn in pencil: 1.5dp `pocket.pencilLine` outline, `pocket.pencilHatch` 45° hatch, no fill, 6dp tall, `corner.full`, with no track behind it (an empty track would read as a target). Everything in this list is planned, so nothing is solid. The current month is not in the list (it lives on Home).
 
@@ -1169,7 +1169,7 @@ Revenus 2 580 €      Sorties prévues 1 797,65 €
 
 **Behavior.** Tap: that month's plan, line by line (Home's future-month view). Bars grow from zero on first display (standard spring, staggered 20ms) and morph on plan changes; reduced motion: none.
 
-**Accessibility.** One focus stop: _Janvier 2027, marge prévue 582 euros 35, revenus 2580 euros prévus, sorties prévues 1997 euros 65._ With chips: _Décembre 2027, marge prévue 782 euros 35, revenus 2580 euros prévus, sorties prévues 1797 euros 65, prêt étudiant terminé._ The parts are joined with commas, so the row reads as one sentence. The list has a _Voir en tableau_ alternative on web ([08-data-viz.md](../08-data-viz.md#accessibility)).
+**Accessibility.** One focus stop: _Janvier 2027, marge prévue 582 euros 35, revenus 2580 euros prévus, dépenses prévues 1997 euros 65._ With chips: _Décembre 2027, marge prévue 782 euros 35, revenus 2580 euros prévus, dépenses prévues 1797 euros 65, prêt étudiant terminé._ The parts are joined with commas, so the row reads as one sentence. The list has a _Voir en tableau_ alternative on web ([08-data-viz.md](../08-data-viz.md#accessibility)).
 
 **Don't.** Show the current month in this list. Draw any part solid. Add a line chart of the margins.
 
@@ -1199,16 +1199,16 @@ Montants en €, arrondis à l’euro
  …
  Hors plan           │      37 │      41 │    524 ✎ │        43 │         │         │
 ─────────────────────┼─────────┼─────────┼──────────┼───────────┼─────────┼─────────┼──
- Reste du mois       │      95 │     231 │      114 │       786 │     582 │     597 │
+ Fin du mois         │      95 │     231 │      126 │       786 │     582 │     597 │
                      │     587 │     582 │      587 │       552 │         │         │
 ```
 
-(Two-figure cells: real above in ink, planned below in pencil. Future months show one pencil figure, vertically centered. `●` closed, `○` open, `✎` changed after close: on the month header and on the cell that changed (novembre's _Hors plan_, which received the late 12 € expense). Novembre's _Reste du mois_ is 114: the 126,40 € leftover of the close day minus the 12 €. Déc. is the fourth visible column. The example has no month override; its `◤` marker is described under Markers.)
+(Two-figure cells: real above in ink, planned below in pencil. Future months show one pencil figure, vertically centered. `●` closed, `○` open, `✎` changed after close: on the month header and on the cell that changed (novembre's _Hors plan_, which received the late 12 € expense). Novembre's _Fin du mois_ is 126: the 126,40 € leftover of the close day; the 12 € were carried into décembre. Déc. is the fourth visible column. The example has no month override; its `◤` marker is described under Markers.)
 
 **Structure.**
 
 - **Columns**: a sticky first column _Ligne_ (240px, `size.yearGridLabelColumn`: 32px avatar, name `bodyMedium`, truncating with an ellipsis, full name in a tooltip), then one column per budget month (min 96px, `size.yearGridColumn`, amounts right-aligned) from Pocket's first month to 12 months ahead. A year row above the month headers spans each year's months (_2026_, _2027_); budget months belong to the year they start in. There's no yearly restart (spec principle 6), so there's no year switcher and no per-year total column: the grid is one continuous timeline. On open it's scrolled so the current month is the fourth visible column.
-- **Rows**: plan order. A group subtotal row per group ([Group header](#group-header), subtotal variant: `titleSmall`, figures at weight 600) followed by its lines (a group with a single line of the same name shows only the line); _Hors plan_ after the groups (real only); a sticky totals row at the bottom, _Reste du mois_: closed months show the leftover adjusted by any change after close (ink) above the planned margin (pencil); the current month shows _Reste à dépenser_ now (ink) above its planned margin; future months show the expected margin (pencil).
+- **Rows**: plan order. A group subtotal row per group ([Group header](#group-header), subtotal variant: `titleSmall`, figures at weight 600) followed by its lines (a group with a single line of the same name shows only the line); _Hors plan_ after the groups (real only); a sticky totals row at the bottom, _Fin du mois_ (one row, three figures, so it doesn't borrow a glossary term; its tooltip names the figure): closed months show the leftover of the close day (ink; changes after close are carried into the open month) above the planned margin (pencil); the current month shows _Reste à dépenser_ now (ink) above its planned margin; future months show the expected margin (pencil).
 
 **Cells.**
 
@@ -1236,7 +1236,7 @@ All figures use the `euro` cents mode (rounded, no `€`); the caption above the
 
 **Interaction.**
 
-- Hover a cell: 8% state layer; after 500ms, a tooltip (`inverseSurface`, `inverseOnSurface`, `corner.extraSmall`, `bodySmall`, elevation level 2): _Courses, novembre_, _Réel 141,30 €_, _Prévu 150 €_, _8,70 € de moins que prévu_, and _Montant différent pour novembre_ when overridden.
+- Hover a cell: 8% state layer; after 500ms, a tooltip (`inverseSurface`, `inverseOnSurface`, `corner.extraSmall`, `bodySmall`, elevation level 2): _Courses, novembre_, _Réel 141,30 €_, _Prévu 150 €_, _8,70 € de moins que prévu_, and _Montant différent pour novembre_ when overridden. On the _Fin du mois_ row the tooltip names the figure: _Reste du mois 126,40 €_ (closed), _Reste à dépenser 785,65 €_ (current), _Marge prévue 582,35 €_ (future), each over its planned margin.
 - Click a past or current cell: Activity filtered to that line and month. Click a future cell: the line editor at that month, with _Changer pour ce mois seulement_. The grid itself is read-only in v1.
 - Subtotal rows collapse their group (chevron, `spring.spatial.fast`).
 
@@ -1344,7 +1344,7 @@ The title is _Que faire des [montant] ?_ for a positive leftover and _Comment co
 
 **States.** Nothing selected (default: Pocket asks each time, so nothing is pre-selected; _Clôturer novembre_ stays enabled and, tapped without a choice, shows the error _Choisis quoi faire du reste_ under the title and moves focus to the first card); selected; pot select open; pressed / focused (state layer over the card, focus ring following `corner.large`).
 
-**Behavior.** The whole card is the target. Selecting: fill changes (`spring.effects.fast`), `SEGMENT_TICK`, the pot select expands inside the card (`spring.spatial.default`). _Clôturer novembre_: `CONFIRM`, the month switcher's dot fills, snackbar _Novembre clôturé_, or _Novembre clôturé. Virement à faire : 126,40 €._ when the leftover goes to a pot. A pot choice creates a [Pending transfer row](#pending-transfer-row).
+**Behavior.** The whole card is the target. Selecting: fill changes (`spring.effects.fast`), `SEGMENT_TICK`, the pot select expands inside the card (`spring.standard.spatial.default`). _Clôturer novembre_: `CONFIRM`, the month switcher's dot fills, snackbar _Novembre clôturé_, or _Novembre clôturé. Virement à faire : 126,40 €._ when the leftover goes to a pot. A pot choice creates a [Pending transfer row](#pending-transfer-row).
 
 **Accessibility.** Radio group labelled by the title (_Que faire des 126 euros 40 ?_). Each card: _Mettre dans une poche. Un virement à faire du compte courant vers la poche. Sélectionné, 1 sur 2._ The error _Choisis quoi faire du reste_ is announced (assertive) when the close button is tapped without a choice.
 
@@ -1607,7 +1607,7 @@ Resolved while reconciling the docs:
 - Keypad width: 04-layout says a quarter of the keypad (4 columns).
 - Year grid rows: 48px (`size.yearGridRow`), real over planned: `amount.small` over `amount.caption` plus padding doesn't fit 40px. One continuous timeline, no year switcher; the current month opens as the fourth visible column.
 - The "progress ring" phrase is gone from 02-color.
-- Coming months: the bar follows 08 (length = margin); the label is _Sorties prévues_ in both files.
+- Coming months: the bar follows 08 (length = margin); the label is _Dépenses prévues_ in both files.
 - Hero digits stay `pocket.ink`; the exception is written into 02-color.
 - Loan start months: the month picker allows a past _À partir de_ on bill lines with an end month ([../patterns.md](../patterns.md#pickers)).
 - Home banner: specified above ([Home banner](#home-banner)); headline without a final period, `space.2` below the top app bar, the hero's `space.10` measured from the banner's bottom. On Android the action sits under the text, end-aligned; on web it stays inline.
@@ -1636,7 +1636,7 @@ Resolved while reconciling the docs:
 - Group header spoken label: no _développé_; the expanded state says it.
 - Reste du mois in the leftover choice: `labelLarge`, `onSurfaceVariant`. Android close buttons in the flow: Medium, full width.
 - Close line row: the difference sits end-aligned beside _prévu_ when it fits, else wraps to a third line.
-- Year grid: the component's figures are the example (Sorties sept./oct. 52/55, Hors plan 37/41); closed months show current figures with `edit_calendar` on the header and on the changed cell (novembre's _Hors plan_), so novembre's _Reste du mois_ reads 114, while the month close keeps 126,40 €. A cell click goes straight to Activity or the line editor, with no popover.
+- Year grid: the component's figures are the example (Sorties sept./oct. 52/55, Hors plan 37/41); closed months show current figures with `edit_calendar` on the header and on the changed cell (novembre's _Hors plan_), while novembre's _Fin du mois_ keeps the close day's 126,40 € (shown 126), as the month close and Reports do. A cell click goes straight to Activity or the line editor, with no popover.
 - Coming month row: _Marge prévue_ and the figure sit end-aligned on the month's line, wrapping together when needed; spoken parts are joined with commas.
 - Subscription totals: _par mois_ = _par an_ ÷ 12; at phone width the yearly-total note keeps each ending subscription's end. Web stacks the two figures `space.1` apart, like Android.
 - Schedule summary: segments drop one at a time as the width requires: bounds, mode, day, months.

@@ -8,13 +8,13 @@ One typeface, **Google Sans Flex**, for everything on Android and web. Personali
 
 Variable axes Pocket uses:
 
-| Axis                | Range     | Pocket use                                                                 |
-| ------------------- | --------- | -------------------------------------------------------------------------- |
-| `wght` weight       | 1 to 1000 | 400 text, 500 labels and titles, 600 headings and the hero                 |
-| `wdth` width        | 25 to 151 | 100 everywhere, 110 for the hero amount (a touch wide and sturdy)          |
-| `opsz` optical size | 1 to 144  | Matches the point size (auto on web; fixed per static instance on Android) |
-| `ROND` roundness    | 0 to 100  | 0 for words, 60 for amounts, 100 for the hero amount                       |
-| `slnt` slant        | −10 to 0  | −10 for planned amounts (pencil), 0 otherwise                              |
+| Axis                | Range     | Pocket use                                                                                     |
+| ------------------- | --------- | ---------------------------------------------------------------------------------------------- |
+| `wght` weight       | 1 to 1000 | 400 body, 500 labels, headlines and `titleLarge`, 600 `titleMedium`, `titleSmall` and the hero |
+| `wdth` width        | 25 to 151 | 100 everywhere, 110 for the hero amount (a touch wide and sturdy)                              |
+| `opsz` optical size | 1 to 144  | Matches the point size (auto on web; fixed per static instance on Android)                     |
+| `ROND` roundness    | 0 to 100  | 0 for words, 60 for amounts, 100 for the hero amount                                           |
+| `slnt` slant        | −10 to 0  | −10 for planned amounts (pencil), 0 otherwise                                                  |
 
 OpenType features: `tnum` (tabular figures) on every amount, `lnum` lining figures, `zero` off. `ss01` and `ss02` stay off unless a later review picks them.
 
@@ -56,7 +56,7 @@ Money has its own styles. All of them: `tnum`, `lnum`, `ROND 60` (soft numerals)
 | Style              | Size / line                               | Weight | Axes                                               | Where                                                                            |
 | ------------------ | ----------------------------------------- | ------ | -------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `amount.hero`      | Android 64 / 68, web 88 / 92              | 600    | `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5% | _Reste à dépenser_ on Home. One per app.                                         |
-| `amount.heroCents` | 50% of hero: Android 32 / 68, web 44 / 92 | 500    | same as hero                                       | The `,56 €` part of the hero, baseline-aligned on the hero's line                |
+| `amount.heroCents` | 50% of hero: Android 32 / 68, web 44 / 92 | 500    | `wdth 110`, `ROND 100`, `opsz 72`                  | The `,65 €` part of the hero, baseline-aligned on the hero's line                |
 | `amount.display`   | 36 / 44                                   | 600    | `ROND 60`                                          | Month close leftover, pot balance, loan remaining on detail screens              |
 | `amount.title`     | 22 / 28                                   | 600    | `ROND 60`                                          | Per day / this week beside the hero, account balances, totals in section headers |
 | `amount.body`      | 16 / 24                                   | 500    | `ROND 60`                                          | Amounts in list rows (transactions, lines)                                       |
@@ -178,7 +178,8 @@ Set axes with `font-variation-settings` per style, and `font-feature-settings: "
 | `PocketNum-Pencil`      | wght 450, ROND 60, slnt −10, opsz 16   | pencil amounts at body sizes          |
 | `PocketNum-PencilLarge` | wght 550, ROND 60, slnt −10, opsz 28   | pencil amounts at title/display sizes |
 | `PocketHero-SemiBold`   | wght 600, wdth 110, ROND 100, opsz 144 | `amount.hero`, `amount.entry`         |
-| `PocketHero-Medium`     | wght 500, wdth 110, ROND 100, opsz 72  | `amount.heroCents`, `amount.key`      |
+| `PocketHero-Medium`     | wght 500, wdth 110, ROND 100, opsz 72  | `amount.heroCents`                    |
+| `PocketKey-Medium`      | wght 500, ROND 100, opsz 28            | `amount.key`                          |
 
 Tabular figures on Android: `fontVariant: ['tabular-nums']` in React Native; `fontFeatureSettings = "tnum"` in Compose.
 

@@ -11,7 +11,7 @@ Material 3 Expressive corner tokens, used as they are.
 | `corner.small`               | 8      | Chips, menu items, web sidebar items, web table selection, snackbar, skeleton text lines                  |
 | `corner.medium`              | 12     | Pressed keypad keys and small buttons, menu containers, the pending transfer row                          |
 | `corner.large`               | 16     | FAB, pot tiles (the only cards), Home banners, leftover choice cards, grouped settings blocks             |
-| `corner.largeIncreased`      | 20     | Pressed state of large buttons                                                                            |
+| `corner.largeIncreased`      | 20     | Pressed state of medium buttons and the keypad's save key                                                 |
 | `corner.extraLarge`          | 28     | Dialogs, bottom sheet top corners, the Add screen's keypad panel top corners                              |
 | `corner.extraLargeIncreased` | 32     | Unused, reserved                                                                                          |
 | `corner.extraExtraLarge`     | 48     | Unused, reserved                                                                                          |
@@ -21,7 +21,7 @@ Rules:
 
 - **Bigger things get bigger corners.** A component's corner grows with its size, never the same radius on everything.
 - **Nested corners shrink**: inner radius = outer radius − padding (min 4). A 16dp tile with 12dp padding holds 4dp-corner content.
-- **Shape morphs on press** (Material 3 Expressive): buttons and keypad keys go from `full` to `medium` (small buttons) or `largeIncreased` (large) while pressed, then spring back. Toggle buttons that are selected stay in the squarer shape. This is handled by the native components on Android; on web, animate `border-radius` with the motion tokens in [06-motion-haptics.md](06-motion-haptics.md).
+- **Shape morphs on press** (Material 3 Expressive): buttons and keypad keys go from `full` to `medium` (small buttons) or `largeIncreased` (medium buttons, the save key) while pressed, then spring back. Toggle buttons that are selected stay in the squarer shape. This is handled by the native components on Android; on web, animate `border-radius` with the motion tokens in [06-motion-haptics.md](06-motion-haptics.md).
 
 ## The pocket shape
 

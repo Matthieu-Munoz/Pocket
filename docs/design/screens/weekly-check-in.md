@@ -8,11 +8,11 @@ Routes: Android `/check-in` (optionally `/check-in?week=2026-12-07`), web `/chec
 
 ## Entry points
 
-| From                                                                                                   | When                                                                                                     |
-| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| Notification _Le point de la semaine_ / _189 € dépensés cette semaine. 2 dépenses hors plan à ranger._ | At the reminder time (default dimanche 19:00, set in [Settings](settings.md))                            |
-| Home banner _Le point de la semaine_ / _189 € dépensés cette semaine._, action _Faire le point_        | From the reminder time until the end of Monday, if not done (priority 3, see [home.md](home.md#banners)) |
-| Activity overflow _Faire le point_ (Android), Activity page header text button (web)                   | Any time                                                                                                 |
+| From                                                                                                                                        | When                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Notification _Le point de la semaine_ / _189 € dépensés cette semaine, 765,75 € restent jusqu’au 4 janvier. 2 dépenses hors plan à ranger._ | At the reminder time (default dimanche 19:00, set in [Settings](settings.md))                            |
+| Home banner _Le point de la semaine_ / _189 € dépensés cette semaine._, action _Faire le point_                                             | From the reminder time until the end of Monday, if not done (priority 3, see [home.md](home.md#banners)) |
+| Activity overflow _Faire le point_ (Android), Activity page header text button (web)                                                        | Any time                                                                                                 |
 
 **Which week:** the week that ended most recently if its check-in isn't done and it ended less than two days ago (so Monday still reviews last week); otherwise the current week so far. Weeks are Monday to Sunday.
 
@@ -131,32 +131,32 @@ No highlighter on this screen: nothing needs pointing at.
 
 ## Data
 
-| Figure               | Formula                                                                                                                                                              |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spent this week      | Σ expenses − refunds dated Monday to Sunday, on spending lines and hors plan, excluding pot-paid (bills and savings excluded, as in _spent_)                         |
-| Weekly line progress | spending on the line Monday to Sunday vs its weekly amount (override if any), across budget months ([Weekly lines](../../spec/02-concepts.md#weekly-lines))          |
-| Month reminder       | _Reste à dépenser_ and _par jour_ as on Home ([Left to spend](../../spec/02-concepts.md#left-to-spend-this-month-one-pool))                                          |
-| Hors plan à ranger   | hors plan expenses dated in the week                                                                                                                                 |
-| Chip suggestions     | the two lines most used for similar descriptions, else the two most used spending lines (from [Line picker](../components/pocket-components.md#line-picker) ranking) |
-| Next week            | dated lines due Monday to Sunday of next week, not yet settled                                                                                                       |
-| Balance check        | default account balance in Pocket vs typed value; gap becomes an adjustment ([Correct balance](accounts.md#correct-balance))                                         |
+| Figure               | Formula                                                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Spent this week      | Σ expenses − refunds dated Monday to Sunday, on spending lines and hors plan, excluding pot-paid (bills and savings excluded, as in _spent_)                                                           |
+| Weekly line progress | spending on the line Monday to Sunday vs its weekly amount (plus this month's extra amount on the current week, if any), across budget months ([Weekly lines](../../spec/02-concepts.md#weekly-lines)) |
+| Month reminder       | _Reste à dépenser_ and _par jour_ as on Home ([Left to spend](../../spec/02-concepts.md#left-to-spend-this-month-one-pool))                                                                            |
+| Hors plan à ranger   | hors plan expenses dated in the week                                                                                                                                                                   |
+| Chip suggestions     | the two most used spending lines (from [Line picker](../components/pocket-components.md#line-picker) ranking); never guessed from the description (spec: _Never_)                                      |
+| Next week            | dated lines due Monday to Sunday of next week, not yet settled                                                                                                                                         |
+| Balance check        | default account balance in Pocket vs typed value; gap becomes an adjustment ([Correct balance](accounts.md#correct-balance))                                                                           |
 
 ## States
 
-| State                                | What shows                                                                                                                                                                        |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loading**                          | Skeleton blocks per section.                                                                                                                                                      |
-| **No weekly lines**                  | The weekly-lines part of _Cette semaine_ is omitted; the total stays.                                                                                                             |
-| **Nothing spent**                    | _Rien dépensé cette semaine._ in place of the total.                                                                                                                              |
-| **No hors plan**                     | The section is replaced by one line: _Rien à ranger cette semaine._                                                                                                               |
-| **Nothing due next week**            | _Rien de prévu la semaine prochaine._                                                                                                                                             |
-| **Weekly line over**                 | _8 € de plus cette semaine_ under its bar, stripes past the plan mark. No other change.                                                                                           |
-| **Week straddles two budget months** | _Cette semaine_ counts the whole week; the month reminder shows the current budget month, and a note says _Du 1er au 4 janvier en décembre, du 5 au 7 en janvier._ when relevant. |
-| **Month to close**                   | If a month ended during the week, a line at the top: _Décembre est terminé._ with _Clôturer décembre_. The check-in itself still works.                                           |
-| **First week**                       | Expenses before setup aren't listed (they're before-Pocket totals); the total counts only logged operations, with a note _Depuis tes premiers pas, mercredi 9._                   |
-| **Already done**                     | Opening it again shows the same page with _Fait dimanche à 19:05_ under the title; _Terminer_ becomes _Fermer_.                                                                   |
-| **Offline (Android)**                | Works; assignments and the balance correction are queued like any operation.                                                                                                      |
-| **Offline (web)**                    | Readable; chips and correction disabled.                                                                                                                                          |
+| State                                | What shows                                                                                                                                                                  |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loading**                          | Skeleton blocks per section.                                                                                                                                                |
+| **No weekly lines**                  | The weekly-lines part of _Cette semaine_ is omitted; the total stays.                                                                                                       |
+| **Nothing spent**                    | _Rien dépensé cette semaine._ in place of the total.                                                                                                                        |
+| **No hors plan**                     | The section is replaced by one line: _Rien à ranger cette semaine._                                                                                                         |
+| **Nothing due next week**            | _Rien de prévu la semaine prochaine._                                                                                                                                       |
+| **Weekly line over**                 | _8 € de plus cette semaine_ under its bar, stripes past the plan mark. No other change.                                                                                     |
+| **Week straddles two budget months** | _Cette semaine_ counts the whole week; the month reminder shows the current budget month, and a note says _Le 4 janvier en décembre, du 5 au 10 en janvier._ when relevant. |
+| **Month to close**                   | If a month ended during the week, a line at the top: _Décembre est terminé._ with _Clôturer décembre_. The check-in itself still works.                                     |
+| **First week**                       | Expenses before setup aren't listed (they're before-Pocket totals); the total counts only logged operations, with a note _Depuis tes premiers pas, mercredi 9._             |
+| **Already done**                     | Opening it again shows the same page with _Fait dimanche à 19:05_ under the title; _Terminer_ becomes _Fermer_.                                                             |
+| **Offline (Android)**                | Works; assignments and the balance correction are queued like any operation.                                                                                                |
+| **Offline (web)**                    | Readable; chips and correction disabled.                                                                                                                                    |
 
 ## Interactions
 
@@ -190,4 +190,4 @@ Assigned hors plan rows collapse after their inline undo window, as a deleted ro
 
 From [09-content.md](../09-content.md): _Point de la semaine_, _Le point de la semaine_, _Faire le point_, _Semaine du 7 déc._, _Hors plan_, _Reste à dépenser_, _par jour_, _8 € de plus cette semaine_, _Solde affiché par ta banque_, _Solde corrigé : ajustement de −12,40 €_, _Annuler_.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _189 € dépensés cette semaine. 2 dépenses hors plan à ranger._ (notification variant with real values), _189 € dépensés cette semaine._ (banner supporting line), _Cette semaine_, _dépensés du lundi 7 au dimanche 13 décembre_, _Reste à dépenser en décembre_, _33,29 € par jour jusqu’au 4 janvier_, _Hors plan à ranger_, _Donne-leur une ligne si tu veux._, _Rangée dans Courses_, _La semaine prochaine_, _Solde du compte courant_, _Solde dans Pocket_, _C’est le même solde_, _Corriger_, _Solde vérifié_, _Vérifié le 13 déc._, _Terminer_, _Fermer_, _Rien dépensé cette semaine._, _Rien à ranger cette semaine._, _Rien de prévu la semaine prochaine._, _Du 1er au 4 janvier en décembre, du 5 au 7 en janvier._, _Décembre est terminé._, _Clôturer décembre_, _Depuis tes premiers pas, mercredi 9._, _Fait dimanche à 19:05_, _Ranger dans_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _189 € dépensés cette semaine, 765,75 € restent jusqu’au 4 janvier. 2 dépenses hors plan à ranger._ (notification variant with real values), _189 € dépensés cette semaine._ (banner supporting line), _Cette semaine_, _dépensés du lundi 7 au dimanche 13 décembre_, _Reste à dépenser en décembre_, _33,29 € par jour jusqu’au 4 janvier_, _Hors plan à ranger_, _Donne-leur une ligne si tu veux._, _Rangée dans Courses_, _La semaine prochaine_, _Solde du compte courant_, _Solde dans Pocket_, _C’est le même solde_, _Corriger_, _Solde vérifié_, _Vérifié le 13 déc._, _Terminer_, _Fermer_, _Rien dépensé cette semaine._, _Rien à ranger cette semaine._, _Rien de prévu la semaine prochaine._, _Du 1er au 4 janvier en décembre, du 5 au 7 en janvier._, _Décembre est terminé._, _Clôturer décembre_, _Depuis tes premiers pas, mercredi 9._, _Fait dimanche à 19:05_, _Ranger dans_.

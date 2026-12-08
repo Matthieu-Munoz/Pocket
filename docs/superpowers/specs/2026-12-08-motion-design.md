@@ -1,6 +1,6 @@
 # Pocket motion: design
 
-Date: 8 December 2026. Status: draft for the owner's approval.
+Date: 8 December 2026. Status: approved 8 December 2026 and implemented. Historical: [06-motion-haptics.md](../../design/06-motion-haptics.md) and `tokens.json` are the current source of truth and differ from this note in places.
 
 ## Intent
 

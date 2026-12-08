@@ -35,14 +35,14 @@ These break ties when a design question comes up.
 
 1. **Logging an expense takes under 5 seconds.** Amount first, likely lines on top, today's date, the default account. Anything slower than that is a bug.
 2. **One number first.** The home screen leads with _left to spend this month_. Categories and charts come second.
-3. **Plan and actual never share a cell.** Every number is either planned or real, and the app always shows which.
+3. **Plan and actual never share a cell.** Every number is planned, real, or a stated mix of both (_left to spend_ counts what is still due at its planned amount), and the app always shows which.
 4. **Never force a choice at the till.** An expense can be logged without a line ("unplanned"); it still counts.
 5. **Fixed things happen by themselves.** Rent, loans and subscriptions show up on their day without being typed again.
 6. **Time is continuous.** No yearly restart. Lines, pots and loans carry on from month to month.
 7. **Loose accounts, not accounting.** Pocket knows roughly how much is in each account and corrects itself when you type the real balance. No ticking off bank statements.
 8. **No guilt.** Overspending is shown plainly, in neutral colours, with a way to fix it (move money from another line). No red alarms, no streaks.
 9. **Your data stays yours.** Self-hosted, no ads, full export at any time.
-10. **Fewer features, finished.** A feature ships complete on both apps or not at all. When in doubt, it goes to _Later_.
+10. **Fewer features, finished.** A feature ships complete on every platform it's meant for (see [the v1 split](04-v1-scope.md#what-runs-where)), or not at all. When in doubt, it goes to _Later_.
 
 ## Not doing (non-goals)
 
@@ -50,7 +50,7 @@ These break ties when a design question comes up.
 - Matching every transaction against bank statements (pending/cleared, reconciliation).
 - Investments, net-worth tracking of stocks or crypto, French wrappers (PEA, assurance-vie).
 - Multiple currencies.
-- Envelope (zero-based) budgeting, YNAB style.
+- Envelope (zero-based) budgeting, YNAB style, as the way Pocket works. An optional envelope mode is _Later_ in [03-features.md](03-features.md).
 - AI assistants, receipt scanning.
 - iPhone app.
 

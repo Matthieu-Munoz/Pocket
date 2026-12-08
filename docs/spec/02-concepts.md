@@ -11,7 +11,7 @@ The unit of budgeting. A budget month **starts on a set day** and runs to the da
 - **default: the 5th** (the owner's payday), so "July" runs from 5 July to 4 August;
 - can be set to the 1st for calendar months.
 
-A budget month is named after the calendar month it starts in. It is **open** (current or future) or **closed** (reviewed, locked). Changing the start day takes effect **from the next budget month**: the current month keeps its dates, the next one runs from its usual start to the day before the new start day (the one transition month), and every month after starts on the new day. Closed months never change.
+A budget month is named after the calendar month it starts in. It is **open** (current or future) or **closed** (reviewed: its plan and leftover choice are frozen; see [month close](#month-close) for late transactions). Changing the start day takes effect **from the next budget month**: the current month keeps its dates, the next one runs from its usual start to the day before the new start day (the one transition month), and every month after starts on the new day. Closed months never change.
 
 **Day 29–31 rule** (builder's call, confirm if it matters): if the start day is later than the last day of a month, that month starts on its last day.
 
@@ -21,25 +21,25 @@ Monday to Sunday (French convention). Weeks are used for weekly lines and the we
 
 ### Group
 
-A named set of lines with an icon and a colour: _Housing, Transport, Subscriptions, Social, Pets…_ One level only: groups don't contain groups. Setup suggests starter groups (taken from the old Notion tags); lines are always created by hand.
+A named set of lines with an icon and a colour: _Housing, Transport, Subscriptions, Going out, Pets…_ One level only: groups don't contain groups. Setup suggests ten starter groups, inspired by the old Notion tags and fixed in the design ([Group colours](../design/02-color.md#group-colors)): Logement, Courses, Transport, Abonnements, Sorties, Santé, Animaux, Cadeaux, Épargne, Revenus. Lines are always created by hand.
 
 ### Line
 
 Something you plan for. Each line belongs to a group and has a **kind**:
 
-| Kind         | Example                                  | What it means                             |
-| ------------ | ---------------------------------------- | ----------------------------------------- |
-| **Income**   | Salary, meal vouchers, bonus             | Money expected in                         |
-| **Bill**     | Rent, phone, loan payment, car insurance | A fixed amount that leaves on a known day |
-| **Spending** | Groceries, fuel, going out               | A target for variable day-to-day spending |
-| **Savings**  | Trip fund, general savings               | Money set aside into a pot                |
+| Kind         | Example                                  | What it means                               |
+| ------------ | ---------------------------------------- | ------------------------------------------- |
+| **Income**   | Salary, meal vouchers, bonus             | Money expected in                           |
+| **Bill**     | Rent, phone, loan payment, car insurance | A planned amount that leaves on a known day |
+| **Spending** | Groceries, fuel, going out               | A target for variable day-to-day spending   |
+| **Savings**  | Trip fund, general savings               | Money set aside into a pot                  |
 
 A line has a **schedule**:
 
-- an amount and a **frequency**: monthly, **weekly** (spending lines only), every N months (quarterly, yearly), or **once** in a given month;
-- for bills and income, a **day** it's due;
+- an amount and a **frequency**: monthly, **weekly** (spending lines only), every 2, 3 or 6 months, yearly, or **once** in a given month;
+- for bills, income and savings, a **day** it's due;
 - an optional **start** and **end** month;
-- **month overrides**: a different amount for one specific budget month (for a weekly line, a different weekly amount), without touching the others.
+- **month overrides**: a different amount for one specific budget month, without touching the others (for a weekly line, an extra amount for that month: see [weekly lines](#weekly-lines)).
 
 Dated lines (bills, income, savings) have an **automatic** flag:
 
@@ -82,6 +82,7 @@ Something that really happened. Every transaction has a date, an amount in integ
 A transaction belongs to the budget month that contains its date, unless its **counts for** month says otherwise. That field exists for money that arrives or leaves a few days early or late across a month boundary (salary paid on Friday the 4th because the 5th is a Saturday):
 
 - set automatically when a transaction on a dated line falls within 7 days before that line's due date in the next budget month;
+- set automatically when a due item from a month that has ended but isn't closed yet is validated (a salary due on the 28th that arrives on the 7th counts for the month it was due in);
 - shown on the transaction and changeable by hand.
 
 ### Tag
@@ -90,9 +91,9 @@ A free label on transactions, across lines: _Holidays Brittany_, _Birthday Léa_
 
 ### Account
 
-A place money sits, with a balance: **current account**, **savings**, **meal-voucher card**, **cash**, **loan**. Its balance is the starting balance plus all its transactions and adjustments. One account is the **default** for new expenses; a line can have its own default (groceries → meal-voucher card).
+A place money sits, with a balance: **current account**, **savings**, **meal-voucher card**, **cash**, **loan**. Its balance is the starting balance plus all its transactions and adjustments (a loan's works differently, below). One account is the **default** for new expenses; a line can have its own default (groceries → meal-voucher card).
 
-A **loan** account holds what you still owe. Each payment on the loan's bill line lowers it by the full payment. Pocket doesn't model interest. The _remaining_ figure is what's left to pay in total, interest included, which is what a fixed-payment French consumer loan shows anyway. A balance fix corrects it if needed. The end date is the bill line's end month.
+A **loan** account holds what you still owe. Payments on the loan's bill line are expenses from the account that pays them (the current account), and each one also lowers the loan's remaining by the full payment: _remaining = starting remaining − payments on the bill line + adjustments_. No transaction is recorded on the loan account itself. Pocket doesn't model interest. The _remaining_ figure is what's left to pay in total, interest included, which is what a fixed-payment French consumer loan shows anyway. A balance fix corrects it if needed. The end date is the bill line's end month.
 
 ### Pot
 
@@ -119,12 +120,16 @@ The home-screen number:
 
 ```
 expected income  = Σ income lines:  actual if settled, else planned
-committed        = Σ bill lines:    actual if settled, else planned
+                 + income with no line
+committed        = Σ bill lines:    actual if settled, else planned,
+                                    minus the part a pot pays (set-asides)
                  + Σ savings lines: actual if settled, else planned
-spent            = Σ expenses − refunds in this budget month (on lines and unplanned),
-                   excluding anything paid from a pot
+spent            = Σ expenses − refunds in this budget month on spending lines
+                   and unplanned, excluding anything paid from a pot
+carried in       = carried entries into this month: rollover carries, a leftover
+                   kept for this month at the last close, changes after close
 
-left to spend    = expected income − committed − spent
+left to spend    = expected income + carried in − committed − spent
 per day          = left to spend ÷ days left in the budget month (today included)
 left this week   = per day × days left in this week (today included, Monday–Sunday),
                    counting only days that are in the current budget month
@@ -132,7 +137,7 @@ left this week   = per day × days left in this week (today included, Monday–S
 
 The home screen shows _left to spend_ as the main figure, with _per day_ and _left this week_ beside it. Weekly lines also show their own week in the line list (_Groceries: this week €22 of €35_).
 
-Spending lines don't lock money away: their planned amounts are a guide shown as progress (_Groceries €92 of €140_, or _this week €22 of €35_). Transfers and adjustments never change this number, except transfers that settle a savings line.
+Spending lines don't lock money away: their planned amounts are a guide shown as progress (_Groceries €92 of €155_, or _this week €22 of €35_). Transfers and adjustments never change this number, except transfers that settle a savings line.
 
 A bill paid from a pot (set-aside) settles its line but doesn't reduce _left to spend_, up to what the pot covered. Bill and savings transactions are counted once, in _committed_, never again in _spent_. Income with no line still adds to expected income.
 
@@ -151,7 +156,7 @@ So the same euros are never both sent to a pot and kept on the line.
 
 ### Lines on their day
 
-When a dated line's due day arrives, it is logged by itself (automatic on) or shows as _due_ (automatic off), on the line's default account. Lines still due keep counting at their planned amount in _left to spend_.
+When a dated line's due day arrives, it is logged by itself (automatic on) or shows as _due_ (automatic off), on the line's default account. Lines still due keep counting at their planned amount in _left to spend_ until the month closes (see [month close](#month-close) for what happens to those still due then).
 
 ### Coming months
 
@@ -170,6 +175,8 @@ When a budget month ends, Pocket shows each line's planned vs actual, the rollov
 
 - **Positive leftover:** send it to a pot (creates a pending transfer current account → savings, confirmed with a tap once done at the bank), or carry it into next month (a budget-only entry: it raises next month's _left to spend_ and changes no account balance). Default: Pocket asks each time.
 - **Negative leftover:** carry it into next month (lowers next month's _left to spend_) or cover it from a pot (pending transfer pot → current account).
+
+Due items not validated yet are listed first: each is validated or skipped (_not this month_, an override to 0 for that month). Any still unresolved when the month is closed count as skipped, so a planned amount never enters a closed month's actual figures and the leftover is worked out without them. If one was paid after all, logging it later is a transaction after close (below).
 
 Then the month is **closed**: Pocket stores a snapshot of its planned, actual and leftover figures.
 

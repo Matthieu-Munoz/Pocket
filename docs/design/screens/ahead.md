@@ -25,7 +25,7 @@ Today is jeudi 10 décembre 2026; Pocket has been used since juillet 2026. Base 
 
 | Month 2027       | Days | Marge prévue         | Note                                                                                                              |
 | ---------------- | ---- | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Janvier          | 31   | 582,35 €             | 737,35 − 155; _Sorties prévues_ 1 997,65 €                                                                        |
+| Janvier          | 31   | 582,35 €             | 737,35 − 155; _Dépenses prévues_ 1 997,65 €                                                                       |
 | Février          | 28   | 597,35 €             | _Courses_ 140 €                                                                                                   |
 | Mars             | 31   | 552,36 €             | _Stockage en ligne_ 29,99 € (yearly subscription, le 20 mars): 582,35 − 29,99                                     |
 | Avril            | 30   | 587,35 €             |                                                                                                                   |
@@ -52,22 +52,22 @@ Projected end-of-month balances: _Voyage_ 1 820 € (janvier) then +200 € a mo
 │  Janvier 2027     Marge prévue 582,35 €  │ Coming month row: month titleMedium, then Marge prévue end-aligned on the same line
 │  ┊/////////////////////////┊             │ pencil bar, scale shared by all rows
 │  Revenus 2 580 €                         │ bodySmall, pencil amounts
-│  Sorties prévues 1 997,65 €              │ (wraps at 360dp)
+│  Dépenses prévues 1 997,65 €             │ (wraps at 360dp)
 │                                          │
 │  Février 2027     Marge prévue 597,35 €  │ year always shown; label bodyMedium, amount.title, pencil
 │  ┊//////////////////////////┊            │
 │  Revenus 2 580 €                         │
-│  Sorties prévues 1 982,65 €              │
+│  Dépenses prévues 1 982,65 €             │
 │                                          │
 │  Mars 2027        Marge prévue 552,36 €  │
 │  ┊////////////////////////┊              │
 │  Revenus 2 580 €                         │
-│  Sorties prévues 2 027,64 €              │
+│  Dépenses prévues 2 027,64 €             │
 │  ...                                     │
 │  Juillet 2027     Marge prévue 782,35 €  │
 │  ┊//////////////////////////////////┊    │
 │  Revenus 2 580 €                         │
-│  Sorties prévues 1 797,65 €              │
+│  Dépenses prévues 1 797,65 €             │
 │  ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  │ projection chip
 │  ┊ ⌓ Assurance auto payée par la      ┊  │
 │  ┊   provision                        ┊  │
@@ -79,7 +79,7 @@ Projected end-of-month balances: _Voyage_ 1 820 € (janvier) then +200 € a mo
 ```
 
 - 12 rows, janvier 2027 to décembre 2027, each a [Coming month row](../components/pocket-components.md#coming-month-row). The current month is not listed: Home answers for it.
-- Each row shows the month with its year and, on the same line and end-aligned, _Marge prévue_ with the figure (when they don't fit, _Marge prévue_ and the figure wrap to a second line, still end-aligned), the pencil bar on a scale shared by all rows, and the _Revenus_ / _Sorties prévues_ line. Projection chips appear only for notable events computed from the savings and bill lines: a pot reaching its target (_Voyage atteint 3 000 €_), a pot-paid bill (_Assurance auto payée par la provision_), a loan or instalment ending (_Prêt étudiant terminé_ in décembre 2027).
+- Each row shows the month with its year and, on the same line and end-aligned, _Marge prévue_ with the figure (when they don't fit, _Marge prévue_ and the figure wrap to a second line, still end-aligned), the pencil bar on a scale shared by all rows, and the _Revenus_ / _Dépenses prévues_ line. Projection chips appear only for notable events computed from the savings and bill lines: a pot reaching its target (_Voyage atteint 3 000 €_), a pot-paid bill (_Assurance auto payée par la provision_), a loan or instalment ending (_Prêt étudiant terminé_ in décembre 2027).
 - Tapping a row opens that month's plan, line by line (Home's future-month view, [home.md](home.md#states)). Rows don't expand: projected pot and loan balances are in the web table; on Android their milestones are the chips, and each pot and loan detail carries its own projection line.
 - All amounts are pencil. Planned amounts drop zero cents (`2 580 €`).
 - The FAB _Ajouter_ of the Plan tab is hidden on _À venir_ (nothing to add here).
@@ -141,7 +141,7 @@ Wide page (max 1440px).
 │            │                  │      60 │     60 │       60 │     60  │         │         │
 │            │ …                                                                            │
 │            │ Hors plan        │      37 │     41 │    524 ✎ │     43  │         │         │ real only
-│            │ Reste du mois    │      95 │    231 │      114 │    786  │     582 │     597 │ sticky totals row
+│            │ Fin du mois      │      95 │    231 │      126 │    786  │     582 │     597 │ sticky totals row
 │            │                  │     587 │    582 │      587 │    552  │         │         │
 └────────────┴──────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -151,9 +151,9 @@ The grid itself is specified in [Year grid](../components/pocket-components.md#y
 - **One continuous timeline** from Pocket's first budget month to 12 months ahead, with a year row above the month headers. No year switcher and no yearly total: time doesn't restart ([../../spec/01-vision.md](../../spec/01-vision.md)). On open it's scrolled so the current month is the fourth visible column.
 - **Cells:** past and current months show real (ink, `amount.small`) above planned (pencil, `amount.caption`); future months show one planned figure. Two-figure rows are 48px (`size.yearGridRow`, [04-layout.md](../04-layout.md#fixed-sizes)), month columns at least 96px (`size.yearGridColumn`) after the 240px line column (`size.yearGridLabelColumn`).
 - **Current month (décembre):** its header carries the highlighter, the screen's one highlight. Due items not yet confirmed show their planned amount in pencil with the dashed outline.
-- **Rows:** plan order, group subtotal rows with the group avatar, _Hors plan_ (real only), and the sticky _Reste du mois_ row: closed months show the snapshot leftover over the planned margin, the current month _Reste à dépenser_ now over its margin, future months the expected margin. A past month not yet closed reads _à clôturer_ (none in this example: novembre was closed on 5 décembre).
+- **Rows:** plan order, group subtotal rows with the group avatar, _Hors plan_ (real only), and the sticky _Fin du mois_ row: closed months show the snapshot leftover over the planned margin, the current month _Reste à dépenser_ now over its margin, future months the expected margin. A past month not yet closed reads _à clôturer_ (none in this example: novembre was closed on 5 décembre).
 - Cells round to the euro; the hover or focus tooltip shows exact real and planned.
-- **Closed months show current figures:** changes after close are included, and the cell that changed carries `edit_calendar` after its figure (novembre's _Hors plan_, which received the late 12 € expense) as well as the column header. Novembre's _Reste du mois_ reads 114: the 126,40 € leftover of the close day, minus the 12 €. The month close summary keeps 126,40 €, the figure on the day of the close.
+- **Closed months show current figures:** changes after close are included, and the cell that changed carries `edit_calendar` after its figure (novembre's _Hors plan_, which received the late 12 € expense) as well as the column header. _Fin du mois_ is the exception: it keeps the leftover of the close day (novembre 126, from 126,40 €), because the 12 € were carried into décembre, whose figure already includes them; subtracting them here too would count them twice.
 - **Clicking a cell** goes straight to its detail, with no popover: a real cell (past or current month) opens Activity filtered to that line and month; a planned cell (future month) opens the line editor at that month, with _Changer pour ce mois seulement_.
 - **Compact and medium:** the same grid, horizontally scrollable with the sticky first column; on compact a one-line note above it: _La vue année se lit mieux sur un grand écran._
 
@@ -176,7 +176,7 @@ Coming months: the margin per month is the figure; totals and projections are th
 | Year grid, closed month        | current real figures, including changes after close (changed cells marked `edit_calendar`), over the snapshot's planned amounts                                       |
 | Year grid, current month       | real so far / planned                                                                                                                                                 |
 | Year grid, future month        | planned                                                                                                                                                               |
-| Year grid _Reste du mois_      | the closed month's leftover, adjusted by any change after close                                                                                                       |
+| Year grid _Fin du mois_        | the closed month's leftover as closed (changes after close are carried into the open month)                                                                           |
 
 Pending transfers (_à reprendre_) are counted in pot projections from the month they're created (the money is already owed).
 
@@ -191,7 +191,7 @@ Pending transfers (_à reprendre_) are counted in pot projections from the month
 | **Pot would go below zero** (a pot-paid bill bigger than the pot) | Projection stops at 0 and the row says _La provision ne couvre que 320,87 € de l’assurance auto. Les 29,13 € restants comptent dans juillet._ (what would happen if the bill came on the 12th, before July's 29,17 €); that month's margin includes the shortfall. |
 | **Loan ends**                                                     | Projection chip _Prêt étudiant terminé_ in its last month (décembre 2027); the loan row of the web table shows 0 and disappears after that month.                                                                                                                  |
 | **First month (year grid)**                                       | The grid starts at the current month: it's the first column with real data, followed by 12 planned months. _Avant Pocket_ entries count in its real figures.                                                                                                       |
-| **Past month not closed**                                         | Real figures in ink; header _Novembre, à clôturer_; the _Reste du mois_ cell reads _à clôturer_ and links to [month close](month-close.md). (In the example novembre is closed.)                                                                                   |
+| **Past month not closed**                                         | Real figures in ink; header _Novembre, à clôturer_; the _Fin du mois_ cell reads _à clôturer_ and links to [month close](month-close.md). (In the example novembre is closed.)                                                                                     |
 | **Closed month changed after close**                              | `edit_calendar` icon in the column header with the tooltip _Modifié après clôture : −12 €_ (novembre in the example).                                                                                                                                              |
 | **Offline (Android)**                                             | Computed from local data; works.                                                                                                                                                                                                                                   |
 | **Offline (web)**                                                 | Readable with the app-level banner.                                                                                                                                                                                                                                |
@@ -214,7 +214,7 @@ _Lignes ↔ À venir_ and _Les mois à venir ↔ Vue année_: shared axis X. Com
 ## Accessibility
 
 - Headings: _À venir_ (h1), _Les mois à venir_ / _Vue année_ (h2). On Android each month row is one focus stop with button role.
-- Coming month row ([Coming month row](../components/pocket-components.md#coming-month-row)): _Janvier 2027, marge prévue 582 euros 35, revenus 2580 euros prévus, sorties prévues 1997 euros 65._ With a chip: _Juillet 2027, marge prévue 782 euros 35, revenus 2580 euros prévus, sorties prévues 1797 euros 65, assurance auto payée par la provision._ The parts are joined with commas, as in the component.
+- Coming month row ([Coming month row](../components/pocket-components.md#coming-month-row)): _Janvier 2027, marge prévue 582 euros 35, revenus 2580 euros prévus, dépenses prévues 1997 euros 65._ With a chip: _Juillet 2027, marge prévue 782 euros 35, revenus 2580 euros prévus, dépenses prévues 1797 euros 65, assurance auto payée par la provision._ The parts are joined with commas, as in the component.
 - Every figure on these screens is planned except closed and current real figures; planned ones are announced with _prévu_.
 - Year grid: row headers are line names; column headers are month names with state (_Décembre, en cours_; _Novembre, clôturé_). Cell label: _Courses, novembre, réel 141 euros 30, prévu 150 euros._
 - The bar strip has `aria-hidden="true"`; the table carries the data.
@@ -222,6 +222,6 @@ _Lignes ↔ À venir_ and _Les mois à venir ↔ Vue année_: shared axis X. Com
 
 ## Copy
 
-From [09-content.md](../09-content.md): _Les mois à venir_, _À venir_, _Marge prévue_, _Vue année_, _Reste du mois_, _prévu_, _Réel_, _Changer pour ce mois seulement_, _Modifié après clôture : −12 €_, _Poche_, _Prêt_.
+From [09-content.md](../09-content.md): _Les mois à venir_, _À venir_, _Marge prévue_, _Vue année_, _Fin du mois_, _Reste du mois_, _Reste à dépenser_, _prévu_, _Réel_, _Changer pour ce mois seulement_, _Modifié après clôture : −12 €_, _Poche_, _Prêt_.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Calculés à partir du plan._, _Revenus 2 580 €_, _Sorties prévues 1 997,65 €_, _Poches_, _Prêts_, _Assurance auto payée par la provision_, _Voyage atteint 3 000 €_, _Prêt étudiant terminé_, _Le plan dépasse les revenus de 120 €._, _Voir la projection_, _Voir la vue année_, _en cours_, _à clôturer_, _Novembre, à clôturer_, _Montants en €, arrondis à l’euro_, _Voir les opérations_, _La vue année se lit mieux sur un grand écran._, _Rien de prévu pour l’instant_, _La provision ne couvre que 320,87 € de l’assurance auto. Les 29,13 € restants comptent dans juillet._
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Calculés à partir du plan._, _Revenus 2 580 €_, _Dépenses prévues 1 997,65 €_, _Poches_, _Prêts_, _Assurance auto payée par la provision_, _Voyage atteint 3 000 €_, _Prêt étudiant terminé_, _Le plan dépasse les revenus de 120 €._, _Voir la projection_, _Voir la vue année_, _en cours_, _à clôturer_, _Novembre, à clôturer_, _Montants en €, arrondis à l’euro_, _Voir les opérations_, _La vue année se lit mieux sur un grand écran._, _Rien de prévu pour l’instant_, _La provision ne couvre que 320,87 € de l’assurance auto. Les 29,13 € restants comptent dans juillet._

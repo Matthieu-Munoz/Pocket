@@ -31,12 +31,12 @@ The hatch direction is always bottom-left to top-right. Planned values never use
 
 ### Series colors
 
-| Series                         | Color token            | Light                                       | Dark      |
-| ------------------------------ | ---------------------- | ------------------------------------------- | --------- |
-| Entrées (income)               | `primary`              | `#3A47E7`                                   | `#BEC2FF` |
-| Dépenses (spending, all kinds) | `secondary`            | `#5E5D67`                                   | `#C7C5D0` |
-| Épargné (saved)                | `group.mimosa.accent`  | `#A08000`                                   | `#D4AC22` |
-| A group                        | `group.<color>.accent` | see [02-color.md](02-color.md#group-colors) |           |
+| Series                         | Color token             | Light                                       | Dark      |
+| ------------------------------ | ----------------------- | ------------------------------------------- | --------- |
+| Entrées (income)               | `primary`               | `#3A47E7`                                   | `#BEC2FF` |
+| Dépenses (spending, all kinds) | `secondary`             | `#5E5D67`                                   | `#C7C5D0` |
+| Épargné (saved)                | `group.mimosa.*.accent` | `#A08000`                                   | `#D4AC22` |
+| A group                        | `group.<color>.accent`  | see [02-color.md](02-color.md#group-colors) |           |
 
 The three report series differ in lightness as well as hue (blue mid-dark, grey mid, yellow-brown mid-light), so they stay apart in greyscale and for the common color-vision deficiencies. They are also always labelled directly.
 
@@ -63,10 +63,10 @@ A list, one row per future budget month (next 12), each row:
 ```
 Janvier 2027                      Marge prévue  582,35 €
 ▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨            (pencil, scale shared by all rows)
-Revenus 2 580 €   Sorties prévues 1 997,65 €
+Revenus 2 580 €   Dépenses prévues 1 997,65 €
 ```
 
-- Bar length = expected margin on a scale shared by all rows (max absolute margin = full width), so months compare at a glance. In the example the largest margin is 787,35 € (from juillet 2027, once the Voyage savings end), so janvier's 582,35 € fills about three quarters.
+- Bar length = expected margin on a scale shared by all rows (max absolute margin = full width), so months compare at a glance. In the example the largest margin is 787,35 € (septembre and novembre 2027, 30-day months after the Voyage savings end), so janvier's 582,35 € fills about three quarters.
 - No track behind the hatched bar: the rest of the row is plain page, so the hatch is the only mark and can't be read as a part filled out of a whole.
 - All figures pencil (it's all plan). The year is always shown. The current month is not in this list; it lives on Home.
 - Tap a row: that month's plan opens (Home's future-month view, line by line).

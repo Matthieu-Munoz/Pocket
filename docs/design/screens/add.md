@@ -172,7 +172,7 @@ The segmented button at the top is small on purpose: 90% of uses are _Dépense_,
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Fresh**                                                  | `0 €` in pencil, no line selected, caption _Hors plan si aucune ligne n’est choisie_.                                                                                                 |
 | **Amount typed, no line**                                  | Save allowed: saves as _Hors plan_.                                                                                                                                                   |
-| **Save with no amount**                                    | Save key shakes horizontally 4dp (spatial.fast), `REJECT` haptic, the amount display shows _Indique un montant_ in `error` under it. Zero: _Le montant doit être supérieur à 0_.      |
+| **Save with no amount**                                    | Save key doesn't move (no shake on error), `REJECT` haptic, the amount display shows _Indique un montant_ in `error` under it. Zero: _Le montant doit être supérieur à 0_.            |
 | **No lines yet** (first use, nothing planned)              | Chip row replaced by _Aucune ligne pour l’instant. La dépense sera hors plan._ Save works.                                                                                            |
 | **Line due today selected** (_Électricité_, automatic off) | Amount pre-filled with 68 € in pencil; saving with the planned amount or a typed one confirms the due item; snackbar becomes _Électricité validée : 71,20 €_.                         |
 | **Pot doesn't hold enough**                                | Information line above the options (not an error), save allowed.                                                                                                                      |
@@ -199,7 +199,7 @@ Adjustments and before-Pocket entries are not edited here; they open their own s
 | ---------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Digit, comma, `00`                       | Tap              | Appends; `KEYBOARD_TAP`. A second comma or a third decimal is ignored with `REJECT`.                                             |
 | Backspace                                | Tap / long-press | Removes one character / clears the amount (`LONG_PRESS`).                                                                        |
-| Save key                                 | Tap              | Saves, `CONFIRM`, key morphs to a check, screen closes back to its origin.                                                       |
+| Save key                                 | Tap              | Saves, `CONFIRM`, key morphs and its check fills, screen closes back to its origin.                                              |
 | Line chip                                | Tap              | Selects (single choice); tap again to deselect. `SEGMENT_TICK`.                                                                  |
 | _Autre…_                                 | Tap              | [Line picker](../components/pocket-components.md#line-picker) sheet: search field, lines by group, _Hors plan_ at the top.       |
 | Segmented button                         | Tap              | Switches mode; amount is kept, line selection cleared.                                                                           |
@@ -214,8 +214,8 @@ Adjustments and before-Pocket entries are not edited here; they open their own s
 
 - Open from the FAB: container transform (spatial.slow); web: dialog scale from 0.96 and fade ([Transitions](../06-motion-haptics.md#transitions-between-screens)).
 - Typing: digits enter from below, backspace leaves upward; keypad keys morph circle → rounded square while pressed ([Touch reactions](../06-motion-haptics.md#touch-reactions), [typing](../06-motion-haptics.md#other-changes)).
-- Chip selected: fill and check draw-in.
-- Save: key morphs to a check, then the reverse container transform into the FAB and, on Home, [the number settles](../06-motion-haptics.md#the-signature-moment-the-number-settles).
+- Chip selected: fill, and the leading icon cross-fades to a check ([chip select](../06-motion-haptics.md#touch-reactions)).
+- Save: key morphs and its check fills, then the reverse container transform into the FAB and, on Home, [the number settles](../06-motion-haptics.md#the-signature-moment-the-number-settles).
 - Reduced motion: container transform becomes a fade; digits appear without movement.
 
 ## Accessibility

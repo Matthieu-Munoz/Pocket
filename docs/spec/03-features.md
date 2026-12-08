@@ -25,7 +25,7 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Budget lines                        | Each thing you plan for (rent, groceries, salary, trip fund) is a line with an expected monthly amount. | **In v1** | The heart of the app: your Notion rows.                                                                                                                           |
 | Lines repeat on their own           | A monthly line shows up in every future month without retyping. No new table each year.                 | **In v1** | Fixes the yearly restart from Notion.                                                                                                                             |
-| Non-monthly lines                   | Yearly, quarterly or every N months (car insurance once a year, taxes in September).                    | **In v1** | Your car insurance and taxes need it.                                                                                                                             |
+| Non-monthly lines                   | Every 2, 3 or 6 months, or yearly (car insurance once a year, taxes in September).                      | **In v1** | Your car insurance and taxes need it.                                                                                                                             |
 | One-off planned items               | Something expected once, in a given month: a bonus in July, a tax bill in September.                    | **In v1** | Makes the coming months accurate.                                                                                                                                 |
 | Change one month only               | Rent goes up in July; this month's groceries planned higher. Without touching other months.             | **In v1** | Happens every year with rent and charges.                                                                                                                         |
 | Start and end dates on a line       | A loan ends in 2028, a subscription stops in March, a new one starts.                                   | **In v1** | Keeps the future right without cleanup.                                                                                                                           |
@@ -40,7 +40,7 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 
 | Feature                           | What it means                                                                 | Decision  | Why                                                                                           |
 | --------------------------------- | ----------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------- |
-| Add an expense                    | Amount, line, date (today by default), optional note.                         | **In v1** | Core.                                                                                         |
+| Add an expense                    | Amount, line, date (today by default), optional description.                  | **In v1** | Core.                                                                                         |
 | Five-second entry                 | Open, type amount, tap a line, done. The keypad is the first thing you see.   | **In v1** | Entry fatigue is the #1 reason people quit.                                                   |
 | Likely lines first                | Your most used lines (and ones due today) appear first, so you rarely scroll. | **In v1** | Makes five-second entry real.                                                                 |
 | Log income received               | Salary actually arrived, possibly a little different from what was planned.   | **In v1** | Planned vs actual needs both sides.                                                           |
@@ -73,9 +73,9 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 | ------------------------ | ----------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------ |
 | Left to spend this month | One big number on the home screen (see the answers above).                                            | **In v1** | The question you open the app for.               |
 | Per day until month end  | “€23 a day for 12 days.”                                                                              | **In v1** | Shown next to the weekly figures (owner's note). |
-| Progress on each line    | Groceries €92 of €140, Fuel €50 of €50, Going out €70 of €50.                                         | **In v1** | Shows where the number comes from.               |
+| Progress on each line    | Groceries €92 of €155, Fuel €50 of €50, Going out €70 of €50.                                         | **In v1** | Shows where the number comes from.               |
 | Calm overspending        | Going over shows clearly but without red alarms or guilt; you can move money from another line.       | **In v1** | Guilt is a top reason people quit.               |
-| Month close              | At month end: planned vs actual per line, and what to do with the leftover. Then the month is locked. | **In v1** | The step your Notion couldn't do.                |
+| Month close              | At month end: planned vs actual per line, and what to do with the leftover. Then the month is closed. | **In v1** | The step your Notion couldn't do.                |
 | Browse past months       | Go back to any closed month and see its plan and actuals.                                             | **In v1** | History is the point of logging.                 |
 
 ## Looking ahead
@@ -107,10 +107,10 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 | Feature                          | What it means                                                                   | Decision  | Why                                                                |
 | -------------------------------- | ------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------ |
 | Savings pots with a balance      | General savings and trip fund, each showing how much is in it.                  | **In v1** | Your two Notion savings lines, with memory.                        |
-| Target and progress              | Trip fund: €1,800 of €3,000 by June; €230 a month would get there.              | **In v1** | Small to build, motivating.                                        |
+| Target and progress              | Trip fund: €1,800 of €3,000 by June; €200 a month would get there.              | **In v1** | Small to build, motivating.                                        |
 | Spend from a pot                 | Pay the holiday from the trip fund: it lowers the pot, not this month's budget. | **In v1** | In Notion the holiday counted twice: saved, then spent.            |
 | Several pots in one bank account | Trip fund and general savings both live in one Livret A, split inside Pocket.   | **In v1** | Likely how your pots really sit. Say if they're separate accounts. |
-| Automatic saving suggestions     | Pocket suggests or moves money to savings by itself.                            | Never     | You decide at month close.                                         |
+| Automatic saving suggestions     | Pocket moves money to savings, or nudges you to, on its own.                    | Never     | You decide at month close.                                         |
 
 ## Loans and money owed
 
@@ -125,7 +125,7 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 | Feature                   | What it means                                                                       | Decision  | Why                                                            |
 | ------------------------- | ----------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------- |
 | Groups of lines           | Lines sit in groups: Housing, Transport, Subscriptions, Social… (your Notion tags). | **In v1** | One level of grouping, no deeper.                              |
-| Starter groups            | Suggested groups (based on the old Notion tags) offered at setup.                   | **In v1** | Ideas only: the lines themselves are created by hand at setup. |
+| Starter groups            | Ten suggested groups (inspired by the old Notion tags) offered at setup.            | **In v1** | Ideas only: the lines themselves are created by hand at setup. |
 | Icon and colour per group | Recognise a group at a glance.                                                      | **In v1** | Helps five-second entry.                                       |
 | Archive a line            | Stop a line without losing its history.                                             | **In v1** | Replaces keeping empty rows “just in case”.                    |
 | Merge two lines           | Combine “Restaurant” and “Going out” with their history.                            | Later     | Occasional cleanup.                                            |
@@ -184,7 +184,7 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 | Quick-add shortcut       | Long-press the app icon → “Add expense”, straight to the keypad.                            | **In v1** | Cheap, and saves seconds every day.    |
 | Log without signal       | Expenses added offline are kept on the phone and sent when back online.                     | **In v1** | Entry must never fail at the till.     |
 | Dark mode                | Follows the phone's setting.                                                                | **In v1** | Table stakes.                          |
-| French formats           | € 1 234,56, dates as 07/12/2026, weeks start Monday.                                        | **In v1** | Table stakes in France.                |
+| French formats           | 1 234,56 €, dates as 07/12/2026, weeks start Monday.                                        | **In v1** | Table stakes in France.                |
 | First-run setup          | Add accounts and their balances, pick starter groups, create your lines. About ten minutes. | **In v1** | A working app the same evening.        |
 | Home-screen widget       | See “left to spend” and add an expense without opening the app.                             | Later     | Android widgets are their own project. |
 | Keyboard shortcuts (web) | Add, search and move between months from the keyboard.                                      | Never     | Owner's call.                          |

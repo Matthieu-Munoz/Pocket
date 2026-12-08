@@ -8,7 +8,7 @@ Pocket talks like a calm, precise friend who's good with money: short sentences,
 
 | Pocket sounds                                          | Not                                                               |
 | ------------------------------------------------------ | ----------------------------------------------------------------- |
-| _Il reste 412 € jusqu’au 4 janvier._                   | _Félicitations ! Vous gérez super bien votre budget 🎉_           |
+| _Il reste 785,65 € jusqu’au 4 janvier._                | _Félicitations ! Vous gérez super bien votre budget 🎉_           |
 | _Sorties : 20 € de plus que prévu._                    | _Attention, budget dépassé !_                                     |
 | _Pas de connexion. La dépense sera envoyée plus tard._ | _Erreur réseau (code 503)._                                       |
 | _Supprimer cette dépense ?_                            | _Êtes-vous sûr de vouloir supprimer définitivement cet élément ?_ |
@@ -16,7 +16,7 @@ Pocket talks like a calm, precise friend who's good with money: short sentences,
 Rules:
 
 - **Tutoiement** (_tu_) everywhere, as decided in [01-direction.md](01-direction.md#design-decisions-log) (D11). Address the user only when it helps; most labels don't need a pronoun.
-- **Numbers first.** _412 € par jour_, not _Votre budget quotidien est de 412 €_.
+- **Numbers first.** _30,21 € par jour_, not _Votre budget quotidien est de 30,21 €_.
 - **No exclamation marks.** No emoji in UI copy.
 - **No guilt, no praise.** Describe, don't judge. No _bravo_, _attention_, _oups_.
 - **Errors say what happened and what to do**, in the interface's voice. They don't apologise (_Désolé…_) and are never vague.
@@ -79,6 +79,8 @@ The French UI term for every concept in [../spec/02-concepts.md](../spec/02-conc
 | Year grid                         | **Vue année**                                                                              |                                                                                                                                       |
 | Month close                       | **Clôture**                                                                                | Action: _Clôturer [mois]_; state _Clôturé_                                                                                            |
 | Leftover                          | **Reste du mois**                                                                          |                                                                                                                                       |
+| Year grid totals row              | **Fin du mois**                                                                            | Reste du mois, Reste à dépenser or Marge prévue depending on the month; the tooltip says which                                        |
+| Planned outgoings                 | **Dépenses prévues**                                                                       | Bills, savings and spending planned for a month (Plan summary, coming months). Not _Sorties_, which is a group                        |
 | Send leftover to a pot            | **Mettre dans une poche**                                                                  |                                                                                                                                       |
 | Carry into next month             | **Garder pour [mois suivant]**                                                             |                                                                                                                                       |
 | Cover from a pot                  | **Couvrir avec une poche**                                                                 |                                                                                                                                       |
@@ -251,18 +253,18 @@ Title is the question, body says the consequence, buttons are verbs.
 | ------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Delete a line with history     | _Supprimer « Courses » ?_                  | _Ses 46 opérations passeront hors plan. Pour garder l’historique, archive-la plutôt._ | _Archiver_, _Supprimer_ (error color text), _Annuler_ |
 | Delete an account              | _Supprimer « Livret A » ?_                 | _Possible seulement s’il n’a aucune opération. Sinon, archive-le._                    | _Supprimer_, _Annuler_                                |
-| Reopen a closed month          | _Rouvrir juillet ?_                        | _Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé._                  | _Rouvrir_, _Annuler_                                  |
+| Reopen a closed month          | _Rouvrir novembre ?_                       | _Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé._                  | _Rouvrir_, _Annuler_                                  |
 | Leave with unsaved changes     | _Abandonner les modifications ?_           | none                                                                                  | _Abandonner_, _Continuer l’édition_                   |
 | Log out with unsent operations | _2 opérations ne sont pas encore envoyées_ | _Si tu te déconnectes maintenant, elles seront perdues._                              | _Se déconnecter quand même_, _Annuler_                |
 
 ### Notifications (Android, local)
 
-| Notification                                      | Title                       | Text                                                           | Tap opens       |
-| ------------------------------------------------- | --------------------------- | -------------------------------------------------------------- | --------------- |
-| Daily log reminder (only if nothing logged today) | _Une dépense aujourd’hui ?_ | _Note-la en 5 secondes._                                       | Add             |
-| Weekly check-in                                   | _Le point de la semaine_    | _189 € dépensés cette semaine. 2 dépenses hors plan à ranger._ | Weekly check-in |
-| Month close                                       | _Novembre est terminé_      | _Clôture-le en 10 secondes._                                   | Month close     |
-| Due item today (no separate notification in v1)   | n/a                         | n/a                                                            | n/a             |
+| Notification                                      | Title                       | Text                                                                                                | Tap opens       |
+| ------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------- | --------------- |
+| Daily log reminder (only if nothing logged today) | _Une dépense aujourd’hui ?_ | _Note-la en 5 secondes._                                                                            | Add             |
+| Weekly check-in                                   | _Le point de la semaine_    | _189 € dépensés cette semaine, 765,75 € restent jusqu’au 4 janvier. 2 dépenses hors plan à ranger._ | Weekly check-in |
+| Month close                                       | _Novembre est terminé_      | _Clôture-le en 10 secondes._                                                                        | Month close     |
+| Due item today (no separate notification in v1)   | n/a                         | n/a                                                                                                 | n/a             |
 
 Notification channels (Android settings): _Rappels_ (daily and weekly) and _Clôture du mois_. Small icon: the pocket glyph, monochrome.
 
@@ -497,17 +499,17 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 
 #### Months, sync, ahead, grid
 
-| French                                           | Where                                                                          |
-| ------------------------------------------------ | ------------------------------------------------------------------------------ |
-| _Choisir un mois_                                | month switcher hint, and the title of the month list sheet opened from it      |
-| _en cours_, _mois en cours_                      | spoken month state                                                             |
-| _Synchronisation_                                | web sidebar item and rail status                                               |
-| _Synchronisation…_                               | sync icon label (in 06-motion-haptics)                                         |
-| _Pas encore envoyées_                            | sync sheet title (rows say _Pas encore envoyée_)                               |
-| _Le plan dépasse les revenus de {montant}._      | negative margin (from 08-data-viz)                                             |
-| _{pot} atteint {montant}_, _{nom} terminé_       | projection chips (from 08-data-viz)                                            |
-| _Revenus {montant}_, _Sorties prévues {montant}_ | coming month row; spoken _revenus {montant} prévus, sorties prévues {montant}_ |
-| _Montants en €, arrondis à l’euro_               | year grid caption                                                              |
+| French                                            | Where                                                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------- |
+| _Choisir un mois_                                 | month switcher hint, and the title of the month list sheet opened from it       |
+| _en cours_, _mois en cours_                       | spoken month state                                                              |
+| _Synchronisation_                                 | web sidebar item and rail status                                                |
+| _Synchronisation…_                                | sync icon label (in 06-motion-haptics)                                          |
+| _Pas encore envoyées_                             | sync sheet title (rows say _Pas encore envoyée_)                                |
+| _Le plan dépasse les revenus de {montant}._       | negative margin (from 08-data-viz)                                              |
+| _{pot} atteint {montant}_, _{nom} terminé_        | projection chips (from 08-data-viz)                                             |
+| _Revenus {montant}_, _Dépenses prévues {montant}_ | coming month row; spoken _revenus {montant} prévus, dépenses prévues {montant}_ |
+| _Montants en €, arrondis à l’euro_                | year grid caption                                                               |
 
 #### Month close and moving money
 
@@ -559,7 +561,7 @@ _Mot de passe_, _Identifiant_ (only if the login method needs it), _Nom_, _Genre
 
 #### Figures and summaries
 
-_Revenus attendus_, _Charges et épargne_, _Déjà dépensé_, _Dont avant Pocket_, _Reporté de [mois]_, _[montant] pour [n] jours_, _[n] jours restants cette semaine_, _[montant] sur [montant] ce mois-ci_, _[n] dépenses_, _Revenus prévus_, _Sorties prévues_, _Marge prévue en [mois]_, _[montant] d’habitude_, _[montant] d’habitude, [montant] en [mois]_, _[montant] par semaine en [mois]_, _[montant] chaque semaine, soit [montant] en [mois]_, _[montant] tous les ans en [mois], payé par la provision_, _[montant] par mois_, _[montant] par an_, _[montant] par mois, fin en [mois année]_, _[n] poches_, _[n] paiements_, _[n] paiements de [montant], de [mois année] à [mois année]_, _[n] paiements : [n] de [montant] puis [montant], de [mois] à [mois année]_, _Déjà payé [montant]_, _Reste à payer [montant]_, _par défaut_, _Non attribué_, _dont [montant] à reprendre_, _[compte] : [montant], dont [montant] non attribués_, _Le [jour]_, _Tous les ans, en [mois]_, _Jusqu’à [mois année]_, _À partir de [mois]_, _Pour [mois], il faudrait [montant] par mois_, _Objectif de [mois] dépassé de [montant]_, _Il manquait [montant] en [mois]_, _Objectif atteint_, _Objectif [poche] atteint_, _Remboursé_, _Ajustement de [montant]_, _Ne compte pas dans le budget._, _Vérifié le [date]_, _Solde vérifié_, _[montant] dépensés cette semaine._, _dépensés du [jour] au [jour]_, _Reste à dépenser en [mois]_, _Reste à dépenser aujourd’hui_, _[montant] par jour jusqu’au [date]_, _[montant] reportés sur [mois]_, _[montant] restaient le [date], moins [montant] reportés sur [ligne]._, _Ajoute [montant] au reste à dépenser de [mois]._, _Retire [montant] du reste à dépenser de [mois]._, _[montant] de plus que le plan en [mois]._, _[montant] à mettre dans la poche [poche]_, _[poche] : [montant] sur [montant]_, _Mis dans la poche [poche]_, _Gardé pour [mois]_, _Clôturé, envoyé à la poche [poche]_, _Clôturé, gardé pour [mois]_, _Clôturé le [date]_, _[mois], clôturé_, _[mois], à clôturer_, _en cours_, _à clôturer_, _[montant] sur [montant] prévus, hors plan compris_, _Calculés à partir du plan._, _Ce mois-ci : [ligne] [montant]_, _Assurance auto payée par la provision_ (pattern: _[ligne] payée par la provision_), _Dernier paiement du [prêt]_, _Au rythme actuel, le prêt finirait en [mois année]._, _Synchronisé à [heure]_, _Serveur : [hôte]_, _À [heure], si rien n’est noté_, _[Jour] à [heure]_, _Le lendemain de la fin du mois_, _Le [jour] ([plage])_.
+_Revenus attendus_, _Charges et épargne_, _Déjà dépensé_, _Dont avant Pocket_, _Reporté de [mois]_, _[montant] pour [n] jours_, _[n] jours restants cette semaine_, _[montant] sur [montant] ce mois-ci_, _[n] dépenses_, _Revenus prévus_, _Dépenses prévues_, _Marge prévue en [mois]_, _[montant] d’habitude_, _[montant] d’habitude, [montant] en [mois]_, _[montant] par semaine en [mois]_, _[montant] chaque semaine, soit [montant] en [mois]_, _[montant] tous les ans en [mois], payé par la provision_, _[montant] par mois_, _[montant] par an_, _[montant] par mois, fin en [mois année]_, _[n] poches_, _[n] paiements_, _[n] paiements de [montant], de [mois année] à [mois année]_, _[n] paiements : [n] de [montant] puis [montant], de [mois] à [mois année]_, _Déjà payé [montant]_, _Reste à payer [montant]_, _par défaut_, _Non attribué_, _dont [montant] à reprendre_, _[compte] : [montant], dont [montant] non attribués_, _Le [jour]_, _Tous les ans, en [mois]_, _Jusqu’à [mois année]_, _À partir de [mois]_, _Pour [mois], il faudrait [montant] par mois_, _Objectif de [mois] dépassé de [montant]_, _Il manquait [montant] en [mois]_, _Objectif atteint_, _Objectif [poche] atteint_, _Remboursé_, _Ajustement de [montant]_, _Ne compte pas dans le budget._, _Vérifié le [date]_, _Solde vérifié_, _[montant] dépensés cette semaine._, _dépensés du [jour] au [jour]_, _Reste à dépenser en [mois]_, _Reste à dépenser aujourd’hui_, _[montant] par jour jusqu’au [date]_, _[montant] reportés sur [mois]_, _[montant] restaient le [date], moins [montant] reportés sur [ligne]._, _Ajoute [montant] au reste à dépenser de [mois]._, _Retire [montant] du reste à dépenser de [mois]._, _[montant] de plus que le plan en [mois]._, _[montant] à mettre dans la poche [poche]_, _[poche] : [montant] sur [montant]_, _Mis dans la poche [poche]_, _Gardé pour [mois]_, _Clôturé, envoyé à la poche [poche]_, _Clôturé, gardé pour [mois]_, _Clôturé le [date]_, _[mois], clôturé_, _[mois], à clôturer_, _en cours_, _à clôturer_, _[montant] sur [montant] prévus, hors plan compris_, _Calculés à partir du plan._, _Ce mois-ci : [ligne] [montant]_, _Assurance auto payée par la provision_ (pattern: _[ligne] payée par la provision_), _Dernier paiement du [prêt]_, _Au rythme actuel, le prêt finirait en [mois année]._, _Synchronisé à [heure]_, _Serveur : [hôte]_, _À [heure], si rien n’est noté_, _[Jour] à [heure]_, _Le lendemain de la fin du mois_, _Le [jour] ([plage])_.
 
 #### Operation details and meta
 

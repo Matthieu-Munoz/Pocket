@@ -41,7 +41,7 @@ Routes:
 │  ‹   Décembre  ▾   ›                     │ month switcher: amounts for this month
 │                                          │
 │  Revenus prévus             2 580 €      │ Summary figures, all pencil
-│  Sorties prévues            2 027,65 €   │ bills + savings + spending
+│  Dépenses prévues           2 027,65 €   │ bills + savings + spending
 │  Marge prévue                 552,35 €   │ titleMedium weight
 │                                          │
 │  ⌂ Logement                  848 €    ⌃  │ Group header: icon, name, total; expand_more
@@ -170,7 +170,7 @@ The [Schedule summary](../components/pocket-components.md#schedule-summary) at t
 
 ### Month overrides
 
-_Montants différents_ lists every override (future and past open months), oldest first. _Changer pour un mois_ opens a small sheet: month picker (defaults to the month selected in Plan), amount field showing the usual amount in pencil as a placeholder, _Enregistrer_. For weekly lines the override is a weekly amount (_40 € par semaine en décembre_), as the spec says. Overrides on closed months are read-only and shown with _Clôturé_.
+_Montants différents_ lists every override (future and past open months), oldest first. _Changer pour un mois_ opens a small sheet: month picker (defaults to the month selected in Plan), amount field showing the usual amount in pencil as a placeholder, _Enregistrer_. For weekly lines the sheet asks for an extra amount for that month, positive or negative, on top of the weekly amount × days ÷ 7 (_+20 € en décembre_, placeholder _0 €_); the weekly amount doesn't change ([spec](../../spec/02-concepts.md#weekly-lines), [patterns.md decision 1](../patterns.md#decisions)). Overrides on closed months are read-only and shown with _Clôturé_.
 
 From anywhere else (Home, Activity, year grid) the action is labelled _Changer pour ce mois seulement_ and opens the same sheet with the month fixed.
 
@@ -208,7 +208,7 @@ A bottom sheet on Android, a dialog on web. As in every Android sheet, the actio
 
 _Paiement en plusieurs fois_, from the _Ajouter_ menu. A dialog on web, a full screen on Android (`close`, title, filled _Enregistrer_ pinned at the bottom).
 
-The example is the canonical Ordinateur ([Example data](../components/pocket-components.md#example-data)): 1 200 € in 4 payments of 300 €, le 8, from novembre 2026 to février 2027, 2 already paid, group Prêts, Compte courant. It illustrates the instalment components only and is left out of every other figure in this spec (counting it would add 300 € to décembre's _Sorties prévues_).
+The example is the canonical Ordinateur ([Example data](../components/pocket-components.md#example-data)): 1 200 € in 4 payments of 300 €, le 8, from novembre 2026 to février 2027, 2 already paid, group Prêts, Compte courant. It illustrates the instalment components only and is left out of every other figure in this spec (counting it would add 300 € to décembre's _Dépenses prévues_).
 
 ```
 │  ✕  Paiement en plusieurs fois           │ top app bar: close, title
@@ -269,7 +269,7 @@ Expanded: list-detail. Plan is the web's main planning place, so the list is den
 ```
 ┌────────────┬────────────────────────────────────────────┬────────────────────────────────────┐
 │ Sidebar    │ Plan                     ‹ Décembre ›                                         ⋮ │
-│            │ Revenus prévus 2 580 €   Sorties prévues 2 027,65 €   Marge prévue 552,35 €     │
+│            │ Revenus prévus 2 580 €   Dépenses prévues 2 027,65 €  Marge prévue 552,35 €     │
 │            │                                            │                                    │
 │            │ ⌂ Logement                         848 €   │  Loyer                     ⋮       │
 │            │   Loyer       Prélevé le 5  ↯      780 €   │  780 € tous les mois, prélevé le 5,│
@@ -316,8 +316,8 @@ Everything on Plan is pencil: amounts slanted and `onSurfaceVariant`, avatars no
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Line amount for the month | schedule amount for that month after overrides ([Plan](../../spec/02-concepts.md#plan)); weekly: weekly amount × days in the budget month ÷ 7 ([Weekly lines](../../spec/02-concepts.md#weekly-lines)); rollover lines add last month's carry |
 | _Revenus prévus_          | Σ income lines planned for the month                                                                                                                                                                                                          |
-| _Sorties prévues_         | Σ bills planned (except bills paid from a pot) + Σ savings planned + Σ spending planned                                                                                                                                                       |
-| _Marge prévue_            | _Revenus prévus_ − _Sorties prévues_, same as [Coming months](../../spec/02-concepts.md#coming-months)                                                                                                                                        |
+| _Dépenses prévues_        | Σ bills planned (except bills paid from a pot) + Σ savings planned + Σ spending planned                                                                                                                                                       |
+| _Marge prévue_            | _Revenus prévus_ − _Dépenses prévues_, same as [Coming months](../../spec/02-concepts.md#coming-months)                                                                                                                                       |
 | Example, décembre         | 2 580 − (1 188,48 + 329,17 + 510) = 552,35 €                                                                                                                                                                                                  |
 
 For the current month these are plan figures, not _Reste à dépenser_: Plan never shows real amounts.
@@ -339,18 +339,18 @@ For the current month these are plan figures, not _Reste à dépenser_: Plan nev
 
 ## Interactions
 
-| Target                                 | Gesture              | Result                                                                                                                |
-| -------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Segmented _Lignes / À venir_ (Android) | Tap                  | Switches the tab content (shared axis X, `SEGMENT_TICK`).                                                             |
-| Month switcher                         | Tap                  | Shows amounts for another month. Range: first month to 12 months ahead.                                               |
-| Group header                           | Tap                  | Expand / collapse.                                                                                                    |
-| Group header overflow                  | Tap                  | _Modifier le groupe_, _Ajouter une ligne_, _Déplacer_, _Archiver le groupe_.                                          |
-| Line row                               | Tap                  | Line editor.                                                                                                          |
-| _Ajouter une ligne_ (end of a group)   | Tap                  | Line editor, empty, with the group pre-selected and _Genre_ pre-set from it.                                          |
-| Line row                               | Long-press (Android) | Starts drag to reorder within its group (with _Déplacer_ accessibility actions as the alternative).                   |
-| Overflow `⋮`                           | Tap                  | Menu: _Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_, then the list items.             |
-| Subscriptions icon                     | Tap                  | [subscriptions.md](subscriptions.md).                                                                                 |
-| Editor save                            | Tap                  | Saves, `CONFIRM`, back to the list, the edited row flashes its state layer once. No snackbar (the change is visible). |
+| Target                                 | Gesture              | Result                                                                                                                                                                                                |
+| -------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Segmented _Lignes / À venir_ (Android) | Tap                  | Switches the tab content (shared axis X, `SEGMENT_TICK`).                                                                                                                                             |
+| Month switcher                         | Tap                  | Shows amounts for another month. Range: first month to 12 months ahead.                                                                                                                               |
+| Group header                           | Tap                  | Expand / collapse.                                                                                                                                                                                    |
+| Group header overflow                  | Tap                  | _Modifier le groupe_, _Ajouter une ligne_, _Déplacer_, _Archiver le groupe_.                                                                                                                          |
+| Line row                               | Tap                  | Line editor.                                                                                                                                                                                          |
+| _Ajouter une ligne_ (end of a group)   | Tap                  | Line editor, empty, with the group pre-selected and _Genre_ pre-set from it.                                                                                                                          |
+| Line row                               | Long-press (Android) | Starts drag to reorder within its group (with _Déplacer_ accessibility actions as the alternative).                                                                                                   |
+| Overflow `⋮`                           | Tap                  | Menu: _Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_, then the list items.                                                                                             |
+| Subscriptions icon                     | Tap                  | [subscriptions.md](subscriptions.md).                                                                                                                                                                 |
+| Editor save                            | Tap                  | Saves, `CONFIRM`, back to the list, the edited row holds a `secondaryContainer` mark that fades ([row you come back to](../06-motion-haptics.md#other-changes)). No snackbar (the change is visible). |
 
 **Web keyboard:** list rows are a roving-focus list (`↑`/`↓`, `Enter` opens in the detail). Group headers toggle with `Enter`/`Space`. In the editor, `Enter` in a single-line field saves; `Escape` cancels (asking once if dirty).
 
@@ -373,4 +373,4 @@ Group expand/collapse: height spring and the `expand_more` chevron turning 180°
 
 From [09-content.md](../09-content.md): _Plan_, _Ligne_, _Groupe_, _Revenu_, _Charge_, _Dépense courante_, _Épargne_, _Revenus_, _Charges_, _Dépenses courantes_, _Fréquence_ and its options, _Prélevé le_, _Reçu le_, _À partir de_, _Jusqu’à_, _Montant différent pour [mois]_, _Changer pour ce mois seulement_, _Automatique_, _Enregistré tout seul le jour prévu._, _Abonnement_, _Report_, _Reporter le reste au mois suivant_, _Archivée_, _Archiver_, _Désarchiver_, _Paiement en plusieurs fois_, _Ordinateur : 2 paiements sur 4_, _Provision_, _Compte par défaut_, _Marge prévue_, _Donne un nom à cette ligne_, _Choisis un jour entre 1 et 31_, _La fin doit être après le début_, _Aucune ligne dans ce groupe_, _Ajouter une ligne_, _Ajouter une ligne dans [groupe]_, _Ligne archivée_, _Supprimer « Courses » ?_ dialog.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Lignes_, _À venir_, _Revenus prévus_, _Sorties prévues_, _[montant] d’habitude_, _dont 30 € reportés de novembre_, _Ajouter_, _Nouvelle ligne_, _Nouveau groupe_, _Lignes archivées_, _Réorganiser les groupes_, _Nom_, _Genre_, _Montant_, _du mois_, _Sans fin_, _Viré le_, _Vers la poche_, _Payé avec une poche_, _Premier mois_, _Mois_, _Montants différents_, _Changer pour un mois_, _40 € par semaine en décembre_, _Archiver la ligne_, _Supprimer la ligne_, _35 € chaque semaine, soit 155 € en décembre_, _350 € tous les ans en juillet, payé par la provision_, _Icône_, _Couleur_, _Archiver le groupe_, _Modifier le groupe_, _Déplacer_, _Archiver « Sorties » et ses 2 lignes ?_, _Montant total_, _Nombre de mois_, _Chaque paiement_, _Premier paiement_, _4 paiements de 300 €, de novembre 2026 à février 2027_, _4 paiements : 3 de 225 € puis 224,99 €, de janvier à avril 2027_, _2 paiements sur 4_, _Déjà payé 600,00 €_, _Reste à payer 600 €_, _Dernier paiement en février_, _Pour quelle charge ?_, _Poche_, _Nouvelle poche dans Livret A_, _À mettre de côté_, _29,17 € par mois_, _depuis_, _Pocket crée :_, _Mettre de côté chaque mois_, _Pour être prêt en juillet : 50 € par mois pendant 7 mois_, _Ton plan est vide_, _Novembre est clôturé : ses montants ne changeront pas._, _2 lignes ne commencent qu’en mars_, _Le plan dépasse les revenus de 120 €._, _Pas de connexion. Le plan se modifie en ligne._, _Plan de décembre_, _Monter_, _Descendre_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Lignes_, _À venir_, _Revenus prévus_, _Dépenses prévues_, _[montant] d’habitude_, _dont 30 € reportés de novembre_, _Ajouter_, _Nouvelle ligne_, _Nouveau groupe_, _Lignes archivées_, _Réorganiser les groupes_, _Nom_, _Genre_, _Montant_, _du mois_, _Sans fin_, _Viré le_, _Vers la poche_, _Payé avec une poche_, _Premier mois_, _Mois_, _Montants différents_, _Changer pour un mois_, _40 € par semaine en décembre_, _Archiver la ligne_, _Supprimer la ligne_, _35 € chaque semaine, soit 155 € en décembre_, _350 € tous les ans en juillet, payé par la provision_, _Icône_, _Couleur_, _Archiver le groupe_, _Modifier le groupe_, _Déplacer_, _Archiver « Sorties » et ses 2 lignes ?_, _Montant total_, _Nombre de mois_, _Chaque paiement_, _Premier paiement_, _4 paiements de 300 €, de novembre 2026 à février 2027_, _4 paiements : 3 de 225 € puis 224,99 €, de janvier à avril 2027_, _2 paiements sur 4_, _Déjà payé 600,00 €_, _Reste à payer 600 €_, _Dernier paiement en février_, _Pour quelle charge ?_, _Poche_, _Nouvelle poche dans Livret A_, _À mettre de côté_, _29,17 € par mois_, _depuis_, _Pocket crée :_, _Mettre de côté chaque mois_, _Pour être prêt en juillet : 50 € par mois pendant 7 mois_, _Ton plan est vide_, _Novembre est clôturé : ses montants ne changeront pas._, _2 lignes ne commencent qu’en mars_, _Le plan dépasse les revenus de 120 €._, _Pas de connexion. Le plan se modifie en ligne._, _Plan de décembre_, _Monter_, _Descendre_.

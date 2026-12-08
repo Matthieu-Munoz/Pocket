@@ -4,6 +4,15 @@ A personal budget app: simple, good-looking, no bloat. Web (Next.js) and Android
 
 Live at **https://pocket.matthieu-mnz.fr**.
 
+## Docs
+
+Read these before building a feature. Code follows them; when code and docs disagree, fix one of them in the same change.
+
+- [Product spec](docs/spec/README.md): what Pocket does and doesn't do, the vocabulary and how every number is computed, and the v1 [build order](docs/spec/04-v1-scope.md#build-order). The next phase is [M1. Foundations](docs/spec/04-v1-scope.md#m1-foundations).
+- [Design system](docs/design/README.md): direction, color, type, layout, shape, motion and haptics, icons, content and the French glossary, accessibility, components, patterns and every v1 screen. [`tokens.json`](docs/design/tokens.json) holds the canonical token values.
+- [Design system page](https://claude.ai/artifact/XR18s1gsEdNVsJTwsG9UpY) on claude.ai: the visual reference, with rendered tokens and live component previews. It is private to the owner's account; `docs/design/` is the source of truth.
+- [`docs/superpowers/`](docs/superpowers/): the motion design note and plan, kept as history.
+
 ## Repo layout
 
 ```
@@ -14,7 +23,7 @@ packages/
   shared/     Types, zod schemas and money helpers shared by web, mobile and API
   db/         Drizzle ORM schema, SQL migrations (drizzle/) and migrator
 deploy/       VPS setup, deploy and backup scripts
-scripts/      verify.sh: local CI
+scripts/      verify.sh: local CI; brand/: app icon, splash, favicons and wordmark (pnpm brand)
 Dockerfile    Production images (targets: web, migrate)
 compose.prod.yml   Production stack (db + migrate + web)
 docker-compose.yml Local dev Postgres

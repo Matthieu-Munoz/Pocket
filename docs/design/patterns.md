@@ -28,7 +28,7 @@ Validation is client-side first, using the same zod schemas from `packages/share
 ### Inline errors
 
 - Errors use the M3 text field's error state: `error` color on the outline or indicator and the supporting text, plus the `error` icon as trailing icon. See [components/system-components.md#text-fields](components/system-components.md#text-fields).
-- The error text replaces the helper text in the same place; the field doesn't grow or jump. If the field had no helper text, the supporting-text line is reserved only once an error appears, and the layout shift is animated with `spring.spatial.default` (or instant with reduced motion).
+- The error text replaces the helper text in the same place; the field doesn't grow or jump. If the field had no helper text, the supporting-text line is reserved only once an error appears, and the layout shift is animated with `spring.standard.spatial.default` (or instant with reduced motion).
 - Error text says what to do, in the copy from [09-content.md](09-content.md#errors): _Indique un montant_, _Le montant doit être supérieur à 0_, _Donne un nom à cette ligne_, _Choisis un jour entre 1 et 31_, _La fin doit être après le début_.
 - Error color is only for the form error. An amount is never colored red, even an invalid one: the field's outline and message carry the state.
 - Non-field rules that aren't errors (a pot doesn't hold enough, a move takes a line over its plan) are shown as neutral helper text in `onSurfaceVariant`, never in error color.
@@ -101,7 +101,7 @@ Two families of save:
 **Server saves (everything on the web, and the rest on Android):** plan, accounts, pots, settings, month close, setup.
 
 1. On tap, the button ignores further taps and the form's fields become read-only (not visually disabled; they keep their values legible).
-2. If the save takes more than 300 ms, the button's label is replaced by an inline `LoadingIndicator` of the label's height, keeping the button's width ([components/system-components.md#progress-and-loading](components/system-components.md#progress-and-loading)).
+2. If the save takes more than 300 ms, the button's icon (or the start of its label) is replaced by an 18dp circular progress indicator (`size.buttonProgress`), keeping the button's width ([components/system-components.md#progress-and-loading](components/system-components.md#progress-and-loading)).
 3. On success: the form closes (sheet dismisses, screen pops, web detail pane shows the saved item) with the confirmation snackbar named in the relevant pattern, if any. Plain edits have no snackbar: the changed row is the confirmation.
 4. On failure: the form stays open with every value intact, fields become editable again, and a message appears at the top of the form (Android: below the top app bar; web: above the first field): _Le serveur ne répond pas. Réessaie dans un moment._ with _Réessayer_. A validation error from the server goes on its field instead.
 5. On a 401 the session has expired: see [Authentication](#authentication). The form's values survive the re-login and the save is retried after it.
@@ -141,15 +141,15 @@ The most frequent task in Pocket, and principle 1 of the vision: under five seco
 | 1. Open   | FAB (Android), _Ajouter_ in the sidebar or rail (web), the launcher shortcut, or the _Rappel du soir_ notification. Android: container transform from the FAB (`spring.spatial.slow`), but the keypad **accepts input from the first frame**; keys typed during the transform are not lost.                                   | ≤ 300 ms warm; ≤ 1.5 s from a cold start via the shortcut |
 | 2. Amount | The amount area is focused and empty (`0` in pencil as a placeholder, `,00 €` hidden). Digits fill from the left like a calculator display: `1`, `12`, `12,`, `12,4`, `12,40`. A third decimal digit is refused (`REJECT` haptic, nothing changes). Backspace removes one character; long-press clears (`LONG_PRESS` haptic). | ~1.5 s                                                    |
 | 3. Line   | Tap one of the likely-line chips. The chip fills and shows a check; the line's name replaces _Hors plan_ under the amount. Tapping the selected chip again deselects it. _Autre…_ (web: _Autre ligne…_) opens the [Line picker](components/pocket-components.md#line-picker) in a sheet.                                      | ~1 s                                                      |
-| 4. Save   | Tap the save key (`check`, content description _Enregistrer_). `CONFIRM` haptic, the key morphs to a check, the screen closes.                                                                                                                                                                                                | ~0.5 s                                                    |
+| 4. Save   | Tap the save key (`check`, content description _Enregistrer_). `CONFIRM` haptic, the key morphs and its check fills, the screen closes.                                                                                                                                                                                       | ~0.5 s                                                    |
 
 The chip **selects**, it doesn't save. A mistaken chip is fixed by tapping another one before saving; a save-on-chip design would turn every mis-tap into an edit.
 
 ### Likely lines
 
-- For type _Dépense_: spending lines and bill lines, ranked by how many expenses were logged on them in the last 60 days, ties broken by most recent use. Weekly lines rank the same way.
+- For type _Dépense_: due lines first (automatic off, due today or earlier this budget month, not settled), then spending and bill lines by a recency-weighted count of the last 30 days, as the [Line picker](components/pocket-components.md#line-picker) specifies. Weekly lines rank the same way.
 - Up to five chips in two rows, then _Autre…_ as the last chip. Each chip: the group's 24dp avatar and the line name, truncated after one line ([components/system-components.md#chips](components/system-components.md#chips)).
-- The order is **recomputed once a day** (first open of the day), not after each save, so chips don't move under the thumb between two expenses.
+- The order is **computed when Add opens** and frozen while it's open, so chips don't move under the thumb.
 - A line's own default account doesn't affect ranking.
 - In the first weeks, before there's history, chips are the spending lines in Plan order.
 - Archived lines never appear. Lines whose plan for this month is zero still appear if used recently (they may have been moved to zero on purpose; the person can still log on them).
@@ -499,7 +499,7 @@ Sync status changes are announced politely on three transitions, as in [Sync sta
 | Remove a month override               | Undo snackbar                                                                                                                                    | _Montant de décembre retiré_                                                                                                                          |
 | Change the month start day            | Dialog: the current month keeps its dates, the next one is the transition month                                                                  | _Changer le début du mois ?_ / _Décembre garde ses dates. Janvier ira du 5 au 31 janvier, puis chaque mois commencera le 1er._ / _Changer_, _Annuler_ |
 | Close a month                         | The flow's final button is the confirmation; no extra dialog                                                                                     | _Clôturer novembre_                                                                                                                                   |
-| Reopen a month                        | Dialog                                                                                                                                           | 09: _Rouvrir juillet ?_                                                                                                                               |
+| Reopen a month                        | Dialog                                                                                                                                           | 09: _Rouvrir novembre ?_                                                                                                                              |
 | Log out                               | Immediate, unless operations are unsent: then the 09 dialog                                                                                      | _2 opérations ne sont pas encore envoyées_                                                                                                            |
 
 ### Archive versus delete
@@ -783,12 +783,12 @@ Past due and still not validated: the row stays in _À venir_ with the date in p
 
 ### Income early or late, and the counts-for rule
 
-| Case                                                                   | What Pocket does                                                                                                                                                                                                                                                      |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Salary due on the 5th (start of December) arrives on Friday 4 December | Validated or logged on the 4th: the counts-for rule applies (within 7 days before the due date in the next month), so it counts for December. The sheet shows the _Compte pour décembre_ chip already set; the row shows it afterwards.                               |
-| Income due on the 28th of November arrives on 2 December               | _Valider_ from November's row (still in _À venir_ or in the close flow): the transaction is dated 2 December but **counts for the month it was due in**, November. _Compte pour novembre_ is set and shown. Validating a due item always counts for the item's month. |
-| Same, but November is already closed                                   | It's a late transaction: November gets _Modifié après clôture_ and the difference carries into December (see [Month close](#late-transactions-after-close)).                                                                                                          |
-| Income logged from Add without choosing the line                       | No line, no rule: it counts in the month of its date. The due row stays _À valider_; the weekly check-in shows both, so the person can give the income its line (which settles the due item).                                                                         |
+| Case                                                                                       | What Pocket does                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Salary due on the 5th (start of December) arrives on Friday 4 December                     | Validated or logged on the 4th: the counts-for rule applies (within 7 days before the due date in the next month), so it counts for December. The sheet shows the _Compte pour décembre_ chip already set; the row shows it afterwards.                               |
+| Income due on the 28th of November arrives on Monday 7 December, before November is closed | _Valider_ from November's row (still in _À venir_ or in the close flow): the transaction is dated 7 December but **counts for the month it was due in**, November. _Compte pour novembre_ is set and shown. Validating a due item always counts for the item's month. |
+| Same, but November is already closed                                                       | It's a late transaction: November gets _Modifié après clôture_ and the difference carries into December (see [Month close](#late-transactions-after-close)).                                                                                                          |
+| Income logged from Add without choosing the line                                           | No line, no rule: it counts in the month of its date. The due row stays _À valider_; the weekly check-in shows both, so the person can give the income its line (which settles the due item).                                                                         |
 
 Assigning a line to an existing transaction that matches an unsettled due item of the same line (same month) settles the item. Pocket doesn't create a second transaction.
 
@@ -826,11 +826,10 @@ From Add with _Payé avec la poche…_ (see [Adding an expense](#paid-from-a-pot
 ### Where pending transfers live
 
 - **Comptes**: a section _Virements à faire_ at the top when there are any, one row per transfer: pot avatar, _De la poche Voyage vers Compte courant_ or the reverse, the amount in pencil, the date created, and _C’est fait_.
-- **Weekly check-in**: listed in its own step.
 - **The pot's detail**: its _à reprendre_ line, with the rows.
 - **Navigation**: a numeric badge on _Comptes_ while any are pending, on the navigation bar, the rail and the web sidebar ([components/system-components.md#badges](components/system-components.md#badges)). No notification.
 
-A pending transfer can be edited (amount, if the person moved a different sum) or deleted (_Supprimer_ in its menu: the pot is then not reimbursed; the expense stays paid from the pot). Deleting has undo.
+A pending transfer can be edited (amount, if the person moved a different sum) or deleted (_Supprimer_ in its menu: the money stays in the pot, so the expense is no longer paid from it and counts in the month instead; the sheet says so). Deleting has undo.
 
 ### Provision: a yearly bill paid from its pot
 
@@ -916,7 +915,7 @@ A forgotten receipt (in the example, a 12 € expense dated 3 décembre, added o
 ### Reopening
 
 - _Rouvrir_ is in the overflow menu of the **most recently closed month** only. Reopening an older month would ripple through every later close; for those, late edits carry instead.
-- The 09 dialog: _Rouvrir juillet ?_ / _Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé._
+- The 09 dialog: _Rouvrir novembre ?_ / _Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé._
 - Reopening removes the month's carried entries from the next month and deletes a leftover pending transfer that hasn't been done. A transfer already marked _C’est fait_ stays (it happened at the bank) and is shown in step 3 at the next close as _Déjà mis dans la poche Voyage : 126,40 €_, deducted from what's left to decide. See [Decisions](#decisions).
 - After reopening, the month is open like any past month and the Home row offers to close it again.
 
@@ -932,7 +931,7 @@ _Point de la semaine_: a short weekly review that replaces envelope rituals ([..
 
 ### Entry
 
-- The weekly notification (default Sunday 19:00, set in _Réglages_): _Le point de la semaine_ / _189 € dépensés cette semaine. 2 dépenses hors plan à ranger._
+- The weekly notification (default Sunday 19:00, set in _Réglages_): _Le point de la semaine_ / _189 € dépensés cette semaine, 765,75 € restent jusqu’au 4 janvier. 2 dépenses hors plan à ranger._
 - Home's banner _Le point de la semaine_ / _189 € dépensés cette semaine._ with _Faire le point_, from the reminder time until the end of Monday if not done.
 - _Faire le point_ in Activité's `more_vert` menu (Android) and its page header (web), any day.
 - Nothing nags if it's skipped. No streaks, no "you missed last week".
@@ -943,12 +942,11 @@ One scrolling page, not a wizard: every section is optional and can be done in a
 
 1. **Cette semaine**. Total spent this week (Monday to today) in `amount.title`, ink: 189,00 €. Then each weekly line with its week bar ([Line progress](components/pocket-components.md#line-progress)): _Courses_ 34,50 € sur 35 €. Then the month in one line: _Reste à dépenser en décembre_ 765,75 €, _33,29 € par jour jusqu’au 4 janvier_. The week can straddle two budget months; this section shows the whole week, as Home does.
 2. **Hors plan à ranger**. Unplanned expenses from this week (_Pharmacie_ 7,40 €, _Boulangerie_ 4,20 €). Each row has a compact Line picker chip _Choisir une ligne_; picking a line assigns it at once (works offline on Android, queued) with snackbar _Rangée dans Courses_ and _Annuler_. Leaving them unplanned is fine; there's no "skip" button to press.
-3. **Virements à faire**. Pending transfers with _C’est fait_ (_180 € à reprendre de la poche Voyage_).
-4. **La semaine prochaine**. Bills and income due from next Monday to Sunday, as Upcoming rows (pencil, dashed), with _Valider_ on items that are already due (_Netflix_ 13,49 € and _Prêt étudiant_ 95 €, le 15).
-5. **Solde du compte courant**. Optional balance check: Pocket's balance in ink (_Solde dans Pocket_ 1 395,16 €), and _Corriger le solde_ which expands an amount field _Solde affiché par ta banque_ in place. Saving records the adjustment with the 09 snackbar. Needs a connection on Android.
-6. A one-line note if a closed month was modified after close this week (see [Month close](#late-transactions-after-close)).
+3. **La semaine prochaine**. Bills and income due from next Monday to Sunday, as Upcoming rows (pencil, dashed), with _Valider_ on items that are already due (_Netflix_ 13,49 € and _Prêt étudiant_ 95 €, le 15).
+4. **Solde du compte courant**. Optional balance check: Pocket's balance in ink (_Solde dans Pocket_ 1 395,16 €), and _Corriger le solde_ which expands an amount field _Solde affiché par ta banque_ in place. Saving records the adjustment with the 09 snackbar. Needs a connection on Android.
+5. A one-line note if a closed month was modified after close this week (see [Month close](#late-transactions-after-close)).
 
-Bottom of the page: _Terminer_ returns to Home. Nothing is "completed" in the data: the check-in has no state, so opening it twice is harmless.
+Bottom of the page: _Terminer_ marks the week's check-in as done (Home's banner goes away) and returns to where it was opened. Opening it again is harmless.
 
 ### Accessibility
 
@@ -991,7 +989,7 @@ _Premiers pas_: from nothing to a working month in about ten minutes ([../spec/0
 - _Déjà dépensé au quotidien_: one amount field for day-to-day spending so far, with _Détailler par ligne_ to split it.
 - These become _Avant Pocket_ entries: they count in the budget, not in balances (the balances from step 2 already include them). _Passer_ allowed.
 
-**Finish: _Commencer_.** Home opens with the hero drawing its highlighter for the first time (the settle animation without the roll). On Android, the notification explanation follows (see [Notifications](#permission)).
+**Finish: _Commencer_.** Home opens with its [screen arrival](06-motion-haptics.md#screen-arrival), which swipes the hero's highlighter in for the first time (no roll). On Android, the notification explanation follows (see [Notifications](#permission)).
 
 ### Rules
 
@@ -1017,7 +1015,7 @@ Activity, Plan and Comptes at expanded width and up ([04-layout.md](04-layout.md
 - **Editing** happens in the pane. Selecting another row with unsaved changes triggers [Leaving unsaved changes](#leaving-unsaved-changes).
 - **Deleting** the selected item selects the next row (or the previous at the end) and shows the undo snackbar. _Annuler_ restores and reselects it.
 - **Scroll** positions are independent: the list keeps its scroll when the detail changes.
-- **Below expanded** (medium, compact): the detail replaces the list as its own page with `arrow_back`; back returns to the list at the same scroll with the row briefly marked (`secondaryContainer`, fades with `spring.effects.slow`).
+- **Below expanded** (medium, compact): the detail replaces the list as its own page with `arrow_back`; back returns to the list at the same scroll with the row briefly marked (`secondaryContainer`, fades with `spring.effects.slow`; [row you come back to](06-motion-haptics.md#other-changes)).
 
 ### Keyboard
 
@@ -1049,7 +1047,7 @@ No notification for due items, overspending, sync state or pending transfers in 
 
 - Scheduled with `expo-notifications` as local notifications, inexact (no exact-alarm permission): they can arrive a few minutes late, which is fine for reminders.
 - Today's _Rappel du soir_ is cancelled as soon as something is logged, and rescheduled for tomorrow.
-- The weekly notification's text has numbers (_189 € dépensés cette semaine. 2 dépenses hors plan à ranger._). Local notifications freeze their content when scheduled, so it's rescheduled after each sync and each local save, with the figures at that moment. If there's nothing unplanned, the second sentence is dropped.
+- The weekly notification's text has numbers (_189 € dépensés cette semaine, 765,75 € restent jusqu’au 4 janvier. 2 dépenses hors plan à ranger._). Local notifications freeze their content when scheduled, so it's rescheduled after each sync and each local save, with the figures at that moment. If there's nothing unplanned, the second sentence is dropped.
 - The month-close notification is scheduled when the month starts and cancelled if the month is closed first (from the web, say).
 - Changing a reminder's time or day in _Réglages_ reschedules at once.
 
@@ -1096,8 +1094,8 @@ Single user, on the public internet ([../spec/04-v1-scope.md#left-to-the-builder
 
 ### Login
 
-- One screen on both apps: the wordmark, _Identifiant_, _Mot de passe_, _Se connecter_ (filled button, full width on Android). Reading page width on web, vertically centered.
-- An identifier field is there even for a single user, so password managers save and fill the pair (`autocomplete="username"` and `current-password`; Android autofill hints).
+- One screen on both apps: the wordmark, _Mot de passe_, _Se connecter_ (filled button, full width on Android). Reading page width on web, vertically centered. An _Identifiant_ field goes above the password only if the builder's login method needs one ([screens/login.md](screens/login.md)).
+- The password field carries autofill hints (`autocomplete="current-password"`; Android `password`) so password managers fill it.
 - Password field with a show/hide trailing icon button (`visibility` / `visibility_off`, labels _Afficher le mot de passe_ / _Masquer le mot de passe_).
 - Errors: _Mot de passe incorrect_ on the password field (also for an unknown identifier: don't say which was wrong); _Le serveur ne répond pas. Réessaie dans un moment._ at the top; after repeated failures, the server rate-limits and the form shows _Trop d’essais. Réessaie dans 5 minutes._ (the number is the server's wait)
 - Submitting shows the saving state on the button. Success goes to Home, or setup, or the deep-link target that required login.

@@ -18,18 +18,18 @@ The owner can, without any other tool:
 
 Same data and same API on both. Layouts differ.
 
-|                                                                       | Android                                     | Web        |
-| --------------------------------------------------------------------- | ------------------------------------------- | ---------- |
-| Add expense (keypad), quick-add shortcut                              | Main place                                  | Yes        |
-| Home: left to spend, per day, left this week, line progress, upcoming | Yes                                         | Yes        |
-| Activity: list, search, tags, edit, undo                              | Yes                                         | Yes        |
-| Weekly check-in, month close                                          | Yes                                         | Yes        |
-| Plan: groups, lines, schedules, overrides                             | Yes (simple form)                           | Main place |
-| Accounts, pots, loans, balance fix, transfers                         | Yes                                         | Yes        |
-| Coming months, year grid, reports                                     | Coming months only; grid and reports on web | Main place |
-| Offline logging                                                       | Yes (queued)                                | No         |
-| Local notifications                                                   | Yes                                         | No         |
-| Setup, settings, export                                               | Yes                                         | Yes        |
+|                                                                       | Android                                                                                                        | Web        |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------- |
+| Add expense (keypad), quick-add shortcut                              | Main place                                                                                                     | Yes        |
+| Home: left to spend, per day, left this week, line progress, upcoming | Yes                                                                                                            | Yes        |
+| Activity: list, search, tags, edit, undo                              | Yes                                                                                                            | Yes        |
+| Weekly check-in, month close                                          | Yes                                                                                                            | Yes        |
+| Plan: groups, lines, schedules, overrides                             | Yes (simple form)                                                                                              | Main place |
+| Accounts, pots, loans, balance fix, transfers                         | Yes                                                                                                            | Yes        |
+| Coming months, year grid, reports                                     | Coming months (margin, pot and loan milestones); month-by-month pot and loan balances, grid and reports on web | Main place |
+| Offline logging                                                       | Yes (queued)                                                                                                   | No         |
+| Local notifications                                                   | Yes                                                                                                            | No         |
+| Setup, settings, export                                               | Yes                                                                                                            | Yes        |
 
 ## Screens
 
@@ -38,11 +38,11 @@ Same data and same API on both. Layouts differ.
 - **Home**: _left to spend_ (large), with _per day_ and _left this week_ beside it; spending lines with progress (weekly lines show this week's spending against their weekly amount); bills and income still due this month; unplanned total.
 - **Add**: amount keypad first, likely lines below (most used, due today), account (default pre-picked), date (today), description, tags. Save in one tap. Transfer and income are a switch on the same screen.
 - **Activity**: the budget month's transactions grouped by day; search by text, amount, line, tag, account, date range; edit, delete with undo.
-- **Plan**: groups and their lines; line editor (kind, amount, frequency incl. weekly, due day, start/end, fixed/subscription flags, rollover, default account); month overrides; instalment purchase; set-aside for a yearly bill; archive.
+- **Plan**: groups and their lines; line editor (kind, amount, frequency incl. weekly, due day, start/end, automatic/subscription flags, rollover, default account); month overrides; instalment purchase; set-aside for a yearly bill; archive.
 - **Accounts & pots**: balances, pots with target progress, loans with remaining and end date; correct a balance; spend from a pot; archive an account.
 - **Weekly check-in** (see concepts).
 - **Month close** (see concepts).
-- **Ahead**: next 12 months' expected margin, pot and loan projections; **year grid** (lines × months, planned and actual side by side, closed months show actual, future months show planned, clearly styled apart).
+- **Ahead**: next 12 months' expected margin, pot and loan projections (month by month on web; on Android, milestone chips: a pot reaching its target, a pot-paid bill, a loan ending); **year grid** (lines × months, planned and actual side by side, closed months show actual, future months show planned, clearly styled apart).
 - **Reports**: income / spending / saved per month; spending by group for a month.
 - **Subscriptions**: subscription bills with monthly and yearly totals.
 - **Settings**: start day, default account, reminders, export (CSV and JSON), log out.
@@ -53,7 +53,7 @@ Each milestone ends with something usable and `pnpm verify` green.
 
 ### M1. Foundations
 
-Login (single user), the data model for accounts, pots, groups, lines and schedules (all frequencies, overrides, start/end), the budget-month calendar with a configurable start day, French formats, dark mode. Web: setup flow and Plan screen.
+Login (single user), the data model for accounts, pots, groups, lines and schedules (all frequencies, overrides, start/end), the budget-month calendar with a configurable start day, French formats, dark mode. Web: setup flow (all but its last step, before-Pocket entries, which comes with M2) and Plan screen.
 _Usable result:_ the whole plan can be entered on the web.
 
 ### M2. Logging
@@ -92,4 +92,4 @@ Everything marked **Later** in [03-features.md](03-features.md), notably: envelo
 - Exact data model and table names, following [02-concepts.md](02-concepts.md).
 - How undo works (soft delete or an action log).
 - Rounding of weekly amounts into monthly ones (to the cent, remainder on the last day is fine).
-- Visual design. Guidance: the home number is the hero; categories and charts are secondary; overspend in neutral colours.
+- Visual design is no longer open: it is specified in [the design system](../design/README.md) (the home number is the hero; categories and charts are secondary; overspend in neutral colours).
