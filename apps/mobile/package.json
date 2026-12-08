@@ -32,7 +32,8 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "start": "expo start",
@@ -40,7 +41,8 @@
     "typecheck": "tsc --noEmit",
     "doctor": "pnpm dlx expo-doctor@latest",
     "prebuild": "expo prebuild --platform android --clean",
-    "build:apk": "expo prebuild --platform android --clean && cd android && ./gradlew assembleRelease"
+    "build:apk": "expo prebuild --platform android --clean && cd android && ./gradlew assembleRelease",
+    "test": "vitest run"
   },
   "private": true
 }
