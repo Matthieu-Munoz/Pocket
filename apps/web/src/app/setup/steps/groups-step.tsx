@@ -9,6 +9,7 @@ import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { IconButton } from "@/ui/system/icon-button";
 import { type GroupItem, initialGroupItems } from "../setup-steps";
+import { saveGroupItems, withGroupIds } from "../setup-writes";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 
 /** Step 4, _Groupes_: check the groups that serve; rename or recolor any. */
@@ -27,28 +28,10 @@ export function GroupsStep(props: StepData) {
     setItems((all) => all.map((i) => (i.key === key ? { ...i, ...patch } : i)));
 
   const save = async () => {
-    let order = 0;
-    for (const item of items) {
-      const { existing, look } = item;
-      if (item.checked) {
-        const sortOrder = order++;
-        if (!existing) {
-          await api.groupsCreate({ body: { ...look, sortOrder } });
-        } else if (
-          existing.name !== look.name ||
-          existing.icon !== look.icon ||
-          existing.color !== look.color ||
-          existing.sortOrder !== sortOrder
-        ) {
-          await api.groupsPatch({
-            params: { id: existing.id },
-            body: { ...look, sortOrder },
-          });
-        }
-      } else if (existing && !item.locked) {
-        await api.groupsDelete({ params: { id: existing.id } });
-      }
-    }
+    // Ids first, kept in state: a retry after a failure reuses them.
+    const ready = withGroupIds(items);
+    setItems(ready);
+    await saveGroupItems(api, ready);
   };
 
   return (
@@ -112,6 +95,7 @@ export function GroupsStep(props: StepData) {
               ...all,
               {
                 key: `new-${all.length}-${look.name}`,
+                id: null,
                 existing: null,
                 look,
                 checked: true,

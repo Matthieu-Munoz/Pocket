@@ -7,6 +7,7 @@ import {
   type Cents,
   formatMoney,
   type Group,
+  type Id,
   type IsoDate,
   makeMonthKey,
   monthName,
@@ -114,6 +115,8 @@ export function potsCheck(
 
 export type GroupItem = {
   key: string;
+  /** The stored group's id; for a new one, chosen when first saved (`withGroupIds`). */
+  id: Id | null;
   existing: Group | null;
   look: GroupLook;
   checked: boolean;
@@ -141,6 +144,7 @@ export function initialGroupItems(
   const used = new Set<string>();
   const item = (existing: Group | null, look: GroupLook, checked: boolean) => ({
     key: existing?.id ?? `starter-${look.name}`,
+    id: existing?.id ?? null,
     existing,
     look: existing ? lookOf(existing) : look,
     checked: existing ? true : checked,

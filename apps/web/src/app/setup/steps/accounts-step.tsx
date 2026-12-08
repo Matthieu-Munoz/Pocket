@@ -1,15 +1,14 @@
 "use client";
 
-import type {
-  AccountKind,
-  AccountWithBalance,
-  Cents,
-  Id,
-  MonthKey,
+import {
+  type AccountKind,
+  type AccountWithBalance,
+  type Cents,
+  type MonthKey,
+  newId,
 } from "@pocket/shared";
 import { useState } from "react";
 import { api } from "@/lib/api";
-import { LOANS_GROUP } from "@/ui/plan/group-style";
 import {
   emptyLineForm,
   monthOptions,
@@ -25,6 +24,7 @@ import { MoneyField } from "@/ui/system/money-field";
 import { Select } from "@/ui/system/select";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
+import { saveAccount } from "../setup-writes";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 
 /** Account types (09-content § Accounts), their icons (07-iconography) and add chips. */
@@ -204,6 +204,12 @@ function AccountForm({
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  // Chosen once per sheet, so a retry after a failure creates nothing twice.
+  const [ids] = useState(() => ({
+    account: newId(),
+    group: newId(),
+    line: newId(),
+  }));
   const ends = monthOptions(data.current, 0, 120);
 
   const loanLine = (groupId: string) => {
@@ -239,40 +245,30 @@ function AccountForm({
     if (Object.keys(next).length > 0 || balance === null) return;
     setSaving(true);
     try {
-      let saved: { id: Id } | null = account;
-      if (account) {
-        saved = await api.accountsPatch({
-          params: { id: account.id },
-          body: { name: name.trim(), startingBalance: balance },
-        });
-      } else {
-        saved = await api.accountsCreate({
-          body: {
-            name: name.trim(),
-            kind,
-            startingBalance: balance,
-            startingDate: data.today,
-          },
-        });
-      }
-      if (saved && !loan && isDefault && saved.id !== data.defaultAccountId) {
-        await api.settingsPatch({ body: { defaultAccountId: saved.id } });
-      }
-      if (saved && loan && !account && monthly !== null) {
-        const group =
-          data.groups.find((g) => g.name === LOANS_GROUP.name) ??
-          (await api.groupsCreate({ body: LOANS_GROUP }));
-        const line = loanLine(group.id);
-        if (line.ok) {
-          await api.linesCreate({
-            body: { ...line.body, loanAccountId: saved.id },
-          });
-        }
-      }
+      await saveAccount(api, {
+        ids,
+        account,
+        name: name.trim(),
+        kind,
+        balance,
+        today: data.today,
+        isDefault,
+        defaultAccountId: data.defaultAccountId,
+        loanLine:
+          loan && !account && monthly !== null
+            ? (groupId) => {
+                const line = loanLine(groupId);
+                return line.ok ? line.body : null;
+              }
+            : null,
+      });
       onDone();
       router.refresh();
     } catch (error) {
       fail(error);
+      // Part of it may be stored: show it behind the sheet. Another press
+      // reuses `ids`, so it finishes the job without a second copy.
+      router.refresh();
     } finally {
       setSaving(false);
     }
