@@ -28,6 +28,7 @@ import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type LocalData, useLocalData } from "@/data/local";
 import { retryFailed } from "@/data/mutations";
 import { textStyle } from "../fonts";
@@ -55,6 +56,7 @@ function goBack() {
 export function TransactionScreen({ id }: { id: Id }) {
   const { data } = useLocalData();
   const remove = useDelete();
+  const [menuOpen, setMenuOpen] = useState(false);
   // Deleted from here: keep showing it while the screen goes back.
   const leaving = useRef<Transaction | null>(null);
   const found =
@@ -73,21 +75,32 @@ export function TransactionScreen({ id }: { id: Id }) {
     remove(tx);
   };
   return (
-    <Screen
-      onBack={goBack}
-      actions={
-        <>
-          <IconButton
-            icon="edit"
-            label={C.edit}
-            onPress={() => openEdit(tx.id)}
-          />
-          <MoreMenu onDelete={del} />
-        </>
-      }
-    >
-      <Detail data={data} tx={tx} onDelete={del} />
-    </Screen>
+    <View style={styles.screen}>
+      <Screen
+        onBack={goBack}
+        actions={
+          <>
+            <IconButton
+              icon="edit"
+              label={C.edit}
+              onPress={() => openEdit(tx.id)}
+            />
+            <IconButton
+              icon="more_vert"
+              label={C.moreActions}
+              onPress={() => setMenuOpen(true)}
+            />
+          </>
+        }
+      >
+        <Detail data={data} tx={tx} onDelete={del} />
+      </Screen>
+      <MoreMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onDelete={del}
+      />
+    </View>
   );
 }
 
@@ -257,53 +270,68 @@ function FailedNote({
   );
 }
 
-/** `more_vert` (_Plus d’actions_) and its menu: _Supprimer_. */
-function MoreMenu({ onDelete }: { onDelete: () => void }) {
+/**
+ * The menu of `more_vert` (_Plus d’actions_): _Supprimer_. Its Compose host
+ * is a zero-height strip under the bar's end, outside the bar. On the
+ * emulator, a host laid over the button (inside the bar's RNHostView, or
+ * over it) took the taps meant for `more_vert` despite `pointerEvents`, so
+ * the menu never opened. Anchored there, it opens under the button.
+ */
+function MoreMenu({
+  open,
+  onClose,
+  onDelete,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDelete: () => void;
+}) {
   const { colors } = useTheme();
-  const [open, setOpen] = useState(false);
+  const insets = useSafeAreaInsets();
   const item = textStyle("labelLarge");
   return (
-    <View>
-      <IconButton
-        icon="more_vert"
-        label={C.moreActions}
-        onPress={() => setOpen(true)}
-      />
-      <PocketHost style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Box modifiers={[fillMaxSize()]}>
-          <DropdownMenuPopup
-            expanded={open}
-            onDismissRequest={() => setOpen(false)}
-          >
-            <DropdownMenuGroup containerColor={colors.surfaceContainer}>
-              <DropdownMenuItem
-                shape={{ index: 0, count: 1 }}
-                elementColors={{ textColor: colors.onSurface }}
-                onClick={() => {
-                  setOpen(false);
-                  onDelete();
-                }}
-              >
-                <DropdownMenuItem.Text>
-                  <ComposeText
-                    style={{
-                      fontFamily: item.fontFamily,
-                      fontSize: item.fontSize,
-                    }}
-                  >
-                    {C.remove}
-                  </ComposeText>
-                </DropdownMenuItem.Text>
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuPopup>
-        </Box>
-      </PocketHost>
-    </View>
+    <PocketHost
+      style={[styles.menuAnchor, { top: insets.top + size.topAppBarSmall }]}
+      pointerEvents="none"
+    >
+      <Box modifiers={[fillMaxSize()]}>
+        <DropdownMenuPopup expanded={open} onDismissRequest={onClose}>
+          <DropdownMenuGroup containerColor={colors.surfaceContainer}>
+            <DropdownMenuItem
+              shape={{ index: 0, count: 1 }}
+              elementColors={{ textColor: colors.onSurface }}
+              onClick={() => {
+                onClose();
+                onDelete();
+              }}
+            >
+              <DropdownMenuItem.Text>
+                <ComposeText
+                  style={{
+                    fontFamily: item.fontFamily,
+                    fontSize: item.fontSize,
+                  }}
+                >
+                  {C.remove}
+                </ComposeText>
+              </DropdownMenuItem.Text>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </DropdownMenuPopup>
+      </Box>
+    </PocketHost>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  // Under `more_vert`: the bar's last 48dp button and its 4dp end padding.
+  menuAnchor: {
+    position: "absolute",
+    right: 0,
+    width: size.touchTarget + space[1],
+    height: 0,
+  },
   content: { paddingBottom: space[8] },
   head: {
     flexDirection: "row",

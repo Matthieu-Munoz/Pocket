@@ -72,10 +72,12 @@ export function SwipeRow({
     });
     height.value = withSequence(
       withTiming(rowHeight.current, { duration: EXIT_HALF }),
-      withTiming(0, { duration: EXIT_HALF, easing: EXIT_EASING }, (done) => {
-        if (done) scheduleOnRN(onDelete);
-      }),
+      withTiming(0, { duration: EXIT_HALF, easing: EXIT_EASING }),
     );
+    // The delete runs from a JS timer at the end of the exit, not from the
+    // animation's completion callback: on the emulator that callback never
+    // reached JS, so the row collapsed and nothing was deleted.
+    setTimeout(onDelete, EXIT_HALF * 2);
   }, [removing, reducedMotion, onDelete, opacity, height]);
 
   const exit = useAnimatedStyle(() =>

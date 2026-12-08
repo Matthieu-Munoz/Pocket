@@ -178,6 +178,7 @@ export function SearchView({
       <FilterChips filters={filters} ctx={ctx} onChange={onFilters} />
       {offline ? <OfflineScope /> : null}
       <ScreenScrollView
+        style={styles.results}
         keyboardShouldPersistTaps="handled"
         stickyHeaderIndices={sticky}
         contentContainerStyle={styles.list}
@@ -251,6 +252,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
   },
   field: { flex: 1 },
+  results: { flex: 1 },
   summary: { paddingHorizontal: space[4], paddingTop: space[2] },
   list: { paddingBottom: space[20] },
 });

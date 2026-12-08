@@ -83,6 +83,9 @@ export function FilterChips({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        // A ScrollView grows by default: in the search view's column it took
+        // half the space a short result list left, pushing the results down.
+        style={styles.strip}
         contentContainerStyle={styles.row}
       >
         {CHIP_ORDER.map((key) => {
@@ -167,7 +170,12 @@ function FilterSheet({
         ref={ref}
         onDismissRequest={() => send({ type: "dismiss" })}
         containerColor={colors.surfaceContainerLow}
-        skipPartiallyExpanded={which === "period" || which === "types"}
+        // Opens at its full height (the content's, up to the screen), so
+        // _Appliquer_ shows without a drag. On the emulator, RN views in an
+        // RNHostView stop taking taps once the sheet is dragged from
+        // partially expanded to expanded (seen on _Ligne_), so no sheet here
+        // starts half open.
+        skipPartiallyExpanded
       >
         <RNHostView matchContents={{ vertical: true }}>
           <View>
@@ -343,6 +351,7 @@ export function OfflineScope() {
 }
 
 const styles = StyleSheet.create({
+  strip: { flexGrow: 0 },
   row: {
     flexDirection: "row",
     alignItems: "center",
