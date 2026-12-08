@@ -179,10 +179,11 @@ From anywhere else (Home, Activity, year grid) the action is labelled _Changer p
 
 ## Group editor
 
-A bottom sheet on Android, a dialog on web. As in every Android sheet, the action is a full-width primary _Enregistrer_ with no _Annuler_ (drag, back or the scrim dismiss it); the web dialog ends with _Annuler_ (text) and the primary _Enregistrer_ ([Bottom sheets](../components/system-components.md#bottom-sheets)). _Archiver le groupe_ is in the group header's overflow menu, not in the sheet.
+A bottom sheet on Android, a dialog on web, titled with its trigger's label: _Nouveau groupe_ or _Modifier le groupe_ ([Bottom sheets](../components/system-components.md#bottom-sheets)). As in every Android sheet, the action is a full-width primary _Enregistrer_ with no _Annuler_ (drag, back or the scrim dismiss it); the web dialog ends with _Annuler_ (text) and the primary _Enregistrer_ ([Bottom sheets](../components/system-components.md#bottom-sheets)). _Archiver le groupe_ is in the group header's overflow menu, not in the sheet.
 
 ```
-│  Groupe                                  │ headlineSmall
+│  Nouveau groupe                          │ headlineSmall: the trigger's label
+│                                          │ (Modifier le groupe when editing)
 │  Nom                                     │
 │  [ Logement                          ]   │
 │  Icône                                   │
@@ -322,18 +323,20 @@ For the current month these are plan figures, not _Reste à dépenser_: Plan nev
 
 ## States
 
-| State                        | What shows                                                                                                                                                                    |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loading**                  | Summary figures as blocks; two skeleton groups.                                                                                                                               |
-| **No groups or lines**       | Empty state: `edit_note`, _Ton plan est vide_, button _Ajouter une ligne_; text button _Reprendre les premiers pas_ if setup wasn't finished.                                 |
-| **Group with no lines**      | Under its header: _Aucune ligne dans ce groupe_, then the group's usual _Ajouter une ligne_ text button, both on the group name's edge.                                       |
-| **Closed month selected**    | Lines show the snapshot's planned amounts; editing a line still edits future months, so the editor opens with a note _Novembre est clôturé : ses montants ne changeront pas._ |
-| **Future month**             | Normal; lines not yet started or already ended that month are hidden, with a footer _2 lignes ne commencent qu’en mars_ (text button reveals them).                           |
-| **Negative margin**          | _Marge prévue −120 €_ in pencil with the real minus sign; a sentence under the figures: _Le plan dépasse les revenus de 120 €._ No color.                                     |
-| **Validation errors**        | Inline under fields; save key `REJECT`; first invalid field focused.                                                                                                          |
-| **Offline (Android)**        | Plan is readable; editing is disabled with the snackbar _Pas de connexion. Le plan se modifie en ligne._ (only operations are queued offline).                                |
-| **Offline (web)**            | App-level banner; editors disabled.                                                                                                                                           |
-| **Unsaved changes on leave** | _Abandonner les modifications ?_ ([Leaving unsaved changes](../patterns.md#leaving-unsaved-changes)).                                                                         |
+| State                        | What shows                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Loading**                  | Summary figures as blocks; two skeleton groups.                                                                                                                                                                                                                                                                                      |
+| **No groups or lines**       | Empty state: `edit_note`, _Ton plan est vide_, one action: _Reprendre les premiers pas_ (tonal) while setup is unfinished, otherwise _Ajouter une ligne_ (tonal), which opens the line editor. Android, while Plan is read-only (until Phase 3): _Ton plan est vide_ with no button.                                                 |
+| **Setup unfinished**         | Web, until Phase 3 builds Home: whenever setup is unfinished, not only when the plan is empty, a [Section empty state](../components/pocket-components.md#empty-state) with the text button _Reprendre les premiers pas_ sits above the groups, so a setup left after step 4 can always be resumed. Home takes this over in Phase 3. |
+| **Group with no lines**      | Under its header: _Aucune ligne dans ce groupe_, then the group's usual _Ajouter une ligne_ text button, both on the group name's edge.                                                                                                                                                                                              |
+| **Closed month selected**    | Lines show the snapshot's planned amounts; editing a line still edits future months, so the editor opens with a note _Novembre est clôturé : ses montants ne changeront pas._                                                                                                                                                        |
+| **Future month**             | Normal; lines not yet started or already ended that month are hidden, with a footer _2 lignes ne commencent qu’en mars_ (text button reveals them).                                                                                                                                                                                  |
+| **Negative margin**          | _Marge prévue −120 €_ in pencil with the real minus sign; a sentence under the figures: _Le plan dépasse les revenus de 120 €._ No color.                                                                                                                                                                                            |
+| **Validation errors**        | Inline under fields (_Donne un nom à cette ligne_, _Donne un nom à ce groupe_); save key `REJECT`; first invalid field focused, and _[n] champs à corriger_ announced when more than one.                                                                                                                                            |
+| **Offline (Android)**        | Plan is readable; editing is disabled with the snackbar _Pas de connexion. Le plan se modifie en ligne._ (only operations are queued offline).                                                                                                                                                                                       |
+| **Save failed**              | The editor or sheet stays open with its values; the message _Le serveur ne répond pas. Réessaie dans un moment._ with _Réessayer_ at the top of the form ([Saving states](../patterns.md#saving-states)). Fields are read-only while saving.                                                                                         |
+| **Offline (web)**            | App-level banner; editors disabled.                                                                                                                                                                                                                                                                                                  |
+| **Unsaved changes on leave** | _Abandonner les modifications ?_ ([Leaving unsaved changes](../patterns.md#leaving-unsaved-changes)).                                                                                                                                                                                                                                |
 
 ## Interactions
 
@@ -360,7 +363,7 @@ Group expand/collapse: height spring and the `expand_more` chevron turning 180°
 
 - Headings: _Plan_ (h1), summary region labelled _Plan de décembre_, group names as h2 (groups are this screen's sections; [Group header](../components/pocket-components.md#group-header)).
 - Group header label: _Logement, 2 lignes, 848 euros prévus._ (the expanded state is the control's own, not part of the label)
-- Line row label: _Loyer, 780 euros prévus, tous les mois, prélevé le 5, automatique._ Rollover: _Cadeaux, 150 euros prévus en décembre, dont 30 reportés de novembre._ Override: _[ligne], [montant] prévus en [mois], [montant] d’habitude._ Instalment: _Ordinateur, 300 euros prévus, 2 paiements sur 4._
+- Line row label: _Loyer, 780 euros prévus, tous les mois, prélevé le 5, automatique._ Weekly: _Courses, 155 euros prévus, 35 euros par semaine._ Rollover: _Cadeaux, 150 euros prévus en décembre, dont 30 reportés de novembre._ Override: _[ligne], [montant] prévus en [mois], [montant] d’habitude._ Instalment: _Ordinateur, 300 euros prévus, 2 paiements sur 4._ Both apps build these labels, the archived and rollover forms included, with the same function from `@pocket/shared`, so web and Android say the same thing.
 - Every planned figure is announced with _prévu(s)_.
 - Each group's _Ajouter une ligne_ button is named with its group so the buttons differ in a list of controls: _Ajouter une ligne dans Logement_ (`aria-label` on web, content description on Android). It comes after the group's last line in focus order.
 - Reordering has _Monter_ / _Descendre_ accessibility actions.

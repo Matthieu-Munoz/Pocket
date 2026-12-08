@@ -110,7 +110,7 @@ Every step shares a frame: the top app bar (`arrow_back` to the previous step, f
 │  [ Passer ]              [ Continuer ]   │
 ```
 
-- The pot sheet: _Nom_, _Dans le compte_ (savings accounts only), _Solde aujourd’hui_, _Objectif_ (optional amount and month), icon and color.
+- The pot sheet, titled with its trigger's label (_Créer une poche_; _Modifier la poche_ when editing): _Nom_, _Dans le compte_ (savings accounts only), _Solde aujourd’hui_, _Objectif_ (optional amount and month), icon and color.
 - A provision's pot can be created here with what it already holds (Provision assurance auto, 116,68 €); its bill and savings line are linked at step 5 (_Mettre de côté chaque mois_ on the yearly bill) or later from Plan ([Set-aside](plan.md#set-aside-provision)).
 - Livret A in the example: 1 800,00 + 4 080,00 + 116,68 = 5 996,68 € in 3 poches, so 203,32 € of its 6 200,00 € are _non attribués_.
 - Skipped entirely if no savings account exists (the step shows _Ajoute d’abord un compte épargne pour créer une poche._ and _Continuer_).
