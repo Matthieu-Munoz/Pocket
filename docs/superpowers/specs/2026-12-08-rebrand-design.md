@@ -223,13 +223,40 @@ The **keypad** stays with the Add lanes (it is a Pocket component of one screen)
 
 - **Wordmark**: may now be drawn in _Encre_ on the page, or in white on a brand surface. On a brand surface, the pocket mark beside it keeps its yellow bar. The rule "never in Encre" is removed (blue no longer means only "tappable": a wordmark is clearly not a button).
 - **App icon**: unchanged.
-- **Splash**: background becomes _Encre_ (light) and the deep ink page color (dark); the white pocket with the yellow bar in the middle, as on the app icon. The assets are regenerated with `pnpm brand`.
+- **Splash**: background becomes _Encre_ (light) and the deep ink page color (dark); the white pocket with the yellow bar in the middle, as on the app icon. The assets are regenerated with `pnpm brand`. On Android the static splash hands over to the animated splash below on its first frame.
 - **Favicon**: unchanged.
 - **Material Symbols Rounded**: unchanged (weight 400, 500 in navigation, fill on selection).
 
 ### Motion and haptics
 
 [06-motion-haptics.md](../../design/06-motion-haptics.md) and the motion spec of 8 December 2026 stand, with three edits: the press-down replaces shape morphing on buttons with a base and on keypad keys; the focus halo fades in over `fast effects`; the highlighter swipe under titles draws in left to right once, as part of screen arrival (never replayed for changes the person didn't cause).
+
+### The animated splash (Android)
+
+The splash is also the loader. Its first frame is the static splash exactly (same mark, size, position and background), so the hand-over from the native splash can't be seen.
+
+**The loop (2.2 s, repeats while the app loads).** The mark starts open: the white pocket without its yellow bar.
+
+| Time        | What happens                                                                                                                                                                                       |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0–0.15 s    | A Surligneur coin (a circle about 0.35 of the bar's length) fades in above the pocket's opening.                                                                                                   |
+| 0.15–0.75 s | The coin falls with gravity (ease-in) through the opening and disappears behind the pocket's front edge (the pocket is drawn over it, so nothing is clipped).                                      |
+| 0.6 s       | The bar starts drawing in from the left at its −4° tilt. Its leading edge reaches the coin's path only after the coin's top is below the opening: **the coin is always in before the bar closes**. |
+| 0.75–0.95 s | The coin lands: the pocket dips about 3 units and springs back with one small overshoot.                                                                                                           |
+| 0.95 s      | The bar is fully drawn. The mark is the app icon's mark.                                                                                                                                           |
+| 1.6–1.9 s   | The bar wipes away to the right (its left end follows its right end), and the loop starts again.                                                                                                   |
+
+The drawing area leaves room under the pocket for the dip and the spring, so the pocket's bottom is never cut, at any moment and on any screen size.
+
+**Ready.** When the app is ready (the stored session has been read), the loop fast-forwards to "coin in, bar closed" within 200 ms from wherever it is (a coin in flight finishes its fall faster; a bar mid-wipe draws back in). Startup is never held back to finish a loop.
+
+**Exit.** The background then shrinks into the next screen's brand surface (`expressive.spatialDefault`): the Encre top half on login, and Home's hero card once Home exists. Until a screen has a brand surface the splash cross-fades out (`standard.effectsDefault`). The mark moves and scales with the surface it shrinks into, or fades with it.
+
+**Skipped.** Opened from the Add shortcut (`pocket://ajouter`), there is no animated splash: the native splash hides as soon as the app is ready and the keypad keeps its 1.5 s budget.
+
+**Reduced motion.** The closed mark shows still (no coin, no dip, no wipe) and the splash cross-fades out when ready.
+
+No haptics and no sound. Android only (the web has no splash).
 
 ### Accessibility
 
