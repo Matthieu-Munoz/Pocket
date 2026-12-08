@@ -44,6 +44,8 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<LoginFeedback>(IDLE);
   const [locked, setLocked] = useState(false);
+  /** Bumped on a wrong password: the field takes focus once it's editable again. */
+  const [refocus, setRefocus] = useState(0);
 
   // Too many attempts: the button stays disabled until the server's window ends.
   useEffect(() => {
@@ -55,6 +57,15 @@ export default function Login() {
     }, feedback.lockedForSeconds * 1000);
     return () => clearTimeout(timer);
   }, [feedback.lockedForSeconds]);
+
+  // Wrong password: keep the value, selected, so retyping replaces it. In an
+  // effect, after the commit: the field is read-only while submitting, and a
+  // read-only field won't take focus.
+  useEffect(() => {
+    if (refocus === 0) return;
+    field.current?.focus();
+    field.current?.setSelection(0, password.current.length);
+  }, [refocus]);
 
   async function submit() {
     if (submitting || locked) return;
@@ -68,9 +79,7 @@ export default function Login() {
       setFeedback(next);
       setSubmitting(false);
       if (next.fieldError && next.lockedForSeconds === null) {
-        // Wrong password: keep the value, selected, so retyping replaces it.
-        field.current?.focus();
-        field.current?.setSelection(0, password.current.length);
+        setRefocus((n) => n + 1);
       }
     }
   }
