@@ -333,3 +333,40 @@ describe("note closedMonth", () => {
     expect(notes).toEqual(["lineGone", "closedMonth"]);
   });
 });
+
+describe("inside a caller's transaction (sync, Task S2)", () => {
+  it("takes the open transaction; a rejected write rolls back alone and the batch goes on", async () => {
+    const kept = newId();
+    const refused = newId();
+    const removed = newId();
+    await put(removed, body());
+
+    const statuses = await t.db.transaction(async (tx) => {
+      const out: number[] = [];
+      await upsertTransaction(tx, kept, body(), { today });
+      out.push(200);
+      // An unknown account: the insert fails inside its savepoint.
+      const error = await upsertTransaction(
+        tx,
+        refused,
+        body({ accountId: newId() }),
+        { today },
+      ).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(error).toBeInstanceOf(ServiceError);
+      out.push((error as ServiceError).status);
+      await deleteTransaction(tx, removed);
+      await restoreTransaction(tx, removed);
+      await deleteTransaction(tx, removed);
+      out.push(200);
+      return out;
+    });
+
+    expect(statuses).toEqual([200, 404, 200]);
+    expect(await getTransaction(t.db, kept)).not.toBeNull();
+    expect(await getTransaction(t.db, refused)).toBeNull();
+    expect((await getTransaction(t.db, removed))?.deletedAt).not.toBeNull();
+  });
+});

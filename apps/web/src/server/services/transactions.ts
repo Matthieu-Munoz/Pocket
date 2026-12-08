@@ -14,8 +14,11 @@
 //   edit) answers note `closedMonth` (Phase 5 carries the difference).
 // - Tags go through `transaction_tags`; names are unique case-insensitively
 //   and keep the first spelling used.
+// - The writes take a handle or an open transaction (`DbOrTx`). Given a
+//   transaction (POST sync), each write runs in a savepoint: a rejected one
+//   rolls back alone and the caller's transaction goes on.
 import "server-only";
-import { type Db, schema, sql } from "@pocket/db";
+import { schema, sql } from "@pocket/db";
 import {
   amountQuery,
   budgetMonthOf,
@@ -425,7 +428,7 @@ export type UpsertOptions = {
  * no occurrence month; edits keep those three as stored.
  */
 export async function putTransaction(
-  db: Db,
+  db: DbOrTx,
   id: Id,
   input: TransactionUpsert,
   opts: UpsertOptions,
@@ -525,7 +528,7 @@ export async function putTransaction(
 
 /** PUT transactions/:id without the created flag (sync, other services). */
 export async function upsertTransaction(
-  db: Db,
+  db: DbOrTx,
   id: Id,
   body: TransactionUpsert,
   opts: UpsertOptions,
@@ -535,7 +538,7 @@ export async function upsertTransaction(
 
 /** Sets or clears `deletedAt`; a repeat changes nothing. 404 when the row doesn't exist. */
 async function setDeleted(
-  db: Db,
+  db: DbOrTx,
   id: Id,
   deleted: boolean,
   clientOpId: Id | undefined,
@@ -566,7 +569,7 @@ async function setDeleted(
 
 /** DELETE transactions/:id: soft (`deletedAt`), purged after 30 days. Tags stay for a restore. */
 export function deleteTransaction(
-  db: Db,
+  db: DbOrTx,
   id: Id,
   opts: { clientOpId?: Id } = {},
 ): Promise<TransactionResponse> {
@@ -575,7 +578,7 @@ export function deleteTransaction(
 
 /** POST transactions/:id/restore: the row as it was, tags included. */
 export function restoreTransaction(
-  db: Db,
+  db: DbOrTx,
   id: Id,
   opts: { clientOpId?: Id } = {},
 ): Promise<TransactionResponse> {
