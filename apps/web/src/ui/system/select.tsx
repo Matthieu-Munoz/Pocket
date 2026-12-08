@@ -1,6 +1,11 @@
 "use client";
 
-import { type ReactNode, type SelectHTMLAttributes, useId } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  useId,
+} from "react";
 import { cx } from "./cx";
 import { FieldFrame } from "./field-frame";
 import { Icon } from "./icon";
@@ -15,6 +20,12 @@ export type SelectProps = Omit<
   options: readonly SelectOption[];
   supportingText?: ReactNode;
   errorText?: string | null;
+  /**
+   * While the form saves: the value stays legible and can't change (a
+   * native select has no readonly, so it is `aria-readonly` and ignores
+   * input; patterns § Saving states).
+   */
+  readOnly?: boolean;
   className?: string;
 };
 
@@ -33,6 +44,7 @@ export function Select({
   className,
   id,
   disabled,
+  readOnly,
   ...select
 }: SelectProps) {
   const autoId = useId();
@@ -53,13 +65,24 @@ export function Select({
         id={fieldId}
         disabled={disabled}
         aria-invalid={hasError || undefined}
+        aria-readonly={readOnly || undefined}
         aria-describedby={below ? `${fieldId}-support` : undefined}
         className={cx(
+          readOnly && "pointer-events-none",
           "pocket-select min-w-0 flex-1 cursor-pointer appearance-none self-stretch rounded-[inherit] bg-transparent ps-4 text-body-large outline-none disabled:cursor-default",
           hasError ? "pe-20" : "pe-12",
           disabled ? "text-on-surface/38" : "text-on-surface",
         )}
         {...select}
+        {...(readOnly
+          ? {
+              // Controlled: ignoring the change keeps the value.
+              onChange: () => {},
+              onKeyDown: (event: KeyboardEvent<HTMLSelectElement>) => {
+                if (event.key !== "Tab") event.preventDefault();
+              },
+            }
+          : null)}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value} disabled={o.disabled}>

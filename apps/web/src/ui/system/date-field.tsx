@@ -22,6 +22,8 @@ export type DateFieldProps = {
   errorText?: string | null;
   supportingText?: ReactNode;
   disabled?: boolean;
+  /** While the form saves: read-only, still legible (patterns § Saving states). */
+  readOnly?: boolean;
   id?: string;
   className?: string;
 };
@@ -94,6 +96,7 @@ export function DateField({
   errorText,
   supportingText,
   disabled,
+  readOnly,
   id,
   className,
 }: DateFieldProps) {
@@ -120,7 +123,7 @@ export function DateField({
         <IconButton
           icon="calendar_today"
           label="Choisir une date"
-          disabled={disabled}
+          disabled={disabled || readOnly}
           onClick={() => {
             const el = input.current;
             if (!el) return;
@@ -142,6 +145,7 @@ export function DateField({
         value={draft ?? value ?? ""}
         max={max}
         disabled={disabled}
+        readOnly={readOnly}
         aria-invalid={hasError || undefined}
         aria-describedby={below ? `${fieldId}-support` : undefined}
         onChange={(event) => {

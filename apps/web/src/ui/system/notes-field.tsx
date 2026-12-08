@@ -13,6 +13,8 @@ export type NotesFieldProps = {
   /** Hint shown only while empty and focused (_Ajouter une description_). */
   hint?: string;
   disabled?: boolean;
+  /** While the form saves: read-only, still legible (patterns § Saving states). */
+  readOnly?: boolean;
   className?: string;
 };
 
@@ -25,6 +27,7 @@ export function NotesField({
   supportingText,
   hint,
   disabled,
+  readOnly,
   className,
 }: NotesFieldProps) {
   const id = useId();
@@ -52,6 +55,7 @@ export function NotesField({
         rows={3}
         placeholder={hint}
         disabled={disabled}
+        readOnly={readOnly}
         aria-describedby={supportingText ? `${id}-support` : undefined}
         onChange={(event) => onChange(event.target.value)}
         className={cx(
