@@ -17,10 +17,10 @@ function nodeSqlDb(db = new DatabaseSync(":memory:")): SqlDb {
     async getAllAsync<T>(sql: string, ...params: (string | number | null)[]) {
       return db.prepare(sql).all(...(params as SQLInputValue[])) as T[];
     },
-    async withExclusiveTransactionAsync(task) {
-      db.exec("BEGIN EXCLUSIVE");
+    async withTransactionAsync(task) {
+      db.exec("BEGIN");
       try {
-        await task(wrap);
+        await task();
         db.exec("COMMIT");
       } catch (error) {
         db.exec("ROLLBACK");

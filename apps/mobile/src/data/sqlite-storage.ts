@@ -3,8 +3,11 @@
 //   `parked` the create set aside by a delete that undo can bring back.
 // - `ops`: the queue, one row per operation in queue order (`pending` first,
 //   then `sent`: acknowledged but not yet in a fresh bootstrap).
-// Writes go one after the other, each in an exclusive transaction, so a
-// half-written queue is never read back.
+// Writes go one after the other, each in a transaction, so a half-written
+// queue is never read back. They use the one connection: expo-sqlite's
+// exclusive transaction opens a second connection per write, and on Android
+// that write never settled (wave 2b, emulator). The chain below already
+// keeps two writes from overlapping.
 import type { BootstrapResponse } from "@pocket/shared";
 import type { QueuedOp, QueueState } from "./queue";
 import { emptyQueue, type Storage } from "./storage";
@@ -16,9 +19,7 @@ export type SqlDb = {
   execAsync(sql: string): Promise<void>;
   runAsync(sql: string, ...params: Param[]): Promise<unknown>;
   getAllAsync<T>(sql: string, ...params: Param[]): Promise<T[]>;
-  withExclusiveTransactionAsync(
-    task: (txn: SqlDb) => Promise<void>,
-  ): Promise<void>;
+  withTransactionAsync(task: () => Promise<void>): Promise<void>;
 };
 
 /** Bump when the cached bootstrap's shape changes: an older cache is dropped and fetched again. */
@@ -51,7 +52,7 @@ export function createSqliteStorage(db: SqlDb): Storage {
   const write = (task: (txn: SqlDb) => Promise<void>): Promise<void> => {
     const run = writes.then(async () => {
       await init();
-      await db.withExclusiveTransactionAsync(task);
+      await db.withTransactionAsync(() => task(db));
     });
     writes = run.catch(() => {});
     return run;
