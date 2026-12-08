@@ -12,12 +12,14 @@
 // thrown ServiceError with `{ error: { code, message } }`. Anything else is
 // rethrown, so a bug is a 500 and Next still sees its own control-flow errors.
 import "server-only";
+import type { Db } from "@pocket/db";
 import {
   ERROR_MESSAGES,
   type Id,
   idSchema,
   type MonthKey,
   monthKeySchema,
+  type Timestamp,
 } from "@pocket/shared";
 import type { z } from "zod";
 import { apiError, withSession } from "@/server/auth/request";
@@ -135,4 +137,30 @@ export function serviceRoute<Req extends Request = Request, Ctx = unknown>(
       throw error;
     }
   });
+}
+
+// ---- for services ----
+
+/** A database handle or an open transaction: services' inner helpers take either. */
+export type DbOrTx = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/** The server time as a timestamp (`archivedAt`, `setupDoneAt`). */
+export const nowIso = (): Timestamp => new Date().toISOString();
+
+/** The Postgres error code of a failed query (drizzle wraps the driver's error in `cause`). */
+function pgCode(error: unknown): string | undefined {
+  for (
+    let e = error;
+    e && typeof e === "object";
+    e = (e as { cause?: unknown }).cause
+  ) {
+    const code = (e as { code?: unknown }).code;
+    if (typeof code === "string") return code;
+  }
+  return undefined;
+}
+
+/** A write that pointed at a row that doesn't exist (or no longer does): 23503. */
+export function isForeignKeyViolation(error: unknown): boolean {
+  return pgCode(error) === "23503";
 }
