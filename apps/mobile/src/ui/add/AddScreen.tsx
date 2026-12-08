@@ -40,6 +40,7 @@ import {
   type AddType,
   addTitle,
   buildSave,
+  canEditInAdd,
   countsForChoices,
   type Draft,
   type DraftContext,
@@ -74,6 +75,7 @@ import {
   tagsChipLabel,
   transferEnds,
   withPicked,
+  withSelected,
 } from "./lines";
 import { type OptionChip, OptionsRow, spokenOption } from "./OptionsRow";
 import { addOrigin, type NavState } from "./origin";
@@ -154,10 +156,17 @@ export function AddScreen({ params }: { params: AddParams }) {
     }),
   );
   const [start, setStart] = useState<Draft>(draft);
+  // `?edit=` on an adjustment (Correct balance edits it) or on nothing there:
+  // Add doesn't open on it, it closes at once.
+  const [refused, setRefused] = useState(false);
   const filled = useRef(false);
   useEffect(() => {
     if (filled.current || !data) return;
     filled.current = true;
+    if (editing && !canEditInAdd(original)) {
+      setRefused(true);
+      return;
+    }
     if (original) {
       const d = draftFromTransaction(original, ctx);
       setDraft(d);
@@ -177,7 +186,16 @@ export function AddScreen({ params }: { params: AddParams }) {
       accountId: d.accountByHand ? d.accountId : fresh.accountId,
       lineId: d.lineId ?? fresh.lineId,
     }));
-  }, [data, original, ctx, today, params.type, params.from, params.line]);
+  }, [
+    data,
+    editing,
+    original,
+    ctx,
+    today,
+    params.type,
+    params.from,
+    params.line,
+  ]);
 
   const [amountError, setAmountError] = useState<string | null>(null);
   const [toError, setToError] = useState<string | null>(null);
@@ -201,25 +219,24 @@ export function AddScreen({ params }: { params: AddParams }) {
     AccessibilityInfo.announceForAccessibility(title);
   }, [title]);
 
-  // Chips: computed once per mode (and destination pot), then frozen.
+  // Chips: computed once per mode (and destination pot), then frozen. The
+  // draft's line is always among them (an edit, `?line=`), selected.
   const month = budgetMonthOf(today, ctx.rules);
   const frozen = useRef(new Map<string, LikelyLine[]>());
   const modeKey = `${draft.type}:${draft.refund}:${draft.toPotId ?? ""}`;
   let chips: LikelyLine[] = [];
   if (data) {
-    const known = frozen.current.get(modeKey);
-    if (known) chips = known;
-    else {
-      chips = likelyChips({
-        type: draft.type,
-        refund: draft.refund,
-        month,
-        today,
-        ctx: data,
-        toPotId: draft.toPotId,
-      });
-      frozen.current.set(modeKey, chips);
-    }
+    const input = {
+      type: draft.type,
+      refund: draft.refund,
+      month,
+      today,
+      ctx: data,
+      toPotId: draft.toPotId,
+    };
+    const known = frozen.current.get(modeKey) ?? likelyChips(input);
+    chips = withSelected(known, draft.lineId, input);
+    frozen.current.set(modeKey, chips);
   }
   const pickChip = (chip: LikelyLine | null) => {
     if (chip && !chips.some((c) => c.line.id === chip.line.id)) {
@@ -257,6 +274,9 @@ export function AddScreen({ params }: { params: AddParams }) {
     else router.replace("/");
   }, []);
   const close = useCallback(() => setLeaving(() => back), [back]);
+  useEffect(() => {
+    if (refused) close();
+  }, [refused, close]);
 
   // Leaving with changes asks once (patterns § Leaving unsaved changes).
   usePreventRemove(dirty && leaving === null, ({ data: event }) => {

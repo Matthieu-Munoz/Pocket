@@ -14,7 +14,7 @@ import { Chip } from "../system/Chip";
 import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
 import { ADD_COPY } from "./copy";
-import { chipSpoken, fitChipCount } from "./lines";
+import { chipSpoken, fitChipCount, visibleChips } from "./lines";
 
 type GroupLook = { icon: string; color: string };
 
@@ -125,7 +125,10 @@ export function LineChips({
           rowWidth,
           gap: space[2],
         }) - (showUnplanned ? 1 : 0);
-  const shown = all.slice(0, Math.max(0, count));
+  const shown = visibleChips(chips, count, selectedId).map((chip) => ({
+    key: chip.line.id,
+    chip,
+  }));
 
   const unplannedChip = (
     <Chip

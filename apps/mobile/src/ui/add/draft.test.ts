@@ -12,6 +12,7 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   buildSave,
+  canEditInAdd,
   countsForChoices,
   type Draft,
   type DraftContext,
@@ -447,6 +448,25 @@ describe("edit mode (add.md § Edit mode, R29)", () => {
     ).toEqual(["transfer"]);
     expect(editTypes(tx({ beforePocket: true }))).toEqual(["expense"]);
     expect(editTypes(tx({ type: "adjustment", lineId: null }))).toEqual([]);
+  });
+
+  it("an adjustment isn't edited in Add: refused, never saved as an expense", () => {
+    const adjustment = tx({ type: "adjustment", lineId: null, amount: -1240 });
+    expect(canEditInAdd(adjustment)).toBe(false);
+    const draft = draftFromTransaction(adjustment, ctx);
+    const r = buildSave(draft, ctx, adjustment);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r).toMatchObject({
+      field: "type",
+      message: SCHEMA_MESSAGES.invalidRequest,
+    });
+  });
+
+  it("edits open in Add only on a transaction there is", () => {
+    expect(canEditInAdd(tx({ type: "expense" }))).toBe(true);
+    expect(canEditInAdd(tx({ type: "refund" }))).toBe(true);
+    expect(canEditInAdd(tx({ beforePocket: true }))).toBe(true);
+    expect(canEditInAdd(undefined)).toBe(false);
   });
 
   it("a stored counts-for that the rule would give stays automatic", () => {

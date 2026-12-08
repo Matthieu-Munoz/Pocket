@@ -318,18 +318,29 @@ export function dateChoice(
 
 export type SaveResult =
   | { ok: true; body: TransactionUpsert }
-  | { ok: false; field: "amount" | "to" | "account"; message: string };
+  | {
+      ok: false;
+      field: "amount" | "to" | "account" | "type";
+      message: string;
+    };
 
 /**
  * The body Add sends, or the first thing to fix. `original` is the
  * transaction being edited: what Add can't change stays as stored (a
- * before-Pocket entry changes only its amount and line, R29).
+ * before-Pocket entry changes only its amount and line, R29). An original
+ * Add can't edit (an adjustment) is refused: never saved as another type.
  */
 export function buildSave(
   draft: Draft,
   ctx: DraftContext,
   original?: Transaction,
 ): SaveResult {
+  if (original && !canEditInAdd(original))
+    return {
+      ok: false,
+      field: "type",
+      message: SCHEMA_MESSAGES.invalidRequest,
+    };
   const cents = draftCents(draft);
   if (cents === null)
     return {
@@ -478,6 +489,15 @@ export function editTypes(tx: Transaction): AddType[] {
   if (tx.type === "transfer") return ["transfer"];
   if (tx.beforePocket) return [tx.type === "income" ? "income" : "expense"];
   return ["expense", "income"];
+}
+
+/**
+ * Whether `/add?edit=<id>` can open on it: a transaction there is (queued
+ * ones included) of a type Add edits. Adjustments open Correct balance from
+ * the detail instead (add.md § Edit mode).
+ */
+export function canEditInAdd(tx: Transaction | undefined): boolean {
+  return tx !== undefined && editTypes(tx).length > 0;
 }
 
 /** The screen's content description (_Nouvelle dépense_, _Modifier le revenu_…). */

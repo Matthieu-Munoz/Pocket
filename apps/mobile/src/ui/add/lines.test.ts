@@ -19,7 +19,9 @@ import {
   readEndValue,
   tagsChipLabel,
   transferEnds,
+  visibleChips,
   withPicked,
+  withSelected,
 } from "./lines";
 
 const ctx: PlanContext = W;
@@ -130,6 +132,84 @@ describe("withPicked", () => {
     expect(names(withPicked(two, third))).toEqual([
       ...names(two),
       third.line.name,
+    ]);
+  });
+});
+
+describe("withSelected (a chosen line is always a visible chip)", () => {
+  const input = {
+    type: "expense" as const,
+    refund: false,
+    month: MONTH,
+    today: TODAY,
+    ctx,
+  };
+  const chips = likelyChips(input);
+
+  it("an edit on a paid bill: the bill takes the fifth chip's place", () => {
+    // Loyer was paid on the 5th: bills are offered only while due.
+    expect(names(chips)).not.toContain("Loyer");
+    const out = withSelected(chips, L.loyer, input);
+    expect(out.length).toBe(5);
+    expect(out[4]).toMatchObject({ due: false, planned: 78000 });
+    expect(out[4]?.line.name).toBe("Loyer");
+    expect(names(out).slice(0, 4)).toEqual(names(chips).slice(0, 4));
+  });
+
+  it("a line past the fifth by use is shown too", () => {
+    const all = pickerSections({ ...input, query: "" }).flatMap((s) => s.rows);
+    const hidden = all.find((r) => !chips.some((c) => c.line.id === r.line.id));
+    if (!hidden) throw new Error("fixture");
+    const out = withSelected(chips, hidden.line.id, input);
+    expect(out[4]?.line.id).toBe(hidden.line.id);
+  });
+
+  it("a transfer edit: the savings line it settled is shown", () => {
+    const transfer = { ...input, type: "transfer" as const };
+    const none = likelyChips({ ...transfer, toPotId: X.pots.voyage });
+    expect(none).toEqual([]);
+    const out = withSelected(none, L.voyage, {
+      ...transfer,
+      toPotId: X.pots.voyage,
+    });
+    expect(names(out)).toEqual(["Voyage"]);
+  });
+
+  it("no line, or one already shown: the chips as they are", () => {
+    expect(withSelected(chips, null, input)).toBe(chips);
+    const first = chips[0];
+    if (!first) throw new Error("fixture");
+    expect(withSelected(chips, first.line.id, input)).toBe(chips);
+  });
+});
+
+describe("visibleChips (the selected chip never drops)", () => {
+  const chips = likelyChips({
+    type: "expense",
+    refund: false,
+    month: MONTH,
+    today: TODAY,
+    ctx,
+  });
+  it("the first `count`, the selected one in the last place when it would drop", () => {
+    const last = chips[4];
+    if (!last) throw new Error("fixture");
+    expect(names(visibleChips(chips, 3, null))).toEqual(
+      names(chips.slice(0, 3)),
+    );
+    expect(names(visibleChips(chips, 3, last.line.id))).toEqual([
+      ...names(chips.slice(0, 2)),
+      last.line.name,
+    ]);
+    expect(names(visibleChips(chips, 3, chips[1]?.line.id ?? null))).toEqual(
+      names(chips.slice(0, 3)),
+    );
+  });
+  it("room for none: the selected one still shows", () => {
+    const last = chips[4];
+    if (!last) throw new Error("fixture");
+    expect(names(visibleChips(chips, 0, last.line.id))).toEqual([
+      last.line.name,
     ]);
   });
 });

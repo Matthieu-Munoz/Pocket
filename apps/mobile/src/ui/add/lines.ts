@@ -13,6 +13,7 @@ import {
   type MonthKey,
   type PlanContext,
   type Pot,
+  plannedAmount,
   searchKey,
   spokenMoney,
 } from "@pocket/shared";
@@ -68,6 +69,54 @@ export function withPicked(
   if (chips.some((c) => c.line.id === picked.line.id)) return chips;
   if (chips.length < MAX_CHIPS) return [...chips, picked];
   return [...chips.slice(0, MAX_CHIPS - 1), picked];
+}
+
+/**
+ * The chips with the draft's line among them: an edit, `?line=`, a paid bill
+ * or a settled savings line isn't always a likely chip. It takes the fifth
+ * chip's place, selected, so the choice is visible (pocket-components § Line
+ * picker; § Entry options: nothing is set silently).
+ */
+export function withSelected(
+  chips: LikelyLine[],
+  lineId: Id | null,
+  i: ChipInput,
+): LikelyLine[] {
+  if (lineId === null || chips.some((c) => c.line.id === lineId)) return chips;
+  const line = i.ctx.lines.find((l) => l.id === lineId);
+  if (!line) return chips;
+  const offered = likelyLines({
+    mode: likelyMode(i.type, i.refund),
+    month: i.month,
+    today: i.today,
+    ctx: i.ctx,
+  }).find((c) => c.line.id === lineId);
+  return withPicked(
+    chips,
+    offered ?? {
+      line,
+      due: false,
+      planned: plannedAmount(line, i.month, i.ctx),
+    },
+  );
+}
+
+/**
+ * The chips that show when `count` fit: the first ones, and the selected
+ * chip in the last place if it would have dropped.
+ */
+export function visibleChips(
+  chips: LikelyLine[],
+  count: number,
+  selectedId: Id | null,
+): LikelyLine[] {
+  const n = Math.max(0, count);
+  const shown = chips.slice(0, n);
+  if (selectedId === null || shown.some((c) => c.line.id === selectedId))
+    return shown;
+  const selected = chips.find((c) => c.line.id === selectedId);
+  if (!selected) return shown;
+  return [...shown.slice(0, Math.max(0, n - 1)), selected];
 }
 
 /**
