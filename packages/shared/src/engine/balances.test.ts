@@ -1,12 +1,20 @@
 // engine-logging lane (Phase 2). "Proven by", roadmap §4 Phase 2.
 import { describe, expect, it } from "vitest";
 import type { Account } from "../domain/accounts";
+import type { Line } from "../domain/lines";
 import type { Pot } from "../domain/pots";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
-import { accountBalance, loanRemaining, potBalance } from "./balances";
+import {
+  accountBalance,
+  countsForMonth,
+  loanRemaining,
+  potBalance,
+} from "./balances";
+import type { MonthStartRule } from "./calendar";
+import { dueDate } from "./schedule";
 
 const input = buildMonthInput(W, "2026-12" as MonthKey);
 const txs = input.transactions;
@@ -309,10 +317,118 @@ describe("loanRemaining", () => {
 });
 
 describe("countsForMonth", () => {
-  it.todo(
-    "a salary paid on Friday 4 June 2027 for a line due the 5th counts for June (2027-06)",
-  );
-  it.todo(
-    "the same salary paid 8 days before the due date (28 May 2027) does not: it counts for May (2027-05)",
-  );
+  const salaire = byId(input.lines, X.lines.salaire);
+  const firstOfMonth: MonthStartRule[] = [
+    { fromMonth: "2026-01" as MonthKey, startDay: 1 },
+  ];
+  const onSalaire = (date: string, countsFor: string | null = null) =>
+    tx({
+      type: "income",
+      amount: 240000,
+      lineId: X.lines.salaire,
+      date: date as IsoDate,
+      countsFor: countsFor as MonthKey | null,
+    });
+
+  it("a salary paid on Friday 4 June 2027 for a line due the 5th counts for June (2027-06)", () => {
+    expect(
+      countsForMonth(onSalaire("2027-06-04"), input.lines, firstOfMonth),
+    ).toBe("2027-06");
+  });
+
+  it("the same salary paid 8 days before the due date (28 May 2027) does not: it counts for May (2027-05)", () => {
+    expect(
+      countsForMonth(onSalaire("2027-05-28"), input.lines, firstOfMonth),
+    ).toBe("2027-05");
+  });
+
+  it("7 days before the due date in the next month counts for it, 8 days before doesn't", () => {
+    expect(
+      countsForMonth(onSalaire("2027-05-29"), input.lines, firstOfMonth),
+    ).toBe("2027-06");
+    // The example world: months start on the 5th, Salaire is due the 5th.
+    expect(countsForMonth(onSalaire("2026-12-29"), input.lines, W.rules)).toBe(
+      "2027-01",
+    );
+    expect(countsForMonth(onSalaire("2026-12-28"), input.lines, W.rules)).toBe(
+      "2026-12",
+    );
+    expect(countsForMonth(onSalaire("2027-01-04"), input.lines, W.rules)).toBe(
+      "2027-01",
+    );
+  });
+
+  it("a stored countsFor always wins, even when it is the date's own month", () => {
+    expect(
+      countsForMonth(
+        onSalaire("2027-05-29", "2027-05"),
+        input.lines,
+        firstOfMonth,
+      ),
+    ).toBe("2027-05");
+    expect(
+      countsForMonth(onSalaire("2026-12-10", "2026-11"), input.lines, W.rules),
+    ).toBe("2026-11");
+  });
+
+  it("a line without a due day never moves", () => {
+    // Courses (spending, no due day) on 4 December: the last day of novembre.
+    const courses = tx({
+      lineId: X.lines.courses,
+      date: "2026-12-04" as IsoDate,
+    });
+    expect(countsForMonth(courses, input.lines, W.rules)).toBe("2026-11");
+    const unplanned = tx({ date: "2026-12-04" as IsoDate });
+    expect(countsForMonth(unplanned, input.lines, W.rules)).toBe("2026-11");
+  });
+
+  it("a line no longer in the list (deleted) never moves", () => {
+    expect(countsForMonth(onSalaire("2026-12-29"), [], W.rules)).toBe(
+      "2026-12",
+    );
+  });
+
+  it("the line must occur in the next month", () => {
+    // Voyage (savings, due the 5th) ends in June 2027.
+    const onVoyage = (date: string) =>
+      tx({
+        type: "transfer",
+        amount: 20000,
+        lineId: X.lines.voyage,
+        toAccountId: X.accounts.livretA,
+        toPotId: X.pots.voyage,
+        date: date as IsoDate,
+      });
+    expect(countsForMonth(onVoyage("2027-05-29"), input.lines, W.rules)).toBe(
+      "2027-06",
+    );
+    expect(countsForMonth(onVoyage("2027-06-29"), input.lines, W.rules)).toBe(
+      "2027-06",
+    );
+  });
+
+  it("a due date that dueDate clamps uses the clamped date", () => {
+    // Start day 31, due day 31: budget month février 2027 starts on 28 February
+    // (clamped), and so does the line's due date (31 → 28 February).
+    const startDay31: MonthStartRule[] = [
+      { fromMonth: "2026-01" as MonthKey, startDay: 31 },
+    ];
+    const rent = {
+      ...salaire,
+      id: X.lines.loyer,
+      kind: "bill",
+      dueDay: 31,
+    } as Line;
+    const lines = [rent];
+    const pay = (date: string) =>
+      tx({ lineId: X.lines.loyer, amount: 78000, date: date as IsoDate });
+    expect(dueDate(rent, "2027-02" as MonthKey, startDay31)).toBe("2027-02-28");
+    // 21 February is in janvier (31 Jan → 27 Feb), 7 days before 28 February.
+    expect(countsForMonth(pay("2027-02-21"), lines, startDay31)).toBe(
+      "2027-02",
+    );
+    expect(countsForMonth(pay("2027-02-20"), lines, startDay31)).toBe(
+      "2027-01",
+    );
+  });
 });

@@ -1,14 +1,19 @@
 // Account, pot and loan balances, and the counts-for rule
 // (docs/spec/02-concepts.md#transaction, #account, #pot). Implemented in
-// Phase 2 (engine-balances).
+// Phase 2 (engine-logging).
 import type { Account } from "../domain/accounts";
 import type { Line } from "../domain/lines";
 import type { Pot } from "../domain/pots";
-import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
+import {
+  type Cents,
+  diffDays,
+  type IsoDate,
+  type MonthKey,
+} from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
-import type { MonthStartRule } from "./calendar";
-import { notImplemented } from "./stub";
+import { addMonths, budgetMonthOf, type MonthStartRule } from "./calendar";
+import { dueDate, occursIn } from "./schedule";
 
 /** Transactions that move money: live and not before-Pocket. */
 function moves(tx: Transaction): boolean {
@@ -112,15 +117,33 @@ export function loanRemaining(
   return remaining;
 }
 
+/** The counts-for rule's window: up to this many days before the due date. */
+const COUNTS_FOR_WINDOW_DAYS = 7;
+
 /**
  * The budget month a transaction counts for: its `countsFor` when set, the
  * next budget month when it is on a dated line within 7 days before that
  * line's due date there, else the budget month of its date.
+ *
+ * "Next" is `addMonths(budgetMonthOf(date), 1)`, the line must occur in it,
+ * and its due date is `dueDate`'s (clamped) one. A line missing from `lines`
+ * (deleted) never moves a transaction. Clients call this for the counts-for
+ * suggestion and send the result as `countsFor`.
  */
 export function countsForMonth(
   tx: Transaction,
   lines: Line[],
   rules: MonthStartRule[],
 ): MonthKey {
-  return notImplemented("balances.countsForMonth", tx, lines, rules);
+  if (tx.countsFor !== null) return tx.countsFor;
+  const own = budgetMonthOf(tx.date, rules);
+  const line =
+    tx.lineId === null ? undefined : lines.find((l) => l.id === tx.lineId);
+  if (!line) return own;
+  const next = addMonths(own, 1);
+  if (!occursIn(line, next)) return own;
+  const due = dueDate(line, next, rules);
+  if (due === null) return own;
+  const daysBefore = diffDays(tx.date, due);
+  return daysBefore >= 1 && daysBefore <= COUNTS_FOR_WINDOW_DAYS ? next : own;
 }
