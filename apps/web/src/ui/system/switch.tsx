@@ -14,7 +14,13 @@ export type SwitchProps = {
   className?: string;
 };
 
-/** On/off flag in a row; the whole row is the target. On: an Encre track with a white thumb (rebrand § Selection controls). */
+/**
+ * On/off flag in a row; the whole row is the target (pocket-controls
+ * § Switch). On: an Encre track, a white 24px thumb with a 16px check. Off:
+ * a surfaceContainerHighest track with an outline border and a 16px outline
+ * thumb. The thumb slides with spatial-fast; reduced motion: it jumps and
+ * only the colours fade (06-motion § Touch reactions).
+ */
 export function Switch({
   label,
   supportingText,
@@ -59,20 +65,25 @@ export function Switch({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cx(
-          "group/switch relative inline-flex h-8 w-switch-track-width shrink-0 items-center rounded-full border-2 transition-colors",
+          "group/switch relative inline-flex h-8 w-switch-track-width shrink-0 items-center rounded-full border-2 transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
           // Exclusive color classes: equal-specificity utilities don't
           // override each other by their order in className.
           disabled
             ? "border-on-surface/12 bg-on-surface/12"
             : checked
               ? "border-primary bg-primary"
-              : "border-outline bg-field",
+              : "border-outline bg-surface-container-highest",
         )}
       >
+        {/* Inside the 2px border (48 × 28): the thumb's centre sits 14px
+            from the off end and 14px from the on end; pressed, it grows to
+            28px around the same centre. */}
         <span
           className={cx(
-            "flex items-center justify-center rounded-full transition-all group-active/switch:size-7",
-            checked ? "ms-[1.375rem] size-6" : "ms-1.5 size-4",
+            "switch-thumb flex items-center justify-center rounded-full group-active/switch:size-7",
+            checked
+              ? "size-6 translate-x-[1.375rem] group-active/switch:translate-x-5"
+              : "size-4 translate-x-1.5 group-active/switch:translate-x-0",
             disabled
               ? checked
                 ? "bg-surface text-on-surface/38"
@@ -82,7 +93,14 @@ export function Switch({
                 : "bg-outline",
           )}
         >
-          {checked ? <Icon name="check" size={18} /> : null}
+          <Icon
+            name="check"
+            size={16}
+            className={cx(
+              "transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+              checked ? "opacity-100" : "opacity-0",
+            )}
+          />
         </span>
       </button>
     </div>

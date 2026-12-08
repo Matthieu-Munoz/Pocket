@@ -104,19 +104,20 @@
   white-space: nowrap;
 }
 
-/* Amounts typed into fields (rebrand § Typography): the amount style at
-   `titleLarge` size, or `headlineSmall` for a form's main amount. Pair with
-   num-ink (value) or num-pencil (the `€`). */
+/* Amounts typed into fields (03-typography § Amount styles): `amount.title`
+   (22/28, 600), or for a form's main amount `amount.display`'s weight at
+   `headlineSmall` size (24/32). Pair with num-ink (value: tabular, ROND 60)
+   or num-pencil (the `€`). */
 @utility amount-field {
-  font-size: var(--text-title-large);
-  line-height: var(--text-title-large--line-height);
-  font-weight: 500;
+  font-size: var(--text-amount-title);
+  line-height: var(--text-amount-title--line-height);
+  font-weight: var(--text-amount-title--font-weight);
 }
 
 @utility amount-field-main {
   font-size: var(--text-headline-small);
   line-height: var(--text-headline-small--line-height);
-  font-weight: 600;
+  font-weight: var(--text-amount-display--font-weight);
 }
 
 /* The hero amount (03-typography § Amount styles): Tailwind applies size,
@@ -318,19 +319,85 @@
   }
 }
 
-/* Press shape morph: full corners tighten while pressed (06-motion § Touch
-   reactions). Icon buttons only: buttons with a base press down instead. */
-@utility morph {
-  transition: border-radius var(--duration-standard-spatial-fast)
-    var(--easing-standard-spatial-fast-fallback);
-
-  &:active:not(:disabled) {
-    border-radius: var(--morph-radius, var(--radius-medium));
-  }
+/*
+ * The switch thumb (06-motion § Touch reactions, Switch): it slides and
+ * grows with the fast spatial spring while its colours cross-fade with
+ * effects-fast. Reduced motion: the thumb jumps, the colours still fade.
+ */
+@utility switch-thumb {
+  transition:
+    background-color var(--duration-effects-fast) var(--easing-effects-fast),
+    color var(--duration-effects-fast) var(--easing-effects-fast);
 
   @media (prefers-reduced-motion: no-preference) {
-    transition: border-radius var(--duration-spatial-fast)
-      var(--easing-spatial-fast);
+    transition:
+      translate var(--duration-spatial-fast) var(--easing-spatial-fast),
+      width var(--duration-spatial-fast) var(--easing-spatial-fast),
+      height var(--duration-spatial-fast) var(--easing-spatial-fast),
+      background-color var(--duration-effects-fast) var(--easing-effects-fast),
+      color var(--duration-effects-fast) var(--easing-effects-fast);
+  }
+}
+
+/*
+ * The checkbox's check (06-motion § Touch reactions, Checkbox): an SVG path
+ * (pathLength 1) after the input that draws in with effects-default.
+ * Reduced motion: it cross-fades, already drawn.
+ */
+@utility check-mark {
+  opacity: 0;
+  stroke-dasharray: 1;
+  transition: opacity var(--duration-effects-default)
+    var(--easing-effects-default);
+
+  @media (prefers-reduced-motion: no-preference) {
+    stroke-dashoffset: 1;
+    transition:
+      opacity var(--duration-effects-default) var(--easing-effects-default),
+      stroke-dashoffset var(--duration-effects-default)
+      var(--easing-effects-default);
+
+    :checked ~ & {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /* After the motion rules, so specificity only grows within the rule. */
+  /* biome-ignore lint/style/noDescendingSpecificity: Biome compares this `&` with the press utility's, a different class */
+  :checked ~ & {
+    opacity: 1;
+  }
+}
+
+/*
+ * The radio button's dot (06-motion § Touch reactions, Radio button): it
+ * scales in from 0 with the fast spatial spring. Reduced motion: it
+ * cross-fades at full size.
+ */
+@utility radio-dot {
+  opacity: 0;
+  transition: opacity var(--duration-effects-fast) var(--easing-effects-fast);
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Leaving, it shrinks without the bounce, which would flip it through 0. */
+    scale: 0;
+    transition:
+      opacity var(--duration-effects-fast) var(--easing-effects-fast),
+      scale var(--duration-standard-spatial-fast)
+      var(--easing-standard-spatial-fast);
+
+    :checked ~ & {
+      scale: 1;
+      transition:
+        opacity var(--duration-effects-fast) var(--easing-effects-fast),
+        scale var(--duration-spatial-fast) var(--easing-spatial-fast);
+    }
+  }
+
+  /* After the motion rules, so specificity only grows within the rule. */
+  /* biome-ignore lint/style/noDescendingSpecificity: Biome compares this `&` with the press utility's, a different class */
+  :checked ~ & {
+    opacity: 1;
   }
 }
 

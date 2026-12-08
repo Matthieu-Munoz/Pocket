@@ -1,11 +1,15 @@
 import { colors, motion, pocket } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { themeFor, withOpacity } from "../theme-map";
+import type { SegmentOptions } from "./SegmentedButtons";
 import {
   checkLook,
+  checkMark,
+  checkMarkFrame,
   chipLook,
   segmentLook,
   switchHaptic,
+  switchIcon,
   switchLook,
   switchThumb,
 } from "./selection-look";
@@ -83,21 +87,70 @@ describe("checkLook (checkbox and radio)", () => {
   });
 });
 
+describe("checkMark (the checkbox's check, drawn in)", () => {
+  it("runs from (0.2, 0.5) to (0.4, 0.7) to (0.8, 0.3) of the box, as on web", () => {
+    const mark = checkMark(18);
+    expect(mark.d).toBe("M3.6 9L7.2 12.6L14.4 5.4");
+    expect(mark.length).toBeCloseTo(10.8 * Math.SQRT2, 6);
+  });
+
+  it("is hidden at progress 0 and fully drawn at 1; reduced motion only fades it", () => {
+    const { length } = checkMark(18);
+    expect(checkMarkFrame(length, 0, false)).toEqual({
+      strokeDashoffset: length,
+      opacity: 0,
+    });
+    expect(checkMarkFrame(length, 1, false)).toEqual({
+      strokeDashoffset: 0,
+      opacity: 1,
+    });
+    expect(checkMarkFrame(length, 0.5, false).strokeDashoffset).toBeCloseTo(
+      length / 2,
+    );
+    expect(checkMarkFrame(length, 0.5, true)).toEqual({
+      strokeDashoffset: 0,
+      opacity: 0.5,
+    });
+  });
+});
+
 describe("switchLook", () => {
-  it("is an Encre track with a white thumb when on", () => {
+  it("is an Encre track with a white thumb and an Encre check when on", () => {
     expect(switchLook(true, false, light)).toEqual({
       track: colors.light.primary,
       trackBorder: null,
       thumb: colors.light.onPrimary,
+      icon: colors.light.primary,
     });
   });
 
-  it("is an outlined track with an outline thumb when off", () => {
+  it("is an outlined track with an outline thumb and no check when off", () => {
     expect(switchLook(false, false, light)).toEqual({
       track: colors.light.surfaceContainerHighest,
       trackBorder: colors.light.outline,
       thumb: colors.light.outline,
+      icon: null,
     });
+  });
+
+  it("fades the check with the rest when disabled", () => {
+    expect(switchLook(true, true, light).icon).toBe(faded);
+    expect(switchLook(false, true, light).icon).toBeNull();
+  });
+});
+
+describe("switchIcon (the check cross-fades, 06-motion § Switch)", () => {
+  it("shows the look's check at full opacity when on", () => {
+    expect(switchIcon(switchLook(true, false, light), "#000000")).toEqual({
+      tint: colors.light.primary,
+      opacity: 1,
+    });
+  });
+
+  it("fades out to 0 when off, keeping the last tint while it fades", () => {
+    expect(
+      switchIcon(switchLook(false, false, light), colors.light.primary),
+    ).toEqual({ tint: colors.light.primary, opacity: 0 });
   });
 });
 
@@ -114,5 +167,27 @@ describe("switchHaptic", () => {
   it("names the toggle haptic by the new state", () => {
     expect(switchHaptic(true)).toBe("toggleOn");
     expect(switchHaptic(false)).toBe("toggleOff");
+  });
+});
+
+describe("SegmentOptions (pocket-controls § Segmented buttons)", () => {
+  it("takes two or three segments, never four (the type refuses it)", () => {
+    const two: SegmentOptions<"a" | "b"> = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B" },
+    ];
+    const three: SegmentOptions<"a" | "b" | "c"> = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B" },
+      { value: "c", label: "C" },
+    ];
+    // @ts-expect-error four or more options use radio buttons or a select
+    const four: SegmentOptions<"a" | "b" | "c" | "d"> = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B" },
+      { value: "c", label: "C" },
+      { value: "d", label: "D" },
+    ];
+    expect([two.length, three.length, four.length]).toEqual([2, 3, 4]);
   });
 });

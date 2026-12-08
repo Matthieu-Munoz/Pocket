@@ -2,7 +2,13 @@
 
 import type { ReactNode } from "react";
 import { cx } from "./cx";
-import { Icon } from "./icon";
+
+/**
+ * The check in the 18px box, as Material draws it: from (0.2, 0.5) down to
+ * (0.4, 0.7) and up to (0.8, 0.3) of the box, a 2px stroke. Android draws
+ * the same path (selection-look `checkMark`).
+ */
+const CHECK_PATH = "M3.6 9L7.2 12.6L14.4 5.4";
 
 export type CheckboxProps = {
   label: ReactNode;
@@ -14,7 +20,11 @@ export type CheckboxProps = {
   className?: string;
 };
 
-/** A checkbox in a row; the row is the target. Checked: Encre with a white check (rebrand § Selection controls). No base. */
+/**
+ * A checkbox in a row; the row is the target (pocket-controls § Checkbox).
+ * Checked: Encre with a white check, the box filling and the check drawing in
+ * with effects-default; reduced motion: the check cross-fades. No base.
+ */
 export function Checkbox({
   label,
   checked,
@@ -41,14 +51,23 @@ export function Checkbox({
             checked={checked}
             disabled={disabled}
             onChange={(event) => onChange(event.target.checked)}
-            className="peer absolute inset-0 size-full cursor-[inherit] appearance-none rounded-extra-small border-2 border-on-surface-variant checked:border-primary checked:bg-primary disabled:border-on-surface/38 disabled:checked:bg-on-surface/38"
+            className="peer absolute inset-0 size-full cursor-[inherit] appearance-none rounded-[calc(var(--radius-extra-small)/2)] border-2 border-on-surface-variant bg-field transition-colors duration-(--duration-effects-default) ease-(--easing-effects-default) checked:border-primary checked:bg-primary disabled:border-on-surface/38 disabled:checked:bg-on-surface/38"
           />
-          <Icon
-            name="check"
-            size={18}
-            weight={500}
-            className="pointer-events-none relative hidden text-on-primary peer-checked:inline-block"
-          />
+          <svg
+            aria-hidden
+            viewBox="0 0 18 18"
+            className="check-mark pointer-events-none relative size-full text-on-primary peer-disabled:text-surface"
+          >
+            <path
+              d={CHECK_PATH}
+              pathLength={1}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </span>
         <span className="min-w-0 flex-1">{label}</span>
       </label>

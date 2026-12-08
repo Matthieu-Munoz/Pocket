@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
@@ -55,6 +55,56 @@ describe("globals.css", () => {
         "@media (prefers-reduced-motion: no-preference)",
       );
     }
+  });
+
+  it("slides the switch thumb only without reduced motion; its colours always fade", () => {
+    const thumb = block("@utility switch-thumb {");
+    const [reduced, moving] = thumb.split(
+      "@media (prefers-reduced-motion: no-preference)",
+    );
+    expect(reduced).toContain("background-color var(--duration-effects-fast)");
+    expect(reduced).not.toMatch(/translate|width|height/);
+    expect(moving).toContain("translate var(--duration-spatial-fast)");
+  });
+
+  it("has no press shape morph: buttons press down, the rest show a state layer (D29)", () => {
+    expect(css).not.toContain("@utility morph");
+    const src = new URL("../", import.meta.url);
+    const morphing = readdirSync(src, { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"))
+      .filter((file) =>
+        /["\s]morph["\s]/.test(readFileSync(new URL(file, src), "utf8")),
+      );
+    expect(morphing).toEqual([]);
+  });
+
+  it("draws the check and scales the radio dot only without reduced motion; both fade", () => {
+    for (const [name, moves] of [
+      ["check-mark", "stroke-dashoffset"],
+      ["radio-dot", "scale"],
+    ] as const) {
+      const [reduced, moving] = block(`@utility ${name} {`).split(
+        "@media (prefers-reduced-motion: no-preference)",
+      );
+      expect(reduced, name).toContain("opacity var(--duration-effects");
+      expect(reduced, name).not.toContain(moves);
+      expect(moving, name).toContain(moves);
+    }
+  });
+
+  it("sets amounts in fields in the amount styles (03-typography § Amount styles)", () => {
+    // Other amount fields: amount.title (22/28, 600).
+    const field = block("@utility amount-field {");
+    expect(field).toContain("font-size: var(--text-amount-title);");
+    expect(field).toContain(
+      "font-weight: var(--text-amount-title--font-weight);",
+    );
+    // A form's main amount: amount.display's weight at headlineSmall size.
+    const main = block("@utility amount-field-main {");
+    expect(main).toContain("font-size: var(--text-headline-small);");
+    expect(main).toContain(
+      "font-weight: var(--text-amount-display--font-weight);",
+    );
   });
 
   it("swipes titles with the highlighter", () => {

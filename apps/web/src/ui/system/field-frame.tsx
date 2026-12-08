@@ -121,7 +121,8 @@ export type FieldFrameProps = {
  * notes): the label above in `labelLarge` 500, a white 52dp box with a
  * 1.5dp border and `medium` corners, a 2dp Encre border and 4dp halo on
  * focus, the error or supporting text below in a live region. Labels wrap
- * and the box grows with the text size.
+ * and the box grows with the text size. The border, the halo and the label
+ * fade with effects-fast, under reduced motion too: nothing moves.
  */
 export function FieldFrame({
   id,
@@ -153,7 +154,7 @@ export function FieldFrame({
       <label
         htmlFor={id}
         className={cx(
-          "text-label-large font-medium",
+          "text-label-large font-medium transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
           look.label,
           hideLabel && "sr-only",
         )}
@@ -181,7 +182,9 @@ export function FieldFrame({
           multiline ? "items-stretch" : "items-center",
           shape === "pill" ? "rounded-full" : "rounded-medium",
           disabled ? "text-on-surface/38" : "text-on-surface",
-          "motion-safe:transition-[border-color,box-shadow] motion-safe:duration-(--duration-effects-fast) motion-safe:ease-(--easing-effects-fast)",
+          // Colour, border width and the halo's opacity only, so it fades
+          // under reduced motion too (06-motion § Reduced motion).
+          "transition-[border-color,border-width,box-shadow] duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
           look.box,
         )}
       >

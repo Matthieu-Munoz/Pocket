@@ -24,7 +24,11 @@ export type RadioGroupProps<V extends string> = {
   className?: string;
 };
 
-/** One choice among listed options; each row is the target. Selected: an Encre ring and dot (rebrand § Selection controls). */
+/**
+ * One choice among listed options; each row is the target (pocket-controls
+ * § Radio button). Selected: an Encre ring and a 10px dot that scales in with
+ * spatial-fast; reduced motion: the dot cross-fades.
+ */
 export function RadioGroup<V extends string>({
   legend,
   options,
@@ -51,15 +55,21 @@ export function RadioGroup<V extends string>({
               : "cursor-pointer text-on-surface",
           )}
         >
-          <input
-            type="radio"
-            name={groupName}
-            value={option.value}
-            checked={value === option.value}
-            disabled={option.disabled}
-            onChange={() => onChange(option.value)}
-            className="peer size-5 shrink-0 appearance-none rounded-full border-2 border-on-surface-variant outline-none checked:border-primary checked:bg-[radial-gradient(var(--color-primary)_38%,transparent_42%)] disabled:border-on-surface/38"
-          />
+          <span className="relative inline-flex size-5 shrink-0">
+            <input
+              type="radio"
+              name={groupName}
+              value={option.value}
+              checked={value === option.value}
+              disabled={option.disabled}
+              onChange={() => onChange(option.value)}
+              className="peer absolute inset-0 size-full cursor-[inherit] appearance-none rounded-full border-2 border-on-surface-variant bg-field outline-none transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast) checked:border-primary disabled:border-on-surface/38"
+            />
+            <span
+              aria-hidden
+              className="radio-dot pointer-events-none absolute inset-1.25 rounded-full bg-primary peer-disabled:bg-on-surface/38"
+            />
+          </span>
           {option.icon ? (
             <Icon name={option.icon} className="text-on-surface-variant" />
           ) : null}

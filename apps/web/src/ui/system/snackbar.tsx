@@ -97,7 +97,7 @@ function Snackbar({
       {item.action ? (
         <button
           type="button"
-          className="state-layer morph h-button shrink-0 rounded-full px-3 text-label-large text-inverse-primary focus-visible:outline-inverse-primary"
+          className="state-layer h-button shrink-0 rounded-full px-3 text-label-large text-inverse-primary focus-visible:outline-inverse-primary"
           onClick={() => {
             item.action?.onAction();
             onDone();
