@@ -14,7 +14,7 @@ export type CheckboxProps = {
   className?: string;
 };
 
-/** A checkbox in a row; the row is the target (system-components § Checkbox). */
+/** A checkbox in a row; the row is the target. Checked: Encre with a white check (rebrand § Selection controls). No base. */
 export function Checkbox({
   label,
   checked,
@@ -41,7 +41,7 @@ export function Checkbox({
             checked={checked}
             disabled={disabled}
             onChange={(event) => onChange(event.target.checked)}
-            className="peer absolute inset-0 size-full cursor-[inherit] appearance-none rounded-[2px] border-2 border-on-surface-variant checked:border-primary checked:bg-primary disabled:border-on-surface/38 disabled:checked:bg-on-surface/38"
+            className="peer absolute inset-0 size-full cursor-[inherit] appearance-none rounded-extra-small border-2 border-on-surface-variant checked:border-primary checked:bg-primary disabled:border-on-surface/38 disabled:checked:bg-on-surface/38"
           />
           <Icon
             name="check"

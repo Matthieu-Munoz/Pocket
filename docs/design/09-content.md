@@ -99,13 +99,13 @@ The French UI term for every concept in [../spec/02-concepts.md](../spec/02-conc
 
 ### Navigation and titles
 
-| Where            | French                                                                                                          |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- |
-| Navigation       | _Accueil_, _Activité_, _Plan_, _Comptes_ (Android); plus _À venir_, _Rapports_, _Abonnements_, _Réglages_ (web) |
-| FAB (extended)   | _Dépense_ (icon `add`). Collapsed FAB: content description _Ajouter une dépense_                                |
-| Home hero label  | _Reste à dépenser_                                                                                              |
-| Home sections    | _Dépenses courantes_, _À venir ce mois-ci_, _Hors plan_                                                         |
-| Add screen title | none visible; content description _Nouvelle dépense_ (or _Nouveau revenu_, _Nouveau virement_)                  |
+| Where            | French                                                                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Navigation       | _Accueil_, _Activité_, _Plan_, _Comptes_ (Android); plus _À venir_, _Rapports_, _Abonnements_, _Réglages_ (web)        |
+| Add button       | _Dépense_ (icon `add`; sidebar _Ajouter_). Always the content description _Ajouter une dépense_, extended or collapsed |
+| Home hero label  | _Reste à dépenser_                                                                                                     |
+| Home sections    | _Dépenses courantes_, _À venir ce mois-ci_, _Hors plan_                                                                |
+| Add screen title | none visible; content description _Nouvelle dépense_ (or _Nouveau revenu_, _Nouveau virement_)                         |
 
 ### Buttons and actions
 
@@ -192,14 +192,15 @@ On Home, saving an expense shows **no snackbar**: the number settling is the con
 
 ### Overspend and calm states
 
-| State                     | Copy                                                                          |
-| ------------------------- | ----------------------------------------------------------------------------- |
-| Line over plan            | _20 € de plus que prévu_                                                      |
-| Weekly line over its week | _8 € de plus cette semaine_                                                   |
-| Left to spend at zero     | _Plus rien à dépenser jusqu’au 4 janvier._                                    |
-| Left to spend negative    | _48 € de plus que le plan ce mois-ci._ + action _Prendre sur une autre ligne_ |
-| Line exactly on plan      | _Tout est dépensé_                                                            |
-| Line unused               | _Rien dépensé_                                                                |
+| State                            | Copy                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| Line over plan                   | _20 € de plus que prévu_                                                      |
+| Weekly line over its week        | _8 € de plus cette semaine_                                                   |
+| Left to spend at zero            | _Plus rien à dépenser jusqu’au 4 janvier._                                    |
+| Left to spend negative           | _48 € de plus que le plan ce mois-ci._ + action _Prendre sur une autre ligne_ |
+| Past month, not closed, negative | _48 € de plus que le plan en novembre._ + action _Clôturer novembre_          |
+| Line exactly on plan             | _Tout est dépensé_                                                            |
+| Line unused                      | _Rien dépensé_                                                                |
 
 ### Home banners
 

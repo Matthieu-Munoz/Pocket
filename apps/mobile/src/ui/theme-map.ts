@@ -2,9 +2,49 @@
 // native components): the full role map for the current scheme, never a seed
 // color, so nothing falls back to Material You wallpaper colors.
 import type { MaterialColors } from "@expo/ui/jetpack-compose";
-import { type ColorRole, colors, type Scheme } from "@pocket/tokens";
+import {
+  type ColorRole,
+  type ColorRoles,
+  colors,
+  type GroupColor,
+  type GroupColors,
+  groups,
+  type PocketColors,
+  pocket,
+  type Scheme,
+  size,
+} from "@pocket/tokens";
 
 type Hex = `#${string}`;
+
+export type Theme = {
+  scheme: Scheme;
+  /** Dark or high-contrast dark: drives the status bar and Compose's base palette. */
+  dark: boolean;
+  /** Either high-contrast scheme: no focus halo, the 2dp border carries focus. */
+  highContrast: boolean;
+  /** Every Material 3 role for `scheme`. */
+  colors: ColorRoles;
+  /** Pocket's semantic colors for `scheme`: ink, pencil, brand, field, press bases… */
+  pocket: PocketColors;
+  /** A group color's container, on-container, accent, fill and on-fill for `scheme`. */
+  group: (color: GroupColor) => GroupColors;
+  /** Sizes in dp (`pressDepth`, `textField`, `fieldBorder`, `focusHalo`…), the same in every scheme. */
+  size: typeof size;
+};
+
+export function themeFor(scheme: Scheme): Theme {
+  return {
+    scheme,
+    dark: scheme === "dark" || scheme === "highContrastDark",
+    highContrast:
+      scheme === "highContrastLight" || scheme === "highContrastDark",
+    colors: toHostColors(scheme),
+    pocket: pocket[scheme],
+    group: (color) => groups[color][scheme],
+    size,
+  };
+}
 
 /** Light or dark from the device, high contrast when the system asks for it. */
 export function schemeFor(device: {

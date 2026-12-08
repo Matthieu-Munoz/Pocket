@@ -18,9 +18,11 @@ export type MoneyFieldProps = Omit<
     value: Cents | null;
     /** Called on every keystroke with the cents read so far (null while unreadable) and the message to show on save. */
     onValueChange: (cents: Cents | null, error: string | null) => void;
+    /** The form's main amount: `headlineSmall` size instead of `titleLarge` (rebrand § Typography). */
+    main?: boolean;
   };
 
-/** A text field for an amount: decimal keyboard, `€` suffix, value in integer cents. */
+/** A text field for an amount: decimal keyboard, `€` suffix in pencil, value in integer cents. */
 export function MoneyField({
   value,
   onValueChange,
@@ -28,6 +30,7 @@ export function MoneyField({
   allowNegative,
   errorText,
   onBlur,
+  main = false,
   ...field
 }: MoneyFieldProps) {
   const [text, setText] = useState(() => formatMoneyInput(value));
@@ -46,7 +49,7 @@ export function MoneyField({
   return (
     <TextField
       {...field}
-      amount
+      amount={main ? "main" : true}
       short
       suffix="€"
       inputMode="decimal"

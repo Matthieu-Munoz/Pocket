@@ -125,7 +125,7 @@ export function AccountsStep(props: StepData) {
         {KIND_ORDER.map((kind) => (
           <Button
             key={kind}
-            variant="outlined"
+            variant="secondary"
             icon="add"
             onClick={() => setSheet({ mode: "new", kind })}
           >

@@ -7,7 +7,12 @@ import {
   unstable_getMaterialSymbolSourceAsync,
 } from "expo-symbols";
 import { useEffect, useState } from "react";
-import type { ImageSourcePropType } from "react-native";
+import {
+  type ImageSourcePropType,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { glyphSize } from "./icon-size";
 
 /** A Material Symbol name (the expo-symbols Android catalog). */
 export type SymbolName = NonNullable<
@@ -23,14 +28,26 @@ export type IconProps = {
 
 /** A decorative icon in a React Native view: the text next to it carries the meaning. */
 export function Icon({ name, color, size = sizes.icon }: IconProps) {
+  const { fontScale } = useWindowDimensions();
+  const glyph = glyphSize(size, fontScale);
   return (
-    <SymbolView
-      name={{ android: name, web: name }}
-      size={size}
-      tintColor={color}
+    <View
+      style={{
+        width: size,
+        height: size,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
       accessible={false}
       importantForAccessibility="no-hide-descendants"
-    />
+    >
+      <SymbolView
+        name={{ android: name, web: name }}
+        size={glyph}
+        style={{ width: size, height: size }}
+        tintColor={color}
+      />
+    </View>
   );
 }
 

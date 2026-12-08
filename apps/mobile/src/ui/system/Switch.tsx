@@ -1,0 +1,143 @@
+// Pocket's switch (rebrand spec § Selection controls): a 52 × 32 track, Encre
+// with a white thumb when on, outlined when off; the thumb grows while
+// pressed and slides with the fast spatial spring (it jumps under reduced
+// motion). TOGGLE_ON / TOGGLE_OFF haptics. The whole row toggles.
+import { corner, motion, size, space } from "@pocket/tokens";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
+import { textStyle } from "../fonts";
+import { springFor } from "../motion";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import { haptic } from "./haptics";
+import {
+  SWITCH_TRACK_HEIGHT,
+  switchHaptic,
+  switchLook,
+  switchThumb,
+} from "./selection-look";
+import { useReducedMotion } from "./useReducedMotion";
+
+const THUMB_SPRING = springFor(motion.expressive.spatialFast);
+
+export type SwitchProps = {
+  label: string;
+  supportingText?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  testID?: string;
+};
+
+export function Switch({
+  label,
+  supportingText,
+  checked,
+  onChange,
+  disabled = false,
+  testID,
+}: SwitchProps) {
+  const theme = useTheme();
+  const reducedMotion = useReducedMotion();
+  const [pressed, setPressed] = useState(false);
+  const look = switchLook(checked, disabled, theme);
+  const thumb = switchThumb(checked, pressed && !disabled);
+
+  const left = useSharedValue(thumb.left);
+  const top = useSharedValue(thumb.top);
+  const box = useSharedValue(thumb.size);
+  useEffect(() => {
+    const go = (v: number) => (reducedMotion ? v : withSpring(v, THUMB_SPRING));
+    left.value = go(thumb.left);
+    top.value = go(thumb.top);
+    box.value = go(thumb.size);
+  }, [thumb.left, thumb.top, thumb.size, reducedMotion, left, top, box]);
+  const thumbStyle = useAnimatedStyle(() => ({
+    left: left.value,
+    top: top.value,
+    width: box.value,
+    height: box.value,
+  }));
+
+  const text = disabled
+    ? withOpacity(theme.colors.onSurface, motion.stateLayer.disabledContent)
+    : theme.colors.onSurface;
+
+  return (
+    <Pressable
+      onPress={() => {
+        haptic(switchHaptic(!checked));
+        onChange(!checked);
+      }}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      disabled={disabled}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityHint={supportingText}
+      accessibilityState={{ checked, disabled }}
+      android_ripple={{
+        color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
+      }}
+      testID={testID}
+      style={styles.row}
+    >
+      <View style={styles.text}>
+        <Text style={[textStyle("bodyLarge"), { color: text }]}>{label}</Text>
+        {supportingText ? (
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              { color: theme.colors.onSurfaceVariant },
+            ]}
+          >
+            {supportingText}
+          </Text>
+        ) : null}
+      </View>
+      <View
+        style={[
+          styles.track,
+          {
+            backgroundColor: look.track,
+            borderColor: look.trackBorder ?? look.track,
+          },
+        ]}
+      >
+        <Animated.View
+          style={[styles.thumb, { backgroundColor: look.thumb }, thumbStyle]}
+        />
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[4],
+    minHeight: size.touchTarget,
+    paddingVertical: space[2],
+    paddingHorizontal: space[4],
+  },
+  text: { flex: 1 },
+  track: {
+    width: size.switchTrackWidth,
+    height: SWITCH_TRACK_HEIGHT,
+    borderRadius: corner.full,
+    borderWidth: 2,
+  },
+  // Positioned inside the 2dp border: offsets are from the track's outer edge.
+  thumb: {
+    position: "absolute",
+    marginLeft: -2,
+    marginTop: -2,
+    borderRadius: corner.full,
+  },
+});

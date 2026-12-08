@@ -1,0 +1,158 @@
+// The press-down primitive (rebrand spec § Press-down behavior): a pressable
+// object on a solid base offset `size.pressDepth` below it. Pressed, the object
+// travels down onto the base; released, it springs back (standard fast spatial
+// spring, no overshoot). The action fires on release with no delay, and
+// sliding off cancels (Pressable's press retention). Reduced motion shows the
+// pressed position at once. Disabled: flat, no base, no travel, no haptic.
+import { type PressVariant, pressLook } from "@pocket/shared";
+import { corner, motion, size } from "@pocket/tokens";
+import { type ReactNode, useEffect, useState } from "react";
+import {
+  type AccessibilityRole,
+  type AccessibilityState,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
+import { springFor } from "../motion";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import { haptic } from "./haptics";
+import { hasBase, pressBaseColor, pressHaptic } from "./press";
+import { useReducedMotion } from "./useReducedMotion";
+
+const PRESS_SPRING = springFor(motion.standard.spatialFast);
+
+export type PressBaseProps = {
+  variant: PressVariant;
+  disabled?: boolean;
+  /** Fires on release, never on press-in. */
+  onPress: () => void;
+  onLongPress?: () => void;
+  accessibilityLabel?: string;
+  accessibilityRole?: AccessibilityRole;
+  accessibilityState?: AccessibilityState;
+  accessibilityHint?: string;
+  /** Corner radius of the object and its base. Default `corner.full` (pill). */
+  radius?: number;
+  /** Draws a base that isn't a rounded rectangle (the pocket Add button). */
+  renderBase?: (color: string) => ReactNode;
+  /** The pressed state layer's color (10 %); none when omitted. */
+  stateLayer?: string;
+  /** Layout of the whole control (object plus the base's room). */
+  style?: StyleProp<ViewStyle>;
+  /** The object itself: its fill, border, padding. */
+  objectStyle?: StyleProp<ViewStyle>;
+  hitSlop?: number;
+  testID?: string;
+  children: ReactNode;
+};
+
+export function PressBase({
+  variant,
+  disabled = false,
+  onPress,
+  onLongPress,
+  accessibilityLabel,
+  accessibilityRole = "button",
+  accessibilityState,
+  accessibilityHint,
+  radius = corner.full,
+  renderBase,
+  stateLayer,
+  style,
+  objectStyle,
+  hitSlop,
+  testID,
+  children,
+}: PressBaseProps) {
+  const theme = useTheme();
+  const reducedMotion = useReducedMotion();
+  const [pressed, setPressed] = useState(false);
+  const look = pressLook({ variant, pressed, disabled, reducedMotion });
+  const baseColor = pressBaseColor(look, theme.pocket);
+  const room = hasBase(variant) ? size.pressDepth : 0;
+
+  const travel = useSharedValue(0);
+  useEffect(() => {
+    travel.value = look.animate
+      ? withSpring(look.offset, PRESS_SPRING)
+      : look.offset;
+  }, [look.offset, look.animate, travel]);
+  const moving = useAnimatedStyle(() => ({
+    transform: [{ translateY: travel.value }],
+  }));
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress}
+      onPressIn={() => {
+        setPressed(true);
+        const kind = pressHaptic(variant);
+        if (kind && !disabled) haptic(kind);
+      }}
+      onPressOut={() => setPressed(false)}
+      disabled={disabled}
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled, ...accessibilityState }}
+      hitSlop={hitSlop}
+      testID={testID}
+      style={[{ paddingBottom: room }, style]}
+    >
+      {baseColor ? (
+        renderBase ? (
+          <View
+            pointerEvents="none"
+            style={[styles.base, { top: size.pressDepth }]}
+          >
+            {renderBase(baseColor)}
+          </View>
+        ) : (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.base,
+              {
+                top: size.pressDepth,
+                borderRadius: radius,
+                backgroundColor: baseColor,
+              },
+            ]}
+          />
+        )
+      ) : null}
+      <Animated.View style={[{ borderRadius: radius }, objectStyle, moving]}>
+        {children}
+        {stateLayer && pressed && !disabled ? (
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                borderRadius: radius,
+                backgroundColor: withOpacity(
+                  stateLayer,
+                  motion.stateLayer.pressed,
+                ),
+              },
+            ]}
+          />
+        ) : null}
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: { position: "absolute", left: 0, right: 0, bottom: 0 },
+});

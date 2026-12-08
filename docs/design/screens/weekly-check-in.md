@@ -73,7 +73,7 @@ One scrolling page with four short sections, not a wizard: the whole check-in is
 │  └──────────────────────┘                │
 │  C’est le même solde                     │ text button
 │                                          │
-│                          [ Terminer ]    │ filled button
+│                          [ Terminer ]    │ primary button
 └──────────────────────────────────────────┘
 ```
 
@@ -85,7 +85,7 @@ One scrolling page with four short sections, not a wizard: the whole check-in is
 
 ## Web layout
 
-Reading page, 720px. Same four sections in the same order. At expanded width the _Hors plan à ranger_ rows put the chips on the same line as the expense, and the balance field and _Corriger_ sit on one line. On mouse-first web the balance field is the dense 40px field (`size.textFieldDense`), its label _Solde affiché par ta banque_ inline before the value ([Text fields](../components/system-components.md#text-fields)); on touch it is the standard 56px field.
+Reading page, 720px. Same four sections in the same order. At expanded width the _Hors plan à ranger_ rows put the chips on the same line as the expense, and the balance field and _Corriger_ sit on one line. On mouse-first web the balance field is the dense 40px field (`size.textFieldDense`), its label _Solde affiché par ta banque_ inline before the value ([Text fields](../components/pocket-controls.md#text-field-family)); on touch it is the standard 56px field.
 
 ```
 ┌──────────────┬──────────────────────────────────────────────────────────────┐
@@ -127,7 +127,7 @@ No highlighter on this screen: nothing needs pointing at.
 
 ## Components
 
-[Top app bars](../components/system-components.md#top-app-bars), [Money](../components/pocket-components.md#money), [Line row](../components/pocket-components.md#line-row) with [Line progress](../components/pocket-components.md#line-progress), [Transaction row](../components/pocket-components.md#transaction-row), [Chips](../components/system-components.md#chips), [Line picker](../components/pocket-components.md#line-picker) (_Autre…_), [Upcoming row](../components/pocket-components.md#upcoming-row), [Text fields](../components/system-components.md#text-fields), [Buttons](../components/system-components.md#buttons), [Snackbars](../components/system-components.md#snackbars).
+[Top app bars](../components/system-components.md#top-app-bars), [Money](../components/pocket-components.md#money), [Line row](../components/pocket-components.md#line-row) with [Line progress](../components/pocket-components.md#line-progress), [Transaction row](../components/pocket-components.md#transaction-row), [Chips](../components/pocket-controls.md#chips), [Line picker](../components/pocket-components.md#line-picker) (_Autre…_), [Upcoming row](../components/pocket-components.md#upcoming-row), [Text fields](../components/pocket-controls.md#text-field-family), [Buttons](../components/pocket-controls.md#buttons), [Snackbars](../components/system-components.md#snackbars).
 
 ## Data
 

@@ -544,7 +544,7 @@ export function LineEditor({
         </Button>
         {saveAndAdd ? (
           <Button
-            variant="outlined"
+            variant="secondary"
             writes
             loading={saving && lastAgain}
             onClick={() => void save(true)}

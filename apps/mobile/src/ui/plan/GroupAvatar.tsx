@@ -1,5 +1,5 @@
 // The group / line avatar (pocket-components § Avatars): a circle in the
-// group's container color with its icon in on-container. Decorative: the row
+// group's strong fill with its icon in on-fill (rebrand spec § Color). Decorative: the row
 // names the line or group. Lines have no icon of their own.
 import type { Group } from "@pocket/shared";
 import { corner, size as sizes } from "@pocket/tokens";
@@ -32,16 +32,12 @@ export function GroupAvatar({
         width: box,
         height: box,
         borderRadius: corner.full,
-        backgroundColor: colors.container,
+        backgroundColor: colors.fill,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <Icon
-        name={group.icon as SymbolName}
-        size={icon}
-        color={colors.onContainer}
-      />
+      <Icon name={group.icon as SymbolName} size={icon} color={colors.onFill} />
     </View>
   );
 }

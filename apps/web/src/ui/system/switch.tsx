@@ -14,7 +14,7 @@ export type SwitchProps = {
   className?: string;
 };
 
-/** On/off flag in a row; the whole row is the target (system-components § Switch). */
+/** On/off flag in a row; the whole row is the target. On: an Encre track with a white thumb (rebrand § Selection controls). */
 export function Switch({
   label,
   supportingText,
@@ -66,7 +66,7 @@ export function Switch({
             ? "border-on-surface/12 bg-on-surface/12"
             : checked
               ? "border-primary bg-primary"
-              : "border-outline bg-surface-container-highest",
+              : "border-outline bg-field",
         )}
       >
         <span

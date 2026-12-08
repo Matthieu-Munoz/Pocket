@@ -8,8 +8,8 @@ import { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { COPY } from "../copy";
 import { EmptyState } from "../pocket/EmptyState";
+import { Button } from "../system/Button";
 import { Screen } from "../system/Screen";
-import { TextButton } from "./buttons";
 import { PLAN_COPY } from "./copy";
 import { EmptyGroup, GroupHeader } from "./GroupHeader";
 import { MonthSwitcher } from "./MonthSwitcher";
@@ -27,14 +27,16 @@ import { usePlan } from "./usePlan";
 export function PlanScreen() {
   const { state, retry } = usePlan();
   return (
-    <Screen title={COPY.tabs.plan}>
+    <Screen title={COPY.tabs.plan} topLevel>
       {state.status === "loading" ? (
         <PlanSkeleton />
       ) : state.status === "error" ? (
         <EmptyState
           icon="cloud_off"
           title={state.message}
-          action={<TextButton label={PLAN_COPY.retry} onPress={retry} />}
+          action={
+            <Button variant="text" label={PLAN_COPY.retry} onPress={retry} />
+          }
         />
       ) : (
         <PlanContent source={state.source} today={state.today} />

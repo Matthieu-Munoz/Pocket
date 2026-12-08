@@ -57,7 +57,7 @@ Routes: Android `/settings`, web `/settings`.
 └──────────────────────────────────────────┘
 ```
 
-- Grouped settings blocks use `surfaceContainerLow` ([Surfaces](../02-color.md#surfaces-the-page-model)); rows are M3 list items with hairline dividers inside a block, with no trailing chevron ([Lists](../components/system-components.md#lists)): the value under the label says what a tap changes.
+- Grouped settings blocks use `surfaceContainerLow` ([Surfaces](../02-color.md#surfaces-the-page-model)); rows are list rows with hairline dividers inside a block, with no trailing chevron ([Lists](../components/system-components.md#lists)): the value under the label says what a tap changes.
 - Tapping a reminder row (outside its switch) opens its time picker; _Point de la semaine_ opens a sheet with a day select and a time picker.
 - The footer shows the version, the server and the last sync, for support and trust. The server host shown is the configured one; the wireframe's is a placeholder.
 
@@ -72,10 +72,10 @@ Tapping _Début du mois_ opens a sheet:
 │  ( ) Un autre jour   [ 27 ▾ ]            │
 │                                          │
 │  Décembre ira du 5 décembre au 4 janvier.│ live preview
-│  [            Enregistrer             ]  │ full-width filled button
+│  [            Enregistrer             ]  │ full-width primary button
 ```
 
-On Android the sheet has one full-width filled _Enregistrer_ and no _Annuler_: drag, back and a scrim tap dismiss it ([Bottom sheets](../components/system-components.md#bottom-sheets)). On web medium+ the same form is a dialog ending with _Annuler_ and a filled _Enregistrer_ ([Dialogs](../components/system-components.md#dialogs)).
+On Android the sheet has one full-width primary _Enregistrer_ and no _Annuler_: drag, back and a scrim tap dismiss it ([Bottom sheets](../components/system-components.md#bottom-sheets)). On web medium+ the same form is a dialog ending with _Annuler_ and a filled _Enregistrer_ ([Dialogs](../components/system-components.md#dialogs)).
 
 Changing the day asks once, naming the transition month: _Changer le début du mois ?_ / _Décembre garde ses dates. Janvier ira du 5 au 31 janvier, puis chaque mois commencera le 1er._ / _Changer_, _Annuler_. The new day applies from the next budget month; the current month keeps its dates, so nothing on screen changes mid-month, and closed months never change ([Budget month](../../spec/02-concepts.md#budget-month)). The sheet previews the same sentence live as a day is picked.
 
@@ -125,7 +125,7 @@ Sections in the order they're needed: budget behavior first (rare but important)
 
 ## Components
 
-[Top app bars](../components/system-components.md#top-app-bars), [Lists](../components/system-components.md#lists), [Dividers](../components/system-components.md#dividers), [Selection controls](../components/system-components.md#selection-controls) (switches, radios), [Menus and selects](../components/system-components.md#menus-and-selects), [Date and time pickers](../components/system-components.md#date-and-time-pickers) (time picker, Android only), [Bottom sheets](../components/system-components.md#bottom-sheets), [Dialogs](../components/system-components.md#dialogs), [Buttons](../components/system-components.md#buttons), [Progress and loading](../components/system-components.md#progress-and-loading), [Snackbars](../components/system-components.md#snackbars), [Sync status](../components/pocket-components.md#sync-status).
+[Top app bars](../components/system-components.md#top-app-bars), [Lists](../components/system-components.md#lists), [Dividers](../components/system-components.md#dividers), [Selection controls](../components/pocket-controls.md#selection-controls) (switches, radios), [Menus and selects](../components/system-components.md#menus-and-selects), [Date and time pickers](../components/system-components.md#date-and-time-pickers) (time picker, Android only), [Bottom sheets](../components/system-components.md#bottom-sheets), [Dialogs](../components/system-components.md#dialogs), [Buttons](../components/pocket-controls.md#buttons), [Progress and loading](../components/system-components.md#progress-and-loading), [Snackbars](../components/system-components.md#snackbars), [Sync status](../components/pocket-components.md#sync-status).
 
 ## States
 
