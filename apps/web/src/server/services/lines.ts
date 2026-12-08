@@ -24,6 +24,7 @@ import type { z } from "zod";
 import {
   archivedFilter,
   type DbOrTx,
+  invalid,
   isForeignKeyViolation,
   listOrder,
   nextSortOrder,
@@ -174,7 +175,20 @@ export async function unarchiveLine(db: Db, id: Id): Promise<Line> {
   return row;
 }
 
-/** Sets the line's amount for one budget month (0 = skip); a second put on the same month replaces it. */
+/**
+ * A negative override on a line that isn't weekly. Developer-only English
+ * (roadmap §2.5) until 09-content § Errors has a French message for it: the
+ * override sheet only offers a negative amount on a weekly line.
+ */
+export const NEGATIVE_OVERRIDE_MESSAGE =
+  "Only a weekly line's override can be negative";
+
+/**
+ * Sets the line's amount for one budget month; a second put on the same month
+ * replaces it. On a weekly line the amount is an extra on top of the weekly
+ * plan, positive or negative; on any other line it replaces the planned
+ * amount, so it is 0 (skip the month) or more (plan.md § Month overrides).
+ */
 export async function putOverride(
   db: Db,
   lineId: Id,
@@ -184,7 +198,10 @@ export async function putOverride(
   const m = validate(monthKeySchema, month);
   const body = validate(lineOverridePutSchema, { amount });
   return orNotFound(async () => {
-    await findLine(db, lineId);
+    const line = await findLine(db, lineId);
+    if (body.amount < 0 && line.frequency !== "weekly") {
+      throw invalid(NEGATIVE_OVERRIDE_MESSAGE);
+    }
     const [row] = await db
       .insert(lineOverrides)
       .values({ lineId, month: m, amount: body.amount })
