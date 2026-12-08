@@ -10,21 +10,21 @@ How space is measured, how screens adapt from a phone to a wide browser, and the
 
 ## Spacing scale
 
-| Token        | Value | Typical use                                                                |
-| ------------ | ----- | -------------------------------------------------------------------------- |
-| `space.0`    | 0     |                                                                            |
-| `space.half` | 2     | Icon-to-badge offset, hairline insets                                      |
-| `space.1`    | 4     | Between an amount and its unit label, chip icon gap                        |
-| `space.2`    | 8     | Between related items in a row, section title to its content               |
-| `space.3`    | 12    | Between chips, between label and field, list row vertical padding          |
-| `space.4`    | 16    | Page margin on phones, list row horizontal padding, card padding           |
-| `space.5`    | 20    | Hero block internal spacing                                                |
-| `space.6`    | 24    | Page margin on tablet and web, dialog padding, between form groups         |
-| `space.8`    | 32    | Between page sections                                                      |
-| `space.10`   | 40    | Above the hero, between major blocks on web                                |
-| `space.12`   | 48    | Top of empty states, bottom padding above the FAB                          |
-| `space.16`   | 64    | Web page top margin                                                        |
-| `space.20`   | 80    | Scroll padding at the bottom of lists so the FAB never covers the last row |
+| Token        | Value | Typical use                                                                                                                                         |
+| ------------ | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `space.0`    | 0     |                                                                                                                                                     |
+| `space.half` | 2     | Hairline insets, sidebar item gap                                                                                                                   |
+| `space.1`    | 4     | Between an amount and its unit label, chip icon gap, a badge's rise above its icon                                                                  |
+| `space.2`    | 8     | Between related items in a row, section title to its content                                                                                        |
+| `space.3`    | 12    | Between label and field, list row vertical padding (one-line rows with a 40dp avatar use `space.2`: 40 + 2 × 8 = 56), a badge's overlap of its icon |
+| `space.4`    | 16    | Page margin on phones, list row horizontal padding, card padding                                                                                    |
+| `space.5`    | 20    | Hero block internal spacing                                                                                                                         |
+| `space.6`    | 24    | Page margin on tablet and web, dialog padding, between form groups                                                                                  |
+| `space.8`    | 32    | Between page sections                                                                                                                               |
+| `space.10`   | 40    | Above the hero, between major blocks on web                                                                                                         |
+| `space.12`   | 48    | Top of empty states, bottom padding above the FAB                                                                                                   |
+| `space.16`   | 64    | Web page top margin                                                                                                                                 |
+| `space.20`   | 80    | Scroll padding at the bottom of lists so the FAB never covers the last row                                                                          |
 
 Rules:
 
@@ -33,24 +33,40 @@ Rules:
 
 ## Fixed sizes
 
-| Thing                                  | Size                                                                                                                                     | Source                                      |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Minimum touch target                   | 48 × 48dp (web: 40 × 40px for mouse-first controls, 48px on touch). One exception: web sidebar items are 32px for density, 48px on touch | Material 3, WCAG 2.5.8                      |
-| One-line list row                      | min 56dp                                                                                                                                 | M3 list                                     |
-| Two-line list row                      | min 72dp                                                                                                                                 | M3 list                                     |
-| Three-line list row                    | min 88dp                                                                                                                                 | M3 list                                     |
-| Web table row                          | 40px, including the year grid (its cells stack real over planned)                                                                        |                                             |
-| Small top app bar                      | 64dp                                                                                                                                     | M3                                          |
-| Medium flexible top app bar (expanded) | 112dp, collapses to 64dp                                                                                                                 | M3 Expressive                               |
-| Navigation bar                         | 64dp + bottom inset                                                                                                                      | M3 Expressive (short bar, icon above label) |
-| Navigation rail (collapsed)            | 96dp wide                                                                                                                                | M3 Expressive                               |
-| Web sidebar                            | 248px, collapsible to 0                                                                                                                  | Pocket (Notion-like)                        |
-| FAB                                    | 56dp; extended FAB 56dp tall                                                                                                             | M3                                          |
-| Icon                                   | 24dp (default), 20dp (dense rows, chips), 18dp (inline with text), 40dp (avatars contain a 24dp icon)                                    | Material Symbols                            |
-| Group / pot avatar                     | 40dp                                                                                                                                     | Pocket                                      |
-| Keypad key                             | min 64dp tall (72dp on windows ≥ 800dp tall), width a quarter of the keypad (4 columns)                                                  | Pocket                                      |
-| Progress bar (line progress)           | 6dp tall, full corner                                                                                                                    | Pocket                                      |
-| Hero highlight                         | see [components/pocket-components.md](components/pocket-components.md#hero-amount)                                                       |                                             |
+| Thing                                  | Size                                                                                                                                                                              | Source                                      |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Minimum touch target                   | 48 × 48dp (web: 40 × 40px for mouse-first controls, 48px on touch). One exception: web sidebar items are 32px for density, 48px on touch                                          | Material 3, WCAG 2.5.8                      |
+| One-line list row                      | min 56dp; with a 40dp avatar the vertical padding is `space.2` (8dp), as in M3                                                                                                    | M3 list                                     |
+| Two-line list row                      | min 72dp                                                                                                                                                                          | M3 list                                     |
+| Three-line list row                    | min 88dp                                                                                                                                                                          | M3 list                                     |
+| Web table row                          | 40px (`size.webTableRow`); the year grid's two-figure rows (real over planned) are 48px (`size.yearGridRow`)                                                                      |                                             |
+| Small top app bar                      | 64dp                                                                                                                                                                              | M3                                          |
+| Medium flexible top app bar (expanded) | 112dp, collapses to 64dp                                                                                                                                                          | M3 Expressive                               |
+| Navigation bar                         | 64dp + bottom inset                                                                                                                                                               | M3 Expressive (short bar, icon above label) |
+| Navigation rail (collapsed)            | 96dp wide                                                                                                                                                                         | M3 Expressive                               |
+| Web sidebar                            | 248px, collapsible to 0; items 32px tall (`size.webSidebarItem`) and 224px wide (248 − 2 × `space.3`); wordmark 20px (`size.wordmarkSidebar`)                                     | Pocket (Notion-like)                        |
+| FAB                                    | 56dp; extended FAB 56dp tall                                                                                                                                                      | M3                                          |
+| Icon                                   | 24dp (default), 20dp (dense rows), 18dp (`size.iconInline`: chip leading icons, as in M3, and inline with text), 40dp (avatars contain a 24dp icon)                               | Material Symbols                            |
+| Group / pot avatar                     | 40dp (`size.avatar`); 32dp in dense web lists and the year grid (`size.avatarDense`); 24dp in chips and group headers (`size.avatarChip`)                                         | Pocket                                      |
+| Keypad key                             | min 64dp tall (`size.keypadKeyMinHeight`), 72dp on windows ≥ 800dp tall (`size.keypadKeyHeight`), width a quarter of the keypad (4 columns)                                       | Pocket                                      |
+| Progress bar (line progress)           | 6dp tall, full corner                                                                                                                                                             | Pocket                                      |
+| Button                                 | 40dp (`size.button`); medium 56dp (`size.buttonMedium`) for the bottom action of a full-screen Android flow                                                                       | M3 Expressive                               |
+| Text field                             | 56dp (`size.textField`); 40px (`size.textFieldDense`) for a field inline in a web row on mouse-first web (the weekly check-in's balance)                                          | M3                                          |
+| Chip                                   | 32dp tall (`size.chip`), 48dp touch target                                                                                                                                        | M3                                          |
+| Switch                                 | track 52 × 32dp (`size.switchTrackWidth`)                                                                                                                                         | M3                                          |
+| Navigation indicator (bar, rail)       | pill 56 × 32dp (`size.navIndicatorWidth` × `size.navIndicatorHeight`)                                                                                                             | M3 Expressive                               |
+| Badge                                  | count 16dp tall, min 16dp wide (`size.badge`); dot 6dp (`size.badgeDot`)                                                                                                          | M3                                          |
+| Month status dot                       | 8dp (`size.statusDot`), `space.2` after the month name: month switcher and month list                                                                                             | Pocket                                      |
+| Day header (Activity)                  | 40dp (`size.dayHeader`), 56dp when the income wraps to a second line                                                                                                              | Pocket                                      |
+| Empty state                            | icon 40dp (`size.emptyStateIcon`); Home before setup: the outlined pocket shape, 96dp (`size.pocketOutline`)                                                                      | Pocket                                      |
+| Loading indicators                     | `LoadingIndicator` and `ContainedLoadingIndicator` 48dp (`size.loadingIndicator`); pull to refresh 40dp (`size.pullToRefreshIndicator`); in a button 18dp (`size.buttonProgress`) | M3 Expressive                               |
+| Bottom sheet drag handle               | 32 × 4dp (`size.dragHandleWidth` × `size.dragHandleHeight`), centered in the 48dp M3 handle area                                                                                  | M3                                          |
+| Snackbar                               | 48dp one line (`size.snackbarOneLine`), 68dp two lines (`size.snackbarTwoLine`); web medium+ max 560px wide (`size.snackbarMaxWidth`)                                             | M3                                          |
+| Tooltip                                | max width 200dp plain (`size.tooltipPlainMaxWidth`), 320dp rich (`size.tooltipRichMaxWidth`)                                                                                      | M3                                          |
+| Dialog                                 | 280 to 560dp wide (`size.dialogMinWidth`, `size.dialogMaxWidth`)                                                                                                                  | M3                                          |
+| Menu                                   | items 48dp (M3); 40px (`size.menuItemDense`) on mouse-first web menus; 112 to 280dp wide (`size.menuMinWidth`, `size.menuMaxWidth`)                                               | M3                                          |
+| Year grid                              | label column 240px (`size.yearGridLabelColumn`), month columns min 96px (`size.yearGridColumn`), rows 48px (`size.yearGridRow`)                                                   | Pocket                                      |
+| Hero highlight                         | see [components/pocket-components.md](components/pocket-components.md#hero-amount)                                                                                                |                                             |
 
 ## Android (compact window)
 
@@ -104,21 +120,21 @@ Page padding: 24px on medium, 32px on expanded and up. Page top margin: 40px (ex
 
 ```
 ┌────────┬───────────────────────────────────────────────────────────┐
-│Sidebar │  Décembre (5 déc. au 4 janv.)                              │
+│Sidebar │  ‹ Décembre ○ ▾ ›   5 déc. → 4 janv.                       │
 │248px   │                                                           │
-│        │  ┌───────── main 1fr (max 640) ────────┐ ┌─ side 360 ───┐ │
+│        │  ┌───────── main 1fr (max 640) ────────┐ ┌─ side 400 ───┐ │
 │        │  │ Reste à dépenser                     │ │ À venir      │ │
-│        │  │ 1 234,56 €  (hero)                   │ │ Loyer  5 janv│ │
-│        │  │ 41 € par jour   120 € cette semaine │ │ …            │ │
-│        │  │                                      │ │              │ │
+│        │  │ 785,65 €  (hero)                     │ │ Électricité  │ │
+│        │  │ 30,21 € par jour  120,86 € cette sem.│ │ 68 €  Valider│ │
+│        │  │                                      │ │ …            │ │
 │        │  │ Dépenses courantes                   │ │ Hors plan    │ │
-│        │  │ Courses ▓▓▓▓▓▓░░░ 92 € sur 140 €    │ │ 3 dépenses   │ │
+│        │  │ Courses ▓▓▓▓▓▓░░░ 22,00 € sur 35 €   │ │ 3 dépenses   │ │
 │        │  │ …                                    │ │              │ │
 │        │  └──────────────────────────────────────┘ └──────────────┘ │
 └────────┴───────────────────────────────────────────────────────────┘
 ```
 
-Two panes, 32px gap. Below 1100px the side pane moves under the main one.
+Two panes, 32px gap. The side pane is 400px from 1200px (large, as drawn) and 360px from 1100 to 1199px; below 1100px it moves under the main one. Line rows put their bar inline between the name and the amounts (min 120px); when the main column is narrower than 600px, the bar moves under the name (a two-line row) instead of shrinking further. At 1280px with the side pane the main column is 536px (1280 − 248 − 64 padding − 32 gap − 400), so the bar is under the name there.
 
 ### List-detail on web
 
@@ -129,10 +145,10 @@ Activity, Plan and Accounts use M3's list-detail pattern:
 
 ### Sidebar (expanded web)
 
-Notion-like: quiet, `surfaceContainerLow` background, no border, items 32px tall, 8px corner, icon 20px + `labelLarge`.
+Notion-like: quiet, `surfaceContainerLow` background, no border, items 32px tall and 224px wide, 8px corner, icon 20px + `labelLarge`. Component spec: [Web sidebar](components/system-components.md#web-sidebar).
 
 ```
-Pocket                      ← wordmark, 20px
+pocket                 [⇤]  ← wordmark (lowercase, `onSurface`), 20px; collapse button
 [ + Ajouter ]               ← filled tonal button, full width
 
 Accueil
@@ -144,11 +160,11 @@ Rapports
 Abonnements
 
 (push to bottom)
+Synchronisation             ← only while offline, above Réglages
 Réglages
-Statut de synchro           ← only when offline or failing
 ```
 
-Selected item: `secondaryContainer` background, filled icon. Hover: 8% state layer.
+Selected item: `secondaryContainer` background, filled icon. Hover: 8% state layer. A count (the _Comptes_ badge) sits trailing in the item row, not on the 20px icon.
 
 ## Alignment
 
@@ -164,7 +180,7 @@ Selected item: `secondaryContainer` background, filled icon. Hover: 8% state lay
 | Page       | content                                                                           | 0                                                                   |
 | Pinned     | top app bar when scrolled, sticky day headers, year grid sticky column and header | 0, with `surfaceContainer` color when scrolled (M3 scroll behavior) |
 | Navigation | nav bar, rail, sidebar                                                            | 0 (color only)                                                      |
-| Floating   | FAB, floating toolbar                                                             | 3                                                                   |
+| Floating   | FAB (level 0 when it sits inside the navigation rail)                             | 3                                                                   |
 | Overlays   | menus, tooltips                                                                   | 2                                                                   |
 | Sheets     | bottom sheets (modal)                                                             | 1, with scrim                                                       |
 | Dialogs    | dialogs                                                                           | 3, with scrim                                                       |
@@ -175,5 +191,5 @@ Scrim: `scrim` at 32% opacity.
 ## Density
 
 - Android uses Material's default density. No compact mode.
-- Web tables (year grid, activity at expanded width) use 40px rows and `bodyMedium`; year grid cells use `amount.small`, real over planned.
+- Web tables (activity at expanded width) use 40px rows and `bodyMedium`; the year grid's two-figure rows are 48px, cells in `amount.small` (real) over `amount.caption` (planned).
 - Never shrink touch targets for density; shrink padding.

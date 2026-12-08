@@ -33,6 +33,7 @@ Pocket is a French school notebook made modern: plans are written in **pencil** 
 - **Building a screen:** its file in [screens/](screens/README.md), then the components it links, then [patterns.md](patterns.md) for behaviour.
 - **Building a component:** its section in [components/](components/), then [02-color.md](02-color.md), [03-typography.md](03-typography.md) and [06-motion-haptics.md](06-motion-haptics.md) for its tokens.
 - **Writing any UI text:** [09-content.md](09-content.md) first.
+- **Writing an example (figures, names, dates):** use the one example world in [components/pocket-components.md#example-data](components/pocket-components.md#example-data) (Thursday 10 December 2026, _Reste à dépenser_ 785,65 €). Every file uses it, so figures can be checked against each other.
 - **Making a design decision that isn't covered:** [01-direction.md](01-direction.md), then add the decision to the right file and to the decisions log.
 
 ## Quick reference

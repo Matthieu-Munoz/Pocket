@@ -45,7 +45,7 @@ CSS has no springs; use `linear()` approximations generated from the spring toke
 | Opening Add from the FAB                   | **Container transform**: the FAB grows into the Add screen (spatial.slow). Closing on save reverses into the FAB position. | Dialog scales from 0.96 + fade (spatial.default)                         |
 | Sheets                                     | Native modal bottom sheet (slides up, spatial.slow, follows the finger)                                                    | Same on compact; centered dialog on medium and up                        |
 | Month switching (previous / next)          | Shared axis X: content slides 30dp and fades in the direction of time                                                      | Same                                                                     |
-| Plan ↔ Ahead tabs                          | Shared axis X                                                                                                              | Same                                                                     |
+| Plan's _Lignes_ ↔ _À venir_ segments       | Shared axis X                                                                                                              | Same                                                                     |
 
 Predictive back (Android 14+): screens shrink and follow the back gesture before committing. Every screen must support it; nothing intercepts back except a form with unsaved changes (which asks once, see [patterns.md](patterns.md#leaving-unsaved-changes)). `app.json` currently has `predictiveBackGestureEnabled: false`; it should be turned on when navigation is built.
 
@@ -63,25 +63,25 @@ Total under 700ms. It confirms, without a toast, that the expense counted and ho
 
 ## Smaller moments
 
-| Moment                             | Motion                                                                                                                                                                     |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Keypad key press                   | Key morphs from circle to rounded square (spatial.fast) and back on release; state layer 10%.                                                                              |
-| Typing an amount                   | New digit enters from below 8dp with fade (spatial.fast). Backspace: the digit leaves upward.                                                                              |
-| Line chip selected on Add          | Chip fills (effects.fast), check icon draws in.                                                                                                                            |
-| Saving with the keypad's save key  | Key morphs to a check (icon cross-fade), then the container transform back.                                                                                                |
-| Delete with undo                   | Row collapses its height (spatial.default) while fading (effects.fast); snackbar slides up. Undo reverses it.                                                              |
-| Swipe to delete (Android Activity) | Row follows the finger; past the threshold the trailing icon scales 1 → 1.2 (spatial.fast) with a haptic.                                                                  |
-| Auto-logged bill appears           | The row shows with a `pocket.highlight` background that holds 2s, then fades (effects.slow). Only the first time the row is seen.                                          |
-| Due bill confirmed                 | Dashed outline becomes solid, pencil amount becomes ink: slant animates from −10 to 0 (web, variable font) or cross-fades (Android).                                       |
-| Progress bar change                | Grows/shrinks, standard spring, no overshoot. The overspend stripes slide in from the plan mark.                                                                           |
-| Pull to refresh (Android lists)    | M3 Expressive pull-to-refresh indicator (native).                                                                                                                          |
-| Month close steps                  | Each step slides in from the right (shared axis X). The final "closed" state: the month name's dot turns from pencil outline to filled ink (spatial.default). No confetti. |
-| Expanding a group in Plan          | Height animates (spatial.default), chevron rotates 180° (spatial.fast).                                                                                                    |
+| Moment                             | Motion                                                                                                                                                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keypad key press                   | Key morphs from circle to rounded square (spatial.fast) and back on release; state layer 10% of the key's content color.                                                                                                              |
+| Typing an amount                   | New digit enters from below 8dp with fade (spatial.fast). Backspace: the digit leaves upward.                                                                                                                                         |
+| Line chip selected on Add          | Chip fills (effects.fast); its avatar's icon cross-fades to `check`.                                                                                                                                                                  |
+| Saving with the keypad's save key  | Key morphs to a check (icon cross-fade), then the container transform back.                                                                                                                                                           |
+| Delete with undo                   | Row collapses its height (spatial.default) while fading (effects.fast); snackbar slides up. Undo reverses it.                                                                                                                         |
+| Swipe to delete (Android Activity) | Row follows the finger; past the threshold the trailing icon scales 1 → 1.2 (spatial.fast) with a haptic.                                                                                                                             |
+| Auto-logged bill appears           | The row shows with a `pocket.highlight` background that holds 2s, then fades (effects.slow). Only the first time the row is seen.                                                                                                     |
+| Due bill confirmed                 | The avatar's dashed ring turns solid, then fades (effects.default); pencil amount becomes ink: slant animates from −10 to 0 (web, variable font) or cross-fades (Android); then the row collapses out of _À venir_ (spatial.default). |
+| Progress bar change                | Grows/shrinks, standard spring, no overshoot. The overspend stripes slide in from the plan mark.                                                                                                                                      |
+| Pull to refresh (Android lists)    | M3 Expressive pull-to-refresh indicator (native, 40dp, `size.pullToRefreshIndicator`).                                                                                                                                                |
+| Month close steps                  | Each step slides in from the right (shared axis X). The final "closed" state: the month name's dot turns from pencil outline to filled ink (spatial.default). No confetti.                                                            |
+| Expanding a group in Plan          | Height animates (spatial.default), chevron rotates 180° (spatial.fast).                                                                                                                                                               |
 
 ## Loading
 
 - Under 300ms: show nothing.
-- 300ms to 2s: skeleton rows (static `surfaceContainerHigh` blocks, no shimmer) for lists; `LoadingIndicator` for whole-screen waits.
+- 300ms to 2s: skeleton rows (static `surfaceContainerHigh` blocks, text lines with `corner.small`, no shimmer) for lists; `LoadingIndicator` (48dp, `size.loadingIndicator`) for whole-screen waits.
 - Over 2s or uncertain: `LoadingIndicator` plus a line of text saying what is happening (_Synchronisation…_).
 - Never animate a skeleton. Shimmer is motion without meaning.
 

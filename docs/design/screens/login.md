@@ -21,14 +21,14 @@ On Android, the token is long-lived: the owner should see this screen once per i
 │                                          │
 │                                          │
 │                                          │
-│                 ⌓                        │ pocket glyph, Encre, 48dp
-│               pocket                     │ wordmark
+│                 ⌓                        │ pocket glyph, `primary`, 48dp
+│               pocket                     │ wordmark, lowercase, `onSurface`
 │                                          │
 │                                          │
-│  Mot de passe                            │
 │  ┌────────────────────────────────────┐  │
-│  │ ••••••••••••                    ◉ │  │ filled text field,
-│  └────────────────────────────────────┘  │ show/hide trailing icon
+│  │ Mot de passe                       │  │ filled text field, label
+│  │ ••••••••••••                    ◉ │  │ inside; show/hide trailing
+│  └────────────────────────────────────┘  │ icon
 │                                          │
 │                                          │
 │  ┌────────────────────────────────────┐  │
@@ -56,7 +56,7 @@ A centered column, 360px wide, on the `surface` page; no sidebar. Same content: 
 │                         pocket                               │
 │                                                              │
 │                ┌──────────────────────────────┐              │
-│                │ Mot de passe              ◉ │              │ outlined field (web)
+│                │ Mot de passe              ◉ │              │ filled field, as on Android
 │                └──────────────────────────────┘              │
 │                ┌──────────────────────────────┐              │
 │                │         Se connecter          │              │
@@ -65,11 +65,11 @@ A centered column, 360px wide, on the `surface` page; no sidebar. Same content: 
 └──────────────────────────────────────────────────────────────┘
 ```
 
-The field uses `autocomplete="current-password"` so browsers and password managers fill it. Same layout at every window class.
+The field is the same filled text field as on Android (Pocket uses filled fields everywhere; [Text fields](../components/system-components.md#text-fields)). It uses `autocomplete="current-password"` so browsers and password managers fill it. Same layout at every window class.
 
 ## Content hierarchy
 
-The wordmark tells you where you are; the field is the only thing to do. The button is the only _Encre_ element.
+The wordmark tells you where you are; the field is the only thing to do. The button is the only `primary` element besides the glyph.
 
 ## Components
 
@@ -82,11 +82,11 @@ The wordmark tells you where you are; the field is the only thing to do. The but
 | **Empty**                                              | Button enabled; pressing it with an empty field shows _Indique ton mot de passe_ under the field.                                           |
 | **Submitting**                                         | Button shows a small `LoadingIndicator` in place of its label, stays the same width, disabled. Field read-only.                             |
 | **Wrong password**                                     | Field in error state, _Mot de passe incorrect_ under it; the field keeps its value, selected, so retyping replaces it. `REJECT` haptic.     |
-| **Too many attempts** (if the server rate-limits)      | _Trop d'essais. Réessaie dans 5 minutes._ under the field; button disabled until then.                                                      |
+| **Too many attempts** (if the server rate-limits)      | _Trop d’essais. Réessaie dans 5 minutes._ under the field; button disabled until then.                                                      |
 | **Server unreachable**                                 | _Le serveur ne répond pas. Réessaie dans un moment._ under the button; button label _Réessayer_.                                            |
 | **Offline (Android)**                                  | _Pas de connexion. Connecte-toi une fois en ligne._ under the button. A logged-in app never shows this screen offline: the token is stored. |
 | **Session expired**                                    | Arriving from a redirect: a one-line note above the field _Ta session a expiré. Reconnecte-toi._                                            |
-| **Unsent operations** (Android, after a forced logout) | Kept on the phone and sent after the next login; a note above the field: _2 opérations attendent d'être envoyées._                          |
+| **Unsent operations** (Android, after a forced logout) | Kept on the phone and sent after the next login; a note above the field: _2 opérations attendent d’être envoyées._                          |
 | **Success**                                            | Android: Home (or Setup if nothing is set up). Web: `next` or `/`. No success message.                                                      |
 
 ## Interactions
@@ -116,4 +116,4 @@ None beyond the button's press shape morph and the loading indicator. Success us
 
 From [09-content.md](../09-content.md): _Mot de passe incorrect_, _Ta session a expiré. Reconnecte-toi._, _Le serveur ne répond pas. Réessaie dans un moment._, _Réessayer_.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Connexion_, _Connexion à Pocket_, _Mot de passe_, _Se connecter_, _Identifiant_ (only if needed), _Indique ton mot de passe_, _Trop d'essais. Réessaie dans 5 minutes._, _Pas de connexion. Connecte-toi une fois en ligne._, _2 opérations attendent d'être envoyées._, _Afficher le mot de passe_, _Masquer le mot de passe_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Connexion_, _Connexion à Pocket_, _Mot de passe_, _Se connecter_, _Identifiant_ (only if needed), _Indique ton mot de passe_, _Trop d’essais. Réessaie dans 5 minutes._, _Pas de connexion. Connecte-toi une fois en ligne._, _2 opérations attendent d’être envoyées._, _Afficher le mot de passe_, _Masquer le mot de passe_.

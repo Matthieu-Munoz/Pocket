@@ -12,21 +12,21 @@ The full flow, including the order of decisions, is in [Adding an expense](../pa
 
 ## Entry points
 
-| From                                                    | Opens as                                  | After saving                                                                                         |
-| ------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| FAB _Dépense_ on Home                                   | Expense, container transform from the FAB | Back to Home, the number settles (no snackbar)                                                       |
-| FAB _Dépense_ on Activity                               | Expense                                   | Back to Activity, new row appears at the top of today, snackbar _Dépense enregistrée_ with _Annuler_ |
-| Web sidebar _+ Ajouter_, rail FAB                       | Expense, dialog                           | Dialog closes, snackbar _Dépense enregistrée_ (on Home web the number settles instead)               |
-| Quick-add shortcut (launcher long-press _Dépense_)      | Expense, straight to the keypad           | Home, the number settles                                                                             |
-| Daily reminder notification _Une dépense aujourd'hui ?_ | Expense                                   | Home                                                                                                 |
-| Account detail _Virement_                               | Transfer, _De_ pre-filled                 | Back to the account, snackbar _Virement enregistré_                                                  |
-| Pot detail _Payer avec cette poche_                     | Expense, _Payé avec la poche Voyage_ on   | Back to the pot                                                                                      |
-| Line row in Activity (filtered by line) _Ajouter_       | Expense, line pre-selected                | Back to the filtered list                                                                            |
-| Transaction detail _Modifier_                           | Edit mode (see [Editing](#edit-mode))     | Back to the detail, snackbar _Opération modifiée_ with _Annuler_                                     |
+| From                                               | Opens as                                  | After saving                                                                                         |
+| -------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| FAB _Dépense_ on Home                              | Expense, container transform from the FAB | Back to Home, the number settles (no snackbar)                                                       |
+| FAB _Dépense_ on Activity                          | Expense                                   | Back to Activity, new row appears at the top of today, snackbar _Dépense enregistrée_ with _Annuler_ |
+| Web sidebar _+ Ajouter_, rail FAB                  | Expense, dialog                           | Dialog closes, snackbar _Dépense enregistrée_ (on Home web the number settles instead)               |
+| Quick-add shortcut (launcher long-press _Dépense_) | Expense, straight to the keypad           | Home, the number settles                                                                             |
+| Evening reminder _Une dépense aujourd’hui ?_       | Expense                                   | Home                                                                                                 |
+| Account detail _Virement_                          | Transfer, _De_ pre-filled                 | Back to the account, snackbar _Virement enregistré_                                                  |
+| Pot detail _Payer avec cette poche_                | Expense, _Payé avec la poche Voyage_ on   | Back to the pot                                                                                      |
+| Line row in Activity (filtered by line) _Ajouter_  | Expense, line pre-selected                | Back to the filtered list                                                                            |
+| Transaction detail _Modifier_                      | Edit mode (see [Editing](#edit-mode))     | Back to the detail, snackbar _Opération modifiée_ with _Annuler_                                     |
 
 ## Android layout
 
-360dp phone, expense mode, amount typed, _Courses_ selected (so the account switched to the meal-voucher card).
+360dp phone on Thursday 10 December, expense mode, amount typed, _Courses_ selected (so the account switched to the meal-voucher card). Électricité is due today and not yet validated, so its chip comes first with its planned amount in pencil.
 
 ```
 ┌──────────────────────────────────────────┐
@@ -38,22 +38,23 @@ The full flow, including the order of decisions, is in [Adding an expense](../pa
 │                42,50 €                   │ amount.entry, centered
 │                                          │
 │                                          │
-│  ┌──────────┐ ┌─────────┐ ┌───────────┐  │ likely lines (filter chips)
-│  │✓ Courses │ │ Sorties │ │ Carburant │  │ max 2 rows, no scrolling
-│  └──────────┘ └─────────┘ └───────────┘  │
-│  ┌─────────┐ ┌─────────┐ ┌────────────┐  │
-│  │ Animaux │ │ Cadeaux │ │ Autre…   ▾ │  │ opens the line picker
-│  └─────────┘ └─────────┘ └────────────┘  │
+│  ┌───────────────────┐ ┌───────────┐     │ likely lines (filter chips), FlowRow,
+│  │(⌁)Électricité 68 €│ │(✓)Courses │     │ max 2 rows, no scrolling; due line
+│  └───────────────────┘ └───────────┘     │ first, planned amount in pencil
+│  ┌───────────┐ ┌──────────┐              │ 360dp: three line chips fit,
+│  │(◎)Sorties │ │ Autre… ▾ │              │ then Autre… (opens the line picker)
+│  └───────────┘ └──────────┘              │
 │                                          │
-│  ⊟ Titres-resto   ◷ Aujourd'hui   ≡   ⌗  │ entry options row
-│                                          │ (account, date, description, tags)
+│  [⊟ Titres-resto]  [◷ Aujourd’hui]  [≡] [│ entry options: one chip row scrolling
+│                                          │ sideways (M3 chip group); Compte and Date
+│                                          │ labelled, Description and Étiquettes icon-only
 ├──────────────────────────────────────────┤
 │ ╭──────────────────────────────────────╮ │ keypad panel, surfaceContainerLow,
 │ │   ( 1 )      ( 2 )      ( 3 )   ( ⌫ )│ │ top corners 28dp
 │ │                                      │ │
 │ │   ( 4 )      ( 5 )      ( 6 )  ┌────┐│ │
 │ │                                │    ││ │
-│ │   ( 7 )      ( 8 )      ( 9 )  │ ✓  ││ │ save key, Encre, spans 3 rows
+│ │   ( 7 )      ( 8 )      ( 9 )  │ ✓  ││ │ save key, `primary`, spans 3 rows
 │ │                                │    ││ │
 │ │   ( , )      ( 0 )      (00 )  └────┘│ │
 │ ╰──────────────────────────────────────╯ │
@@ -63,7 +64,7 @@ The full flow, including the order of decisions, is in [Adding an expense](../pa
 - The keypad sits at the bottom, in thumb reach; the amount sits in the middle of the screen; chips and options sit between them so one thumb covers the whole flow. The exact key grid is owned by [Keypad](../components/pocket-components.md#keypad); the wireframe shows intent (digits on the left, backspace top right, a tall save key bottom right). If the component spec differs, the component wins.
 - No visible title. The segmented button says what kind of operation this is.
 - No system keyboard on open. The system keyboard appears only when the description or a tag field is focused, and the keypad panel slides away while it's up.
-- When no line is selected the caption under the chips reads _Hors plan si aucune ligne n'est choisie_ in `bodySmall`, pencil color. Selecting a chip hides it.
+- When no line is selected the caption under the chips reads _Hors plan si aucune ligne n’est choisie_ in `bodySmall`, pencil color. Selecting a chip hides it.
 - When a line with its own default account is selected, the account chip changes (_Compte courant_ → _Titres-resto_) with an effects.default cross-fade. Tapping the same chip again deselects it and restores the global default account.
 
 ### Revenu mode
@@ -73,32 +74,32 @@ Chips show income lines, due ones first (_Salaire_, _Titres-restaurant_). The se
 ### Virement mode
 
 ```
-│                 300,00 €                 │
+│                 29,17 €                  │
 │                                          │
-│  De     ⊟ Compte courant              ▾  │ select rows
-│  Vers   ⊔ Poche Voyage (Livret A)     ▾  │ pots listed under their account
+│  De     ⊟ Compte courant              ▾  │ exposed dropdowns: avatar, name,
+│  Vers   ⊔ Provision assurance auto    ▾  │ balance; pots under their account
 │                                          │
 │  ┌───────────────────────────────────┐   │ only when Vers is a pot fed by a
-│  │✓ Épargne Voyage, 200 € prévus     │   │ savings line due this month:
-│  └───────────────────────────────────┘   │ settles that line
-│  ◷ Aujourd'hui   ≡                       │
+│  │(✓)Provision assurance auto 29,17 €│   │ savings line not settled this
+│  └───────────────────────────────────┘   │ month: settles that line
+│  ◷ Aujourd’hui   ≡                       │
 ```
 
-No line chips. If the destination is a pot with a savings line not yet settled this month, one chip offers that line, pre-selected, so the transfer settles it ([Transaction](../../spec/02-concepts.md#transaction)). Content description: _Nouveau virement_.
+No line chips. _De_ and _Vers_ are exposed dropdowns whose items show the account's avatar, name and balance, with pots listed under their account ([Pickers](../patterns.md#pickers)). If the destination is a pot with a savings line not yet settled this month, one chip offers that line, pre-selected, so the transfer settles it ([Transaction](../../spec/02-concepts.md#transaction)). In the example, Voyage and Épargne générale were settled on the 5th; only Provision assurance auto (29,17 €, versé le 28, à valider) is still open, so a transfer to that pot offers its chip. Content description: _Nouveau virement_.
 
 ### Entry options
 
-The options row holds four icon-and-label chips; extra options open from the description chip's sheet. Full spec in [Entry options](../components/pocket-components.md#entry-options).
+The options row holds four chips: _Compte_ and _Date_ with icon and label, _Description_ and _Étiquettes_ icon-only (32dp, the label as content description) until set. It is one horizontally scrolling chip row (an M3 chip group, like Activity's filters): labelled chips measure about 128dp each in `labelLarge` (_Compte courant_ about 162dp), so the row doesn't fit 328dp and the last chip is cut by the edge. Set extras (_Compte pour décembre_, _Remboursement_, _Poche Voyage_) come right after _Date_. Extra options open from the description chip's sheet. Full spec in [Entry options](../components/pocket-components.md#entry-options).
 
-| Option                            | Default                                      | Shown                                                                                                                                 |
-| --------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Compte (`account_balance_wallet`) | line default, else the global default        | Always                                                                                                                                |
-| Date (`calendar_today`)           | _Aujourd'hui_                                | Always; opens the [date picker](../components/system-components.md#date-and-time-pickers) with _Hier_ and _Avant-hier_ as quick chips |
-| Description (`notes`)             | empty, placeholder _Ajouter une description_ | Always                                                                                                                                |
-| Étiquettes (`sell`)               | none                                         | Always; recent tags as chips, type to create                                                                                          |
-| Payé avec la poche… (`savings`)   | off                                          | Expense mode, only when at least one pot exists; switch then pot select                                                               |
-| Remboursement (`undo`)            | off                                          | Expense mode, inside the options sheet; turns the expense into a refund on the selected line                                          |
-| Compte pour (`event_repeat`)      | the date's budget month                      | Shown only when set automatically (salary on the 4th counts for the next month) or opened from the options sheet                      |
+| Option                            | Default                                      | Shown                                                                                                                                                                                                                 |
+| --------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compte (`account_balance_wallet`) | line default, else the global default        | Always                                                                                                                                                                                                                |
+| Date (`calendar_today`)           | _Aujourd’hui_                                | Always; opens quick choices _Aujourd’hui_, _Hier_, _Autre date…_ (sheet on Android and web compact, popover medium+); _Autre date…_ opens the [date picker](../components/system-components.md#date-and-time-pickers) |
+| Description (`notes`)             | empty, placeholder _Ajouter une description_ | Always; icon-only until set                                                                                                                                                                                           |
+| Étiquettes (`sell`)               | none                                         | Always, icon-only until set; recent tags as chips, type to create                                                                                                                                                     |
+| Payé avec la poche… (`savings`)   | off                                          | Expense mode, only when at least one pot exists; switch then pot select                                                                                                                                               |
+| Remboursement (`undo`)            | off                                          | Expense mode, inside the options sheet; turns the expense into a refund on the selected line                                                                                                                          |
+| Compte pour (`event_repeat`)      | the date's budget month                      | Shown only when set automatically (salary on the 4th counts for the next month) or opened from the options sheet                                                                                                      |
 
 ## Web layout
 
@@ -114,21 +115,21 @@ Medium and up: a dialog, 560px wide, centered, `corner.extraLarge`, over a scrim
 │                       42,50 €▏                           │ amount field, focused,
 │                                                          │ caret visible
 │  Ligne                                                   │
-│  [✓ Courses] [Sorties] [Carburant] [Animaux] [Cadeaux]   │
-│  [Autre ligne…]                                          │
+│  [Électricité 68 €] [✓ Courses] [Sorties] [Carburant]    │
+│  [Animaux] [Autre ligne…]                                │
 │                                                          │
-│  Compte        Carte titres-restaurant               ▾   │ inline fields, one per row
-│  Date          10/12/2026                            ▾   │
+│  Compte        Carte titres-restaurant               ▾   │ labelled rows: label column,
+│  Date          10/12/2026                            ▾   │ standard 56dp filled fields
 │  Description   Ajouter une description                   │
 │  Étiquettes    Ajouter une étiquette                     │
-│  Plus d'options                                      ▾   │ pot, refund, counts for
+│  Plus d’options                                      ▾   │ pot, refund, counts for
 │                                                          │
 │                              Annuler    [ Enregistrer ]  │ filled button
 └──────────────────────────────────────────────────────────┘
 ```
 
 - No on-screen keypad on medium and up: the physical keyboard types the amount, which is focused on open.
-- Options are shown as labelled rows instead of a chip row, since there is room and a mouse.
+- Options are shown as labelled rows instead of a chip row, since there is room and a mouse: a label column, then a standard 56dp filled field (`size.textField`, its label hidden visually and kept as the accessible name). The dense 40dp field is only for the weekly check-in balance ([../04-layout.md](../04-layout.md)).
 - **Compact (< 600px):** full page, identical to Android, including the on-screen keypad (touch devices).
 - Web dialogs are titled (_Nouvelle dépense_, _Nouveau revenu_, _Nouveau virement_, _Modifier la dépense_) because a dialog needs a visible name.
 
@@ -159,23 +160,23 @@ The segmented button at the top is small on purpose: 90% of uses are _Dépense_,
 
 ## Data
 
-- **Likely lines order** (up to five chips, then _Autre…_): lines due today or overdue and _à valider_ first; then lines ranked by use in the last 30 days, weighted to recent use; archived lines never. Income mode uses income lines, transfer mode the savings lines due. The exact ranking is in [Line picker](../components/pocket-components.md#line-picker).
+- **Likely lines order** (up to five chips, then _Autre…_; chips that don't fit two rows drop from the end, so three show at 360dp): lines due today or overdue and _à valider_ first; then lines ranked by use in the last 30 days, weighted to recent use; archived lines never. Income mode uses income lines, transfer mode the savings lines due. The exact ranking is in [Line picker](../components/pocket-components.md#line-picker).
 - **Default account**: the line's default, else the global default from Settings ([Account](../../spec/02-concepts.md#account)).
 - **Budget month**: the one containing the date, unless _compte pour_ applies: set automatically when the transaction is on a dated line and falls within 7 days before that line's due date in the next budget month ([Transaction](../../spec/02-concepts.md#transaction)).
-- **Pot payment**: records the expense on the paying account, excluded from _spent_, and creates a pending transfer pot → account for the same amount. If the pot holds less, the pot covers what it has and the rest counts as spending; the screen says so before saving: _La poche Voyage contient 120 €. Les 60 € restants comptent dans ce mois._ ([Pot](../../spec/02-concepts.md#pot)).
+- **Pot payment**: records the expense on the paying account, excluded from _spent_, and creates a pending transfer pot → account for the same amount. If the pot holds less, the pot covers what it has and the rest counts as spending; the screen says so before saving, e.g. a 150 € expense paid with the provision: _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants comptent dans ce mois._ ([Pot](../../spec/02-concepts.md#pot)).
 - **Amount**: integer cents. The keypad builds the value left to right; two digits after the comma maximum; up to 99 999,99 €.
 
 ## States
 
 | State                                                      | What shows                                                                                                                                                                            |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Fresh**                                                  | `0 €` in pencil, no line selected, caption _Hors plan si aucune ligne n'est choisie_.                                                                                                 |
+| **Fresh**                                                  | `0 €` in pencil, no line selected, caption _Hors plan si aucune ligne n’est choisie_.                                                                                                 |
 | **Amount typed, no line**                                  | Save allowed: saves as _Hors plan_.                                                                                                                                                   |
 | **Save with no amount**                                    | Save key shakes horizontally 4dp (spatial.fast), `REJECT` haptic, the amount display shows _Indique un montant_ in `error` under it. Zero: _Le montant doit être supérieur à 0_.      |
-| **No lines yet** (first use, nothing planned)              | Chip row replaced by _Aucune ligne pour l'instant. La dépense sera hors plan._ Save works.                                                                                            |
+| **No lines yet** (first use, nothing planned)              | Chip row replaced by _Aucune ligne pour l’instant. La dépense sera hors plan._ Save works.                                                                                            |
 | **Line due today selected** (_Électricité_, automatic off) | Amount pre-filled with 68 € in pencil; saving with the planned amount or a typed one confirms the due item; snackbar becomes _Électricité validée : 71,20 €_.                         |
 | **Pot doesn't hold enough**                                | Information line above the options (not an error), save allowed.                                                                                                                      |
-| **Date in a closed month**                                 | Information line: _Novembre est clôturé. Cette dépense y sera ajoutée et la différence reportée sur décembre._ Save allowed ([Month close](../../spec/02-concepts.md#month-close)).   |
+| **Date in a closed month**                                 | Information line (`info`): _Novembre est clôturé. La différence sera reportée sur décembre._ Save allowed ([Month close](../../spec/02-concepts.md#month-close)).                     |
 | **Offline (Android)**                                      | Nothing changes before saving. On save: queued locally, Home's number settles from local data, snackbar _Enregistrée sur le téléphone. Envoi dès que possible._                       |
 | **Offline (web)**                                          | The dialog opens but _Enregistrer_ is disabled with _Pas de connexion. Les modifications ne sont pas enregistrées._ above the buttons.                                                |
 | **Save error (web, server)**                               | Dialog stays open with values; inline error _Le serveur ne répond pas. Réessaie dans un moment._ and the button becomes _Réessayer_.                                                  |
@@ -220,15 +221,15 @@ Adjustments and before-Pocket entries are not edited here; they open their own s
 ## Accessibility
 
 - Android: the screen announces _Nouvelle dépense_ on open (pane title). Focus starts on the amount display, whose label is _Montant : 42 euros 50_ (empty: _Montant : aucun_).
-- Keypad keys are buttons labelled _1_ to _9_, _0_, _virgule_, _double zéro_, _effacer_ (long-press action _tout effacer_ exposed as a custom action), _Enregistrer_.
-- Each line chip label includes its state: _Courses, sélectionnée_ / _Électricité, à valider aujourd'hui, 68 euros prévus_.
-- The caption _Hors plan si aucune ligne n'est choisie_ is read after the chip group.
+- Keypad keys are buttons labelled _1_ to _9_, _0_, _Virgule_, _Double zéro_, _Effacer_ (long-press action _Tout effacer_ exposed as a custom action), _Enregistrer_.
+- Each line chip label includes its state: _Courses, sélectionnée_ / _Électricité, à valider aujourd’hui, 68 euros prévus_.
+- The caption _Hors plan si aucune ligne n’est choisie_ is read after the chip group.
 - Errors are announced as an assertive live region.
 - Web: the dialog has `aria-labelledby` the title, focus is trapped, the amount input is `inputmode="decimal"` with `aria-describedby` the error.
 - Keypad keys are at least 64dp tall; chips 48dp touch targets even though they render at 32dp.
 
 ## Copy
 
-From [09-content.md](../09-content.md): _Dépense_, _Revenu_, _Virement_, _Remboursement_, _Nouvelle dépense_, _Nouveau revenu_, _Nouveau virement_, _Enregistrer_, _Ajouter une description_, _Étiquettes_, _Payé avec la poche…_, _Compte pour novembre_, _Hors plan_, _Indique un montant_, _Le montant doit être supérieur à 0_, _Dépense enregistrée_, _Annuler_, _Enregistrée sur le téléphone. Envoi dès que possible._, _La poche Voyage contient 120 €. Les 60 € restants comptent dans ce mois._, _Électricité validée : 71,20 €_, _Abandonner les modifications ?_, _Abandonner_, _Continuer l'édition_, _Pas de connexion. Les modifications ne sont pas enregistrées._
+From [09-content.md](../09-content.md): _Dépense_, _Revenu_, _Virement_, _Remboursement_, _Nouvelle dépense_, _Nouveau revenu_, _Nouveau virement_, _Enregistrer_, _Ajouter une description_, _Étiquettes_, _Payé avec la poche…_, _Compte pour novembre_, _Hors plan_, _Indique un montant_, _Le montant doit être supérieur à 0_, _Dépense enregistrée_, _Annuler_, _Enregistrée sur le téléphone. Envoi dès que possible._, _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants comptent dans ce mois._, _Électricité validée : 71,20 €_, _Abandonner les modifications ?_, _Abandonner_, _Continuer l’édition_, _Pas de connexion. Les modifications ne sont pas enregistrées._
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Hors plan si aucune ligne n'est choisie_, _Autre…_, _Autre ligne…_, _De_, _Vers_, _Aujourd'hui_ (chip), _Hier_, _Avant-hier_, _Ajouter une étiquette_, _Plus d'options_, _Aucune ligne pour l'instant. La dépense sera hors plan._, _Novembre est clôturé. Cette dépense y sera ajoutée et la différence reportée sur décembre._, _Virement enregistré_, _Revenu enregistré_, _Opération modifiée_, _Modifier la dépense_, _Modifier le revenu_, _Modifier le virement_, _Enregistrer les modifications_, _Payer avec cette poche_, _Montant_, keypad labels _virgule_, _double zéro_, _effacer_, _tout effacer_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Hors plan si aucune ligne n’est choisie_, _Autre…_, _Autre ligne…_, _De_, _Vers_, _Aujourd’hui_ (chip), _Hier_, _Autre date…_, _Ajouter une étiquette_, _Plus d’options_, _Aucune ligne pour l’instant. La dépense sera hors plan._, _Novembre est clôturé. La différence sera reportée sur décembre._, _Virement enregistré_, _Revenu enregistré_, _Opération modifiée_, _Modifier la dépense_, _Modifier le revenu_, _Modifier le virement_, _Enregistrer les modifications_, _Payer avec cette poche_, _Montant_, keypad labels _Virgule_, _Double zéro_, _Effacer_, _Tout effacer_.

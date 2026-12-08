@@ -12,7 +12,7 @@
 | `GRAD` | 0 in light theme, −25 in dark theme (light-on-dark looks heavier)                                 |
 | `opsz` | equal to the rendered size (20, 24, 40, 48)                                                       |
 
-Sizes: 24dp default, 20dp in dense rows, chips and the web sidebar, 18dp inline with `bodyMedium` text, 40dp only inside empty states. Icons take the color of the text they accompany (`onSurface`, `onSurfaceVariant`, or `primary` when the icon itself is the action).
+Sizes: 24dp default, 20dp in dense rows and the web sidebar, 18dp (`size.iconInline`) for a chip's leading icon (M3) and inline with `bodyMedium` text, 40dp only inside empty states (`size.emptyStateIcon`). Icons take the color of the text they accompany (`onSurface`, `onSurfaceVariant`, or `primary` when the icon itself is the action).
 
 On Android, render symbols through `expo-symbols` (Material Symbols on Android) or Expo UI's `Icon`; bundle only the glyphs Pocket uses. On web, load the Material Symbols Rounded variable font subset with `&icon_names=` to the list below.
 
@@ -24,7 +24,7 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 
 | Destination                                  | Icon                                                   |
 | -------------------------------------------- | ------------------------------------------------------ |
-| Accueil (Home)                               | `home`                                                 |
+| Accueil (Home)                               | `home` (reserved: no group uses it)                    |
 | Activité (Activity)                          | `receipt_long`                                         |
 | Plan                                         | `edit_note` (a pencil on lines: the plan is in pencil) |
 | À venir (Ahead, coming months and year grid) | `calendar_view_month`                                  |
@@ -66,46 +66,46 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 
 ### States and actions
 
-| Meaning                                  | Icon                                                                  |
-| ---------------------------------------- | --------------------------------------------------------------------- |
-| Automatic (logs itself)                  | `bolt`                                                                |
-| Due, waiting for a tap (_à valider_)     | `schedule`                                                            |
-| Subscription flag                        | `autorenew`                                                           |
-| Rollover (_report_)                      | `redo`                                                                |
-| Weekly line                              | `view_week`                                                           |
-| Pending transfer (_à faire à la banque_) | `pending`                                                             |
-| Month to close (Home banner)             | `event_available`                                                     |
-| Weekly check-in due (Home banner)        | `checklist`                                                           |
-| Paid from a pot                          | the pocket shape glyph, or `savings` where custom glyphs can't render |
-| Counts for another month (_compte pour_) | `event_repeat`                                                        |
-| Changed after close                      | `edit_calendar`                                                       |
-| Instalment purchase                      | `splitscreen` (split over months)                                     |
-| Tag                                      | `sell`                                                                |
-| Description / note                       | `notes`                                                               |
-| Date                                     | `calendar_today`                                                      |
-| Account (in forms)                       | `account_balance_wallet`                                              |
-| Move money between lines                 | `swap_vert`                                                           |
-| Search                                   | `search`                                                              |
-| Filter                                   | `filter_list`                                                         |
-| Edit                                     | `edit`                                                                |
-| Delete                                   | `delete`                                                              |
-| Archive / unarchive                      | `archive` / `unarchive`                                               |
-| More actions                             | `more_vert`                                                           |
-| Close                                    | `close`                                                               |
-| Back                                     | `arrow_back`                                                          |
-| Confirm, saved                           | `check`                                                               |
-| Keypad backspace                         | `backspace`                                                           |
-| Expand / collapse                        | `expand_more` / `expand_less`                                         |
-| Previous / next month                    | `chevron_left` / `chevron_right`                                      |
-| Offline                                  | `cloud_off`                                                           |
-| Syncing                                  | `sync`                                                                |
-| Sync failed                              | `sync_problem`                                                        |
-| Export                                   | `download`                                                            |
-| Reminder / notification                  | `notifications`                                                       |
-| Log out                                  | `logout`                                                              |
-| Help text, more info                     | `info`                                                                |
-| Show / hide password                     | `visibility` / `visibility_off`                                       |
-| Collapse / expand the web sidebar        | `left_panel_close` / `left_panel_open`                                |
+| Meaning                                                       | Icon                                                                            |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Automatic (logs itself)                                       | `bolt`                                                                          |
+| Due, waiting for a tap (_à valider_)                          | `schedule`                                                                      |
+| Subscription flag                                             | `autorenew`                                                                     |
+| Rollover (_report_)                                           | `redo`                                                                          |
+| Weekly line                                                   | `view_week`                                                                     |
+| Pending transfer (_à faire à la banque_)                      | `pending`                                                                       |
+| Month to close (Home banner)                                  | `event_available`                                                               |
+| Weekly check-in due (Home banner)                             | `checklist`                                                                     |
+| Paid from a pot                                               | the pocket shape glyph, or `savings` where custom glyphs can't render           |
+| Counts for another month (_compte pour_)                      | `event_repeat`                                                                  |
+| Changed after close                                           | `edit_calendar`                                                                 |
+| Instalment purchase                                           | `splitscreen` (split over months)                                               |
+| Tag                                                           | `sell`                                                                          |
+| Description / note                                            | `notes`                                                                         |
+| Date                                                          | `calendar_today`                                                                |
+| Account (in forms)                                            | `account_balance_wallet`                                                        |
+| Move money between lines                                      | `swap_vert`                                                                     |
+| Search                                                        | `search`                                                                        |
+| Edit                                                          | `edit`                                                                          |
+| Delete                                                        | `delete`                                                                        |
+| Archive / unarchive                                           | `archive` / `unarchive`                                                         |
+| More actions                                                  | `more_vert`                                                                     |
+| Close                                                         | `close`                                                                         |
+| Back                                                          | `arrow_back`                                                                    |
+| Confirm, saved                                                | `check`                                                                         |
+| Keypad backspace                                              | `backspace`                                                                     |
+| Expand / collapse                                             | `expand_more` / `expand_less` (group headers rotate `expand_more` 180° instead) |
+| Previous / next month                                         | `chevron_left` / `chevron_right`                                                |
+| Back to the current month (Android Home, another month shown) | `today` (only here: dates use `calendar_today`)                                 |
+| Offline                                                       | `cloud_off`                                                                     |
+| Syncing                                                       | `sync`                                                                          |
+| Sync failed                                                   | `sync_problem`                                                                  |
+| Export                                                        | `download`                                                                      |
+| Reminder / notification                                       | `notifications`                                                                 |
+| Log out                                                       | `logout`                                                                        |
+| Help text, more info                                          | `info`                                                                          |
+| Show / hide password                                          | `visibility` / `visibility_off`                                                 |
+| Collapse / expand the web sidebar                             | `left_panel_close` / `left_panel_open`                                          |
 
 `warning` and `error` icons appear only next to system errors (sync failed, invalid field). Never next to an amount.
 
@@ -115,7 +115,7 @@ Groups pick an icon from this curated list (shown in the group editor as a grid,
 
 | Theme                  | Icons                                                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Home                   | `home`, `bolt` (energy), `water_drop`, `wifi`, `chair`, `cleaning_services`, `home_repair_service`                     |
+| Home                   | `cottage`, `bolt` (energy), `water_drop`, `wifi`, `chair`, `cleaning_services`, `home_repair_service`                  |
 | Food                   | `shopping_cart`, `local_grocery_store`, `restaurant`, `local_cafe`, `local_bar`, `bakery_dining`                       |
 | Transport              | `directions_car`, `local_gas_station`, `train`, `directions_bus`, `pedal_bike`, `local_parking`, `flight`              |
 | Health and care        | `medical_services`, `medication`, `spa`, `content_cut`, `fitness_center`                                               |
@@ -124,17 +124,21 @@ Groups pick an icon from this curated list (shown in the group editor as a grid,
 | Money                  | `payments`, `savings`, `account_balance`, `credit_card`, `request_quote`, `receipt_long`, `work`, `volunteer_activism` |
 | Tech and subscriptions | `smartphone`, `subscriptions`, `cloud`, `computer`, `headphones`                                                       |
 
-`bolt` appears twice (energy group icon and the _automatic_ status). It's acceptable because the status icon always sits small next to an amount, never in an avatar. If it ever causes confusion, the group icon changes to `electric_bolt`.
+The Home theme uses `cottage`, not `home`: `home` is the Accueil destination, and a group avatar with the same glyph would read as a link back to it.
+
+Lines have no icon of their own: a line's avatar is its group's icon (Loyer and Électricité both show Logement's `cottage`). Only pots pick their own icon.
+
+`bolt` appears twice (energy group icon and the _automatic_ status). It's acceptable because the status icon always sits small next to an amount or in a row's meta, never in an avatar. If it ever causes confusion, the group icon changes to `electric_bolt`.
 
 ## Avatars
 
-| Avatar                     | Shape                                               | Size                                          | Content                                                           |
-| -------------------------- | --------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------- |
-| Group / line               | circle                                              | 40dp (32dp in dense web lists, 24dp in chips) | group icon 24dp, `onContainer` on the group's `container`         |
-| Pot                        | pocket shape (arch rotated 180°)                    | 40dp                                          | pot's icon, group colors of the pot                               |
-| Account                    | circle                                              | 40dp                                          | account type icon, `onSecondaryContainer` on `secondaryContainer` |
-| Unplanned expense          | circle with 1.5dp dashed `pocket.pencilLine` border | 40dp                                          | `more_horiz`, `onSurfaceVariant` on `surface`                     |
-| Transfer / adjustment rows | circle                                              | 40dp                                          | type icon, `onSurfaceVariant` on `surfaceContainerHigh`           |
+| Avatar                     | Shape                                               | Size                                                                                  | Content                                                                                                                                                                                        |
+| -------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Group / line               | circle                                              | 40dp; 32dp in dense web lists (`size.avatarDense`); 24dp in chips (`size.avatarChip`) | group icon (24dp; 20dp at 32; 18dp at 24), `onContainer` on the group's `container`                                                                                                            |
+| Pot                        | pocket shape (arch rotated 180°)                    | 40dp, 32dp, 24dp, as group avatars                                                    | pot's own icon, colors of the pot's group                                                                                                                                                      |
+| Account                    | circle                                              | 40dp                                                                                  | account type icon, `onSecondaryContainer` on `secondaryContainer`; on a selected row (`secondaryContainer` fill) the container becomes `surface` and the icon `onSurface`, so neither vanishes |
+| Unplanned expense          | circle with 1.5dp dashed `pocket.pencilLine` border | 40dp                                                                                  | `more_horiz`, `onSurfaceVariant` on `surface` (`pocket.unplanned`, all four modes)                                                                                                             |
+| Transfer / adjustment rows | circle                                              | 40dp                                                                                  | type icon, `onSurfaceVariant` on `surfaceContainerHigh`                                                                                                                                        |
 
 ## App icon
 
@@ -159,11 +163,11 @@ Android 12+ splash screen API (configured through `expo-splash-screen`):
 
 ## Wordmark
 
-"pocket", lowercase, Google Sans Flex wght 650, `ROND 100`, `wdth 105`, tracking −1%. Used in the web sidebar header, the login screen and the export file header. Color: `onSurface`; never in _Encre_ (blue means tappable).
+"pocket", lowercase, Google Sans Flex wght 650, `ROND 100`, `wdth 105`, tracking −1%. Used in the web sidebar header (20px tall, `size.wordmarkSidebar`), the login screen and the export file header. Color: `onSurface`; never in _Encre_ (blue means tappable).
 
 ## Imagery and illustration
 
-Pocket has no illustrations, photos or mascots. Empty states use one Material Symbol at 40dp in `onSurfaceVariant` (or the 96dp outlined pocket shape for Home before setup), a `headlineSmall` sentence and an action. This keeps the app light and avoids an illustration style that would have to be maintained.
+Pocket has no illustrations, photos or mascots. Empty states use one Material Symbol at 40dp (`size.emptyStateIcon`) in `onSurfaceVariant` (or the 96dp outlined pocket shape, `size.pocketOutline`, for Home before setup), a `headlineSmall` sentence and an action. This keeps the app light and avoids an illustration style that would have to be maintained.
 
 ## Asset files
 

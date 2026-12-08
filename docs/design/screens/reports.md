@@ -14,18 +14,18 @@ Route: web `/reports`, with `?month=2026-11` for the second report.
 
 ## The example
 
-Pocket in use since juillet 2026; juillet to octobre closed, novembre ended but not closed, décembre in progress (as of jeudi 10 décembre).
+Pocket in use since juillet 2026; juillet to novembre closed (novembre on samedi 5 décembre, then changed after close), décembre in progress (as of jeudi 10 décembre).
 
-| Month               | Entrées    | Dépenses   | Épargné  | Reste du mois |
-| ------------------- | ---------- | ---------- | -------- | ------------- |
-| Juillet             | 2 580,00 € | 2 110,83 € | 469,17 € | 140,00 €      |
-| Août                | 2 580,00 € | 2 062,83 € | 329,17 € | 188,00 €      |
-| Septembre           | 2 580,00 € | 2 343,83 € | 424,17 € | 95,00 €       |
-| Octobre             | 2 580,00 € | 2 019,83 € | 560,17 € | 231,00 €      |
-| Novembre            | 2 580,00 € | 2 013,43 € | 329,17 € | à clôturer    |
-| Décembre (en cours) | 2 580,00 € | 1 271,70 € | 329,17 € |               |
+| Month               | Entrées    | Dépenses     | Épargné  | Reste du mois |
+| ------------------- | ---------- | ------------ | -------- | ------------- |
+| Juillet             | 2 580,00 € | 2 140,00 €   | 440,00 € | 140,00 €      |
+| Août                | 2 580,00 € | 2 062,83 €   | 329,17 € | 188,00 €      |
+| Septembre           | 2 580,00 € | 2 343,83 €   | 424,17 € | 95,00 €       |
+| Octobre             | 2 580,00 € | 2 019,83 €   | 560,17 € | 231,00 €      |
+| Novembre            | 2 580,00 € | 2 106,43 € ✎ | 455,57 € | 126,40 €      |
+| Décembre (en cours) | 2 580,00 € | 1 290,70 €   | 300,00 € |               |
 
-_Épargné_ includes leftovers sent to a pot at close (juillet 140 €, septembre 95 €, octobre 231 €). Août's 188 € was kept for septembre, which is why septembre could spend more and still leave 95 €.
+_Épargné_ includes leftovers sent to a pot at close (juillet 140 €, septembre 95 €, octobre 231 €, novembre 126,40 €). Juillet saved 300 € through savings lines (the provision only started in août). Août's 188 € was kept for septembre, which is why septembre could spend more and still leave 95 €. Novembre's _Dépenses_ are the snapshot (2 094,43 €) plus the 12 € added after close; its _Reste du mois_ stays the snapshot's 126,40 € (the 12 € were carried into décembre). Décembre so far: the bills already paid (Loyer 780 € and Prêt auto 216 €) plus the 294,70 € spent; _Épargné_ 300 € (Voyage and Épargne générale, the provision is due on the 28th). The Ordinateur instalments are left out of these figures, as everywhere in the example.
 
 ## Web layout (expanded)
 
@@ -42,34 +42,35 @@ Wide page (max 1440px). The two reports stack; no dashboard grid.
 │            │        │ ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ┊▓▓┊        │ Entrées primary,
 │            │        │ ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ┊▓▓┊        │ Dépenses secondary,
 │            │        │ ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░       │ Épargné Mimosa accent;
-│            │      0 ┼──────────────────────────────────────────────────────────────────────     │ current month: real
-│            │          juil.       août        sept.       oct.        nov.        déc.           │ fill + dashed outline
-│            │                                                          à clôturer  en cours       │ to the planned figure
+│            │      0 ┼──────────────────────────────────────────────────────────────────────      │ current month: real
+│            │          juil.       août        sept.       oct.        nov. ✎      déc.           │ fill + dashed outline
+│            │                                                                      en cours       │ to the planned figure
 │            │                                                                                     │
 │            │  Mois        Entrées      Dépenses     Épargné     Reste du mois                    │ table under the chart
-│            │  Juillet   2 580,00 €   2 110,83 €   469,17 €       140,00 €                        │ (the accessible source)
+│            │  Juillet   2 580,00 €   2 140,00 €   440,00 €       140,00 €                        │ (the accessible source)
 │            │  Août      2 580,00 €   2 062,83 €   329,17 €       188,00 €                        │
 │            │  ...                                                                                │
+│            │  Novembre  2 580,00 €   2 106,43 €   455,57 €       126,40 €  ✎                     │ changed after close
 │            │                                                                                     │
 │            │ Dépenses par groupe                               ‹  Novembre  ›                    │ titleMedium + switcher
 │            │                                                                                     │
-│            │  Logement      ████████████████████████████████████│/ 851,20 € sur 848 €             │ group accent fill,
-│            │  Hors plan     ████████████████████████              521,05 €                       │ dashed tick at plan,
-│            │  Transport     ███████████████    ┊                  288,00 € sur 296 €             │ stripes past plan
-│            │  Courses       ███████    ┊                          141,30 € sur 150 €             │
-│            │  Prêts         █████┊                                 95,00 € sur 95 €              │
-│            │  Sorties       ██   ┊                                 48,50 € sur 60 €              │
-│            │  Animaux       ██ ┊                                   38,90 € sur 40 €              │
-│            │  Abonnements   █ ┊                                    29,48 € sur 29,48 €           │
-│            │  Santé           ┊                                     0,00 € sur 25 €              │
-│            │  Cadeaux         ┊                                     0,00 € sur 20 €              │
+│            │  Logement      ████████████████████████████████████│/ 851,20 € sur 848 €            │ group accent fill,
+│            │  Prêts         █████████████┊                         311,00 € sur 311 €            │ 2dp tick at plan,   
+│            │  Courses       ██████┊                                141,30 € sur 150 €            │ stripes past plan;
+│            │  Cadeaux       ████ ┊                                 90,00 € sur 120 €             │ Hors plan: neutral,
+│            │  Transport     ███┊                                   72,00 € sur 80 €              │ no tick
+│            │  Sorties       ██ ┊                                   48,50 € sur 60 €              │
+│            │  Animaux       ██┊                                    38,90 € sur 40 €              │
+│            │  Abonnements   █┊                                     29,48 € sur 29,48 €           │
+│            │  Santé          ┊                                     0,00 € sur 25 €               │
+│            │  Hors plan     ██████████████████████                 524,05 € ✎                    │
 │            │                                                                                     │
-│            │  Total  2 013,43 € sur 1 563,48 € prévus, hors plan compris                         │
+│            │  Total  2 106,43 € sur 1 663,48 € prévus, hors plan compris                         │
 └────────────┴─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 - **Report 1** shows the last 6 months by default (12 with the segmented button), starting no earlier than the first month. Closed and ended months are real (solid fills). The current month shows real so far as a solid fill inside a dashed, hatched outline at its full planned height, per the pencil rule ([Planned vs real](../patterns.md#planned-vs-real)). A table with exact figures sits under the chart and is always visible.
-- **Report 2** shows one month, chosen with a month switcher (default: the last ended month). Bars are horizontal, sorted by real amount descending, colored with each group's accent; the plan is a dashed tick at the planned length; spending past the plan shows the neutral overspend stripes. _Hors plan_ uses the neutral unplanned color and has no tick. Savings are excluded (they're not spending).
+- **Report 2** shows one month, chosen with a month switcher (default: the last ended month). Bars are horizontal, sorted by real amount descending, colored with each group's accent; the plan is a 2dp `onSurface` tick at the planned length ([Spending by group](../08-data-viz.md#spending-by-group-rapports-web-month-close)); spending past the plan shows the neutral overspend stripes. _Hors plan_ comes last whatever its amount, uses the neutral unplanned color and has no tick. Savings are excluded (they're not spending).
 - Axes round to the euro; the table and bar labels show cents (real amounts).
 - **Large (≥ 1200px):** the reports sit side by side only if each keeps at least 560px; otherwise they stack.
 - **Medium:** stacked; report 1 shows 6 months.
@@ -95,7 +96,7 @@ Report 1 answers the most important question (_did I save money?_), so it comes 
 | Group planned   | Σ planned bills (except pot-paid) and spending of the group's lines for the month                                          |
 | Current month   | real so far, against the month's plan                                                                                      |
 
-Check: for a closed month without carries, _Entrées_ − _Dépenses_ − savings lines = _Reste du mois_ (juillet: 2 580 − 2 110,83 − 329,17 = 140). Closed months come from their snapshot plus changes after close.
+Check: for a closed month without carries, _Entrées_ − _Dépenses_ − savings lines = _Reste du mois_ (juillet: 2 580 − 2 140,00 − 300 = 140). With carries, subtract them too (novembre: 2 580 − 2 094,43 − 329,17 − 30 reportés sur Cadeaux = 126,40). Closed months come from their snapshot plus changes after close.
 
 ## States
 
@@ -107,7 +108,7 @@ Check: for a closed month without carries, _Entrées_ − _Dépenses_ − saving
 | **No spending in a group**      | No bar; label and _0,00 € sur 25 €_ shown.                                                                                                                                                            |
 | **Group over plan**             | Stripes past the dashed tick; the label adds _3,20 € de plus que prévu_. No color change.                                                                                                             |
 | **Negative leftover**           | _Reste du mois_ with the real minus sign, ink.                                                                                                                                                        |
-| **Changed after close**         | `edit_calendar` in the month's table row, tooltip _Modifié après clôture : −12 €_.                                                                                                                    |
+| **Changed after close**         | `edit_calendar` in the month's table row and on its axis label and report 2 bars it changed (novembre's _Hors plan_), tooltip _Modifié après clôture : −12 €_.                                        |
 | **Offline (web)**               | Readable from the last load, with the app-level banner.                                                                                                                                               |
 
 ## Interactions
@@ -138,4 +139,4 @@ Bars grow from zero once on first load (standard spatial.default, no overshoot);
 
 From [09-content.md](../09-content.md) and [02-color.md](../02-color.md#charts-and-data): _Rapports_, _Reste du mois_, _Hors plan_, _Les rapports apparaissent après ton premier mois clôturé_, _Modifié après clôture : −12 €_, _Entrées_, _Dépenses_, _Épargné_.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Entrées, dépenses et épargne par mois_, _6 mois_, _12 mois_, _Mois_, _Dépenses par groupe_, _851,20 € sur 848 €_, _Total_, _2 013,43 € sur 1 563,48 € prévus, hors plan compris_, _en cours_, _à clôturer_, _Voir les rapports_, _Voir dans les rapports_, _Entrées, dépenses et épargne de juillet à décembre. Détail dans le tableau suivant._
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Entrées, dépenses et épargne par mois_, _6 mois_, _12 mois_, _Mois_, _Dépenses par groupe_, _851,20 € sur 848 €_, _Total_, _2 106,43 € sur 1 663,48 € prévus, hors plan compris_, _en cours_, _à clôturer_, _Voir les rapports_, _Voir dans les rapports_, _Entrées, dépenses et épargne de juillet à décembre. Détail dans le tableau suivant._

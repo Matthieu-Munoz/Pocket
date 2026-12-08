@@ -8,202 +8,209 @@ Pattern: [Month close](../patterns.md#month-close). Routes: Android `/close/[mon
 
 ## Entry points
 
-| From                                                                 | When                                                                           |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Notification _Novembre est terminé_ / _Clôture-le en 10 secondes._   | The day after the month's last day (5 décembre), if the reminder is on         |
-| Home banner _Clôturer_                                               | Any time a past month is unclosed (priority 2, see [home.md](home.md#banners)) |
-| Home on a past unclosed month: _Clôturer novembre_                   | Browsing back with the month switcher                                          |
-| Home on a closed month: _Voir la clôture_                            | Opens the read-only summary                                                    |
-| Ahead / year grid: closed month column header                        | Opens the summary (web)                                                        |
-| Month switcher menu: a month marked _Clôturé_ then _Voir la clôture_ |                                                                                |
+| From                                                               | When                                                                           |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Notification _Novembre est terminé_ / _Clôture-le en 10 secondes._ | The day after the month's last day (5 décembre), if the reminder is on         |
+| Home banner _Clôturer_                                             | Any time a past month is unclosed (priority 2, see [home.md](home.md#banners)) |
+| Home on a past unclosed month: _Clôturer novembre_                 | Browsing back with the month switcher                                          |
+| Home on a closed month: _Voir la clôture_                          | Opens the read-only summary                                                    |
+| Ahead / year grid: closed month column header                      | Opens the summary (web)                                                        |
+| Month list: a month marked _Clôturé_ then _Voir la clôture_        |                                                                                |
 
-Months close in order: if octobre and novembre are both open, the banner and the route lead to octobre first; novembre's screen says _Clôture d'abord octobre._ with a button to it.
+Months close in order: if octobre and novembre are both open, the banner and the route lead to octobre first; novembre's screen says _Clôture d’abord octobre._ with a button to it.
 
 ## The example
 
-_Novembre_ (5 nov. → 4 déc.), closed on jeudi 10 décembre:
+_Novembre_ (5 nov. → 4 déc.), closed on samedi 5 décembre. The wireframes show the flow that day: Électricité was still _à valider_ when it opened, and was validated at 71,20 € in step 1.
 
-|                                               | Réel         | Prévu      |
-| --------------------------------------------- | ------------ | ---------- |
-| Revenus                                       | 2 580,00 €   | 2 580 €    |
-| Charges                                       | 1 191,68 €   | 1 188,48 € |
-| Épargne                                       | 329,17 €     | 329,17 €   |
-| Dépenses courantes                            | 300,70 €     | 375 €      |
-| Hors plan                                     | 521,05 €     |            |
-| Reste à dépenser on 4 déc.                    | 237,40 €     |            |
-| Report (Coiffeur, rollover on, nothing spent) | 25,00 €      |            |
-| **Reste du mois**                             | **212,40 €** |            |
+|                                      | Réel         | Prévu      |
+| ------------------------------------ | ------------ | ---------- |
+| Revenus                              | 2 580,00 €   | 2 580 €    |
+| Charges                              | 1 191,68 €   | 1 188,48 € |
+| Dépenses courantes                   | 390,70 €     | 475 €      |
+| Épargne                              | 329,17 €     | 329,17 €   |
+| Hors plan                            | 512,05 €     |            |
+| Reste à dépenser on 4 déc.           | 156,40 €     |            |
+| Report (Cadeaux, rollover, 90 / 120) | 30,00 €      |            |
+| **Reste du mois**                    | **126,40 €** |            |
 
-Leftover = _Reste à dépenser_ on the last day − rollover carries = 237,40 − 25 = 212,40 €.
+Reste à dépenser on the last day = 2 580 − 1 191,68 − 329,17 − 390,70 − 512,05 = 156,40 €. Leftover = 156,40 − 30 = 126,40 €. The owner put it in the Voyage pot; the pending transfer was done on lundi 7 décembre. On mardi 8 décembre a forgotten 12 € hors plan expense dated 3 décembre was added, so novembre shows _Modifié après clôture : −12 €_, carried into décembre.
 
 ## Android layout
 
-Three steps, one per screen, with a step indicator in the top app bar. When there are unresolved due items, a step 0 comes first.
+Up to three steps, one per screen, in the order of [Month close](../patterns.md#month-close): _Toujours à valider_ (only when due items are unsettled), _Lignes_, _Reste du mois_. The step indicator is the top app bar's subtitle, _Étape 1 sur 3_ (`labelMedium`, `onSurfaceVariant`); without due items the flow has two steps (_Étape 1 sur 2_).
 
-### Step 1: the month in figures
-
-```
-┌──────────────────────────────────────────┐
-│  ✕  Clôture de novembre          1 sur 3 │ top app bar
-│     5 nov. → 4 déc.                      │
-│                                          │
-│  Revenus                                 │ titleMedium + kind total
-│                    2 580,00 €  2 580 €   │ Réel (ink), Prévu (pencil)
-│  Charges                                 │
-│                1 191,68 €  1 188,48 €    │
-│  (◎) Électricité      71,20 €     68 €   │ Close line row (only lines that
-│      3,20 € de plus que prévu            │ differ are listed by default)
-│  Épargne                                 │
-│                  329,17 €    329,17 €    │
-│  Dépenses courantes                      │
-│                      300,70 €   375 €    │
-│  (◎) Courses         141,30 €    150 €   │
-│  (◎) Carburant        72,00 €     80 €   │
-│  (◎) Sorties          48,50 €     60 €   │
-│  (◎) Animaux          38,90 €     40 €   │
-│  (◎) Coiffeur          0,00 €     25 €   │
-│      ↷ 25 € reportés sur décembre        │ rollover carry
-│  (◎) Cadeaux           0,00 €     20 €   │
-│                                          │
-│  Hors plan           521,05 €            │
-│  6 dépenses                         ›    │
-│                                          │
-│  Toutes les lignes                    ▾  │ expands equal-to-plan lines
-│                                          │
-│                         [ Continuer ]    │ filled button, bottom
-└──────────────────────────────────────────┘
-```
-
-- Column order is real then planned ([Visual principles](../01-direction.md#visual-principles)). A small header row _Réel_ / _Prévu_ sits under the top app bar and stays pinned.
-- Bills and savings that matched their plan exactly are collapsed under _Toutes les lignes_; lines that differ, all spending lines and rollover lines are always shown. Most months, the step fits a screen and a half.
-- Differences are words in pencil (_3,20 € de plus que prévu_, _8,70 € de moins_), never a signed number or a color.
-
-### Step 2: what's left
+### Step 1: Toujours à valider (only when needed)
 
 ```
 ┌──────────────────────────────────────────┐
-│  ←  Clôture de novembre          2 sur 3 │
+│  ✕  Clôture de novembre                  │ top app bar: close, title
+│     Étape 1 sur 3                        │ subtitle: labelMedium, onSurfaceVariant
 │                                          │
-│            Reste du mois                 │ labelLarge
-│            212,40 €                      │ amount.display, ink, no highlighter
+│  Toujours à valider                      │ titleMedium
+│  Ces éléments comptent encore au montant │ bodyMedium
+│  prévu.                                  │
 │                                          │
-│   237,40 € restaient le 4 décembre,      │ bodyMedium, how it's computed
-│   moins 25 € reportés sur Coiffeur.      │
+│  ┊◎┊ Électricité                 68 €    │ Upcoming row, due date passed:
+│      Prévu le 10, à valider              │ dashed ring, pencil amount
+│           Pas ce mois-ci     Valider     │ text buttons
 │                                          │
-│  Où va ce reste ?                        │ titleMedium
-│                                          │
-│  ╭──────────────────────────────────────╮│ Leftover choice (radio cards)
-│  │ ( ) Mettre dans une poche            ││
-│  │     [ Épargne générale          ▾ ]  ││ pot select, shown when picked
-│  │     Un virement à faire sera créé.   ││
-│  ╰──────────────────────────────────────╯│
-│  ╭──────────────────────────────────────╮│
-│  │ ( ) Garder pour décembre             ││
-│  │     Ajoute 212,40 € au reste à       ││
-│  │     dépenser de décembre.            ││
-│  ╰──────────────────────────────────────╯│
-│                                          │
-│                         [ Continuer ]    │ disabled until a choice
+│  [             Continuer              ]  │ filled, Medium, full width; always enabled
 └──────────────────────────────────────────┘
 ```
 
-- No option is pre-selected: the spec default is "ask each time".
-- The pot select lists pots with the last one used first; a pot with a target shows its progress after the move (_Voyage : 2 012,40 € sur 3 000 €_).
-- **Negative leftover** (e.g. _−48,00 €_): the sentence is _48 € de plus que le plan en novembre._ and the choices become _Garder pour décembre_ (_Retire 48 € du reste à dépenser de décembre._) and _Couvrir avec une poche_ (_Un virement à faire sera créé depuis la poche._). The figure is in ink with the real minus sign, no color.
-- **Zero leftover**: the choice is skipped; the step reads _Rien à répartir ce mois-ci._ and goes straight to step 3.
-
-### Step 3: close
-
-```
-│  ←  Clôture de novembre          3 sur 3 │
-│                                          │
-│  Récapitulatif                           │
-│  Reste du mois        212,40 €           │
-│  Vers la poche        Épargne générale   │
-│  Report               Coiffeur, 25 €     │
-│                                          │
-│  Le mois sera verrouillé. Tu pourras le  │ bodyMedium, pencil
-│  rouvrir si besoin.                      │
-│                                          │
-│                   [ Clôturer novembre ]  │ filled button
-```
-
-On _Clôturer novembre_: `CONFIRM`, the month name's dot in the top app bar turns from a pencil outline to filled ink, snackbar _Novembre clôturé_, then the screen returns to where it was opened (Home in most cases), where the banner is gone and, if the next pending transfer exists, the pending-transfers banner takes its place.
-
-### Step 0: before closing (only when needed)
-
-```
-│  ✕  Clôture de novembre                  │
-│  À régler avant de clôturer              │ titleMedium
-│                                          │
-│  ┊◎┊ Électricité              68 €       │ due item still à valider
-│      Prélevé le 10 nov.                  │
-│      [ Valider ]   Pas ce mois-ci        │
-│                                          │
-│                         [ Continuer ]    │ always enabled
-```
-
-- _Valider_ opens the confirm sheet (amount editable). _Pas ce mois-ci_ records that the line didn't happen this month (a month override to 0 for that month), with undo.
+- Each item is an [Upcoming row](../components/pocket-components.md#upcoming-row) with two text buttons. _Valider_ opens the confirm sheet (amount editable). _Pas ce mois-ci_ records that the line didn't happen this month (a month override to 0 for that month), with undo.
 - _Continuer_ is always enabled. Items still unresolved count as _Pas ce mois-ci_ for the closed month: under the button, _Les [n] éléments restants ne seront pas comptés._ If one was actually paid, logging it later goes through _modifié après clôture_ and its difference is carried into the open month ([patterns.md](../patterns.md#month-close)).
 - This keeps the snapshot real: a planned amount never enters a closed month's actual figures.
 
+### Step 2: Lignes
+
+```
+┌──────────────────────────────────────────┐
+│  ←  Clôture de novembre                  │
+│     Étape 2 sur 3                        │
+│                                          │
+│  Lignes                                  │ titleMedium
+│  5 nov. → 4 déc.                         │ bodySmall, onSurfaceVariant
+│                                          │
+│  Revenus         2 580,00 € sur 2 580 €  │ kind header: real (ink) sur planned (pencil)
+│  Charges      1 191,68 € sur 1 188,48 €  │
+│  (◎) Électricité                71,20 €  │ Close line row (72dp min)
+│      prévu 68 €                          │
+│      3,20 € de plus que prévu            │ difference in words, onSurfaceVariant
+│  Dépenses courantes  390,70 € sur 475 €  │
+│  (◎) Courses                   141,30 €  │
+│      prévu 150 €                         │
+│      8,70 € de moins que prévu           │
+│  (◎) Carburant                  72,00 €  │
+│      prévu 80 €   8 € de moins que prévu │
+│  (◎) Sorties                    48,50 €  │
+│      prévu 60 €                          │
+│      11,50 € de moins que prévu          │
+│  (◎) Animaux                    38,90 €  │
+│      prévu 40 €                          │
+│      1,10 € de moins que prévu           │
+│  (◎) Coiffeur                    0,00 €  │
+│      prévu 25 €   Rien dépensé           │
+│  (◎) Cadeaux                    90,00 €  │
+│      prévu 120 €                         │
+│      ⟲ 30 € reportés sur décembre        │ rollover carry, redo icon
+│  Épargne          329,17 € sur 329,17 €  │
+│  Hors plan                     512,05 €  │ real only
+│  6 dépenses                              │
+│                                          │
+│  Toutes les lignes                    ▾  │ expands lines equal to plan
+│                                          │
+│  [             Continuer              ]  │ filled, Medium (56dp), full width, bottom
+└──────────────────────────────────────────┘
+```
+
+- Kinds in plan order (_Revenus_, _Charges_, _Dépenses courantes_, _Épargne_), then _Hors plan_. Each kind header is a [Group header](../components/pocket-components.md#group-header) (progress variant) with the real total in ink, then the planned total in pencil ([Visual principles](../01-direction.md#visual-principles)).
+- Bills and savings that matched their plan exactly are collapsed under _Toutes les lignes_; lines that differ, all spending lines and rollover lines are always shown. Most months, the step fits a screen and a half.
+- Differences are words ([Close line row](../components/pocket-components.md#close-line-row)): _3,20 € de plus que prévu_, _8,70 € de moins que prévu_, _Rien dépensé_, never a signed number or a color. When the words don't fit beside _prévu_, they wrap to a third line.
+
+### Step 3: Reste du mois
+
+```
+┌──────────────────────────────────────────┐
+│  ←  Clôture de novembre                  │
+│     Étape 3 sur 3                        │
+│                                          │
+│  Reste du mois                           │ labelLarge
+│  126,40 €                                │ amount.display, ink, no highlighter
+│                                          │
+│  156,40 € restaient le 4 décembre,       │ bodyMedium, how it's computed
+│  moins 30 € reportés sur Cadeaux.        │
+│                                          │
+│  Que faire des 126,40 € ?                │ titleMedium
+│                                          │
+│  ╭────────────────────────────────────╮  │ Leftover choice: selected card,
+│  │ ◉  Mettre dans une poche           │  │ secondaryContainer
+│  │    Un virement à faire du compte   │  │
+│  │    courant vers la poche.          │  │
+│  │    [⌓ Voyage                    ▾] │  │ pot select, only when selected
+│  │    Voyage : 1 800,00 € sur 3 000 € │  │ the pot after the move
+│  ╰────────────────────────────────────╯  │
+│  ╭────────────────────────────────────╮  │ pocket.object, 1dp outlineVariant
+│  │ ○  Garder pour décembre            │  │
+│  │    126,40 € de plus à dépenser en  │  │
+│  │    décembre.                       │  │
+│  ╰────────────────────────────────────╯  │
+│                                          │
+│  [         Clôturer novembre          ]  │ filled, Medium (56dp), full width; always enabled
+└──────────────────────────────────────────┘
+```
+
+- No option is pre-selected: the spec default is "ask each time". _Clôturer novembre_ stays enabled, like every save button ([Forms and validation](../patterns.md#forms-and-validation)); tapping it without a choice shows the error _Choisis quoi faire du reste_ on the choice group and moves focus there ([Leftover choice](../components/pocket-components.md#leftover-choice)).
+- The pot select lists pots with the last one used first; a pot with a target shows its balance after the move (_Voyage : 1 800,00 € sur 3 000 €_: 1 673,60 € before, + 126,40 €). The whole leftover goes to the pot: no split in v1 ([Decisions](../patterns.md#decisions), 8).
+- **Negative leftover** (e.g. _−150,00 €_): the title is _Comment couvrir ces 150 € ?_ and the choices become _Garder pour décembre_ (_150 € de moins à dépenser en décembre._) and _Couvrir avec une poche_ (_Un virement à faire de la poche vers le compte courant._). The figure is in ink with the real minus sign, no color.
+- **Zero leftover**: no choice; the step reads _Rien à reporter._ above the close button.
+
+On _Clôturer novembre_: `CONFIRM`, the month switcher's dot turns from a pencil outline to filled ink, snackbar _Novembre clôturé. Virement à faire : 126,40 €._ (_Novembre clôturé_ when nothing goes to a pot), then the screen returns to where it was opened (Home in most cases), where the close banner is gone and, if a pending transfer exists, the pending-transfers banner takes its place.
+
 ## Closed month summary
 
-Same layout as step 1 in one page, read-only, with a header:
+Same content as step 2 on one page, read-only, with a header:
 
 ```
 │  ←  Novembre                        ⋮    │ overflow: Rouvrir
-│     Clôturé le 10 déc.                   │
+│     Clôturé le 5 déc.                    │
 │                                          │
-│  Reste du mois        212,40 €           │ amount.title
-│  Mis dans la poche Épargne générale      │ or Gardé pour décembre
-│  ⎘ Modifié après clôture : −12 €         │ only if late changes
+│  ✎ Modifié après clôture : −12 €         │ edit_calendar, labelSmall; late changes only
 │                                          │
-│  (step 1 content)                        │
+│  Reste du mois        126,40 €           │ amount.title
+│  Mis dans la poche Voyage                │ or Gardé pour décembre : 126,40 €
+│                                          │
+│  (step 2 content)                        │
 ```
 
-_Modifié après clôture_ shows when operations were added, edited or deleted after close; its value is the net change to the month's leftover, already carried into the current open month ([Month close](../../spec/02-concepts.md#month-close)). Tapping it filters Activity to those operations (_Ajoutée après clôture_).
+_Modifié après clôture_ shows when operations were added, edited or deleted after close; its value is the net change to the month's leftover, already carried into the current open month ([Month close](../../spec/02-concepts.md#month-close)). It is the first line of the content, as under the [Month switcher](../components/pocket-components.md#month-switcher). Tapping it filters Activity to those operations (_Ajoutée après clôture_).
 
 ## Web layout
 
-Reading page, 720px, all three parts on one scrolling page (no steps) at medium and up. Compact uses the Android steps.
+Reading page, 720px, all steps as sections of one scrolling page at medium and up. Compact uses the Android steps.
 
 ```
-┌──────────────┬──────────────────────────────────────────────────────────────┐
-│ Sidebar      │   Clôture de novembre                                        │ headlineLarge
-│              │   5 nov. → 4 déc.                                            │
-│              │                                                              │
-│              │   Novembre en chiffres                      Réel     Prévu   │ table, 40px rows
-│              │   Revenus                              2 580,00 €  2 580 €   │
-│              │   Charges                           1 191,68 €  1 188,48 €   │
-│              │     Électricité   3,20 € de plus          71,20 €     68 €   │
-│              │   Épargne                             329,17 €    329,17 €   │
-│              │   Dépenses courantes                     300,70 €    375 €   │
-│              │     Courses                              141,30 €    150 €   │
-│              │     ...                                                      │
-│              │     Coiffeur  ↷ 25 € reportés               0,00 €     25 €   │
-│              │   Hors plan (6 dépenses)                 521,05 €            │
-│              │   Toutes les lignes ▾                                        │
-│              │                                                              │
-│              │   Reste du mois                                              │
-│              │   212,40 €                                 (displayMedium)   │
-│              │   237,40 € restaient le 4 décembre, moins 25 € reportés.     │
-│              │                                                              │
-│              │   Où va ce reste ?                                           │
-│              │   ( ) Mettre dans une poche  [Épargne générale ▾]            │
-│              │   ( ) Garder pour décembre                                   │
-│              │                                                              │
-│              │                                   [ Clôturer novembre ]      │
-└──────────────┴──────────────────────────────────────────────────────────────┘
+┌──────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ Sidebar      │   Clôture de novembre                                                    │ headlineLarge
+│              │   5 nov. → 4 déc.                                                        │
+│              │                                                                          │
+│              │   Toujours à valider                                                     │ step 1, only if needed
+│              │   ┊◎┊ Électricité  Prévu le 10, à valider  68 €  Pas ce mois-ci  Valider │
+│              │                                                                          │
+│              │   Ligne                    Réel      Prévu   Différence                  │ table, 40px rows
+│              │   Revenus            2 580,00 €    2 580 €                               │
+│              │   Charges            1 191,68 € 1 188,48 €                               │
+│              │     Électricité         71,20 €       68 €   3,20 € de plus que prévu    │
+│              │   Dépenses courantes   390,70 €      475 €                               │
+│              │     Courses            141,30 €      150 €   8,70 € de moins que prévu   │
+│              │     ...                                                                  │
+│              │     Coiffeur                  –       25 €   Rien dépensé                │
+│              │     Cadeaux             90,00 €      120 €   ⟲ 30 € reportés sur décembre│
+│              │   Épargne              329,17 €   329,17 €                               │
+│              │   Hors plan            512,05 €              6 dépenses                  │
+│              │   Toutes les lignes ▾                                                    │
+│              │                                                                          │
+│              │   Reste du mois                                                          │
+│              │   126,40 €                                                               │ amount.display
+│              │   156,40 € restaient le 4 décembre, moins 30 € reportés sur Cadeaux.     │
+│              │                                                                          │
+│              │   Que faire des 126,40 € ?                                               │
+│              │   ◉ Mettre dans une poche   [⌓ Voyage ▾]                                 │ Leftover choice cards
+│              │   ○ Garder pour décembre                                                 │
+│              │                                                                          │
+│              │                                                   [ Clôturer novembre ]  │
+└──────────────┴──────────────────────────────────────────────────────────────────────────┘
 ```
 
-- The leftover uses `displayMedium` on web ([Type scale](../03-typography.md#type-scale)), `amount.display` on Android.
-- _Clôturer novembre_ is disabled until a leftover choice is made (when one is needed), with a hint under it: _Choisis où va le reste._
-- Step 0 items appear at the top of the page as a section _À régler avant de clôturer_.
+- The leftover uses `amount.display` on web as on Android ([Leftover choice](../components/pocket-components.md#leftover-choice)).
+- The table follows the web [Close line row](../components/pocket-components.md#close-line-row): _Ligne_, _Réel_, _Prévu_, _Différence_.
+- _Clôturer novembre_ stays enabled; without a leftover choice (when one is needed) it shows _Choisis quoi faire du reste_ on the choice group.
+- Step 1 items appear at the top of the page as a section _Toujours à valider_.
 
 ## Content hierarchy
 
-1. On Android step 1 and the web table, the kind totals carry the page; individual lines are secondary.
+1. On Android step 2 and the web table, the kind totals carry the page; individual lines are secondary.
 2. _Reste du mois_ is the screen's one big figure. It's not highlighted: the highlighter belongs to Home's live number, and a closed figure is not "look here", it's a result.
 3. The choice is the only decision; everything else is reading.
 
@@ -226,38 +233,38 @@ Reading page, 720px, all three parts on one scrolling page (no steps) at medium 
 | Snapshot            | planned, real and leftover per line and in total, stored at close                                                                                            |
 | Late change         | Σ real changes after close; shown as _Modifié après clôture_ and carried into the current month automatically                                                |
 
-After closing novembre in this example, Home's décembre changes: _Coiffeur_ reads _sur 50 €_ (25 € carried in, with the `redo` icon), and if _Garder pour décembre_ was chosen, _Reste à dépenser_ rises by 212,40 €, with _Reporté de novembre_ listed in the breakdown sheet.
+After closing novembre in this example, Home's décembre changes: _Cadeaux_ reads _sur 150 €_ (_dont 30 € reportés de novembre_, with the `redo` icon), and _Reporté de novembre_ is listed in the breakdown sheet. Had _Garder pour décembre_ been chosen, _Reste à dépenser_ would also rise by 126,40 €.
 
 ## States
 
-| State                                   | What shows                                                                                                                                                                                                                                                                                 |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Loading**                             | `LoadingIndicator` centered; _Calcul du mois…_ after 2s.                                                                                                                                                                                                                                   |
-| **Month not over**                      | Route opened for the current month: _Décembre se termine le 4 janvier._ No close action.                                                                                                                                                                                                   |
-| **Earlier month open**                  | _Clôture d'abord octobre._ with _Clôturer octobre_.                                                                                                                                                                                                                                        |
-| **Due items left**                      | Step 0; skippable, leftovers count as _Pas ce mois-ci_.                                                                                                                                                                                                                                    |
-| **Positive / negative / zero leftover** | As described in step 2.                                                                                                                                                                                                                                                                    |
-| **No pots**                             | _Mettre dans une poche_ is disabled with _Crée d'abord une poche_ and a text button _Créer une poche_.                                                                                                                                                                                     |
-| **First month**                         | Normal; before-Pocket entries are counted in the real figures, and a note under step 1 says _Inclut ce qui s'est passé avant Pocket._                                                                                                                                                      |
-| **Closed**                              | Read-only summary with _Rouvrir_ in the overflow.                                                                                                                                                                                                                                          |
-| **Changed after close**                 | _Modifié après clôture : −12 €_ under the leftover.                                                                                                                                                                                                                                        |
-| **Reopen**                              | Dialog _Rouvrir juillet ?_ / _Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé._ / _Rouvrir_, _Annuler_. The pending transfer created at close, if not yet done, is removed; if already done, it stays (it really happened) and the next close shows it as already moved. |
-| **Offline (Android)**                   | Closing needs the server: _Continuer_ on step 3 shows _Pas de connexion. La clôture se fera en ligne._ The recap is readable from local data.                                                                                                                                              |
-| **Offline (web)**                       | App-level banner; close disabled.                                                                                                                                                                                                                                                          |
-| **Error on close**                      | Snackbar _Le serveur ne répond pas. Réessaie dans un moment._ with _Réessayer_; the screen keeps the choice.                                                                                                                                                                               |
+| State                                   | What shows                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loading**                             | `LoadingIndicator` centered; _Calcul du mois…_ after 2s.                                                                                                                                                                                                                                                                |
+| **Month not over**                      | Route opened for the current month: _Décembre se termine le 4 janvier._ No close action.                                                                                                                                                                                                                                |
+| **Earlier month open**                  | _Clôture d’abord octobre._ with _Clôturer octobre_.                                                                                                                                                                                                                                                                     |
+| **Due items left**                      | Step 1; skippable, leftovers count as _Pas ce mois-ci_.                                                                                                                                                                                                                                                                 |
+| **Positive / negative / zero leftover** | As described in step 3.                                                                                                                                                                                                                                                                                                 |
+| **No pots**                             | _Mettre dans une poche_ is disabled with _Crée d’abord une poche_ and a text button _Créer une poche_.                                                                                                                                                                                                                  |
+| **First month**                         | Normal; before-Pocket entries are counted in the real figures, and a note under step 2 says _Inclut ce qui s’est passé avant Pocket._                                                                                                                                                                                   |
+| **Closed**                              | Read-only summary with _Rouvrir_ in the overflow.                                                                                                                                                                                                                                                                       |
+| **Changed after close**                 | `edit_calendar` _Modifié après clôture : −12 €_ as the first line under the header.                                                                                                                                                                                                                                     |
+| **Reopen**                              | Dialog _Rouvrir juillet ?_ / _Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé._ / _Rouvrir_, _Annuler_. The pending transfer created at close, if not yet done, is removed; if already done, it stays (it really happened) and the next close shows it as _Déjà mis dans la poche Voyage : 126,40 €_. |
+| **Offline (Android)**                   | Closing needs the server: _Clôturer novembre_ is disabled with _Disponible en ligne_; queued operations are sent first. The steps are readable from local data.                                                                                                                                                         |
+| **Offline (web)**                       | App-level banner; close disabled.                                                                                                                                                                                                                                                                                       |
+| **Error on close**                      | Snackbar _Le serveur ne répond pas. Réessaie dans un moment._ with _Réessayer_; the screen keeps the choice.                                                                                                                                                                                                            |
 
 ## Interactions
 
-| Target              | Gesture | Result                                                                                |
-| ------------------- | ------- | ------------------------------------------------------------------------------------- |
-| Line row            | Tap     | Activity filtered by that line and month.                                             |
-| _Hors plan_ row     | Tap     | Activity filtered to hors plan for the month.                                         |
-| _Toutes les lignes_ | Tap     | Expands lines equal to plan.                                                          |
-| Leftover choice     | Tap     | Selects (`SEGMENT_TICK`); pot select appears inside the chosen option.                |
-| _Continuer_         | Tap     | Next step (shared axis X).                                                            |
-| Back (Android)      | Gesture | Previous step; from step 1, leaves without asking (nothing is saved until the close). |
-| _Clôturer novembre_ | Tap     | Closes, `CONFIRM`.                                                                    |
-| _Rouvrir_           | Tap     | Reopen dialog.                                                                        |
+| Target              | Gesture | Result                                                                                                                                                                 |
+| ------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Line row            | Tap     | Activity filtered by that line and month.                                                                                                                              |
+| _Hors plan_ row     | Tap     | Activity filtered to hors plan for the month.                                                                                                                          |
+| _Toutes les lignes_ | Tap     | Expands lines equal to plan.                                                                                                                                           |
+| Leftover choice     | Tap     | Selects (`SEGMENT_TICK`); pot select appears inside the chosen option; clears the _Choisis quoi faire du reste_ error if shown. _Clôturer novembre_ is always enabled. |
+| _Continuer_         | Tap     | Next step (shared axis X).                                                                                                                                             |
+| Back (Android)      | Gesture | Previous step; from step 1, leaves without asking (nothing is saved until the close).                                                                                  |
+| _Clôturer novembre_ | Tap     | Closes, `CONFIRM`.                                                                                                                                                     |
+| _Rouvrir_           | Tap     | Reopen dialog.                                                                                                                                                         |
 
 **Web keyboard:** the leftover choice is a radio group (arrow keys); the pot select follows; _Clôturer novembre_ is the last tab stop.
 
@@ -267,14 +274,14 @@ Steps slide in from the right (shared axis X). The closed moment: the month dot 
 
 ## Accessibility
 
-- Headings: _Clôture de novembre_ (h1), _Novembre en chiffres_, _Reste du mois_, _Où va ce reste ?_ (h2), kinds as h3 on web.
-- Step position announced: _Étape 2 sur 3_.
-- _Reste du mois_ label: _Reste du mois de novembre : 212 euros 40._ Negative: _Reste du mois de novembre : moins 48 euros, 48 euros de plus que le plan._
-- Close line row: _Électricité, réel 71 euros 20, prévu 68 euros, 3 euros 20 de plus que prévu._
+- Headings: _Clôture de novembre_ (h1), _Toujours à valider_, _Lignes_, _Reste du mois_ (h2), kinds as h3 on web. The leftover choice is a radio group labelled by its title (_Que faire des 126 euros 40 ?_).
+- Step position announced with the step's name: _Étape 2 sur 3 : Lignes_.
+- _Reste du mois_ label: _Reste du mois de novembre : 126 euros 40._ Negative: _Reste du mois de novembre : moins 150 euros._
+- Close line row: _Courses, 141 euros 30 dépensés, 150 prévus, 8 euros 70 de moins que prévu._ _Cadeaux, 90 euros dépensés, 120 prévus, 30 euros reportés sur décembre._
 - The web table has real column headers (_Réel_, _Prévu_) and row headers for kinds.
 
 ## Copy
 
-From [09-content.md](../09-content.md): _Clôture_, _Clôturer novembre_, _Clôturé_, _Reste du mois_, _Mettre dans une poche_, _Garder pour décembre_, _Couvrir avec une poche_, _Rouvrir_, _Rouvrir juillet ?_ dialog, _Modifié après clôture : −12 €_, _Novembre clôturé_, _Novembre est terminé_, _Clôture-le en 10 secondes._, _Réel_, _prévu_, _Hors plan_, _Valider_, _Continuer_.
+From [09-content.md](../09-content.md): _Clôture_, _Clôturer novembre_, _Clôturé_, _Reste du mois_, _Mettre dans une poche_, _Garder pour décembre_, _Couvrir avec une poche_, _Rouvrir_, _Rouvrir juillet ?_ dialog, _Modifié après clôture : −12 €_, _Novembre clôturé_, _Novembre clôturé. Virement à faire : 126,40 €._, _Novembre est terminé_, _Clôture-le en 10 secondes._, _Étape 1 sur 3_, _Toujours à valider_, _Ces éléments comptent encore au montant prévu._, _Les [n] éléments restants ne seront pas comptés._, _Pas ce mois-ci_, _3,20 € de plus que prévu_, _8,70 € de moins que prévu_, _Rien dépensé_, _Comme prévu_, _30 € reportés sur décembre_, _Ligne_, _Réel_, _Prévu_, _Différence_, _Que faire des 126,40 € ?_, _Comment couvrir ces 150 € ?_, _Un virement à faire du compte courant vers la poche._, _Un virement à faire de la poche vers le compte courant._, _126,40 € de plus à dépenser en décembre._, _150 € de moins à dépenser en décembre._, _Rien à reporter._, _Choisis quoi faire du reste_, _Déjà mis dans la poche Voyage : 126,40 €_, _Clôture d’abord octobre._, _Disponible en ligne_, _Hors plan_, _Valider_, _Continuer_.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Clôture de novembre_, _1 sur 3_, _Étape 2 sur 3_, _3,20 € de plus que prévu_ (pattern exists, this applies it to close), _8,70 € de moins_, _25 € reportés sur décembre_, _Toutes les lignes_, _Novembre en chiffres_, _237,40 € restaient le 4 décembre, moins 25 € reportés sur Coiffeur._, _Où va ce reste ?_, _Un virement à faire sera créé._, _Ajoute 212,40 € au reste à dépenser de décembre._, _48 € de plus que le plan en novembre._, _Retire 48 € du reste à dépenser de décembre._, _Un virement à faire sera créé depuis la poche._, _Rien à répartir ce mois-ci._, _Récapitulatif_, _Vers la poche_, _Le mois sera verrouillé. Tu pourras le rouvrir si besoin._, _À régler avant de clôturer_, _Pas ce mois-ci_, _Clôturé le 10 déc._, _Mis dans la poche Épargne générale_, _Gardé pour décembre_, _Clôture d'abord octobre._, _Choisis où va le reste._, _Calcul du mois…_, _Décembre se termine le 4 janvier._, _Crée d'abord une poche_, _Inclut ce qui s'est passé avant Pocket._, _Pas de connexion. La clôture se fera en ligne._, _Reporté de novembre_, _Voyage : 2 012,40 € sur 3 000 €_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Clôture de novembre_, _Lignes_, _Toutes les lignes_, _156,40 € restaient le 4 décembre, moins 30 € reportés sur Cadeaux._, _Voyage : 1 800,00 € sur 3 000 €_, _Clôturé le 5 déc._, _Mis dans la poche Voyage_, _Calcul du mois…_, _Décembre se termine le 4 janvier._, _Crée d’abord une poche_, _Inclut ce qui s’est passé avant Pocket._, _Reporté de novembre_.

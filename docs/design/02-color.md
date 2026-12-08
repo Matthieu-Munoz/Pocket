@@ -6,14 +6,14 @@ Pocket's colors are a full Material 3 color scheme generated from Pocket's own p
 
 Six source palettes. Each is an HCT tonal palette (hue, chroma fixed; tone 0 to 100), generated with Material Color Utilities so tones are perceptually even.
 
-| Palette         | Name in Pocket               | HCT hue / chroma | Key tone        | What it's for                                                                                         |
-| --------------- | ---------------------------- | ---------------- | --------------- | ----------------------------------------------------------------------------------------------------- |
-| Primary         | **Encre** (ink)              | 282 / 74         | `#3A47E7` (T40) | Everything interactive: filled buttons, links, selection, focus rings, the FAB, progress on the hero. |
-| Secondary       | **Graphite** (pencil)        | 282 / 8          | `#5E5D67` (T40) | Planned values, secondary buttons and chips, tonal containers. A grey with a hint of the ink's hue.   |
-| Tertiary        | **Surligneur** (highlighter) | 99 / 55          | `#FFE255` (T90) | The highlight: the hero swipe, today, search matches, auto-logged entries. Nothing else.              |
-| Neutral         | **Papier** (paper)           | 220 / 2.5        | `#FAF9F9` (T98) | Page and surface colors, text. Practically achromatic.                                                |
-| Neutral variant | **Papier variante**          | 240 / 4          | `#454749` (T30) | Secondary text, outlines, dividers.                                                                   |
-| Error           | **Groseille** (redcurrant)   | 12 / 68          | `#AE2C47` (T40) | Form and system errors only. Never money.                                                             |
+| Palette         | Name in Pocket               | HCT hue / chroma | Key tone        | What it's for                                                                                                                                                                                   |
+| --------------- | ---------------------------- | ---------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Primary         | **Encre** (ink)              | 282 / 74         | `#3A47E7` (T40) | Everything interactive: filled buttons, links, selection, focus rings, the FAB, progress on the hero.                                                                                           |
+| Secondary       | **Graphite** (pencil)        | 282 / 8          | `#5E5D67` (T40) | Planned values, secondary buttons and chips, tonal containers. A grey with a hint of the ink's hue.                                                                                             |
+| Tertiary        | **Surligneur** (highlighter) | 99 / 55          | `#FFE255` (T90) | The highlight: the hero swipe, the current month and today ([where it's allowed](#the-highlighter-where-its-allowed)), search matches, auto-logged entries, setup's current step. Nothing else. |
+| Neutral         | **Papier** (paper)           | 220 / 2.5        | `#FAF9F9` (T98) | Page and surface colors, text. Practically achromatic.                                                                                                                                          |
+| Neutral variant | **Papier variante**          | 240 / 4          | `#454749` (T30) | Secondary text, outlines, dividers.                                                                                                                                                             |
+| Error           | **Groseille** (redcurrant)   | 12 / 68          | `#AE2C47` (T40) | Form and system errors only. Never money.                                                                                                                                                       |
 
 Key tones of each palette (the full 0 to 100 ramps are in `tokens.json`):
 
@@ -93,14 +93,14 @@ Generated with `DynamicScheme` (variant _tonal spot_ tone mapping, Pocket's cust
 
 ### Surfaces (the page model)
 
-| Surface                       | Role                                                                            | Used for                                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Page                          | `surface`                                                                       | Screen background on Android and the main content area on web.                             |
-| Raised page area              | `surfaceContainerLow`                                                           | Web sidebar, the Add screen's keypad area, grouped settings blocks.                        |
-| Object                        | `surfaceContainerLowest` (light) / `surfaceContainer` (dark)                    | Things you act on as a whole: pot tiles, the year grid's sticky column, dialogs on web.    |
-| Input / well                  | `surfaceContainerHigh`                                                          | Filled text fields, search bar, progress tracks, keypad keys.                              |
-| Strong well                   | `surfaceContainerHighest`                                                       | Pressed keypad keys, selected segment backgrounds where secondaryContainer is too colored. |
-| Sheet, menu, dialog (Android) | M3 defaults (`surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`) | Let the native component pick.                                                             |
+| Surface                       | Role                                                                            | Used for                                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Page                          | `surface`                                                                       | Screen background on Android and the main content area on web.                               |
+| Raised page area              | `surfaceContainerLow`                                                           | Web sidebar, the Add screen's keypad area, grouped settings blocks.                          |
+| Object                        | `pocket.object`: `surfaceContainerLowest` (light) / `surfaceContainer` (dark)   | Things you act on as a whole: pot tiles, the year grid's sticky column, form dialogs on web. |
+| Input / well                  | `surfaceContainerHigh`                                                          | Filled text fields, search bar, progress tracks, keypad keys.                                |
+| Strong well                   | `surfaceContainerHighest`                                                       | Pressed keypad keys, selected segment backgrounds where secondaryContainer is too colored.   |
+| Sheet, menu, dialog (Android) | M3 defaults (`surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`) | Let the native component pick.                                                               |
 
 Two neighbouring surfaces must differ by at least one step in the list. Never place `surfaceContainerHigh` content on a `surfaceContainerHigh` page.
 
@@ -120,19 +120,20 @@ Two neighbouring surfaces must differ by at least one step in the list. Never pl
 
 Pocket-specific semantic tokens, each mapped onto a role so it themes and switches with the scheme.
 
-| Token                | Light                 | Dark                  | Maps to                                            | Rule                                                                                                                                                                                                              |
-| -------------------- | --------------------- | --------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pocket.ink`         | `#1A1C1C`             | `#E3E2E3`             | `onSurface`                                        | Real amounts.                                                                                                                                                                                                     |
-| `pocket.pencil`      | `#454749`             | `#C5C6C9`             | `onSurfaceVariant`                                 | Planned amounts, always with the slanted number style (see [03-typography.md](03-typography.md#pencil-and-ink)).                                                                                                  |
-| `pocket.pencilLine`  | `#75777A`             | `#8F9193`             | `outline`                                          | Dashed outlines of planned items (a due bill, a future month bar).                                                                                                                                                |
-| `pocket.pencilHatch` | `#C5C6C9`             | `#454749`             | `outlineVariant`                                   | 45° hatch fill for planned areas in charts and the overspend segment.                                                                                                                                             |
-| `pocket.highlight`   | `#FFE255`             | `#534600`             | `tertiaryContainer`                                | The highlighter. Text fully on it uses `pocket.onHighlight`. The hero's digits are the exception: the stroke covers only their lower half, so they stay `pocket.ink` (13.2:1 light, 7.2:1 dark on the highlight). |
-| `pocket.onHighlight` | `#1A1C1C`             | `#FFE255`             | `onSurface` (light) / `onTertiaryContainer` (dark) | 13.2:1 light, 7.3:1 dark.                                                                                                                                                                                         |
-| `pocket.action`      | `#3A47E7`             | `#BEC2FF`             | `primary`                                          | Interactive: buttons, links, selected states, the FAB, focus rings.                                                                                                                                               |
-| `pocket.over`        | `#454749`             | `#C5C6C9`             | `onSurfaceVariant`                                 | Overspend stripes and text. Neutral on purpose.                                                                                                                                                                   |
-| `pocket.overTrack`   | `#E8E8E8`             | `#292A2B`             | `surfaceContainerHigh`                             | Background behind the overspend stripes.                                                                                                                                                                          |
-| `pocket.divider`     | `#C5C6C9`             | `#454749`             | `outlineVariant`                                   | Hairlines between list sections (1dp, or 1px on web).                                                                                                                                                             |
-| `pocket.unplanned`   | `#E3E2E3` / `#454749` | `#343536` / `#C5C6C9` | `surfaceContainerHighest` / `onSurfaceVariant`     | The neutral avatar of unplanned expenses (no group).                                                                                                                                                              |
+| Token                | Light                 | Dark                  | Maps to                                                      | Rule                                                                                                                                                                                                              |
+| -------------------- | --------------------- | --------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pocket.ink`         | `#1A1C1C`             | `#E3E2E3`             | `onSurface`                                                  | Real amounts.                                                                                                                                                                                                     |
+| `pocket.pencil`      | `#454749`             | `#C5C6C9`             | `onSurfaceVariant`                                           | Planned amounts, always with the slanted number style (see [03-typography.md](03-typography.md#pencil-and-ink)).                                                                                                  |
+| `pocket.pencilLine`  | `#75777A`             | `#8F9193`             | `outline`                                                    | Dashed outlines of planned items (a due bill, a future month bar).                                                                                                                                                |
+| `pocket.pencilHatch` | `#C5C6C9`             | `#454749`             | `outlineVariant`                                             | 45° hatch fill for planned areas in charts and the overspend segment.                                                                                                                                             |
+| `pocket.highlight`   | `#FFE255`             | `#534600`             | `tertiaryContainer`                                          | The highlighter. Text fully on it uses `pocket.onHighlight`. The hero's digits are the exception: the stroke covers only their lower half, so they stay `pocket.ink` (13.2:1 light, 7.2:1 dark on the highlight). |
+| `pocket.onHighlight` | `#1A1C1C`             | `#FFE255`             | `onSurface` (light) / `onTertiaryContainer` (dark)           | 13.2:1 light, 7.3:1 dark.                                                                                                                                                                                         |
+| `pocket.action`      | `#3A47E7`             | `#BEC2FF`             | `primary`                                                    | Interactive: buttons, links, selected states, the FAB, focus rings.                                                                                                                                               |
+| `pocket.over`        | `#454749`             | `#C5C6C9`             | `onSurfaceVariant`                                           | Overspend stripes and text. Neutral on purpose.                                                                                                                                                                   |
+| `pocket.overTrack`   | `#E8E8E8`             | `#292A2B`             | `surfaceContainerHigh`                                       | Background behind the overspend stripes.                                                                                                                                                                          |
+| `pocket.divider`     | `#C5C6C9`             | `#454749`             | `outlineVariant`                                             | Hairlines between list sections (1dp, or 1px on web).                                                                                                                                                             |
+| `pocket.object`      | `#FFFFFF`             | `#1E2020`             | `surfaceContainerLowest` (light) / `surfaceContainer` (dark) | The object surface: pot tiles, web form dialogs, the year grid's sticky column. High contrast maps the same way (light `surfaceContainerLowest`, dark `surfaceContainer`).                                        |
+| `pocket.unplanned`   | `#FAF9F9` / `#454749` | `#121414` / `#C5C6C9` | `surface` / `onSurfaceVariant`                               | The neutral avatar of unplanned expenses (no group): `surface` inside the 1.5dp dashed `pocket.pencilLine` ring, in all four modes ([Avatars](07-iconography.md#avatars)).                                        |
 
 **In high contrast** every Pocket token keeps its role mapping, read from the high-contrast scheme, with three exceptions:
 
@@ -146,13 +147,15 @@ Pocket-specific semantic tokens, each mapped onto a role so it themes and switch
 
 The highlighter is a budget, not a style. At most **one highlighted thing per screen**, except search results (where each match is highlighted, like a real highlighter on a page).
 
-| Allowed                                                                                                            | Not allowed                         |
-| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
-| Behind the home _Reste à dépenser_ figure when it's above zero                                                     | Buttons, chips, badges              |
-| The "today" marker in date lists, calendars and the year grid's current month                                      | Section backgrounds, cards          |
-| Matched text in search results                                                                                     | Warnings or errors                  |
-| A row that was just logged automatically (fades after 2 seconds, see [06-motion-haptics.md](06-motion-haptics.md)) | Marking something as "good"         |
-| The current step in setup's progress                                                                               | Text color (it's a background only) |
+| Allowed                                                                                                                                                                                                                                                                   | Not allowed                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Behind the home _Reste à dépenser_ figure when it's above zero                                                                                                                                                                                                            | Buttons, chips, badges              |
+| The current month in the month list, today in Pocket-built (web) calendars, the current month header in the year grid and in charts. Never on the _Aujourd’hui_ day header in Activity, and never inside the native Android date picker (it keeps its own `primary` ring) | Section backgrounds, cards          |
+| Matched text in search results                                                                                                                                                                                                                                            | Warnings or errors                  |
+| A row that was just logged automatically (fades after 2 seconds, see [06-motion-haptics.md](06-motion-haptics.md))                                                                                                                                                        | Marking something as "good"         |
+| The current step in setup's progress                                                                                                                                                                                                                                      | Text color (it's a background only) |
+
+**On small text in lists** (`labelLarge` and below: the month list, search matches), the highlighter fills the text box like a search match: `pocket.highlight`, `pocket.onHighlight` text, `corner.extraSmall`, no overhang, no tilt. The hand-drawn swipe (overhang, skew, rotation) is for the hero and the year grid and chart month headers only.
 
 When _Reste à dépenser_ is zero or below, the highlighter goes away and the figure is shown in ink with the overspend sentence. Removing the highlight is the signal; no red appears.
 
@@ -204,14 +207,14 @@ Full rules in [08-data-viz.md](08-data-viz.md). Color summary:
 
 Material 3 state layers: a translucent overlay of the content color on top of the container.
 
-| State                           | Overlay opacity                                                                  |
-| ------------------------------- | -------------------------------------------------------------------------------- |
-| Hover (web, mouse on Android)   | 8%                                                                               |
-| Focus                           | 10%, plus the focus ring on web (see [10-accessibility.md](10-accessibility.md)) |
-| Pressed                         | 10% (plus ripple on Android)                                                     |
-| Dragged                         | 16%                                                                              |
-| Disabled                        | content `onSurface` at 38%, container `onSurface` at 12%                         |
-| Selected (list rows, nav items) | `secondaryContainer` background with `onSecondaryContainer` content              |
+| State                           | Overlay opacity                                                                                                                                                                                                                                                 |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hover (web, mouse on Android)   | 8%                                                                                                                                                                                                                                                              |
+| Focus                           | 10%, plus the focus ring on web (see [10-accessibility.md](10-accessibility.md))                                                                                                                                                                                |
+| Pressed                         | 10% (plus ripple on Android)                                                                                                                                                                                                                                    |
+| Dragged                         | 16%                                                                                                                                                                                                                                                             |
+| Disabled                        | content `onSurface` at 38%, container `onSurface` at 12% (filled text fields: 4%, `motion.stateLayer.disabledFieldContainer`)                                                                                                                                   |
+| Selected (list rows, nav items) | `secondaryContainer` background with `onSecondaryContainer` content. Navigation bar and rail: the pill is `secondaryContainer` with the filled icon in `onSecondaryContainer`; the label sits outside the pill, on the bar, so it is `onSurface` in every theme |
 
 ## Dark theme
 
@@ -227,6 +230,7 @@ Material 3 state layers: a translucent overlay of the content color on top of th
 - Yellow means "look here". If two things on a screen are yellow, remove one.
 - Red appears only in a form field error, a failed sync, or a destructive confirmation button's text. Never on an amount.
 - Never convey something with color alone: planned also slants, overspend also has stripes and a sentence, selected also has a check or a filled icon.
+- In dark high contrast `error` (`#FFEBEC`) and `primary` (`#F0EEFF`) are both near-white. That's acceptable because an error never relies on color: it always carries the `error` icon and a message in words ([10-accessibility.md](10-accessibility.md)).
 
 ## Regenerating
 

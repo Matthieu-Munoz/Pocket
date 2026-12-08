@@ -20,46 +20,54 @@ Routes: Android `/(tabs)/activity`, `/transaction/[id]`; web `/activity`, `/acti
 ## Android layout
 
 ```
-┌──────────────────────────────────────────┐
-│  Activité                    ⌕    ⋮     │ top app bar: search, overflow (Faire le point)
-│  ‹   Décembre  ▾   ›                     │ month switcher under the title
-├──────────────────────────────────────────┤
-│  [Ligne ▾] [Étiquette ▾] [Compte ▾] [Période ▾]  filter chips, scroll →
-│                                          │
-│  Aujourd'hui                  12,90 €    │ day header, sticky, day total
-│  (◎) Animaux                  12,90 €    │ transaction row
-│      Croquettes                          │ description as second line
-│                                          │
-│  Mercredi 9 décembre          95,40 €    │
-│  (◎) Sorties                  38,00 €    │
-│      Ciné avec Léa                       │
-│  (◎) Carburant                50,00 €    │
-│      Compte courant                      │ no description: account
-│  ┊…┊ Hors plan                 7,40 €    │ dashed unplanned avatar
-│      Pharmacie                           │
-│                                          │
-│  Mardi 8 décembre            280,00 €    │
-│  (◎) Prêt auto               216,00 €    │
-│      Compte courant  ↯                   │ automatic; highlighted 2s
-│  (◎) Sorties                  42,00 €    │ the first time it's seen
-│      Resto, ⌗ Anniversaire Léa           │ first tag after the description
-│  (◎) Courses                  22,00 €    │
-│      Carte titres-restaurant             │
-│                                          │
-│  Samedi 5 décembre           780,00 €    │
-│  (◎) Salaire              +2 400,00 €    │ income: plus sign
-│      Compte courant                      │
-│  (◎) Loyer                   780,00 €    │
-│      Compte courant  ↯                   │
-│  (⇄) Virement vers Voyage    200,00 €    │ transfer row, neutral avatar,
-│      Compte courant → Livret A           │ amount in onSurfaceVariant
-│                                          │
-│                        ┌──────────────┐  │
-│                        │ +  Dépense   │  │ extended FAB
-│                        └──────────────┘  │
-├──────────────────────────────────────────┤
-│  ⌂ Accueil  ▤ Activité  ✎ Plan  ▣ Comptes│
-└──────────────────────────────────────────┘
+┌───────────────────────────────────────────────┐
+│  Activité                    ⌕    ⋮           │ top app bar: search, overflow (Faire le point)
+│  ‹   Décembre ○ ▾   ›                         │ month switcher under the title
+├───────────────────────────────────────────────┤
+│ [Période ▾] [Ligne ▾] [Étiquette ▾] [Compte ▾]│ filter chips, always visible, one row
+│                                               │ scrolling sideways: Période, Ligne, Étiquette,
+│                                               │ Compte, Type
+│  Aujourd’hui                       228,90 €   │ day header, sticky, day total (bills included)
+│  (◎) Prêt auto                    216,00 €    │ automatic; highlighted 2s
+│      Compte courant, automatique  ↯           │ the first time it's seen
+│  (◎) Animaux                       12,90 €    │ transaction row
+│      Croquettes                               │ description as second line
+│                                               │
+│  Hier                               95,40 €   │
+│  (◎) Sorties                       38,00 €    │
+│      Ciné avec Léa                            │
+│  (◎) Carburant                     50,00 €    │
+│      Compte courant                           │ no description: account
+│  ┊…┊ Hors plan                      7,40 €    │ dashed unplanned avatar
+│      Pharmacie                                │
+│                                               │
+│  Mardi 8 décembre                   64,00 €   │
+│  (◎) Sorties                       42,00 €    │
+│      Resto, ⌗ Anniversaire Léa                │ first tag after the description
+│  (◎) Courses                       22,00 €    │
+│      Carte titres-restaurant                  │
+│                                               │
+│  Dimanche 6 décembre               122,40 €   │
+│  ...                                          │ Courses 42,30, Cadeaux 45,00, two hors plan
+│                                               │
+│  Samedi 5 décembre                 780,00 €   │ total; the income doesn't fit beside it
+│                          2 580,00 € entrés    │ at 360dp (341 of 328dp): second line, 56dp
+│  (◎) Salaire                   +2 400,00 €    │ income: plus sign
+│      Compte courant                           │
+│  (◎) Titres-restaurant           +180,00 €    │
+│      Carte titres-restaurant                  │
+│  (◎) Loyer                        780,00 €    │
+│      Compte courant, automatique  ↯           │
+│  (⇄) Virement vers Voyage         200,00 €    │ transfer row, neutral avatar,
+│      Compte courant → Livret A                │ amount in onSurfaceVariant
+│  ...                                          │ Virement vers Épargne générale 100,00
+│                                               │
+│                             ┌──────────────┐  │
+│                             │ +  Dépense   │  │ extended FAB
+│                             └──────────────┘  │
+├───────────────────────────────────────────────┤
+│  ⌂ Accueil  ▤ Activité  ✎ Plan  ▣ Comptes     │
+└───────────────────────────────────────────────┘
 ```
 
 Row anatomy (see [Transaction row](../components/pocket-components.md#transaction-row)):
@@ -67,8 +75,8 @@ Row anatomy (see [Transaction row](../components/pocket-components.md#transactio
 - Primary text: the line name, or _Hors plan_, or _Virement vers Voyage_ / _Ajustement de solde_.
 - Secondary text: the description if any, else the account. When there is a description, the account moves to a third line only if the account isn't the line's default (keeps rows short).
 - Trailing: amount in ink. Expenses unsigned, income and refunds with `+`, transfers unsigned in neutral `onSurfaceVariant` (not spending), adjustments signed.
-- Meta icons after the secondary text, 18dp: `bolt` (automatic), `savings` (paid from a pot: _Payée avec la poche Voyage_), `event_repeat` (counts for another month: _Compte pour novembre_), `history` (_Avant Pocket_), `sell` with the first tag.
-- Day header: _Aujourd'hui_, _Hier_, then _Mercredi 9 décembre_; trailing: the money that left that day (expenses on any line, bills included, minus refunds; transfers, income and pot-paid expenses excluded). A day with only income or transfers shows no total. See [Day header](../components/pocket-components.md#day-header).
+- Meta after the secondary text: the words are always shown, with the 18dp icon after them (_Compte courant, automatique_ `bolt`): `bolt` (automatic), `savings` (paid from a pot: _Payée avec la poche Voyage_), `event_repeat` (counts for another month: _Compte pour novembre_), `history` (_Avant Pocket_). The one exception is the tag: `sell` comes before the first tag's name (_Resto,_ `sell` _Anniversaire Léa_), because it marks the token.
+- Day header: _Aujourd’hui_, _Hier_, then the weekday and date (_Mardi 8 décembre_); trailing: the money that left that day (expenses on any line, bills included, minus refunds; transfers, income and pot-paid expenses excluded). Income that day follows the total on the same line, _2 580,00 € entrés_ (at 360dp _Samedi 5 décembre 780,00 € 2 580,00 € entrés_ fits); only when the label, total and income don't fit one line does the income go to a second line, right-aligned (header 56dp). A day with only transfers shows no total. See [Day header](../components/pocket-components.md#day-header).
 - No dividers between rows of a day; days are separated by their header.
 
 ## Filtered by a line
@@ -86,7 +94,7 @@ When opened from a Home line row, the list is filtered to that line and gets a h
 │  35 € chaque semaine, Carte titres-resto │ Schedule summary, pencil
 │  Modifier la ligne        Ajouter        │ text buttons
 │                                          │
-│  Aujourd'hui                             │
+│  Mardi 8 décembre              22,00 €   │
 │  ...                                     │
 ```
 
@@ -96,11 +104,11 @@ The overflow menu has _Modifier la ligne_, _Changer pour ce mois seulement_ and,
 
 Search follows [Search and filter](../patterns.md#search-and-filter).
 
-- The `search` icon expands the top app bar into a [search bar](../components/system-components.md#search) with the placeholder _Rechercher une opération_. It matches description, line name, tag, account name, and amounts (typing `12,40` or `12.40` matches 12,40 €; `12` matches 12,00 € to 12,99 €).
-- **While searching or filtering, results cover all months** unless a _Période_ filter is set; the month switcher hides and results are grouped under month headers (_Décembre_, _Novembre_) then day headers. Matches are highlighted in the text (the one place where several highlights per screen are allowed).
-- Filter chips: _Ligne_ (multi-select, includes _Hors plan_), _Étiquette_, _Compte_, _Période_ (range picker), and in the chip overflow _Type_ (Dépense, Revenu, Remboursement, Virement, Ajustement). Active chips are filled with a leading check and the value (_Ligne : Courses_).
-- A **filter summary row** sits above the results whenever a filter or search is active: _12 opérations, 486,30 €_ (spending total, expenses − refunds). With a tag filter it reads as the trip total the spec asks for.
-- _Effacer les filtres_ text button at the end of the chip row.
+- Android: the `search` icon opens the full-screen [search view](../components/system-components.md#search) (`surfaceContainerHigh`; the input has no container of its own; a 1dp `outlineVariant` divider under the header) with the placeholder _Rechercher une opération_. Web, all widths: a search field is always visible at the top of the list. Results update 250 ms after the last keystroke. Search matches description, line name, tag, account name, and amounts (typing `12,40` or `12.40` matches 12,40 €; `12` matches 12,00 € to 12,99 €).
+- **While searching or filtering, results cover all months** unless a _Période_ filter is set; the month switcher hides and results are grouped under month headers (_Décembre_, _Novembre_: `titleMedium`, `onSurface`, 48dp) then day headers. Matches are highlighted in the text (the one place where several highlights per screen are allowed).
+- Filter chips are always visible under the month switcher, in one row that scrolls sideways (an M3 chip group, like Add's options row; only Add's line picker wraps), in this order: _Période_ (range picker), _Ligne_ (multi-select, includes _Hors plan_), _Étiquette_, _Compte_, _Type_ (Dépense, Revenu, Remboursement, Virement, Ajustement, Avant Pocket). There is no filter toggle. Unset chips end with `expand_more`. A set chip is filled, shows its value (_Ligne : Courses_) and ends with `close`, which clears it; tapping the chip body reopens its picker.
+- A **filter summary row** sits above the results whenever a filter or search is active: _12 opérations, 486,30 € au total_ (spending total, expenses − refunds; when income or transfers are mixed in, _12 opérations, 486,30 € de dépenses_). With a tag filter it reads as the trip total the spec asks for.
+- _Effacer les filtres_ text button at the end of the chip row, once two or more filters are set (with one, its chip's `close` does it).
 
 ## Transaction detail
 
@@ -108,30 +116,30 @@ Android: a pushed screen. Web: the right pane (expanded) or a full page (medium 
 
 ```
 ┌──────────────────────────────────────────┐
-│  ←                           ✎     ⊗    │ edit, delete
+│  ←                           ✎     ⊗     │ edit, delete
 │                                          │
 │  (◎)  Sorties                            │ avatar + line, titleLarge
 │                                          │
-│        38,00 €                           │ amount.display, ink
-│        Dépense, mercredi 9 décembre      │
+│        42,00 €                           │ amount.display, ink
+│        Dépense, mardi 8 décembre         │
 │                                          │
 │  ⊟  Compte          Compte courant       │ list rows, read-only
-│  ✎  Description     Ciné avec Léa        │
+│  ✎  Description     Resto                │
 │  ⌗  Étiquettes      Anniversaire Léa     │
 │  ⟳  Compte pour     Décembre             │ only if different from the date's month
 │  ⊔  Payée avec      Poche Voyage         │ only if pot-paid
 │                                          │
-│  Ajoutée le 9 déc. à 20:31               │ bodySmall, pencil
+│  Ajoutée le 8 déc. à 21:14               │ bodySmall, pencil
 └──────────────────────────────────────────┘
 ```
 
 - _Modifier_ (edit icon, or tapping any field) opens Add in [edit mode](add.md#edit-mode) with that field focused.
 - Automatic entries show _Enregistrée toute seule le 5 déc._ in place of _Ajoutée le…_.
-- Pot-paid expenses show the linked pending transfer: _180 € à reprendre de la poche Voyage_ with _C'est fait_.
+- Pot-paid expenses show the linked pending transfer: _180 € à reprendre de la poche Voyage_ with _C’est fait_.
 - Transfers show _De_ and _Vers_; if the transfer settles a savings line: _Épargne : Voyage, décembre_.
 - Adjustments show _Ajustement de solde_ with the before and after balances; editing opens the [Correct balance](accounts.md#correct-balance) sheet.
 - Before-Pocket entries show _Avant Pocket_ and only their amount is editable (they have no account).
-- Operations in a closed month show `edit_calendar` _Novembre est clôturé. Une modification sera reportée sur décembre._ Edits are allowed ([Month close](../../spec/02-concepts.md#month-close)).
+- Operations in a closed month show `edit_calendar` _Novembre est clôturé. La différence sera reportée sur décembre._ Edits are allowed ([Month close](../../spec/02-concepts.md#month-close)).
 
 ## Web layout
 
@@ -141,16 +149,20 @@ Expanded: [list-detail](../04-layout.md#list-detail-on-web).
 ┌────────────┬──────────────────────────────────────┬──────────────────────────────────┐
 │ Sidebar    │ Activité              ‹ Décembre ›   │                                  │
 │            │ [⌕ Rechercher une opération      ]   │   (◎) Sorties                    │
-│            │ [Ligne][Étiquette][Compte][Période]    │                                  │
-│            │                                      │   38,00 €                        │
-│            │ Aujourd'hui                 12,90 €  │   Dépense, mercredi 9 décembre   │
-│            │ Animaux   Croquettes        12,90 €  │                                  │
-│            │                                      │   Compte       Compte courant  ▾ │
-│            │                                      │   Description  Ciné avec Léa     │
-│            │ Mercredi 9 décembre         95,40 €  │   Étiquettes   [Anniversaire Léa]│
-│            │▌Sorties   Ciné avec Léa     38,00 € ◀│   Date         09/12/2026        │
+│            │ [Période][Ligne][Étiquette][Compte]… │                                  │
+│            │                                      │   42,00 €                        │
+│            │ Aujourd’hui                228,90 €  │   Dépense, mardi 8 décembre      │
+│            │ Prêt auto Compte courant   216,00 €  │                                  │
+│            │ Animaux   Croquettes        12,90 €  │   Compte       Compte courant  ▾ │
+│            │                                      │   Description  Resto             │
+│            │ Hier                        95,40 €  │   Étiquettes   [Anniversaire Léa]│
+│            │ Sorties   Ciné avec Léa     38,00 €  │   Date         08/12/2026        │
 │            │ Carburant Compte courant    50,00 €  │                                  │
 │            │ Hors plan Pharmacie          7,40 €  │                                  │
+│            │                                      │                                  │
+│            │ Mardi 8 décembre            64,00 €  │                                  │
+│            │▌Sorties   Resto             42,00 € ◀│                                  │
+│            │ Courses   Carte titres-r…   22,00 €  │                                  │
 │            │ ...                                  │   Supprimer       [Enregistrer]  │
 └────────────┴──────────────────────────────────────┴──────────────────────────────────┘
 ```
@@ -173,36 +185,36 @@ Day headers carry the structure; within a day, the amounts' right edge is the vi
 
 - A transaction belongs to the budget month containing its date, or its _compte pour_ month ([Transaction](../../spec/02-concepts.md#transaction)). The list for _Décembre_ shows the operations that count for décembre, so a salary dated 4 December that counts for décembre appears here with the `event_repeat` meta, not in novembre.
 - Day total = Σ expenses − refunds that day on any line (bills included, since they really left that day), excluding pot-paid expenses, transfers and income. This differs on purpose from _spent_ in [Left to spend](../../spec/02-concepts.md#left-to-spend-this-month-one-pool), which leaves bills to _committed_: a day header answers "what left my accounts that day?".
-- Filter summary = same rule over the filtered set; when only transfers or income are filtered, the sum of those instead, labelled _12 opérations, +4 800,00 €_.
+- Filter summary = same rule over the filtered set; when only income or only transfers are filtered, the sum of those instead, in the same form: _2 opérations, +2 580,00 € au total_ (December's income).
 - Pending transfers are not operations until confirmed; they're listed in Comptes, and shown in the detail of the expense that created them.
 
 ## States
 
-| State                    | What shows                                                                                                                                         |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loading**              | Skeleton: two day headers and five rows of static blocks.                                                                                          |
-| **Empty month**          | [Empty state](../components/pocket-components.md#empty-state): `receipt_long`, _Rien ce mois-ci pour l'instant_, button _Ajouter une dépense_.     |
-| **No search results**    | _Aucune opération pour « vétérinaire »_, text button _Effacer la recherche_.                                                                       |
-| **First month**          | Before-Pocket entries listed under a pseudo day header _Avant Pocket_ at the bottom of the month, with the `history` avatar.                       |
-| **Closed month**         | Normal list; month switcher title shows _Novembre, clôturé_. Rows added after close carry `edit_calendar` _Ajoutée après clôture_.                 |
-| **Future month**         | Nothing has happened yet: _Rien ce mois-ci pour l'instant_ without the button, plus a text button _Voir le plan de janvier_ → Plan for that month. |
-| **Offline (Android)**    | Queued rows show `sync` meta (_Pas encore envoyée_) until sent; the amount stays ink. Fully usable.                                                |
-| **Sync failed**          | Failed rows show `sync_problem` _Pas envoyée_ with _Réessayer_ in their detail.                                                                    |
-| **Offline (web)**        | Read-only; edit and delete disabled with a tooltip.                                                                                                |
-| **Deleted, undo window** | Row collapses; snackbar _Dépense supprimée_, _Annuler_ (about 6s, or until the next action).                                                       |
+| State                    | What shows                                                                                                                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Loading**              | Skeleton: two day headers and five rows of static blocks.                                                                                                                                                                                                    |
+| **Empty month**          | [Empty state](../components/pocket-components.md#empty-state): `receipt_long`, _Rien ce mois-ci pour l’instant_, button _Ajouter une dépense_.                                                                                                               |
+| **No search results**    | _Aucune opération pour « vétérinaire »_, text button _Effacer la recherche_.                                                                                                                                                                                 |
+| **First month**          | Before-Pocket entries listed under _Avant Pocket_, a day-level header (same style, height, heading level and total rule as a day header, [Day header](../components/pocket-components.md#day-header)) at the bottom of the month, with the `history` avatar. |
+| **Closed month**         | Normal list; month switcher title shows _Novembre, clôturé_. Rows added after close carry `edit_calendar` _Ajoutée après clôture_.                                                                                                                           |
+| **Future month**         | Nothing has happened yet: _Rien ce mois-ci pour l’instant_ without the button, plus a text button _Voir le plan de janvier_ → Plan for that month.                                                                                                           |
+| **Offline (Android)**    | Queued rows show `sync` meta (_Pas encore envoyée_) until sent; the amount stays ink. Fully usable.                                                                                                                                                          |
+| **Sync failed**          | Failed rows show `sync_problem` _Pas envoyée_ with _Réessayer_ in their detail.                                                                                                                                                                              |
+| **Offline (web)**        | Read-only; edit and delete disabled with a tooltip.                                                                                                                                                                                                          |
+| **Deleted, undo window** | Row collapses; snackbar _Dépense supprimée_, _Annuler_ (about 6s, or until the next action).                                                                                                                                                                 |
 
 ## Interactions
 
-| Target             | Gesture              | Result                                                                                                                                                                                                                 |
-| ------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Row                | Tap                  | Transaction detail.                                                                                                                                                                                                    |
-| Row (Android)      | Swipe end-to-start   | Delete with undo ([Editing, deleting and undo](../patterns.md#editing-deleting-and-undo)). `GESTURE_THRESHOLD_ACTIVATE` past the threshold. No swipe the other way.                                                    |
-| Row                | Long-press           | Nothing in v1 (multi-select edit is _Later_).                                                                                                                                                                          |
-| Detail delete icon | Tap                  | Deletes immediately and goes back, snackbar with _Annuler_. No confirmation dialog (undo is the safety net). Deleting an automatic entry also asks nothing: it simply turns the line back to _à valider_ for that day. |
-| Filter chip        | Tap                  | Its picker in a [bottom sheet](../components/system-components.md#bottom-sheets) (Android) or [menu](../components/system-components.md#menus-and-selects) (web).                                                      |
-| Month switcher     | Tap chevrons / title | Previous / next month, month menu.                                                                                                                                                                                     |
-| FAB                | Tap                  | Add (expense), then back here with the snackbar.                                                                                                                                                                       |
-| List               | Pull down (Android)  | Sync.                                                                                                                                                                                                                  |
+| Target             | Gesture              | Result                                                                                                                                                                                                                            |
+| ------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Row                | Tap                  | Transaction detail.                                                                                                                                                                                                               |
+| Row (Android)      | Swipe end-to-start   | Delete with undo ([Editing, deleting and undo](../patterns.md#editing-deleting-and-undo)). `GESTURE_THRESHOLD_ACTIVATE` past the threshold. No swipe the other way.                                                               |
+| Row                | Long-press           | Nothing in v1 (multi-select edit is _Later_).                                                                                                                                                                                     |
+| Detail delete icon | Tap                  | Deletes immediately and goes back, snackbar with _Annuler_. No confirmation dialog (undo is the safety net). Deleting an automatic entry also asks nothing: it simply turns the line back to _à valider_ for that day.            |
+| Filter chip        | Tap                  | Its picker in a [bottom sheet](../components/system-components.md#bottom-sheets) (Android) or [menu](../components/system-components.md#menus-and-selects) (web). On a set chip, the trailing `close` clears that filter instead. |
+| Month switcher     | Tap chevrons / title | Previous / next month, month list.                                                                                                                                                                                                |
+| FAB                | Tap                  | Add (expense), then back here with the snackbar.                                                                                                                                                                                  |
+| List               | Pull down (Android)  | Sync.                                                                                                                                                                                                                             |
 
 **Web keyboard:** `Tab` reaches search, chips, then the list; `↑`/`↓` move between rows in the list (roving focus), `Enter` opens the detail in the right pane, `Escape` in the detail returns focus to the row. `Delete` on a focused row deletes it with the undo snackbar. These are standard list behaviors, not app shortcuts.
 
@@ -212,14 +224,14 @@ Delete collapses the row (spatial.default) with fade; undo reverses it. Auto-log
 
 ## Accessibility
 
-- Headings: _Activité_ (h1), month name (part of the switcher), day headers as h2, so screen-reader users can jump day by day.
-- Row label: _Sorties, 38 euros, Ciné avec Léa, compte courant, mercredi 9 décembre._ Automatic: append _enregistrée toute seule_. Pot-paid: _payée avec la poche Voyage_.
+- Headings: _Activité_ (h1), the month as h2 (the switcher's name, or the month headers in search), day headers and _Avant Pocket_ as h3, as in [Day header](../components/pocket-components.md#day-header), so screen-reader users can jump day by day. A day header reads _Aujourd’hui, 228 euros 90 dépensés._; with income _Samedi 5 décembre, 780 euros dépensés, 2580 euros entrés._
+- Row label: _Sorties, 38 euros, Ciné avec Léa, compte courant, hier._ Automatic: append _enregistrée toute seule_. Pot-paid: _payée avec la poche Voyage_.
 - Swipe to delete has an accessibility action _Supprimer_ on each row, so it never depends on the gesture.
 - The filter summary row is a live region (polite) so result counts are announced as filters change.
 - Search highlights are also conveyed by text (the match count in the summary row).
 
 ## Copy
 
-From [09-content.md](../09-content.md): _Activité_, _Opération_, _Dépense_, _Revenu_, _Remboursement_, _Virement_, _Ajustement de solde_, _Hors plan_, _Compte pour novembre_, _Avant Pocket_, _Étiquettes_, _Rien ce mois-ci pour l'instant_, _Ajouter une dépense_, _Aucune opération pour « vétérinaire »_, _Effacer la recherche_, _Dépense supprimée_, _Annuler_, _C'est fait_, _Modifié après clôture : −12 €_, _Payé avec la poche…_.
+From [09-content.md](../09-content.md): _Activité_, _Aujourd’hui_, _Hier_, _Opération_, _Dépense_, _Revenu_, _Remboursement_, _Virement_, _Ajustement de solde_, _Hors plan_, _Compte pour novembre_, _Avant Pocket_, _Étiquettes_, _Rien ce mois-ci pour l’instant_, _Ajouter une dépense_, _Aucune opération pour « vétérinaire »_, _Effacer la recherche_, _Dépense supprimée_, _Annuler_, _C’est fait_, _Modifié après clôture : −12 €_, _Payé avec la poche…_.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Rechercher une opération_, _Ligne_, _Compte_, _Période_, _Type_, _Ligne : Courses_, _Effacer les filtres_, _12 opérations, 486,30 €_, _Virement vers Voyage_, _Payée avec la poche Voyage_, _Enregistrée toute seule le 5 déc._, _Ajoutée le 9 déc. à 20:31_, _Ajoutée après clôture_, _Novembre est clôturé. Une modification sera reportée sur décembre._, _Novembre, clôturé_, _Ce mois-ci_, _Ajouter_, _Changer pour ce mois seulement_ (exists as action), _Voir le plan de janvier_, _Pas encore envoyée_, _Pas envoyée_, _Épargne : Voyage, décembre_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Rechercher une opération_, _Période_, _Ligne_, _Étiquette_, _Compte_, _Type_, _Ligne : Courses_, _2 580,00 € entrés_, _Effacer les filtres_, _12 opérations, 486,30 € au total_, _12 opérations, 486,30 € de dépenses_, _2 opérations, +2 580,00 € au total_, _Virement vers Voyage_, _Payée avec la poche Voyage_, _Enregistrée toute seule le 5 déc._, _Ajoutée le 8 déc. à 21:14_, _Ajoutée après clôture_, _Novembre est clôturé. La différence sera reportée sur décembre._, _Novembre, clôturé_, _Ce mois-ci_, _Ajouter_, _Changer pour ce mois seulement_ (exists as action), _Voir le plan de janvier_, _Pas encore envoyée_, _Pas envoyée_, _Épargne : Voyage, décembre_.

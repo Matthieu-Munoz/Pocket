@@ -38,7 +38,7 @@ Login ──► Setup (first run, resumable) ──► Home
  Accueil         Activité                    Plan                       Comptes
  │               │                           [Lignes | À venir]         │
  ├ ✻ Réglages    ├ FAB Dépense ► Add         ├ Lignes                   ├ Virements à faire
- ├ banner ►      ├ row ► Transaction detail  │  ├ line ► Line editor    │  └ C'est fait
+ ├ banner ►      ├ row ► Transaction detail  │  ├ line ► Line editor    │  └ C’est fait
  │  Clôture      │   └ Modifier ► Add (edit) │  │   └ Changer pour un   ├ account ► Account detail
  │  Point de la  ├ swipe ► delete + undo     │  │     mois (sheet)      │  ├ Corriger le solde
  │  semaine      ├ search, filters           │  ├ group ► Group editor  │  └ Virement ► Add (virement)
@@ -51,7 +51,7 @@ Login ──► Setup (first run, resumable) ──► Home
  └ FAB Dépense ► Add                         └ À venir ► month row ► Plan (that month)
 
 Outside the tabs:
-  Notification « Une dépense aujourd'hui ? »  ► Add
+  Notification « Une dépense aujourd’hui ? »  ► Add
   Notification « Le point de la semaine »     ► Weekly check-in
   Notification « Novembre est terminé »        ► Month close
   Launcher shortcut « Dépense »                ► Add ► Home
@@ -76,8 +76,8 @@ Detail screens push on the stack with predictive back; Add is a modal route that
 │ Rapports         │ ► two reports, stacked
 │ Abonnements      │ ► reading page
 │                  │
+│ Synchronisation  │   only while offline, above Réglages
 │ Réglages         │ ► reading page (pinned to the bottom)
-│ Statut de synchro│   only when offline or failing
 └──────────────────┘
 Month close and weekly check-in open from Home banners and from links; they keep the sidebar.
 Setup and login hide it.
@@ -125,7 +125,7 @@ Add ──Payé avec la poche Voyage──► save 180 €
    └─ pending transfer Livret A → Compte courant « 180 € à reprendre »
           │
 Home banner (priority 4) / Comptes « Virements à faire »
-          └──C'est fait (after moving it at the bank)──► transfer recorded, « Virement noté »
+          └──C’est fait (after moving it at the bank)──► transfer recorded, « Virement noté »
 ```
 
 ### Overspending, calmly
@@ -149,42 +149,45 @@ Sunday 19:00 notification / Home banner (Sun 19:00 → end of Monday)
 
 ```
 5 déc. notification « Novembre est terminé » / Home banner (priority 2)
-   └──► [0. À régler] ─► 1. Novembre en chiffres ─► 2. Reste du mois 212,40 €
-        ─► choose: Mettre dans une poche (pending transfer) │ Garder pour décembre
-        ─► 3. Clôturer novembre ─► « Novembre clôturé » ─► Home (décembre updated)
+   └──► [0. À régler] ─► 1. Novembre en chiffres ─► 2. Reste du mois 126,40 €
+        ─► choose: Mettre dans une poche (Voyage, pending transfer) │ Garder pour décembre
+        ─► 3. Clôturer novembre ─► « Novembre clôturé. Virement à faire : 126,40 €. »
+        ─► Home (décembre: Cadeaux sur 150 €, Reporté de novembre in the breakdown)
 Negative leftover: Garder pour décembre (lowers it) │ Couvrir avec une poche
 ```
 
 ### First run
 
 ```
-Login ─► 1. Début du mois ─► 2. Comptes et soldes ─► 3. Poches ─► 4. Groupes
-      ─► 5. Lignes (margin preview) ─► 6. Déjà passé ce mois-ci (hero preview) ─► Commencer ─► Home
+Login ─► 1. Début du mois ─► 2. Comptes ─► 3. Poches ─► 4. Groupes
+      ─► 5. Lignes (margin preview) ─► 6. Déjà passé (hero preview) ─► Commencer ─► Home
 Each step saves; leaving resumes at the first unfinished step (« Reprendre les premiers pas »).
 ```
 
 ### Change one month of the plan
 
 ```
-À venir ─► Mars 2027 ─► Voir le plan de mars ─► line ─► Changer pour un mois ─► amount ─► Enregistrer
+À venir ─► Mars 2027 (Home, future month) ─► line ─► Changer pour ce mois seulement ─► amount ─► Enregistrer
 Year grid (web) ─► cell ─► Changer pour ce mois seulement ─► same sheet
 ```
 
 ## Example data
 
-Every wireframe uses one consistent set of figures so the screens can be checked against each other and against the formulas.
+Every wireframe uses one consistent set of figures so the screens can be checked against each other and against the formulas. They follow the [Example data](../components/pocket-components.md#example-data) table in the component spec, which is canonical (groups, colors and icons are listed there).
 
-- **Today:** jeudi 10 décembre 2026. Pocket in use since juillet 2026. Start day: the 5th. Budget month _décembre_: 5 déc. → 4 janv. (31 days; 26 days left including today; 4 days left this week). _Novembre_ ended on 4 décembre and isn't closed yet.
-- **Income:** Salaire 2 400 € (reçu le 5), Titres-restaurant 180 € on the meal-voucher card (reçu le 5). Both settled.
-- **Bills (1 188,48 €):** Loyer 780 € (le 5, automatic), Électricité 68 € (le 10, _à valider_, confirmed later at 71,20 €), Téléphone 15,99 € (le 12, subscription), Netflix 13,49 € (le 15, subscription), Prêt auto 216 € (le 8, ends mars 2028), Prêt étudiant 95 € (le 15, ends décembre 2027). Yearly subscription _Stockage en ligne_ 29,99 € in mars; _Assurance auto_ 350 € in juillet, paid by its provision.
-- **Savings (329,17 €):** Voyage 200 € (until juin 2027), Épargne générale 100 €, Provision assurance auto 29,17 € (350 ÷ 12, rounded up).
-- **Spending lines:** Courses 35 € a week (155 € in décembre) on the meal-voucher card, Carburant 80 €, Sorties 60 €, Coiffeur 25 € (rollover on), Cadeaux 20 € (150 € override for décembre), Animaux 40 €.
-- **Spent so far in décembre (275,70 €):** Courses 64,30 € (22,00 € this week), Sorties 80,00 € (20 € over), Carburant 50,00 €, Cadeaux 45,00 €, Animaux 12,90 €, Hors plan 23,50 € (3 expenses).
-- **Home:** _Reste à dépenser_ 2 580 − 1 518,65 − 275,70 = **785,65 €**, _30,21 € par jour_, _120,86 € cette semaine_.
-- **Accounts:** Compte courant 1 642,18 € (default); Livret A 4 530,00 € holding pots Voyage 1 800 € (objective 3 000 € in juin), Épargne générale 2 200 €, Provision assurance auto 145,85 €, 204,15 € unassigned and 180 € _à reprendre_; Carte titres-restaurant 96,40 €; Espèces 35,00 €. Loans: Prêt auto 3 240 € left (fin mars 2028), Prêt étudiant 1 140 € (fin décembre 2027).
-- **Novembre (to close):** leftover 212,40 € after a 25 € Coiffeur carry.
+- **Today:** jeudi 10 décembre 2026. Pocket in use since juillet 2026. Start day: the 5th. Budget month _Décembre_: 5 déc. → 4 janv. (31 days; 26 days left including today; 4 days left this week).
+- **Novembre:** closed on samedi 5 décembre. Leftover 126,40 € sent to the Voyage pot (the transfer was done on lundi 7 décembre). On mardi 8 décembre a 12 € hors plan expense dated 3 décembre was added, so novembre shows _Modifié après clôture : −12 €_ and the 12 € are carried into décembre. [month-close.md](month-close.md) shows that close as it happened on 5 décembre.
+- **Income (2 580 €):** Salaire 2 400 € (reçu le 5), Titres-restaurant 180 € on the meal-voucher card (reçu le 5). Both settled.
+- **Bills (1 188,48 €):** Loyer 780 € (le 5, automatic, paid), Électricité 68 € (le 10, _à valider_, confirmed later that day at 71,20 €), Téléphone 15,99 € (le 12, subscription), Netflix 13,49 € (le 15, subscription), Prêt auto 216 € (le 10, automatic: it logged itself this morning; ends mars 2028), Prêt étudiant 95 € (le 15, ends décembre 2027). Yearly: _Stockage en ligne_ 29,99 € le 20 mars (subscription); _Assurance auto_ 350 € le 30 juillet, paid by its provision.
+- **Savings (329,17 €):** Voyage 200 € (le 5, until juin 2027), Épargne générale 100 € (le 5), Provision assurance auto 29,17 € (versé le 28, _à valider_; 350 ÷ 12 rounded up, started in août 2026 so twelve payments are in before the bill).
+- **Spending lines:** Courses 35 € a week (155 € in décembre) on the meal-voucher card, Carburant 80 €, Sorties 60 €, Coiffeur 25 €, Cadeaux 120 € with rollover (30 € carried from novembre, so 150 € in décembre), Animaux 40 €.
+- **Spent so far in décembre (294,70 €):** Courses 64,30 € (22,00 € this week), Sorties 80,00 € (20 € over), Carburant 50,00 €, Cadeaux 45,00 €, Animaux 12,90 €, Coiffeur nothing, Hors plan 42,50 € (3 expenses).
+- **Carried into décembre (+18 €):** Cadeaux rollover +30 €, novembre's change after close −12 €.
+- **Home:** _Reste à dépenser_ 2 580 + 18 − 1 517,65 − 294,70 = **785,65 €** (committed = 1 188,48 + 329,17 = 1 517,65), _30,21 € par jour_ (785,65 ÷ 26 = 30,2173, rounded down), _120,86 € cette semaine_ (30,2173 × 4 = 120,869, rounded down).
+- **Accounts:** Compte courant 1 482,35 € (default); Livret A 6 200,00 € holding three pots, Voyage 1 800,00 € (objective 3 000 € in juin; 180 € _à reprendre_), Épargne générale 4 080,00 €, Provision assurance auto 116,68 €, and 203,32 € unassigned; Carte titres-restaurant 143,50 €; Espèces 40,00 €. Loans: Prêt auto 3 240 € left (fin mars 2028), Prêt étudiant 1 235 € (fin décembre 2027).
+- **Pending:** one transfer, _180 € à reprendre de la poche Voyage_ (train tickets paid with the pot on 1er décembre).
 
-The instalment (_Ordinateur_) in [plan.md](plan.md#instalment-purchase) is a creation example and isn't part of the baseline figures.
+The instalment _Ordinateur_ (4 × 300 €, le 8, novembre 2026 to février 2027, 2 paid) illustrates the instalment components and the creation form in [plan.md](plan.md#instalment-purchase) only. It's left out of every baseline figure (hero, Activity, margins, reports); counting it would lower décembre's hero by 300 €.
 
 ## Wireframe conventions
 
@@ -212,12 +215,24 @@ Every string these screens use is in [09-content.md](../09-content.md#copy-libra
 Settled by the owner in December 2026; the screen files follow them.
 
 1. **Home banner** is a component: [Home banner](../components/pocket-components.md#home-banner), icons in 07.
-2. **Due items at close:** step 0 lists them; _Continuer_ is always enabled and anything left counts as _Pas ce mois-ci_ ([month-close.md](month-close.md#step-0-before-closing-only-when-needed)).
+2. **Due items at close:** the first step, _Toujours à valider_, lists them; _Continuer_ is always enabled and anything left counts as _Pas ce mois-ci_ ([month-close.md](month-close.md#step-1-toujours-à-valider-only-when-needed)).
 3. **Leftover:** one choice for the whole amount in v1 (one pot, or kept for next month).
 4. **Pot balance while money is owed back:** the pot shows the bank's figure with _à reprendre_ under it; the savings account shows what the bank shows.
 5. **Changing the start day** takes effect from the next budget month; the current month keeps its dates ([settings.md](settings.md#start-day)).
 6. **_Épargné_ in reports:** savings-line transfers plus leftovers sent to a pot at close. A leftover kept for next month doesn't count.
 7. **Password recovery:** none in v1; the owner resets it on the server with a documented command.
-8. **Plan offline on Android:** read-only; only operations, _Valider_ and _C'est fait_ queue.
+8. **Plan offline on Android:** read-only; only operations, _Valider_ and _C’est fait_ queue.
 9. **Before-Pocket day-to-day total:** one amount is enough (it counts as hors plan in the first month); _Détailler par ligne_ stays optional.
 10. **Activity day totals:** spending only, bills included (expenses − refunds that day), income added as _… entrés_, transfers excluded.
+11. **Plan has no FAB.** The one FAB adds an expense, on Home and Activity. Every expanded group in Plan ends with a visible text button _Ajouter une ligne_ for that group (also in the group header's overflow); the adds that belong to no one group (_Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_) open from its `more_vert` menu ([plan.md](plan.md#android-layout-lines)).
+12. **Home on another month (Android):** the top app bar's way back is the `today` icon button _Revenir à ce mois-ci_; the web keeps the text button _Ce mois-ci_ ([home.md](home.md#android-layout)).
+13. **Home side pane on web:** 400px from 1200px, 360px from 1100 to 1199px; at 1280px the main column is 536px, so line rows put the bar under the name ([home.md](home.md#web-layout)).
+14. **Start day sheet:** one full-width _Enregistrer_ on Android, no _Annuler_; a dialog with _Annuler_ on web medium+ ([settings.md](settings.md#start-day)).
+15. **Month close buttons on Android:** _Continuer_ and _Clôturer [mois]_ are Medium, full width, always enabled (except offline); no split of the leftover in v1 ([month-close.md](month-close.md)).
+16. **Year grid cells** open Activity (real) or the line editor (planned) directly, with no popover; closed months show current figures ([ahead.md](ahead.md#web-layout-year-grid)).
+17. **Ordinateur is illustration only.** The instalment example (4 × 300 €, 2 paid) shows the instalment components and the creation form; it stays out of every example figure (hero 785,65 €, Activity, margins, reports) ([Example data](#example-data)).
+18. **Year grid example figures** that come from no single source (septembre's _Marge prévue_ 587; _Sorties_ 52 and _Hors plan_ 37 in septembre, 55 and 41 in octobre) are illustrative and stay as drawn ([ahead.md](ahead.md#web-layout-year-grid)).
+19. **One word for saving a form.** The set-aside form, like every full-screen form, ends with _Enregistrer_, not _Créer_ ([plan.md](plan.md#set-aside-provision)).
+20. **Month close has three steps** (_Toujours à valider_, _Lignes_, _Reste du mois_) and no summary step: step 3 shows the leftover and the close button, and the close snackbar says what happened ([month-close.md](month-close.md)).
+21. **Projection chips are documented generically.** _Voyage atteint 3 000 €_ stays as the example of the _[poche] atteint [montant]_ chip even though it never fires in the example data (Voyage ends at 2 820 € in juin) ([ahead.md](ahead.md)).
+22. **Spoken planned amounts drop the second unit:** _80 euros dépensés sur 60 prévus_, not _sur 60 euros prévus_. The first amount gives the unit, and the sentence stays short for TalkBack. With no first amount the unit stays: _Coiffeur, rien dépensé sur 25 euros prévus._ ([10-accessibility.md](../10-accessibility.md#money)).

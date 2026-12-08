@@ -7,7 +7,7 @@ How to read a section:
 - **Why custom** is the one-line justification. If Material 3 ever ships the thing, the section is deleted and the native component is used.
 - **Tokens** use the names from [02-color.md](../02-color.md), [03-typography.md](../03-typography.md), [04-layout.md](../04-layout.md), [05-shape-elevation.md](../05-shape-elevation.md) and [06-motion-haptics.md](../06-motion-haptics.md). No hex values appear in this file; if a component seems to need one, the token is missing and goes into [tokens.json](../tokens.json) first.
 - **Screen reader** examples are the exact French a screen reader should hear. The spoken money format is defined once, in [Money](#money), and every other component builds on it.
-- French strings come from [09-content.md](../09-content.md). Component-specific strings are under [Component copy](../09-content.md#component-copy). Strings are written with a straight apostrophe here for readability; the UI renders `’` and the no-break spaces described in [03-typography.md](../03-typography.md#french-typography-details).
+- French strings come from [09-content.md](../09-content.md). Component-specific strings are under [Component copy](../09-content.md#component-copy). The UI renders the no-break spaces described in [03-typography.md](../03-typography.md#french-typography-details).
 
 Where they're built ([11-platforms.md](../11-platforms.md#what-renders-natively-vs-in-react-native)): on Android every component here is React Native (Reanimated 4 for springs, `react-native-svg` for hatches and stripes, to be added with `npx expo install`), hosting native Expo UI children where noted (a `Switch` in a row, a `ModalBottomSheet` around a list). On web they are React components styled with Tailwind 4 utilities generated from the tokens. Formatting (money, dates, schedule summaries, spoken labels) lives once in `packages/shared` and is used by both apps, so Android and web say exactly the same thing.
 
@@ -15,62 +15,64 @@ Where they're built ([11-platforms.md](../11-platforms.md#what-renders-natively-
 
 All examples use the same data as the screen specs: **Thursday 10 December 2026**, budget month _Décembre_ (5 déc. → 4 janv., 31 days, 26 left including today), week of Monday 7 to Sunday 13 December (4 days left).
 
-| Thing                                             | Values                                                                                                                                  |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Home                                              | _Reste à dépenser_ 785,65 €, 30,21 € par jour, 120,86 € cette semaine                                                                   |
-| Courses (group Courses, Menthe)                   | weekly, 35 € a week, so 155 € in December (35 × 31 ÷ 7); 22,00 € this week, 64,30 € this month; default account Carte titres-restaurant |
-| Sorties (Sorties, Abricot)                        | 60 € a month, 80,00 € spent: 20 € over                                                                                                  |
-| Carburant (Transport, Bleuet)                     | 80 € a month, 50,00 € spent                                                                                                             |
-| Cadeaux (Cadeaux, Pivoine)                        | 120 € a month with rollover, 30 € carried from November, so 150 € in December; 45,00 € spent                                            |
-| Animaux (Animaux, Cacao), Coiffeur (Santé, Lagon) | 40 € (12,90 € spent), 25 € (nothing spent)                                                                                              |
-| Loyer (Logement, Ardoise)                         | 780 €, prélevé le 5, automatique, paid                                                                                                  |
-| Électricité (Logement)                            | 68 € planned, prélevé le 10, à valider; confirmed later at 71,20 €                                                                      |
-| Téléphone, Netflix (Abonnements, Lilas)           | 15,99 € le 12, 13,49 € le 15, automatique                                                                                               |
-| Salaire, Titres-restaurant (Revenus, Olive)       | 2 400 € reçu le 5, 180 € on the meal-voucher card                                                                                       |
-| Voyage (pot in Livret A, Épargne, Mimosa)         | 1 800 € of 3 000 €, objectif juin, savings line 200 € a month, paid on the 5th                                                          |
-| Provision assurance auto (pot)                    | 29,17 € a month, prélevé le 28, à valider; the 350 € bill lands in July                                                                 |
-| Prêt auto                                         | 216 € le 10, reste à payer 3 240 € (fin en mars 2028), started April 2024                                                               |
-| Prêt étudiant                                     | 95 € le 15, reste à payer 1 235 € (fin en décembre 2027), started January 2025                                                          |
-| Ordinateur                                        | paiement en plusieurs fois, 4 × 300 €, 2 paid                                                                                           |
-| Accounts                                          | Compte courant (default) 1 482,35 €, Livret A 6 200,00 €, Carte titres-restaurant 143,50 €, Espèces 40,00 €                             |
-| Pending                                           | 180 € à reprendre de la poche Voyage (train tickets paid with the pot)                                                                  |
-| November                                          | closed, leftover 126,40 € sent to Voyage, then _Modifié après clôture : −12 €_                                                          |
+| Thing                                                      | Values                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home                                                       | _Reste à dépenser_ 785,65 €, 30,21 € par jour, 120,86 € cette semaine: 2 580 (income) + 18 (carried from November: Cadeaux +30, late change −12) − 1 517,65 (bills 1 188,48 + savings 329,17) − 294,70 (spent)                                                                                                                                                                                                                  |
+| Groups (color, icon)                                       | Logement (Ardoise, `cottage`), Courses (Menthe, `shopping_cart`), Transport (Bleuet, `directions_car`), Abonnements (Lilas, `subscriptions`), Sorties (Abricot, `local_bar`), Santé (Lagon, `medical_services`), Animaux (Cacao, `pets`), Cadeaux (Pivoine, `redeem`), Épargne (Mimosa, `savings`), Revenus (Olive, `payments`), Prêts (Ardoise shared, an 11th group, `request_quote`). A line's avatar shows its group's icon |
+| Courses (group Courses, Menthe)                            | weekly, 35 € a week, so 155 € in December (35 × 31 ÷ 7); 22,00 € this week, 64,30 € this month; default account Carte titres-restaurant                                                                                                                                                                                                                                                                                         |
+| Sorties (Sorties, Abricot)                                 | 60 € a month, 80,00 € spent: 20 € over                                                                                                                                                                                                                                                                                                                                                                                          |
+| Carburant (Transport, Bleuet)                              | 80 € a month, 50,00 € spent                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Cadeaux (Cadeaux, Pivoine)                                 | 120 € a month with rollover, 30 € carried from November, so 150 € in December; 45,00 € spent                                                                                                                                                                                                                                                                                                                                    |
+| Animaux (Animaux, Cacao), Coiffeur (Santé, Lagon)          | 40 € (12,90 € spent), 25 € (nothing spent, no rollover)                                                                                                                                                                                                                                                                                                                                                                         |
+| Hors plan                                                  | 42,50 € in 3 dépenses (Pharmacie 7,40 € on the 9th, Cordonnerie 14,00 € and Quincaillerie 21,10 € on the 6th)                                                                                                                                                                                                                                                                                                                   |
+| Loyer (Logement, Ardoise)                                  | 780 €, prélevé le 5, automatique, paid                                                                                                                                                                                                                                                                                                                                                                                          |
+| Électricité (Logement)                                     | 68 € planned, prélevé le 10, à valider; confirmed later that day at 71,20 €                                                                                                                                                                                                                                                                                                                                                     |
+| Téléphone, Netflix, Stockage en ligne (Abonnements, Lilas) | 15,99 € le 12, 13,49 € le 15, automatique; Stockage en ligne 29,99 € a year, le 20 mars, automatique                                                                                                                                                                                                                                                                                                                            |
+| Salaire, Titres-restaurant (Revenus, Olive)                | 2 400 € reçu le 5, 180 € on the meal-voucher card                                                                                                                                                                                                                                                                                                                                                                               |
+| Voyage (pot in Livret A, Épargne, Mimosa, `flight`)        | 1 800 € of 3 000 €, objectif juin, savings line 200 € a month, paid on the 5th; at this pace 2 820 € in June                                                                                                                                                                                                                                                                                                                    |
+| Épargne générale (pot in Livret A, Épargne, `savings`)     | 4 080 €, no target, savings line 100 € a month, paid on the 5th                                                                                                                                                                                                                                                                                                                                                                 |
+| Provision assurance auto (pot, Épargne, `directions_car`)  | 116,68 € (4 × 29,17 €: started August 2026), 29,17 € a month, versé le 28, à valider; the 350 € _Assurance auto_ bill is prélevé le 30 juillet, paid by the pot                                                                                                                                                                                                                                                                 |
+| Prêt auto, Prêt étudiant (Prêts)                           | 216 € le 10 (logged itself today), reste à payer 3 240 € (fin en mars 2028), started April 2024; 95 € le 15, reste à payer 1 235 € (fin en décembre 2027), started January 2025                                                                                                                                                                                                                                                 |
+| Ordinateur (Prêts)                                         | paiement en plusieurs fois, 4 × 300 €, prélevé le 8, November 2026 to February 2027, 2 paid. Illustrates the instalment components only: it's left out of every baseline figure (hero, Activity, margins)                                                                                                                                                                                                                       |
+| Accounts                                                   | Compte courant (default) 1 482,35 €, Livret A 6 200,00 € (3 pots: Voyage, Épargne générale, Provision; 203,32 € unassigned), Carte titres-restaurant 143,50 €, Espèces 40,00 €                                                                                                                                                                                                                                                  |
+| Pending                                                    | 180 € à reprendre de la poche Voyage (train tickets paid with the pot on 1 December), the only pending transfer                                                                                                                                                                                                                                                                                                                 |
+| November                                                   | closed on 5 December, leftover 126,40 € sent to Voyage (transfer done on the 7th), then a 12 € hors plan expense dated 3 December was added on the 8th: _Modifié après clôture : −12 €_, carried into December                                                                                                                                                                                                                  |
 
 ## Index
 
-| Component                                     | Used on                                                                      |
-| --------------------------------------------- | ---------------------------------------------------------------------------- |
-| [Money](#money)                               | Everywhere an amount appears                                                 |
-| [Hero amount](#hero-amount)                   | Home                                                                         |
-| [Summary figures](#summary-figures)           | Home                                                                         |
-| [Line progress](#line-progress)               | Home, Activity (line filter header), weekly check-in, Plan (line detail)     |
-| [Line row](#line-row)                         | Home, Plan, weekly check-in                                                  |
-| [Group header](#group-header)                 | Plan, weekly check-in, line picker sheet, year grid (as subtotal row)        |
-| [Avatars](#avatars)                           | Every row; line picker chips                                                 |
-| [Transaction row](#transaction-row)           | Activity, line and account detail, search results, weekly check-in           |
-| [Day header](#day-header)                     | Activity, account detail                                                     |
-| [Upcoming row](#upcoming-row)                 | Home (À venir ce mois-ci), weekly check-in (next week)                       |
-| [Keypad](#keypad)                             | Add (Android, compact web), _Valider_ sheet, balance correction (Android)    |
-| [Amount entry](#amount-entry)                 | Add, _Valider_ sheet, balance correction, move money sheet                   |
-| [Line picker](#line-picker)                   | Add, transaction edit, weekly check-in (giving a line to hors plan expenses) |
-| [Entry options](#entry-options)               | Add                                                                          |
-| [Pot tile](#pot-tile)                         | Comptes, pot picker, month close (pot choice)                                |
-| [Account row](#account-row)                   | Comptes, account picker, setup                                               |
-| [Loan row](#loan-row)                         | Comptes                                                                      |
-| [Pending transfer row](#pending-transfer-row) | Comptes, pot detail, transaction detail, month close                         |
-| [Month switcher](#month-switcher)             | Home, Activity, Plan, Rapports (web)                                         |
-| [Sync status](#sync-status)                   | Android top app bars (Home, Activity); web sidebar                           |
-| [Home banner](#home-banner)                   | Home                                                                         |
-| [Coming month row](#coming-month-row)         | À venir (Les mois à venir)                                                   |
-| [Year grid](#year-grid)                       | À venir, Vue année (web)                                                     |
-| [Close line row](#close-line-row)             | Month close                                                                  |
-| [Leftover choice](#leftover-choice)           | Month close                                                                  |
-| [Move money sheet](#move-money-sheet)         | Home, line detail, weekly check-in                                           |
-| [Schedule summary](#schedule-summary)         | Plan, line detail, Abonnements, upcoming rows (accessibility label)          |
-| [Subscription totals](#subscription-totals)   | Abonnements                                                                  |
-| [Instalment progress](#instalment-progress)   | Plan (line detail), Comptes (in the loans section)                           |
-| [Setup progress](#setup-progress)             | Premiers pas                                                                 |
-| [Empty state](#empty-state)                   | Every list and screen that can be empty                                      |
+| Component                                     | Used on                                                                                                                                        |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Money](#money)                               | Everywhere an amount appears                                                                                                                   |
+| [Hero amount](#hero-amount)                   | Home                                                                                                                                           |
+| [Summary figures](#summary-figures)           | Home                                                                                                                                           |
+| [Line progress](#line-progress)               | Home, Activity (line filter header), weekly check-in, Plan (line detail)                                                                       |
+| [Line row](#line-row)                         | Home, Plan, weekly check-in                                                                                                                    |
+| [Group header](#group-header)                 | Plan, weekly check-in, line picker sheet, year grid (as subtotal row)                                                                          |
+| [Avatars](#avatars)                           | Every row; line picker chips                                                                                                                   |
+| [Transaction row](#transaction-row)           | Activity, line and account detail, search results, weekly check-in                                                                             |
+| [Day header](#day-header)                     | Activity, account detail                                                                                                                       |
+| [Upcoming row](#upcoming-row)                 | Home (À venir ce mois-ci), weekly check-in (next week)                                                                                         |
+| [Keypad](#keypad)                             | Add (Android, compact web), _Valider_ sheet, balance correction (Android)                                                                      |
+| [Amount entry](#amount-entry)                 | Add, _Valider_ sheet, balance correction (the move money sheet uses the [text field](system-components.md#text-fields) amount variant instead) |
+| [Line picker](#line-picker)                   | Add, transaction edit, weekly check-in (giving a line to hors plan expenses)                                                                   |
+| [Entry options](#entry-options)               | Add                                                                                                                                            |
+| [Pot tile](#pot-tile)                         | Comptes, pot picker, month close (pot choice)                                                                                                  |
+| [Account row](#account-row)                   | Comptes, account picker and form dropdowns, setup                                                                                              |
+| [Loan row](#loan-row)                         | Comptes                                                                                                                                        |
+| [Pending transfer row](#pending-transfer-row) | Comptes, pot detail, transaction detail, month close                                                                                           |
+| [Month switcher](#month-switcher)             | Home, Activity, Plan, Rapports (web)                                                                                                           |
+| [Sync status](#sync-status)                   | Android top app bars (Home, Activity); web sidebar, rail or banner (offline only)                                                              |
+| [Home banner](#home-banner)                   | Home                                                                                                                                           |
+| [Coming month row](#coming-month-row)         | À venir (Les mois à venir)                                                                                                                     |
+| [Year grid](#year-grid)                       | À venir, Vue année (web)                                                                                                                       |
+| [Close line row](#close-line-row)             | Month close                                                                                                                                    |
+| [Leftover choice](#leftover-choice)           | Month close                                                                                                                                    |
+| [Move money sheet](#move-money-sheet)         | Home, line detail, weekly check-in                                                                                                             |
+| [Schedule summary](#schedule-summary)         | Plan, line detail, Abonnements, upcoming rows (accessibility label)                                                                            |
+| [Subscription totals](#subscription-totals)   | Abonnements                                                                                                                                    |
+| [Instalment progress](#instalment-progress)   | Plan (line detail), Comptes (in the loans section)                                                                                             |
+| [Setup progress](#setup-progress)             | Premiers pas                                                                                                                                   |
+| [Empty state](#empty-state)                   | Every list and screen that can be empty                                                                                                        |
 
 ---
 
@@ -196,7 +198,7 @@ On a wrapped hero (see shrink-to-fit) the highlight covers the euros line only.
 | State             | Figure                                                                                                 | Highlight | Below the figure                                                                                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Positive          | ink, `785,65 €`                                                                                        | yes       | [Summary figures](#summary-figures)                                                                                                                      |
-| Zero              | ink, `0,00 €`                                                                                          | none      | _Plus rien à dépenser jusqu'au 4 janvier._ then summary figures at `0,00 €`                                                                              |
+| Zero              | ink, `0,00 €`                                                                                          | none      | _Plus rien à dépenser jusqu’au 4 janvier._ then summary figures at `0,00 €`                                                                              |
 | Negative          | ink, `−48,00 €` (real minus)                                                                           | none      | _48 € de plus que le plan ce mois-ci._ and the text button _Prendre sur une autre ligne_ ([Move money sheet](#move-money-sheet)); summary figures hidden |
 | Closed past month | label _Reste du mois_, the snapshot leftover in ink                                                    | none      | status line _Clôturé, envoyé à la poche Voyage_                                                                                                          |
 | Future month      | label _Marge prévue_, figure in **pencil** (slanted, `pocket.pencil`, weight −50 on the hero instance) | none      | nothing                                                                                                                                                  |
@@ -204,7 +206,7 @@ On a wrapped hero (see shrink-to-fit) the highlight covers the euros line only.
 
 Removing the highlight is the whole overspend signal on the hero. No stripes, no color, no icon ([02-color.md](../02-color.md#the-highlighter-where-its-allowed)).
 
-**Tokens.** Label `labelLarge`, `onSurfaceVariant`. Figure `amount.hero` (Android 64/68, web 88/92, wght 600, `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5%), cents `amount.heroCents` (50%, wght 500). Space: `space.10` above the block, `space.2` label to figure, `space.5` figure to summary figures. Android uses `PocketHero-SemiBold` and `PocketHero-Medium`.
+**Tokens.** Label `labelLarge`, `onSurfaceVariant`. Figure `amount.hero` (Android 64/68, web 88/92, wght 600, `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5%), cents `amount.heroCents` (50%, wght 500). Space: `space.10` above the block (measured from the [Home banner](#home-banner)'s bottom when one shows), `space.2` label to figure, `space.5` figure to summary figures or to the state sentence. State sentences (zero, negative) and the closed-month status line: `bodyLarge`, `onSurfaceVariant`, centered on Android, left aligned on web. Android uses `PocketHero-SemiBold` and `PocketHero-Medium`.
 
 **Shrink-to-fit.** Measure at full size. If the figure plus the 12dp of highlight overhang is wider than the available width, step the size down 2sp at a time to the floor (44sp Android, 56px web). If it still doesn't fit, the `,cents €` part moves to a second line, right-aligned under the euros, keeping its half size. Never truncate, never ellipsize. Font scaling applies first (nonlinear, the hero is already large), then shrink-to-fit.
 
@@ -216,15 +218,15 @@ Removing the highlight is the whole overspend signal on the hero. No stripes, no
 - Crossing to zero or below: the highlight fades out (`spring.effects.slow`) instead of redrawing; the sentence fades in. Crossing back above zero: the highlight draws in.
 - Changing month: the figure cross-fades, it does not roll. The highlight appears only on the current month.
 - Opening Home with cached data: no animation; numbers update in place.
-- Tap: opens the breakdown sheet _D'où vient ce chiffre_ (web: a popover anchored to the figure). The hero is a button for that reason, with a 48dp minimum target covering label and figure.
+- Tap: opens the breakdown sheet _D’où vient ce chiffre_ (web: a popover anchored to the figure). The hero is a button for that reason, with a 48dp minimum target covering label and figure.
 - Reduced motion: the roll becomes a cross-fade, the highlight appears without the swipe.
 
 **Platform notes.** Android: React Native. The highlight is a `View` positioned from `onTextLayout` metrics, per-corner radii, transforms for rotation and skew; the roll is one Reanimated column per digit. Web: the highlight is an absolutely positioned element sized in `cap` units; the roll uses per-digit columns with `translateY` and the web spring approximations.
 
 **Accessibility.**
 
-- One focusable element with role _button_ and the heading level from the screen spec. Label: _Reste à dépenser : 785 euros 65, jusqu'au 4 janvier._ Hint: _Voir le détail_.
-- Negative: _Reste à dépenser : moins 48 euros. 48 euros de plus que le plan ce mois-ci._ Zero: _Reste à dépenser : 0 euro. Plus rien à dépenser jusqu'au 4 janvier._ Future: _Marge prévue pour janvier : 702 euros 35, prévu._
+- One focusable element with role _button_ and the heading level from the screen spec. Label: _Reste à dépenser : 785 euros 65, jusqu’au 4 janvier._ Hint: _Voir le détail_.
+- Negative: _Reste à dépenser : moins 48 euros. 48 euros de plus que le plan ce mois-ci._ Zero: _Reste à dépenser : 0 euro. Plus rien à dépenser jusqu’au 4 janvier._ Future: _Marge prévue pour janvier : 582 euros 35, prévu._
 - A polite live region announces the new value once after a change, not each digit of the roll.
 - The highlight is decorative: hidden from accessibility services. Its meaning (positive) is also in the number and the absence of the overspend sentence.
 - Contrast: ink digits on the page 16.3:1 / 14.3:1; on the highlight 13.2:1 light, 7.2:1 dark.
@@ -260,7 +262,7 @@ Android (centered, two columns, space.6 between)     Web (left aligned, one line
 - On the last day of the week or the month, when _cette semaine_ would equal _par jour_, only _par jour_ shows.
 - Not shown on past or future months.
 
-**Behavior.** Cross-fade to new values (`spring.effects.default`) during the settle; they never roll. Tap opens the same breakdown as the hero, scrolled to the division line (_785,65 € pour 26 jours_, _4 jours restants cette semaine_).
+**Behavior.** Cross-fade to new values (`spring.effects.default`) during the settle; they never roll. Tap opens the same breakdown as the hero, scrolled to the division line (_785,65 € pour 26 jours_, _4 jours restants cette semaine_). No `info` icon: the breakdown sheet is where the division is explained.
 
 **Accessibility.** One focus stop for the pair, read after the hero: _30 euros 21 par jour, 120 euros 86 cette semaine._ Button role, hint _Voir le détail_. Touch target covers both columns, min 48dp tall.
 
@@ -287,15 +289,15 @@ Zero plan, none   ░░░░░░░░░░░░░░░░░░░░�
 
 **Tokens.**
 
-| Part                 | Token                                                                                                 |
-| -------------------- | ----------------------------------------------------------------------------------------------------- |
-| Height               | 6dp (`size.progressBar`), `corner.full`                                                               |
-| Track                | `surfaceContainerHigh`                                                                                |
-| Fill                 | the line's group `accent`                                                                             |
-| Plan mark            | 2dp wide, 10dp tall (2dp above and below the bar), `onSurface`, `corner.full`                         |
-| Overspend segment    | `pocket.over` stripes on `pocket.overTrack`: 45° (bottom-left to top-right), 1.5dp lines, 4dp spacing |
-| Rollover marker      | 1dp gap in the track plus a 2dp × 10dp tick in `pocket.pencilLine`                                    |
-| Minimum visible fill | 6dp (a 1 € expense on a 500 € line still shows a dot)                                                 |
+| Part                 | Token                                                                                                                                                 |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Height               | 6dp (`size.progressBar`), `corner.full`                                                                                                               |
+| Track                | `surfaceContainerHigh`                                                                                                                                |
+| Fill                 | the line's group `accent`                                                                                                                             |
+| Plan mark            | 2dp wide, 10dp tall (2dp above and below the bar), `onSurface`, `corner.full`                                                                         |
+| Overspend segment    | `pocket.over` stripes on `pocket.overTrack`: 45° (bottom-left to top-right), 1.5dp lines, 4dp spacing                                                 |
+| Rollover marker      | 1dp gap in the track at the carried-amount boundary (planned before carry ÷ track), with a 2dp × 10dp tick in `pocket.pencilLine` centered on the gap |
+| Minimum visible fill | 6dp (a 1 € expense on a 500 € line still shows a dot)                                                                                                 |
 
 **Variants.**
 
@@ -306,9 +308,9 @@ Zero plan, none   ░░░░░░░░░░░░░░░░░░░░�
 **Rules.**
 
 - **Under or at plan**: the track is the plan; the fill is spent ÷ planned.
-- **Over plan (scale rule)**: when spent > planned, the full track becomes the _spent_ amount. The plan mark sits at planned ÷ spent; the fill runs to the mark; stripes run from the mark to the end. So the further over, the further left the mark moves, and the bar never grows past its row. The mark never sits closer than 8dp to the start, so a line 10 times over still shows its mark.
-- **Rollover**: when a carry raised this month's plan (Cadeaux 120 € + 30 € = 150 €), the track is the whole 150 € and the marker sits at 120 ÷ 150. A negative carry (overspend carried in) lowers the plan and shows no marker; the row's text says it (_30 € en moins, reportés de novembre_).
-- **Zero plan** (an override to 0, or a once line not in this month): spent > 0 draws the whole bar as stripes with the plan mark at the start; nothing spent draws the empty track, and the row says _Rien de prévu ce mois-ci_.
+- **Over plan (scale rule)**: when spent > planned, the full track becomes the _spent_ amount. The plan mark sits at planned ÷ spent; the fill runs to the mark; stripes run from the mark to the end. So the further over, the further left the mark moves, and the bar never grows past its row. The mark never sits closer than 8dp to the start, so a line 10 times over still shows its mark (this minimum applies only when there is a plan; see zero plan below).
+- **Rollover**: when a carry raised this month's plan (Cadeaux 120 € + 30 € = 150 €), the track is the whole 150 € and the marker (gap and tick) sits at 120 ÷ 150. A negative carry (overspend carried in) lowers the plan and shows no marker; the row's text says it (_30 € en moins, reportés de novembre_).
+- **Zero plan** (an override to 0, or a once line not in this month): spent > 0 draws the whole bar as stripes with the plan mark at the very start (0dp: there is no plan, so the 8dp minimum doesn't apply), and the row says _38 € de plus que prévu_; nothing spent draws the empty track, and the row says _Rien de prévu ce mois-ci_.
 - Group colors identify, they never rate: the fill color doesn't change when the line is over.
 
 **States.** Default; over (stripes); loading (track only, no fill, no animation); future month (no bar at all: a future month has nothing spent, rows show _155 € prévus_); closed month (final values, no animation).
@@ -359,35 +361,35 @@ Zero plan, none   ░░░░░░░░░░░░░░░░░░░░�
                 64,30 € sur 155 € ce mois-ci
 ```
 
-Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligned in a 160px column. The sentence and action sit under the bar.
+Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligned in a 160px column. The sentence and action sit under the bar. When the main column is narrower than 600px (a 1280px window with the side pane, for example), the bar moves under the name as on Android instead of shrinking below 120px.
 
 **Variants.**
 
-| Variant                       | Where              | Trailing                                                                                 | Below the name                                        |
-| ----------------------------- | ------------------ | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Spending, monthly             | Home, check-in     | real `amount.body` ink + _sur 60 €_ `amount.small` pencil                                | bar, state sentence                                   |
-| Spending, weekly              | Home, check-in     | this week's real + _sur 35 €_                                                            | _Cette semaine_, weekly bar, month line               |
-| Dated (bill, income, savings) | Plan, line detail  | planned, pencil, until settled; then real, ink                                           | [Schedule summary](#schedule-summary) or settled date |
-| Plan                          | Plan list          | planned per its frequency, pencil (_35 €_ for a weekly line, the unit is in the summary) | [Schedule summary](#schedule-summary)                 |
-| Unplanned                     | Home (_Hors plan_) | total real, ink                                                                          | _3 dépenses_                                          |
+| Variant                       | Where              | Trailing                                                                                                     | Below the name                                                                                                                      |
+| ----------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Spending, monthly             | Home, check-in     | real `amount.body` ink + _sur 60 €_ `amount.small` pencil                                                    | bar, state sentence                                                                                                                 |
+| Spending, weekly              | Home, check-in     | this week's real + _sur 35 €_                                                                                | _Cette semaine_, weekly bar, month line                                                                                             |
+| Dated (bill, income, savings) | Plan, line detail  | planned, pencil, until settled; then real, ink                                                               | [Schedule summary](#schedule-summary) or settled date                                                                               |
+| Plan                          | Plan list          | planned for the month shown, pencil: a weekly line shows its monthly total (_155 €_ for Courses in December) | [Schedule summary](#schedule-summary); a weekly line shows _35 € par semaine_ with `view_week` instead, which carries the frequency |
+| Unplanned                     | Home (_Hors plan_) | total real, ink                                                                                              | _3 dépenses_                                                                                                                        |
 
 **States.**
 
-| State                                            | Change                                                                                                                                                   |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Under plan                                       | default                                                                                                                                                  |
-| Exactly at plan                                  | sentence _Tout est dépensé_ in `bodyMedium`, `onSurfaceVariant`                                                                                          |
-| Nothing spent                                    | trailing _Rien dépensé_ in `bodyMedium` pencil color (not slanted: it's words), plan under it; empty track                                               |
-| Over                                             | stripes, sentence _20 € de plus que prévu_ (`pocket.over`), action _Prendre sur une autre ligne_. Weekly line over its week: _8 € de plus cette semaine_ |
-| Rollover                                         | `redo` icon 18dp after the planned amount (_sur 150 €_ ⟲); meta _dont 30 € reportés de novembre_                                                         |
-| Due (dated, automatic off, due today or overdue) | trailing pencil amount, meta `schedule` _À valider_; on Home such lines appear as [Upcoming rows](#upcoming-row) instead                                 |
-| Settled (dated)                                  | trailing real in ink; meta _Prélevé le 5 déc._ (bill), _Reçu le 5 déc._ (income), _Versé le 5 déc._ (savings)                                            |
-| Archived                                         | Plan only, in a collapsed _Archivées_ section at the end of the group: name and amounts `onSurfaceVariant`, meta _Archivée_, no bar                      |
-| Pressed / hovered / focused                      | M3 state layer over the whole row (`onSurface` 10% / 8% / 10%), web focus ring around the row, `corner.small`                                            |
-| Selected (web list-detail)                       | `secondaryContainer` row background, `onSecondaryContainer` text                                                                                         |
-| Loading                                          | skeleton: 40dp circle and two `surfaceContainerHigh` bars, static                                                                                        |
+| State                                            | Change                                                                                                                                                                                               |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Under plan                                       | default                                                                                                                                                                                              |
+| Exactly at plan                                  | sentence _Tout est dépensé_ in `bodyMedium`, `onSurfaceVariant`                                                                                                                                      |
+| Nothing spent                                    | trailing _Rien dépensé_ in `bodyMedium` pencil color (not slanted: it's words), plan under it; empty track                                                                                           |
+| Over                                             | stripes, sentence _20 € de plus que prévu_ (`pocket.over`), action _Prendre sur une autre ligne_. Weekly line over its week: _8 € de plus cette semaine_                                             |
+| Rollover                                         | `redo` icon 18dp after the planned amount (_sur 150 €_ ⟲); meta _dont 30 € reportés de novembre_                                                                                                     |
+| Due (dated, automatic off, due today or overdue) | trailing pencil amount, meta _À valider_ then `schedule`; on Home such lines appear as [Upcoming rows](#upcoming-row) instead                                                                        |
+| Settled (dated)                                  | trailing real in ink; meta _Prélevé le 5 déc._ (bill), _Reçu le 5 déc._ (income), _Versé le 5 déc._ (savings)                                                                                        |
+| Archived                                         | Only in the _Lignes archivées_ list (Plan overflow menu): name and amounts `onSurfaceVariant`, meta _Archivée_, no bar, a trailing text button _Désarchiver_ (accessible name _Désarchiver [ligne]_) |
+| Pressed / hovered / focused                      | M3 state layer over the whole row (`onSurface` 10% / 8% / 10%), web focus ring inset on the row, `corner.small` ([focus ring](../10-accessibility.md#keyboard-web))                                  |
+| Selected (web list-detail)                       | `secondaryContainer` row background, `onSecondaryContainer` text; its inset focus ring is `onSecondaryContainer`                                                                                     |
+| Loading                                          | skeleton: 40dp circle and two `surfaceContainerHigh` bars, `corner.small`, static                                                                                                                    |
 
-**Tokens.** Row padding `space.4` horizontal, `space.3` vertical; avatar 40dp, `space.4` to the text; bar starts at the text's left edge; `space.2` between text and bar, `space.2` bar to sentence. Min height 72dp (two-line), 88dp with a bar. Hairline dividers: none on Home (whitespace between rows is `space.2`); 1dp `pocket.divider` inset 72dp in Plan's long lists.
+**Tokens.** Row padding `space.4` horizontal, `space.3` vertical; avatar 40dp, `space.4` to the text; bar starts at the text's left edge; `space.2` between text and bar, `space.2` bar to sentence. Min height 72dp (two-line), 88dp with a bar or an over-plan action; these are minimums and the row grows to fit its sentence, action and font scale. Hairline dividers: none on Home (whitespace between rows is `space.2`); 1dp `pocket.divider` inset 72dp in Plan's long lists.
 
 **Behavior.** Tap: Activity filtered to the line for the month (Home), or the line editor (Plan). The action button is its own target. Plan rows on web support drag to reorder with _Monter_ / _Descendre_ menu equivalents ([10-accessibility.md](../10-accessibility.md#touch-and-pointer)). Order is plan order, never by how full a line is, so the eye finds _Courses_ in the same place every time.
 
@@ -417,24 +419,26 @@ Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligne
 **Anatomy.**
 
 ```
-(◉) Logement                     848,00 € sur 848 €    ⌄
- 24dp avatar, titleSmall          amount.small pairs   expand (Plan only)
+(◉) Logement                     780,00 € sur 848 €    ⌄
+ 24dp avatar, titleSmall          amount.small pairs   expand_more (Plan only)
 ```
 
 **Variants.**
 
-| Variant      | Trailing                                           | Where                                        |
-| ------------ | -------------------------------------------------- | -------------------------------------------- |
-| Plan         | planned total for the month shown, pencil; chevron | Plan                                         |
-| Progress     | real total ink + _sur_ planned pencil              | weekly check-in, Plan's current month on web |
-| Picker       | none                                               | line picker sheet                            |
-| Subtotal row | real and planned per month                         | [Year grid](#year-grid)                      |
+| Variant      | Trailing                                           | Where                                           |
+| ------------ | -------------------------------------------------- | ----------------------------------------------- |
+| Plan         | planned total for the month shown, pencil; chevron | Plan                                            |
+| Progress     | real total ink + _sur_ planned pencil              | weekly check-in (Plan never shows real amounts) |
+| Picker       | none                                               | line picker sheet                               |
+| Subtotal row | real and planned per month                         | [Year grid](#year-grid)                         |
 
-**Tokens.** Avatar 24dp ([Avatars](#avatars)), `space.2` to the name. Name `titleSmall`, `onSurface`. Height 48dp; `space.8` above (it starts a section), `space.2` below. No divider, no background.
+**Tokens.** Avatar 24dp (`size.avatarChip`, [Avatars](#avatars)), `space.2` to the name. Name `titleSmall`, `onSurface`. Height 48dp; `space.8` above (it starts a section), `space.2` below. No divider, no background.
 
-**States.** Collapsed / expanded (Plan): chevron rotates 180° (`spring.spatial.fast`), content height animates (`spring.spatial.default`). Empty group: the row stays, with _Aucune ligne dans ce groupe_ and _Ajouter une ligne_ under it. Hover / pressed / focus: state layer, web focus ring.
+The progress example reads _780,00 € sur 848 €_: Loyer is paid, Électricité is still _à valider_.
 
-**Accessibility.** Heading role (level 3 under the screen's section headings). Expandable headers are also buttons with _développé_ / _réduit_ state: _Logement, 3 lignes, 848 euros prévus, développé._
+**States.** Collapsed / expanded (Plan): the `expand_more` icon rotates 180° (`spring.spatial.fast`), content height animates (`spring.spatial.default`). In Plan, every expanded group ends with a text button _Ajouter une ligne_ after its last line (leading `add` 18, the icon on the line names' edge; spoken _Ajouter une ligne dans Logement_); collapsing hides it with the lines. Empty group: the row stays, with _Aucune ligne dans ce groupe_ and the same button under it, both on the group name's edge. The rule: the button's icon lines up with the text just above it. Hover / pressed / focus: state layer, web focus ring.
+
+**Accessibility.** Heading role, one level below the screen's section headings (h2 on Plan, where groups are the sections; h3 in the weekly check-in, under _Cette semaine_). Expandable headers are also buttons whose expanded state is exposed natively (`aria-expanded` on web, the expand/collapse state on Android), so the label doesn't repeat it: _Logement, 2 lignes, 848 euros prévus._
 
 **Don't.** Fill the header with the group color. Use caps or tracking.
 
@@ -458,26 +462,27 @@ Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligne
 
 (`◎` stands for the icon; real icons are Material Symbols Rounded.)
 
-| Variant             | Shape                                                           | Container                   | Icon                                                                                                                |
-| ------------------- | --------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Group / line        | circle (`corner.full`)                                          | group `container`           | group icon, group `onContainer`                                                                                     |
-| Pot (and provision) | pocket shape (M3 Expressive _Arch_ rotated 180°)                | the pot's group `container` | pot icon, group `onContainer`                                                                                       |
-| Account             | circle                                                          | `secondaryContainer`        | account type icon (`account_balance`, `savings`, `restaurant`, `payments`, `request_quote`), `onSecondaryContainer` |
-| Unplanned           | circle, 1.5dp dashed `pocket.pencilLine` border (dash 4, gap 3) | `surface`                   | `more_horiz`, `onSurfaceVariant`                                                                                    |
-| Transfer            | circle                                                          | `surfaceContainerHigh`      | `swap_horiz`, `onSurfaceVariant`                                                                                    |
-| Adjustment          | circle                                                          | `surfaceContainerHigh`      | `tune`, `onSurfaceVariant`                                                                                          |
-| Before Pocket       | circle                                                          | `surfaceContainerHigh`      | `history`, `onSurfaceVariant`                                                                                       |
+| Variant       | Shape                                                           | Container                               | Icon                                                                                                                                                                                                                                                             |
+| ------------- | --------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Group / line  | circle (`corner.full`)                                          | group `container`                       | the group's icon (lines have no icon of their own), group `onContainer`                                                                                                                                                                                          |
+| Pot           | pocket shape (M3 Expressive _Arch_ rotated 180°)                | the pot's group `container`             | pot icon, group `onContainer`. Pots only, provisions included where they appear as pots (Comptes, pot picker); a provision's monthly savings line on Home is an [Upcoming row](#upcoming-row) with the group circle (Mimosa, `savings`), like any bill-like line |
+| Account       | circle                                                          | `secondaryContainer`                    | account type icon (`account_balance`, `savings`, `restaurant`, `payments`, `request_quote`), `onSecondaryContainer`                                                                                                                                              |
+| Unplanned     | circle, 1.5dp dashed `pocket.pencilLine` border (dash 4, gap 3) | `surface` (`pocket.unplannedContainer`) | `more_horiz`, `onSurfaceVariant`                                                                                                                                                                                                                                 |
+| Transfer      | circle                                                          | `surfaceContainerHigh`                  | `swap_horiz`, `onSurfaceVariant`                                                                                                                                                                                                                                 |
+| Adjustment    | circle                                                          | `surfaceContainerHigh`                  | `tune`, `onSurfaceVariant`                                                                                                                                                                                                                                       |
+| Before Pocket | circle                                                          | `surfaceContainerHigh`                  | `history`, `onSurfaceVariant`; only the before-Pocket day-to-day total, which has no line (a before-Pocket entry on a line uses its group avatar)                                                                                                                |
 
-**Sizes.** 40dp with a 24dp icon (rows); 32dp with a 20dp icon (dense web lists, year grid first column); 24dp with an 18dp icon (chips, group headers). Pot avatars keep the pocket shape at all three sizes.
+**Sizes.** 40dp with a 24dp icon (rows, `size.avatar`); 32dp with a 20dp icon (dense web lists, year grid first column, `size.avatarDense`); 24dp with an 18dp icon (chips, group headers, `size.avatarChip`). Pot avatars keep the pocket shape at all three sizes.
 
 **States.**
 
-| State                  | Change                                                                                                                                                                  |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Due (_à valider_)      | a 1.5dp dashed `pocket.pencilLine` ring, 2dp outside the avatar; the avatar itself is unchanged. On confirm the ring turns solid, then fades (`spring.effects.default`) |
-| Selected (in a picker) | icon swaps to `check` (FILL 1), container unchanged, so the group color stays visible                                                                                   |
-| Archived               | unchanged; the row's text carries the state                                                                                                                             |
-| Pending sync           | unchanged; the row's meta carries it                                                                                                                                    |
+| State                               | Change                                                                                                                                                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Due (_à valider_)                   | a 1.5dp dashed `pocket.pencilLine` ring, 2dp outside the avatar; the avatar itself is unchanged. On confirm the ring turns solid, then fades (`spring.effects.default`)                                                                                            |
+| Selected (in a picker)              | icon swaps to `check` (FILL 1), container unchanged, so the group color stays visible; the same rule for line chips and the account picker                                                                                                                         |
+| On a selected row (web list-detail) | an account avatar's `secondaryContainer` would vanish on the row's `secondaryContainer` fill, so its container becomes `surface` and its icon `onSurface` (`onSecondaryContainer` on `surface` vanishes in high contrast). Group and pot avatars keep their colors |
+| Archived                            | unchanged; the row's text carries the state                                                                                                                                                                                                                        |
+| Pending sync                        | unchanged; the row's meta carries it                                                                                                                                                                                                                               |
 
 Group colors never change with state: an over line keeps its color.
 
@@ -485,7 +490,7 @@ Group colors never change with state: an over line keeps its color.
 
 **Accessibility.** Avatars are decorative: the row's label names the line, pot or account. Group color is never the only cue: the icon and the name come with it.
 
-**Don't.** Use a pocket shape for a line or an account. Put a letter or emoji in an avatar. Use Encre blue as a container.
+**Don't.** Use a pocket shape for a line or an account. Put a letter or emoji in an avatar. Use `primary` as a container.
 
 ---
 
@@ -501,31 +506,30 @@ Group colors never change with state: an over line keeps its color.
 ┌──────────────────────────────────────────────┐
 │ (◎)  Sorties                        38,00 €  │  primary bodyLarge; amount.body ink
 │      Ciné avec Léa                            │  secondary bodyMedium, onSurfaceVariant
-│      Compte courant                           │  third line only when not the line's default account
-└──────────────────────────────────────────────┘
+└──────────────────────────────────────────────┘  two lines: Compte courant is the default account
 │ (◎)  Prêt auto                     216,00 €  │
 │      Compte courant, automatique  ϟ          │  meta icon 18dp after the secondary text
 ```
 
 - **Primary**: the line name; _Hors plan_ when there's no line; _Virement vers Voyage_ for a transfer; _Ajustement de solde_ for an adjustment.
-- **Secondary**: the description if any, else the account. With a description, the account moves to a third line only if it isn't the line's default account.
-- **Meta icons** (18dp, `onSurfaceVariant`, after the secondary text, each with its words in the spoken label): `bolt` automatic, `savings` paid with a pot, `event_repeat` counts for another month, `history` before Pocket, `sell` + the first tag, `edit_calendar` added after close, `sync` waiting to be sent, `sync_problem` not sent.
+- **Secondary**: the description if any, else the account. With a description, the account moves to a third line only if it isn't the line's default account (none of the example's rows needs one: a Courses expense with a description paid from the Compte courant, not the meal-voucher card, would).
+- **Meta icons** (18dp, `onSurfaceVariant`), the one rule for every row in Pocket: each icon sits right after the words it stands for (_Compte courant, automatique_ then `bolt`; _À valider_ then `schedule`), except the tag icon `sell`, which comes before the tag name because it marks the token (`sell` _Anniversaire Léa_). The words are always shown and spoken; the only icon left without its words is the mode at the end of a [Schedule summary](#schedule-summary) that dropped the mode segment to fit (Plan rows). Meanings: `bolt` automatic, `savings` paid with a pot, `event_repeat` counts for another month, `history` before Pocket, `sell` + the first tag, `edit_calendar` added after close, `sync` waiting to be sent, `sync_problem` not sent.
 - **Trailing**: the amount, right-aligned, top-aligned with the primary text.
 
 **Types and sign rules** (Activity uses the `spending` sign mode from [Money](#money)).
 
-| Type                     | Avatar              | Primary                                                       | Trailing                                                        |
-| ------------------------ | ------------------- | ------------------------------------------------------------- | --------------------------------------------------------------- |
-| Expense on a line        | group               | line name                                                     | `38,00 €`, ink, unsigned                                        |
-| Expense hors plan        | unplanned (dashed)  | _Hors plan_                                                   | `7,40 €`, ink, unsigned                                         |
-| Income                   | group (income line) | _Salaire_                                                     | `+2 400,00 €`, ink                                              |
-| Refund                   | group               | line name, secondary starts with _Remboursement_              | `+12,00 €`, ink                                                 |
-| Transfer                 | transfer            | _Virement vers Voyage_, secondary _Compte courant → Livret A_ | `200,00 €`, `onSurfaceVariant`, unsigned (not spending)         |
-| Adjustment               | adjustment          | _Ajustement de solde_, secondary the account                  | `−12,40 €` or `+5,00 €`, always signed                          |
-| Before Pocket            | before Pocket       | line name, meta `history` _Avant Pocket_                      | ink, unsigned; listed under an _Avant Pocket_ pseudo day header |
-| Paid with a pot          | group               | line name, meta `savings` _Payée avec la poche Voyage_        | `180,00 €`, ink, unsigned                                       |
-| Counts for another month | group               | line name, meta `event_repeat` _Compte pour décembre_         | unchanged                                                       |
-| Auto-logged              | group               | line name, meta `bolt` _automatique_                          | unchanged                                                       |
+| Type                     | Avatar                                                      | Primary                                                       | Trailing                                                                                              |
+| ------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Expense on a line        | group                                                       | line name                                                     | `38,00 €`, ink, unsigned                                                                              |
+| Expense hors plan        | unplanned (dashed)                                          | _Hors plan_                                                   | `7,40 €`, ink, unsigned                                                                               |
+| Income                   | group (income line)                                         | _Salaire_                                                     | `+2 400,00 €`, ink                                                                                    |
+| Refund                   | group                                                       | line name, secondary starts with _Remboursement_              | `+12,00 €`, ink                                                                                       |
+| Transfer                 | transfer                                                    | _Virement vers Voyage_, secondary _Compte courant → Livret A_ | `200,00 €`, `onSurfaceVariant`, unsigned (not spending)                                               |
+| Adjustment               | adjustment                                                  | _Ajustement de solde_, secondary the account                  | `−12,40 €` or `+5,00 €`, always signed                                                                |
+| Before Pocket            | group (before Pocket for the day-to-day total with no line) | line name, meta _Avant Pocket_ + `history`                    | ink, unsigned; listed under the _Avant Pocket_ header, a day-level header ([Day header](#day-header)) |
+| Paid with a pot          | group                                                       | line name, meta _Payée avec la poche Voyage_ + `savings`      | `180,00 €`, ink, unsigned                                                                             |
+| Counts for another month | group                                                       | line name, meta _Compte pour décembre_ + `event_repeat`       | unchanged                                                                                             |
+| Auto-logged              | group                                                       | line name, meta _automatique_ + `bolt`                        | unchanged                                                                                             |
 
 In account history (account detail), the same rows use the `ledger` sign mode: everything signed.
 
@@ -534,21 +538,21 @@ In account history (account detail), the same rows use the `ledger` sign mode: e
 | State                                 | Change                                                                                                                                                                                                                                               |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Just logged automatically             | `pocket.highlight` background behind the whole row, held 2s, then fades (`spring.effects.slow`). Only the first time the row is seen, only in Activity (Home's one highlight belongs to the hero). Text stays `pocket.onHighlight` while highlighted |
-| Waiting to be sent (Android, offline) | meta `sync` _Pas encore envoyée_ in `onSurfaceVariant`; amount unchanged                                                                                                                                                                             |
-| Not sent after retries                | meta `sync_problem` _Pas envoyée_, icon in `error`; _Réessayer_ in the detail                                                                                                                                                                        |
+| Waiting to be sent (Android, offline) | meta _Pas encore envoyée_ + `sync` in `onSurfaceVariant`; amount unchanged                                                                                                                                                                           |
+| Not sent after retries                | meta _Pas envoyée_ + `sync_problem`, icon in `error`; _Réessayer_ in the detail                                                                                                                                                                      |
 | Search match                          | matched text gets `pocket.highlight` behind it, `pocket.onHighlight`, weight +100 (several per screen allowed in search)                                                                                                                             |
-| Pressed / hovered / focused           | state layer over the row; web focus ring, `corner.small`                                                                                                                                                                                             |
+| Pressed / hovered / focused           | state layer over the row; web focus ring inset, `corner.small` ([10-accessibility.md](../10-accessibility.md#keyboard-web))                                                                                                                          |
 | Selected (web list-detail)            | `secondaryContainer` background                                                                                                                                                                                                                      |
 | Deleting                              | row height collapses (`spring.spatial.default`) while fading (`spring.effects.fast`); undo reverses it                                                                                                                                               |
 
-**Swipe to delete (Android).** End-to-start only. The row follows the finger over a `surfaceContainerHighest` background showing `delete` (24dp, `onSurfaceVariant`) at the trailing edge. Threshold: 40% of the row width. Crossing it: the icon scales 1 → 1.2 (`spring.spatial.fast`), `GESTURE_THRESHOLD_ACTIVATE`; going back under: `GESTURE_THRESHOLD_DEACTIVATE`. Releasing past it deletes immediately, no dialog; snackbar _Dépense supprimée_ with _Annuler_. The background is neutral: no red behind a swipe ([02-color.md](../02-color.md#rules-of-thumb)). Built with `react-native-gesture-handler`'s swipeable. No swipe start-to-end, no swipe on web (web deletes from the detail pane).
+**Swipe to delete (Android).** End-to-start only. The row follows the finger over a `surfaceContainerHighest` background (the full row, no corner) showing `delete` (24dp, `onSurfaceVariant`) at the trailing edge. Threshold: 40% of the row width. Crossing it: the icon scales 1 → 1.2 (`spring.spatial.fast`), `GESTURE_THRESHOLD_ACTIVATE`; going back under: `GESTURE_THRESHOLD_DEACTIVATE`. Releasing past it deletes immediately, no dialog; snackbar _Dépense supprimée_ with _Annuler_. The background is neutral: no red behind a swipe ([02-color.md](../02-color.md#rules-of-thumb)). Built with `react-native-gesture-handler`'s swipeable. No swipe start-to-end, no swipe on web (web deletes from the detail pane).
 
 **Tokens.** Same metrics as [Line row](#line-row): `space.4` horizontal, `space.3` vertical, avatar 40dp, min 72dp (two lines) or 88dp (three). No dividers within a day.
 
 **Accessibility.** One focus stop: line, amount, description, account, date, then any meta in words. Examples:
 
-- _Sorties, 38 euros, Ciné avec Léa, compte courant, mercredi 9 décembre._
-- _Prêt auto, 216 euros, compte courant, aujourd'hui, enregistrée toute seule._
+- _Sorties, 38 euros, Ciné avec Léa, compte courant, hier._
+- _Prêt auto, 216 euros, compte courant, aujourd’hui, enregistrée automatiquement._
 - _Salaire, plus 2400 euros, compte courant, samedi 5 décembre._
 - _Virement vers Voyage, 200 euros, du compte courant vers le Livret A, samedi 5 décembre._
 - _Hors plan, 180 euros, Billets de train, compte courant, payée avec la poche Voyage, mardi 1er décembre._
@@ -568,24 +572,28 @@ Custom action _Supprimer_ on every row, so delete never depends on the swipe.
 **Anatomy.**
 
 ```
-Aujourd'hui                                  42,50 €
-Mercredi 9 décembre                          95,40 €
-Samedi 5 décembre                         +2 580,00 €     ← a day with only income
+Aujourd’hui                                 228,90 €
+Hier                                         95,40 €
+Mardi 8 décembre                             64,00 €
+Samedi 5 décembre                           780,00 €   ← at 360dp the income goes on a second line
+                                    2 580,00 € entrés       (one line when it fits, e.g. web)
+Avant Pocket                                 [total]      ← first month only: a day-level header
 ```
 
 **Content.**
 
-- Label: _Aujourd'hui_, _Hier_, then weekday + day + month (_Mercredi 9 décembre_), with the year when it isn't the current one.
-- Total: the day's spending, expenses − refunds on any line, **bills included** (they really left that day), excluding transfers, adjustments, income and pot-paid expenses. This differs on purpose from _spent_ in the hero, where bills count in _committed_ ([02-concepts.md](../../spec/02-concepts.md#left-to-spend-this-month-one-pool)). A day with income adds it after the total, _1 850,00 € entrés_; a day with only income shows that alone. A day with no spending and no income shows no total.
-- Pseudo headers: _Avant Pocket_ (first month), month names when search spans several months (_Décembre_, _Novembre_) one level above day headers.
+- Label: _Aujourd’hui_, _Hier_, then weekday + day + month (_Mardi 8 décembre_), with the year when it isn't the current one. There is no _Avant-hier_.
+- Total: the day's spending, expenses − refunds on any line, **bills included** (they really left that day), excluding transfers, adjustments, income and pot-paid expenses. This differs on purpose from _spent_ in the hero, where bills count in _committed_ ([02-concepts.md](../../spec/02-concepts.md#left-to-spend-this-month-one-pool)). A day with income adds it after the total, _2 580,00 € entrés_; when the label, the total and the income don't fit one line, the income moves to a second line, right-aligned, and the header grows to 56dp. A day with only income shows _… entrés_ alone. A day with only transfers or adjustments, or nothing, shows no total.
+- _Avant Pocket_ (first month only): a day-level header, same style, height, heading level and total rule as a day header, with the label _Avant Pocket_ in place of a date, at the bottom of the month; the before-Pocket entries sit under it.
+- Month headers when search spans several months (_Décembre_, _Novembre_), one level above day headers: `titleMedium`, `onSurface`, 48dp, sticky like day headers.
 
-**Tokens.** Label `titleSmall`, `onSurface`. Total `amount.small`, ink. Height 40dp; `space.6` above (it separates days), `space.1` below. Background `surface`; when pinned, `surfaceContainer` (M3 scroll behavior, [04-layout.md](../04-layout.md#layers)). No highlighter on _Aujourd'hui_: the word is the marker, and Activity is where auto-logged rows and search matches use the highlight.
+**Tokens.** Label `titleSmall`, `onSurface`. Total `amount.small`, ink. Height 40dp (`size.dayHeader`), 56dp when the income wraps; `space.6` above (it separates days), `space.1` below. Background `surface`; when pinned, `surfaceContainer` (M3 scroll behavior, [04-layout.md](../04-layout.md#layers)). No highlighter on _Aujourd’hui_: the word is the marker, and Activity is where auto-logged rows and search matches use the highlight.
 
 **Behavior.** Sticky at the top of the list while its day scrolls; the next header pushes it up. Not tappable.
 
-**Accessibility.** Heading role (level 3), read as _Aujourd'hui, 42 euros 50 dépensés._ / _Samedi 5 décembre, plus 2580 euros._ Headings let TalkBack users jump day by day.
+**Accessibility.** Heading role (level 3, _Avant Pocket_ included; month headers level 2), read as _Aujourd’hui, 228 euros 90 dépensés._ / _Samedi 5 décembre, 780 euros dépensés, 2580 euros entrés._ Headings let TalkBack users jump day by day.
 
-**Don't.** Add a date to _Aujourd'hui_. Show a running balance.
+**Don't.** Add a date to _Aujourd’hui_. Show a running balance.
 
 ---
 
@@ -599,25 +607,27 @@ Samedi 5 décembre                         +2 580,00 €     ← a day with only
 
 ```
 ┊◎┊  Électricité                       68 €     ← dashed ring: à valider; pencil amount
-     À valider, aujourd'hui          Valider    ← schedule icon + text; text button
+     À valider ◷, aujourd’hui                   ← schedule icon after its words
+                                     Valider    ← text button under the amount (row at least 88dp)
 (◎)  Téléphone                     15,99 €
-     Le 12                               ϟ      ← ϟ = bolt icon: automatique
-(◎)  Provision assurance auto      29,17 €
-     Le 28, à valider                Valider
+     Le 12, automatique ϟ                       ← ϟ = bolt icon after its word (row 72dp)
+┊◎┊  Provision assurance auto      29,17 €
+     Le 28, à valider
+                                     Valider
 ```
 
 **Variants.**
 
-| Variant                        | Avatar                 | Meta                                              | Trailing                              |
-| ------------------------------ | ---------------------- | ------------------------------------------------- | ------------------------------------- |
-| Automatic                      | group, plain           | relative date (_Demain_, _Dans 3 jours_, _Le 12_) | pencil amount + `bolt` 18dp under it  |
-| À valider, not yet due         | group with dashed ring | _Le 28, à valider_                                | pencil amount + text button _Valider_ |
-| À valider, due today           | group with dashed ring | `schedule` _À valider, aujourd'hui_               | pencil amount + _Valider_             |
-| Due date passed, still waiting | group with dashed ring | _Prévu le 2, à valider_                           | pencil amount + _Valider_             |
+| Variant                        | Avatar                 | Meta                                                                             | Trailing                              |
+| ------------------------------ | ---------------------- | -------------------------------------------------------------------------------- | ------------------------------------- |
+| Automatic                      | group, plain           | relative date (_Demain_, _Dans 3 jours_, _Le 12_), then _automatique_ and `bolt` | pencil amount                         |
+| À valider, not yet due         | group with dashed ring | _Le 28, à valider_                                                               | pencil amount + text button _Valider_ |
+| À valider, due today           | group with dashed ring | _À valider_ + `schedule`, _aujourd’hui_                                          | pencil amount + _Valider_             |
+| Due date passed, still waiting | group with dashed ring | _Prévu le 10, à valider_ (Électricité, if still waiting on the 11th)             | pencil amount + _Valider_             |
 
 A passed due date isn't late in Pocket's voice: no warning icon, no color. The item keeps counting at its planned amount in _Reste à dépenser_ until confirmed (spec: [Lines on their day](../../spec/02-concepts.md#lines-on-their-day)). Rows are ordered: waiting items with a passed or current date first, then by due day.
 
-**Tokens.** Name `bodyLarge`; meta `bodyMedium`, `onSurfaceVariant`; amount `amount.body` pencil (`hideZero` cents). Dashed ring per [Avatars](#avatars). _Valider_ is an M3 text button (`primary`, 48dp target). Row metrics as [Line row](#line-row).
+**Tokens.** Name `bodyLarge`; meta `bodyMedium`, `onSurfaceVariant`; amount `amount.body` pencil (`hideZero` cents). Dashed ring per [Avatars](#avatars). _Valider_ is an M3 text button (`primary`, 40dp tall, 48dp target), right-aligned under the amount, so a row with _Valider_ is at least 88dp (`size.listThreeLine`) and grows to fit at larger font scales; automatic rows are 72dp. Row padding as [Line row](#line-row).
 
 **Behavior.**
 
@@ -625,7 +635,7 @@ A passed due date isn't late in Pocket's voice: no warning icon, no color. The i
 - Row tap: the line editor (Plan).
 - Automatic items leave the list on their day when they log themselves; if Home is open at that moment, the row collapses and the hero settles.
 
-**Accessibility.** _Électricité, 68 euros prévus, à valider aujourd'hui._ _Téléphone, 15 euros 99 prévus, le 12 décembre, automatique._ _Valider_ is a separate focus stop (web) and a custom action (TalkBack), never only reachable through the row.
+**Accessibility.** _Électricité, 68 euros prévus, à valider aujourd’hui._ _Téléphone, 15 euros 99 prévus, le 12 décembre, automatique._ _Provision assurance auto, 29 euros 17 prévus, le 28 décembre, à valider._ _Valider_ is a separate focus stop (web) and a custom action (TalkBack), named _Valider Électricité_ (label first, then the line), never only reachable through the row.
 
 **Don't.** Show a confirmed item here. Use the highlighter for "due today". Turn a passed date red.
 
@@ -659,7 +669,7 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 
 - Panel padding `space.4`, gaps `space.2` between keys.
 - Columns share the width equally: (360 − 32 − 24) ÷ 4 = 76dp on a 360dp phone, 66dp on a 320dp phone.
-- Rows: 64dp minimum (`size.keypadKeyMinHeight`), growing to 72dp when the window is at least 800dp tall. Total height on a 360 × 800 phone: 4 × 72 + 3 × 8 + 2 × 16 = 344dp plus the bottom inset.
+- Rows: 64dp minimum (`size.keypadKeyMinHeight`), growing to 72dp (`size.keypadKeyHeight`) when the window is at least 800dp tall. Total height on a 360 × 800 phone: 4 × 72 + 3 × 8 + 2 × 16 = 344dp plus the bottom inset.
 - Each key fills its cell, which is its touch target. No gaps in the touch area: a press between keys goes to the nearest key.
 
 **Key colors.**
@@ -671,7 +681,7 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 | Save                | `primary`                                                 | `check` 24dp, `onPrimary`                     |
 | Save, while saving  | `primary`                                                 | `check` with FILL 1, key morphed              |
 
-**Shape morph.** At rest every key has `corner.full` (a circle when the cell is square, a stadium when wider). While pressed it morphs to `corner.medium` (12dp); the save key, being large, morphs to `corner.largeIncreased` (20dp). Spring `spring.spatial.fast` both ways; the press state layer is 10% `onSurface`. Reduced motion keeps the morph without overshoot ([06-motion-haptics.md](../06-motion-haptics.md#reduced-motion)).
+**Shape morph.** At rest every key has `corner.full` (a circle when the cell is square, a stadium when wider). While pressed it morphs to `corner.medium` (12dp); the save key, being large, morphs to `corner.largeIncreased` (20dp). Spring `spring.spatial.fast` both ways; the press state layer is 10% of each key's content color (`onSurface` on digits, `onSecondaryContainer` on backspace, `onPrimary` on save), as M3 does for tonal and filled buttons. Reduced motion keeps the morph without overshoot ([06-motion-haptics.md](../06-motion-haptics.md#reduced-motion)).
 
 **Input rules.**
 
@@ -697,7 +707,7 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 
 **Platform notes.** Android: React Native `Pressable` keys inside a fixed panel; Reanimated drives the corner radius. The system keyboard never opens with it; when a text field (description, tag) takes focus, the panel slides down and comes back when the keyboard closes. Web compact on a touch device (`pointer: coarse`): the same keypad. Web with a physical keyboard: no keypad; the amount is a real input ([Amount entry](#amount-entry)).
 
-**Accessibility.** Keys are buttons labelled _1_ to _9_, _0_, _virgule_, _double zéro_, _effacer_ (custom action _tout effacer_ for the long-press), _Enregistrer_. Focus order: digits row by row, then backspace and save. Keys are at least 64dp tall. The panel isn't a live region; [Amount entry](#amount-entry) announces the value.
+**Accessibility.** Keys are buttons labelled _1_ to _9_, _0_, _Virgule_, _Double zéro_, _Effacer_ (custom action _Tout effacer_ for the long-press), _Enregistrer_. Focus order: digits row by row, then backspace and save. Keys are at least 64dp tall. The panel isn't a live region; [Amount entry](#amount-entry) announces the value.
 
 **Do.** Keep the layout identical everywhere the keypad appears. Keep the comma: French amounts need it.
 
@@ -749,16 +759,16 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 **Anatomy.**
 
 ```
-┌──────────┐ ┌─────────┐ ┌───────────┐
-│(◎)Courses│ │(◎)Sorties│ │(◎)Carburant│        up to five line chips, max two rows
-└──────────┘ └─────────┘ └───────────┘
-┌──────────────────┐ ┌────────┐
-│(◎)Électricité 68 €│ │ Autre…▾│                 due chip shows its planned amount in pencil
-└──────────────────┘ └────────┘
-Hors plan si aucune ligne n'est choisie          caption, bodySmall, pencil color
+┌───────────────────┐ ┌──────────┐
+│(◎)Électricité 68 €│ │(◎)Courses│      due line first; its chip shows the planned amount in pencil
+└───────────────────┘ └──────────┘
+┌──────────┐ ┌─────────┐
+│(◎)Sorties│ │ Autre…▾ │                 360dp phone: three line chips fit in two rows, then Autre…
+└──────────┘ └─────────┘
+Hors plan si aucune ligne n’est choisie   caption, bodySmall, pencil color
 ```
 
-**Chips.** Native M3 filter chips ([system-components.md](system-components.md#chips)), 32dp tall rendered, 48dp touch target. Leading: the line's group avatar at 24dp ([Avatars](#avatars)). Label `labelLarge`. A due chip adds its planned amount after the name in pencil (`amount.small` slant). Selected: `secondaryContainer` fill, the avatar's icon becomes `check`, `SEGMENT_TICK`. Single choice; tapping the selected chip deselects it. The last chip is _Autre…_ (web: _Autre ligne…_) with `expand_more`.
+**Chips.** Native M3 filter chips ([system-components.md](system-components.md#chips)), 32dp tall rendered (`size.chip`), 48dp touch target, laid out in a wrapping row (`FlowRow`, at most two rows; never a horizontal scroll). Leading: the line's group avatar at 24dp ([Avatars](#avatars)). Label `labelLarge`. A due chip adds its planned amount after the name in pencil (`amount.small` slant). Selected: `secondaryContainer` fill, the avatar's icon becomes `check`, `SEGMENT_TICK`. Single choice; tapping the selected chip deselects it. The last chip is _Autre…_ (web: _Autre ligne…_) with `expand_more`.
 
 **Which lines, in which order.** Computed once when the screen opens and frozen while it's open (chips never jump under a thumb).
 
@@ -783,18 +793,27 @@ Never: archived lines, lines not active this month (start or end month), lines o
 
 ```
 Toutes les lignes
-[ ⌕ Rechercher une ligne             ]     search field (system component)
+[ ⌕ Rechercher une ligne             ]     search field, 56dp (system component)
 ┊⋯┊ Hors plan
-(◉) Courses                                 Group header, picker variant
+(◉) Logement                                Group header, picker variant; plan order
+    (◎) Électricité              sur 68 €   due bill (expense mode offers due bills)
+(◉) Courses
     (◎) Courses                 sur 155 €
+(◉) Transport
+    (◎) Carburant                sur 80 €
 (◉) Sorties
     (◎) Sorties                  sur 60 €
-    (◎) Restaurants              sur 40 €
+(◉) Santé
+    (◎) Coiffeur                 sur 25 €
+(◉) Animaux
+    (◎) Animaux                  sur 40 €
+(◉) Cadeaux
+    (◎) Cadeaux                 sur 150 €
 ```
 
-Lines are grouped under [Group headers](#group-header) in plan order, each row showing its planned amount for the month in pencil. Typing filters across groups, matches highlighted. Selecting closes the sheet and puts that line's chip in place of the fifth chip, selected, so the choice is visible. Empty search: _Aucune ligne pour « pharmacie »_. Web: the same list in a popover combobox anchored to _Autre ligne…_.
+The search field is always there, whatever the number of lines: an M3 search bar 56dp tall (`size.textField`, the M3 search bar height in sheets), `surfaceContainerHigh`, `corner.full`, `space.4` side margins, placeholder _Rechercher une ligne_. Lines are grouped under [Group headers](#group-header) in plan order, each row showing its planned amount for the month in pencil. Typing filters across groups, matches highlighted. Selecting closes the sheet and puts that line's chip in place of the fifth chip, selected, so the choice is visible. Empty search: _Aucune ligne pour « pharmacie »_. Web: the same list in a popover combobox anchored to _Autre ligne…_.
 
-**Accessibility.** The chips form a single-select group labelled _Ligne_. Chip labels include state and plan: _Courses, sélectionnée_; _Électricité, à valider aujourd'hui, 68 euros prévus_. The caption is read after the group. In the sheet, search results count is announced (_3 lignes_).
+**Accessibility.** The chips form a single-select group labelled _Ligne_. Chip labels include state and plan: _Courses, sélectionnée_; _Électricité, à valider aujourd’hui, 68 euros prévus_. The caption is read after the group. In the sheet, search results count is announced (_3 lignes_).
 
 **Don't.** Scroll chips horizontally (hidden chips are slow chips). Reorder chips while the screen is open. Pre-select a line the user didn't choose, except the transfer case above.
 
@@ -814,27 +833,28 @@ Type switch, top of the screen (native segmented button):
 │✓ Dépense │ Revenu │ Virement │
 └──────────┴────────┴──────────┘
 
-Options row, between the line picker and the keypad (native assist chips):
-[⊟ Titres-resto] [◷ Aujourd'hui] [≡ Description] [⌗ Étiquettes]
-[⟲ Compte pour décembre] [↶ Remboursement] [⌓ Poche Voyage]      ← only when set, never hidden
+Options row, between the line picker and the keypad (native assist chips, one row scrolling sideways):
+[⊟ Titres-resto] [◷ Aujourd’hui] [⟲ Compte pour déc│   ← 328dp edge: the cut chip shows the row scrolls
+… [↶ Remboursement] [⌓ Poche Voyage] [≡] [⌗]            ← set extras right after Date; Description and
+                                                           Étiquettes icon-only until set, last
 ```
 
 **The type switch.** A native M3 segmented button with three segments: _Dépense_, _Revenu_, _Virement_ ([system-components.md](system-components.md#segmented-buttons)). _Remboursement_ is not a fourth segment: four labels don't fit a 328dp row at `labelLarge` without truncating _Remboursement_, and a refund is an expense in reverse on the same line, so it is a switch inside the expense's options. Switching mode keeps the amount and clears the line.
 
 **The row.**
 
-| Chip        | Icon                     | Default                                                      | Opens                                                        |
-| ----------- | ------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| Compte      | `account_balance_wallet` | the selected line's default account, else the global default | account picker sheet ([Account rows](#account-row), compact) |
-| Date        | `calendar_today`         | _Aujourd'hui_                                                | date picker with _Hier_ and _Avant-hier_ quick chips         |
-| Description | `notes`                  | empty; label _Description_                                   | the _Plus d'options_ sheet, description field focused        |
-| Étiquettes  | `sell`                   | none                                                         | the _Plus d'options_ sheet, tags field focused               |
+| Chip        | Icon                     | Default                                                      | Opens                                                                                                                                  |
+| ----------- | ------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Compte      | `account_balance_wallet` | the selected line's default account, else the global default | account picker: bottom sheet (Android, web compact) or popover listbox (medium+), [Account row](#account-row) picker variant           |
+| Date        | `calendar_today`         | _Aujourd’hui_                                                | quick choices _Aujourd’hui_, _Hier_, _Autre date…_ (sheet on Android/compact, popover medium+); _Autre date…_ opens the M3 date picker |
+| Description | `notes`                  | empty; icon-only chip, content description _Description_     | the _Plus d’options_ sheet, description field focused                                                                                  |
+| Étiquettes  | `sell`                   | none; icon-only chip, content description _Étiquettes_       | the _Plus d’options_ sheet, tags field focused                                                                                         |
 
-Chip labels show the value once set: the account's short name, _Hier_ or _8 déc._, the description's first words (one line, ellipsis), the first tag and a count (_Anniv. +1_).
+Chip labels show the value once set: the account's short name, _Hier_ or _8 déc._, the description's first words (one line, ellipsis), the first tag and a count (_Anniv. +1_). Unset _Description_ and _Étiquettes_ chips are icon-only (32dp square, the label as content description) to keep the row short; they gain their label once set. The row is one horizontally scrolling M3 chip group (`LazyRow`), like Activity's filter chips: a labelled chip in `labelLarge` measures about 128dp (_Compte courant_ about 162dp), so even the four always-there chips don't fit 328dp at 360dp. It opens scrolled to the start; a chip cut by the edge shows there's more. Chip padding: start `space.2` with leading content, else `space.4`; end `space.4`, or `space.2` with a trailing icon.
 
-**Nothing set silently.** Any option that differs from its default and isn't one of the four always-there chips appears as an extra chip in the row: _Compte pour décembre_ (`event_repeat`), _Remboursement_ (`undo`), _Poche Voyage_ (pocket glyph or `savings`). The row wraps to a second line if needed; it never scrolls.
+**Nothing set silently.** Any option that differs from its default and isn't one of the four always-there chips appears as an extra chip in the row: _Compte pour décembre_ (`event_repeat`), _Remboursement_ (`undo`), _Poche Voyage_ (pocket glyph or `savings`). Set extras sit right after _Date_, before the icon-only chips, so a set option is never the one scrolled furthest away.
 
-**The _Plus d'options_ sheet** (M3 modal bottom sheet; the keypad panel slides away while the keyboard is up):
+**The _Plus d’options_ sheet** (M3 modal bottom sheet; the keypad panel slides away while the keyboard is up):
 
 | Field                 | Kind                                                                           | Shown                                         |
 | --------------------- | ------------------------------------------------------------------------------ | --------------------------------------------- |
@@ -844,15 +864,15 @@ Chip labels show the value once set: the account's short name, _Hier_ or _8 déc
 | _Remboursement_       | switch                                                                         | expense mode                                  |
 | _Compte pour_         | month select                                                                   | always in the sheet; in the row only when set |
 
-With a pot chosen and the pot short of the amount, an information line (not an error, `bodyMedium`, `onSurfaceVariant`, `info` icon) appears above the row: _La poche Voyage contient 120 €. Les 60 € restants comptent dans ce mois._
+With a pot chosen and the pot short of the amount, an information line (not an error, `bodyMedium`, `onSurfaceVariant`, `info` icon) appears above the row: _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants comptent dans ce mois._ (a 150 € expense paid with the provision)
 
 _Compte pour_ is set automatically when the operation is on a dated line and falls within 7 days before that line's due date in the next budget month (salary paid on Friday 4 December counts for décembre). It then appears as a chip, and the chip's appearance is the only notice; it doesn't ask.
 
-**Web.** Medium and up: labelled rows (_Compte_, _Date_, _Description_, _Étiquettes_, _Plus d'options_ disclosure) instead of chips, as in [add.md](../screens/add.md#web-layout). Same defaults and rules.
+**Web.** Medium and up: labelled rows (_Compte_, _Date_, _Description_, _Étiquettes_, _Plus d’options_ disclosure) instead of chips, as in [add.md](../screens/add.md#web-layout). Same defaults and rules.
 
-**Tokens.** Chips per the system spec; row `space.2` gaps, `space.4` page margin, `space.3` above the keypad panel. Information line `bodyMedium`.
+**Tokens.** Chips per the system spec (`size.chip`); row `space.2` gaps, `space.4` page margin, `space.3` above the keypad panel. Information line `bodyMedium`.
 
-**Accessibility.** Each chip's label is field + value: _Compte : carte titres-restaurant_, _Date : aujourd'hui_, _Compte pour décembre_. A change caused by selecting a line (account switched) is announced politely: _Compte : carte titres-restaurant_.
+**Accessibility.** Each chip's label is field + value: _Compte : carte titres-restaurant_, _Date : aujourd’hui_, _Compte pour décembre_; an unset icon-only chip is announced by its label alone (_Description_, _Étiquettes_). A change caused by selecting a line (account switched) is announced politely: _Compte : carte titres-restaurant_.
 
 **Don't.** Ask for a date, account or description before saving. Hide an option that is set. Use a dropdown for the type.
 
@@ -867,17 +887,17 @@ _Compte pour_ is set automatically when the operation is on a dated line and fal
 **Anatomy.**
 
 ```
-┌────────────────────────────────────────────────┐  surfaceContainerLowest (light) /
-│ ⌓  Voyage                           1 800,00 € │  surfaceContainer (dark), corner.large
+┌────────────────────────────────────────────────┐  pocket.object container
+│ ⌓  Voyage                           1 800,00 € │  (surfaceContainerLowest / surfaceContainer), corner.large
 │    Livret A                                     │
 │    ███████████████▒▒░░░░░░░░░░░░░░░░            │  ▒ = owed back (dashed segment)
 │    1 800,00 € sur 3 000 € (objectif juin)       │
 │    200 € par mois, à ce rythme 2 820 € en juin  │  pencil
-│    ◌ 180 € à reprendre                    ›    │  pending icon, links to the transfer
+│    ◌ 180 € à reprendre                          │  pending icon; plain text, no chevron
 └────────────────────────────────────────────────┘
 ```
 
-**Parts.** Pocket avatar 40dp ([Avatars](#avatars)); name `titleMedium`; account `bodySmall`, `onSurfaceVariant`; balance `amount.title`, ink; target bar (the [Line progress](#line-progress) geometry, group accent fill, no plan mark: the end of the track is the target); target line `bodyMedium`; projection line `bodyMedium` in pencil color with pencil amounts; pending line with `pending` icon.
+**Parts.** Pocket avatar 40dp ([Avatars](#avatars)); name `titleMedium`; account `bodySmall`, `onSurfaceVariant`; balance `amount.title`, ink; target bar (the [Line progress](#line-progress) geometry, group accent fill, no plan mark: the end of the track is the target); target line `bodyMedium`; projection line `bodyMedium` in pencil color with pencil amounts; pending line with `pending` icon, plain text (no chevron: rows and tiles never get one). Text lines may wrap to two lines and the tile grows; money is never ellipsized.
 
 **Variants.**
 
@@ -892,17 +912,17 @@ _Compte pour_ is set automatically when the operation is on a dated line and fal
 
 The projection uses the pot's savings line(s) as planned, month by month to the target month (the same computation as [Coming month row](#coming-month-row) projections). It describes, it doesn't judge: no "on track" badge, no warning when behind.
 
-**Owed back (_à reprendre_).** When a pending transfer pot → account exists (an expense paid with the pot), the balance stays what is in the pot at the bank (1 800,00 €), the bar's fill ends at the available part, and the owed part is drawn as a dashed `pocket.pencilLine` segment after it (dashed = pending). The pending line reads _180 € à reprendre_ and opens the [Pending transfer row](#pending-transfer-row).
+**Owed back (_à reprendre_).** When a pending transfer pot → account exists (an expense paid with the pot), the balance stays what is in the pot at the bank (1 800,00 €), the bar's fill ends at the available part, and the owed part is drawn as a dashed `pocket.pencilLine` segment after it (dashed = pending). The dashed treatment is this bar segment only; the pending line _180 € à reprendre_ is plain text, not a link or a nested button. The transfer is reached through actions, never through the line itself: the tile's TalkBack custom action _Voir le virement à faire_ and, on web, where the tile stays one link with nothing nested, the link _Voir le virement à faire_ among the pot detail's actions; both open the [Pending transfer row](#pending-transfer-row) in Comptes.
 
 **States.** Default; pressed / hovered / focused (state layer over the tile, `corner.large`; web focus ring follows the corner); empty (no pots: [Empty state](#empty-state) _Pas encore de poche_); archived account (its pots disappear with it); loading (skeleton tile).
 
-**Tokens.** Padding `space.4`; `space.2` between lines; tiles stacked in one column with `space.3` between them (no grid of cards on any width; web list-detail shows them as a list in the left pane). No shadow, no border in light theme (the surface step separates it); dark theme uses the `surfaceContainer` step.
+**Tokens.** Container `pocket.object` (light `surfaceContainerLowest`, dark `surfaceContainer`), `corner.large`; padding `space.4`; `space.2` between lines; tiles stacked in one column with `space.3` between them on every width, web Comptes included (no grid of cards). Only the web list-detail left pane (expanded and up) shows pots as 72px two-line rows instead of tiles: pocket avatar, name and balance on the first line, the target bar under the name (no bar without a target). No shadow, no border: the surface step separates the tile from the page.
 
 **Behavior.** Tap: pot detail (balance in `amount.display`, history, _Payer avec cette poche_). Bar changes use the standard spring.
 
 **Accessibility.** One focus stop: _Poche Voyage, 1800 euros, objectif 3000 euros en juin, 200 euros par mois prévus, à ce rythme 2820 euros en juin. 180 euros à reprendre._ The pending line is also a custom action _Voir le virement à faire_.
 
-**Don't.** Show a percentage alone. Put two tiles side by side on a phone. Celebrate a reached target beyond the words _Objectif atteint_.
+**Don't.** Show a percentage alone. Put two tiles side by side, on any width. Add a judgement (_En bonne voie_, a warning when behind). Celebrate a reached target beyond the words _Objectif atteint_.
 
 ---
 
@@ -910,30 +930,30 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 
 **Purpose.** An account in the Comptes list and in account pickers: name, type, balance, default status.
 
-**Why custom.** Needs the account avatar, a _Par défaut_ badge, ink balance rules and the archived treatment consistently across the list, pickers and setup.
+**Why custom.** Needs the account avatar, the _par défaut_ meta, ink balance rules and the archived treatment consistently across the list, pickers and setup.
 
 **Anatomy.**
 
 ```
-(◎)  Compte courant   [Par défaut]          1 482,35 €
-     Compte courant
+(◎)  Compte courant                         1 482,35 €
+     Compte courant, par défaut
 (◎)  Livret A                               6 200,00 €
-     Compte épargne, 2 poches
+     Compte épargne, 3 poches
 (◎)  Carte titres-restaurant                  143,50 €
      Carte titres-restaurant
 ```
 
-**Parts.** Account avatar ([Avatars](#avatars)); name `bodyLarge`; badge _Par défaut_ (`labelMedium`, `onSecondaryContainer` on `secondaryContainer`, `corner.small`, 20dp tall, `space.2` after the name); meta `bodyMedium`, `onSurfaceVariant`: the account type, plus the pot count for savings accounts; balance `amount.body`, ink, `negativeOnly` sign (an overdrawn current account shows `−32,10 €`, no color).
+**Parts.** Account avatar ([Avatars](#avatars)); name `bodyLarge`; meta `bodyMedium`, `onSurfaceVariant`: the account type, plus _par défaut_ for the default account (_Compte courant, par défaut_; no badge: a badge after the name doesn't fit a 360dp row with a long name and the balance) and the pot count for savings accounts; balance `amount.body`, ink, `negativeOnly` sign (an overdrawn current account shows `−32,10 €`, no color).
 
-**Variants.** List (two lines, 72dp); picker (one line, 56dp, radio-style selection: `check` on the avatar and `secondaryContainer` row); setup (balance is an editable field in place of the amount). Loans are not account rows: see [Loan row](#loan-row).
+**Variants.** List (two lines, 72dp); picker (one line, 56dp, padding `space.2` vertical: avatar, name with ellipsis, balance `amount.body`; no _par défaut_; selected = the avatar's icon becomes `check` (FILL 1), the row itself is not filled, since a `secondaryContainer` row would swallow the `secondaryContainer` avatar), used in the account picker (bottom sheet on Android and web compact, popover listbox on web medium+) and as the items of the exposed dropdowns in forms (line editor _Compte par défaut_, transfer _De_ / _Vers_); setup (the balance as usual, followed by a trailing `edit` icon button, _Modifier le solde de Compte courant_, that opens the balance field in a sheet, as in [setup.md](../screens/setup.md#step-2-accounts)). Loans are not account rows: see [Loan row](#loan-row).
 
-**States.** Default; selected (picker); archived: shown only under a collapsed _Archivés_ section at the end of the list, name and balance `onSurfaceVariant`, meta _Archivé_; pressed / hovered / focused (state layer, web focus ring).
+**States.** Default; selected (picker); selected in the web list-detail pane (`secondaryContainer` row fill; the avatar's container becomes `surface` so it doesn't vanish into the fill, its icon `onSurface`, see [Avatars](#avatars)); archived: hidden from Comptes and reached from _Comptes archivés_ in the overflow menu, where rows are read-only with name and balance `onSurfaceVariant`, meta _Archivé_ and a trailing text button _Désarchiver_ (accessible name _Désarchiver [compte]_); pressed / hovered / focused (state layer, web focus ring).
 
 **Correct the balance.** The entry point is the account detail's first action, _Corriger le solde_ (tonal button), opening a sheet with [Amount entry](#amount-entry) and the field label _Solde affiché par ta banque_. On web the row also has an overflow menu (`more_vert`) with _Corriger le solde_ and _Archiver_. Result: snackbar _Solde corrigé : ajustement de −12,40 €_ with _Annuler_.
 
-**Accessibility.** _Compte courant, compte par défaut, solde 1482 euros 35._ _Livret A, compte épargne, 2 poches, solde 6200 euros._ Archived: _… archivé._ Overflow menu labelled _Plus d'actions pour Compte courant_.
+**Accessibility.** _Compte courant, compte par défaut, solde 1482 euros 35._ _Livret A, compte épargne, 3 poches, solde 6200 euros._ Archived: _… archivé._ Overflow menu labelled _Plus d’actions pour Compte courant_.
 
-**Don't.** Color a negative balance. Show the badge on more than one account.
+**Don't.** Color a negative balance. Mark more than one account _par défaut_. Fill the selected picker row.
 
 ---
 
@@ -952,13 +972,13 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
      33 paiements sur 48
 ```
 
-**Parts.** Account avatar (`request_quote`); name `bodyLarge`; meta `bodyMedium`: monthly payment in pencil + end month (_fin en mars 2028_); trailing label _Reste à payer_ (`bodySmall`, `onSurfaceVariant`) above the amount (`amount.body`, ink, unsigned: it's what you owe, not a negative balance); progress bar ([Line progress](#line-progress) geometry, fill = the loan's bill-line group accent); count line `bodySmall`.
+**Parts.** Account avatar (`request_quote`); name `bodyLarge`; meta `bodyMedium`: monthly payment in pencil + end month (_fin en mars 2028_), wrapping to a second line when it doesn't fit next to the amount (the row grows; money is never ellipsized); trailing label _Reste à payer_ (`bodySmall`, `onSurfaceVariant`) above the amount (`amount.body`, ink, unsigned: it's what you owe, not a negative balance); progress bar ([Line progress](#line-progress) geometry, fill = the loan's bill-line group accent); count line `bodySmall`.
 
 **Progress** counts payments from the bill line's schedule: payments made since its start month ÷ total payments from start to end month. It doesn't need the original loan amount (which Pocket never asks for), and it includes months before Pocket when the line's start month is set in the past. If the start month is unknown (equal to the setup month), the bar is hidden and only _15 paiements restants_ shows.
 
 **Variants.** Two loans in the example: _Prêt auto, 216 € par mois, fin en mars 2028, reste à payer 3 240,00 €, 33 paiements sur 48_; _Prêt étudiant, 95 € par mois, fin en décembre 2027, reste à payer 1 235,00 €, 23 paiements sur 36_. Instalment purchases are listed with loans but use [Instalment progress](#instalment-progress).
 
-**States.** Default; last payment month (_Dernier paiement en mars_); paid off (_Remboursé_, full bar, moves to _Archivés_ after the month closes); pressed / focused.
+**States.** Default; last payment month (the meta reads _216 € par mois, dernier paiement en mars_); paid off (_Remboursé_, full bar; moves to _Comptes archivés_ by itself after the next month close, with no archive button); pressed / focused.
 
 **Accessibility.** _Prêt auto, reste à payer 3240 euros, 216 euros par mois, fin en mars 2028, 33 paiements sur 48._
 
@@ -968,7 +988,7 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 
 ## Pending transfer row
 
-**Purpose.** A _virement à faire_: a move of money Pocket knows about but that still has to be done at the bank, with the one-tap _C'est fait_.
+**Purpose.** A _virement à faire_: a move of money Pocket knows about but that still has to be done at the bank, with the one-tap _C’est fait_.
 
 **Why custom.** It's the clearest instance of "pending" in the app (dashed outline, pencil amount, turning to ink on confirm); no M3 component carries that state.
 
@@ -978,11 +998,11 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  1.5dp dashed pocket.pencilLine,
 ┊ ⌓  Virement à faire                     180 €  ┊  corner.medium
 ┊    De la poche Voyage vers le compte courant   ┊
-┊    Depuis le 1er déc.              C'est fait  ┊
+┊    Depuis le 1er déc.              C’est fait  ┊
 └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
 ```
 
-**Parts.** Avatar of the source (pot or account); title _Virement à faire_ `bodyLarge`; direction `bodyMedium`; age `bodySmall`, `onSurfaceVariant`; amount `amount.body` in **pencil** (it hasn't happened); _C'est fait_ text button, `primary`.
+**Parts.** Avatar of the source (pot or account); title _Virement à faire_ `bodyLarge`; direction `bodyMedium`; age `bodySmall`, `onSurfaceVariant`; amount `amount.body` in **pencil** (it hasn't happened); _C’est fait_ text button, `primary`.
 
 **Variants.**
 
@@ -992,11 +1012,11 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 | Leftover sent to a pot at month close | _Du compte courant vers la poche Voyage_                                            |
 | Negative leftover covered by a pot    | _De la poche Voyage vers le compte courant_                                         |
 
-**Behavior.** _C'est fait_: `CONFIRM`, the dashed outline turns solid and the amount goes from pencil to ink (as for a due item), then the row collapses (`spring.spatial.default`); the transfer is recorded on today's date; snackbar _Virement noté_ with _Annuler_. Row tap opens the transfer detail, where the date and amount can be changed before confirming (the bank transfer may have been for a different amount).
+**Behavior.** _C’est fait_: `CONFIRM`, the dashed outline turns solid and the amount goes from pencil to ink (as for a due item), then the row collapses (`spring.spatial.default`); the transfer is recorded on today's date; snackbar _Virement noté_ with _Annuler_. Row tap opens the transfer detail, where the date and amount can be changed before confirming (the bank transfer may have been for a different amount).
 
 **Tokens.** Padding `space.3` vertical, `space.4` horizontal; inset `space.4` from the page edges; `space.2` between pending rows. Background: none (the page shows through the dashed outline).
 
-**Accessibility.** _Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, depuis le 1er décembre._ _C'est fait_ is its own focus stop and a custom action.
+**Accessibility.** _Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, depuis le 1er décembre._ _C’est fait_ is its own focus stop and a custom action.
 
 **Don't.** Use a dashed outline for anything that isn't planned or pending. Confirm automatically.
 
@@ -1011,16 +1031,17 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 **Anatomy (Android, as the top app bar title).**
 
 ```
-  ‹    Décembre ○ ▾    ›
-       5 déc. → 4 janv.
-       ✎ Modifié après clôture : −12 €          ← only when it applies, labelSmall
+  ‹    Novembre ● ▾    ›                       64dp top app bar
+       5 nov. → 4 déc.
+─────────────────────────────────────────────
+  ✎ Modifié après clôture : −12 €              ← first line of the content, only when it applies
 ```
 
 - Chevron icon buttons `chevron_left` / `chevron_right` (48dp targets).
 - Title button: month name `titleLarge` (Android small top app bar) or `headlineLarge` context on web page headers; year added when it isn't the current year (_Janvier 2027_); status dot; `expand_more`.
 - Dates `bodySmall`, `onSurfaceVariant`, as a range with the arrow glyph ([03-typography.md](../03-typography.md#dates-and-time)).
 
-**The status dot.** 8dp, 6dp after the name, vertically centered on the x-height.
+**The status dot.** 8dp (`size.statusDot`), `space.2` (8dp) after the name, vertically centered on the x-height.
 
 | Month                                          | Dot                                     |
 | ---------------------------------------------- | --------------------------------------- |
@@ -1029,17 +1050,20 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 
 Closing a month fills the dot (`spring.spatial.default`): the only celebration month close gets.
 
-**Modifié après clôture.** For a closed month that received operations after closing: `edit_calendar` 18dp + _Modifié après clôture : −12 €_ in `labelSmall`, `onSurfaceVariant`, under the dates.
+**Modifié après clôture.** For a closed month that received operations after closing: `edit_calendar` 18dp + _Modifié après clôture : −12 €_ in `labelSmall`, `onSurfaceVariant`. On Android it is not in the 64dp bar (three lines don't fit): it's the first line of the content under the bar, `space.4` side margins. On web it sits under the dates in the page header.
+
+**Mois à venir.** A future month gets the same treatment: `labelSmall`, `onSurfaceVariant`, _Mois à venir : seulement le plan._ as the first line of the content (Android) or under the dates (web); no icon. The bar itself never shows a _Clôturé_ or _Mois à venir_ line: the dot carries closed, the content line carries future.
 
 **Variants.** Android top app bar title (Home, Activity, Plan); web page header (inline: `‹ Décembre ›  5 déc. → 4 janv.`, left aligned); static (no chevrons, no menu) inside the month close flow.
 
 **Behavior.**
 
-- Chevrons: previous / next budget month, shared axis X (content slides 30dp in the direction of time and fades), `SEGMENT_TICK`. Range: the first month after setup to 12 months ahead; at either end the chevron is disabled (38%).
-- Title tap: an M3 menu of months, newest first, each with its dot and _Clôturé_ when closed, plus _Revenir à ce mois-ci_ at the top when away from the current month.
+- Chevrons: previous / next budget month, shared axis X (content slides 30dp in the direction of time and fades), `SEGMENT_TICK`. Range: the first month after setup to 12 months ahead (Rapports: to the current month); at either end the chevron is disabled (38%).
+- Title tap: the month list, a listbox ([Date and time pickers](system-components.md#date-and-time-pickers)): bottom sheet titled _Choisir un mois_ on Android and web compact, popover listbox on web medium+; not an M3 menu. Newest first, opened scrolled to the selected month. Each row shows the month name (year when not the current year), its dates under it on every row as in the switcher, the 8dp status dot and _Clôturé_ when closed; the current month's name carries the highlighter as a text-box fill; _Revenir à ce mois-ci_ sits at the top when away from the current month. Months that can't be chosen are shown disabled, not hidden. The same list serves _À partir de_, _Jusqu’à_, _Compte pour_, overrides and pot targets.
+- Away from the current month, a way back appears: the text button _Ce mois-ci_ at the end of the switcher's row (Activity, Plan, Rapports, every web page), or on Android Home, where the switcher is the top app bar's title, the standard icon button `today` (accessible name and tooltip _Revenir à ce mois-ci_) after `settings`: chevrons, title, `settings` and a text button would need about 412dp ([Back to today](../patterns.md#back-to-today)).
 - No horizontal swipe on the content to change month: it would collide with swipe-to-delete in Activity and with predictive back.
 
-**Accessibility.** Chevrons: _Mois précédent_, _Mois suivant_. Title button: _Décembre, du 5 décembre au 4 janvier, en cours. Choisir un mois._ Closed: _Novembre, du 5 novembre au 4 décembre, clôturé, modifié après clôture : moins 12 euros. Choisir un mois._ The dot is not the only signal: the menu and the spoken label say _clôturé_.
+**Accessibility.** Chevrons: _Mois précédent_, _Mois suivant_. Title button: _Décembre, du 5 décembre au 4 janvier, en cours. Choisir un mois._ Closed: _Novembre, du 5 novembre au 4 décembre, clôturé, modifié après clôture : moins 12 euros. Choisir un mois._ The dot is not the only signal: the month list and the spoken label say _clôturé_.
 
 **Don't.** Show calendar dates for a month that starts on the 1st (_Décembre_ alone is enough, dates appear only when they differ from the calendar month). Use color for the state.
 
@@ -1047,27 +1071,29 @@ Closing a month fills the dot (`spring.spatial.default`): the only celebration m
 
 ## Sync status
 
-**Purpose.** Tells the owner, only when it matters, that operations are waiting to be sent, being sent, or failed.
+**Purpose.** Tells the owner, only when it matters, that operations are waiting to be sent, being sent, or failed (Android), or that the app is offline (web).
 
-**Why custom.** It's a small state machine shown in different places on each platform (an app bar icon with a count on Android, a sidebar item on web); M3 badges and banners are the parts.
+**Why custom.** It's a small state machine shown in different places on each platform (an app bar icon with a count on Android, a sidebar item or rail icon on web); M3 badges and banners are the parts.
 
 **States.**
 
-| State                    | Android                                                                                            | Web                                                                                                                                 |
-| ------------------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Online, nothing pending  | nothing                                                                                            | nothing                                                                                                                             |
-| Offline, queue empty     | `cloud_off` icon                                                                                   | app-level banner _Pas de connexion. Les modifications ne sont pas enregistrées._; sidebar item _Statut de synchro_ with `cloud_off` |
-| Offline, queue not empty | `cloud_off` with an M3 badge showing the count                                                     | (web has no queue)                                                                                                                  |
-| Sending (over 300ms)     | `sync`, turning slowly (one turn per 1.2s; a progress indicator, the only icon allowed to move)    | sidebar item with `sync`                                                                                                            |
-| Failed after retries     | `sync_problem` in `error`; Home banner _3 opérations n'ont pas pu être envoyées._ with _Réessayer_ | sidebar item with `sync_problem`                                                                                                    |
+| State                    | Android                                                                                                                                         | Web                                                                                                                                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Online, nothing pending  | nothing                                                                                                                                         | nothing                                                                                                                                                                                         |
+| Offline, queue empty     | `cloud_off` icon                                                                                                                                | app-level banner _Pas de connexion. Les modifications ne sont pas enregistrées._; expanded: sidebar item _Synchronisation_ with `cloud_off`; medium: rail status icon; compact: the banner only |
+| Offline, queue not empty | `cloud_off` with an M3 badge showing the count, `primary` / `onPrimary`                                                                         | (web has no queue)                                                                                                                                                                              |
+| Sending (over 300ms)     | `sync`, turning slowly (one turn per 1.2s; a progress indicator, the only icon allowed to move)                                                 | (no sending state: web writes go straight to the API)                                                                                                                                           |
+| Failed after retries     | `sync_problem` with an M3 badge showing the count, `error` / `onError`; Home banner _3 opérations n’ont pas pu être envoyées._ with _Réessayer_ | (no failed state: a failed web write shows its error where it was made)                                                                                                                         |
 
-**Where.** Android: an icon button in the top app bar of Home and Activity, to the left of `settings`, present only in the states above. Web: the bottom of the sidebar (above _Réglages_), present only when offline or failing ([04-layout.md](../04-layout.md#sidebar-expanded-web)); compact web shows the app-level banner only.
+Web's only state is offline, which includes the API not answering for more than 10 s. The web item never shows a count.
 
-**Behavior.** Tapping the Android icon opens a sheet titled _Pas encore envoyées_ listing the queued or failed operations as [Transaction rows](#transaction-row), with _Réessayer_ when any failed. Saving offline shows the snackbar _Enregistrée sur le téléphone. Envoi dès que possible._ Coming back online sends the queue silently; the icon disappears when it's empty. Reduced motion: `sync` doesn't turn.
+**Where.** Android: an icon button in the top app bar of Home and Activity, before the bar's actions (it's a status and doesn't count toward the two-action limit), present only in the states above. Web expanded: a sidebar item _Synchronisation_ (`cloud_off`, `onSurfaceVariant`, no count) directly above _Réglages_ ([04-layout.md](../04-layout.md#sidebar-expanded-web)); web medium: an icon-only status at the bottom of the rail, above _Réglages_ (no label: it's a status, not a destination; plain tooltip and accessible name); web compact: the app-level banner only. All present only while offline.
 
-**Accessibility.** Icon button labels: _Pas de connexion, 2 opérations pas encore envoyées_; _Synchronisation…_; _3 opérations n'ont pas pu être envoyées_. A polite announcement when the state changes (offline, back online with the queue sent, failure), not while sending.
+**Behavior.** Tapping the Android icon, when operations are queued or failed, opens a sheet titled _Pas encore envoyées_ listing them as [Transaction rows](#transaction-row), with _Réessayer_ when any failed. Offline with nothing queued, or while sending, there is nothing to list: a tap (or long-press) shows the plain tooltip with the icon's label (_Pas de connexion_, _Synchronisation…_). Saving offline shows the snackbar _Enregistrée sur le téléphone. Envoi dès que possible._ Coming back online sends the queue silently; the icon disappears when it's empty. A refetch failure (pull to refresh) is a snackbar, not a sync state: the icon only reflects the queue. Reduced motion: `sync` doesn't turn.
 
-**Don't.** Show a persistent "online" indicator. Treat offline logging on Android as an error. Use red except for the failed icon.
+**Accessibility.** Android icon button labels ([09-content.md](../09-content.md#offline-and-sync)): _Pas de connexion_; _Pas de connexion, 2 opérations pas encore envoyées_; _Synchronisation…_; _3 opérations n’ont pas pu être envoyées._ Web sidebar item and rail status: accessible name _Synchronisation, pas de connexion_. A polite announcement when the state changes (offline, back online with the queue sent, failure), not while sending.
+
+**Don't.** Show a persistent "online" indicator. Treat offline logging on Android as an error. Use red except for the failed icon and its badge. Put a count on the web item.
 
 ---
 
@@ -1075,20 +1101,22 @@ Closing a month fills the dot (`spring.spatial.default`): the only celebration m
 
 **Purpose.** One short, time-bound prompt above the hero on Home: something needs doing (a sync failure, a month to close, the weekly check-in, pending transfers). Which banner wins and its copy are in [../screens/home.md](../screens/home.md#banners).
 
-**Why custom.** Material 3 has no banner component in Compose or Expo UI. It's a quiet list row on a tinted page: an M3 [list item](system-components.md#lists) with a leading icon, two lines of text and a trailing [text button](system-components.md#buttons), set on `surfaceContainerLow`.
+**Why custom.** Material 3 has no banner component in Compose or Expo UI. It's a quiet list row on a tinted page: an M3 [list item](system-components.md#lists) with a leading icon, two lines of text, a [text button](system-components.md#buttons) and a close button, set on `surfaceContainerLow`.
 
 **Anatomy.**
 
 ```
-╭──────────────────────────────────────────────╮
-│ ⌘   Novembre est terminé.         Clôturer  ✕│   surfaceContainerLow, corner.large
-│     Clôture-le en 10 secondes.               │
-╰──────────────────────────────────────────────╯
+Android (360dp)                                       Web (content width)
+╭──────────────────────────────────────╮              ╭──────────────────────────────────────────────────────╮
+│ ⌘   Novembre est terminé           ✕ │              │ ⌘   Novembre est terminé  Clôture-le en…  Clôturer  ✕│
+│     Clôture-le en 10 secondes.       │              ╰──────────────────────────────────────────────────────╯
+│                           Clôturer   │   surfaceContainerLow, corner.large
+╰──────────────────────────────────────╯
 ```
 
-**Parts.** Leading icon 24dp `onSurfaceVariant` (`sync_problem`, `event_available`, `checklist` or `pending`, [../07-iconography.md](../07-iconography.md#states-and-actions)); headline `bodyLarge` `onSurface`; supporting line `bodyMedium` `onSurfaceVariant` (optional); trailing text button in `primary`; `close` icon button 40dp, `onSurfaceVariant`.
+**Parts.** Leading icon 24dp `onSurfaceVariant` (`sync_problem`, `event_available`, `checklist` or `pending`, [../07-iconography.md](../07-iconography.md#states-and-actions)); headline `bodyLarge` `onSurface`, no final period (like the notification title); supporting line `bodyMedium` `onSurfaceVariant` (optional); `close` icon button 40dp, `onSurfaceVariant`, trailing on the headline's first line; the action, a text button in `primary`. On Android the action sits under the text, end-aligned, as in an M3 banner: inline at 360dp it would leave the headline about 100dp and wrap it to four or five lines. On web, where the row spans the content width, it sits on the same line, before `close`.
 
-**Tokens.** Container `surfaceContainerLow`, `corner.large`, padding `space.4` start, `space.2` end, `space.3` top and bottom; margin `space.4` from the screen edges, `space.2` above the hero. Minimum height 72dp (two lines). No highlighter, no group color, no error red: even a sync failure keeps the neutral container and the icon carries the meaning ([../02-color.md](../02-color.md#rules-of-thumb)).
+**Tokens.** Container `surfaceContainerLow`, `corner.large`, padding `space.4` start, `space.2` end, `space.3` top and bottom; margin `space.4` from the screen edges and `space.2` below the top app bar; the hero's `space.10` top spacing is measured from the banner's bottom ([Hero amount](#hero-amount)). Minimum height 72dp (two lines). No highlighter, no group color, no error red: even a sync failure keeps the neutral container and the icon carries the meaning ([../02-color.md](../02-color.md#rules-of-thumb)).
 
 **States.** Shown; pressed (the action button's own states; the row itself isn't a target); dismissed (removed). Only one at a time.
 
@@ -1113,31 +1141,35 @@ Closing a month fills the dot (`spring.spatial.default`): the only celebration m
 **Anatomy.**
 
 ```
-Janvier 2027                              Marge prévue   702,35 €
-▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░             pencil bar, shared scale
-Revenus 2 580 €      Sorties prévues 1 877,65 €
+Janvier 2027                              Marge prévue   582,35 €
+▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨                pencil bar, shared scale, no track
+Revenus 2 580 €      Sorties prévues 1 997,65 €
 
-Février 2027                              Marge prévue   702,35 €
-▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-Revenus 2 580 €      Sorties prévues 1 877,65 €
-┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐
-┊ Ordinateur terminé ┊                                                projection chip
-└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
+Février 2027                              Marge prévue   597,35 €
+▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨
+Revenus 2 580 €      Sorties prévues 1 982,65 €
+ …
+Décembre 2027                             Marge prévue   782,35 €
+▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨
+Revenus 2 580 €      Sorties prévues 1 797,65 €
+┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐
+┊ ▤ Prêt étudiant terminé ┊                                           projection chip, 24dp, request_quote icon
+└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
 ```
 
-**Parts.** Month name `titleMedium` (year shown); label _Marge prévue_ `bodyMedium`, `onSurfaceVariant`; margin `amount.title`, **pencil**; bar; income and planned outgoings line (_Revenus_, _Sorties prévues_: charges, épargne and dépenses courantes), `bodySmall`, with pencil amounts, the two pairs separated by `space.6`; projection chips.
+**Parts.** Month name `titleMedium` (year always shown); label _Marge prévue_ `bodyMedium`, `onSurfaceVariant`, and the margin `amount.title`, **pencil**, end-aligned on the month's line (when they don't fit beside the month name, they wrap together to a second line, still end-aligned); bar; income and planned outgoings line (_Revenus_, _Sorties prévues_: charges, épargne and dépenses courantes), `bodySmall`, with pencil amounts, the two pairs separated by `space.6`; projection chips.
 
-**The bar.** Follows [08-data-viz.md](../08-data-viz.md#coming-months-à-venir): length = the month's expected margin on a scale shared by all rows (the largest absolute margin is the full width). Drawn in pencil: 1.5dp `pocket.pencilLine` outline, `pocket.pencilHatch` 45° hatch, no fill, 6dp tall, `corner.full`. Everything in this list is planned, so nothing is solid. The current month is not in the list (it lives on Home).
+**The bar.** Follows [08-data-viz.md](../08-data-viz.md#coming-months-à-venir): length = the month's expected margin on a scale shared by all rows (the largest absolute margin is the full width). Drawn in pencil: 1.5dp `pocket.pencilLine` outline, `pocket.pencilHatch` 45° hatch, no fill, 6dp tall, `corner.full`, with no track behind it (an empty track would read as a target). Everything in this list is planned, so nothing is solid. The current month is not in the list (it lives on Home).
 
-**Negative margin.** The zero point moves right to make room; the bar extends left of a 1px `outline` zero line, same pencil treatment, figure `−120 €`, and the sentence _Le plan dépasse les revenus de 120 €._ under the bar. No color change.
+**Negative margin.** The zero point moves right to make room; the bar extends left of a 1px `outline` zero line, same pencil treatment, figure `−120 €`, and the sentence _Le plan dépasse les revenus de 120 €._ under the bar (`bodyMedium`, `onSurfaceVariant`). No color change.
 
-**Projection chips.** Only when something notable happens that month, computed from the savings and bill lines: _Voyage atteint 3 000 €_, _Prêt auto terminé_, _Ordinateur terminé_. They are labels, not M3 chips (they do nothing on tap): `labelMedium`, `onSurfaceVariant`, 1.5dp dashed `pocket.pencilLine` outline (a projection is planned), `corner.small`, leading 18dp avatar or icon. At most three per row; more becomes _+2_.
+**Projection chips.** Only when something notable happens that month, computed from the savings and bill lines: _[pot] atteint [montant]_ when a pot reaches its target, _[nom] terminé_ in a loan's last month (_Prêt étudiant terminé_ in décembre 2027; in the example Voyage stops at 2 820 € in June, so no _Voyage atteint 3 000 €_ chip appears). They are labels, not M3 chips (they do nothing on tap): 24dp tall, `labelMedium`, `onSurfaceVariant`, 1.5dp dashed `pocket.pencilLine` outline (a projection is planned), `corner.small`, leading 18dp icon (the pot's or loan's own icon, not an avatar). At most three per row; more becomes _+2_.
 
 **States.** Default; pressed / hovered / focused (state layer, web focus ring); first-run with no plan (whole list replaced by an [Empty state](#empty-state)).
 
 **Behavior.** Tap: that month's plan, line by line (Home's future-month view). Bars grow from zero on first display (standard spring, staggered 20ms) and morph on plan changes; reduced motion: none.
 
-**Accessibility.** One focus stop: _Janvier 2027, marge prévue 702 euros 35. Revenus prévus 2580 euros, sorties prévues 1877 euros 65._ With chips: _… Ordinateur terminé._ The list has a _Voir en tableau_ alternative on web ([08-data-viz.md](../08-data-viz.md#accessibility)).
+**Accessibility.** One focus stop: _Janvier 2027, marge prévue 582 euros 35, revenus 2580 euros prévus, sorties prévues 1997 euros 65._ With chips: _Décembre 2027, marge prévue 782 euros 35, revenus 2580 euros prévus, sorties prévues 1797 euros 65, prêt étudiant terminé._ The parts are joined with commas, so the row reads as one sentence. The list has a _Voir en tableau_ alternative on web ([08-data-viz.md](../08-data-viz.md#accessibility)).
 
 **Don't.** Show the current month in this list. Draw any part solid. Add a line chart of the margins.
 
@@ -1152,62 +1184,63 @@ Revenus 2 580 €      Sorties prévues 1 877,65 €
 **Anatomy.**
 
 ```
-Montants en €, arrondis à l'euro
+Montants en €, arrondis à l’euro
 
-                     │ 2026                            │ 2027
- Ligne               │ oct. ●  │ nov. ● ✎ │ déc. ○    │ janv. ○ │ févr. ○ │ …
-                     │         │          │ ▀▀▀▀▀     │         │         │     ← highlighter behind « déc. »
-─────────────────────┼─────────┼──────────┼───────────┼─────────┼─────────┼──
-(◉) Revenus          │   2 580 │    2 592 │     2 580 │   2 580 │   2 580 │
-                     │   2 580 │    2 580 │     2 580 │         │         │
-    (◎) Salaire      │   2 400 │    2 412 │     2 400 │   2 400 │   2 400 │
-                     │   2 400 │    2 400 │     2 400 │         │         │
-(◉) Sorties          │      55 │       38 │        80 │     90◤ │      60 │
-                     │      60 │       60 │        60 │         │         │
+                     │ 2026                                       │ 2027
+ Ligne               │ sept. ● │ oct. ●  │ nov. ● ✎ │ déc. ○    │ janv. ○ │ févr. ○ │ …
+                     │         │         │          │ ▀▀▀▀▀     │         │         │     ← highlighter behind « déc. »
+─────────────────────┼─────────┼─────────┼──────────┼───────────┼─────────┼─────────┼──
+(◉) Revenus          │   2 580 │   2 580 │    2 580 │     2 580 │   2 580 │   2 580 │
+                     │   2 580 │   2 580 │    2 580 │     2 580 │         │         │
+    (◎) Salaire      │   2 400 │   2 400 │    2 400 │     2 400 │   2 400 │   2 400 │
+                     │   2 400 │   2 400 │    2 400 │     2 400 │         │         │
+(◎) Sorties          │      52 │      55 │       49 │        80 │      60 │      60 │
+                     │      60 │      60 │       60 │        60 │         │         │
  …
- Hors plan           │      41 │       48 │        24 │         │         │
-─────────────────────┼─────────┼──────────┼───────────┼─────────┼─────────┼──
- Reste du mois       │     210 │      126 │       786 │     702 │     702 │
-                     │     180 │      140 │       690 │         │         │
+ Hors plan           │      37 │      41 │    524 ✎ │        43 │         │         │
+─────────────────────┼─────────┼─────────┼──────────┼───────────┼─────────┼─────────┼──
+ Reste du mois       │      95 │     231 │      114 │       786 │     582 │     597 │
+                     │     587 │     582 │      587 │       552 │         │         │
 ```
 
-(Two-figure cells: real above in ink, planned below in pencil. Future months show one pencil figure, vertically centered. `◤` month override, `●` closed, `○` open, `✎` changed after close.)
+(Two-figure cells: real above in ink, planned below in pencil. Future months show one pencil figure, vertically centered. `●` closed, `○` open, `✎` changed after close: on the month header and on the cell that changed (novembre's _Hors plan_, which received the late 12 € expense). Novembre's _Reste du mois_ is 114: the 126,40 € leftover of the close day minus the 12 €. Déc. is the fourth visible column. The example has no month override; its `◤` marker is described under Markers.)
 
 **Structure.**
 
-- **Columns**: a sticky first column _Ligne_ (240px: 32px avatar, name `bodyMedium`, truncating with an ellipsis, full name in a tooltip), then one column per budget month (min 96px, amounts right-aligned) from Pocket's first month to 12 months ahead. A year row above the month headers spans each year's months (_2026_, _2027_); budget months belong to the year they start in. There's no yearly restart (spec principle 6), so there's no year switcher and no per-year total column: the grid is one continuous timeline. On open it's scrolled so the current month is the fourth visible column.
-- **Rows**: plan order. A group subtotal row per group ([Group header](#group-header), subtotal variant: `titleSmall`, figures at weight 600) followed by its lines (a group with a single line of the same name shows only the line); _Hors plan_ after the groups (real only); a sticky totals row at the bottom, _Reste du mois_: closed months show the snapshot leftover (ink) above the planned margin (pencil); the current month shows _Reste à dépenser_ now (ink) above its planned margin; future months show the expected margin (pencil).
+- **Columns**: a sticky first column _Ligne_ (240px, `size.yearGridLabelColumn`: 32px avatar, name `bodyMedium`, truncating with an ellipsis, full name in a tooltip), then one column per budget month (min 96px, `size.yearGridColumn`, amounts right-aligned) from Pocket's first month to 12 months ahead. A year row above the month headers spans each year's months (_2026_, _2027_); budget months belong to the year they start in. There's no yearly restart (spec principle 6), so there's no year switcher and no per-year total column: the grid is one continuous timeline. On open it's scrolled so the current month is the fourth visible column.
+- **Rows**: plan order. A group subtotal row per group ([Group header](#group-header), subtotal variant: `titleSmall`, figures at weight 600) followed by its lines (a group with a single line of the same name shows only the line); _Hors plan_ after the groups (real only); a sticky totals row at the bottom, _Reste du mois_: closed months show the leftover adjusted by any change after close (ink) above the planned margin (pencil); the current month shows _Reste à dépenser_ now (ink) above its planned margin; future months show the expected margin (pencil).
 
 **Cells.**
 
-| Month                       | Content                                                             |
-| --------------------------- | ------------------------------------------------------------------- |
-| Closed                      | real (`amount.small`, ink) above planned (`amount.caption`, pencil) |
-| Current                     | same; header highlighted                                            |
-| Future                      | planned only (`amount.small`, pencil), vertically centered          |
-| Before Pocket's first month | not shown (the timeline starts there)                               |
-| Line not active that month  | empty                                                               |
+| Month                       | Content                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Closed                      | current real (`amount.small`, ink), changes after close included, above the snapshot's planned (`amount.caption`, pencil) |
+| Current                     | same; header highlighted                                                                                                  |
+| Future                      | planned only (`amount.small`, pencil), vertically centered                                                                |
+| Before Pocket's first month | not shown (the timeline starts there)                                                                                     |
+| Line not active that month  | empty                                                                                                                     |
 
-All figures use the `euro` cents mode (rounded, no `€`); the caption above the grid says _Montants en €, arrondis à l'euro_. Exact values are in the tooltip. A real figure above its planned one makes the comparison without any color: the eye reads `152` over `150`.
+All figures use the `euro` cents mode (rounded, no `€`); the caption above the grid says _Montants en €, arrondis à l’euro_. Exact values are in the tooltip. A real figure above its planned one makes the comparison without any color: the eye reads `141` over `150`.
 
 **Markers.**
 
-| Marker                             | Look                                                                                                                                                                     | Meaning                                                        |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| Month header status dot            | 8px, outline `pocket.pencilLine` (open) or filled `pocket.ink` (closed), as in [Month switcher](#month-switcher)                                                         | open / closed                                                  |
-| `edit_calendar` 18px after the dot | `onSurfaceVariant`                                                                                                                                                       | changed after close (tooltip: _Modifié après clôture : −12 €_) |
-| Current month header               | the month label with the highlighter behind it: the [Hero amount](#hero-amount) geometry scaled to `labelLarge` (4px overhang, `corner.extraSmall` start, full end, −1°) | today's month; the grid's one highlight                        |
-| Override                           | 6px right triangle in the cell's top-right corner, `pocket.pencilLine`                                                                                                   | _Montant différent pour février_                               |
+| Marker                                          | Look                                                                                                                                                                     | Meaning                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| Month header status dot                         | 8px, outline `pocket.pencilLine` (open) or filled `pocket.ink` (closed), as in [Month switcher](#month-switcher)                                                         | open / closed                                                                     |
+| `edit_calendar` 18px after the dot              | `onSurfaceVariant`                                                                                                                                                       | changed after close (tooltip: _Modifié après clôture : −12 €_)                    |
+| `edit_calendar` 18px after a cell's real figure | `onSurfaceVariant`                                                                                                                                                       | that cell's figure changed after close (its tooltip adds _Modifié après clôture_) |
+| Current month header                            | the month label with the highlighter behind it: the [Hero amount](#hero-amount) geometry scaled to `labelLarge` (4px overhang, `corner.extraSmall` start, full end, −1°) | today's month; the grid's one highlight                                           |
+| Override                                        | 6px right triangle in the cell's top-right corner, `pocket.pencilLine`                                                                                                   | _Montant différent pour février_                                                  |
 
-**Tokens.** Rows 40px (two-line cells), cell padding `space.1` vertical and `space.2` horizontal. 1px `outlineVariant` between month columns, none between rows; rows alternate `surfaceContainerLowest` / `surface` only above 20 rows ([05-shape-elevation.md](../05-shape-elevation.md#borders-and-dividers)). Sticky first column `surfaceContainerLowest` (light) / `surfaceContainer` (dark); header and totals rows `surface`, turning `surfaceContainer` when content scrolls under them. Page width: the wide page (max 1440px); the grid scrolls horizontally inside its own container, never the page.
+**Tokens.** Rows 48px (`size.yearGridRow`: two-line cells, `amount.small` over `amount.caption` plus padding don't fit 40px), cell padding `space.1` vertical and `space.2` horizontal. 1px `outlineVariant` between month columns, none between rows; rows alternate `surfaceContainerLowest` / `surface` only above 20 rows ([05-shape-elevation.md](../05-shape-elevation.md#borders-and-dividers)). Sticky first column `pocket.object` (light `surfaceContainerLowest`, dark `surfaceContainer`); header and totals rows `surface`, turning `surfaceContainer` when content scrolls under them. Page width: the wide page (max 1440px); the grid scrolls horizontally inside its own container, never the page.
 
 **Interaction.**
 
-- Hover a cell: 8% state layer; after 500ms, a tooltip (`inverseSurface`, `inverseOnSurface`, `corner.extraSmall`, `bodySmall`, elevation level 2): _Courses, novembre_, _Réel 152,30 €_, _Prévu 150 €_, _2,30 € de plus que prévu_, and _Montant différent pour novembre_ when overridden.
+- Hover a cell: 8% state layer; after 500ms, a tooltip (`inverseSurface`, `inverseOnSurface`, `corner.extraSmall`, `bodySmall`, elevation level 2): _Courses, novembre_, _Réel 141,30 €_, _Prévu 150 €_, _8,70 € de moins que prévu_, and _Montant différent pour novembre_ when overridden.
 - Click a past or current cell: Activity filtered to that line and month. Click a future cell: the line editor at that month, with _Changer pour ce mois seulement_. The grid itself is read-only in v1.
 - Subtotal rows collapse their group (chevron, `spring.spatial.fast`).
 
-**Keyboard and screen reader.** A real `<table>` with a `<caption>` (_Vue année_), the year row as `<th scope="colgroup">`, `<th scope="col">` month headers, `<th scope="row">` line names, `<th scope="rowgroup">` for group subtotal rows. The grid is one tab stop; arrow keys move between cells (roving tabindex), `Home` / `End` go to the row's first and last cell, `Enter` opens the cell, `Escape` closes a tooltip. The focused cell shows the focus ring and its tooltip. Each cell's accessible name uses exact values: _Réel 152 euros 30, prévu 150 euros, 2 euros 30 de plus que prévu_; future: _155 euros prévus_; override: _… montant différent pour ce mois_. Month headers: _Novembre, clôturé, modifié après clôture : moins 12 euros_; _Décembre, mois en cours_.
+**Keyboard and screen reader.** A real `<table>` with a `<caption>` (_Vue année_), the year row as `<th scope="colgroup">`, `<th scope="col">` month headers, `<th scope="row">` line names, `<th scope="rowgroup">` for group subtotal rows. The grid is one tab stop; arrow keys move between cells (roving tabindex), `Home` / `End` go to the row's first and last cell, `Enter` opens the cell, `Escape` closes a tooltip. The focused cell shows the focus ring and its tooltip. Each cell's accessible name uses exact values: _Réel 141 euros 30, prévu 150 euros, 8 euros 70 de moins que prévu_; future: _155 euros prévus_; override: _… montant différent pour ce mois_. Month headers: _Novembre, clôturé, modifié après clôture : moins 12 euros_; _Décembre, mois en cours_.
 
 **States.** Loading: header and first column render, cells are static `surfaceContainerHigh` blocks. Empty year (before setup): [Empty state](#empty-state). Narrow window (compact, medium): same grid, horizontal scroll with the sticky column; no card fallback.
 
@@ -1227,29 +1260,31 @@ All figures use the `euro` cents mode (rounded, no `€`); the caption above the
 
 ```
 Android
-(◎)  Courses                              152,30 €
-     prévu 150 €          2,30 € de plus que prévu
+(◎)  Courses                              141,30 €
+     prévu 150 €          8,70 € de moins que prévu
 (◎)  Cadeaux                               90,00 €
-     prévu 120 €          ⟲ 30 € reportés en décembre
+     prévu 120 €          ⟲ 30 € reportés sur décembre
 
 Web (columns)
  Ligne        Réel        Prévu       Différence
- Courses      152,30 €    150 €       2,30 € de plus que prévu
- Sorties      38,50 €     60 €        21,50 € de moins que prévu
- Carburant    80,00 €     80 €        Comme prévu
+ Courses      141,30 €    150 €       8,70 € de moins que prévu
+ Carburant    72,00 €     80 €        8 € de moins que prévu
+ Sorties      48,50 €     60 €        11,50 € de moins que prévu
  Coiffeur     –           25 €        Rien dépensé
 ```
+
+**Android layout.** The difference sits end-aligned beside _prévu_ on the second line when both fit; otherwise it wraps to a third line, start-aligned under _prévu_ (at 360dp, _prévu 150 €_ with _8,70 € de moins que prévu_ wraps; _prévu 80 €_ with _8 € de moins que prévu_ fits). The row grows to fit (min 72dp).
 
 **Difference wording.**
 
 | Case                             | Words                                                          |
 | -------------------------------- | -------------------------------------------------------------- |
 | Real > planned                   | _2,30 € de plus que prévu_                                     |
-| Real < planned                   | _21,50 € de moins que prévu_                                   |
+| Real < planned                   | _8,70 € de moins que prévu_                                    |
 | Equal                            | _Comme prévu_                                                  |
 | Nothing spent on a spending line | _Rien dépensé_                                                 |
-| Rollover line, unspent           | `redo` _30 € reportés en décembre_                             |
-| Rollover line, overspent         | `redo` _10 € en moins en décembre_                             |
+| Rollover line, unspent           | `redo` _30 € reportés sur décembre_                            |
+| Rollover line, overspent         | `redo` _10 € en moins sur décembre_                            |
 | Hors plan                        | no planned, no difference: _Hors plan_ row with its real total |
 
 Income uses the same words (_12 € de plus que prévu_ on a salary is good news, said the same calm way). The difference is computed exactly and shown with cents when it has them.
@@ -1260,7 +1295,7 @@ Income uses the same words (_12 € de plus que prévu_ on a salary is good news
 
 **Behavior.** Tap: Activity filtered to that line and month. Rows slide in with the step (shared axis X); no bar animation.
 
-**Accessibility.** _Courses, 152 euros 30 dépensés, 150 prévus, 2 euros 30 de plus que prévu._ _Cadeaux, 90 euros dépensés, 120 prévus, 30 euros reportés en décembre._
+**Accessibility.** _Courses, 141 euros 30 dépensés, 150 prévus, 8 euros 70 de moins que prévu._ _Cadeaux, 90 euros dépensés, 120 prévus, 30 euros reportés sur décembre._
 
 **Don't.** Show a percentage. Use stripes or bars here. Sort by the size of the difference (plan order keeps the review predictable).
 
@@ -1275,8 +1310,8 @@ Income uses the same words (_12 € de plus que prévu_ on a salary is good news
 **Anatomy (positive leftover).**
 
 ```
-Reste du mois
-126,40 €                                         amount.display (Android) / displayMedium (web), ink
+Reste du mois                                    labelLarge, onSurfaceVariant
+126,40 €                                         amount.display (both platforms), ink
 
 Que faire des 126,40 € ?                         titleMedium
 ┌────────────────────────────────────────────┐
@@ -1286,11 +1321,11 @@ Que faire des 126,40 € ?                         titleMedium
 │    [⌓ Voyage                           ▾]   │  pot select, only when selected
 └────────────────────────────────────────────┘
 ┌────────────────────────────────────────────┐
-│ ○  Garder pour décembre                     │  surfaceContainerLowest, 1dp outlineVariant
+│ ○  Garder pour décembre                     │  pocket.object, 1dp outlineVariant
 │    126,40 € de plus à dépenser en décembre. │
 └────────────────────────────────────────────┘
 
-                          [ Clôturer novembre ]   filled button
+                          [ Clôturer novembre ]   filled button (Android: Medium, full width)
 ```
 
 **Options.**
@@ -1299,19 +1334,19 @@ Que faire des 126,40 € ?                         titleMedium
 | -------- | --------------------------------------- | --------------------------------------------------------- |
 | Positive | _Mettre dans une poche_ (+ pot select)  | _Un virement à faire du compte courant vers la poche._    |
 | Positive | _Garder pour décembre_                  | _126,40 € de plus à dépenser en décembre._                |
-| Negative | _Garder pour décembre_                  | _48 € de moins à dépenser en décembre._                   |
+| Negative | _Garder pour décembre_                  | _150 € de moins à dépenser en décembre._                  |
 | Negative | _Couvrir avec une poche_ (+ pot select) | _Un virement à faire de la poche vers le compte courant._ |
 | Zero     | no choice; the close button alone       |                                                           |
 
-If the chosen pot holds less than a negative leftover, an information line appears in the card: _La poche Voyage contient 30 €. Les 18 € restants seront gardés pour décembre._ The month name follows the month after the one being closed.
+The title is _Que faire des [montant] ?_ for a positive leftover and _Comment couvrir ces [montant] ?_ for a negative one (_Comment couvrir ces 150 € ?_). If the chosen pot holds less than a negative leftover, an information line (`info` icon, `bodyMedium`, `onSurfaceVariant`) appears in the card: with −150 € covered by the provision, _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants seront gardés pour décembre._ The month name follows the month after the one being closed.
 
-**Tokens.** Card: `surfaceContainerLowest` (light) / `surfaceContainer` (dark), 1dp `outlineVariant`, `corner.large`, padding `space.4`, `space.3` between cards. Selected: `secondaryContainer` fill, `onSecondaryContainer` text, the native radio checked, no border. Title `bodyLarge` weight 500; consequence `bodyMedium`.
+**Tokens.** Label _Reste du mois_ `labelLarge`, `onSurfaceVariant`. Figure `amount.display` on Android and web. Card: `pocket.object` (light `surfaceContainerLowest`, dark `surfaceContainer`), 1dp `outlineVariant`, `corner.large`, padding `space.4`, `space.3` between cards. Selected: `secondaryContainer` fill, `onSecondaryContainer` text, the native radio checked, no border. Title `bodyLarge` weight 500; consequence `bodyMedium`.
 
-**States.** Nothing selected (default: Pocket asks each time, so nothing is pre-selected and _Clôturer novembre_ is disabled until a choice is made); selected; pot select open; pressed / focused (state layer over the card, focus ring following `corner.large`).
+**States.** Nothing selected (default: Pocket asks each time, so nothing is pre-selected; _Clôturer novembre_ stays enabled and, tapped without a choice, shows the error _Choisis quoi faire du reste_ under the title and moves focus to the first card); selected; pot select open; pressed / focused (state layer over the card, focus ring following `corner.large`).
 
-**Behavior.** The whole card is the target. Selecting: fill changes (`spring.effects.fast`), `SEGMENT_TICK`, the pot select expands inside the card (`spring.spatial.default`). _Clôturer novembre_: `CONFIRM`, the month switcher's dot fills, snackbar _Novembre clôturé_. A pot choice creates a [Pending transfer row](#pending-transfer-row).
+**Behavior.** The whole card is the target. Selecting: fill changes (`spring.effects.fast`), `SEGMENT_TICK`, the pot select expands inside the card (`spring.spatial.default`). _Clôturer novembre_: `CONFIRM`, the month switcher's dot fills, snackbar _Novembre clôturé_, or _Novembre clôturé. Virement à faire : 126,40 €._ when the leftover goes to a pot. A pot choice creates a [Pending transfer row](#pending-transfer-row).
 
-**Accessibility.** Radio group labelled by the title (_Que faire des 126 euros 40 ?_). Each card: _Mettre dans une poche. Un virement à faire du compte courant vers la poche. Sélectionné, 1 sur 2._ The disabled close button has the hint _Choisis d'abord quoi faire du reste_.
+**Accessibility.** Radio group labelled by the title (_Que faire des 126 euros 40 ?_). Each card: _Mettre dans une poche. Un virement à faire du compte courant vers la poche. Sélectionné, 1 sur 2._ The error _Choisis quoi faire du reste_ is announced (assertive) when the close button is tapped without a choice.
 
 **Don't.** Pre-select an option. Suggest an option with the highlighter or a "recommended" badge. Phrase the negative case as a debt.
 
@@ -1327,37 +1362,39 @@ If the chosen pot holds less than a negative leftover, an information line appea
 
 ```
 Prendre sur une autre ligne                         headlineSmall
-Sorties : 20 € de plus que prévu.                   bodyMedium
+Sorties : 20 € de plus que prévu.                   bodyMedium (from a negative hero: 48 € de plus que le plan ce mois-ci.)
 
-Montant          [ 20 €                    ]        text field, decimal keyboard
+Montant          [ 20 €                    ]        text field, amount variant, decimal keyboard
 
 Dépenses courantes                                   titleSmall
 Ne change pas le reste à dépenser.                  bodySmall, onSurfaceVariant
  ◉ (◎) Cadeaux                    105 € disponibles
+ ○ (◎) Courses                  90,70 € disponibles
  ○ (◎) Carburant                   30 € disponibles
  ○ (◎) Animaux                  27,10 € disponibles
  ○ (◎) Coiffeur                    25 € disponibles
 
 Épargne pas encore versée                            titleSmall
-Augmente le reste à dépenser d'autant.              bodySmall
- ○ ⌓   Provision assurance auto  29,17 € prévus
+Augmente le reste à dépenser d’autant.              bodySmall
+ ○ (◎) Provision assurance auto  29,17 € prévus      savings line: group circle
 
                        [ Prendre 20 € sur Cadeaux ]  filled button, full width
 ```
 
 **Content rules.**
 
-- Opened from an over line, the amount is prefilled with the overspend (20 €). Opened from a negative hero, it's prefilled with the shortfall (48 €).
+- Opened from an over line, the amount is prefilled with the overspend (20 €) and the subtitle names it (_Sorties : 20 € de plus que prévu._). Opened from a negative hero, it's prefilled with the shortfall (48 €) and the subtitle is the hero's sentence (_48 € de plus que le plan ce mois-ci._).
 - **Dépenses courantes**: spending lines with room this month (planned − spent > 0), sorted by room, largest first. Room is shown in pencil (it's what's left of a plan). Weekly lines are offered: their room is this month's plan (weekly × days ÷ 7, plus any extra) minus spent, and a move writes an extra amount for this month, shown on the current week's bar.
 - **Épargne pas encore versée**: savings lines due this month and not yet settled. Taking from them lowers this month's savings, which raises _Reste à dépenser_.
 - From a negative hero, only the savings section is shown (moving between spending lines doesn't change the one pool). If there's no unsettled savings line: _Aucune épargne à décaler ce mois-ci. Tu choisiras quoi faire du reste à la clôture._
-- If the chosen source has less room than the amount, the amount is capped to that room and the button says so (_Prendre 15 € sur Coiffeur_).
+- If the chosen source has less room than the amount, the amount field shows the capped amount, its helper says why (_25 € au maximum sur Coiffeur_) and the button names it (30 € asked, Coiffeur chosen: _Prendre 25 € sur Coiffeur_).
+- The button label stays within 40 characters ([09-content.md](../09-content.md#writing-checklist)). When _sur [ligne]_ would pass it, the button names the source by its shortest form: a provision's savings line is _la provision_ (48 € asked from a negative hero, capped: _Prendre 29,17 € sur la provision_, helper _29,17 € au maximum sur Provision assurance auto_).
 
 **Result.** One tap creates two month overrides for this budget month: the over line's plan goes up by the amount (Sorties 60 € → 80 €), the source's goes down (Cadeaux 150 € → 130 €). Nothing else changes: no transaction, no account. Snackbar _20 € pris sur Cadeaux pour Sorties_ with _Annuler_. The Sorties row then reads _Tout est dépensé_; its stripes slide back into the plan mark (standard spring).
 
-**Tokens.** M3 modal bottom sheet ([system-components.md](system-components.md#bottom-sheets)); rows are one-line list rows (56dp) with a native radio, the 40dp avatar and the room right-aligned in `amount.small` pencil. Sections `space.6` apart. Button pinned at the bottom of the sheet, above the inset.
+**Tokens.** M3 modal bottom sheet ([system-components.md](system-components.md#bottom-sheets)); rows are one-line list rows (56dp, padding `space.2` vertical) with a native radio, the 40dp avatar and the room right-aligned in `amount.small` pencil. Sections `space.6` apart. Button pinned at the bottom of the sheet, above the inset.
 
-**States.** Default (first source pre-selected: the one with the most room); no sources at all (_Aucune ligne n'a de reste ce mois-ci._ and only the savings section or the closing sentence); amount invalid (field error _Indique un montant_); offline web (button disabled).
+**States.** Default (first source pre-selected: the one with the most room); no sources at all (_Aucune ligne n’a de reste ce mois-ci._ and only the savings section or the closing sentence); amount invalid (field error _Indique un montant_); offline web (button disabled).
 
 **Platform notes.** Android: Expo UI modal bottom sheet hosting React Native rows. Web compact: bottom sheet; medium and up: a centered dialog (560px).
 
@@ -1381,7 +1418,7 @@ Augmente le reste à dépenser d'autant.              bodySmall
 | 2. Which months | yearly, once, every N months | _en juillet_, _en septembre 2027_ (once, other year), _en janvier, avril, juillet et octobre_                                   |
 | 3. Day          | dated lines only             | bill _prélevé le 5_; income _reçu le 5_; savings _versé le 28_; _le 1er_ for day 1                                              |
 | 4. Mode         | dated lines only             | _automatique_ or _à valider_                                                                                                    |
-| 5. Bounds       | when set                     | _à partir de janvier_, _jusqu'à mars 2028_, both: _de novembre 2026 à février 2027_ (year shown when it isn't the current year) |
+| 5. Bounds       | when set                     | _à partir de janvier_, _jusqu’à mars 2028_, both: _de novembre 2026 à février 2027_ (year shown when it isn't the current year) |
 
 Amounts, subscription and rollover flags are not in the summary: the amount is the row's trailing figure, the flags are icons (`autorenew`, `redo`) with their own spoken words.
 
@@ -1394,13 +1431,14 @@ Amounts, subscription and rollover flags are not in the summary: the amount is t
 | Salaire                  | _Tous les mois, reçu le 5, à valider_                                       |
 | Courses                  | _Chaque semaine_                                                            |
 | Sorties                  | _Tous les mois_                                                             |
-| Assurance auto           | _Tous les ans, en juillet, prélevé le 12, automatique_                      |
+| Assurance auto           | _Tous les ans, en juillet, prélevé le 30, automatique_                      |
+| Stockage en ligne        | _Tous les ans, en mars, prélevé le 20, automatique_                         |
 | Provision assurance auto | _Tous les mois, versé le 28, à valider_                                     |
-| Prêt auto                | _Tous les mois, prélevé le 10, automatique, jusqu'à mars 2028_              |
+| Prêt auto                | _Tous les mois, prélevé le 10, automatique, jusqu’à mars 2028_              |
 | Ordinateur               | _Tous les mois, prélevé le 8, automatique, de novembre 2026 à février 2027_ |
 | Impôts                   | _Une seule fois, en septembre 2027, prélevé le 15, à valider_               |
 
-**Tokens.** `bodyMedium`, `onSurfaceVariant` in rows; `bodyLarge`, `onSurface` in the line detail header. One line in rows; when it doesn't fit, segments drop from the end (bounds first, then mode), never from the middle, and the full text stays in the detail and the spoken label. It wraps freely in the detail.
+**Tokens.** `bodyMedium`, `onSurfaceVariant` in rows; `bodyLarge`, `onSurface` in the line detail header. One line in rows; when it doesn't fit, whole segments drop one at a time, as the width requires, in this order: bounds, then mode, then day, then months; the frequency never drops, nothing is cut mid-segment and there's no ellipsis. The full text stays in the detail and the spoken label. It wraps freely in the detail.
 
 **Accessibility.** Read as written; _le 5_ is spoken _le 5 du mois_ when the segment is alone, so it isn't mistaken for a date.
 
@@ -1417,26 +1455,28 @@ Amounts, subscription and rollover flags are not in the summary: the amount is t
 **Anatomy.**
 
 ```
-46,46 € par mois                     amount.display, pencil (planned)
-557,52 € par an                      amount.title, pencil
-5 abonnements                        bodyMedium, onSurfaceVariant
+31,98 € par mois                     amount.display, pencil (planned)
+383,75 € par an                      amount.title, pencil
+3 abonnements                        bodyMedium, onSurfaceVariant
 
-(◎) Téléphone                        15,99 €
+(◎) Téléphone                                         15,99 €
     Tous les mois, prélevé le 12, automatique        par mois
-(◎) Assurance téléphone                 36 €
-    Tous les ans, en mars, prélevé le 2…   par an (3 € par mois)
+(◎) Netflix                                           13,49 €
+    Tous les mois, prélevé le 15, automatique        par mois
+(◎) Stockage en ligne                                 29,99 €
+    Tous les ans, en mars, prélevé le 20   par an (2,50 € par mois)   ← mode dropped to fit, no ellipsis
 ```
 
 **Rules.**
 
-- Monthly total = Σ each subscription's planned amount converted to a month (yearly ÷ 12, every N months ÷ N), rounded to the cent. Yearly = Σ amounts converted to a year. In the example: 15,99 + 13,49 + 10,99 + 2,99 + 36 ÷ 12 = 46,46 € par mois; 557,52 € par an.
+- Yearly total = Σ what each subscription costs over the next 12 months (amount × its occurrences in those months). Monthly total = the yearly total ÷ 12, rounded to the cent: what the next 12 months really cost per month, not the sum of rounded monthly equivalents. In the example: 15,99 × 12 + 13,49 × 12 + 29,99 = 383,75 € par an; 383,75 ÷ 12 = 31,98 € par mois.
 - Both figures are planned: pencil, `hideZero` cents.
-- Only active, non-archived bill lines with the _Abonnement_ flag. A subscription that ends within the next 12 months shows _jusqu'à_ in its summary; the yearly total counts it only for its remaining months, and the line _Calculé sur les 12 prochains mois_ sits under the yearly figure.
-- Rows are [Line rows](#line-row) (plan variant), sorted by monthly equivalent, largest first; non-monthly ones show their own unit and the monthly equivalent in parentheses.
+- Only active, non-archived bill lines with the _Abonnement_ flag. A subscription that ends within the next 12 months shows _jusqu’à_ in its summary; both totals count it only for its remaining months, and the line _Calculé sur les 12 prochains mois_ sits under the yearly figure. At phone width, where the bounds segment is the first to drop from the row, that note keeps each end: _Calculé sur les 12 prochains mois (Netflix jusqu’à mars 2027)_.
+- Rows are [Line rows](#line-row) (plan variant), sorted by monthly equivalent, largest first; non-monthly ones show their own unit and the monthly equivalent in parentheses. The schedule summary follows the [Schedule summary](#schedule-summary) drop order when it doesn't fit; it's never ellipsized.
 
 **Tokens.** Left aligned on both platforms (it's a page head, not the hero); `space.1` between the two figures; `space.8` to the list. No highlighter (the screen's highlight budget stays unused).
 
-**Accessibility.** One focus stop for the head, heading role: _Abonnements : 46 euros 46 prévus par mois, 557 euros 52 par an, 5 abonnements._
+**Accessibility.** One focus stop for the head, heading role: _Abonnements : 31 euros 98 prévus par mois, 383 euros 75 par an, 3 abonnements._
 
 **Don't.** Show the figures in ink (nothing here has happened yet). Add a chart.
 
@@ -1487,12 +1527,12 @@ Dernier paiement en février                        bodySmall
 ```
 Étape 3 sur 6                                         labelMedium, onSurfaceVariant
 ████████  ████████  ▓▓▓▓▓▓▓▓  ░░░░░░░░  ░░░░░░░░  ░░░░░░░░
-Poches                                                headlineMedium (step title)
+Tes poches                                            headlineMedium (step title)
 ```
 
-**Steps** (order from [04-v1-scope.md](../../spec/04-v1-scope.md#screens)): _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Ce qui s'est déjà passé ce mois-ci_.
+**Steps** (order from [04-v1-scope.md](../../spec/04-v1-scope.md#screens); names from [09-content.md](../09-content.md#schedules-subscriptions-setup)): _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Déjà passé_. Each screen keeps its own title (_Tes poches_, _Ce qui s’est déjà passé ce mois-ci_). The spoken progress uses the screen title (_Étape 3 sur 6, Tes poches._); the skip announcement uses the step name (_Étape passée : Poches._).
 
-**Segments.** Six equal segments, 6dp tall, `corner.full`, `space.1` gaps, full content width.
+**Segments.** Six equal segments, one per step; five when setup runs on the first day of the budget month, since step 6 (_Déjà passé_) has nothing to record and drops (the label reads _Étape 3 sur 5_). 6dp tall, `corner.full`, `space.1` gaps, full content width.
 
 | Segment            | Look                                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------- |
@@ -1503,9 +1543,9 @@ Poches                                                headlineMedium (step title
 
 **Behavior.** Moving to the next step: the current segment turns ink and the highlight slides to the next one (`spring.spatial.default`), the title changes with shared axis X. Segments aren't tappable; the back button goes to the previous step. Leaving setup keeps the position; Home offers _Reprendre les premiers pas_.
 
-**Platform notes.** Android: under the top app bar, above the step title. Web: at the top of the 720px reading page.
+**Platform notes.** The same component on both platforms (label above the bar; no vertical step list on web). Android: under the top app bar, above the step title. Web: at the top of the 720px reading page.
 
-**Accessibility.** Not a separate focus stop: the step title is the screen's heading and its label carries the progress: _Étape 3 sur 6, Poches._ Skipped steps are announced on the last step: _Étape passée : Poches._
+**Accessibility.** Not a separate focus stop: the step title is the screen's heading and its label carries the progress: _Étape 3 sur 6, Tes poches._ Skipped steps are announced on the last step: _Étape passée : Poches._
 
 **Don't.** Show a percentage or a time estimate. Use the highlighter elsewhere on setup screens.
 
@@ -1520,31 +1560,31 @@ Poches                                                headlineMedium (step title
 **Anatomy.**
 
 ```
-                    ( icon 40dp )                     onSurfaceVariant
+                    ( icon 40dp )                     size.emptyStateIcon, onSurfaceVariant
                                                       space.4
-        Rien ce mois-ci pour l'instant                headlineSmall, onSurface, centered
+        Rien ce mois-ci pour l’instant                headlineSmall, onSurface, centered
                                                       space.2
-   Une poche met de l'argent de côté pour un projet.  bodyMedium, onSurfaceVariant (optional)
+   Une poche met de l’argent de côté pour un projet.  bodyMedium, onSurfaceVariant (optional)
                                                       space.6
                [ Ajouter une dépense ]                one button (filled tonal, or text button)
 ```
 
 **Variants.**
 
-| Variant           | Look                                                                                         | Used for                                                                                      |
-| ----------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Screen            | top padding `space.12`, centered, max width 320dp                                            | an empty screen or list                                                                       |
-| Home before setup | the pocket shape at 96dp, 2dp `outline` stroke, no fill, instead of the icon; filled button  | _Prépare ton premier mois_, _Commencer_ (or _Reprendre les premiers pas_)                     |
-| Section (inline)  | sentence only, `bodyMedium`, `onSurfaceVariant`, left aligned, no icon; optional text button | _Tout est passé ce mois-ci_, _Aucune dépense courante prévue._, _Aucune ligne dans ce groupe_ |
-| Error             | `cloud_off` icon, error sentence, _Réessayer_                                                | _Le serveur ne répond pas. Réessaie dans un moment._                                          |
+| Variant           | Look                                                                                                               | Used for                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Screen            | top padding `space.12`, centered, max width 320dp                                                                  | an empty screen or list                                                                       |
+| Home before setup | the pocket shape at 96dp (`size.pocketOutline`), 2dp `outline` stroke, no fill, instead of the icon; filled button | _Prépare ton premier mois_, _Commencer_ (or _Reprendre les premiers pas_)                     |
+| Section (inline)  | sentence only, `bodyMedium`, `onSurfaceVariant`, left aligned, no icon; optional text button                       | _Tout est passé ce mois-ci_, _Aucune dépense courante prévue._, _Aucune ligne dans ce groupe_ |
+| Error             | `cloud_off` icon, error sentence, _Réessayer_                                                                      | _Le serveur ne répond pas. Réessaie dans un moment._                                          |
 
 **Content** (all from [09-content.md](../09-content.md#empty-states)):
 
 | Where                        | Icon           | Headline                                                   | Body / action                                                           |
 | ---------------------------- | -------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Activity, nothing this month | `receipt_long` | _Rien ce mois-ci pour l'instant_                           | _Ajouter une dépense_                                                   |
+| Activity, nothing this month | `receipt_long` | _Rien ce mois-ci pour l’instant_                           | _Ajouter une dépense_                                                   |
 | Activity, search             | `search`       | _Aucune opération pour « vétérinaire »_                    | text button _Effacer la recherche_                                      |
-| Comptes, no pots             | `savings`      | _Pas encore de poche_                                      | _Une poche met de l'argent de côté pour un projet._ + _Créer une poche_ |
+| Comptes, no pots             | `savings`      | _Pas encore de poche_                                      | _Une poche met de l’argent de côté pour un projet._ + _Créer une poche_ |
 | Abonnements                  | `autorenew`    | _Aucun abonnement_                                         | _Coche « Abonnement » sur une charge pour la voir ici._                 |
 | Rapports, first month        | `bar_chart`    | _Les rapports apparaissent après ton premier mois clôturé_ | none                                                                    |
 
@@ -1565,12 +1605,42 @@ Every string this file uses is in [../09-content.md](../09-content.md#copy-libra
 Resolved while reconciling the docs:
 
 - Keypad width: 04-layout says a quarter of the keypad (4 columns).
-- Year grid rows: 40px, real over planned; 04-layout updated. One continuous timeline, no year switcher.
+- Year grid rows: 48px (`size.yearGridRow`), real over planned: `amount.small` over `amount.caption` plus padding doesn't fit 40px. One continuous timeline, no year switcher; the current month opens as the fourth visible column.
 - The "progress ring" phrase is gone from 02-color.
 - Coming months: the bar follows 08 (length = margin); the label is _Sorties prévues_ in both files.
 - Hero digits stay `pocket.ink`; the exception is written into 02-color.
 - Loan start months: the month picker allows a past _À partir de_ on bill lines with an end month ([../patterns.md](../patterns.md#pickers)).
-- Home banner: specified above ([Home banner](#home-banner)).
+- Home banner: specified above ([Home banner](#home-banner)); headline without a final period, `space.2` below the top app bar, the hero's `space.10` measured from the banner's bottom. On Android the action sits under the text, end-aligned; on web it stays inline.
+- Month picking: one month list everywhere (bottom sheet on Android and web compact, popover listbox on web medium+), not an M3 menu or a 3×4 grid: it carries each month's dates, status dot and _Clôturé_, which a menu item can't hold. Used by the month switcher title and every month field.
+- Month switcher (Android): _Modifié après clôture_ is the first line of the content under the 64dp bar, not a third line inside it.
+- Account picking: from Add's account chip and transaction edit, a bottom sheet (Android, web compact) or popover listbox (medium+) of [Account row](#account-row) picker rows; in forms (line editor, transfer _De_ / _Vers_), an exposed dropdown with the same rows. The selected picker row is marked by `check` in the avatar, not a filled row (a `secondaryContainer` row would swallow the `secondaryContainer` avatar).
+- Default account: _par défaut_ is part of the meta line (_Compte courant, par défaut_), not a badge; a badge after the name doesn't fit a 360dp row.
+- Pot tiles: one column on every width, `space.3` apart, container `pocket.object`; no grid of cards on web. Pot tiles are the only cards.
+- Entry options: one horizontally scrolling chip row on Android (labelled chips are about 128dp, _Compte courant_ about 162dp, so no fixed set fits 328dp); unset _Description_ and _Étiquettes_ chips are icon-only to keep it short; date quick choices are _Aujourd’hui_, _Hier_, _Autre date…_ (no _Avant-hier_).
+- Sync status on web: offline is the only state (web has no queue, so no count, sending or failed state); sidebar item _Synchronisation_ above _Réglages_ at expanded, icon-only rail status at medium, banner only at compact.
+- Coming month row: no track behind the hatched bar; projection chips are 24dp labels with an 18dp icon, not avatars.
+- Ordinateur (4 × 300 €) illustrates the instalment components only and is left out of every baseline figure; counting it would lower December's hero by 300 € ([Decisions](../screens/README.md#decisions), 17).
+- Leftover choice: _Clôturer [mois]_ stays enabled with no choice made; tapping it shows _Choisis quoi faire du reste_ on the group, like every save button ([../patterns.md](../patterns.md#decisions), 17).
+- Month switcher: _Ce mois-ci_ sits at the end of the switcher's row; on Android Home, where the switcher is the title, it becomes the icon button `today` (_Revenir à ce mois-ci_), since a text button doesn't fit at 360dp.
+- Group header: the progress variant is for the weekly check-in only; Plan never shows real amounts.
+- Pot tile: the _180 € à reprendre_ line is plain text with no chevron and no nested control; it is reached through the tile's own actions (TalkBack custom action, web action list). The dashed `pocket.pencilLine` treatment is for the owed bar segment.
+- Pots on web: tiles in one column on Comptes; the list-detail left pane lists pots as 72dp rows.
+- Provision on Home: an upcoming row with a Mimosa `savings` circle avatar, like any bill-like line; the pocket shape is for pots only.
+- Account row: archived accounts are hidden from Comptes and reached from _Comptes archivés_ in the overflow; the setup variant puts a trailing `edit` after the balance; a selected web row turns the avatar container `surface`.
+- Move money: the capped button stays within 40 characters (_Prendre 29,17 € sur la provision_); the amount field shows the capped amount and its helper says why.
+- Weekly line in Plan: the monthly total is the figure (_155 €_), _35 € par semaine_ is the meta, as plan.md shows.
+- Rows with _Valider_ or an over-plan action: 88dp is a minimum; rows grow to fit.
+- Meta icons follow their words; `sell` precedes the tag name; `schedule` follows _À valider_.
+- Transaction row example: two lines, as in activity.md; a third line appears only for a non-default account, which no example row needs.
+- Day header: one line when it fits (it does at 360dp with the income); the income wraps to a second line only when it doesn't. _Avant Pocket_ entries get a day-level header.
+- Group header spoken label: no _développé_; the expanded state says it.
+- Reste du mois in the leftover choice: `labelLarge`, `onSurfaceVariant`. Android close buttons in the flow: Medium, full width.
+- Close line row: the difference sits end-aligned beside _prévu_ when it fits, else wraps to a third line.
+- Year grid: the component's figures are the example (Sorties sept./oct. 52/55, Hors plan 37/41); closed months show current figures with `edit_calendar` on the header and on the changed cell (novembre's _Hors plan_), so novembre's _Reste du mois_ reads 114, while the month close keeps 126,40 €. A cell click goes straight to Activity or the line editor, with no popover.
+- Coming month row: _Marge prévue_ and the figure sit end-aligned on the month's line, wrapping together when needed; spoken parts are joined with commas.
+- Subscription totals: _par mois_ = _par an_ ÷ 12; at phone width the yearly-total note keeps each ending subscription's end. Web stacks the two figures `space.1` apart, like Android.
+- Schedule summary: segments drop one at a time as the width requires: bounds, mode, day, months.
+- Setup progress: six segments, five when setup runs on the first day of the budget month; spoken progress uses screen titles, the skip announcement step names.
 
 Settled by the owner, December 2026:
 

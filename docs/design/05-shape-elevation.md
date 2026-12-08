@@ -8,9 +8,9 @@ Material 3 Expressive corner tokens, used as they are.
 | ---------------------------- | ------ | --------------------------------------------------------------------------------------------------------- |
 | `corner.none`                | 0      | Full-bleed bars, the year grid cells                                                                      |
 | `corner.extraSmall`          | 4      | Filled text fields (top corners), tooltips, the hero highlight's small end, chart bars (top corners only) |
-| `corner.small`               | 8      | Chips, menu items, web sidebar items, web table selection, snackbar                                       |
-| `corner.medium`              | 12     | Pressed keypad keys, cards on web                                                                         |
-| `corner.large`               | 16     | FAB, pot tiles, the setup step container                                                                  |
+| `corner.small`               | 8      | Chips, menu items, web sidebar items, web table selection, snackbar, skeleton text lines                  |
+| `corner.medium`              | 12     | Pressed keypad keys and small buttons, menu containers, the pending transfer row                          |
+| `corner.large`               | 16     | FAB, pot tiles (the only cards), Home banners, leftover choice cards, grouped settings blocks             |
 | `corner.largeIncreased`      | 20     | Pressed state of large buttons                                                                            |
 | `corner.extraLarge`          | 28     | Dialogs, bottom sheet top corners, the Add screen's keypad panel top corners                              |
 | `corner.extraLargeIncreased` | 32     | Unused, reserved                                                                                          |
@@ -29,9 +29,9 @@ Pocket's one signature shape: an **arch turned upside down**, flat at the top, r
 
 Used in exactly three places:
 
-1. **Pot avatars** (savings pots and set-asides): 40dp pocket shape in the pot's group color container, with the pot's icon. Pots are where money is kept, so they look like pockets. Lines and accounts use circles.
+1. **Pot avatars** (savings pots and set-asides): the pocket shape in the pot's group color container, with the pot's icon, at every avatar size (40dp, 32dp `size.avatarDense`, 24dp `size.avatarChip` in chips). Pots are where money is kept, so they look like pockets. Lines and accounts use circles.
 2. **The app icon** foreground glyph (see [07-iconography.md](07-iconography.md#app-icon)).
-3. **The empty state of Home** before setup: a large (96dp) outlined pocket shape.
+3. **The empty state of Home** before setup: a large outlined pocket shape (96dp, `size.pocketOutline`).
 
 Nowhere else. It must stay rare to stay recognisable.
 
@@ -42,16 +42,16 @@ Nowhere else. It must stay rare to stay recognisable.
 
 ## Borders and dividers
 
-| Element                                | Spec                                                                                                                                                         |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Hairline divider                       | 1dp `outlineVariant`, full width in lists with inset matching the row's text start (72dp when rows have an avatar, 16dp otherwise)                           |
-| Section separation on web              | whitespace first; a 1px `outlineVariant` rule only between major page regions                                                                                |
-| Outlined button                        | 1dp `outline` (M3 default)                                                                                                                                   |
-| Unselected chips                       | 1dp `outlineVariant` (M3 default)                                                                                                                            |
-| Planned item outline (pencil)          | 1.5dp dashed `pocket.pencilLine`, dash 4 gap 3                                                                                                               |
-| Selected outline (web list-detail row) | none: selection is a `secondaryContainer` fill                                                                                                               |
-| Focus ring (web)                       | 2px `primary`, 2px offset, follows the element's corner radius                                                                                               |
-| Year grid                              | 1px `outlineVariant` between month columns, no horizontal lines (rows use alternating `surfaceContainerLowest`/`surface` only when the grid is over 20 rows) |
+| Element                                | Spec                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hairline divider                       | 1dp `outlineVariant`, full width in lists with inset matching the row's text start (72dp when rows have an avatar, 16dp otherwise)                                                                                                                                                                                                                                          |
+| Section separation on web              | whitespace first; a 1px `outlineVariant` rule only between major page regions                                                                                                                                                                                                                                                                                               |
+| Outlined button                        | 1dp `outline` (M3 default)                                                                                                                                                                                                                                                                                                                                                  |
+| Unselected chips                       | 1dp `outlineVariant` (M3 default)                                                                                                                                                                                                                                                                                                                                           |
+| Planned item outline (pencil)          | 1.5dp dashed `pocket.pencilLine`, dash 4 gap 3                                                                                                                                                                                                                                                                                                                              |
+| Selected outline (web list-detail row) | none: selection is a `secondaryContainer` fill                                                                                                                                                                                                                                                                                                                              |
+| Focus ring (web)                       | 2px `primary`, 2px offset outside, follows the element's corner radius; outside rings stay `primary` even around selected elements; `inversePrimary` on `inverseSurface`; inset (−2px) on full-bleed rows and sidebar items, and only an inset ring on a selected container uses `onSecondaryContainer`. Full rule: [10-accessibility.md](10-accessibility.md#keyboard-web) |
+| Year grid                              | 1px `outlineVariant` between month columns, no horizontal lines (rows use alternating `surfaceContainerLowest`/`surface` only when the grid is over 20 rows)                                                                                                                                                                                                                |
 
 Dashed outlines mean **planned or pending** everywhere: a due bill not yet confirmed, a pending transfer, a future month's bar. Never use a dashed border for anything else (drop zones, placeholders).
 
@@ -59,14 +59,14 @@ Dashed outlines mean **planned or pending** everywhere: a due bill not yet confi
 
 Material 3 elevation: tonal surfaces first, shadows only for things that float above the page.
 
-| Level | dp  | Shadow | Pocket elements                                                    |
-| ----- | --- | ------ | ------------------------------------------------------------------ |
-| 0     | 0   | none   | Page, lists, nav bar, rail, sidebar, top app bar, cards on Android |
-| 1     | 1   | subtle | Modal bottom sheet (with scrim)                                    |
-| 2     | 3   | soft   | Menus, dropdowns, autocomplete lists, tooltips                     |
-| 3     | 6   | medium | FAB, dialogs, snackbars, floating toolbar                          |
-| 4     | 8   |        | FAB pressed                                                        |
-| 5     | 12  |        | unused                                                             |
+| Level | dp  | Shadow | Pocket elements                                                                 |
+| ----- | --- | ------ | ------------------------------------------------------------------------------- |
+| 0     | 0   | none   | Page, lists, nav bar, rail (and the FAB inside it), sidebar, top app bar, cards |
+| 1     | 1   | subtle | Modal bottom sheet (with scrim)                                                 |
+| 2     | 3   | soft   | Menus, dropdowns, autocomplete lists, tooltips                                  |
+| 3     | 6   | medium | Floating FAB (compact), dialogs, snackbars, floating toolbar                    |
+| 4     | 8   |        | FAB pressed                                                                     |
+| 5     | 12  |        | unused                                                                          |
 
 Web shadows (light theme). In dark theme use the same values at half opacity; surface steps carry the elevation.
 

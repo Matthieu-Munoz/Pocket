@@ -107,7 +107,7 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 | Feature                          | What it means                                                                   | Decision  | Why                                                                |
 | -------------------------------- | ------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------ |
 | Savings pots with a balance      | General savings and trip fund, each showing how much is in it.                  | **In v1** | Your two Notion savings lines, with memory.                        |
-| Target and progress              | Trip fund: €1,800 of €3,000 by June, €300 a month keeps you on track.           | **In v1** | Small to build, motivating.                                        |
+| Target and progress              | Trip fund: €1,800 of €3,000 by June; €230 a month would get there.              | **In v1** | Small to build, motivating.                                        |
 | Spend from a pot                 | Pay the holiday from the trip fund: it lowers the pot, not this month's budget. | **In v1** | In Notion the holiday counted twice: saved, then spent.            |
 | Several pots in one bank account | Trip fund and general savings both live in one Livret A, split inside Pocket.   | **In v1** | Likely how your pots really sit. Say if they're separate accounts. |
 | Automatic saving suggestions     | Pocket suggests or moves money to savings by itself.                            | Never     | You decide at month close.                                         |

@@ -7,7 +7,7 @@ Conventions in this file:
 - French strings are quoted in italics, as in 09-content.md. Apostrophes are typed `'` here as they are in 09; ship them as `’` (see [03-typography.md](03-typography.md#french-typography-details)).
 - Every string these patterns use is in [09-content.md](09-content.md#copy-library); flow-specific copy is under [Flow copy](09-content.md#flow-copy).
 - "Android" means the Expo app. "Web" means the Next.js app at every width unless a window size class is named (compact, medium, expanded; see [04-layout.md](04-layout.md#web-adaptive)).
-- Example amounts and names (_Courses_, _Voyage_, _Sorties_) are illustrations, not data.
+- Example amounts and names follow the [Example data](components/pocket-components.md#example-data) (Thursday 10 December 2026, budget month _Décembre_, 5 déc. → 4 janv.); they are illustrations, not data.
 
 ---
 
@@ -21,7 +21,7 @@ Applies to every form that writes data: Add, transaction edit, line editor, acco
 2. **On leaving a field** (blur on web, focus moving away on Android), once it has been edited: check that field alone.
 3. **On submit**: check every field. If any fail, don't submit; move focus to the first invalid field and scroll it into view. On Android, play the `REJECT` haptic.
 4. **After an error is shown**, recheck that field on every change, so the error clears the moment the value is fixed. Don't recheck the other fields on each keystroke.
-5. **Cross-field rules** (end after start, _De_ and _Vers_ accounts different) are checked on submit and then live, and the error sits on the second field of the pair (_Jusqu'à_, _Vers_).
+5. **Cross-field rules** (end after start, _De_ and _Vers_ accounts different) are checked on submit and then live, and the error sits on the second field of the pair (_Jusqu’à_, _Vers_).
 
 Validation is client-side first, using the same zod schemas from `packages/shared` as the API. A server rejection that slipped past the client maps back onto the field when the API names it; otherwise it shows as a form-level message (see [Saving states](#saving-states)).
 
@@ -37,14 +37,13 @@ Validation is client-side first, using the same zod schemas from `packages/share
 
 - Most Pocket forms have one or two required fields (an amount, a name). Required fields carry no marker.
 - Optional fields say so in their label: _Description (facultatif)_. No asterisks.
-- Fields that are optional _and_ rarely used sit behind _Plus d'options_ (a text button that expands the rest of the form in place, `expand_more` / `expand_less`). The line editor uses it for start and end month, rollover, default account and the automatic flag; setup's line step uses the same.
+- Fields that are optional _and_ rarely used sit behind _Plus d’options_ (a text button that expands the rest of the form in place, `expand_more` / `expand_less`). The line editor uses it for start and end month, rollover, default account and the automatic flag; setup's line step uses the same.
 
 ### The save button
 
 - The primary button (_Enregistrer_, _Continuer_, _Valider_) **stays enabled** when fields are invalid. Tapping it runs validation and shows what's missing. A disabled button doesn't say why it's disabled.
-- Two exceptions, where disabled is the honest state:
-  - an **edit** form with no changes yet: _Enregistrer_ is disabled until something differs from the saved values (and disabled again if the changes are reverted by hand);
-  - the **web offline**: every button that writes is disabled, with the offline banner explaining why (see [Offline and sync](#offline-and-sync)).
+- An **edit** form with no changes keeps _Enregistrer_ enabled too: tapping it closes the form, since there is nothing to save ([Decisions](#decisions), 15).
+- One exception, where disabled is the honest state: the **web offline**. Every button that writes is disabled, with the offline banner explaining why (see [Offline and sync](#offline-and-sync)).
 - While a save is in progress the button ignores further taps (no double submit). See [Saving states](#saving-states).
 
 ### Keyboard and IME
@@ -97,7 +96,7 @@ Why refuse `1.234` instead of guessing: Pocket is _exact_ ([01-direction.md](01-
 
 Two families of save:
 
-**Local-first (Android only):** creating, editing and deleting transactions, _Valider_ on due items, _C'est fait_ on pending transfers, and assigning a line in the weekly check-in. These write to the phone's queue and return immediately; there is no loading state. Sending happens in the background (see [Offline and sync](#offline-and-sync)).
+**Local-first (Android only):** creating, editing and deleting transactions, _Valider_ on due items, _C’est fait_ on pending transfers, and assigning a line in the weekly check-in. These write to the phone's queue and return immediately; there is no loading state. Sending happens in the background (see [Offline and sync](#offline-and-sync)).
 
 **Server saves (everything on the web, and the rest on Android):** plan, accounts, pots, settings, month close, setup.
 
@@ -124,9 +123,9 @@ The most frequent task in Pocket, and principle 1 of the vision: under five seco
  ┌──────────────────────────────────┐
  │ ✕   [Dépense|Revenu|Virement]    │  close, type switch (segmented)
  │             12,40 €              │  amount (amount.entry)
- │ [Courses] [Essence] [Café]       │  likely lines (chips)
- │ [Sorties] [Pharmacie] [Autre…]   │
- │ [Aujourd'hui] [Compte courant]   │  entry options (compact chips)
+ │ [Courses] [Sorties] [Carburant]  │  likely lines (chips)
+ │ [Cadeaux] [Animaux] [Autre…]     │
+ │ [Aujourd’hui] [Compte courant]   │  entry options (compact chips)
  │ ( 1 ) ( 2 ) ( 3 ) ( ⌫ )          │  keypad, 4 columns
  │ ( 4 ) ( 5 ) ( 6 ) (   )          │
  │ ( 7 ) ( 8 ) ( 9 ) ( ✓ )          │  save key spans three rows,
@@ -139,7 +138,7 @@ The most frequent task in Pocket, and principle 1 of the vision: under five seco
 
 | Step      | What happens                                                                                                                                                                                                                                                                                                                  | Time budget                                               |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| 1. Open   | FAB (Android), _Ajouter_ in the sidebar or rail (web), the launcher shortcut, or the daily reminder notification. Android: container transform from the FAB (`spring.spatial.slow`), but the keypad **accepts input from the first frame**; keys typed during the transform are not lost.                                     | ≤ 300 ms warm; ≤ 1.5 s from a cold start via the shortcut |
+| 1. Open   | FAB (Android), _Ajouter_ in the sidebar or rail (web), the launcher shortcut, or the _Rappel du soir_ notification. Android: container transform from the FAB (`spring.spatial.slow`), but the keypad **accepts input from the first frame**; keys typed during the transform are not lost.                                   | ≤ 300 ms warm; ≤ 1.5 s from a cold start via the shortcut |
 | 2. Amount | The amount area is focused and empty (`0` in pencil as a placeholder, `,00 €` hidden). Digits fill from the left like a calculator display: `1`, `12`, `12,`, `12,4`, `12,40`. A third decimal digit is refused (`REJECT` haptic, nothing changes). Backspace removes one character; long-press clears (`LONG_PRESS` haptic). | ~1.5 s                                                    |
 | 3. Line   | Tap one of the likely-line chips. The chip fills and shows a check; the line's name replaces _Hors plan_ under the amount. Tapping the selected chip again deselects it. _Autre…_ (web: _Autre ligne…_) opens the [Line picker](components/pocket-components.md#line-picker) in a sheet.                                      | ~1 s                                                      |
 | 4. Save   | Tap the save key (`check`, content description _Enregistrer_). `CONFIRM` haptic, the key morphs to a check, the screen closes.                                                                                                                                                                                                | ~0.5 s                                                    |
@@ -160,7 +159,7 @@ The chip **selects**, it doesn't save. A mistaken chip is fixed by tapping anoth
 | Field                   | Default                              | Changes when                                                                                                                                                                |
 | ----------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Type                    | _Dépense_                            | The type switch at the top; _Remboursement_ is a switch in the expense's options                                                                                            |
-| Date                    | Today (_Aujourd'hui_)                | Changed in Entry options; future dates are not selectable (a future expense is a plan: use a one-off line)                                                                  |
+| Date                    | Today (_Aujourd’hui_)                | Changed in Entry options; future dates are not selectable (a future expense is a plan: use a one-off line)                                                                  |
 | Account                 | The global _Compte par défaut_       | A selected line has its own default account: the account follows the line. If the person picked an account by hand first, their pick wins and the line doesn't override it. |
 | Line                    | none (_Hors plan_)                   | A chip or the Line picker                                                                                                                                                   |
 | Description, Étiquettes | empty                                | Entry options                                                                                                                                                               |
@@ -191,10 +190,10 @@ For an expense paid by card but meant to come out of a pot (the holiday paid fro
 1. In Entry options, tap _Payé avec la poche…_. A sheet (Android) or menu (web) lists pots with their available amount (balance minus anything already _à reprendre_).
 2. Pick a pot. The option now reads _Payé avec la poche Voyage_, with the pot's pocket-shaped avatar.
 3. Under the amount, a pencil line says what will happen: _180 € à reprendre de la poche Voyage_ (the existing glossary string, with the amount live as you type).
-4. **Shortfall**: if the amount is above what the pot has available, the line becomes the information string _La poche Voyage contient 120 €. Les 60 € restants comptent dans ce mois._ It is information, in `onSurfaceVariant`, not an error; saving is allowed.
+4. **Shortfall**: if the amount is above what the pot has available, the line becomes the information string, here for 150 € paid with the provision: _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants comptent dans ce mois._ It is information, in `onSurfaceVariant`, not an error; saving is allowed.
 5. Save. Pocket records the expense on the paying account, marked as paid from the pot for the covered part, and creates a pending transfer pot → paying account for the covered amount.
 
-The line chip is still useful here (the holiday on _Vacances_): the line's spending shows it, but the part covered by the pot doesn't reduce _Reste à dépenser_.
+A line chip is still useful here: the line's spending shows the expense, but the part covered by the pot doesn't reduce _Reste à dépenser_. With no line, it stays _Hors plan_, like the example's _Billets de train_ (180 €, paid with the poche Voyage on 1er décembre).
 
 ### Counts-for suggestion
 
@@ -241,7 +240,7 @@ Saving keeps nothing on Add. The next open starts empty with fresh defaults; no 
 
 - The amount area is announced as _Montant, 12 euros 40_ (not "12 virgule 40"). Each key has a label (_Virgule_, _Effacer_; long-press action _Tout effacer_).
 - The line chips are a single-select group; selection is announced (_Courses, sélectionnée_).
-- After saving on Home, a polite announcement reads the new figure: _Reste à dépenser : 412 euros 30_ (Home's live region, see [Hero amount](components/pocket-components.md#hero-amount)).
+- After saving on Home, a polite announcement reads the new figure: _Reste à dépenser : 773 euros 25_ (785,65 € before the 12,40 € expense) (Home's live region, see [Hero amount](components/pocket-components.md#hero-amount)).
 
 ---
 
@@ -249,11 +248,11 @@ Saving keeps nothing on Add. The next open starts empty with fresh defaults; no 
 
 ### Opening a transaction
 
-- **Android**: tap a [Transaction row](components/pocket-components.md#transaction-row) anywhere (Activity, line detail, account history, search results) to push the transaction screen. It's a full screen, not a sheet: it has up to nine fields and the keyboard needs the room. Top app bar: `close`, the type as title (_Dépense_), `delete` as an action, and _Enregistrer_ as a text button (disabled until a change, see [Forms and validation](#the-save-button)).
+- **Android**: tap a [Transaction row](components/pocket-components.md#transaction-row) anywhere (Activity, line detail, account history, search results) to push the transaction screen. It's a full screen, not a sheet: it has up to nine fields and the keyboard needs the room. Top app bar: `close`, the type as title (_Dépense_) and `more_vert` holding _Supprimer_; the filled _Enregistrer_ is pinned at the bottom and stays enabled ([Forms and validation](#the-save-button)).
 - **Web**: the transaction opens in the detail pane at expanded width and up, or as its own page below that. See [List-detail on web](#list-detail-on-web).
 - There is no read-only view mode: the screen is the form.
 
-Fields, in order: _Montant_, type (menu), _Ligne_, _Date_, _Compte_ (or _De_ / _Vers_), _Description (facultatif)_, _Étiquettes_, _Compte pour_, _Payé avec la poche…_. Fields that don't apply to the type are absent, not disabled.
+Fields, in order: _Montant_, type (segmented button _Dépense_ / _Revenu_, plus the _Remboursement_ switch on an expense; a _Virement_ or _Ajustement_ shows its type as the title only), _Ligne_, _Date_, _Compte_ (or _De_ / _Vers_), _Description (facultatif)_, _Étiquettes_, _Compte pour_, _Payé avec la poche…_. Fields that don't apply to the type are absent, not disabled.
 
 Rules:
 
@@ -265,11 +264,11 @@ Rules:
 
 Three ways in, one result:
 
-| Where                          | How                                                                      |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| Transaction screen (both apps) | `delete` in the top app bar (Android) or the detail pane's toolbar (web) |
-| Activity row, Android          | Swipe from the end edge towards the start (right to left)                |
-| Activity row, web              | `more_vert` on the row (visible on hover and focus) → _Supprimer_        |
+| Where                          | How                                                                                            |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Transaction screen (both apps) | _Supprimer_ in the top app bar's `more_vert` menu (Android) or the detail pane's toolbar (web) |
+| Activity row, Android          | Swipe from the end edge towards the start (right to left)                                      |
+| Activity row, web              | `more_vert` on the row (visible on hover and focus) → _Supprimer_                              |
 
 No confirmation dialog. The row collapses (`spring.spatial.default` height, `spring.effects.fast` fade) and the snackbar shows _Dépense supprimée_ with _Annuler_. For other types: _Opération supprimée_.
 
@@ -283,7 +282,7 @@ No confirmation dialog. The row collapses (`spring.spatial.default` height, `spr
 
 **Deleting an automatic entry.** If the deleted transaction was logged by an automatic line, that occurrence doesn't get logged again silently. It comes back as _À valider_ on its line (still counting at the planned amount), so a wrongly logged rent can be re-entered with the right amount or skipped with _Pas ce mois-ci_.
 
-**Deleting a paid-from-pot expense** also removes its pending transfer if not yet done. If the transfer was already marked _C'est fait_, the transfer stays (it happened at the bank) and only the expense goes.
+**Deleting a paid-from-pot expense** also removes its pending transfer if not yet done. If the transfer was already marked _C’est fait_, the transfer stays (it happened at the bank) and only the expense goes.
 
 ### Undo
 
@@ -309,7 +308,7 @@ Transactions in a closed month stay editable: corrections and late receipts real
 
 1. Opening a transaction whose month is closed shows a note above the first field, `info` icon, `bodyMedium`, `onSurfaceVariant`: _Novembre est clôturé. La différence sera reportée sur décembre._
 2. Saving recalculates the closed month's actual figures. The difference with its snapshot shows on that month as _Modifié après clôture : −12 €_ (`labelSmall`, `edit_calendar`).
-3. The same difference is carried into the current open month as a carried entry: Home's figures move, and the month's Activity shows a row _Report de novembre_ with the amount, which can be opened but not edited (it follows the closed month).
+3. The same difference is carried into the current open month as a carried entry: Home's figures move, and the month's Activity shows a row _Reporté de novembre_ with the amount, which can be opened but not edited (it follows the closed month).
 4. The leftover choice made at close is not redone.
 
 The same applies to deleting, adding a late transaction dated in a closed month, changing a date across the boundary, and changing _Compte pour_ into or out of a closed month. When the edit moves money between two closed months, each shows its own _Modifié après clôture_; the net goes to the open month.
@@ -324,8 +323,8 @@ Applies to every form: Add, the transaction screen, line, group, account and pot
 
 - A form **has changes** when at least one value differs from its starting value. Typing then deleting back to the original is no change. On Add, the starting values are the defaults, so an amount other than empty or any changed option counts.
 - No changes: leaving is immediate, with the normal back animation. No dialog.
-- Changes: leaving asks once, with the dialog from [09-content.md](09-content.md#confirmation-dialogs): title _Abandonner les modifications ?_, no body, buttons _Abandonner_ and _Continuer l'édition_.
-- _Continuer l'édition_ is the default (focused) button and the result of dismissing the dialog (scrim tap, back).
+- Changes: leaving asks once, with the dialog from [09-content.md](09-content.md#confirmation-dialogs): title _Abandonner les modifications ?_, no body, buttons _Abandonner_ and _Continuer l’édition_.
+- _Continuer l’édition_ is the default (focused) button and the result of dismissing the dialog (scrim tap, back).
 - The dialog never appears after a successful save, or when leaving is caused by the app (session expiry keeps the values; see [Authentication](#authentication)).
 - Setup and month close write nothing until their step's _Continuer_ or final button, so leaving them follows the same rule per step. Setup's finished steps are already saved and are never lost.
 
@@ -345,7 +344,7 @@ Predictive back must be on (`predictiveBackGestureEnabled: true`; see [06-motion
 
 ### Accessibility
 
-The dialog moves focus to _Continuer l'édition_. On close, focus returns to the control that triggered the leave (or to the field that had focus if the person chose to continue).
+The dialog moves focus to _Continuer l’édition_. On close, focus returns to the control that triggered the leave (or to the field that had focus if the person chose to continue).
 
 ---
 
@@ -359,7 +358,7 @@ Thresholds from [06-motion-haptics.md](06-motion-haptics.md#loading):
 | -------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Under 300 ms         | Nothing. The previous content stays, or the page is blank for that moment.                                 |
 | 300 ms to 2 s        | Lists: skeleton rows. Whole screens with no structure yet: `LoadingIndicator`.                             |
-| Over 2 s, or unknown | `LoadingIndicator` plus one line saying what's happening (_Synchronisation…_, _Préparation de l'export…_). |
+| Over 2 s, or unknown | `LoadingIndicator` plus one line saying what's happening (_Synchronisation…_, _Préparation de l’export…_). |
 
 ### Skeleton rules
 
@@ -418,7 +417,7 @@ What can be done offline:
 
 | Offline on Android |                                                                                                                                                                                              |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Works, queued      | Add any transaction; edit and delete transactions; _Valider_ a due item; _C'est fait_ on a pending transfer; assign a line to an unplanned expense in the weekly check-in; undo any of these |
+| Works, queued      | Add any transaction; edit and delete transactions; _Valider_ a due item; _C’est fait_ on a pending transfer; assign a line to an unplanned expense in the weekly check-in; undo any of these |
 | Works, read-only   | Home, Activity, search (on cached months), Plan, Comptes, Les mois à venir                                                                                                                   |
 | Needs a connection | Plan and line edits, move money, accounts and pots edits, _Corriger le solde_, month close and reopen, setup, settings, export, log in                                                       |
 
@@ -428,7 +427,7 @@ Actions that need a connection are shown but disabled offline, and a single line
 
 **When it sends.** After each queued save (if online), when connectivity returns, when the app comes to the foreground, and on pull to refresh. Operations are sent in order, one batch per sync, each with a client-generated id so a resend is never a duplicate.
 
-**Retries.** Network failures retry with backoff (about 5 s, 30 s, 2 min) and then wait for the next trigger. They don't count as failures: the status stays _hors ligne_ or _en attente_. A **rejection** by the server (validation, a deleted account) is a failure: that operation stops, the others continue.
+**Retries.** Network failures retry with backoff (about 5 s, 30 s, 2 min) and then wait for the next trigger. They don't count as failures: the status stays _Pas de connexion_, with the queued count. A **rejection** by the server (validation, a deleted account) is a failure: that operation stops, the others continue.
 
 ### Pending markers on rows
 
@@ -438,17 +437,17 @@ Actions that need a connection are shown but disabled offline, and a single line
 
 ### Sync status
 
-The [Sync status](components/pocket-components.md#sync-status) component shows only when there's something to say. Android: in Home's and Activity's top app bar. Web: at the bottom of the sidebar (expanded) or the top of the page (compact, medium).
+The [Sync status](components/pocket-components.md#sync-status) component (_Synchronisation_) shows only when there's something to say. Android: an icon in Home's and Activity's top app bars, before the actions, with a count badge: queued operations in `primary` / `onPrimary`, failed ones in `error` / `onError`. Web: offline is its only state (see [Web: online only](#web-online-only)); it shows as the sidebar item _Synchronisation_ above _Réglages_ (expanded), an icon-only status above _Réglages_ on the rail (medium), and the banner alone (compact). The table below is the Android one.
 
-| State                   | Icon                                         | Text                                                 | Tap                                 |
-| ----------------------- | -------------------------------------------- | ---------------------------------------------------- | ----------------------------------- |
-| All sent, online        | none (hidden)                                |                                                      |                                     |
-| Offline, nothing queued | `cloud_off`                                  | _Pas de connexion_                                   | Sheet explaining what works offline |
-| Offline, queued         | `cloud_off`                                  | _Pas de connexion, 2 opérations pas encore envoyées_ | Sheet listing queued operations     |
-| Sending                 | `sync` (rotating, stops with reduced motion) | _Synchronisation…_                                   |                                     |
-| Failed                  | `sync_problem`                               | _3 opérations n'ont pas pu être envoyées._           | Sheet listing failures, _Réessayer_ |
+| State                   | Icon                                         | Text                                                 | Tap                                                        |
+| ----------------------- | -------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------- |
+| All sent, online        | none (hidden)                                |                                                      |                                                            |
+| Offline, nothing queued | `cloud_off`                                  | _Pas de connexion_                                   | Plain tooltip with the label; nothing to list              |
+| Offline, queued         | `cloud_off` + count badge                    | _Pas de connexion, 2 opérations pas encore envoyées_ | Sheet _Pas encore envoyées_ listing the queued operations  |
+| Sending                 | `sync` (rotating, stops with reduced motion) | _Synchronisation…_                                   | Plain tooltip with the label                               |
+| Failed                  | `sync_problem` + count badge                 | _3 opérations n’ont pas pu être envoyées._           | Sheet _Pas encore envoyées_ listing them, with _Réessayer_ |
 
-Failures use `error` color on the icon only; the text stays `onSurface`. There's no notification for sync state.
+Failures use `error` color on the icon and its badge only; the text stays `onSurface`. A failed refetch (pull to refresh, a screen load) is not a sync state: it shows the snackbar _Le serveur ne répond pas. Réessaie dans un moment._ and adds no count. There's no notification for sync state.
 
 ### Conflicts
 
@@ -462,8 +461,9 @@ Pocket has one user and two devices, so conflicts are rare and **last write wins
 
 ### Web: online only
 
-- When the browser goes offline (or the API stops answering for more than 10 s), a banner appears at the top of the content: _Pas de connexion. Les modifications ne sont pas enregistrées._ `cloud_off` icon, `surfaceContainerHigh`, not dismissable, gone automatically when back online.
-- The page keeps showing what it has. Every control that writes is disabled: _Ajouter_, _Enregistrer_, _Valider_, _C'est fait_, row menus' write actions. Forms already open keep their typed values so they can be saved when the connection returns.
+- When the browser goes offline (or the API stops answering for more than 10 s), a banner appears at the top of the content: _Pas de connexion. Les modifications ne sont pas enregistrées._ `cloud_off` 24px, text `bodyMedium`, `surfaceContainerHigh`, `corner.large`, padding `space.3` vertical and `space.4` horizontal; not dismissable, gone automatically when back online. At expanded the sidebar item _Synchronisation_ shows `cloud_off` too, and at medium the rail's status icon.
+- The web has no sending and no failed state ([Decisions](#decisions), 14): nothing is queued, so a save either reaches the server or fails in its form ([Saving states](#saving-states)).
+- The page keeps showing what it has. Every control that writes is disabled: _Ajouter_, _Enregistrer_, _Valider_, _C’est fait_, row menus' write actions. Forms already open keep their typed values so they can be saved when the connection returns.
 - Nothing is queued on the web. That's deliberate: two queues on two devices is how conflicts start.
 
 ### Session expiry
@@ -472,7 +472,7 @@ Covered in [Authentication](#authentication). The queue is never dropped by an e
 
 ### Accessibility
 
-Sync status changes are announced politely only on transitions to _Pas de connexion_ and to failure, not on each send. The pending marker's content description is part of the row's description: _Café, 3 euros 20, Compte courant, pas encore envoyée_.
+Sync status changes are announced politely on three transitions, as in [Sync status](components/pocket-components.md#sync-status): going offline (_Pas de connexion_), back online with the queue sent, and a failure. Nothing is announced while sending. The pending marker's content description is part of the row's description: _Animaux, 12 euros 90, Croquettes, compte courant, aujourd’hui, pas encore envoyée._
 
 ---
 
@@ -484,7 +484,7 @@ Sync status changes are announced politely only on transitions to _Pas de connex
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Delete a transaction                  | Undo snackbar                                                                                                                                    | _Dépense supprimée_ / _Opération supprimée_                                                                                                           |
 | _Valider_ a due item                  | Undo snackbar                                                                                                                                    | _Électricité validée : 71,20 €_                                                                                                                       |
-| _C'est fait_ on a pending transfer    | Undo snackbar                                                                                                                                    | _Virement noté_                                                                                                                                       |
+| _C’est fait_ on a pending transfer    | Undo snackbar                                                                                                                                    | _Virement noté_                                                                                                                                       |
 | _Corriger le solde_                   | Undo snackbar                                                                                                                                    | _Solde corrigé : ajustement de −12,40 €_                                                                                                              |
 | Move money between lines              | Undo snackbar                                                                                                                                    | _20 € pris sur Cadeaux pour Sorties_                                                                                                                  |
 | Skip an occurrence (_Pas ce mois-ci_) | Undo snackbar                                                                                                                                    | _Électricité : pas ce mois-ci_                                                                                                                        |
@@ -493,8 +493,8 @@ Sync status changes are announced politely only on transitions to _Pas de connex
 | Delete a line with no transactions    | Undo snackbar                                                                                                                                    | _Ligne supprimée_                                                                                                                                     |
 | Delete a line with history            | Dialog, archive offered first                                                                                                                    | 09: _Supprimer « Courses » ?_                                                                                                                         |
 | Delete an account                     | Dialog; only possible with no operations                                                                                                         | 09: _Supprimer « Livret A » ?_                                                                                                                        |
-| Delete a group                        | Only when it has no lines (archived included). Undo snackbar. Otherwise the menu item is disabled with _Déplace ou supprime ses lignes d'abord._ | _Groupe supprimé_                                                                                                                                     |
-| Delete a pot                          | Only when its balance is zero and nothing is _à reprendre_; undo snackbar. Otherwise disabled with _Vide la poche d'abord._                      | _Poche supprimée_                                                                                                                                     |
+| Delete a group                        | Only when it has no lines (archived included). Undo snackbar. Otherwise the menu item is disabled with _Déplace ou supprime ses lignes d’abord._ | _Groupe supprimé_                                                                                                                                     |
+| Delete a pot                          | Only when its balance is zero and nothing is _à reprendre_; undo snackbar. Otherwise disabled with _Vide la poche d’abord._                      | _Poche supprimée_                                                                                                                                     |
 | Delete a tag                          | Removes it from all its operations; undo snackbar                                                                                                | _Étiquette supprimée_                                                                                                                                 |
 | Remove a month override               | Undo snackbar                                                                                                                                    | _Montant de décembre retiré_                                                                                                                          |
 | Change the month start day            | Dialog: the current month keeps its dates, the next one is the transition month                                                                  | _Changer le début du mois ?_ / _Décembre garde ses dates. Janvier ira du 5 au 31 janvier, puis chaque mois commencera le 1er._ / _Changer_, _Annuler_ |
@@ -504,7 +504,7 @@ Sync status changes are announced politely only on transitions to _Pas de connex
 
 ### Archive versus delete
 
-- **Archive** is the normal way to stop something. It keeps history, can be undone at any time with _Désarchiver_, and is the action offered first in menus. Archived lines and accounts are listed under a collapsed _Archivées_ / _Archivés_ section at the bottom of Plan and Comptes.
+- **Archive** is the normal way to stop something. It keeps history, can be undone at any time with _Désarchiver_, and is the action offered first in menus. Archived lines are hidden from Plan and listed under _Lignes archivées_ in its overflow menu, the same way as _Comptes archivés_. Archived accounts are hidden from Comptes and reached from _Comptes archivés_ in its overflow menu.
 - **Delete** is for mistakes: a line created by error, an account typed twice. When deleting would lose history, the dialog says what happens and offers _Archiver_ as the first button.
 - Archiving a line ends it from the current month on: its future planned amounts disappear from Les mois à venir; the current month keeps any transactions already on it and its plan for this month. Archiving an account with a non-zero balance is allowed (the bank account was closed and the balance is stale); its balance stops counting in totals.
 
@@ -522,8 +522,9 @@ Applies to Activity. Uses [Search](components/system-components.md#search), [Chi
 
 ### Entry
 
-- **Android**: the M3 search bar at the top of Activity, placeholder _Rechercher une opération_. Tapping it expands the search view (full screen) with the filter chips row beneath the field. Back collapses it and restores the month view.
-- **Web**: a search field at the top of the list pane (expanded) or the page (compact, medium), always visible. The filter chips row sits under it.
+- **Android**: the `search` icon button in Activité's top app bar (_Rechercher_) opens the full-screen M3 search view, placeholder _Rechercher une opération_; the input has no container of its own inside the `surfaceContainerHigh` view, with a 1dp `outlineVariant` divider under the header. The filter chips row sits beneath the field. Back closes it and restores the month view.
+- **Web** (every width): a search field always visible at the top of the list (the list pane at expanded). The filter chips row sits under it.
+- In the month view the filter chips are always visible under the Month switcher, in one row that scrolls sideways. There is no filter toggle ([Decisions](#decisions), 13).
 
 ### What a query matches
 
@@ -541,7 +542,7 @@ Search runs as you type, 250 ms after the last keystroke, from the first charact
 
 ### Filters
 
-The chips row: _Période_, _Ligne_, _Étiquette_, _Compte_, _Type_. Each is a filter chip with a dropdown arrow; once set, it shows the value (_Courses_, _Voyage 2026_, _Compte courant_) and a filled style, and the arrow becomes `close` to clear it.
+The chips row, in this order: _Période_, _Ligne_, _Étiquette_, _Compte_, _Type_. Unset, each is a filter chip ending with `expand_more`. Once set, it is filled, shows its name and value (_Ligne : Courses_, _Étiquette : Anniversaire Léa_, _Compte : Compte courant_) and ends with `close`, which clears it; tapping the chip body reopens its picker.
 
 | Filter      | Picker                                                                                                         | Values                                               |
 | ----------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
@@ -553,7 +554,7 @@ The chips row: _Période_, _Ligne_, _Étiquette_, _Compte_, _Type_. Each is a fi
 
 - Filters combine with AND across chips and OR within a chip.
 - With no query and no filter, Activity is the current budget month (Month switcher visible). Setting a query or any filter switches to search mode: the Month switcher hides and _Période_ governs the scope, default _Tout_ ("When did I last pay the vet?" needs all time).
-- _Effacer les filtres_ appears at the end of the row once two or more filters are set.
+- _Effacer les filtres_ appears at the end of the row only once two or more filters are set; with one, its `close` is enough.
 - Opening a line's history from Plan or Home is Activity with the _Ligne_ filter set.
 - **Web**: query and filters live in the URL so a search can be reloaded and the back button undoes a filter change. **Android**: they survive leaving and returning to Activity within the session, and reset on cold start.
 - **Android offline** searches the cached months only. If _Période_ reaches beyond them, a line under the chips says _Pas de connexion : recherche sur les 13 derniers mois._
@@ -561,7 +562,7 @@ The chips row: _Période_, _Ligne_, _Étiquette_, _Compte_, _Type_. Each is a fi
 ### Results
 
 - Grouped by day, newest first, under [Day headers](components/pocket-components.md#day-header). Day headers include the year when it isn't the current year (_Lundi 7 décembre 2025_).
-- Above the results, one summary line in `bodyMedium`: _8 opérations, 214,60 € au total_. The total is expenses minus refunds, the same rule as _spent_. When the results are only income, the total is income; when they mix income or transfers with expenses, those aren't added and the line says _8 opérations, 214,60 € de dépenses_. This is the "total a tag" feature from the spec.
+- Above the results, one summary line in `bodyMedium`: _12 opérations, 486,30 € au total_. The total is expenses minus refunds, the same rule as _spent_. When the results are only income, the total is income; when they mix income or transfers with expenses, those aren't added and the line says _12 opérations, 486,30 € de dépenses_. This is the "total a tag" feature from the spec.
 - **Highlighter on matches**: the matched characters in description, line, tag or account names get a `pocket.highlight` background with `pocket.onHighlight` text; an amount match highlights the whole amount. This is the one place where several highlights per screen are allowed ([02-color.md](02-color.md#the-highlighter-where-its-allowed)). Filters alone highlight nothing.
 - Results are the same rows as anywhere else: tap to edit, swipe to delete on Android, with undo.
 - Results load in pages of 50 as you scroll, with skeleton rows at the end while loading.
@@ -574,28 +575,28 @@ The chips row: _Période_, _Ligne_, _Étiquette_, _Compte_, _Type_. Each is a fi
 
 ### Accessibility
 
-The result count is announced politely after each search settles (_8 opérations_). Highlighted matches aren't announced differently. Each filter chip announces its state (_Ligne : Courses, filtre actif_).
+The result count is announced politely after each search settles (_12 opérations_). Highlighted matches aren't announced differently. Each filter chip announces its state (_Ligne : Courses, filtre actif_).
 
 ---
 
 ## Pickers
 
-One table for every picker in Pocket. The choice of container follows M3: a **menu** for short lists chosen from a field, a **bottom sheet** on Android when the list is long, searchable or shows extra information, a **dialog** for the system date picker. On web, sheets become popovers anchored to the field at medium width and up, and bottom sheets at compact width.
+One table for every picker in Pocket. The choice of container follows M3: an **exposed dropdown menu** for short lists chosen from a form field, a **bottom sheet** on Android when the choice comes from a chip or the list is long, searchable or shows extra information, a **dialog** for the system date picker. On web, sheets become popovers (listboxes for lists) anchored to the trigger at medium width and up, and stay bottom sheets at compact width.
 
-| Picker           | Items                                                                    | Android                                                                                                                                                                                      | Web (medium and up)                                                                                 | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account          | Usually 3 to 6                                                           | Exposed dropdown menu; each item: account avatar, name, balance (`amount.small`, ink)                                                                                                        | Select-style menu, same content                                                                     | Archived accounts excluded. On _Vers_ in a transfer, pots are listed under their account, indented.                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Line             | 10 to 60                                                                 | [Line picker](components/pocket-components.md#line-picker) in a modal bottom sheet, with a search field, grouped by group with [Group headers](components/pocket-components.md#group-header) | Combobox popover: type to filter, arrows to move, Enter to choose                                   | Shows only lines that fit the context (type on Add, kind in move money). _Hors plan_ is the first item where a transaction can have no line.                                                                                                                                                                                                                                                                                                                                                                                      |
-| Group            | 5 to 15                                                                  | Exposed dropdown menu with group avatars                                                                                                                                                     | Select menu                                                                                         | _Nouveau groupe_ at the bottom opens the group editor                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Icon             | The curated list from [07-iconography.md](07-iconography.md#group-icons) | Bottom sheet, grid of 48dp cells grouped by theme with `titleSmall` theme titles                                                                                                             | Popover grid, 40px cells                                                                            | Selected cell: `secondaryContainer` fill and a check badge. Arrow keys move in the grid on web.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Color            | The ten group colors                                                     | Inline in the editor: a row of ten 40dp swatches, wrapping                                                                                                                                   | Same, 32px                                                                                          | Each swatch has its French name as label (_Menthe_); selected has a check. Never a free color picker.                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Date             | Any past day up to today                                                 | Chips _Aujourd'hui_, _Hier_ inline, then the M3 date picker dialog for anything else                                                                                                         | Same chips, then the M3-styled date picker in a popover; the field also accepts typing `07/12/2026` | Monday-first weeks. Future days are disabled on transactions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Date range       | Two dates                                                                | M3 date range picker, full-screen dialog                                                                                                                                                     | Two-month popover range picker                                                                      | Quick choices first (see [Search and filter](#filters))                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Month            | Budget months                                                            | Bottom sheet: a year with `chevron_left` / `chevron_right` and a 3 × 4 grid of month names                                                                                                   | Popover with the same grid                                                                          | Used for _À partir de_, _Jusqu'à_, override months, _Compte pour_, the Month switcher's jump. Closed months show a small filled dot, the current month the highlighter marker. Months that can't be chosen (before the first budget month, closed months for plan edits) are disabled. One exception: _À partir de_ on a bill line that has an end month (a loan, an instalment purchase) can go back up to 10 years, so payment counts start at the real first payment. Months before Pocket create no due items and no entries. |
-| Day of month     | 1 to 31                                                                  | Dialog with a 7-column grid of 31 numbers (not a calendar: no weekdays)                                                                                                                      | Popover grid                                                                                        | Helper under 29, 30, 31: _Les mois plus courts : le dernier jour._ Error from 09 if typed out of range.                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Frequency        | The seven options in the 09 glossary                                     | Exposed dropdown menu                                                                                                                                                                        | Select menu                                                                                         | _Chaque semaine_ only for spending lines. _Une seule fois_ then asks a month. Every-N-months options ask the first month.                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Pot              | Pots with available amount                                               | Bottom sheet list with pocket avatars                                                                                                                                                        | Menu                                                                                                | Used by _Payé avec la poche…_, leftover, _Couvrir avec une poche_                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Type (Add, edit) | Four types                                                               | Menu                                                                                                                                                                                         | Menu                                                                                                | See [Switching type](#switching-type)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Picker           | Items                                                                    | Android                                                                                                                                                                                                                                                                                                                                                                                                 | Web (medium and up)                                                                                                                           | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account          | Usually 3 to 6                                                           | From Add's account chip and transaction edit: bottom sheet of [Account rows](components/pocket-components.md#account-row), picker variant (avatar, name, balance; the current one shows `check`). In forms (line editor _Compte par défaut_, transfer _De_ / _Vers_): exposed dropdown menu, items with avatar, name, balance                                                                           | Popover listbox from the chip; exposed dropdown in forms, same content                                                                        | Archived accounts excluded. On _Vers_ in a transfer, pots are listed under their account, indented. See [Decisions](#decisions), 12.                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Line             | 10 to 60                                                                 | [Line picker](components/pocket-components.md#line-picker) in a modal bottom sheet, with the search field _Rechercher une ligne_ always at the top, grouped by group with [Group headers](components/pocket-components.md#group-header)                                                                                                                                                                 | Combobox popover: type to filter, arrows to move, Enter to choose                                                                             | Shows only lines that fit the context (type on Add, kind in move money). _Hors plan_ is the first item where a transaction can have no line.                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Group            | 5 to 15                                                                  | Exposed dropdown menu with group avatars                                                                                                                                                                                                                                                                                                                                                                | Select menu                                                                                                                                   | _Nouveau groupe_ at the bottom opens the group editor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Icon             | The curated list from [07-iconography.md](07-iconography.md#group-icons) | Bottom sheet, grid of 48dp cells grouped by theme with `titleSmall` theme titles                                                                                                                                                                                                                                                                                                                        | Popover grid, 40px cells                                                                                                                      | Selected cell: `secondaryContainer` fill and a check badge. Arrow keys move in the grid on web.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Color            | The ten group colors                                                     | Inline in the editor: a row of ten 40dp swatches, wrapping                                                                                                                                                                                                                                                                                                                                              | Same, 32px                                                                                                                                    | Each swatch has its French name as label (_Menthe_); selected has a check. Never a free color picker.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Date             | Any past day up to today                                                 | Add's date chip opens the quick choices _Aujourd’hui_, _Hier_, _Autre date…_ in a bottom sheet; _Autre date…_ opens the M3 date picker dialog. Date fields elsewhere open the dialog directly                                                                                                                                                                                                           | Quick choices in a popover (bottom sheet at compact), then the M3-styled date picker in a popover; the field also accepts typing `07/12/2026` | Monday-first weeks. Future days are disabled on transactions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Date range       | Two dates                                                                | M3 date range picker, full-screen dialog                                                                                                                                                                                                                                                                                                                                                                | Two-month popover range picker                                                                                                                | Quick choices first (see [Search and filter](#filters))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Month            | Budget months                                                            | The month list, a listbox in a bottom sheet titled _Choisir un mois_: one row per month, newest first, opened scrolled to the selected month, with the month name (year when not the current one), its dates on every row, the 8dp status dot and _Clôturé_ for closed months; the current month's name carries the highlighter as a text-box fill; _Revenir à ce mois-ci_ at the top when away from it | Popover listbox with the same rows (bottom sheet at compact)                                                                                  | Used for the Month switcher's title, _À partir de_, _Jusqu’à_, _Compte pour_, override months and pot targets. Months that can't be chosen (before the first budget month, closed months for plan edits) are shown disabled, not hidden: it is a listbox, not a menu. One exception: _À partir de_ on a bill line that has an end month (a loan, an instalment purchase) can go back up to 10 years, so payment counts start at the real first payment. Months before Pocket create no due items and no entries. See [Decisions](#decisions), 11. |
+| Day of month     | 1 to 31                                                                  | Dialog with a 7-column grid of 31 numbers (not a calendar: no weekdays)                                                                                                                                                                                                                                                                                                                                 | Popover grid                                                                                                                                  | Helper under 29, 30, 31: _Les mois plus courts : le dernier jour._ Error from 09 if typed out of range.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Frequency        | The seven options in the 09 glossary                                     | Exposed dropdown menu                                                                                                                                                                                                                                                                                                                                                                                   | Select menu                                                                                                                                   | _Chaque semaine_ only for spending lines. _Une seule fois_ then asks a month. Every-N-months options ask the first month.                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Pot              | Pots with available amount                                               | Bottom sheet list with pocket avatars                                                                                                                                                                                                                                                                                                                                                                   | Menu                                                                                                                                          | Used by _Payé avec la poche…_, leftover, _Couvrir avec une poche_                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Type (Add, edit) | _Dépense_, _Revenu_, _Virement_ + _Remboursement_                        | Not a picker: a three-segment segmented button, and _Remboursement_ is a switch (`undo`) in the expense's options                                                                                                                                                                                                                                                                                       | Same                                                                                                                                          | See [Switching type](#switching-type). Not a four-item menu: four labels don't fit 328dp, and a refund is an expense in reverse.                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 Rules:
 
@@ -603,47 +604,47 @@ Rules:
 - Choosing in a single-select picker closes it immediately; multi-select pickers (filters) have _Appliquer_ at the bottom of the sheet on Android and apply live on web.
 - Sheets and popovers never contain a second sheet. _Nouveau groupe_ replaces the menu with the editor.
 - `SEGMENT_TICK` haptic on selection in grids and menus (Android).
-- Accessibility: menus and grids expose list or grid semantics with position (_Menthe, 4 sur 10, sélectionnée_); the day grid says _Le 15_; the month grid says _Juillet 2027, clôturé_ where relevant.
+- Accessibility: menus and grids expose list or grid semantics with position (_Menthe, 4 sur 10, sélectionnée_); the day grid says _Le 15_; the month list says _Novembre, du 5 novembre au 4 décembre, clôturé_ where relevant.
 
 ---
 
 ## Month navigation
 
-Uses the [Month switcher](components/pocket-components.md#month-switcher): `chevron_left`, the month name (tap opens the month picker), `chevron_right`.
+Uses the [Month switcher](components/pocket-components.md#month-switcher): `chevron_left`, the month name (tap opens the month list, [Pickers](#pickers)), `chevron_right`.
 
 ### Where it appears
 
-| Screen                      | Month switcher                               | Range                                                                                                |
-| --------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Home                        | No. Home is always the current budget month. |                                                                                                      |
-| Activity                    | Yes (hidden in search mode)                  | First budget month to the current one. Not future months: transactions can't be dated in the future. |
-| Plan                        | Yes                                          | First budget month to 24 months ahead                                                                |
-| Rapports (web)              | Yes, for _spending by group_                 | First to current                                                                                     |
-| Les mois à venir, Vue année | No: they show many months at once            |                                                                                                      |
-| Month close                 | No: it's about one month, named in the title |                                                                                                      |
+| Screen                      | Month switcher                                                   | Range                                                                                                                      |
+| --------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Home                        | Yes, as the top app bar title (Android) or the page header (web) | First budget month to 12 months ahead                                                                                      |
+| Activity                    | Yes (hidden in search mode)                                      | First budget month to 12 months ahead. A future month has no transactions yet ([activity.md](screens/activity.md#states)). |
+| Plan                        | Yes                                                              | First budget month to 12 months ahead                                                                                      |
+| Rapports (web)              | Yes, for _spending by group_                                     | First to current                                                                                                           |
+| Les mois à venir, Vue année | No: they show many months at once                                |                                                                                                                            |
+| Month close                 | No: it's about one month, named in the title                     |                                                                                                                            |
 
 The selected month is **shared** between Activity, Plan and Rapports during a session, so looking at July in Activity then switching to Plan shows July's plan. It resets to the current month on a cold start (Android), on page load (web), and on Android after the app has been in the background for 30 minutes.
 
 ### Moving
 
 - Chevrons step one budget month. `SEGMENT_TICK` haptic; content slides with shared axis X in the direction of time ([06-motion-haptics.md](06-motion-haptics.md#transitions-between-screens)).
-- Tapping the name opens the month picker to jump.
+- Tapping the name opens the month list to jump.
 - No horizontal swipe between months: Activity rows already swipe, and the edges belong to the back gesture.
 - At the ends of the range, the chevron is disabled.
 - The month name follows [03-typography.md](03-typography.md#dates-and-time): _Juillet_, _Juillet 2027_ outside the current year, with the date range under it in `bodySmall` when the start day isn't the 1st: _5 juil. → 4 août_.
 
 ### Back to today
 
-When the switcher is not on the current month, a text button _Ce mois-ci_ appears next to it (Android: in the top app bar's actions; web: right of the switcher). It jumps back with the slide in the right direction. It isn't shown on the current month.
+When the switcher is not on the current month, a text button _Ce mois-ci_ appears at the end of the switcher's row (Activity, Plan, Rapports, and every web page). On Android Home, where the switcher is the top app bar's title, the way back is the standard icon button `today` after `settings` (accessible name and tooltip _Revenir à ce mois-ci_): chevrons, title, `settings` and a text button would need about 412dp, more than a 360dp phone. No bar goes past two actions ([Decisions](#decisions), 16). It jumps back with the slide in the right direction. It isn't shown on the current month.
 
 ### Kinds of month
 
-| Month                                                      | Looks                                                                                                                                 | Can do                                                                                                                                                                                                    |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Current** (open)                                         | Ink for actuals, pencil for plan, as everywhere                                                                                       | Everything                                                                                                                                                                                                |
-| **Past, not closed** (the previous month before its close) | Like current, plus a row at the top: _Novembre est terminé_ with _Clôturer novembre_                                                  | Everything, plus close                                                                                                                                                                                    |
-| **Closed**                                                 | The name has a filled dot and _Clôturé_ in `labelMedium` under it. Plan amounts are read-only (from the snapshot). Actuals are ink.   | Edit and add transactions (they carry, see [Editing in a closed month](#editing-in-a-closed-month)). _Rouvrir_ in the overflow menu (only the most recently closed month; see [Month close](#reopening)). |
-| **Future**                                                 | Everything in pencil: planned amounts only, slanted, no actual column. A note under the switcher: _Mois à venir : seulement le plan._ | Change plan amounts for this month (overrides), edit lines                                                                                                                                                |
+| Month                                                      | Looks                                                                                                                                                                                                                                                                                          | Can do                                                                                                                                                                                                    |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Current** (open)                                         | Ink for actuals, pencil for plan, as everywhere                                                                                                                                                                                                                                                | Everything                                                                                                                                                                                                |
+| **Past, not closed** (the previous month before its close) | Like current, plus the banner _Novembre est terminé_ / _Clôture-le en 10 secondes._ with _Clôturer_                                                                                                                                                                                            | Everything, plus close                                                                                                                                                                                    |
+| **Closed**                                                 | The name has a filled status dot; no _Clôturé_ line in the bar (the month list and the spoken label say _clôturé_). Plan amounts are read-only (from the snapshot). Actuals are ink.                                                                                                           | Edit and add transactions (they carry, see [Editing in a closed month](#editing-in-a-closed-month)). _Rouvrir_ in the overflow menu (only the most recently closed month; see [Month close](#reopening)). |
+| **Future**                                                 | Everything in pencil: planned amounts only, slanted, no actual column. The note _Mois à venir : seulement le plan._ is the first line of the content (Android) or sits under the dates (web), like _Modifié après clôture_ ([Month switcher](components/pocket-components.md#month-switcher)). | Change plan amounts for this month (overrides), edit lines                                                                                                                                                |
 
 ### Editing plan amounts from a month
 
@@ -651,7 +652,7 @@ When a line's amount is changed while a specific month is selected in Plan, Pock
 
 ### Accessibility
 
-The switcher announces _Mois précédent_ / _Mois suivant_ for the chevrons and _Décembre, du 5 décembre au 4 janvier, mois en cours_ for the name. Changing month moves no focus; the region's new heading is announced politely.
+The switcher announces _Mois précédent_ / _Mois suivant_ for the chevrons and _Décembre, du 5 décembre au 4 janvier, en cours. Choisir un mois._ for the name. Changing month moves no focus; the region's new heading is announced politely.
 
 ---
 
@@ -674,7 +675,7 @@ The rules that keep principle 3 true on every screen: _plan and actual never sha
 ### Rules
 
 1. **One figure, one kind.** A cell, a field or a chip shows either a planned or a real amount, never a value that is sometimes one and sometimes the other. When a due bill gets validated, its row changes from pencil to ink with the [due confirmation motion](06-motion-haptics.md#smaller-moments); it doesn't silently swap a number in place.
-2. **Real first.** When both appear side by side, real comes first: _92 € sur 140 €_, columns _Réel_ then _Prévu_, the year grid's current month with ink above and pencil beneath.
+2. **Real first.** When both appear side by side, real comes first: _50,00 € sur 80 €_, columns _Réel_ then _Prévu_, the year grid's current month with ink above and pencil beneath.
 3. **Name them when both are present.** Any view showing both kinds in one place labels them: column headers _Réel_ and _Prévu_ in tables and the year grid; _sur_ between the two in rows. Where a view has only one kind (coming months), the style is enough, plus _prévu_ in the section label (_Marge prévue_).
 4. **Never prefill.** Future months never display a planned amount in a place where an actual will appear. The actual column of a future month is empty, not a copy of the plan.
 5. **Planned cents hide when zero, real cents always show** ([01-direction.md](01-direction.md#design-decisions-log), D12). The difference in format is another cue.
@@ -686,11 +687,11 @@ The rules that keep principle 3 true on every screen: _plan and actual never sha
 Slant and color are invisible to screen readers, so the words carry it:
 
 - Planned amounts are read with _prévu_ / _prévus_; real ones without a qualifier, or with the verb that fits (_dépensés_, _reçus_).
-- Line row: _Courses : 92 euros dépensés sur 140 euros prévus. Reste 48 euros._ (Cents read as _92 euros 40_; zero cents are omitted in speech even on real amounts.)
-- Due row: _Électricité, à valider, 68 euros prévus, prélevé le 15._
-- Year grid cell, current month: _Décembre, réel 1 240 euros, prévu 1 300 euros._
-- Coming month: _Février, marge prévue 420 euros._
-- Hero: _Reste à dépenser : 412 euros 30._
+- Line row: _Carburant, 50 euros dépensés sur 80 prévus, reste 30 euros._ (Cents read as _64 euros 30_; zero cents are omitted in speech even on real amounts.)
+- Due row: _Électricité, 68 euros prévus, à valider aujourd’hui._
+- Year grid cell, current month: _Décembre, Sorties, réel 80 euros, prévu 60 euros._
+- Coming month: _Février 2027, marge prévue 597 euros 35._
+- Hero: _Reste à dépenser : 785 euros 65, jusqu’au 4 janvier._
 
 These descriptions are built from the same data as the visible text, not maintained separately. See [10-accessibility.md](10-accessibility.md).
 
@@ -704,10 +705,10 @@ Principle 8: overspending is information, not an alarm. Uses [Line progress](com
 
 | Situation                           | Visual                                                                                                                | Copy                                                                   |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Line over its monthly plan          | Progress bar full in the group accent up to the plan mark, then `pocket.over` stripes on `pocket.overTrack` beyond it | _20 € de plus que prévu_ (replaces the _sur 140 €_ text)               |
+| Line over its monthly plan          | Progress bar full in the group accent up to the plan mark, then `pocket.over` stripes on `pocket.overTrack` beyond it | _20 € de plus que prévu_ (replaces the _sur 60 €_ text)                |
 | Weekly line over this week's amount | Same, on the weekly bar                                                                                               | _8 € de plus cette semaine_                                            |
 | Line exactly on plan                | Full bar, no stripes                                                                                                  | _Tout est dépensé_                                                     |
-| _Reste à dépenser_ at zero          | The highlighter fades out; figure in ink                                                                              | _Plus rien à dépenser jusqu'au 4 janvier._                             |
+| _Reste à dépenser_ at zero          | The highlighter fades out; figure in ink                                                                              | _Plus rien à dépenser jusqu’au 4 janvier._                             |
 | _Reste à dépenser_ negative         | No highlighter; figure in ink with `−`                                                                                | _48 € de plus que le plan ce mois-ci._ + _Prendre sur une autre ligne_ |
 
 Never: red, the `warning` icon, a dialog, a notification, a badge, a shake, the group color changing. The line's position in the list doesn't change either.
@@ -728,8 +729,10 @@ _Reste à dépenser_ is one pool: spending lines' plans are a guide and don't lo
 
 1. Open _Prendre sur une autre ligne_. The [Move money sheet](components/pocket-components.md#move-money-sheet) opens (Android: modal bottom sheet; web: dialog at medium and up).
 2. The target is the line the action came from (from the hero: the shortfall itself, no target line). The amount is prefilled with the overspend (_20 €_) or, from a negative hero, the shortfall (_48 €_).
-3. Sources come in two sections, each with a sentence that says what it does: _Dépenses courantes_ (_Ne change pas le reste à dépenser._), spending lines with room this month, largest room first, shown as _105 € disponibles_ in pencil; then _Épargne pas encore versée_ (_Augmente le reste à dépenser d'autant._), savings lines due this month and not settled. Bill lines are not sources (someone else sets their amount). A weekly line can be a source or a target: its room is this month's plan (weekly × days ÷ 7, plus any extra already moved) minus what's spent this month. From a negative hero only the savings section shows, because moving between spending lines can't change the one pool.
+3. Sources come in two sections, each with a sentence that says what it does: _Dépenses courantes_ (_Ne change pas le reste à dépenser._), spending lines with room this month, largest room first, shown as _105 € disponibles_ in pencil; then _Épargne pas encore versée_ (_Augmente le reste à dépenser d’autant._), savings lines due this month and not settled. Bill lines are not sources (someone else sets their amount). A weekly line can be a source or a target: its room is this month's plan (weekly × days ÷ 7, plus any extra already moved) minus what's spent this month. From a negative hero only the savings section shows, because moving between spending lines can't change the one pool.
 4. The source with the most room is preselected. If it has less room than the amount, the amount is capped to that room and the button says so.
+
+   Example, Sorties 20 € over on 10 December: _Cadeaux_ 105 € disponibles (preselected), _Courses_ 90,70 € (155 € this month minus 64,30 €), _Carburant_ 30 €, _Animaux_ 27,10 €, _Coiffeur_ 25 €; then, under _Épargne pas encore versée_, _Provision assurance auto_ 29,17 €.
 5. The button carries the whole action: _Prendre 20 € sur Cadeaux_.
 6. Pocket writes two **month overrides** for the current budget month: the source's planned amount minus the amount, the target's plus the amount. If either line already has an override this month, it's adjusted rather than duplicated.
 7. The sheet closes; the bars animate to their new lengths (standard spring, no overshoot); snackbar _20 € pris sur Cadeaux pour Sorties_ with _Annuler_ (removes both overrides, or restores their previous values).
@@ -744,7 +747,7 @@ Edge cases:
 
 ### Accessibility
 
-Overspend is stated in the line's description (_Sorties : 70 euros dépensés sur 50 euros prévus, 20 euros de plus que prévu_), never conveyed by the stripes alone. Each source's spoken label says what it does (_ne change pas le reste à dépenser_ / _augmente le reste à dépenser_), and the button label carries the full action.
+Overspend is stated in the line's description (_Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu._), never conveyed by the stripes alone. Each source's spoken label says what it does (_ne change pas le reste à dépenser_ / _augmente le reste à dépenser_), and the button label carries the full action.
 
 ---
 
@@ -765,7 +768,7 @@ Every unsettled dated line of the month appears in Home's _À venir ce mois-ci_ 
 
 ### À valider: waits for one tap
 
-1. On the due day, the Upcoming row's relative date becomes _Aujourd'hui_ and its trailing action reads _Valider_ (filled tonal button). Before the due day, _Valider_ is in the row's menu (validating early is allowed: the salary that came on the 3rd).
+1. On the due day, the Upcoming row's relative date becomes _Aujourd’hui_ and its trailing action reads _Valider_ (filled tonal button). Before the due day, _Valider_ is in the row's menu (validating early is allowed: the salary that came on the 3rd).
 2. Tap _Valider_. A sheet (Android) or popover (web) opens with:
    - _Montant réel_, prefilled with the planned amount, focused, the keyboard up (Android: the decimal keyboard);
    - _Prévu : 68 €_ in pencil under it;
@@ -801,7 +804,7 @@ Uses [Pot tile](components/pocket-components.md#pot-tile), [Pending transfer row
 
 ### Money into a pot: the savings line
 
-A savings line (_Épargne Voyage, 300 € par mois_) settles with a transfer into its pot.
+A savings line (_Voyage, 200 € par mois_) settles with a transfer into its pot.
 
 - Automatic on (a standing order at the bank): on the due day Pocket records the transfer current account → pot. Highlighted the first time seen, like any automatic entry.
 - Automatic off (the default for savings): an _À valider_ row. _Valider_ records the transfer with an editable amount. _Pas ce mois-ci_ skips it (the month saves less, _Reste à dépenser_ rises).
@@ -814,35 +817,35 @@ From Add with _Payé avec la poche…_ (see [Adding an expense](#paid-from-a-pot
 1. The expense is recorded on the paying account (the current account's balance goes down), marked as paid from the pot. The covered part doesn't count in _Reste à dépenser_.
 2. A **pending transfer** pot → paying account is created for the covered amount. It's planned money (not moved at the bank yet), so it's pencil and dashed.
 3. The pot tile shows its balance in ink, unchanged (the money is still in the savings account), and under it in pencil _180 € à reprendre de la poche Voyage_. What the pot can still cover is balance minus _à reprendre_.
-4. When the person has moved the money at the bank, they tap _C'est fait_ on the Pending transfer row. The transfer becomes real: the pot's balance goes down, the paying account's goes up, the row turns solid and leaves. Snackbar _Virement noté_ with _Annuler_.
+4. When the person has moved the money at the bank, they tap _C’est fait_ on the Pending transfer row. The transfer becomes real: the pot's balance goes down, the paying account's goes up, the row turns solid and leaves. Snackbar _Virement noté_ with _Annuler_.
 
-**Shortfall.** If the pot holds less than the expense, the pot covers what it has available and the rest counts as normal spending in the month: _La poche Voyage contient 120 €. Les 60 € restants comptent dans ce mois._ The pending transfer is for 120 €.
+**Shortfall.** If the pot holds less than the expense, the pot covers what it has available and the rest counts as normal spending in the month. A 150 € expense paid with the provision: _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants comptent dans ce mois._ The pending transfer is for 116,68 €.
 
-**A pot never goes below zero.** The available amount can't be exceeded by a new pot payment, a transfer out, or a leftover cover. When a transfer out of a pot is typed above its available amount: _La poche Voyage contient 120 €._ as an inline error. Editing an earlier pot payment upward re-checks the same limit.
+**A pot never goes below zero.** The available amount can't be exceeded by a new pot payment, a transfer out, or a leftover cover. When a transfer out of a pot is typed above its available amount: _La poche Provision assurance auto contient 116,68 €._ as an inline error. Editing an earlier pot payment upward re-checks the same limit.
 
 ### Where pending transfers live
 
-- **Comptes**: a section _Virements à faire_ at the top when there are any, one row per transfer: pot avatar, _De la poche Voyage vers Compte courant_ or the reverse, the amount in pencil, the date created, and _C'est fait_.
+- **Comptes**: a section _Virements à faire_ at the top when there are any, one row per transfer: pot avatar, _De la poche Voyage vers Compte courant_ or the reverse, the amount in pencil, the date created, and _C’est fait_.
 - **Weekly check-in**: listed in its own step.
 - **The pot's detail**: its _à reprendre_ line, with the rows.
-- **Android navigation**: a small numeric badge on _Comptes_ while any are pending ([components/system-components.md#badges](components/system-components.md#badges)). No notification.
+- **Navigation**: a numeric badge on _Comptes_ while any are pending, on the navigation bar, the rail and the web sidebar ([components/system-components.md#badges](components/system-components.md#badges)). No notification.
 
 A pending transfer can be edited (amount, if the person moved a different sum) or deleted (_Supprimer_ in its menu: the pot is then not reimbursed; the expense stays paid from the pot). Deleting has undo.
 
 ### Provision: a yearly bill paid from its pot
 
-A provision (_Provision assurance auto : 30 € par mois_) is a pot fed by a savings line, tied to a bill line (_Assurance auto, 350 € en juillet_).
+A provision (_Provision assurance auto : 29,17 € par mois_) is a pot fed by a savings line, tied to a bill line (_Assurance auto, 350 € en juillet_).
 
-1. Every month, the savings line puts 30 € in (automatic or _À valider_, like any savings line).
-2. In July, the bill comes due. Its Upcoming row shows `savings` (or the pocket glyph) and _Payé avec la poche Assurance auto_ under the name.
-3. Automatic: logged on the day as paid from the pot, with a pending transfer pot → current account. _À valider_: the _Valider_ sheet has _Payé avec la poche Assurance auto_ already set and shows the shortfall text if the pot is short.
+1. Every month, the savings line puts 29,17 € in (automatic or _À valider_, like any savings line); twelve payments from août 2026 make 350,04 € by the bill on 30 juillet.
+2. In July, the bill comes due. Its Upcoming row shows `savings` (or the pocket glyph) and _Payé avec la poche Provision assurance auto_ under the name.
+3. Automatic: logged on the day as paid from the pot, with a pending transfer pot → current account. _À valider_: the _Valider_ sheet has _Payé avec la poche Provision assurance auto_ already set and shows the shortfall text if the pot is short.
 4. The bill settles its line; _Reste à dépenser_ isn't hit, except any shortfall.
 
 In Les mois à venir, the bill lowers the pot's projection in July, not July's margin ([../spec/02-concepts.md#coming-months](../spec/02-concepts.md#coming-months)).
 
 ### Accessibility
 
-A Pending transfer row reads _Virement à faire : 180 euros prévus, de la poche Voyage vers le compte courant. C'est fait._ The pot tile reads balance first, then _180 euros à reprendre_, then target progress.
+A Pending transfer row reads _Virement à faire : 180 euros prévus, de la poche Voyage vers le compte courant. C’est fait._ The pot tile reads balance first, then _180 euros à reprendre_, then target progress.
 
 ---
 
@@ -853,10 +856,10 @@ The monthly habit that makes the plan real. Target: about 10 seconds when nothin
 ### Entry
 
 - The month-close notification on the first day of the next budget month (see [Notifications](#notifications)): _Novembre est terminé_ / _Clôture-le en 10 secondes._
-- On Home, at the top of the page until it's done: a row _Novembre est terminé_ with the button _Clôturer novembre_. Calm: no badge, no color, and Home works normally around it.
-- In Plan or Activity on that month: the same row under the Month switcher.
+- On Home, at the top of the page until it's done: the banner _Novembre est terminé_ / _Clôture-le en 10 secondes._ with _Clôturer_ (accessible name _Clôturer novembre_). Calm: no badge, no color, and Home works normally around it.
+- In Plan or Activity on that month: the same banner under the Month switcher.
 
-A month can be closed once its last day has passed. Months close in order: if two months are waiting (a missed close), the older one is offered first, and the newer one's row says _Clôture d'abord octobre._
+A month can be closed once its last day has passed. Months close in order: if two months are waiting (a missed close), the older one is offered first, and the newer one's banner says _Clôture d’abord octobre._
 
 ### The flow
 
@@ -874,15 +877,15 @@ Android: full screen, one step per screen, shared axis X between steps, a step i
 
 **Step 1. Toujours à valider**. Only shown if the month has unsettled due items. Each is an Upcoming row with _Valider_ and _Pas ce mois-ci_. Body text: _Ces éléments comptent encore au montant prévu._ _Continuer_ is allowed with items left, but closing can't snapshot them at their planned amount: that would put a planned figure into the record as if it were real. So with items left, a line appears under the list before continuing: _Les 2 éléments restants ne seront pas comptés._, and the close skips them for that month (_Pas ce mois-ci_). Validating one later is a late transaction and goes through _Modifié après clôture_.
 
-**Step 2. Lignes.** Every line with a plan or activity this month, grouped by kind (_Revenus_, _Charges_, _Dépenses courantes_, _Épargne_), then _Hors plan_. Each is a [Close line row](components/pocket-components.md#close-line-row): name, real amount (ink) then planned (pencil), and for spending lines the difference in words (_20 € de plus que prévu_, _15 € de moins que prévu_). Rollover lines show their carry beneath: _Report : +12 € sur décembre_ (`redo`). This step is for reading; there are no actions except opening a line's transactions (read-only peek, then back). On web, the same as a table with _Réel_ and _Prévu_ columns.
+**Step 2. Lignes.** Every line with a plan or activity this month, grouped by kind (_Revenus_, _Charges_, _Dépenses courantes_, _Épargne_), then _Hors plan_. Each is a [Close line row](components/pocket-components.md#close-line-row): name, real amount (ink) then planned (pencil), and for spending lines the difference in words (_8,70 € de moins que prévu_ on Courses, 141,30 € sur 150 €; a bill over its plan reads the same way, _3,20 € de plus que prévu_ on Électricité). Rollover lines show their carry beneath: _30 € reportés sur décembre_ (`redo`) on Cadeaux, 90,00 € sur 120 €. This step is for reading; there are no actions except opening a line's transactions (read-only peek, then back). On web, the same as a table with _Réel_ and _Prévu_ columns.
 
-**Step 3. Reste du mois.** The leftover in `amount.display` (Android) / `displayMedium` style (web), ink, signed only when negative. Under it, how it's made in one line: _Reste à dépenser au 4 décembre, moins les reports._ Then the [Leftover choice](components/pocket-components.md#leftover-choice):
+**Step 3. Reste du mois.** The leftover in `amount.display` on both platforms, ink, signed only when negative. Under it, how it's made in one line: _156,40 € restaient le 4 décembre, moins 30 € reportés sur Cadeaux._ In the example, novembre closes with 126,40 €. Then the [Leftover choice](components/pocket-components.md#leftover-choice), titled _Que faire des 126,40 € ?_ (positive) or _Comment couvrir ces 150 € ?_ (negative):
 
-| Leftover | Choices                                           | Detail                                                                                                                                                                                                                       |
-| -------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Positive | _Mettre dans une poche_ / _Garder pour décembre_  | _Mettre dans une poche_: pot picker, amount prefilled with the whole leftover, editable down; any part not sent is kept for next month, shown live: _Gardé pour décembre : 20 €_                                             |
-| Negative | _Garder pour décembre_ / _Couvrir avec une poche_ | _Garder pour décembre_ lowers December's _Reste à dépenser_. _Couvrir avec une poche_: pot picker (available amounts shown), amount prefilled with the shortfall, capped at the pot's available amount; the rest is carried. |
-| Zero     | none                                              | The step shows _Rien à reporter._ and the final button.                                                                                                                                                                      |
+| Leftover | Choices                                           | Detail                                                                                                                                                                                                                                                                                                                                |
+| -------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Positive | _Mettre dans une poche_ / _Garder pour décembre_  | _Mettre dans une poche_: pot picker; the whole leftover goes to the pot, no split in v1 ([Decisions](#decisions), 8). _Garder pour décembre_: _126,40 € de plus à dépenser en décembre._                                                                                                                                              |
+| Negative | _Garder pour décembre_ / _Couvrir avec une poche_ | _Garder pour décembre_ lowers December's _Reste à dépenser_. _Couvrir avec une poche_: pot picker (available amounts shown), amount prefilled with the shortfall, capped at the pot's available amount; the rest is carried: _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants seront gardés pour décembre._ |
+| Zero     | none                                              | The step shows _Rien à reporter._ and the final button.                                                                                                                                                                                                                                                                               |
 
 No choice is preselected (the spec default is "Pocket asks each time"). The final button stays enabled; tapping it without a choice shows _Choisis quoi faire du reste_ on the choice group.
 
@@ -891,35 +894,35 @@ No choice is preselected (the spec default is "Pocket asks each time"). The fina
 1. `CONFIRM` haptic. The snapshot is stored: each line's planned and actual, the leftover and the choice.
 2. If a pot was chosen, a pending transfer is created (current account → pot, or pot → current account for a cover).
 3. Rollover carries and any kept leftover become carried entries in December.
-4. The screen returns to where the close was started; snackbar _Novembre clôturé_ (no undo: reopening is the undo, deliberately heavier). If a pending transfer was created, the snackbar text is _Novembre clôturé. Virement à faire : 120 € vers la poche Voyage._, and the transfer is in Comptes.
+4. The screen returns to where the close was started; snackbar _Novembre clôturé_ (no undo: reopening is the undo, deliberately heavier). If a pending transfer was created, the snackbar text is _Novembre clôturé. Virement à faire : 126,40 €._, and the transfer is in Comptes.
 5. The month's dot in the Month switcher turns from pencil outline to filled ink ([06-motion-haptics.md](06-motion-haptics.md#smaller-moments)). No confetti.
 
-Month close needs a connection on Android (it's a server save). Offline: _Clôturer novembre_ is disabled with _Disponible en ligne_, and queued operations are sent before the flow starts so the figures are final. If operations are still queued when the flow opens, step 2 shows _2 opérations pas encore envoyées seront comptées à l'envoi._ and the flow waits for the queue to empty before enabling the final button.
+Month close needs a connection on Android (it's a server save). Offline: _Clôturer novembre_ is disabled with _Disponible en ligne_, and queued operations are sent before the flow starts so the figures are final. If operations are still queued when the flow opens, step 2 shows _2 opérations pas encore envoyées seront comptées à l’envoi._ and the flow waits for the queue to empty before enabling the final button.
 
 ### The closed state
 
 - The closed month's figures are the snapshot. Plan amounts for it can't change.
 - Transactions in it can still be added, edited and deleted (see next).
-- Plan, Activity and Rapports show _Clôturé_ under the month name.
+- Plan, Activity and Rapports show the filled status dot after the month name; the month list and the spoken label say _clôturé_.
 
 ### Late transactions after close
 
-An offline expense from the 4th synced on the 6th, a forgotten receipt, an edit, a validation from step 1's skipped items:
+A forgotten receipt (in the example, a 12 € expense dated 3 décembre, added on mardi 8 décembre after novembre closed on the 5th), an offline expense synced after the close, an edit, a validation from step 1's skipped items:
 
 1. Accepted. The closed month's actual figures update; its header shows _Modifié après clôture : −12 €_ (`edit_calendar`, `labelSmall`).
-2. The difference is carried into the current open month automatically (_Report de novembre_), visible in that month's Activity and counted in _Reste à dépenser_.
+2. The difference is carried into the current open month automatically (_Reporté de novembre_), visible in that month's Activity and counted in _Reste à dépenser_.
 3. The leftover choice isn't redone, and no notification or prompt is raised. The weekly check-in mentions it once: _Novembre modifié après clôture : −12 € reportés sur décembre._
 
 ### Reopening
 
 - _Rouvrir_ is in the overflow menu of the **most recently closed month** only. Reopening an older month would ripple through every later close; for those, late edits carry instead.
 - The 09 dialog: _Rouvrir juillet ?_ / _Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé._
-- Reopening removes the month's carried entries from the next month and deletes a leftover pending transfer that hasn't been done. A transfer already marked _C'est fait_ stays (it happened at the bank) and is shown in step 3 at the next close as _Déjà mis dans la poche Voyage : 120 €_, deducted from what's left to decide. See [Decisions](#decisions).
+- Reopening removes the month's carried entries from the next month and deletes a leftover pending transfer that hasn't been done. A transfer already marked _C’est fait_ stays (it happened at the bank) and is shown in step 3 at the next close as _Déjà mis dans la poche Voyage : 126,40 €_, deducted from what's left to decide. See [Decisions](#decisions).
 - After reopening, the month is open like any past month and the Home row offers to close it again.
 
 ### Accessibility
 
-Each step has a heading and the step indicator is part of it (_Étape 2 sur 3 : Lignes_). The leftover figure is read with its sign in words (_moins 48 euros_). The final snackbar is announced.
+Each step has a heading and the step indicator is part of it (_Étape 2 sur 3 : Lignes_). The leftover figure is read with its sign in words (_moins 150 euros_). The final snackbar is announced.
 
 ---
 
@@ -929,22 +932,23 @@ _Point de la semaine_: a short weekly review that replaces envelope rituals ([..
 
 ### Entry
 
-- The weekly notification (default Sunday 19:00, set in _Réglages_): _Le point de la semaine_, text with this week's numbers.
-- _Faire le point_ in Home's overflow menu (Android) and in Home's side pane (web), any day.
+- The weekly notification (default Sunday 19:00, set in _Réglages_): _Le point de la semaine_ / _189 € dépensés cette semaine. 2 dépenses hors plan à ranger._
+- Home's banner _Le point de la semaine_ / _189 € dépensés cette semaine._ with _Faire le point_, from the reminder time until the end of Monday if not done.
+- _Faire le point_ in Activité's `more_vert` menu (Android) and its page header (web), any day.
 - Nothing nags if it's skipped. No streaks, no "you missed last week".
 
 ### The page
 
-One scrolling page, not a wizard: every section is optional and can be done in any order. Android: full screen pushed over Home. Web: reading page (720px). Sections with nothing to show are omitted.
+One scrolling page, not a wizard: every section is optional and can be done in any order. Android: full screen pushed over Home. Web: reading page (720px). Sections with nothing to show are omitted. Figures below are the example's, dimanche 13 décembre at 19:05, week of 7 → 13 décembre.
 
-1. **Cette semaine**. Total spent this week (Monday to today) in `amount.title`, ink. Then each weekly line with its week bar ([Line progress](components/pocket-components.md#line-progress)): _Courses : 22 € sur 35 €_. The week can straddle two budget months; this section shows the whole week, as Home does.
-2. **Hors plan à ranger**. Unplanned expenses from this week. Each row has a compact Line picker chip _Choisir une ligne_; picking a line assigns it at once (works offline on Android, queued) with snackbar _Rangée dans Courses_ and _Annuler_. Leaving them unplanned is fine; there's no "skip" button to press.
-3. **Virements à faire**. Pending transfers with _C'est fait_.
-4. **La semaine prochaine**. Bills and income due from next Monday to Sunday, as Upcoming rows (pencil, dashed), with _Valider_ on items that are already due.
-5. **Solde du compte courant**. Optional balance check: Pocket's balance in ink, and _Corriger le solde_ which expands an amount field _Solde affiché par ta banque_ in place. Saving records the adjustment with the 09 snackbar. Needs a connection on Android.
+1. **Cette semaine**. Total spent this week (Monday to today) in `amount.title`, ink: 189,00 €. Then each weekly line with its week bar ([Line progress](components/pocket-components.md#line-progress)): _Courses_ 34,50 € sur 35 €. Then the month in one line: _Reste à dépenser en décembre_ 765,75 €, _33,29 € par jour jusqu’au 4 janvier_. The week can straddle two budget months; this section shows the whole week, as Home does.
+2. **Hors plan à ranger**. Unplanned expenses from this week (_Pharmacie_ 7,40 €, _Boulangerie_ 4,20 €). Each row has a compact Line picker chip _Choisir une ligne_; picking a line assigns it at once (works offline on Android, queued) with snackbar _Rangée dans Courses_ and _Annuler_. Leaving them unplanned is fine; there's no "skip" button to press.
+3. **Virements à faire**. Pending transfers with _C’est fait_ (_180 € à reprendre de la poche Voyage_).
+4. **La semaine prochaine**. Bills and income due from next Monday to Sunday, as Upcoming rows (pencil, dashed), with _Valider_ on items that are already due (_Netflix_ 13,49 € and _Prêt étudiant_ 95 €, le 15).
+5. **Solde du compte courant**. Optional balance check: Pocket's balance in ink (_Solde dans Pocket_ 1 395,16 €), and _Corriger le solde_ which expands an amount field _Solde affiché par ta banque_ in place. Saving records the adjustment with the 09 snackbar. Needs a connection on Android.
 6. A one-line note if a closed month was modified after close this week (see [Month close](#late-transactions-after-close)).
 
-Bottom of the page: _Terminé_ returns to Home. Nothing is "completed" in the data: the check-in has no state, so opening it twice is harmless.
+Bottom of the page: _Terminer_ returns to Home. Nothing is "completed" in the data: the check-in has no state, so opening it twice is harmless.
 
 ### Accessibility
 
@@ -973,15 +977,15 @@ _Premiers pas_: from nothing to a working month in about ten minutes ([../spec/0
 
 **1. Début du mois**. _Quand commence ton mois ?_ with the day-of-month picker, default 5. Helper: _Le jour où ta paie arrive, en général._ Below, live: the current budget month's range (_Décembre : 5 déc. → 4 janv._). No _Passer_: the default is a valid answer.
 
-**2. Comptes.** _Tes comptes aujourd'hui_. Starts with one row prefilled: _Compte courant_, type _Compte courant_, empty balance. _Ajouter un compte_ adds a row (type menu with the five account types, name, _Solde aujourd'hui_; balance can be negative). A _Prêt_'s amount is labelled _Reste à payer_. The first current account is the _Compte par défaut_, changeable with a radio on each row. At least one account with a balance is required; there's no _Passer_.
+**2. Comptes.** _Tes comptes aujourd’hui_. Starts with one row prefilled: _Compte courant_, type _Compte courant_, empty balance. _Ajouter un compte_ adds a row (type menu with the five account types, name, _Solde aujourd’hui_; balance can be negative). A _Prêt_'s amount is labelled _Reste à payer_. The first current account is the _Compte par défaut_, changeable with a radio on each row. At least one account with a balance is required; there's no _Passer_.
 
-**3. Poches.** _Tes poches_. Only if a _Compte épargne_ exists; otherwise the step is skipped silently. Each pot: name, savings account, current balance, optional _Objectif_ and date. The account's balance minus its pots shows as _Non attribué : 400 €_ so the split is visible. _Passer_ allowed.
+**3. Poches.** _Tes poches_. Only if a _Compte épargne_ exists; otherwise the step is skipped silently. Each pot: name, savings account, current balance, optional _Objectif_ and date. The account's balance minus its pots shows as _Non attribué : 203,32 €_ so the split is visible. _Passer_ allowed.
 
 **4. Groupes.** _Tes groupes_. The starter groups with their fixed colors and icons ([02-color.md](02-color.md#group-colors)), all checked; untick to drop, tap a name to rename. _Ajouter un groupe_. At least one group is needed; there's no _Passer_.
 
-**5. Lignes.** _Ton plan_. Groups listed with _Ajouter une ligne_ in each. Adding opens the line editor in its short form: kind, name, amount, frequency, due day (bills, income, savings); the rest under _Plus d'options_. Loans from step 2 appear as prompts at the top: _Ajouter la mensualité du prêt Voiture_, which opens a bill line linked to the loan. At the bottom, a running _Marge prévue_ for the current month in pencil, so the plan's balance is visible while it's built. Required: at least one income line, because _Reste à dépenser_ needs expected income; with none, _Continuer_ shows _Ajoute au moins un revenu_ under the _Revenus_ group. Typical: 15 to 25 lines in about 5 minutes.
+**5. Lignes.** _Ton plan_. Groups listed with _Ajouter une ligne_ in each. Adding opens the line editor in its short form: kind, name, amount, frequency, due day (bills, income, savings); the rest under _Plus d’options_. Loans from step 2 appear as prompts at the top: _Ajouter la mensualité : Prêt auto_, which opens a bill line linked to the loan. At the bottom, a running _Marge prévue_ for the current month in pencil, so the plan's balance is visible while it's built. Required: at least one income line, because _Reste à dépenser_ needs expected income; with none, _Continuer_ shows _Ajoute au moins un revenu_ under the _Revenus_ group. Typical: 15 to 25 lines in about 5 minutes.
 
-**6. Avant Pocket.** _Ce qui s'est déjà passé ce mois-ci_. Skipped automatically when setup is done on the first day of the budget month.
+**6. Avant Pocket.** _Ce qui s’est déjà passé ce mois-ci_. Skipped automatically when setup is done on the first day of the budget month.
 
 - _Déjà passé_: checkboxes for income and dated lines due before today this month, each with its planned amount editable (pencil until checked, ink once checked).
 - _Déjà dépensé au quotidien_: one amount field for day-to-day spending so far, with _Détailler par ligne_ to split it.
@@ -1033,19 +1037,19 @@ Android only, all local (scheduled on the phone, no push server). Strings from [
 
 ### What's sent
 
-| Notification       | When                                            | Condition                                                                | Channel           |
-| ------------------ | ----------------------------------------------- | ------------------------------------------------------------------------ | ----------------- |
-| Daily log reminder | Every day at the set time (default 20:30)       | Only if nothing was logged that day on this phone or synced from the web | _Rappels_         |
-| Weekly check-in    | Set day and time (default Sunday 19:00)         | Always, if on                                                            | _Rappels_         |
-| Month close        | The first day of the new budget month, at 09:00 | The previous month isn't closed                                          | _Clôture du mois_ |
+| Notification     | When                                            | Condition                                                                | Channel           |
+| ---------------- | ----------------------------------------------- | ------------------------------------------------------------------------ | ----------------- |
+| _Rappel du soir_ | Every day at the set time (default 20:30)       | Only if nothing was logged that day on this phone or synced from the web | _Rappels_         |
+| Weekly check-in  | Set day and time (default Sunday 19:00)         | Always, if on                                                            | _Rappels_         |
+| Month close      | The first day of the new budget month, at 09:00 | The previous month isn't closed                                          | _Clôture du mois_ |
 
 No notification for due items, overspending, sync state or pending transfers in v1.
 
 ### Scheduling
 
 - Scheduled with `expo-notifications` as local notifications, inexact (no exact-alarm permission): they can arrive a few minutes late, which is fine for reminders.
-- The daily reminder for today is cancelled as soon as something is logged, and rescheduled for tomorrow.
-- The weekly notification's text has numbers (_142 € dépensés cette semaine. 3 dépenses hors plan à ranger._). Local notifications freeze their content when scheduled, so it's rescheduled after each sync and each local save, with the figures at that moment. If there's nothing unplanned, the second sentence is dropped.
+- Today's _Rappel du soir_ is cancelled as soon as something is logged, and rescheduled for tomorrow.
+- The weekly notification's text has numbers (_189 € dépensés cette semaine. 2 dépenses hors plan à ranger._). Local notifications freeze their content when scheduled, so it's rescheduled after each sync and each local save, with the figures at that moment. If there's nothing unplanned, the second sentence is dropped.
 - The month-close notification is scheduled when the month starts and cancelled if the month is closed first (from the web, say).
 - Changing a reminder's time or day in _Réglages_ reschedules at once.
 
@@ -1057,7 +1061,7 @@ Two channels, created on first launch so they show in Android's settings: _Rappe
 
 Android 13+ needs `POST_NOTIFICATIONS`. Pocket **doesn't ask at first launch**: a system dialog before the app has shown anything is the most likely to be refused.
 
-1. When setup finishes on Android (or the first time the Android app opens on an account whose setup was done on the web), and the permission is undecided, a screen-level explanation shows over Home. M3 dialog: title _Des rappels ?_, body _Un rappel le soir si tu n'as rien noté, le point du dimanche et la clôture du mois. Tu peux les régler dans Réglages._, buttons _Activer les rappels_ and _Pas maintenant_.
+1. When setup finishes on Android (or the first time the Android app opens on an account whose setup was done on the web), and the permission is undecided, a screen-level explanation shows over Home. M3 dialog: title _Des rappels ?_, body _Un rappel le soir si tu n’as rien noté, le point du dimanche et la clôture du mois. Tu peux les régler dans Réglages._, buttons _Activer les rappels_ and _Pas maintenant_.
 2. _Activer les rappels_ triggers the system permission dialog. _Pas maintenant_ closes; Pocket doesn't ask again on its own.
 3. In _Réglages_, the reminder switches reflect reality. If the permission is denied, they're off and a line above them says _Les notifications sont désactivées pour Pocket._ with _Ouvrir les réglages_ (the app's system notification settings). Turning a reminder on while undecided asks the system once more; while denied, it opens the system settings.
 4. Below Android 13, notifications are on by default and the explanation dialog isn't shown.
@@ -1095,7 +1099,7 @@ Single user, on the public internet ([../spec/04-v1-scope.md#left-to-the-builder
 - One screen on both apps: the wordmark, _Identifiant_, _Mot de passe_, _Se connecter_ (filled button, full width on Android). Reading page width on web, vertically centered.
 - An identifier field is there even for a single user, so password managers save and fill the pair (`autocomplete="username"` and `current-password`; Android autofill hints).
 - Password field with a show/hide trailing icon button (`visibility` / `visibility_off`, labels _Afficher le mot de passe_ / _Masquer le mot de passe_).
-- Errors: _Mot de passe incorrect_ on the password field (also for an unknown identifier: don't say which was wrong); _Le serveur ne répond pas. Réessaie dans un moment._ at the top; after repeated failures, the server rate-limits and the form shows _Trop d'essais. Réessaie dans une minute._
+- Errors: _Mot de passe incorrect_ on the password field (also for an unknown identifier: don't say which was wrong); _Le serveur ne répond pas. Réessaie dans un moment._ at the top; after repeated failures, the server rate-limits and the form shows _Trop d’essais. Réessaie dans 5 minutes._ (the number is the server's wait)
 - Submitting shows the saving state on the button. Success goes to Home, or setup, or the deep-link target that required login.
 
 ### Sessions
@@ -1142,12 +1146,12 @@ File names: `pocket-export-2026-12-07.json`, `pocket-export-2026-12-07.zip`.
 
 ### Flow
 
-1. Tap an export button. It shows the saving state; over 2 s, the text _Préparation de l'export…_ under it.
+1. Tap an export button. It shows the saving state; over 2 s, the text _Préparation de l’export…_ under it.
 2. **Web**: the browser downloads the file. Snackbar _Export prêt_ (no action needed; the browser shows the download).
 3. **Android**: the file is generated by the server and saved through the system's file picker (Storage Access Framework, default to Downloads). Then snackbar _Export prêt_ with _Ouvrir_, which opens the file with the system's chooser.
 4. Failure: the standard save failure message under the buttons with _Réessayer_.
 
-Offline: export needs the server (the phone's cache isn't the whole history); the buttons are disabled with _Disponible en ligne_. Unsent operations on Android are sent first; if they can't be, the export note says _2 opérations pas encore envoyées ne sont pas dans l'export._
+Offline: export needs the server (the phone's cache isn't the whole history); the buttons are disabled with _Disponible en ligne_. Unsent operations on Android are sent first; if they can't be, the export note says _2 opérations pas encore envoyées ne sont pas dans l’export._
 
 ---
 
@@ -1165,7 +1169,18 @@ The owner settled these in December 2026; the sections above already follow them
 4. **Reopening a month whose leftover transfer is done** is allowed. The done transfer is kept; at the next close it counts as already sent, and only the difference gets a new choice.
 5. **Due items still _à valider_ at close** are listed first and can be skipped. Anything left counts as _Pas ce mois-ci_; if it was paid after all, logging it goes through _modifié après clôture_.
 6. **No future-dated transactions.** Something coming is a one-off planned line, validated on the day.
-7. **Daily reminder:** 20:30 by default, only if nothing was logged that day.
+7. **_Rappel du soir_:** 20:30 by default, only if nothing was logged that day.
 8. **One leftover choice per close** in v1: all to one pot, or all kept for next month. No split.
 9. **Changing the start day** takes effect from the next budget month; the current month keeps its dates and the next one is the transition month.
-10. **Plan is read-only offline on Android.** Operations, _Valider_ and _C'est fait_ queue; plan, accounts, close and setup need a connection.
+10. **Plan is read-only offline on Android.** Operations, _Valider_ and _C’est fait_ queue; plan, accounts, close and setup need a connection.
+11. **One month list.** Every month choice (the Month switcher's title, _À partir de_, _Jusqu’à_, _Compte pour_, overrides, pot targets) opens the same list: a bottom sheet on Android and web compact, a popover listbox on web medium+. No 3 × 4 grid and no menu: each budget month needs its dates and status, and a list crosses years without a second control.
+12. **Account picker.** From Add's account chip and transaction edit, a bottom sheet (popover listbox on web medium+) of account rows; in forms (_Compte par défaut_, _De_ / _Vers_), an exposed dropdown with the same avatar, name and balance.
+13. **Activity search and filters.** Android opens search from a `search` icon button; the web keeps a search field visible. Filter chips are always visible, so there is no filter toggle; _Effacer les filtres_ appears from two filters set.
+14. **Web sync status is offline only.** The web queues nothing, so it has no sending or failed state: offline shows the banner, plus the sidebar item _Synchronisation_ at expanded or the rail's status icon at medium.
+15. **_Enregistrer_ stays enabled on an unchanged edit form.** Tapping it closes the form. Only web offline disables write buttons.
+16. **_Ce mois-ci_ sits in the month switcher's row**, not in the top app bar, except on Android Home where the switcher is the title: there it is the `today` icon button _Revenir à ce mois-ci_, since a text button doesn't fit at 360dp. That keeps every bar at two actions; the month list's _Revenir à ce mois-ci_ is the other way back.
+17. **_Clôturer [mois]_ stays enabled without a leftover choice.** Like every save button, tapping it shows the error _Choisis quoi faire du reste_ on the choice group instead of being disabled with a hint.
+18. **Sync status taps and announcements.** A tap opens _Pas encore envoyées_ only when operations are queued or failed; otherwise it shows the plain tooltip. Announcements are polite, on going offline, back online with the queue sent, and failure; never while sending.
+19. **Closed and future months in the switcher.** Closed is the filled status dot, with no _Clôturé_ line in the bar; a future month's note _Mois à venir : seulement le plan._ is the content's first line, like _Modifié après clôture_.
+20. **Month ranges.** Home, Activity and Plan go from the first budget month to 12 months ahead; Rapports stops at the current month.
+21. **Archived lines and accounts live behind the overflow menu.** _Lignes archivées_ (Plan) and _Comptes archivés_ (Comptes) list them with _Désarchiver_; no collapsed archived section inside a group, so Plan only shows what is in the plan.

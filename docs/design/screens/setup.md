@@ -15,26 +15,30 @@ Routes: Android `/setup/[step]`, web `/setup/[step]`, with steps `start-day`, `a
 
 ## Steps
 
-| #   | Step             | Title (`headlineMedium`)             | Required to continue           | Creates                                                   |
-| --- | ---------------- | ------------------------------------ | ------------------------------ | --------------------------------------------------------- |
-| 1   | Start day        | _Quand commence ton mois ?_          | yes (default the 5th, one tap) | the budget-month setting                                  |
-| 2   | Accounts         | _Tes comptes aujourd'hui_            | at least one account           | accounts with today's balance, the default account, loans |
-| 3   | Pots             | _Tes poches_                         | no (_Passer_)                  | pots with balance, target                                 |
-| 4   | Groups           | _Tes groupes_                        | at least one group             | groups from the starter list or custom                    |
-| 5   | Lines            | _Ton plan_                           | no, but the hero needs income  | lines (all kinds)                                         |
-| 6   | Already happened | _Ce qui s'est déjà passé ce mois-ci_ | no (_Passer_)                  | before-Pocket entries                                     |
+| #   | Step name (09)  | Title (`headlineMedium`)             | Required to continue           | Creates                                                   |
+| --- | --------------- | ------------------------------------ | ------------------------------ | --------------------------------------------------------- |
+| 1   | _Début du mois_ | _Quand commence ton mois ?_          | yes (default the 5th, one tap) | the budget-month setting                                  |
+| 2   | _Comptes_       | _Tes comptes aujourd’hui_            | at least one account           | accounts with today's balance, the default account, loans |
+| 3   | _Poches_        | _Tes poches_                         | no (_Passer_)                  | pots with balance, target                                 |
+| 4   | _Groupes_       | _Tes groupes_                        | at least one group             | groups from the starter list or custom                    |
+| 5   | _Lignes_        | _Ton plan_                           | no, but the hero needs income  | lines (all kinds)                                         |
+| 6   | _Déjà passé_    | _Ce qui s’est déjà passé ce mois-ci_ | no (_Passer_)                  | before-Pocket entries                                     |
+
+The step names ([09-content.md](../09-content.md#schedules-subscriptions-setup)) are used in spoken summaries; each screen shows its own title. The example below is the example world's set-up as if it were done on Thursday 10 December, with the balances of that day ([Example data](../components/pocket-components.md#example-data)); a first month has nothing carried from novembre.
 
 Finishing step 6 (or skipping it) shows _Commencer_, which opens Home on the current month.
 
 ## Android layout
 
-Every step shares a frame: [Setup progress](../components/pocket-components.md#setup-progress) at the top (the current step marked with the highlighter, the screen's one highlight), the step title, one sentence of help, the step content, and the buttons at the bottom in thumb reach.
+Every step shares a frame: the top app bar (`arrow_back` to the previous step, from step 2; `close` to leave setup), [Setup progress](../components/pocket-components.md#setup-progress) under it (label _Étape 1 sur 6_ above six segments, the current one on the highlighter, the screen's one highlight), the step title, one sentence of help, the step content, and the buttons at the bottom in thumb reach.
 
 ### Step 1: start day
 
 ```
 ┌──────────────────────────────────────────┐
-│  ← ━━━━ ──── ──── ──── ──── ────   1 / 6 │ Setup progress
+│                                     ✕    │ top app bar: close
+│  Étape 1 sur 6                           │ Setup progress: label above
+│  ━━━━ ──── ──── ──── ──── ────           │ the bar, current segment highlighted
 │                                          │
 │  Quand commence ton mois ?               │ headlineMedium
 │  Le jour où ta paie arrive, en général.  │ bodyMedium
@@ -53,15 +57,21 @@ Every step shares a frame: [Setup progress](../components/pocket-components.md#s
 ### Step 2: accounts
 
 ```
-│  ← ━━━━ ━━━━ ──── ──── ──── ────   2 / 6 │
-│  Tes comptes aujourd'hui                 │
+│  ←                                  ✕    │
+│  Étape 2 sur 6                           │
+│  ━━━━ ━━━━ ──── ──── ──── ────           │
+│  Tes comptes aujourd’hui                 │
 │  Le solde affiché par ta banque          │
-│  maintenant. Pas besoin d'historique.    │
+│  maintenant. Pas besoin d’historique.    │
 │                                          │
-│  (⊟) Compte courant        1 642,18 €  ✎ │ added rows
-│      Par défaut                          │
-│  (⊟) Livret A              4 530,00 €  ✎ │
-│  (⊟) Carte titres-restaurant  96,40 €  ✎ │
+│  (⊟) Compte courant        1 482,35 €  ✎ │ added rows (Account row, setup variant)
+│      Compte courant, par défaut          │
+│  (⊟) Livret A              6 200,00 €  ✎ │
+│      Compte épargne                      │
+│  (⊟) Carte titres-restaurant 143,50 €  ✎ │
+│  (⊟) Espèces                  40,00 €  ✎ │
+│  (▤) Prêt auto  reste à payer 3 240 €  ✎ │ loans: Prêt auto, Prêt étudiant
+│  (▤) Prêt étudiant            1 235 €  ✎ │
 │                                          │
 │  [+ Compte courant] [+ Compte épargne]   │ add chips by type
 │  [+ Titres-restaurant] [+ Espèces]       │
@@ -70,64 +80,73 @@ Every step shares a frame: [Setup progress](../components/pocket-components.md#s
 │  [ Passer ]              [ Continuer ]   │ Passer hidden: 1 account needed
 ```
 
-- Tapping an add chip opens a short sheet: _Nom_ (pre-filled with the type name), _Solde aujourd'hui_ (decimal field), and for a loan _Reste à payer_, _Mensualité_, _Prélevé le_, _Jusqu'à_ (the loan's bill line is created with it, in a _Prêts_ group).
-- The first account added becomes _Par défaut_; long-press or `✎` to change.
+- Tapping an add chip opens a short sheet: _Nom_ (pre-filled with the type name), _Solde aujourd’hui_ (decimal field), and for a loan _Reste à payer_, _Mensualité_, _Prélevé le_, _Jusqu’à_ (the loan's bill line is created with it, in a _Prêts_ group).
+- The first account added becomes the default, shown in its meta (_Compte courant, par défaut_; no badge); long-press or `✎` to change.
+- A loan's sheet in the example: Prêt auto, _Reste à payer_ 3 240 €, _Mensualité_ 216 €, _Prélevé le_ 10, _Jusqu’à_ mars 2028; Prêt étudiant, 1 235 €, 95 €, le 15, décembre 2027. Both lines go into the _Prêts_ group.
 
 ### Step 3: pots
 
 ```
 │  Tes poches                              │
-│  Une poche met de l'argent de côté pour  │
+│  Une poche met de l’argent de côté pour  │
 │  un projet. Elle vit dans un compte      │
 │  épargne.                                │
 │                                          │
-│  ╭──────────────────────────────────────╮│ Pot tile, compact
+│  ╭──────────────────────────────────────╮│ Pot tile, one column, space.3 gaps
 │  │ ⌓ Voyage                  1 800,00 € ││
 │  │   Objectif 3 000 € en juin 2027      ││
 │  ╰──────────────────────────────────────╯│
 │  ╭──────────────────────────────────────╮│
-│  │ ⌓ Épargne générale        2 200,00 € ││
+│  │ ⌓ Épargne générale        4 080,00 € ││
 │  ╰──────────────────────────────────────╯│
-│  Livret A : 4 530,00 €, dont 530 € non   │ remaining unassigned, pencil-free
-│  attribués                               │
+│  ╭──────────────────────────────────────╮│
+│  │ ⌓ Provision assurance auto  116,68 € ││
+│  │   Objectif 350 € en juillet 2027     ││
+│  ╰──────────────────────────────────────╯│
+│  Livret A : 6 200,00 €, dont 203,32 €    │ remaining unassigned, ink
+│  non attribués                           │
 │  Créer une poche                         │
 │                                          │
 │  [ Passer ]              [ Continuer ]   │
 ```
 
-- The pot sheet: _Nom_, _Dans le compte_ (savings accounts only), _Solde aujourd'hui_, _Objectif_ (optional amount and month), icon and color.
-- Set-asides (_Provision_) are created from Plan later, or from step 5 for a yearly bill.
-- Skipped entirely if no savings account exists (the step shows _Ajoute d'abord un compte épargne pour créer une poche._ and _Continuer_).
+- The pot sheet: _Nom_, _Dans le compte_ (savings accounts only), _Solde aujourd’hui_, _Objectif_ (optional amount and month), icon and color.
+- A provision's pot can be created here with what it already holds (Provision assurance auto, 116,68 €); its bill and savings line are linked at step 5 (_Mettre de côté chaque mois_ on the yearly bill) or later from Plan ([Set-aside](plan.md#set-aside-provision)).
+- Livret A in the example: 1 800,00 + 4 080,00 + 116,68 = 5 996,68 € in 3 poches, so 203,32 € of its 6 200,00 € are _non attribués_.
+- Skipped entirely if no savings account exists (the step shows _Ajoute d’abord un compte épargne pour créer une poche._ and _Continuer_).
 
 ### Step 4: groups
 
 ```
 │  Tes groupes                             │
 │  Coche ceux qui te servent. Tu pourras   │
-│  en ajouter d'autres.                    │
+│  en ajouter d’autres.                    │
 │                                          │
 │  [✓] (⌂) Logement                        │ checkbox list with avatars
 │  [✓] (◎) Courses                         │ in their fixed starter colors
 │  [✓] (◎) Transport                       │
 │  [✓] (↻) Abonnements                     │
 │  [✓] (◎) Sorties                         │
-│  [ ] (+) Santé                           │
+│  [✓] (+) Santé                           │
 │  [✓] (◎) Animaux                         │
 │  [✓] (◎) Cadeaux                         │
 │  [✓] (♡) Épargne                         │
 │  [✓] (€) Revenus                         │
+│  [✓] (▤) Prêts                           │ created with the loans at step 2
 │  Nouveau groupe                          │ text button
 │                                          │
 │                          [ Continuer ]   │
 ```
 
-- Starter groups and colors from [Group colors](../02-color.md#group-colors). Only groups: lines are always created by hand (spec).
+- Starter groups and colors from [Group colors](../02-color.md#group-colors). Only groups: lines are always created by hand (spec). The example keeps all ten starter groups plus Prêts, the eleventh, which shares Ardoise with Logement (its `request_quote` icon tells it apart).
 - Tapping a group's name (not the checkbox) opens the group editor to rename it or change icon and color.
 
 ### Step 5: lines
 
 ```
-│  ← ━━━━ ━━━━ ━━━━ ━━━━ ━━━━ ────   5 / 6 │
+│  ←                                  ✕    │
+│  Étape 5 sur 6                           │
+│  ━━━━ ━━━━ ━━━━ ━━━━ ━━━━ ────           │
 │  Ton plan                                │
 │  Ce que tu prévois chaque mois : paie,   │
 │  loyer, courses…                         │
@@ -143,20 +162,20 @@ Every step shares a frame: [Setup progress](../components/pocket-components.md#s
 │  Courses                              ▸  │ collapsed, no lines yet
 │  ...                                     │
 ├──────────────────────────────────────────┤
-│  Marge prévue en décembre     552,35 €   │ sticky footer, pencil
+│  Marge prévue en décembre     582,35 €   │ sticky footer, pencil
 │  [ Passer ]              [ Continuer ]   │
 └──────────────────────────────────────────┘
 ```
 
-- _Ajouter une ligne_ opens the **quick line form** in a sheet: _Nom_, _Genre_ (pre-set from the group: _Revenus_ → Revenu, _Épargne_ → Épargne, otherwise Dépense courante, with Charge one tap away), _Montant_, _Fréquence_ (default _Tous les mois_), _Prélevé le_ / _Reçu le_ / _Viré le_ for dated kinds, _Plus d'options_ (opens the full [line editor](plan.md#line-editor)). Saving keeps the sheet open with a fresh form (_Enregistrer et ajouter_) so several lines go in quickly; _Enregistrer_ closes it.
-- The sticky footer shows the plan's margin for the current month, updating as lines are added. It's the feedback that the plan adds up.
+- _Ajouter une ligne_ opens the **quick line form** in a sheet: _Nom_, _Genre_ (pre-set from the group: _Revenus_ → Revenu, _Épargne_ → Épargne, otherwise Dépense courante, with Charge one tap away), _Montant_, _Fréquence_ (default _Tous les mois_), _Prélevé le_ / _Reçu le_ / _Viré le_ for dated kinds, _Plus d’options_ (opens the full [line editor](plan.md#line-editor)). Saving keeps the sheet open with a fresh form (_Enregistrer et ajouter_) so several lines go in quickly; _Enregistrer_ closes it.
+- The sticky footer shows the plan's margin for the current month, updating as lines are added. It's the feedback that the plan adds up. With all the example's lines entered: 2 580 − 1 188,48 − 329,17 − 480 = 582,35 €. It's 30 € more than Plan's 552,35 € in the example world because a first month has no rollover: Cadeaux plans 120 €, not 150 €.
 - A yearly bill offers _Mettre de côté chaque mois_ right in the quick form (creates the set-aside, see [Set-aside](plan.md#set-aside-provision)).
 
 ### Step 6: already happened this month
 
 ```
-│  Ce qui s'est déjà passé ce mois-ci      │
-│  Tes soldes d'aujourd'hui en tiennent    │
+│  Ce qui s’est déjà passé ce mois-ci      │
+│  Tes soldes d’aujourd’hui en tiennent    │
 │  déjà compte. Coche ce qui est passé     │
 │  depuis le 5 décembre.                   │
 │                                          │
@@ -164,46 +183,49 @@ Every step shares a frame: [Setup progress](../components/pocket-components.md#s
 │  [✓] Salaire                 2 400 €  ✎  │ dated lines due before today,
 │  [✓] Titres-restaurant         180 €  ✎  │ pre-checked, amount editable
 │  [✓] Loyer                     780 €  ✎  │
-│  [✓] Prêt auto                 216 €  ✎  │
-│  [✓] Épargne Voyage            200 €  ✎  │
-│  [ ] Électricité                68 €  ✎  │ due later this month: unchecked
+│  [✓] Voyage                    200 €  ✎  │
+│  [✓] Épargne générale          100 €  ✎  │
+│  [ ] Prêt auto                 216 €  ✎  │ due today: listed, unchecked
+│  [ ] Électricité                68 €  ✎  │
 │                                          │
 │  Déjà dépensé au quotidien               │
 │  ┌──────────────────────┐                │
-│  │ 275,70 €             │                │ one total
+│  │ 276,70 €             │                │ one total
 │  └──────────────────────┘                │
 │  Détailler par ligne                  ▸  │ optional per-line fields
 │                                          │
-│  Reste à dépenser aujourd'hui            │ preview, amount.title, ink
+│  Reste à dépenser aujourd’hui            │ preview, amount.title, ink
 │  785,65 €                                │
 │                                          │
 │  [ Passer ]              [ Commencer ]   │
 ```
 
-- Lines whose due day is before today are listed pre-checked; lines due later aren't listed (they'll happen normally). Each checked line becomes a before-Pocket entry at the planned amount, editable ([First month after setup](../../spec/02-concepts.md#first-month-after-setup)).
+- Lines whose due day is before today are listed pre-checked; lines due today are listed unchecked (the owner checks them if the bank already shows them); lines due later aren't listed (they'll happen normally). Each checked line becomes a before-Pocket entry at the planned amount, editable ([First month after setup](../../spec/02-concepts.md#first-month-after-setup)).
 - The day-to-day total is one field; _Détailler par ligne_ reveals one field per spending line so line progress is right too. Without detail, the total counts as hors plan for the month (_Avant Pocket_).
 - The preview shows _Reste à dépenser_ as it will be on Home, so the owner can sanity-check it against the bank before finishing.
 - Skipped automatically when setup happens on the first day of the budget month.
 
 ## Web layout
 
-Reading page, 720px, same steps and frame. At expanded width the setup progress becomes a vertical list of step names on the left of the page (all six visible, done ones with a check, the current one highlighted), and the content sits to its right; the buttons sit at the bottom of the content, not sticky.
+Reading page, 720px, same steps and frame, on the plain `surface`: no card around the content. [Setup progress](../components/pocket-components.md#setup-progress) is the same component as on Android, at the top of the page (label above the bar); there is no vertical list of steps. The buttons sit at the bottom of the content, not sticky.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│  pocket                                                                  │ no sidebar during setup
+│  pocket                                            Terminer plus tard    │ no sidebar during setup
 │                                                                          │
-│   ✓ Début du mois          Ton plan                                      │
-│   ✓ Comptes                Ce que tu prévois chaque mois : paie, loyer,  │
-│   ✓ Poches                 courses…                                      │
-│   ✓ Groupes                                                              │
-│   ░ Lignes ░               Revenus                                       │
-│     Déjà passé             Salaire            2 400 €   reçu le 5        │
-│                            Titres-restaurant    180 €   reçu le 5        │
-│                            Ajouter une ligne                             │
-│                            ...                                           │
-│                            Marge prévue en décembre : 552,35 €           │
-│                                              Passer   [ Continuer ]      │
+│  Étape 5 sur 6                                                           │ Setup progress
+│  ━━━━━━━━━  ━━━━━━━━━  ━━━━━━━━━  ━━━━━━━━━  ░░░░░░░░░  ─────────        │
+│                                                                          │
+│  Ton plan                                                                │
+│  Ce que tu prévois chaque mois : paie, loyer, courses…                   │
+│                                                                          │
+│  Revenus                                                                 │
+│  Salaire              2 400 €   reçu le 5                                │
+│  Titres-restaurant      180 €   reçu le 5                                │
+│  Ajouter une ligne                                                       │
+│  ...                                                                     │
+│  Marge prévue en décembre : 582,35 €                                     │
+│                                                Passer   [ Continuer ]    │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -224,13 +246,13 @@ One step, one question, one title. The live preview at the bottom of steps 1, 5 
 - Savings account: Σ pots ≤ account balance; the rest is _non attribué_. A pot total above the account's balance is an error: _Les poches dépassent le solde du Livret A de 120 €._
 - Margin preview: [Coming months](../../spec/02-concepts.md#coming-months) formula for the current month.
 - Before-Pocket entries count in the budget but change no balance ([First month after setup](../../spec/02-concepts.md#first-month-after-setup)).
-- Example (setup done on 10 décembre): income 2 580 (both checked) − committed 1 518,65 (loyer, prêt auto and Épargne Voyage checked as already happened, the rest still planned) − before-Pocket day-to-day 275,70 = 785,65 €, the same figure Home shows.
+- Example (setup done on 10 décembre): income 2 580 (both checked) − committed 1 517,65 (all bills 1 188,48 and savings 329,17 of the month, whether checked as already happened or still planned) − before-Pocket day-to-day 276,70 = 785,65 €, the figure Home shows that day. (Home in the example world reaches the same 785,65 € another way: +18 € carried from novembre and 294,70 € spent; a first month has no carry.)
 
 ## States
 
 | State                        | What shows                                                                                                                          |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **Resume**                   | Opens at the first unfinished step; done steps show a check in the progress and can be revisited.                                   |
+| **Resume**                   | Opens at the first unfinished step; done segments are ink, skipped ones dashed; done steps can be revisited with back.              |
 | **No income line at step 5** | _Continuer_ still works, with a note: _Sans revenu prévu, le reste à dépenser sera négatif._                                        |
 | **Validation**               | Inline errors from [Forms and validation](../patterns.md#forms-and-validation): _Donne un nom à cette ligne_, _Indique un montant_. |
 | **First day of the month**   | Step 6 is skipped; progress shows five steps.                                                                                       |
@@ -239,14 +261,13 @@ One step, one question, one title. The live preview at the bottom of steps 1, 5 
 
 ## Interactions
 
-| Target                         | Gesture | Result                                                                                                        |
-| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------- |
-| _Continuer_                    | Tap     | Saves the step, next step (shared axis X). `REJECT` with the field error if the step's requirement isn't met. |
-| _Passer_                       | Tap     | Next step without saving anything for this one.                                                               |
-| Back arrow / gesture           |         | Previous step; values already saved stay.                                                                     |
-| Progress step (web, done ones) | Click   | Jumps to that step.                                                                                           |
-| _Commencer_                    | Tap     | Finishes setup, `CONFIRM`, Home (container fade).                                                             |
-| Added row `✎`                  | Tap     | Its sheet, pre-filled; _Supprimer_ inside the sheet.                                                          |
+| Target               | Gesture | Result                                                                                                        |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| _Continuer_          | Tap     | Saves the step, next step (shared axis X). `REJECT` with the field error if the step's requirement isn't met. |
+| _Passer_             | Tap     | Next step without saving anything for this one.                                                               |
+| Back arrow / gesture |         | Previous step; values already saved stay.                                                                     |
+| _Commencer_          | Tap     | Finishes setup, `CONFIRM`, Home (container fade).                                                             |
+| Added row `✎`        | Tap     | Its sheet, pre-filled; _Supprimer_ inside the sheet.                                                          |
 
 **Web keyboard:** standard form order; `Enter` in the last field of a sheet saves it.
 
@@ -256,13 +277,12 @@ Steps slide (shared axis X). The highlighter in the progress moves to the next s
 
 ## Accessibility
 
-- Each step's title is the h1 and the pane title on Android; _Étape 5 sur 6_ is announced with it.
-- Progress is a list with _fait_ / _en cours_ / _à venir_ states in the labels, not only the highlight.
+- Each step's title is the h1 and the pane title on Android; the progress is not a separate focus stop, the title's label carries it: _Étape 5 sur 6, Ton plan._ Skipped steps are announced on the last step: _Étape passée : Poches._
 - The live previews are polite live regions.
 - Checkbox rows in step 6: _Salaire, 2 400 euros prévus, déjà reçu, coché. Modifier le montant._
 
 ## Copy
 
-From [09-content.md](../09-content.md): _Premiers pas_, _Continuer_, _Passer_, _Commencer_, _Ce qui s'est déjà passé ce mois-ci_, _Avant Pocket_, _Compte courant_, _Compte épargne_, _Carte titres-restaurant_, _Espèces_, _Prêt_, _Compte par défaut_, _Solde affiché par ta banque_, _Poche_, _Objectif_, _Pas encore de poche_, _Une poche met de l'argent de côté pour un projet._, _Créer une poche_, _Ajouter une ligne_, _Marge prévue_, _Reste à dépenser_, _Donne un nom à cette ligne_, _Indique un montant_.
+From [09-content.md](../09-content.md): _Premiers pas_, _Continuer_, _Passer_, _Commencer_, _Ce qui s’est déjà passé ce mois-ci_, _Avant Pocket_, _Compte courant_, _Compte épargne_, _Carte titres-restaurant_, _Espèces_, _Prêt_, _Compte par défaut_, _Solde affiché par ta banque_, _Poche_, _Objectif_, _Pas encore de poche_, _Une poche met de l’argent de côté pour un projet._, _Créer une poche_, _Ajouter une ligne_, _Marge prévue_, _Reste à dépenser_, _Donne un nom à cette ligne_, _Indique un montant_.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Quand commence ton mois ?_, _Le jour où ta paie arrive, en général._, _Le 1er du mois_, _Le 5_, _Un autre jour_, _Ton mois de décembre ira du 5 décembre au 4 janvier._, _En février, ton mois commencera le 28._, _Tes comptes aujourd'hui_, _Le solde affiché par ta banque maintenant. Pas besoin d'historique._, _Solde aujourd'hui_, _Mensualité_, _Tes poches_, _Elle vit dans un compte épargne._, _Dans le compte_, _Livret A : 4 530,00 €, dont 530 € non attribués_, _Ajoute d'abord un compte épargne pour créer une poche._, _Les poches dépassent le solde du Livret A de 120 €._, _Tes groupes_, _Coche ceux qui te servent. Tu pourras en ajouter d'autres._, _Ton plan_, _Ce que tu prévois chaque mois : paie, loyer, courses…_, _Enregistrer et ajouter_, _Marge prévue en décembre_, _Coche ce qui est passé depuis le 5 décembre._, _Tes soldes d'aujourd'hui en tiennent déjà compte._, _Revenus et charges_, _Déjà dépensé au quotidien_, _Détailler par ligne_, _Reste à dépenser aujourd'hui_, _Sans revenu prévu, le reste à dépenser sera négatif._, _Pas de connexion. Les premiers pas se font en ligne._, _Terminer plus tard_, _Début du mois_, _Déjà passé_, starter group names _Santé_ etc. (already in 02-color).
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Quand commence ton mois ?_, _Le jour où ta paie arrive, en général._, _Le 1er du mois_, _Le 5_, _Un autre jour_, _Ton mois de décembre ira du 5 décembre au 4 janvier._, _En février, ton mois commencera le 28._, _Tes comptes aujourd’hui_, _Le solde affiché par ta banque maintenant. Pas besoin d’historique._, _Solde aujourd’hui_, _Mensualité_, _Tes poches_, _Elle vit dans un compte épargne._, _Dans le compte_, _Livret A : 6 200,00 €, dont 203,32 € non attribués_, _Ajoute d’abord un compte épargne pour créer une poche._, _Les poches dépassent le solde du Livret A de 120 €._, _Tes groupes_, _Coche ceux qui te servent. Tu pourras en ajouter d’autres._, _Ton plan_, _Ce que tu prévois chaque mois : paie, loyer, courses…_, _Enregistrer et ajouter_, _Marge prévue en décembre_, _Coche ce qui est passé depuis le 5 décembre._, _Tes soldes d’aujourd’hui en tiennent déjà compte._, _Revenus et charges_, _Déjà dépensé au quotidien_, _Détailler par ligne_, _Reste à dépenser aujourd’hui_, _Sans revenu prévu, le reste à dépenser sera négatif._, _Pas de connexion. Les premiers pas se font en ligne._, _Terminer plus tard_, step names _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Déjà passé_, _Étape 5 sur 6_, _Étape passée : Poches_, _Compte courant, par défaut_, starter group names _Santé_ etc. (already in 02-color).

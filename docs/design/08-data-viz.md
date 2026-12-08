@@ -61,15 +61,16 @@ Coming months can have a negative expected margin. The bar extends to the left o
 A list, one row per future budget month (next 12), each row:
 
 ```
-Janvier 2027                         Marge prévue  340 €
-[▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨░░░░░░░░░░░░░░]   (pencil, scale shared by all rows)
-Revenus 2 450 €   Sorties prévues 2 110 €
+Janvier 2027                      Marge prévue  582,35 €
+▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨            (pencil, scale shared by all rows)
+Revenus 2 580 €   Sorties prévues 1 997,65 €
 ```
 
-- Bar length = expected margin on a scale shared by all rows (max absolute margin = full width), so months compare at a glance.
-- All figures pencil (it's all plan). The current month is not in this list; it lives on Home.
-- Tap a row: the month's plan (line by line) opens.
-- Pot and loan projections appear as chips under the row when something notable happens that month: _Voyage atteint 3 000 €_, _Prêt auto terminé_.
+- Bar length = expected margin on a scale shared by all rows (max absolute margin = full width), so months compare at a glance. In the example the largest margin is 787,35 € (from juillet 2027, once the Voyage savings end), so janvier's 582,35 € fills about three quarters.
+- No track behind the hatched bar: the rest of the row is plain page, so the hatch is the only mark and can't be read as a part filled out of a whole.
+- All figures pencil (it's all plan). The year is always shown. The current month is not in this list; it lives on Home.
+- Tap a row: that month's plan opens (Home's future-month view, line by line).
+- Pot and loan projections appear as labels under the row when something notable happens that month, e.g. _Prêt étudiant terminé_ under décembre 2027. They are 24dp tall with a leading 18dp icon (not an avatar) and do nothing on tap ([Coming month row](components/pocket-components.md#coming-month-row)).
 
 ### Income, spending, saved per month (Rapports, web)
 
@@ -88,17 +89,20 @@ Revenus 2 450 €   Sorties prévues 2 110 €
 - Last 12 budget months, closed months solid; the current month shows real-so-far solid with the plan remainder in pencil.
 - Each group: three bars 12px wide, 2px apart, 16px between months; bar top corners `corner.extraSmall`.
 - Hover or focus a month: a tooltip card (`inverseSurface`, `inverseOnSurface`, `corner.small`) with the three exact figures and _Reste du mois_.
-- Below the chart: a plain sentence for the selected month (_En novembre : 2 450 € entrés, 2 080 € dépensés, 300 € épargnés._).
+- Below the chart: a plain sentence for the selected month (_En novembre : 2 580,00 € entrés, 2 106,43 € dépensés, 455,57 € épargnés._).
 
 ### Spending by group (Rapports web, month close)
 
 ```
-Logement      ████████████████████████████|      980 €   prévu 980 €
-Courses       ███████████████████|░░░             392 €   prévu 450 €
-Sorties       ██████████|▤▤▤▤                     130 €   prévu 110 €
-Transport     ████████|░░░░░░                     95 €    prévu 140 €
-Hors plan     ████                                48 €
+Logement      ████████████████████████████|▤   851,20 €   prévu 848 €
+Prêts         ██████████|                      311,00 €   prévu 311 €
+Courses       █████|                           141,30 €   prévu 150 €
+Cadeaux       ███░|                             90,00 €   prévu 120 €
+…
+Hors plan     █████████████████                512,05 €
 ```
+
+The sketch is novembre 2026 at its close (Électricité came in 3,20 € over, so Logement shows a sliver of stripes past its tick).
 
 - Sorted by real amount, descending. _Hors plan_ last regardless of amount.
 - Fill: group accent. The plan mark: 2dp tick in `onSurface` at the planned amount; unused plan shown as `pocket.overTrack`; overspend as stripes past the tick.
@@ -115,7 +119,7 @@ Hors plan     ████                                48 €
 ## Accessibility
 
 - Every chart has a text summary right under it (one sentence) and a **Voir en tableau** text button that swaps the chart for a table with the same data (_Mois_, _Entrées_, _Dépenses_, _Épargné_; planned values marked _prévu_ in their own column).
-- Screen readers get the chart as a list of its values, not as an image: each bar is announced _Novembre : entrées 2 450 euros, dépenses 2 080 euros, épargné 300 euros_.
+- Screen readers get the chart as a list of its values, not as an image: each bar is announced _Novembre : entrées 2580 euros, dépenses 2106 euros 43, épargné 455 euros 57_.
 - No information is carried by color alone: series are labelled, planned is hatched as well as grey, overspend has stripes and a sentence.
 - Bars and marks meet 3:1 against the page (group accents are 3.6:1 on light, 8.6:1 on dark).
 

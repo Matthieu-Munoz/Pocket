@@ -27,8 +27,8 @@ Pocket uses the Material 3 type-scale **roles** with Pocket's values. Sizes are 
 | Role             | Size / line height | Weight | Tracking | Pocket uses it for                                                                                |
 | ---------------- | ------------------ | ------ | -------- | ------------------------------------------------------------------------------------------------- |
 | `displayLarge`   | 57 / 64            | 500    | −0.5     | Web hero amount fallback only (the hero has its own style)                                        |
-| `displayMedium`  | 45 / 52            | 500    | −0.25    | Month close leftover on web                                                                       |
-| `displaySmall`   | 36 / 44            | 500    | 0        | Big secondary figures: pot balance on its detail screen, month close leftover on Android          |
+| `displayMedium`  | 45 / 52            | 500    | −0.25    | Not used in v1 (the month close leftover is money: `amount.display`)                              |
+| `displaySmall`   | 36 / 44            | 500    | 0        | Not used in v1 (big figures are money: pot balance and leftover use `amount.display`)             |
 | `headlineLarge`  | 32 / 40            | 500    | 0        | Web page titles (_Plan_, _Activité_)                                                              |
 | `headlineMedium` | 28 / 36            | 500    | 0        | Android large top app bar titles, setup step titles                                               |
 | `headlineSmall`  | 24 / 32            | 500    | 0        | Dialog titles, sheet titles, empty-state headline                                                 |
@@ -47,24 +47,27 @@ Notes:
 - Weights are one step heavier than Material's Roboto baseline for headlines and titles, because Google Sans Flex is lighter in color at the same weight. Body stays at 400.
 - Tracking is tighter than the Roboto baseline (Google Sans Flex is already open). Values are in hundredths of an em ×100 as Compose expects (`0.1` = 0.1sp at 14sp ≈ 0.007em). On web use `letter-spacing` in `em`: `0.1` → `0.007em`.
 - Use the **emphasized** variant (+100 weight) only for a single word or figure that must stand out inside a run of the same role, such as the amount in _Il reste **42 €** pour 3 jours_. Never for whole paragraphs.
+- A role's weight doesn't change otherwise: no `bodyLarge` at 500 for a row name. If a text needs more weight, pick the role that has it (`titleMedium`). The only other weight change is pencil's −50 on amounts ([Pencil and ink](#pencil-and-ink)).
 
 ### Amount styles
 
 Money has its own styles. All of them: `tnum`, `lnum`, `ROND 60` (soft numerals) unless noted.
 
-| Style              | Size / line                  | Weight | Axes                                               | Where                                                                            |
-| ------------------ | ---------------------------- | ------ | -------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `amount.hero`      | Android 64 / 68, web 88 / 92 | 600    | `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5% | _Reste à dépenser_ on Home. One per app.                                         |
-| `amount.heroCents` | 50% of hero                  | 500    | same as hero                                       | The `,56 €` part of the hero, baseline-aligned                                   |
-| `amount.display`   | 36 / 44                      | 600    | `ROND 60`                                          | Month close leftover, pot balance, loan remaining on detail screens              |
-| `amount.title`     | 22 / 28                      | 600    | `ROND 60`                                          | Per day / this week beside the hero, account balances, totals in section headers |
-| `amount.body`      | 16 / 24                      | 500    | `ROND 60`                                          | Amounts in list rows (transactions, lines)                                       |
-| `amount.small`     | 14 / 20                      | 500    | `ROND 60`                                          | Second amount in a row (_sur 140 €_), year grid cells on web                     |
-| `amount.caption`   | 12 / 16                      | 500    | `ROND 60`                                          | Chart labels, inline notes                                                       |
-| `amount.key`       | 28 / 32                      | 500    | `ROND 100`                                         | Keypad digits                                                                    |
-| `amount.entry`     | 56 / 60                      | 600    | `wdth 110`, `ROND 100`                             | The amount being typed on Add                                                    |
+| Style              | Size / line                               | Weight | Axes                                               | Where                                                                            |
+| ------------------ | ----------------------------------------- | ------ | -------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `amount.hero`      | Android 64 / 68, web 88 / 92              | 600    | `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5% | _Reste à dépenser_ on Home. One per app.                                         |
+| `amount.heroCents` | 50% of hero: Android 32 / 68, web 44 / 92 | 500    | same as hero                                       | The `,56 €` part of the hero, baseline-aligned on the hero's line                |
+| `amount.display`   | 36 / 44                                   | 600    | `ROND 60`                                          | Month close leftover, pot balance, loan remaining on detail screens              |
+| `amount.title`     | 22 / 28                                   | 600    | `ROND 60`                                          | Per day / this week beside the hero, account balances, totals in section headers |
+| `amount.body`      | 16 / 24                                   | 500    | `ROND 60`                                          | Amounts in list rows (transactions, lines)                                       |
+| `amount.small`     | 14 / 20                                   | 500    | `ROND 60`                                          | Second amount in a row (_sur 155 €_), year grid cells on web                     |
+| `amount.caption`   | 12 / 16                                   | 500    | `ROND 60`                                          | Chart labels, inline notes                                                       |
+| `amount.key`       | 28 / 32                                   | 500    | `ROND 100`                                         | Keypad digits                                                                    |
+| `amount.entry`     | 56 / 60                                   | 600    | `wdth 110`, `ROND 100`                             | The amount being typed on Add                                                    |
 
 The hero shrinks to fit its width, down to 44 (Android) or 56 (web), before the cents part drops below the baseline on a second line. It never truncates.
+
+`amount.entry` shrinks the same way, 2 at a time, down to 40 / 44 (same weight and axes) when `99 999,99 €` doesn't fit the width. It never wraps.
 
 ## Pencil and ink
 
@@ -79,8 +82,8 @@ The core of [the direction](01-direction.md#the-idea-le-cahier), applied to type
 
 Examples (style → rendering):
 
-- Line row: _Courses_, then **92 €** (ink) _sur 140 €_ (pencil).
-- Coming month: _Marge prévue_ _1 240 €_ (pencil, whole figure, since everything in the future is planned).
+- Line row: _Courses_, then **64,30 €** (ink) _sur 155 €_ (pencil).
+- Coming month: _Marge prévue_ _582,35 €_ (pencil, whole figure, since everything in the future is planned).
 - Year grid: past months show ink, future months pencil, the current month shows ink with the planned figure in pencil beneath it.
 - Due bill (automatic off): _Électricité_ _68 €_ (pencil) until confirmed, then **71,20 €** (ink).
 
@@ -118,7 +121,7 @@ French formats, Monday-first weeks (spec).
 
 | Context                      | Format                                 | Example                                                          |
 | ---------------------------- | -------------------------------------- | ---------------------------------------------------------------- |
-| Day header in lists          | weekday + day + month                  | _Lundi 7 décembre_ (_Aujourd'hui_, _Hier_ for the last two days) |
+| Day header in lists          | weekday + day + month                  | _Lundi 7 décembre_ (_Aujourd’hui_, _Hier_ for the last two days) |
 | Compact date in a row        | day + short month                      | _7 déc._                                                         |
 | Full numeric (forms, export) | dd/mm/yyyy                             | _07/12/2026_                                                     |
 | Budget month name            | month + year when not the current year | _Juillet_, _Juillet 2027_                                        |

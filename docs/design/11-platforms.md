@@ -13,16 +13,17 @@ Hand-copying values into either app is how the two drift apart. If the generatio
 
 ### Naming across platforms
 
-| Token             | tokens.json                       | Mobile theme (TS)             | Web CSS variable                                                       | Tailwind utility             |
-| ----------------- | --------------------------------- | ----------------------------- | ---------------------------------------------------------------------- | ---------------------------- |
-| Role              | `color.role.primary`              | `colors.primary`              | `--color-primary`                                                      | `bg-primary`, `text-primary` |
-| On-role           | `color.role.onPrimary`            | `colors.onPrimary`            | `--color-on-primary`                                                   | `text-on-primary`            |
-| Surface container | `color.role.surfaceContainerHigh` | `colors.surfaceContainerHigh` | `--color-surface-container-high`                                       | `bg-surface-container-high`  |
-| Pocket token      | `color.pocket.pencil`             | `pocket.pencil`               | `--color-pencil`                                                       | `text-pencil`                |
-| Group             | `color.group.menthe.light.accent` | `groups.menthe.accent`        | `--color-group-menthe-accent`                                          | `bg-group-menthe-accent`     |
-| Space             | `space.4`                         | `space[4]`                    | `--spacing-4` (Tailwind's own 4px scale already matches: `p-4` = 16px) | `p-4`, `gap-2`               |
-| Corner            | `corner.medium`                   | `corner.medium`               | `--radius-medium`                                                      | `rounded-medium`             |
-| Type role         | `typography.bodyLarge`            | `type.bodyLarge`              | `--text-body-large` (+ line height)                                    | `text-body-large`            |
+| Token             | tokens.json                       | Mobile theme (TS)             | Web CSS variable                                                          | Tailwind utility             |
+| ----------------- | --------------------------------- | ----------------------------- | ------------------------------------------------------------------------- | ---------------------------- |
+| Role              | `color.role.primary`              | `colors.primary`              | `--color-primary`                                                         | `bg-primary`, `text-primary` |
+| On-role           | `color.role.onPrimary`            | `colors.onPrimary`            | `--color-on-primary`                                                      | `text-on-primary`            |
+| Surface container | `color.role.surfaceContainerHigh` | `colors.surfaceContainerHigh` | `--color-surface-container-high`                                          | `bg-surface-container-high`  |
+| Pocket token      | `color.pocket.pencil`             | `pocket.pencil`               | `--color-pencil`                                                          | `text-pencil`                |
+| Group             | `color.group.menthe.light.accent` | `groups.menthe.accent`        | `--color-group-menthe-accent`                                             | `bg-group-menthe-accent`     |
+| Space             | `space.4`                         | `space[4]`                    | `--spacing-4` (Tailwind's own 4px scale already matches: `p-4` = 16px)    | `p-4`, `gap-2`               |
+| Corner            | `corner.medium`                   | `corner.medium`               | `--radius-medium`                                                         | `rounded-medium`             |
+| Fixed size        | `size.button`                     | `size.button`                 | `--spacing-button` (Tailwind 4 makes sizing utilities from `--spacing-*`) | `h-button`, `size-avatar`    |
+| Type role         | `typography.bodyLarge`            | `type.bodyLarge`              | `--text-body-large` (+ line height)                                       | `text-body-large`            |
 
 Tailwind's default spacing scale (multiples of 4px) is the same as Pocket's, so web spacing uses Tailwind's numbers directly. Colors, radii and type are replaced with Pocket's: Tailwind's default palette (`blue-500`, `gray-200`…) is not used anywhere.
 
