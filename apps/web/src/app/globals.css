@@ -444,6 +444,83 @@
   }
 }
 
+/*
+ * Selects (pocket-controls § Text field family): the native <select>; where
+ * the customizable select is supported its list takes the menu tokens
+ * (surfaceContainer, corner.medium, level 2, the selected item on
+ * secondaryContainer with a check). `expand_more` turns 180° while open,
+ * on spatial-fast; reduced motion: it swaps at once.
+ */
+@supports (appearance: base-select) {
+  .pocket-select,
+  .pocket-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .pocket-select::picker-icon {
+    display: none;
+  }
+
+  .pocket-select::picker(select) {
+    margin-block: 0.25rem;
+    border: none;
+    border-radius: var(--radius-medium);
+    background-color: var(--color-surface-container);
+    color: var(--color-on-surface);
+    box-shadow: var(--elevation-shadow-level2);
+    padding: 0.25rem;
+    min-inline-size: anchor-size(inline);
+  }
+
+  .pocket-select option {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: var(--spacing-menu-item-dense);
+    padding-inline: 0.75rem;
+    border-radius: var(--radius-small);
+    font-size: var(--text-label-large);
+    line-height: var(--text-label-large--line-height);
+
+    @media (pointer: coarse) {
+      min-block-size: var(--spacing-touch-target);
+    }
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      background-color: color-mix(
+        in srgb,
+        currentColor calc(var(--state-layer-hover) * 100%),
+        transparent
+      );
+    }
+
+    &:checked {
+      background-color: var(--color-secondary-container);
+      color: var(--color-on-secondary-container);
+    }
+
+    &:disabled {
+      color: color-mix(
+        in srgb,
+        var(--color-on-surface) calc(var(--state-layer-disabled-content) * 100%),
+        transparent
+      );
+    }
+  }
+}
+
+.pocket-select:open ~ .pocket-select-icon {
+  rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pocket-select-icon {
+    transition: rotate var(--duration-spatial-fast) var(--easing-spatial-fast);
+  }
+}
+
 /* Modal dialogs keep scroll gestures from reaching the page. */
 dialog:modal {
   overscroll-behavior: contain;

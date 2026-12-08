@@ -11,6 +11,9 @@ import { pressClasses } from "./press";
 import { usePressKey } from "./press-key";
 import { ButtonProgress } from "./progress";
 
+/** The saving state's announcement (09-content § Forms). */
+export const SAVING = "Enregistrement…";
+
 export type ButtonVariant = "primary" | "secondary" | "tonal" | "text";
 
 // Rebrand § Buttons: pills; primary and secondary sit on a press base.
@@ -40,7 +43,9 @@ export type ButtonProps = Omit<
   icon?: IconName;
   children: ReactNode;
   /** Shows the progress in place of the icon, or of the label when there is
-   * no icon; the button keeps its width either way. */
+   * no icon; the button keeps its width either way. A button given this prop
+   * (true or false) also carries a polite live region that says
+   * _Enregistrement…_ once while it saves (patterns § Saving states). */
   loading?: boolean;
   /** Disabled while the browser is offline (patterns § Web: online only). */
   writes?: boolean;
@@ -97,7 +102,7 @@ export function Button({
   size = "small",
   icon,
   children,
-  loading = false,
+  loading: loadingProp,
   writes = false,
   destructive = false,
   fullWidth = false,
@@ -111,6 +116,7 @@ export function Button({
   onBlur,
   ...rest
 }: ButtonProps) {
+  const loading = loadingProp ?? false;
   const online = useOnline();
   const offlineBlocked = writes && !online;
   const flat = Boolean(disabled) || offlineBlocked;
@@ -160,7 +166,7 @@ export function Button({
     );
   }
 
-  return (
+  const button = (
     <button
       type={type}
       className={classes}
@@ -187,5 +193,14 @@ export function Button({
       {lead}
       {label}
     </button>
+  );
+  if (loadingProp === undefined) return button;
+  return (
+    <>
+      {button}
+      <span aria-live="polite" className="sr-only">
+        {loading ? SAVING : ""}
+      </span>
+    </>
   );
 }

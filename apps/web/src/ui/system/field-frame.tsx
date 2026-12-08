@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { cx } from "./cx";
+import { Icon } from "./icon";
 
 const BORDER: Record<FieldLook["border"], string> = {
   fieldBorder: "border-field-border",
@@ -112,15 +113,20 @@ export type FieldFrameProps = {
   multiline?: boolean;
   /** Content at the end of the line below (a length counter). */
   belowEnd?: ReactNode;
+  /** A control at the end of the box (_Effacer_, _Choisir une date_); the error icon goes before it. */
+  trailing?: ReactNode;
+  /** Draws the `error` icon in error (default); a select draws its own beside its chevron. */
+  errorIcon?: boolean;
   className?: string;
   children: ReactNode;
 };
 
 /**
  * The anatomy every Pocket field shares (text, amount, select, date, search,
- * notes): the label above in `labelLarge` 500, a white 52dp box with a
- * 1.5dp border and `medium` corners, a 2dp Encre border and 4dp halo on
- * focus, the error or supporting text below in a live region. Labels wrap
+ * notes): the label above in `labelLarge` 500 (`space.2` above the box), a
+ * white 52dp box with a 1.5dp border and `medium` corners, a 2dp Encre
+ * border and 4dp halo on focus, the `error` icon at its end in error, the
+ * error or supporting text `space.1` below in a live region. Labels wrap
  * and the box grows with the text size. The border, the halo and the label
  * fade with effects-fast, under reduced motion too: nothing moves.
  */
@@ -136,6 +142,8 @@ export function FieldFrame({
   shape = "medium",
   multiline = false,
   belowEnd,
+  trailing,
+  errorIcon = true,
   className,
   children,
   demoState,
@@ -146,7 +154,7 @@ export function FieldFrame({
   return (
     <div
       className={cx(
-        "flex w-full flex-col gap-2",
+        "flex w-full flex-col",
         short ? "max-w-90" : "max-w-[68ch]",
         className,
       )}
@@ -154,7 +162,7 @@ export function FieldFrame({
       <label
         htmlFor={id}
         className={cx(
-          "text-label-large font-medium transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+          "mb-2 text-label-large font-medium transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
           look.label,
           hideLabel && "sr-only",
         )}
@@ -189,8 +197,17 @@ export function FieldFrame({
         )}
       >
         {children}
+        {error && errorIcon && !disabled ? (
+          <Icon
+            name="error"
+            className={cx("shrink-0 text-error", trailing ? "me-1" : "me-3")}
+          />
+        ) : null}
+        {trailing ? (
+          <span className="me-1 flex shrink-0">{trailing}</span>
+        ) : null}
       </div>
-      <div className="flex min-h-4 gap-4 text-body-small">
+      <div className="mt-1 flex min-h-4 gap-4 text-body-small">
         <p
           id={`${id}-support`}
           aria-live={live}

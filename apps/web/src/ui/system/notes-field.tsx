@@ -10,17 +10,20 @@ export type NotesFieldProps = {
   onChange: (value: string) => void;
   maxLength?: number;
   supportingText?: string;
+  /** Hint shown only while empty and focused (_Ajouter une description_). */
+  hint?: string;
   disabled?: boolean;
   className?: string;
 };
 
-/** Multi-line notes in the field anatomy; the box grows with the text. */
+/** Multi-line notes in the field anatomy; the box grows with the text to 4 lines, then scrolls. */
 export function NotesField({
   label,
   value,
   onChange,
   maxLength,
   supportingText,
+  hint,
   disabled,
   className,
 }: NotesFieldProps) {
@@ -47,11 +50,12 @@ export function NotesField({
         value={value}
         maxLength={maxLength}
         rows={3}
+        placeholder={hint}
         disabled={disabled}
         aria-describedby={supportingText ? `${id}-support` : undefined}
         onChange={(event) => onChange(event.target.value)}
         className={cx(
-          "field-sizing-content min-h-24 min-w-0 flex-1 resize-none bg-transparent px-4 py-3 text-body-large caret-primary outline-none",
+          "field-sizing-content min-h-24 max-h-[calc(4lh+1.5rem)] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-4 py-3 text-body-large caret-primary outline-none placeholder:text-transparent focus:placeholder:text-on-surface-variant",
           disabled ? "text-on-surface/38" : "text-on-surface",
         )}
       />

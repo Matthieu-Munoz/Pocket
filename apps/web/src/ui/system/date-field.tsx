@@ -116,6 +116,24 @@ export function DateField({
       below={below}
       short
       className={className}
+      trailing={
+        <IconButton
+          icon="calendar_today"
+          label="Choisir une date"
+          disabled={disabled}
+          onClick={() => {
+            const el = input.current;
+            if (!el) return;
+            try {
+              el.showPicker();
+            } catch {
+              // No picker to show from here (an older engine, a cross-origin
+              // frame): the field itself still takes the date.
+              el.focus();
+            }
+          }}
+        />
+      }
     >
       <input
         ref={input}
@@ -144,23 +162,6 @@ export function DateField({
           disabled ? "text-on-surface/38" : "text-on-surface",
           hasError ? "caret-error" : "caret-primary",
         )}
-      />
-      <IconButton
-        icon="calendar_today"
-        label="Choisir une date"
-        disabled={disabled}
-        className="me-1"
-        onClick={() => {
-          const el = input.current;
-          if (!el) return;
-          try {
-            el.showPicker();
-          } catch {
-            // No picker to show from here (an older engine, a cross-origin
-            // frame): the field itself still takes the date.
-            el.focus();
-          }
-        }}
       />
     </FieldFrame>
   );
