@@ -90,6 +90,14 @@ describe("selection controls", () => {
     expect(html).toContain("checked:bg-primary");
   });
 
+  it("rounds the checkbox box 2px, half of extraSmall (pocket-controls § Checkbox)", () => {
+    const html = renderToStaticMarkup(
+      <Checkbox label="Logement" checked={false} onChange={() => {}} />,
+    );
+    expect(html).toContain("rounded-[calc(var(--radius-extra-small)/2)]");
+    expect(html).not.toContain("rounded-extra-small");
+  });
+
   it("gives the switch an Encre track when on", () => {
     const html = renderToStaticMarkup(
       <Switch label="Automatique" checked onChange={() => {}} />,
