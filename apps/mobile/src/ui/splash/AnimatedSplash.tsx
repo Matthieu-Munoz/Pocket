@@ -50,6 +50,8 @@ const START = 950;
  * is gone, so the two pictures never differ.
  */
 const HANDOVER_MS = 450;
+/** How long the exit waits for the next screen's brand surface to mount. */
+const TARGET_WAIT_MS = 500;
 /** A stalled UI thread slows the loop rather than making it jump. */
 const MAX_STEP_MS = 34;
 
@@ -68,11 +70,17 @@ type Rect = { x: number; y: number; width: number; height: number };
 export function AnimatedSplash({
   mode,
   ready,
+  awaitTarget,
   onDone,
 }: {
   mode: "animate" | "still";
   /** The app can show its first screen. */
   ready: boolean;
+  /**
+   * The first screen has a brand surface to shrink into (target.tsx): wait
+   * for it to register. False: cross-fade at once.
+   */
+  awaitTarget: boolean;
   onDone: () => void;
 }) {
   const dark = useColorScheme() === "dark";
@@ -91,6 +99,7 @@ export function AnimatedSplash({
   const [settled, setSettled] = useState(mode === "still");
   const [handedOver, setHandedOver] = useState(false);
   const hidden = useRef(false);
+  const looping = useRef(false);
 
   const frame = useDerivedValue(() => {
     if (mode === "still") return CLOSED;
@@ -117,8 +126,15 @@ export function AnimatedSplash({
   }, false);
 
   useEffect(() => {
-    if (handedOver && mode === "animate") clock.setActive(true);
-  }, [handedOver, mode, clock]);
+    if (mode !== "animate" || looping.current) return;
+    // Ready before the loop began: the closed mark is already showing, so
+    // leave at once (startup is never held back, even for the hand-over).
+    if (ready) setSettled(true);
+    else if (handedOver) {
+      looping.current = true;
+      clock.setActive(true);
+    }
+  }, [ready, handedOver, mode, clock]);
 
   useEffect(() => {
     isReady.value = ready;
@@ -129,31 +145,45 @@ export function AnimatedSplash({
   const fade = useSharedValue(1);
   const [to, setTo] = useState<(Rect & { color: string }) | null>(null);
   useEffect(() => {
-    if (!ready || !settled || !handedOver) return;
+    if (!ready || !settled) return;
     clock.setActive(false);
     const finish = (finished?: boolean) => {
       "worklet";
       if (finished) scheduleOnRN(onDone);
     };
-    const target = mode === "animate" ? targets?.current() : null;
-    const node = target?.ref.current;
-    if (!target || !node) {
+    const crossFade = () => {
       fade.value = withSpring(0, FADE, finish);
+    };
+    if (mode !== "animate" || !awaitTarget) {
+      crossFade();
       return;
     }
-    node.measureInWindow((x, y, width, height) => {
-      if (!width || !height) {
-        fade.value = withSpring(0, FADE, finish);
+    // The next screen may mount a frame or two after the app is ready: wait
+    // for its brand surface, briefly, then fall back to the cross-fade.
+    const started = Date.now();
+    let frame = 0;
+    const attempt = () => {
+      const target = targets?.current();
+      const node = target?.ref.current;
+      if (!target || !node) {
+        if (Date.now() - started < TARGET_WAIT_MS)
+          frame = requestAnimationFrame(attempt);
+        else crossFade();
         return;
       }
-      setTo({ x, y, width, height, color: target.color });
-      progress.value = withSpring(1, SHRINK, finish);
-    });
+      node.measureInWindow((x, y, width, height) => {
+        if (!width || !height) return crossFade();
+        setTo({ x, y, width, height, color: target.color });
+        progress.value = withSpring(1, SHRINK, finish);
+      });
+    };
+    attempt();
+    return () => cancelAnimationFrame(frame);
   }, [
     ready,
     settled,
-    handedOver,
     mode,
+    awaitTarget,
     targets,
     clock,
     fade,

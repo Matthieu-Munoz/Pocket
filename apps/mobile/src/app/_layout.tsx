@@ -78,6 +78,8 @@ function RootNavigator() {
         <AnimatedSplash
           mode={mode}
           ready={ready}
+          // Login registers a brand surface (Home's hero will, in Phase 3).
+          awaitTarget={ready && !signedIn}
           onDone={() => setSplashDone(true)}
         />
       )}
