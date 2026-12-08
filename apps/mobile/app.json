@@ -25,11 +25,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FAF9F9",
+          "backgroundColor": "#3A47E7",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 96,
           "dark": {
-            "backgroundColor": "#121414",
+            "backgroundColor": "#0D102E",
             "image": "./assets/images/splash-icon-dark.png"
           }
         }
@@ -38,7 +38,7 @@
         "expo-font",
         {
           "fonts": [
-            "./assets/fonts/PocketDisplay-Medium.ttf",
+            "./assets/fonts/PocketDisplay-Round.ttf",
             "./assets/fonts/PocketHero-Medium.ttf",
             "./assets/fonts/PocketHero-SemiBold.ttf",
             "./assets/fonts/PocketKey-Medium.ttf",

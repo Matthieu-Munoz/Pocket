@@ -30,8 +30,8 @@ describe("textStyle", () => {
   it("picks the instance by the role's weight", () => {
     expect(textStyle("labelLarge").fontFamily).toBe("PocketText-Medium");
     expect(textStyle("titleMedium").fontFamily).toBe("PocketText-SemiBold");
-    expect(textStyle("headlineSmall").fontFamily).toBe("PocketDisplay-Medium");
-    expect(textStyle("displayLarge").fontFamily).toBe("PocketDisplay-Medium");
+    expect(textStyle("headlineSmall").fontFamily).toBe("PocketDisplay-Round");
+    expect(textStyle("displayLarge").fontFamily).toBe("PocketDisplay-Round");
   });
 
   it.each(ROLES)("%s uses an embedded font", (role) => {

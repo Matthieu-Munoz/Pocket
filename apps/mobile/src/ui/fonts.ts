@@ -8,7 +8,7 @@ export const FONT_FILES = [
   "PocketText-Regular",
   "PocketText-Medium",
   "PocketText-SemiBold",
-  "PocketDisplay-Medium",
+  "PocketDisplay-Round",
   "PocketNum-Medium",
   "PocketNum-SemiBold",
   "PocketNum-Pencil",
@@ -29,7 +29,7 @@ export type TextRoleStyle = {
 /** The instance for a type role: display and headline roles use the display cut. */
 function textFont(role: TypeRole): FontFile {
   if (role.startsWith("display") || role.startsWith("headline"))
-    return "PocketDisplay-Medium";
+    return "PocketDisplay-Round";
   const weight = type[role].fontWeight;
   if (weight >= 600) return "PocketText-SemiBold";
   if (weight >= 500) return "PocketText-Medium";
