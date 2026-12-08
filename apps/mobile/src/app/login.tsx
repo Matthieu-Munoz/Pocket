@@ -18,7 +18,7 @@ import { signIn, useSession } from "@/data/auth";
 import { COPY } from "@/ui/copy";
 import { textStyle } from "@/ui/fonts";
 import { IDLE, type LoginFeedback, loginFeedback } from "@/ui/login-form";
-import { FilledButton } from "@/ui/system/Button";
+import { Button } from "@/ui/system/Button";
 import { TextField } from "@/ui/system/TextField";
 import { useTheme } from "@/ui/theme";
 
@@ -142,11 +142,13 @@ export default function Login() {
             </Text>
           ) : null}
           <View style={styles.button}>
-            <FilledButton
+            <Button
+              variant="primary"
               label={feedback.buttonLabel}
               onPress={() => void submit()}
               loading={submitting}
-              enabled={!locked}
+              disabled={locked}
+              fullWidth
               testID="login-submit"
             />
           </View>
