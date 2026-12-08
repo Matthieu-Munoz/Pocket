@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { spokenAmount } from "./spoken";
+
+// The table in pocket-components § Money, Screen reader.
+describe("spokenAmount", () => {
+  it("reads digits without group separators, then the cents", () => {
+    expect(spokenAmount(123456, "real")).toBe("1234 euros 56");
+  });
+
+  it("does not speak zero cents", () => {
+    expect(spokenAmount(3500, "real")).toBe("35 euros");
+  });
+
+  it("adds prévus after a planned amount", () => {
+    expect(spokenAmount(3500, "planned")).toBe("35 euros prévus");
+  });
+
+  it("speaks centimes alone below one euro", () => {
+    expect(spokenAmount(50, "real")).toBe("50 centimes");
+  });
+
+  it("uses the singular for one euro", () => {
+    expect(spokenAmount(100, "real")).toBe("1 euro");
+  });
+
+  it("says moins and plus for signed amounts", () => {
+    expect(spokenAmount(-4800, "real")).toBe("moins 48 euros");
+    expect(spokenAmount(240000, "real", { plus: true })).toBe(
+      "plus 2400 euros",
+    );
+  });
+});
