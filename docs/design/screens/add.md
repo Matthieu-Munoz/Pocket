@@ -191,7 +191,7 @@ Opened from a transaction's detail. Same screen, pre-filled, with:
 - the save key content description _Enregistrer les modifications_;
 - back with changes asks once: _Abandonner les modifications ?_ ([Leaving unsaved changes](../patterns.md#leaving-unsaved-changes)).
 
-Adjustments and before-Pocket entries are not edited here; they open their own small sheets from the detail (see [activity.md](activity.md#transaction-detail)).
+Before-Pocket entries are edited here too, with only the amount and the line editable (no account, date or type). Adjustments are not edited here; they open the [Correct balance](accounts.md#correct-balance) sheet from the detail (see [activity.md](activity.md#transaction-detail)).
 
 ## Interactions
 

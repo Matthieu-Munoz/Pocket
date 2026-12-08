@@ -189,7 +189,7 @@ Setup asks for today's balances, which already include whatever happened since t
 - which income and dated lines already happened this month (checkboxes, planned amount, editable);
 - how much was already spent on day-to-day things (one total, optionally per line).
 
-These are **before-Pocket entries**: they count in the budget (_left to spend_ is right on day one) but don't change any account balance. From then on, everything is logged normally.
+These are **before-Pocket entries**: they count in the budget (_left to spend_ is right on day one) but don't change any account balance. A savings line checked here is recorded on its line and settles it for the month. Afterwards a before-Pocket entry can change only its amount and line. From then on, everything is logged normally.
 
 ### Weekly check-in
 

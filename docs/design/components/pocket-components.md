@@ -1540,9 +1540,9 @@ Dernier paiement en février                        bodySmall
 Tes poches                                            headlineMedium (step title)
 ```
 
-**Steps** (order from [04-v1-scope.md](../../spec/04-v1-scope.md#screens); names from [09-content.md](../09-content.md#schedules-subscriptions-setup)): _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Déjà passé_. Each screen keeps its own title (_Tes poches_, _Ce qui s’est déjà passé ce mois-ci_). The spoken progress uses the screen title (_Étape 3 sur 6, Tes poches._); the skip announcement uses the step name (_Étape passée : Poches._).
+**Steps** (order from [04-v1-scope.md](../../spec/04-v1-scope.md#screens); names from [09-content.md](../09-content.md#schedules-subscriptions-setup)): _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Avant Pocket_. Each screen keeps its own title (_Tes poches_, _Ce qui s’est déjà passé ce mois-ci_). The spoken progress uses the screen title (_Étape 3 sur 6, Tes poches._); the skip announcement uses the step name (_Étape passée : Poches._).
 
-**Segments.** Six equal segments, one per step; five when setup runs on the first day of the budget month, since step 6 (_Déjà passé_) has nothing to record and drops (the label reads _Étape 3 sur 5_). 6dp tall, `corner.full`, `space.1` gaps, full content width.
+**Segments.** Six equal segments, one per step; five when setup runs on the first day of the budget month, since step 6 (_Avant Pocket_) has nothing to record and drops (the label reads _Étape 3 sur 5_). 6dp tall, `corner.full`, `space.1` gaps, full content width.
 
 | Segment            | Look                                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------- |

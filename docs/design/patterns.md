@@ -959,28 +959,22 @@ _Premiers pas_: from nothing to a working month in about ten minutes ([../spec/0
                                  Passer                             Passer / auto-skip
 ```
 
-- Android: one step per screen, large top app bar with the step title in `headlineMedium`, Setup progress under it with the current step on the highlighter, _Continuer_ at the bottom. Web: reading page (720px), progress at the top, the same steps.
-- Every step **saves on _Continuer_**. Setup is **resumable**: leave at any time, come back to the step where you were, on either app. Home before setup ([Empty state](components/pocket-components.md#empty-state), _Prépare ton premier mois_) shows _Commencer_ the first time and _Continuer_ once a step is saved.
-- _Passer_ (text button, top app bar on Android, beside _Continuer_ on web) only on steps that can be empty.
+[setup.md](screens/setup.md) is the source for each step: its layout, fields, strings and states. This pattern keeps the flow.
+
+- Android: one step per screen, Setup progress under the top app bar with the current step on the highlighter, the step title in `headlineMedium`, the buttons at the bottom. Web: reading page (720px), progress at the top, the same steps.
+- Every step **saves on _Continuer_**. Setup is **resumable**: leave at any time, come back to the step where you were, on either app. Home before setup ([Empty state](components/pocket-components.md#empty-state), _Prépare ton premier mois_) shows _Commencer_ the first time and _Reprendre les premiers pas_ once a step is saved.
+- _Passer_ (text button beside _Continuer_) only on steps that can be empty.
 - Back goes to the previous step with its saved values; nothing is lost.
+- A failed save shows the message at the top of the step with _Réessayer_, as every server save does ([Saving states](#saving-states)); the fields are read-only while saving.
 
 ### Steps
 
-**1. Début du mois**. _Quand commence ton mois ?_ with the day-of-month picker, default 5. Helper: _Le jour où ta paie arrive, en général._ Below, live: the current budget month's range (_Décembre : 5 déc. → 4 janv._). No _Passer_: the default is a valid answer.
-
-**2. Comptes.** _Tes comptes aujourd’hui_. Starts with one row prefilled: _Compte courant_, type _Compte courant_, empty balance. _Ajouter un compte_ adds a row (type menu with the five account types, name, _Solde aujourd’hui_; balance can be negative). A _Prêt_'s amount is labelled _Reste à payer_. The first current account is the _Compte par défaut_, changeable with a radio on each row. At least one account with a balance is required; there's no _Passer_.
-
-**3. Poches.** _Tes poches_. Only if a _Compte épargne_ exists; otherwise the step is skipped silently. Each pot: name, savings account, current balance, optional _Objectif_ and date. The account's balance minus its pots shows as _Non attribué : 203,32 €_ so the split is visible. _Passer_ allowed.
-
-**4. Groupes.** _Tes groupes_. The starter groups with their fixed colors and icons ([02-color.md](02-color.md#group-colors)), all checked; untick to drop, tap a name to rename. _Ajouter un groupe_. At least one group is needed; there's no _Passer_.
-
-**5. Lignes.** _Ton plan_. Groups listed with _Ajouter une ligne_ in each. Adding opens the line editor in its short form: kind, name, amount, frequency, due day (bills, income, savings); the rest under _Plus d’options_. Loans from step 2 appear as prompts at the top: _Ajouter la mensualité : Prêt auto_, which opens a bill line linked to the loan. At the bottom, a running _Marge prévue_ for the current month in pencil, so the plan's balance is visible while it's built. Required: at least one income line, because _Reste à dépenser_ needs expected income; with none, _Continuer_ shows _Ajoute au moins un revenu_ under the _Revenus_ group. Typical: 15 to 25 lines in about 5 minutes.
-
-**6. Avant Pocket.** _Ce qui s’est déjà passé ce mois-ci_. Skipped automatically when setup is done on the first day of the budget month.
-
-- _Déjà passé_: checkboxes for income and dated lines due before today this month, each with its planned amount editable (pencil until checked, ink once checked).
-- _Déjà dépensé au quotidien_: one amount field for day-to-day spending so far, with _Détailler par ligne_ to split it.
-- These become _Avant Pocket_ entries: they count in the budget, not in balances (the balances from step 2 already include them). _Passer_ allowed.
+1. **Début du mois**: the start day ([setup.md § Step 1](screens/setup.md#step-1-start-day)).
+2. **Comptes**: accounts and loans with today's balances ([§ Step 2](screens/setup.md#step-2-accounts)).
+3. **Poches**: pots in savings accounts ([§ Step 3](screens/setup.md#step-3-pots)).
+4. **Groupes**: the starter groups ([§ Step 4](screens/setup.md#step-4-groups)).
+5. **Lignes**: the plan, with a running _Marge prévue_ ([§ Step 5](screens/setup.md#step-5-lines)).
+6. **Avant Pocket**: what already happened this month; these become _Avant Pocket_ entries, which count in the budget, not in balances ([§ Step 6](screens/setup.md#step-6-already-happened-this-month)).
 
 **Finish: _Commencer_.** Home opens with its [screen arrival](06-motion-haptics.md#screen-arrival), which swipes the hero's highlighter in for the first time (no roll). On Android, the notification explanation follows (see [Notifications](#permission)).
 
@@ -992,7 +986,7 @@ _Premiers pas_: from nothing to a working month in about ten minutes ([../spec/0
 
 ### Accessibility
 
-Setup progress announces _Étape 2 sur 6 : Comptes_. Each step title is a heading. Rows added dynamically move focus to their first field.
+Each step title is a heading and carries the progress (_Étape 5 sur 6, Ton plan._, [setup.md § Accessibility](screens/setup.md#accessibility)). Rows added dynamically move focus to their first field.
 
 ---
 

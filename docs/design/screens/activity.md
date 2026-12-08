@@ -138,7 +138,7 @@ Android: a pushed screen. Web: the right pane (large and up) or a full page (bel
 - Pot-paid expenses show the linked pending transfer: _180 € à reprendre de la poche Voyage_ with _C’est fait_.
 - Transfers show _De_ and _Vers_; if the transfer settles a savings line: _Épargne : Voyage, décembre_.
 - Adjustments show _Ajustement de solde_ with the before and after balances; editing opens the [Correct balance](accounts.md#correct-balance) sheet.
-- Before-Pocket entries show _Avant Pocket_ and only their amount is editable (they have no account).
+- Before-Pocket entries show _Avant Pocket_ in place of an account: for the person they have none. They are stored on the default account, flagged `beforePocket`, which never changes a balance. _Modifier_ opens Add in edit mode with only the amount and the line editable.
 - Operations in a closed month show `edit_calendar` _Novembre est clôturé. La différence sera reportée sur décembre._ Edits are allowed ([Month close](../../spec/02-concepts.md#month-close)).
 
 ## Web layout

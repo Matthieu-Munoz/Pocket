@@ -46,6 +46,7 @@ The French UI term for every concept in [../spec/02-concepts.md](../spec/02-conc
 | Schedule / frequency              | **Fréquence**                                                                              | Options: _Tous les mois_, _Chaque semaine_, _Tous les 2 mois_, _Tous les 3 mois_, _Tous les 6 mois_, _Tous les ans_, _Une seule fois_ |
 | Due day (bill)                    | **Prélevé le**                                                                             | _Prélevé le 5_                                                                                                                        |
 | Due day (income)                  | **Reçu le**                                                                                | _Reçu le 5_                                                                                                                           |
+| Due day (savings)                 | **Versé le**                                                                               | _Versé le 5_; the schedule summary and the settled meta use the same verb (_versé le 5_, _Versé le 5 déc._)                           |
 | Start / end month                 | **À partir de** / **Jusqu’à**                                                              |                                                                                                                                       |
 | Month override                    | **Montant différent pour [mois]**                                                          | Action: _Changer pour ce mois seulement_                                                                                              |
 | Automatic flag                    | **Automatique**                                                                            | Helper: _Enregistré tout seul le jour prévu._                                                                                         |
@@ -428,14 +429,14 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 
 #### Setup
 
-| Step | Title                                | Help and other strings                                                                                                                                            |
-| ---- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | _Quand commence ton mois ?_          | _Le jour où ta paie arrive, en général._, _Ton mois de [mois] ira du [date] au [date]._                                                                           |
-| 2    | _Tes comptes aujourd’hui_            | _Le solde affiché par ta banque maintenant. Pas besoin d’historique._, _Ajouter un compte_, _Solde aujourd’hui_                                                   |
-| 3    | _Tes poches_                         | _Elle vit dans un compte épargne._, _Non attribué : [montant]_                                                                                                    |
-| 4    | _Tes groupes_                        | _Coche ceux qui te servent. Tu pourras en ajouter d’autres._, _Ajouter un groupe_                                                                                 |
-| 5    | _Ton plan_                           | _Ce que tu prévois chaque mois : paie, loyer, courses…_, _Ajouter la mensualité : [prêt]_, _Ajoute au moins un revenu_                                            |
-| 6    | _Ce qui s’est déjà passé ce mois-ci_ | _Tes soldes d’aujourd’hui en tiennent déjà compte._, _Coche ce qui est passé depuis le [date]._, _Déjà passé_, _Déjà dépensé au quotidien_, _Détailler par ligne_ |
+| Step | Title                                | Help and other strings                                                                                                                                                                                                                                                                                      |
+| ---- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | _Quand commence ton mois ?_          | _Le jour où ta paie arrive, en général._, _Le 1er du mois_, _Le [jour]_, _Un autre jour_, _Ton mois de [mois] ira du [date] au [date]._, _En février, ton mois commencera le 28._                                                                                                                           |
+| 2    | _Tes comptes aujourd’hui_            | _Le solde affiché par ta banque maintenant. Pas besoin d’historique._, add chips by type _Compte courant_, _Compte épargne_, _Titres-restaurant_, _Espèces_, _Prêt_; sheet fields _Nom_, _Solde aujourd’hui_ (a loan: _Reste à payer_, _Mensualité_, _Prélevé le_, _Jusqu’à_); _Compte courant, par défaut_ |
+| 3    | _Tes poches_                         | _Une poche met de l’argent de côté pour un projet. Elle vit dans un compte épargne._, _[compte] : [montant], dont [montant] non attribués_, _Créer une poche_, _Ajoute d’abord un compte épargne pour créer une poche._                                                                                     |
+| 4    | _Tes groupes_                        | _Coche ceux qui te servent. Tu pourras en ajouter d’autres._, text button _Nouveau groupe_                                                                                                                                                                                                                  |
+| 5    | _Ton plan_                           | _Ce que tu prévois chaque mois : paie, loyer, courses…_, _Ajouter une ligne_, _Enregistrer et ajouter_, _Marge prévue en [mois]_; with no income line, the note _Sans revenu prévu, le reste à dépenser sera négatif._ (_Continuer_ still works)                                                            |
+| 6    | _Ce qui s’est déjà passé ce mois-ci_ | _Tes soldes d’aujourd’hui en tiennent déjà compte._, _Coche ce qui est passé depuis le [date]._, _Revenus et charges_, _Déjà dépensé au quotidien_, _Détailler par ligne_, _Reste à dépenser aujourd’hui_                                                                                                   |
 
 #### Notifications, export, web
 
@@ -551,7 +552,7 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 | _{n} abonnements_                                                                                                                                                       | subscription totals                |
 | _({montant} par mois)_                                                                                                                                                  | non-monthly subscription           |
 | _Calculé sur les 12 prochains mois_; at phone width with ending subscriptions: _Calculé sur les 12 prochains mois ([ligne] jusqu’à [mois])_, several joined with commas | subscription totals note           |
-| _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Déjà passé_                                                                                                 | setup step names (six)             |
+| _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Avant Pocket_                                                                                               | setup step names (six)             |
 | _Étape passée : {nom}_                                                                                                                                                  | setup spoken summary               |
 | _Reprendre les premiers pas_                                                                                                                                            | Home empty state (also in home.md) |
 
@@ -561,7 +562,7 @@ Strings used by the [screen specs](screens/README.md), by kind. Bracketed parts 
 
 #### Navigation, titles and section headings
 
-_Lignes_, _Poches_, _Prêts_, _Virements à faire_, _Comptes archivés_, _Lignes archivées_, _Historique_, _Paiements_, _Dans ce compte_, _Alimentée par_, _Sert à payer_, _Montants différents_, _Novembre en chiffres_, _Clôture de [mois]_, _À régler avant de clôturer_, _Où va ce reste ?_, _Hors plan à ranger_, _La semaine prochaine_, _Solde du compte courant_, _Cette semaine_, _Ce mois-ci_, _Dépenses par groupe_, _Entrées, dépenses et épargne par mois_, _Tous les mois_, _Budget_, _Rappels_, _Données_, _Compte_, _Revenus et charges_, _Déjà dépensé au quotidien_, _D’où vient ce chiffre_, _Plan de [mois]_, _Les mois à venir_ (title), _Début du mois_, _Déjà passé_.
+_Lignes_, _Poches_, _Prêts_, _Virements à faire_, _Comptes archivés_, _Lignes archivées_, _Historique_, _Paiements_, _Dans ce compte_, _Alimentée par_, _Sert à payer_, _Montants différents_, _Novembre en chiffres_, _Clôture de [mois]_, _À régler avant de clôturer_, _Où va ce reste ?_, _Hors plan à ranger_, _La semaine prochaine_, _Solde du compte courant_, _Cette semaine_, _Ce mois-ci_, _Dépenses par groupe_, _Entrées, dépenses et épargne par mois_, _Tous les mois_, _Budget_, _Rappels_, _Données_, _Compte_, _Revenus et charges_, _Déjà dépensé au quotidien_, _D’où vient ce chiffre_, _Plan de [mois]_, _Les mois à venir_ (title), _Début du mois_.
 
 #### Buttons and actions
 
@@ -569,7 +570,7 @@ _Clôturer_, _Voir_, _Ajouter_, _Ajouter une ligne_, _Créer une poche_, _Corrig
 
 #### Field labels and options
 
-_Nom_, _Genre_, _Montant_, _Montant total_, _Icône_, _Couleur_, _Ligne_, _Compte_, _Type_, _De_, _Vers_, _Vers la poche_, _Dans le compte_, _Poche_, _Solde aujourd’hui_, _Solde dans Pocket_, _Mensualité_, _Fin_, _Restants_, _Viré le_, _du mois_, _Sans fin_, _Premier mois_, _Mois_, _Premier paiement_, _Nombre de mois_, _Chaque paiement_, _Payé avec une poche_, _Pour quelle charge ?_, _À mettre de côté_, _depuis_, _Reste à payer affiché par ta banque_, _Le 1er du mois_, _Le [jour]_, _Un autre jour_, _Rappel du soir_, _Point de la semaine_ (setting row), _Clôture du mois_ (setting row), _Aujourd’hui_, _Hier_, _Autre date…_, _6 mois_, _12 mois_, _Rechercher une opération_, _[Filtre] : [valeur]_.
+_Nom_, _Genre_, _Montant_, _Montant total_, _Icône_, _Couleur_, _Ligne_, _Compte_, _Type_, _De_, _Vers_, _Vers la poche_, _Dans le compte_, _Poche_, _Solde aujourd’hui_, _Solde dans Pocket_, _Mensualité_, _Fin_, _Restants_, _Versé le_, _du mois_, _Sans fin_, _Premier mois_, _Mois_, _Premier paiement_, _Nombre de mois_, _Chaque paiement_, _Payé avec une poche_, _Pour quelle charge ?_, _À mettre de côté_, _depuis_, _Reste à payer affiché par ta banque_, _Le 1er du mois_, _Le [jour]_, _Un autre jour_, _Rappel du soir_, _Point de la semaine_ (setting row), _Clôture du mois_ (setting row), _Aujourd’hui_, _Hier_, _Autre date…_, _6 mois_, _12 mois_, _Rechercher une opération_, _[Filtre] : [valeur]_.
 
 #### Figures and summaries
 

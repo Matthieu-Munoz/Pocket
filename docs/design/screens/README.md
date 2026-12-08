@@ -161,7 +161,7 @@ Negative leftover: Garder pour décembre (lowers it) │ Couvrir avec une poche
 
 ```
 Launch ─► 1. Début du mois ─► 2. Comptes ─► 3. Poches ─► 4. Groupes
-       ─► 5. Lignes (margin preview) ─► 6. Déjà passé (hero preview) ─► Commencer ─► Home
+       ─► 5. Lignes (margin preview) ─► 6. Avant Pocket (hero preview) ─► Commencer ─► Home
 Each step saves; leaving resumes at the first unfinished step (« Reprendre les premiers pas »).
 ```
 

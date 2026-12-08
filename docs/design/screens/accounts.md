@@ -167,7 +167,7 @@ A pending transfer is not in the history until it's confirmed with _C’est fait
 │                                          │
 │  Alimentée par                           │
 │  (◎) Épargne Voyage   200 € par mois     │ savings line, pencil; tap → editor
-│      Viré le 5                           │
+│      Tous les mois, versé le 5           │
 │                                          │
 │  Historique                              │
 │  ...                                     │
