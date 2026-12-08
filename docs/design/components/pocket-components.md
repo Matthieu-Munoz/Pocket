@@ -1045,7 +1045,7 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 ```
 
 - Chevron icon buttons `chevron_left` / `chevron_right` (48dp targets).
-- Title button: month name `titleLarge` (Android small top app bar) or `headlineLarge` context on web page headers; year added when it isn't the current year (_Janvier 2027_); status dot; `expand_more`.
+- Title button: month name `titleLarge` (Android small top app bar, and web compact) or `headlineLarge` on web page headers (medium and up); year added when it isn't the current year (_Janvier 2027_); status dot; `expand_more`.
 - Dates `bodySmall`, `onSurfaceVariant`, as a range with the arrow glyph ([03-typography.md](../03-typography.md#dates-and-time)).
 
 **The current month.** When the switcher shows the current month, its name carries the highlighter as a text-box fill (`pocket.highlight`, `pocket.onHighlight` text, `corner.extraSmall`, no tilt), the "now" mark ([../02-color.md](../02-color.md#the-highlighter-where-its-allowed)). Other months have none. It is a state, not a swipe: it doesn't draw in on arrival, and it moves with the month change.
