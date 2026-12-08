@@ -8,7 +8,10 @@
 // account; balances ignore before-Pocket entries). Income lines give
 // `income`, every other line `expense`; `spent` without a line is hors plan.
 // Calling it again replaces the month's previous before-Pocket entries, so
-// the step can be redone.
+// the step can be redone. Calls run one at a time (a transaction-scoped
+// advisory lock): two at once (a double click, a retry while the first is
+// still running) would each delete before the other inserts and leave both
+// sets of entries.
 import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
 import {
@@ -26,6 +29,9 @@ import { ensureSettings, listRules } from "./settings";
 
 const { transactions, lines } = schema;
 
+/** The advisory lock key that serializes setBeforePocket calls. */
+const LOCK_KEY = "pocket.before-pocket";
+
 export async function setBeforePocket(
   db: Db,
   input: BeforePocketRequest,
@@ -33,6 +39,9 @@ export async function setBeforePocket(
 ): Promise<BeforePocketResponse> {
   const body = validate(beforePocketRequestSchema, input);
   return db.transaction(async (tx) => {
+    // Released at commit or rollback. Under READ COMMITTED each later
+    // statement sees what the previous holder committed.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${LOCK_KEY}))`);
     const { defaultAccountId } = await ensureSettings(tx);
     // Setup's account step sets it; without one there is nowhere to put them.
     if (!defaultAccountId) throw notFound();

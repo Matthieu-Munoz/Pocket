@@ -138,6 +138,20 @@ describe("setBeforePocket", () => {
     expect(kept).toHaveLength(1);
   });
 
+  it("calls at the same time (a double click, a retry) leave one set of entries", async () => {
+    const results = await Promise.all(
+      [1, 2, 3].map(() => setBeforePocket(t.db, step6, { today })),
+    );
+    for (const r of results) expect(r.transactions).toHaveLength(7);
+    const rows = await beforePocketRows();
+    expect(rows).toHaveLength(7);
+    // The last call to commit wins: its rows are the ones kept.
+    const kept = new Set(rows.map((r) => r.id));
+    expect(
+      results.filter((r) => r.transactions.every((tx) => kept.has(tx.id))),
+    ).toHaveLength(1);
+  });
+
   it("nothing checked clears the month's entries", async () => {
     await setBeforePocket(t.db, step6, { today });
     const { transactions } = await setBeforePocket(
