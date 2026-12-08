@@ -88,7 +88,7 @@ One parser in `packages/shared` (next to the money helpers), used by every amoun
 | `−48` / `-48`           | −4 800  | Only where the field allows a sign; both minus characters accepted                                                                   |
 | `0` / `0,00`            | error   | _Le montant doit être supérieur à 0_ (except balances, where zero is valid)                                                          |
 | `abc`, `12,4,5`         | error   | _Indique un montant_                                                                                                                 |
-| above 999 999,99        | error   | _Montant trop élevé_                                                                                                                 |
+| above 99 999,99         | error   | _Montant trop élevé_ for a transaction amount; balances, plan amounts and targets go up to 99 999 999,99 (the server's bound)        |
 
 Why refuse `1.234` instead of guessing: Pocket is _exact_ ([01-direction.md](01-direction.md#personality)); a silent misreading by a factor of 1 000 is worse than one extra keystroke.
 
@@ -146,7 +146,7 @@ The chip **selects**, it doesn't save. A mistaken chip is fixed by tapping anoth
 
 ### Likely lines
 
-- For type _Dépense_: due lines first (automatic off, due today or earlier this budget month, not settled), then spending and bill lines by a recency-weighted count of the last 30 days, as the [Line picker](components/pocket-components.md#line-picker) specifies. Weekly lines rank the same way.
+- For type _Dépense_: due lines first (automatic off, due today or earlier this budget month, not settled), then spending lines by a recency-weighted count of the last 30 days; bills appear only when due (step 1), as the [Line picker](components/pocket-components.md#line-picker) specifies. Weekly lines rank the same way.
 - Up to five chips in two rows, then _Autre…_ as the last chip. Each chip: the group's 24dp avatar and the line name, truncated after one line ([components/pocket-controls.md#chips](components/pocket-controls.md#chips)).
 - The order is **computed when Add opens** and frozen while it's open, so chips don't move under the thumb.
 - A line's own default account doesn't affect ranking.
@@ -226,7 +226,7 @@ Saving keeps nothing on Add. The next open starts empty with fresh defaults; no 
 
 - Save with no amount or `0`: `REJECT` haptic, the amount area shows the error state and _Indique un montant_ below it, TalkBack announces it. Nothing else is required.
 - _Virement_ with the same account on both sides: _Choisis deux comptes différents_ on _Vers_.
-- Too many digits are prevented by the keypad rather than reported (six digits before the comma; the seventh is refused with `REJECT`).
+- Too many digits are prevented by the keypad rather than reported (five digits before the comma, so at most 99 999,99 €; the sixth is refused with `REJECT`). This cap on a transaction is narrower than the server's bound (99 999 999,99 €, which balances and plans need) on purpose: no single expense is that large, and a stray extra digit is caught at once.
 - Leaving Add with an amount typed or an option changed asks first: see [Leaving unsaved changes](#leaving-unsaved-changes).
 
 ### Web differences
@@ -361,7 +361,7 @@ Thresholds from [06-motion-haptics.md](06-motion-haptics.md#loading):
 
 ### Skeleton rules
 
-- Skeletons are static `surfaceContainerHigh` blocks shaped like the real component: for a [Transaction row](components/pocket-components.md#transaction-row), a 40dp circle, two text bars (60% and 35% of the text width, `corner.full`) and a right-aligned amount bar. Never shimmer, never pulse.
+- Skeletons are static `surfaceContainerHigh` blocks shaped like the real component: for a [Transaction row](components/pocket-components.md#transaction-row), a 40dp circle, two text bars (60% and 35% of the text width, `corner.small`) and a right-aligned amount bar. Never shimmer, never pulse.
 - Show as many skeleton rows as fit the viewport, at most eight.
 - **Never skeleton a number with a fake value.** The hero never shows `0,00 €` while loading: it shows a block the height of `amount.hero` and the label _Reste à dépenser_ above it. A wrong number for 400 ms is worse than no number.
 - On Android, if cached data exists, **show the cache, not a skeleton**, and refresh in place. Skeletons appear only on a first load with nothing cached (just after first launch).

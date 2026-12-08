@@ -149,7 +149,7 @@ The minus is U+2212. A zero is never signed. The amount reaches the formatter si
 
 Rules: digits without a group separator (a narrow no-break space makes TalkBack read the groups as separate numbers); _euro_ singular for 1; zero cents are not spoken; _prévus_ follows every planned amount unless the sentence already says it once for a pair (_sur 155 prévus_). Composite components (rows) combine these into one sentence; the amount itself is then not a separate focus stop.
 
-**Platform notes.** Android: one `Text` with `fontVariant: ['tabular-nums']` and the static instance for the kind. Web: a `<span>` with `aria-label` only when it stands alone; inside a row the row's label carries it. Both call the same formatter in `packages/shared` (`Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })` plus Pocket's rules).
+**Platform notes.** Android: one `Text` with `fontVariant: ['tabular-nums']` and the static instance for the kind. Web: a `<span>` with `aria-label` only when it stands alone; inside a row the row's label carries it. Both call the same formatter in `@pocket/shared` (`formatMoney`, `spokenMoney`), which builds the string itself rather than through `Intl`, so Node, the browsers and Hermes give the same characters ([03-typography.md](../03-typography.md#money)).
 
 **Do.** Right-align amounts in lists so the commas line up. Put real before planned in a pair (_64,30 € sur 155 €_).
 
@@ -785,12 +785,12 @@ Hors plan si aucune ligne n’est choisie   caption, bodySmall, pencil color
 
 Never: archived lines, lines not active this month (start or end month), lines of another mode. Five chips at most; if five don't fit in two rows at the current width and font scale, chips drop from the end (_Autre…_ always stays).
 
-| Mode                      | Lines offered                                                                                                                     |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Dépense                   | spending lines, plus bill lines that are due (step 1)                                                                             |
-| Dépense + _Remboursement_ | spending lines                                                                                                                    |
-| Revenu                    | income lines, due first                                                                                                           |
-| Virement                  | no chips; one chip for the destination pot's savings line when it's due, pre-selected ([add.md](../screens/add.md#virement-mode)) |
+| Mode                      | Lines offered                                                                                                                                            |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dépense                   | spending lines, plus bill lines that are due (step 1)                                                                                                    |
+| Dépense + _Remboursement_ | spending lines                                                                                                                                           |
+| Revenu                    | income lines, due first                                                                                                                                  |
+| Virement                  | no chips; one chip for the destination pot's savings line when it isn't settled yet this month, pre-selected ([add.md](../screens/add.md#virement-mode)) |
 
 **Hors plan.** No chip selected means _Hors plan_, and the caption says so until a chip is selected. A _Hors plan_ chip (unplanned avatar) appears as the first chip only when editing an operation that has a line, to remove it. The sheet always lists _Hors plan_ first.
 
@@ -800,7 +800,7 @@ Never: archived lines, lines not active this month (start or end month), lines o
 
 ```
 Toutes les lignes
-[ ⌕ Rechercher une ligne             ]     search field, 56dp (system component)
+[ ⌕ Rechercher une ligne             ]     search field, the 52dp Pocket pill
 ┊⋯┊ Hors plan
 (◉) Logement                                Group header, picker variant; plan order
     (◎) Électricité              sur 68 €   due bill (expense mode offers due bills)
@@ -1036,7 +1036,7 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 
 **Why custom.** Budget months have custom start days, an open/closed state and a post-close note; a top app bar title or a date picker carries none of that.
 
-**Anatomy (Android, as the top app bar title).**
+**Anatomy (Android, as Home's top app bar title; on Activity and Plan the same parts sit in a row under the title).**
 
 ```
   ‹    Novembre ● ▾    ›                       64dp top app bar
@@ -1064,7 +1064,7 @@ Closing a month fills the dot (`spring.spatial.default`): the only celebration m
 
 **Mois à venir.** A future month gets the same treatment: `labelSmall`, `onSurfaceVariant`, _Mois à venir : seulement le plan._ as the first line of the content (Android) or under the dates (web); no icon. The bar itself never shows a _Clôturé_ or _Mois à venir_ line: the dot carries closed, the content line carries future.
 
-**Variants.** Android top app bar title (Home, Activity, Plan); web page header (inline: `‹ Décembre ›  5 déc. → 4 janv.`, left aligned); static (no chevrons, no menu) inside the month close flow.
+**Variants.** Android top app bar title on Home only; on Activity and Plan a row under the title, with _Ce mois-ci_ at its end when away from the current month; web page header (inline: `‹ Décembre ›  5 déc. → 4 janv.`, left aligned); static (no chevrons, no menu) inside the month close flow.
 
 **Behavior.**
 

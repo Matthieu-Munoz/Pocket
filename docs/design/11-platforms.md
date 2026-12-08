@@ -13,6 +13,8 @@ Hand-copying values into either app is how the two drift apart: a component neve
 
 ### Naming across platforms
 
+The mobile column names the paths a component writes on the theme from `useTheme()`. `@pocket/tokens` itself exports per-scheme maps (`colors[scheme]`, `pocket[scheme]`, `groups[name][scheme]`), which the theme resolves for the current scheme.
+
 | Token             | tokens.json                       | Mobile theme (TS)             | Web CSS variable                                                          | Tailwind utility             |
 | ----------------- | --------------------------------- | ----------------------------- | ------------------------------------------------------------------------- | ---------------------------- |
 | Role              | `color.role.primary`              | `colors.primary`              | `--color-primary`                                                         | `bg-primary`, `text-primary` |
@@ -20,7 +22,7 @@ Hand-copying values into either app is how the two drift apart: a component neve
 | Surface container | `color.role.surfaceContainerHigh` | `colors.surfaceContainerHigh` | `--color-surface-container-high`                                          | `bg-surface-container-high`  |
 | Pocket token      | `color.pocket.pencil`             | `pocket.pencil`               | `--color-pencil`                                                          | `text-pencil`                |
 | Pocket layer      | `color.pocket.fieldBorder`        | `pocket.fieldBorder`          | `--color-field-border`                                                    | `border-field-border`        |
-| Group             | `color.group.menthe.light.fill`   | `groups.menthe.fill`          | `--color-group-menthe-fill`                                               | `bg-group-menthe-fill`       |
+| Group             | `color.group.menthe.light.fill`   | `group("menthe").fill`        | `--color-group-menthe-fill`                                               | `bg-group-menthe-fill`       |
 | Space             | `space.4`                         | `space[4]`                    | `--spacing-4` (Tailwind's own 4px scale already matches: `p-4` = 16px)    | `p-4`, `gap-2`               |
 | Corner            | `corner.medium`                   | `corner.medium`               | `--radius-medium`                                                         | `rounded-medium`             |
 | Fixed size        | `size.button`                     | `size.button`                 | `--spacing-button` (Tailwind 4 makes sizing utilities from `--spacing-*`) | `h-button`, `size-avatar`    |
@@ -71,19 +73,19 @@ Android draws pocket shapes with `react-native-svg` (installed with the rebrand:
 
 ### System integration
 
-| Feature                  | Platform piece                                                                                    | Design spec                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Edge-to-edge             | Default on Android 15+; safe-area insets via `react-native-safe-area-context`                     | [04-layout.md](04-layout.md#android-compact-window)                   |
-| Status bar               | Icons dark on light pages, light on dark; transparent                                             |                                                                       |
-| Navigation bar (system)  | Transparent, gesture navigation assumed; 3-button nav gets a translucent `surfaceContainer` scrim |                                                                       |
-| Splash screen            | `expo-splash-screen` config plugin                                                                | [07-iconography.md](07-iconography.md#splash-screen)                  |
-| Adaptive and themed icon | `app.json` `android.adaptiveIcon` (foreground, background, monochrome)                            | [07-iconography.md](07-iconography.md#app-icon)                       |
-| Quick-add shortcut       | Static launcher shortcut (config plugin) deep-linking to the Add route (`pocket://add`)           | [09-content.md](09-content.md#quick-add-shortcut-launcher-long-press) |
-| Local notifications      | `expo-notifications` with two channels (_Rappels_, _Clôture du mois_), monochrome small icon      | [09-content.md](09-content.md#notifications-android-local)            |
-| Haptics                  | `expo-haptics` Android semantic haptics                                                           | [06-motion-haptics.md](06-motion-haptics.md#haptics-android)          |
-| Fonts                    | `expo-font`, static instances of Google Sans Flex                                                 | [03-typography.md](03-typography.md#font-files)                       |
-| Icons                    | `expo-symbols` (Material Symbols on Android) or Expo UI `Icon`                                    | [07-iconography.md](07-iconography.md)                                |
-| Locale                   | French formatting via `Intl` (Hermes supports `Intl.NumberFormat` and `DateTimeFormat`)           | [03-typography.md](03-typography.md#money)                            |
+| Feature                  | Platform piece                                                                                                 | Design spec                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Edge-to-edge             | Default on Android 15+; safe-area insets via `react-native-safe-area-context`                                  | [04-layout.md](04-layout.md#android-compact-window)                   |
+| Status bar               | Icons dark on light pages, light on dark; transparent                                                          |                                                                       |
+| Navigation bar (system)  | Transparent, gesture navigation assumed; 3-button nav gets a translucent `surfaceContainer` scrim              |                                                                       |
+| Splash screen            | `expo-splash-screen` config plugin                                                                             | [07-iconography.md](07-iconography.md#splash-screen)                  |
+| Adaptive and themed icon | `app.json` `android.adaptiveIcon` (foreground, background, monochrome)                                         | [07-iconography.md](07-iconography.md#app-icon)                       |
+| Quick-add shortcut       | Static launcher shortcut (config plugin) deep-linking to `pocket://ajouter`, which opens the `/add` route      | [09-content.md](09-content.md#quick-add-shortcut-launcher-long-press) |
+| Local notifications      | `expo-notifications` with two channels (_Rappels_, _Clôture du mois_), monochrome small icon                   | [09-content.md](09-content.md#notifications-android-local)            |
+| Haptics                  | `expo-haptics` Android semantic haptics                                                                        | [06-motion-haptics.md](06-motion-haptics.md#haptics-android)          |
+| Fonts                    | `expo-font`, static instances of Google Sans Flex                                                              | [03-typography.md](03-typography.md#font-files)                       |
+| Icons                    | `expo-symbols` (Material Symbols on Android) or Expo UI `Icon`                                                 | [07-iconography.md](07-iconography.md)                                |
+| Locale                   | French formatting from `@pocket/shared` (`format/`), not `Intl`: ICU differs between Node, browsers and Hermes | [03-typography.md](03-typography.md#money)                            |
 
 Icon, splash and fonts are set in `app.json` from the files in [07-iconography.md](07-iconography.md#asset-files). The Android app has no iOS-specific icon: iOS, if ever built, uses `icon.png`.
 

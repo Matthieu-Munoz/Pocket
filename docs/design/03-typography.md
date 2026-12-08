@@ -100,7 +100,7 @@ Never slant words. Never slant a real amount for emphasis.
 
 ## Money
 
-Format with `Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })`, then apply Pocket's display rules.
+Format with Pocket's own formatters in `@pocket/shared` (`format/`: `formatMoney`, `spokenMoney`, and the date formatters), never with `Intl`. They build the string from the digits and from tables, because ICU's output differs between Node, browsers and Hermes (which space character, where the sign goes), and the same cents must give the same characters on the server, the web and the phone. The rules below are what they produce.
 
 | Rule                                                                                                                                                                                                     | Example                          |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
@@ -126,16 +126,16 @@ Sign conventions per context:
 
 French formats, Monday-first weeks (spec).
 
-| Context                      | Format                                 | Example                                                          |
-| ---------------------------- | -------------------------------------- | ---------------------------------------------------------------- |
-| Day header in lists          | weekday + day + month                  | _Lundi 7 décembre_ (_Aujourd’hui_, _Hier_ for the last two days) |
-| Compact date in a row        | day + short month                      | _7 déc._                                                         |
-| Full numeric (forms, export) | dd/mm/yyyy                             | _07/12/2026_                                                     |
-| Budget month name            | month + year when not the current year | _Juillet_, _Juillet 2027_                                        |
-| Budget month range           | day + short month, both ends           | _5 juil. → 4 août_ (arrow is the range glyph, not decoration)    |
-| Week                         | _Semaine du 7 déc._                    |                                                                  |
-| Time                         | 24-hour with colon                     | _20:30_                                                          |
-| Relative due date            | plain words                            | _Demain_, _Dans 3 jours_, _Le 15_                                |
+| Context                      | Format                                                                                                      | Example                                                          |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Day header in lists          | weekday + day + month                                                                                       | _Lundi 7 décembre_ (_Aujourd’hui_, _Hier_ for the last two days) |
+| Compact date in a row        | day + short month; day 1 is _1er_                                                                           | _7 déc._, _1er déc._                                             |
+| Full numeric (forms, export) | dd/mm/yyyy; the Pocket date field shows this on both platforms, the long form only in the picker's headline | _07/12/2026_                                                     |
+| Budget month name            | month + year when not the current year                                                                      | _Juillet_, _Juillet 2027_                                        |
+| Budget month range           | day + short month, both ends                                                                                | _5 juil. → 4 août_ (arrow is the range glyph, not decoration)    |
+| Week                         | _Semaine du 7 déc._                                                                                         |                                                                  |
+| Time                         | 24-hour with colon                                                                                          | _20:30_                                                          |
+| Relative due date            | plain words                                                                                                 | _Demain_, _Dans 3 jours_, _Le 15_                                |
 
 Month and weekday names are lowercase in running text (_en juillet_) and capitalised at the start of a title or label (_Juillet 2026_).
 
@@ -177,8 +177,8 @@ Set axes with `font-variation-settings` per style, and `font-feature-settings: "
 | File                    | Axes                                   | Styles that use it                    |
 | ----------------------- | -------------------------------------- | ------------------------------------- |
 | `PocketText-Regular`    | wght 400, opsz 16                      | body roles                            |
-| `PocketText-Medium`     | wght 500, opsz 16                      | label roles                           |
-| `PocketText-SemiBold`   | wght 600, opsz 16                      | title roles                           |
+| `PocketText-Medium`     | wght 500, opsz 16                      | label roles, `titleLarge`             |
+| `PocketText-SemiBold`   | wght 600, opsz 16                      | `titleMedium`, `titleSmall`           |
 | `PocketDisplay-Round`   | wght 550, ROND 100, opsz 36            | display and headline roles            |
 | `PocketNum-Medium`      | wght 500, ROND 60, opsz 16             | `amount.body`, `.small`, `.caption`   |
 | `PocketNum-SemiBold`    | wght 600, ROND 60, opsz 28             | `amount.title`, `.display`            |
