@@ -5,13 +5,14 @@ import { Button } from "@/ui/system/button";
 
 /**
  * A page that failed to load (R6, 09-content § Errors): the server didn't
- * answer; _Réessayer_ renders the page again.
+ * answer; _Réessayer_ fetches the page again: `retry`, not `reset`, which
+ * only renders the failed Server Component payload again (error.md § retry).
  */
 export default function ErrorPage({
-  reset,
+  retry,
 }: {
   error: Error;
-  reset: () => void;
+  retry: () => void;
 }) {
   return (
     <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6">
@@ -19,7 +20,7 @@ export default function ErrorPage({
         icon="cloud_off"
         title="Le serveur ne répond pas. Réessaie dans un moment."
         action={
-          <Button variant="tonal" onClick={reset}>
+          <Button variant="tonal" onClick={() => retry()}>
             Réessayer
           </Button>
         }
