@@ -124,10 +124,10 @@ export type IconName = (typeof ICON_NAMES)[number];
 
 /**
  * The Google Fonts stylesheet for Material Symbols Rounded with the axes
- * Pocket uses (opsz 18–48, wght 400–500, FILL 0–1, GRAD −25–0) and only the
+ * Pocket uses (opsz 20–48, wght 400–500, FILL 0–1, GRAD −25–0) and only the
  * listed glyphs. Google requires `icon_names` sorted.
  */
 export function materialSymbolsHref(names: readonly string[] = ICON_NAMES) {
   const sorted = [...new Set(names)].sort();
-  return `https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@18..48,400..500,0..1,-25..0&icon_names=${sorted.join(",")}&display=block`;
+  return `https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..500,0..1,-25..0&icon_names=${sorted.join(",")}&display=block`;
 }

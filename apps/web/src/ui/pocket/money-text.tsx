@@ -1,0 +1,72 @@
+import { type Cents, formatMoney, spokenMoney } from "@pocket/shared";
+import { cx } from "@/ui/system/cx";
+
+export type AmountStyle = "display" | "title" | "body" | "small" | "caption";
+
+const SIZE: Record<AmountStyle, string> = {
+  display: "text-amount-display",
+  title: "text-amount-title",
+  body: "text-amount-body",
+  small: "text-amount-small",
+  caption: "text-amount-caption",
+};
+
+/** Pencil is the style's weight − 50 (03-typography § Pencil and ink). */
+const PENCIL_WEIGHT: Record<AmountStyle, string> = {
+  display: "font-[550]",
+  title: "font-[550]",
+  body: "font-[450]",
+  small: "font-[450]",
+  caption: "font-[450]",
+};
+
+export type MoneyTextProps = {
+  cents: Cents;
+  /** `plain`: real amount, ink, upright. `pencil`: planned, slanted, `pocket.pencil`. */
+  style?: "plain" | "pencil";
+  size?: AmountStyle;
+  /** `always` adds `+` to positive amounts (lists that mix in and out). */
+  sign?: "auto" | "always";
+  /** Default: real amounts always show cents, planned ones hide `,00`. */
+  decimals?: "auto" | "always";
+  /** Inside a row whose own label already speaks the amount: no separate spoken text. */
+  inRow?: boolean;
+  className?: string;
+};
+
+/**
+ * One amount of money, from integer cents (pocket-components § Money):
+ * tabular figures, never wrapped, spoken as _1234 euros 56_ (_prévus_ for
+ * planned amounts).
+ */
+export function MoneyText({
+  cents,
+  style = "plain",
+  size = "body",
+  sign = "auto",
+  decimals,
+  inRow = false,
+  className,
+}: MoneyTextProps) {
+  const pencil = style === "pencil";
+  const text = formatMoney(cents, {
+    sign,
+    decimals: decimals ?? (pencil ? "auto" : "always"),
+  });
+  const classes = cx(
+    SIZE[size],
+    pencil
+      ? cx("num-pencil text-pencil", PENCIL_WEIGHT[size])
+      : "num-ink text-ink",
+    className,
+  );
+  if (inRow) return <span className={classes}>{text}</span>;
+  return (
+    <span className={classes}>
+      <span aria-hidden>{text}</span>
+      <span className="sr-only">
+        {spokenMoney(cents, { planned: pencil, sign })}
+      </span>
+    </span>
+  );
+}

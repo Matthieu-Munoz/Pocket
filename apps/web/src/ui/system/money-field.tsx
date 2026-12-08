@@ -1,0 +1,75 @@
+"use client";
+
+import { type Cents, MINUS } from "@pocket/shared";
+import { useState } from "react";
+import {
+  formatMoneyInput,
+  type MoneyInputOptions,
+  readMoneyInput,
+} from "./money-field-logic";
+import { TextField, type TextFieldProps } from "./text-field";
+
+export type MoneyFieldProps = Omit<
+  TextFieldProps,
+  "value" | "defaultValue" | "onChange" | "amount" | "suffix" | "inputMode"
+> &
+  MoneyInputOptions & {
+    /** The amount in cents, or null when empty. */
+    value: Cents | null;
+    /** Called on every keystroke with the cents read so far (null while unreadable) and the message to show on save. */
+    onValueChange: (cents: Cents | null, error: string | null) => void;
+  };
+
+/** A text field for an amount: decimal keyboard, `€` suffix, value in integer cents. */
+export function MoneyField({
+  value,
+  onValueChange,
+  allowZero,
+  allowNegative,
+  errorText,
+  onBlur,
+  ...field
+}: MoneyFieldProps) {
+  const [text, setText] = useState(() => formatMoneyInput(value));
+  const [lastValue, setLastValue] = useState(value);
+  const [blurError, setBlurError] = useState<string | null>(null);
+
+  // A new value from outside (a reset, an undo) replaces the text.
+  if (value !== lastValue) {
+    setLastValue(value);
+    const current = readMoneyInput(text, { allowZero, allowNegative });
+    if (!("cents" in current) || current.cents !== value) {
+      setText(formatMoneyInput(value));
+    }
+  }
+
+  return (
+    <TextField
+      {...field}
+      amount
+      short
+      suffix="€"
+      inputMode="decimal"
+      autoComplete="off"
+      value={text.replace("-", MINUS)}
+      errorText={errorText ?? blurError}
+      onChange={(event) => {
+        const next = event.target.value;
+        setText(next);
+        const result = readMoneyInput(next, { allowZero, allowNegative });
+        const cents = "cents" in result ? result.cents : null;
+        setLastValue(cents);
+        if (blurError && "cents" in result) setBlurError(null);
+        onValueChange(cents, "error" in result ? result.error : null);
+      }}
+      onBlur={(event) => {
+        // Validation runs on leaving a field already in error, never on a fresh one.
+        if (blurError || errorText) {
+          const result = readMoneyInput(text, { allowZero, allowNegative });
+          setBlurError("error" in result ? result.error : null);
+        }
+        onBlur?.(event);
+      }}
+    />
+  );
+}

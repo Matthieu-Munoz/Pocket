@@ -178,3 +178,71 @@
       var(--easing-spatial-fast);
   }
 }
+
+/* Modal dialogs keep scroll gestures from reaching the page. */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Menus sit under their trigger, end-aligned, flipping at the viewport edges.
+   Without anchor positioning they keep the browser's centered placement. */
+@supports (position-area: block-end) {
+  .pocket-menu {
+    inset: auto;
+    margin: 0;
+    margin-block-start: 0.25rem;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pocket-menu {
+    opacity: 0;
+    scale: var(--scale-menu-enter);
+    transform-origin: top right;
+    transition:
+      opacity var(--duration-exit) var(--easing-exit),
+      scale var(--duration-exit) var(--easing-exit),
+      display var(--duration-exit) allow-discrete,
+      overlay var(--duration-exit) allow-discrete;
+  }
+
+  .pocket-menu:popover-open {
+    opacity: 1;
+    scale: 1;
+    transition:
+      opacity var(--duration-effects-default) var(--easing-effects-default),
+      scale var(--duration-spatial-default) var(--easing-spatial-default),
+      display var(--duration-spatial-default) allow-discrete,
+      overlay var(--duration-spatial-default) allow-discrete;
+
+    @starting-style {
+      opacity: 0;
+      scale: var(--scale-menu-enter);
+    }
+  }
+}
+
+/* The compact top app bar turns surfaceContainer once content scrolls under it. */
+@keyframes app-bar-scrolled {
+  to {
+    background-color: var(--color-surface-container);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .app-bar-scrolled {
+    animation: app-bar-scrolled linear both;
+    animation-timeline: scroll();
+    animation-range: 0 1px;
+  }
+}
