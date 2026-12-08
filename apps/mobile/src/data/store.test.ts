@@ -316,12 +316,37 @@ describe("sending the queue", () => {
     expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
   });
 
+  it("a delete the server answers not_found is done: the transaction never got there", async () => {
+    const store = await cachedStore();
+    // The create goes out but the server never gets it; the edit is rejected.
+    server.setMode(new ApiError(0, "network", "x"));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    server.setMode("ok");
+    server.rejectWhen((op) =>
+      op.kind === "tx.upsert" ? "Compte supprimé" : null,
+    );
+    await store.saveTransaction(T1, upsertBody({ amount: 1390 }));
+    await store.syncNow();
+    await flush();
+    expect(store.getStatus().failed).toBe(1);
+
+    // Deleting it must reach the server (the create may be there) and then settle.
+    server.rejectWhen((op) => (op.kind === "tx.delete" ? "not_found" : null));
+    await store.deleteTransaction(T1);
+    await flush();
+    expect(server.batches.at(-1)?.map((op) => op.kind)).toEqual(["tx.delete"]);
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+    expect(tx(store, T1)).toBeUndefined();
+  });
+
   it("an invalid batch (400) fails only the ops that break the contract", async () => {
     // An op stored by an older version of the app, no longer valid, then a good one.
     const op = (opId: Id, id: Id, amount: number): QueuedOp => ({
       op: { opId, kind: "tx.upsert", id, body: upsertBody({ amount }) },
       queuedAt: "2026-12-09T20:00:00.000Z",
       attempted: false,
+      earlierAttempt: false,
       failure: null,
     });
     await storage.saveCache(bootstrapFixture());
@@ -546,6 +571,7 @@ describe("cache and refresh", () => {
           },
           queuedAt: "2026-12-09T20:00:00.000Z",
           attempted: false,
+          earlierAttempt: false,
           failure: null,
         },
       ],

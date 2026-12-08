@@ -54,6 +54,7 @@ describe("enqueueUpsert", () => {
         op: { opId: tid("a1"), kind: "tx.upsert", id: NEW, body: upsertBody() },
         queuedAt: NOW,
         attempted: false,
+        earlierAttempt: false,
         failure: null,
       },
     ]);
@@ -83,6 +84,7 @@ describe("enqueueUpsert", () => {
     expect(q.pending[0]).toMatchObject({
       op: { opId: tid("a2"), body: { amount: 1500 } },
       attempted: false,
+      earlierAttempt: true,
       failure: null,
     });
   });
@@ -144,6 +146,62 @@ describe("enqueueDelete and undoDelete", () => {
     q = enqueueDelete(q, NEW, ctx);
     expect(kinds(q)).toEqual([`tx.upsert:${NEW}`, `tx.delete:${NEW}`]);
     expect(q.parked).toBeNull();
+  });
+
+  it("delete after an edit of a create in flight queues a tx.delete (the server may have the create)", () => {
+    const ctx = context([]);
+    let q = enqueueUpsert(emptyQueue(), NEW, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = enqueueUpsert(q, NEW, upsertBody({ amount: 1390 }), ctx);
+    q = enqueueDelete(q, NEW, ctx);
+    expect(kinds(q)).toEqual([`tx.upsert:${NEW}`, `tx.delete:${NEW}`]);
+    expect(q.parked).toBeNull();
+    expect(sendable(q).map((op) => op.kind)).toEqual([
+      "tx.upsert",
+      "tx.delete",
+    ]);
+  });
+
+  it("the edit keeps that mark through a rejection and a second edit", () => {
+    const ctx = context([]);
+    let q = enqueueUpsert(emptyQueue(), NEW, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = enqueueUpsert(q, NEW, upsertBody({ amount: 1390 }), ctx);
+    q = markAttempted(q, [tid("a2")]);
+    q = applyResults(q, [
+      { opId: tid("a2"), status: "rejected", reason: "Compte supprimé" },
+    ]);
+    q = enqueueUpsert(q, NEW, upsertBody({ amount: 1400 }), ctx);
+    q = enqueueDelete(q, NEW, ctx);
+    expect(kinds(q)).toEqual([`tx.upsert:${NEW}`, `tx.delete:${NEW}`]);
+    expect(q.parked).toBeNull();
+  });
+
+  it("delete of a transaction on the server drops its failed ops: the delete supersedes them", () => {
+    const ctx = context();
+    let q = enqueueUpsert(emptyQueue(), ON_SERVER, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = applyResults(q, [
+      { opId: tid("a1"), status: "rejected", reason: "Compte supprimé" },
+    ]);
+    q = enqueueDelete(q, ON_SERVER, ctx);
+    expect(kinds(q)).toEqual([`tx.delete:${ON_SERVER}`]);
+    expect(q.pending.some((o) => o.failure !== null)).toBe(false);
+    q = ackAll(q);
+    expect(q.pending).toEqual([]);
+    expect(retryFailed(q, ON_SERVER, ctx).pending).toEqual([]);
+  });
+
+  it("delete of a transaction on the server keeps its other live ops before the delete", () => {
+    const ctx = context();
+    let q = enqueueUpsert(emptyQueue(), ON_SERVER, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = applyResults(q, [
+      { opId: tid("a1"), status: "rejected", reason: "Compte supprimé" },
+    ]);
+    q = enqueueUpsert(q, OTHER, upsertBody(), ctx);
+    q = enqueueDelete(q, ON_SERVER, ctx);
+    expect(kinds(q)).toEqual([`tx.upsert:${OTHER}`, `tx.delete:${ON_SERVER}`]);
   });
 
   it("undo when the create was sent and the delete is still queued removes the delete", () => {
@@ -264,8 +322,35 @@ describe("results and failures", () => {
     q = applyResults(q, [
       { opId: tid("a1"), status: "rejected", reason: "invalid" },
     ]);
-    q = discardFailed(q, NEW);
+    q = discardFailed(q, NEW, ctx);
     expect(kinds(q)).toEqual([`tx.upsert:${OTHER}`]);
+  });
+
+  it("discardFailed of an edit that replaced a create in flight queues a tx.delete", () => {
+    const ctx = context([]);
+    let q = enqueueUpsert(emptyQueue(), NEW, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = enqueueUpsert(q, NEW, upsertBody({ amount: 1390 }), ctx);
+    q = markAttempted(q, [tid("a2")]);
+    q = applyResults(q, [
+      { opId: tid("a2"), status: "rejected", reason: "Compte supprimé" },
+    ]);
+    q = discardFailed(q, NEW, ctx);
+    expect(q.pending.map((o) => o.op)).toEqual([
+      { opId: tid("a3"), kind: "tx.delete", id: NEW },
+    ]);
+  });
+
+  it("discardFailed of a failed edit of a transaction on the server just drops it", () => {
+    const ctx = context();
+    let q = enqueueUpsert(emptyQueue(), ON_SERVER, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = enqueueUpsert(q, ON_SERVER, upsertBody({ amount: 1390 }), ctx);
+    q = markAttempted(q, [tid("a2")]);
+    q = applyResults(q, [
+      { opId: tid("a2"), status: "rejected", reason: "Compte supprimé" },
+    ]);
+    expect(discardFailed(q, ON_SERVER, ctx).pending).toEqual([]);
   });
 
   it("forgetSent drops acknowledged ops once a bootstrap has them", () => {

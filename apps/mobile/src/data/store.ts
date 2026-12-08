@@ -18,6 +18,7 @@ import {
   ERROR_MESSAGES,
   type Id,
   newId as makeId,
+  type SyncOp,
   type SyncResult,
   syncOpSchema,
   type TransactionUpsert,
@@ -135,6 +136,22 @@ function readableReason(reason: string | undefined): string {
   return reason in ERROR_MESSAGES
     ? ERROR_MESSAGES[reason as keyof typeof ERROR_MESSAGES]
     : reason;
+}
+
+/**
+ * The server's answer as the queue keeps it: reasons in French, and a
+ * `tx.delete` answered `not_found` counted as done. That delete went out
+ * because an earlier attempt may have created the transaction; the server
+ * says it never did, so there is nothing left to delete.
+ */
+function settledResult(ops: SyncOp[]) {
+  const kinds = new Map(ops.map((op) => [op.opId, op.kind]));
+  return (r: SyncResult): SyncResult => {
+    if (r.status === "ok") return { ...r, reason: undefined };
+    if (r.reason === "not_found" && kinds.get(r.opId) === "tx.delete")
+      return { opId: r.opId, status: "ok" };
+    return { ...r, reason: readableReason(r.reason) };
+  };
 }
 
 export function createDataStore(deps: DataStoreDeps): DataStore {
@@ -269,14 +286,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       if (gen !== generation) return;
       const { results } = await api.sync({ body: { ops } });
       if (gen !== generation) return;
-      queue = applyResults(
-        queue,
-        results.map((r) => ({
-          ...r,
-          reason:
-            r.status === "rejected" ? readableReason(r.reason) : undefined,
-        })),
-      );
+      queue = applyResults(queue, results.map(settledResult(ops)));
       unreachable = false;
       attempt = 0;
       cancelRetry();
@@ -446,7 +456,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     deleteTransaction: (id) => mutate((q, ctx) => enqueueDelete(q, id, ctx)),
     undoDelete: (id) => mutate((q, ctx) => undoDelete(q, id, ctx)),
     retryFailed: (id) => mutate((q, ctx) => retryFailed(q, id, ctx)),
-    discardFailed: (id) => mutate((q) => discardFailed(q, id)),
+    discardFailed: (id) => mutate((q, ctx) => discardFailed(q, id, ctx)),
 
     syncNow,
     refresh,

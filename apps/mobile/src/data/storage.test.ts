@@ -41,6 +41,7 @@ function op(id: number, opId: number, attempted = false): QueuedOp {
     },
     queuedAt: "2026-12-10T09:00:00.000Z",
     attempted,
+    earlierAttempt: false,
     failure: null,
   };
 }
@@ -52,6 +53,7 @@ const queue: QueueState = {
       op: { opId: tid("a2"), kind: "tx.delete", id: tid(2) },
       queuedAt: "2026-12-10T09:01:00.000Z",
       attempted: true,
+      earlierAttempt: true,
       failure: "Cet élément n’existe plus",
     },
     op(3, 3),
