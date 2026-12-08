@@ -29,6 +29,7 @@ type Handler = (
 
 const ROUTES = {
   sync: () => import("./route"),
+  bootstrap: () => import("../bootstrap/route"),
 } satisfies Partial<Record<ApiRouteName, () => Promise<unknown>>>;
 type Key = keyof typeof ROUTES;
 
@@ -126,5 +127,19 @@ describe("POST sync", () => {
     expect(noOpId.json).toMatchObject({ error: { code: "invalid" } });
     const noOps = await call("sync", { body: {} });
     expect(noOps.status).toBe(400);
+  });
+});
+
+describe("GET bootstrap", () => {
+  it("answers the cache bundle for today", async () => {
+    const res = await call("bootstrap");
+    expect(res.status).toBe(200);
+    const b = apiRoutes.bootstrap.response.parse(res.json);
+    expect(b).toEqual(res.json);
+    expect(b.today).toBe(today());
+    expect(b.months).toHaveLength(13);
+    expect(b.accounts.find((a) => a.id === A.compteCourant)?.balance).toEqual(
+      expect.any(Number),
+    );
   });
 });
