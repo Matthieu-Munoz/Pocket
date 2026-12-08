@@ -35,6 +35,7 @@ import {
   transactionUpsertSchema,
   VALIDATION_MESSAGES,
 } from "@pocket/shared";
+import type { z } from "zod";
 import {
   type DbOrTx,
   invalid,
@@ -140,6 +141,9 @@ const NEWEST_FIRST = [
   sql`${transactions.id} desc`,
 ];
 
+/** The query once parsed (booleans, numbers), as the route hands it over. */
+export type ParsedListQuery = z.output<typeof transactionsListQuerySchema>;
+
 export const DEFAULT_LIST_LIMIT = 100;
 export const MAX_LIST_LIMIT = 500;
 
@@ -225,10 +229,20 @@ function matchesQuery(q: string): SQL {
  */
 export async function listTransactions(
   db: DbOrTx,
-  input: TransactionsListQuery,
+  input: TransactionsListQuery | ParsedListQuery,
   rules: MonthStartRule[],
 ): Promise<TransactionsListResponse> {
-  const query = validate(transactionsListQuerySchema, input);
+  // Typed callers and the route (already parsed) may pass booleans; the
+  // schema reads the query string's "true" / "false".
+  const query = validate(
+    transactionsListQuerySchema,
+    Object.fromEntries(
+      Object.entries(input).map(([k, v]) => [
+        k,
+        typeof v === "boolean" ? String(v) : v,
+      ]),
+    ),
+  );
   const t = transactions;
   const where: SQL[] = [];
   if (!query.deleted) where.push(sql`${t.deletedAt} is null`);
@@ -240,7 +254,7 @@ export async function listTransactions(
     query.accountId !== undefined ||
     query.min !== undefined ||
     query.max !== undefined ||
-    query.unplanned !== undefined ||
+    query.unplanned === true ||
     query.from !== undefined ||
     query.to !== undefined;
   if (!searching && query.month) where.push(inMonths([query.month], rules));
