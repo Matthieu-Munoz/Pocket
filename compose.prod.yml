@@ -45,6 +45,10 @@ services:
       # not break every compose command (the nightly backup's `exec db` included).
       # Without it, logins fail and the web log says so.
       POCKET_PASSWORD_HASH: ${POCKET_PASSWORD_HASH:-}
+      # Android APK served at /pocket.apk; published by deploy/publish-apk.sh.
+      POCKET_APK_FILE: /downloads/pocket.apk
+    volumes:
+      - ./downloads:/downloads:ro
     ports:
       - "127.0.0.1:${WEB_PORT:-3500}:3000"
     depends_on:

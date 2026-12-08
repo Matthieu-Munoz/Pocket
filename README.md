@@ -112,3 +112,12 @@ Cloudflare (HTTPS) → Tunnel vps-main → cloudflared on VPS 51.77.145.211
 pnpm --filter @pocket/mobile build:apk   # local Gradle build, release APK
 # or with EAS (cloud): npx eas-cli@latest build -p android --profile preview
 ```
+
+Publish one for download at **https://pocket.matthieu-mnz.fr/pocket.apk** (linked from the login page):
+
+```bash
+./deploy/publish-apk.sh             # build against production and upload; no web redeploy
+./deploy/publish-apk.sh my-app.apk  # upload an APK you already built
+```
+
+Build it from the deployed commit so the app matches the API. The APK is signed with the Expo template's debug key, so a newer one installs over the old one.

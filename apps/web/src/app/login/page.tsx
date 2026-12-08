@@ -17,6 +17,14 @@ export default function LoginPage() {
         <Suspense fallback={<div className="mt-10 h-52 w-full" />}>
           <LoginForm />
         </Suspense>
+        {/* Public download (app/pocket.apk/route.ts), for the phone. */}
+        <a
+          href="/pocket.apk"
+          download
+          className="mt-8 text-body-medium text-on-surface-variant underline underline-offset-4"
+        >
+          Télécharger l’app Android
+        </a>
       </div>
     </main>
   );

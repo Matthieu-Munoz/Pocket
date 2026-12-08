@@ -15,6 +15,10 @@ docker info >/dev/null 2>&1 || { echo "No Docker access: is $USER in the docker 
 # 1. Code
 [[ -d "$DIR/.git" ]] || git clone "$REPO" "$DIR"
 
+# 1b. Android APK served at /pocket.apk (deploy/publish-apk.sh). Created here,
+# owned by us: if Docker created the bind-mount source it would belong to root.
+mkdir -p "$DIR/downloads"
+
 # 2. Production secrets (generated once, never committed)
 if [[ ! -f "$DIR/.env.production" ]]; then
   umask 077

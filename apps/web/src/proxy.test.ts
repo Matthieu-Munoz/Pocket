@@ -22,6 +22,7 @@ describe("proxy matcher", () => {
     expect(matches("/favicon.ico")).toBe(false);
     expect(matches("/icon.svg")).toBe(false);
     expect(matches("/robots.txt")).toBe(false);
+    expect(matches("/pocket.apk")).toBe(false); // public: the Android download
   });
 });
 

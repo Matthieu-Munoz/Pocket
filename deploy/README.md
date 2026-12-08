@@ -105,6 +105,12 @@ git push origin main
 ./deploy/deploy.sh
 ```
 
+Android APK: `./deploy/publish-apk.sh` builds it and uploads it to
+`/opt/pocket/downloads/pocket.apk`, which the web container (read-only mount)
+serves at `/pocket.apk`. The folder is created by `setup-vps.sh` and by the
+script; it must exist before the web container starts, or Docker creates it
+owned by root and uploads fail. Until an APK is published, `/pocket.apk` is a 404.
+
 Backups: `deploy/backup.sh` (run by cron). Restore:
 
 ```bash

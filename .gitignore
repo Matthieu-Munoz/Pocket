@@ -29,6 +29,8 @@ apps/mobile/ios/
 *.p12
 *.key
 *.apk
+# APK served by the web container on the VPS (deploy/publish-apk.sh)
+/downloads/
 *.aab
 
 # misc

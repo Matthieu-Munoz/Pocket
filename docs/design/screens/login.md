@@ -67,6 +67,8 @@ A centered column, 360px wide, on the `surface` page; no sidebar. Same content: 
 
 The field is the same filled text field as on Android (Pocket uses filled fields everywhere; [Text fields](../components/system-components.md#text-fields)). It uses `autocomplete="current-password"` so browsers and password managers fill it. Same layout at every window class.
 
+Web only: below the button, a plain text link _Télécharger l’app Android_ (`body-medium`, `onSurfaceVariant`, underlined) downloads the APK from the public `/pocket.apk`. The login page is where a phone's browser lands first, so the owner can install the app without logging in on the web.
+
 ## Content hierarchy
 
 The wordmark tells you where you are; the field is the only thing to do. The button is the only `primary` element besides the glyph.
