@@ -24,13 +24,14 @@ function look(selected: boolean | undefined, disabled: boolean | undefined) {
   if (disabled) return "border-on-surface/12 text-on-surface/38";
   return selected
     ? "border-transparent bg-primary-container text-on-primary-container"
-    : "border-outline-variant bg-field text-on-surface";
+    : "border-outline-variant bg-field text-on-surface-variant";
 }
 
 /**
- * Pocket's chip (rebrand § Chips and segmented buttons): white with a 1.5dp
- * `outlineVariant` border, `primaryContainer` with a check when selected,
- * `small` corners. No base: chips toggle, they don't press.
+ * Pocket's chip (pocket-controls § Chips): white with a 1.5dp
+ * `outlineVariant` border and an `onSurfaceVariant` label, `primaryContainer`
+ * with a check when selected, `small` corners. No base: chips toggle, they
+ * don't press.
  */
 export function Chip({
   selected,

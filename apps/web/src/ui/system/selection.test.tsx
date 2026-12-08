@@ -35,6 +35,12 @@ describe("Chip", () => {
     expect(html).toContain("rounded-small");
   });
 
+  it("labels an unselected chip in onSurfaceVariant (pocket-controls § Chips)", () => {
+    const html = renderToStaticMarkup(<Chip selected={false}>Courses</Chip>);
+    expect(html).toContain("text-on-surface-variant");
+    expect(html).not.toMatch(/\btext-on-surface\b(?!-)/);
+  });
+
   it("is primaryContainer with a check when selected, and has no base", () => {
     const html = renderToStaticMarkup(<Chip selected>Courses</Chip>);
     expect(html).toContain('aria-pressed="true"');
