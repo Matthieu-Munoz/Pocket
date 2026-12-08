@@ -1,26 +1,180 @@
 @import "tailwindcss";
+@import "@pocket/tokens/css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Pocket web base styles. Every color, size, corner and motion value comes
+ * from @pocket/tokens (docs/design/tokens.json); this file only wires them.
+ */
+
+/* next/font serves Google Sans Flex under a generated family name
+   (--font-google-sans-flex, set on <html> by the root layout); the token's
+   fallbacks follow it. */
+@theme inline {
+  --font-sans:
+    var(--font-google-sans-flex), "Google Sans Flex", "Roboto Flex", Roboto,
+    system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root {
+  /* Material Symbols grade: 0 in light, −25 in dark (07-iconography). */
+  --icon-grade: 0;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --icon-grade: -25;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-on-background font-sans text-body-large antialiased;
+    hyphens: none;
+  }
+
+  /* 10-accessibility § Keyboard: 2px primary ring, 2px outside, following the corners. */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background-color: color-mix(
+      in srgb,
+      var(--color-scrim) calc(var(--scrim-opacity) * 100%),
+      transparent
+    );
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: default;
+  }
+}
+
+/* Amounts: tabular, lining figures and soft numerals (03-typography § Amount styles). */
+@utility tabular {
+  font-feature-settings: "tnum", "lnum";
+}
+
+@utility num-ink {
+  font-feature-settings: "tnum", "lnum";
+  font-variation-settings: "ROND" 60;
+  white-space: nowrap;
+}
+
+/* Pencil: planned amounts are slanted (slnt −10); the weight drop is set by MoneyText. */
+@utility num-pencil {
+  font-feature-settings: "tnum", "lnum";
+  font-variation-settings:
+    "ROND" 60,
+    "slnt" -10;
+  font-synthesis: none;
+  white-space: nowrap;
+}
+
+/* The wordmark's axes (07-iconography § Wordmark). */
+@utility wordmark {
+  font-variation-settings:
+    "ROND" 100,
+    "wdth" 105;
+}
+
+/* Material Symbols Rounded, loaded in the root layout. Axes come from custom
+   properties the Icon component sets. */
+@utility icon {
+  /* biome-ignore lint/a11y/useGenericFontNames: an icon font has no generic fallback */
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  font-size: var(--icon-size, 1.5rem);
+  inline-size: var(--icon-size, 1.5rem);
+  block-size: var(--icon-size, 1.5rem);
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  direction: ltr;
+  display: inline-block;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "liga";
+  font-variation-settings:
+    "FILL" var(--icon-fill, 0),
+    "wght" var(--icon-weight, 400),
+    "GRAD" var(--icon-grade, 0),
+    "opsz" var(--icon-optical-size, 24);
+}
+
+/*
+ * M3 state layer: the content color at 8% (hover), 10% (focus, pressed),
+ * painted over the container and under the content.
+ */
+@utility state-layer {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-effects-fast)
+      var(--easing-effects-fast-fallback);
+  }
+
+  &:hover::before {
+    opacity: var(--state-layer-hover);
+  }
+
+  &:focus-visible::before {
+    opacity: var(--state-layer-focus);
+  }
+
+  &:active::before {
+    opacity: var(--state-layer-pressed);
+  }
+
+  &:disabled::before,
+  &[aria-disabled="true"]::before {
+    opacity: 0;
+  }
+}
+
+/* Inset focus ring, for elements that touch their container's edges. */
+@utility focus-inset {
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+/* Press shape morph: full corners tighten while pressed (06-motion § Touch reactions). */
+@utility morph {
+  transition: border-radius var(--duration-standard-spatial-fast)
+    var(--easing-standard-spatial-fast-fallback);
+
+  &:active:not(:disabled) {
+    border-radius: var(--morph-radius, var(--radius-medium));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: border-radius var(--duration-spatial-fast)
+      var(--easing-spatial-fast);
+  }
 }
