@@ -8,6 +8,7 @@ import { cx } from "./cx";
 import { Icon } from "./icon";
 import type { IconName } from "./icon-names";
 import { pressClasses } from "./press";
+import { usePressKey } from "./press-key";
 import { ButtonProgress } from "./progress";
 
 export type ButtonVariant = "primary" | "secondary" | "tonal" | "text";
@@ -60,11 +61,18 @@ export function buttonClasses({
   destructive = false,
   fullWidth = false,
   disabled = false,
+  pressed = false,
   className,
 }: Pick<
   ButtonProps,
   "variant" | "size" | "destructive" | "fullWidth" | "disabled" | "className"
->) {
+> & {
+  /** Held down from the keyboard (Enter): the pressed look. */
+  pressed?: boolean;
+}) {
+  const press = pressClasses(
+    pressLook({ variant, pressed, disabled, reducedMotion: false }),
+  );
   return cx(
     "state-layer inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap",
     size === "medium"
@@ -72,9 +80,8 @@ export function buttonClasses({
       : "h-button px-4 text-label-large",
     destructive && variant === "text" ? "text-error" : VARIANTS[variant],
     DISABLED[variant],
-    pressClasses(
-      pressLook({ variant, pressed: false, disabled, reducedMotion: false }),
-    ),
+    // The press base carries the 48px touch target; the rest get their own.
+    press || "touch-target",
     fullWidth && "w-full",
     className,
   );
@@ -99,17 +106,22 @@ export function Button({
   disabled,
   type = "button",
   onClick,
+  onKeyDown,
+  onKeyUp,
+  onBlur,
   ...rest
 }: ButtonProps) {
   const online = useOnline();
   const offlineBlocked = writes && !online;
   const flat = Boolean(disabled) || offlineBlocked;
+  const keys = usePressKey();
   const classes = buttonClasses({
     variant,
     size,
     destructive,
     fullWidth,
     disabled: href ? Boolean(disabled) : flat,
+    pressed: keys.pressed,
     className,
   });
   const iconSize = size === "medium" ? 24 : 20;
@@ -135,7 +147,13 @@ export function Button({
 
   if (href && !disabled) {
     return (
-      <Link href={href} className={classes}>
+      <Link
+        href={href}
+        className={classes}
+        onKeyDown={keys.onKeyDown}
+        onKeyUp={keys.onKeyUp}
+        onBlur={keys.onBlur}
+      >
         {lead}
         {children}
       </Link>
@@ -152,6 +170,18 @@ export function Button({
       aria-disabled={loading || undefined}
       // A loading submit button must not submit again.
       onClick={loading ? (event) => event.preventDefault() : onClick}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        keys.onKeyDown(event);
+      }}
+      onKeyUp={(event) => {
+        onKeyUp?.(event);
+        keys.onKeyUp(event);
+      }}
+      onBlur={(event) => {
+        onBlur?.(event);
+        keys.onBlur();
+      }}
       {...rest}
     >
       {lead}

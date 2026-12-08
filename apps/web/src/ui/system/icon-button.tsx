@@ -23,7 +23,7 @@ export function iconButtonClasses(
   className?: string,
 ) {
   return cx(
-    `${TOOLTIP_TRIGGER} state-layer relative inline-flex size-button shrink-0 items-center justify-center rounded-full`,
+    `${TOOLTIP_TRIGGER} state-layer touch-target relative inline-flex size-button shrink-0 items-center justify-center rounded-full`,
     variant === "tonal"
       ? "bg-primary-container text-on-primary-container"
       : "text-on-surface-variant",

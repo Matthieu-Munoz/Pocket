@@ -199,6 +199,21 @@ describe("globals.css", () => {
     );
   });
 
+  it("keeps the press base inside the control's box and rings the object with its base", () => {
+    const press = block("@utility press {");
+    expect(press).toContain("margin-block-end: var(--spacing-press-depth);");
+    expect(press).toMatch(
+      /&:focus-visible::after \{[^}]*inset: 0 0 calc\(-1 \* var\(--spacing-press-depth\)\) 0;[^}]*outline: 2px solid/,
+    );
+  });
+
+  it("gives every control a 48px target on touch without growing its face", () => {
+    const target = block("@utility touch-target {");
+    expect(target).toContain("@media (pointer: coarse)");
+    expect(target).toContain("var(--spacing-touch-target)");
+    expect(block("@utility press {")).toContain("@media (pointer: coarse)");
+  });
+
   it("swipes titles with the highlighter", () => {
     expect(block("@utility title-swipe {")).toContain("var(--color-highlight)");
   });

@@ -220,27 +220,75 @@
 }
 
 /*
+ * Touch targets (10-accessibility § Touch and pointer): on a coarse pointer
+ * every control's hit area is at least 48px (`size.touchTarget`), centred on
+ * its face, which keeps its size (40px buttons, 32px chips).
+ */
+@utility touch-target {
+  position: relative;
+
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - var(--spacing-touch-target)) / 2));
+      border-radius: inherit;
+    }
+  }
+}
+
+/*
  * Press-down (rebrand § Press-down behavior). A pressable object (primary and
  * secondary buttons, the Add button, keypad keys) sits on a solid base the
  * same shape as itself, 3dp below it (`size.pressDepth`). The base is an
  * unblurred shadow: it follows the object's corners and always stays under
- * its fill. While held (pointer down on it, or Space/Enter on the focused
- * object) the object travels down onto its base; sliding the pointer off
- * raises it again. The action fires on release (native click), never later.
- * Classes come from pressClasses(pressLook(…)) in ui/system/press.ts.
+ * its fill; the margin below keeps it inside the control's box (height plus
+ * 3dp), so nothing below is painted over. While held (pointer down on it,
+ * Space, or Enter through pressKey) the object travels down onto its base;
+ * sliding the pointer off raises it again. The action fires on release
+ * (native click), never later. The focus ring goes around the object and its
+ * base (pocket-controls § Buttons, States). Classes come from
+ * pressClasses(pressLook(…)) in ui/system/press.ts.
  */
 @utility press {
   position: relative;
+  margin-block-end: var(--spacing-press-depth);
   box-shadow: 0 var(--spacing-press-depth) 0 0
     var(--press-base, var(--color-press-base-primary));
 
-  /* Keeps the object's resting box under the pointer while it is down, so a
-     press that starts on its top edge still releases on it. */
+  /* The hit area: the object and its base, at least 48px on touch. It keeps
+     the object's resting box under the pointer while it is down, so a press
+     that starts on its top edge still releases on it. */
   &::after {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: 0 0 calc(-1 * var(--spacing-press-depth)) 0;
     border-radius: inherit;
+  }
+
+  @media (pointer: coarse) {
+    &::after {
+      inset: min(0px, calc((100% - var(--spacing-touch-target)) / 2));
+      bottom: calc(
+        min(0px, calc((100% - var(--spacing-touch-target)) / 2)) -
+        var(--spacing-press-depth)
+      );
+    }
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible::after {
+    inset: 0 0 calc(-1 * var(--spacing-press-depth)) 0;
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: focus-ring-grow var(--duration-spatial-fast)
+        var(--easing-spatial-fast);
+    }
   }
 
   &:active:hover,
@@ -254,6 +302,7 @@
   &:active:focus-visible::after,
   &.press-down::after {
     top: calc(-1 * var(--spacing-press-depth));
+    bottom: 0;
   }
 
   /* Writes are disabled offline: flat, like any disabled button. */
