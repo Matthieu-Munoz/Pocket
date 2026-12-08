@@ -8,14 +8,14 @@ Material 3 Expressive corner tokens, used as they are.
 | ---------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `corner.none`                | 0      | Full-bleed bars, the year grid cells                                                                                                                                                 |
 | `corner.extraSmall`          | 4      | Tooltips, the text-box highlighter on small text, chart bars (top corners only)                                                                                                      |
-| `corner.small`               | 8      | Chips, menu items, web sidebar items, web table selection, snackbar, skeleton text lines                                                                                             |
+| `corner.small`               | 8      | Chips, menu items, web table selection, snackbar, skeleton text lines                                                                                                                |
 | `corner.medium`              | 12     | Text fields and the whole field family except search (select, date, amount, notes), menu containers, the pending transfer row                                                        |
 | `corner.large`               | 16     | Keypad keys (squares that read as keys under a press base), the top corners of the pocket cards (hero card, pot tiles), Home banners, leftover choice cards, grouped settings blocks |
 | `corner.largeIncreased`      | 20     | Unused since the rebrand (it was the pressed shape of medium buttons and the save key), reserved                                                                                     |
 | `corner.extraLarge`          | 28     | Dialogs, bottom sheet top corners, the Add screen's keypad panel top corners                                                                                                         |
 | `corner.extraLargeIncreased` | 32     | Unused, reserved                                                                                                                                                                     |
 | `corner.extraExtraLarge`     | 48     | Unused, reserved                                                                                                                                                                     |
-| `corner.full`                | 50%    | Buttons (pills, at rest and pressed), the search field, line and account avatars, progress bars, switches, badges, the navigation indicator                                          |
+| `corner.full`                | 50%    | Buttons (pills, at rest and pressed), the search field, line and account avatars, progress bars, switches, badges, the navigation indicator (web sidebar items too)                  |
 
 Rules:
 

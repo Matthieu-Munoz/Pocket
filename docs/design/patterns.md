@@ -435,7 +435,7 @@ Actions that need a connection are shown but disabled offline, and a single line
 
 ### Sync status
 
-The [Sync status](components/pocket-components.md#sync-status) component (_Synchronisation_) shows only when there's something to say. Android: an icon in Home's and Activity's top app bars, before the actions, with a count badge: queued operations in `primary` / `onPrimary`, failed ones in `error` / `onError`. Web: offline is its only state (see [Web: online only](#web-online-only)); it shows as the sidebar item _Synchronisation_ above _Réglages_ (expanded), an icon-only status above _Réglages_ on the rail (medium), and the banner alone (compact). The table below is the Android one.
+The [Sync status](components/pocket-components.md#sync-status) component (_Synchronisation_) shows only when there's something to say. Android: an icon in Home's and Activity's top app bars, before the actions, with a count badge: queued operations in `primary` / `onPrimary`, failed ones in `error` / `onError`. Web: offline is its only state (see [Web: online only](#web-online-only)); it shows as the sidebar item _Synchronisation_ above _App Android_ (expanded), an icon-only status above _App Android_ on the rail (medium), and the banner alone (compact). The table below is the Android one.
 
 | State                   | Icon                                         | Text                                                 | Tap                                                        |
 | ----------------------- | -------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------- |

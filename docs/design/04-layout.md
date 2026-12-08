@@ -145,7 +145,7 @@ Activity, Plan and Accounts use M3's list-detail pattern:
 
 ### Sidebar (expanded web)
 
-Notion-like: quiet, `surfaceContainerLow` background, no border, items 32px tall and 224px wide, 8px corner, icon 20px + `labelLarge`. Not a brand surface (D24). Component spec: [Web sidebar](components/system-components.md#web-sidebar).
+Notion-like: quiet, `surfaceContainerLow` background, no border, items 32px tall and 224px wide, pill-shaped (`corner.full`), icon 20px + `labelLarge`. Not a brand surface (D24). Component spec: [Web sidebar](components/system-components.md#web-sidebar).
 
 ```
 ⌓ pocket               [⇤]  ← pocket mark + wordmark in Encre, 20px; collapse button
