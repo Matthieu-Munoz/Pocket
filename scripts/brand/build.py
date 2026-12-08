@@ -300,10 +300,11 @@ def build_svgs() -> dict[str, str]:
     # stops 2 dp under the bar, so the two never touch.
     color_body = mark.body()
 
-    # The plain shape in a 100 unit box (pot avatars, Home empty state).
+    # The plain shape in a 100 unit box: the brand pocket's reference path.
     shape = Pocket(0, 0, 100).path()
     out["pocket-shape.svg"] = svg("0 0 100 100", f'<path fill="currentColor" d="{shape}"/>')
-    # Home before setup: 96 dp, 2 dp outline stroke, no fill. Inset by half the stroke.
+    # 96 dp, 2 dp outline stroke, no fill, inset by half the stroke. Kept, but
+    # unused since the empty states fill their pocket (07-iconography).
     inset = Pocket(1, 1, 94).path()
     out["pocket-outline.svg"] = svg(
         "0 0 96 96",
@@ -558,8 +559,10 @@ def ts_module(shape: str, glyph_view: str, glyph: str, wm_view: str, wm: str, sp
 export type BrandPath = {{ viewBox: string; d: string }};
 
 /**
- * The pocket shape (Material 3 Expressive Arch turned over), in a 100 unit box.
- * Used only for pot avatars, the app icon and Home before setup.
+ * The pocket shape (Material 3 Expressive Arch turned over), in a 100 unit box:
+ * the brand pocket the mark is drawn from. Pockets in the apps (the hero card,
+ * pot tiles and avatars, the Add button, empty states) are drawn at their own
+ * size with pocketPath; brandPocket(100) gives this same path.
  */
 export const POCKET_SHAPE: BrandPath = {{
   viewBox: "0 0 100 100",
@@ -572,7 +575,11 @@ export const POCKET_GLYPH: BrandPath = {{
   d: "{glyph}",
 }};
 
-/** The "pocket" wordmark, outlined. Color it onSurface, never Encre. Alt text: "Pocket". */
+/**
+ * The "pocket" wordmark, outlined. Encre (primary) on the page, white
+ * (pocket.onBrand) on a brand surface (07-iconography § Wordmark, D32).
+ * Alt text: "Pocket".
+ */
 export const WORDMARK: BrandPath = {{
   viewBox: "{wm_view}",
   d: "{wm}",
