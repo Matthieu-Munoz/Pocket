@@ -1,0 +1,20 @@
+{
+  "name": "@pocket/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/theme.ts",
+    "./css": "./css/tokens.css"
+  },
+  "scripts": {
+    "generate": "node scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
