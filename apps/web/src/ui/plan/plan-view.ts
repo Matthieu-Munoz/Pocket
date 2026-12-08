@@ -59,8 +59,8 @@ export type PlanView = {
 };
 
 /**
- * Active groups in order; in each, the active lines whose range holds the
- * month (at 0 when the schedule skips it), and archived lines still planned
+ * Active groups in order; in each, the active lines planned in the month (a
+ * month skipped by an override still shows, at 0), and archived lines still planned
  * in their archive month. Lines that start later are hidden unless
  * `showNotStarted`; lines that already ended are hidden.
  */
@@ -68,11 +68,14 @@ export function buildPlanView({
   month,
   ctx,
   showNotStarted = false,
+  showOffMonth = false,
 }: {
   month: MonthKey;
   current: MonthKey;
   ctx: PlanContext;
   showNotStarted?: boolean;
+  /** Also list lines the month doesn't plan (yearly, every N months), at 0: setup's step 5 shows every line entered. */
+  showOffMonth?: boolean;
 }): PlanView {
   const planned = planFor(month, ctx);
   const byLine = new Map(planned.map((p) => [p.line.id, p]));
@@ -118,7 +121,10 @@ export function buildPlanView({
           if (firstStart === null || start < firstStart) firstStart = start;
           if (!showNotStarted) continue;
         }
-        if (line.frequency === "once" && !p && !startsLater) continue;
+        // A line that doesn't fall in this month (a yearly bill, every N
+        // months, a one-off) isn't listed: plan.md's décembre shows
+        // Transport with Carburant only.
+        if (!p && !startsLater && !showOffMonth) continue;
         rows.push({
           line,
           amount: p ? p.planned + p.carried : 0,

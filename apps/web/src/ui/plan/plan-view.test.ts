@@ -60,7 +60,26 @@ describe("buildPlanView", () => {
     ).toEqual([
       ["Téléphone", 1599, true],
       ["Netflix", 1349, true],
-      ["Stockage en ligne", 0, false],
+    ]);
+    // plan.md's wireframe: in décembre, Transport shows only Carburant (Assurance auto is yearly, in juillet)
+    const transport = view.groups.find((g) => g.group.name === "Transport");
+    expect(transport?.rows.map((r) => r.line.name)).toEqual(["Carburant"]);
+    expect(transport?.total).toBe(8000);
+  });
+
+  it("lists lines outside the month at 0 when asked (setup step 5)", () => {
+    const all = buildPlanView({
+      month: DEC,
+      current: DEC,
+      ctx: ctx(),
+      showOffMonth: true,
+    });
+    const transport = all.groups.find((g) => g.group.name === "Transport");
+    expect(
+      transport?.rows.map((r) => [r.line.name, r.amount, r.occurs]),
+    ).toEqual([
+      ["Assurance auto", 0, false],
+      ["Carburant", 8000, true],
     ]);
   });
 

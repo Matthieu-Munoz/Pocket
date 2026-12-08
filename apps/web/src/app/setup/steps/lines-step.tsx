@@ -40,6 +40,7 @@ export function LinesStep(props: StepData) {
           overrides: props.overrides,
         }),
         showNotStarted: true,
+        showOffMonth: true,
       }),
     [current, groups, lines, props.rules, props.overrides],
   );
