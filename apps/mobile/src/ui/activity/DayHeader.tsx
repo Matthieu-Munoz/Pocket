@@ -1,0 +1,89 @@
+// A day in Activity (pocket-components § Day header): _Aujourd’hui_, _Hier_,
+// _Mardi 8 décembre_ (or _Avant Pocket_) in titleSmall, the money that left
+// that day in amount.small ink, and the day's income _2 580,00 € entrés_
+// after it; when the three don't fit one line, the income wraps to a second
+// line at the end and the header grows. Sticky in its list; a heading
+// (level 3) read as one sentence. Month headers (search) are one level up:
+// titleMedium, 48dp.
+import { size, space } from "@pocket/tokens";
+import { StyleSheet, Text, View } from "react-native";
+import { amountTextStyle, textStyle } from "../fonts";
+import { useTheme } from "../theme";
+import type { DayHeaderText } from "./days";
+
+export function DayHeader({
+  label,
+  header,
+}: {
+  label: string;
+  header: DayHeaderText;
+}) {
+  const { colors, pocket } = useTheme();
+  const amount = [amountTextStyle("small", "real"), { color: pocket.ink }];
+  return (
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={header.spoken}
+      style={[styles.day, { backgroundColor: colors.surface }]}
+    >
+      <Text
+        numberOfLines={1}
+        style={[
+          textStyle("titleSmall"),
+          styles.label,
+          { color: colors.onSurface },
+        ]}
+      >
+        {label}
+      </Text>
+      <View style={styles.figures}>
+        {header.total ? <Text style={amount}>{header.total}</Text> : null}
+        {header.income ? <Text style={amount}>{header.income}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+export function MonthHeader({ title }: { title: string }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityRole="header"
+      style={[styles.month, { backgroundColor: colors.surface }]}
+    >
+      <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
+        {title}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  day: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space[4],
+    minHeight: size.dayHeader,
+    paddingHorizontal: space[4],
+    paddingTop: space[6],
+    paddingBottom: space[1],
+  },
+  label: { flexShrink: 1 },
+  // Pushed to the end; wraps whole to a second line when it doesn't fit.
+  figures: {
+    marginLeft: "auto",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    columnGap: space[3],
+  },
+  month: {
+    minHeight: size.touchTarget,
+    justifyContent: "center",
+    paddingHorizontal: space[4],
+    paddingTop: space[4],
+  },
+});

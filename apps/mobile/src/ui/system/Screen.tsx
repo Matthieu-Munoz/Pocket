@@ -37,10 +37,12 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { TitleSwipe } from "../pocket/TitleSwipe";
 import { useTheme } from "../theme";
+import { IconButton } from "./IconButton";
 import { PocketHost } from "./PocketHost";
 import {
   BAR_SPRING,
@@ -48,6 +50,9 @@ import {
   barState,
   LARGE_TITLE_ROW,
 } from "./top-app-bar";
+
+/** 09-content § Controls: the back icon button. */
+const BACK = "Retour";
 
 /** Colour and opacity, not movement: they play under reduced motion too. */
 const BAR_ANIM = { ...springFor(BAR_SPRING), reduceMotion: ReduceMotion.Never };
@@ -60,6 +65,10 @@ export type ScreenProps = {
    * and the highlighter swipe.
    */
   topLevel?: boolean;
+  /** A pushed screen: `arrow_back` (_Retour_) as the bar's navigation icon. */
+  onBack?: () => void;
+  /** The bar's actions (icon buttons, a status icon), in their order. */
+  actions?: ReactNode;
   children?: ReactNode;
 };
 
@@ -73,7 +82,13 @@ type ScreenScroll = {
 
 const ScreenScrollContext = createContext<ScreenScroll | null>(null);
 
-export function Screen({ title, topLevel = false, children }: ScreenProps) {
+export function Screen({
+  title,
+  topLevel = false,
+  onBack,
+  actions,
+  children,
+}: ScreenProps) {
   const theme = useTheme();
   const { colors } = theme;
   const insets = useSafeAreaInsets();
@@ -141,7 +156,7 @@ export function Screen({ title, topLevel = false, children }: ScreenProps) {
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
       <Animated.View style={[{ paddingTop: insets.top }, barStyle]}>
-        {title ? (
+        {title !== undefined || onBack || actions ? (
           <PocketHost matchContents={{ vertical: true }} style={styles.bar}>
             <TopAppBar
               windowInsets={{ start: 0, top: 0, end: 0, bottom: 0 }}
@@ -150,8 +165,29 @@ export function Screen({ title, topLevel = false, children }: ScreenProps) {
                 titleContentColor: colors.onSurface,
               }}
             >
+              {onBack ? (
+                <TopAppBar.NavigationIcon>
+                  <RNHostView matchContents>
+                    <View>
+                      <IconButton
+                        icon="arrow_back"
+                        label={BACK}
+                        onPress={onBack}
+                        color={colors.onSurface}
+                      />
+                    </View>
+                  </RNHostView>
+                </TopAppBar.NavigationIcon>
+              ) : null}
+              {actions ? (
+                <TopAppBar.Actions>
+                  <RNHostView matchContents>
+                    <View style={styles.actions}>{actions}</View>
+                  </RNHostView>
+                </TopAppBar.Actions>
+              ) : null}
               <TopAppBar.Title>
-                {expanded ? (
+                {expanded && title ? (
                   <RNHostView matchContents>
                     {/* The large title is the screen's heading for TalkBack. */}
                     <Animated.View
@@ -178,7 +214,7 @@ export function Screen({ title, topLevel = false, children }: ScreenProps) {
                       letterSpacing: titleStyle.letterSpacing,
                     }}
                   >
-                    {title}
+                    {title ?? ""}
                   </Text>
                 )}
               </TopAppBar.Title>
@@ -209,8 +245,13 @@ export type ScreenScrollViewProps = Omit<
 export function ScreenScrollView({
   children,
   contentContainerStyle,
+  stickyHeaderIndices,
+  onScrollY,
   ...rest
-}: ScreenScrollViewProps) {
+}: ScreenScrollViewProps & {
+  /** Called on the JS thread with the scroll offset (e.g. to collapse a button). */
+  onScrollY?: (y: number, contentHeight: number, viewport: number) => void;
+}) {
   const screen = useContext(ScreenScrollContext);
   const fallback = useSharedValue(0);
   const scrollY = screen?.scrollY ?? fallback;
@@ -218,10 +259,35 @@ export function ScreenScrollView({
   useLayoutEffect(() => register?.(), [register]);
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
+    if (onScrollY)
+      scheduleOnRN(
+        onScrollY,
+        event.contentOffset.y,
+        event.contentSize.height,
+        event.layoutMeasurement.height,
+      );
   });
+  const largeTitle = screen?.largeTitle ?? null;
+  if (stickyHeaderIndices) {
+    // Sticky rows must be the scroll view's direct children: no wrapper, and
+    // the indices move past the large title row.
+    const shift = largeTitle ? 1 : 0;
+    return (
+      <Animated.ScrollView
+        {...rest}
+        contentContainerStyle={contentContainerStyle}
+        stickyHeaderIndices={stickyHeaderIndices.map((i) => i + shift)}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+      >
+        {largeTitle}
+        {children}
+      </Animated.ScrollView>
+    );
+  }
   return (
     <Animated.ScrollView {...rest} onScroll={onScroll} scrollEventThrottle={16}>
-      {screen?.largeTitle}
+      {largeTitle}
       {/* The page's own padding and gaps leave the large title on its keyline. */}
       <View style={contentContainerStyle}>{children}</View>
     </Animated.ScrollView>
@@ -231,6 +297,7 @@ export function ScreenScrollView({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   bar: { width: "100%" },
+  actions: { flexDirection: "row", alignItems: "center" },
   titleHost: { alignSelf: "flex-start", paddingHorizontal: space[1] },
   largeTitle: {
     minHeight: LARGE_TITLE_ROW.minHeight,

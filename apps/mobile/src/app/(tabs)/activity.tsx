@@ -1,7 +1,7 @@
-// Placeholder until its screen lands: Activity (Phase 2).
-import { COPY } from "@/ui/copy";
-import { PlaceholderScreen } from "@/ui/pocket/Placeholder";
+// The Activity tab (activity.md): the month's operations from the phone's
+// cache, search and filters, swipe to delete with undo, and the sync status.
+import { ActivityScreen } from "@/ui/activity/ActivityScreen";
 
 export default function ActivityTab() {
-  return <PlaceholderScreen title={COPY.tabs.activity} icon="receipt_long" />;
+  return <ActivityScreen />;
 }

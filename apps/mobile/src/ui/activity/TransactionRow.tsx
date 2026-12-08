@@ -1,0 +1,216 @@
+// One operation in a list (pocket-components § Transaction row): avatar, the
+// line (or _Hors plan_, _Virement vers …_), the second line with its meta
+// words and their 18dp icons, an optional third line for an account that
+// isn't the line's default, and the amount in ink (a transfer's in
+// on-surface-variant). One focus stop, read as `RowText.spoken`; the custom
+// action _Supprimer_ deletes without the swipe (R30). Search matches get the
+// highlighter behind the matched characters, the whole amount when the
+// amount matched.
+import { motion, size, space } from "@pocket/tokens";
+import { Fragment } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { textStyle } from "../fonts";
+import { MoneyText } from "../pocket/MoneyText";
+import { Icon } from "../system/Icon";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import { ActivityAvatar } from "./ActivityAvatar";
+import { ACTIVITY_COPY as C } from "./copy";
+import type { MetaPart, RowText } from "./days";
+
+/** Highlight ranges for a text (search), or none. */
+export type Highlighter = (text: string) => [number, number][];
+
+export type TransactionRowProps = {
+  text: RowText;
+  onPress: () => void;
+  /** The TalkBack action _Supprimer_ (and the swipe, around this row). */
+  onDelete?: () => void;
+  highlight?: Highlighter;
+  /** The amount matched the search: highlighted whole. */
+  amountMatch?: boolean;
+  testID?: string;
+};
+
+export function TransactionRow({
+  text,
+  onPress,
+  onDelete,
+  highlight,
+  amountMatch = false,
+  testID,
+}: TransactionRowProps) {
+  const theme = useTheme();
+  const { colors, pocket } = theme;
+  const tall = text.lines.length > 1;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={text.spoken}
+      accessibilityActions={
+        onDelete ? [{ name: "delete", label: C.remove }] : undefined
+      }
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === "delete") onDelete?.();
+      }}
+      android_ripple={{
+        color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
+      }}
+      testID={testID}
+      style={[
+        styles.row,
+        { minHeight: tall ? size.listThreeLine : size.listTwoLine },
+        { backgroundColor: colors.surface },
+      ]}
+    >
+      <ActivityAvatar avatar={text.avatar} />
+      <View style={styles.body}>
+        <View style={styles.top}>
+          <Marked
+            text={text.primary}
+            ranges={highlight?.(text.primary)}
+            style={[
+              textStyle("bodyLarge"),
+              styles.primary,
+              { color: colors.onSurface },
+            ]}
+          />
+          <View
+            style={
+              amountMatch
+                ? [styles.amountMark, { backgroundColor: pocket.highlight }]
+                : null
+            }
+          >
+            <MoneyText
+              cents={text.amount.cents}
+              kind="real"
+              amountStyle="body"
+              sign={text.amount.sign}
+              style={
+                amountMatch
+                  ? { color: pocket.onHighlight }
+                  : text.amount.neutral
+                    ? { color: colors.onSurfaceVariant }
+                    : null
+              }
+            />
+          </View>
+        </View>
+        {text.lines.map((parts, i) => (
+          <MetaLine
+            // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
+            key={i}
+            parts={parts}
+            highlight={highlight}
+          />
+        ))}
+      </View>
+    </Pressable>
+  );
+}
+
+function MetaLine({
+  parts,
+  highlight,
+}: {
+  parts: MetaPart[];
+  highlight?: Highlighter;
+}) {
+  const { colors } = useTheme();
+  const body = [textStyle("bodyMedium"), { color: colors.onSurfaceVariant }];
+  return (
+    <View style={styles.meta}>
+      {parts.map((p, i) => {
+        const last = i === parts.length - 1;
+        const words = last ? p.text : `${p.text},`;
+        const icon = p.icon ? (
+          <Icon
+            name={p.icon}
+            size={size.iconInline}
+            color={p.tone === "error" ? colors.error : colors.onSurfaceVariant}
+          />
+        ) : null;
+        // The marked part is the words without the joining comma.
+        const ranges = highlight?.(p.text);
+        return (
+          <Fragment key={`${p.icon}-${p.text}`}>
+            {p.iconFirst ? icon : null}
+            <Marked
+              text={words}
+              ranges={ranges}
+              style={[body, styles.metaText]}
+            />
+            {p.iconFirst ? null : icon}
+          </Fragment>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Text with the highlighter behind `ranges` (search matches only). */
+function Marked({
+  text,
+  ranges,
+  style,
+}: {
+  text: string;
+  ranges?: [number, number][];
+  style: React.ComponentProps<typeof Text>["style"];
+}) {
+  const { pocket } = useTheme();
+  if (!ranges || ranges.length === 0)
+    return (
+      <Text numberOfLines={1} style={style}>
+        {text}
+      </Text>
+    );
+  const pieces: React.ReactNode[] = [];
+  let at = 0;
+  for (const [start, end] of ranges) {
+    if (start > at) pieces.push(text.slice(at, start));
+    pieces.push(
+      <Text
+        key={start}
+        style={{
+          backgroundColor: pocket.highlight,
+          color: pocket.onHighlight,
+          // Weight +100 on a match (pocket-components § Transaction row).
+          fontFamily: "PocketText-Medium",
+        }}
+      >
+        {text.slice(start, end)}
+      </Text>,
+    );
+    at = end;
+  }
+  if (at < text.length) pieces.push(text.slice(at));
+  return (
+    <Text numberOfLines={1} style={style}>
+      {pieces}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: space[4],
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+  },
+  body: { flex: 1, minWidth: 0 },
+  top: { flexDirection: "row", alignItems: "flex-start", gap: space[2] },
+  primary: { flex: 1 },
+  amountMark: { borderRadius: space.half },
+  meta: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "nowrap",
+    gap: space[1],
+  },
+  metaText: { flexShrink: 1 },
+});

@@ -14,6 +14,8 @@ export type SearchFieldProps = {
   onChange: (value: string) => void;
   onClear: () => void;
   onSubmit?: (value: string) => void;
+  /** Focus on mount (a search view opened from its icon). */
+  autoFocus?: boolean;
   testID?: string;
 };
 
@@ -23,6 +25,7 @@ export function SearchField({
   onChange,
   onClear,
   onSubmit,
+  autoFocus,
   testID,
 }: SearchFieldProps) {
   const { colors } = useTheme();
@@ -36,6 +39,7 @@ export function SearchField({
       onChangeText={onChange}
       onSubmit={onSubmit}
       returnKeyType="search"
+      autoFocus={autoFocus}
       testID={testID}
       leading={
         <Icon name="search" size={size.icon} color={colors.onSurfaceVariant} />

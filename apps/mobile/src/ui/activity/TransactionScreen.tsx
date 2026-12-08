@@ -1,0 +1,378 @@
+// The transaction screen (activity.md § Transaction detail): a pushed screen
+// with `arrow_back`, _Modifier_ (`edit`) and `more_vert` holding _Supprimer_.
+// The avatar and line (titleLarge), the amount (amount.display, ink), the
+// kind and date, then read-only rows; tapping any row opens Add in edit mode
+// too. The footer says when it was added (bodySmall, pencil). A failed
+// operation opens with a note at the top: _Pas envoyée_, the server's reason,
+// and _Réessayer_ / _Supprimer_ (patterns § Offline: failed operations).
+// Deleting goes back to the list, where the snackbar offers _Annuler_.
+//
+// Not here yet (reported): a pot-paid expense's linked pending transfer, an
+// adjustment's before and after balances, the closed-month note.
+import {
+  Box,
+  Text as ComposeText,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuPopup,
+} from "@expo/ui/jetpack-compose";
+import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
+import {
+  ERROR_MESSAGES,
+  type Id,
+  POCKET_TIME_ZONE,
+  type Transaction,
+  todayIn,
+} from "@pocket/shared";
+import { corner, size, space } from "@pocket/tokens";
+import { router } from "expo-router";
+import { useMemo, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { type LocalData, useLocalData } from "@/data/local";
+import { retryFailed } from "@/data/mutations";
+import { textStyle } from "../fonts";
+import { rulesOrDefault } from "../plan/plan-data";
+import { EmptyState } from "../pocket/EmptyState";
+import { MoneyText } from "../pocket/MoneyText";
+import { Button } from "../system/Button";
+import { Icon } from "../system/Icon";
+import { IconButton } from "../system/IconButton";
+import { PocketHost } from "../system/PocketHost";
+import { Screen, ScreenScrollView } from "../system/Screen";
+import { useTheme } from "../theme";
+import { ActivityAvatar } from "./ActivityAvatar";
+import { ACTIVITY_COPY as C } from "./copy";
+import { rowContext } from "./days";
+import { type DetailRow, transactionDetail } from "./detail";
+import { openEdit } from "./routes";
+import { useDelete } from "./useDelete";
+import { fetchedTransaction } from "./useOlderMonth";
+
+function goBack() {
+  if (router.canGoBack()) router.back();
+}
+
+export function TransactionScreen({ id }: { id: Id }) {
+  const { data } = useLocalData();
+  const remove = useDelete();
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Deleted from here: keep showing it while the screen goes back.
+  const leaving = useRef<Transaction | null>(null);
+  const found =
+    data?.transactions.find((t) => t.id === id) ?? fetchedTransaction(id);
+  const tx = leaving.current ?? found;
+  if (!data) return <Screen onBack={goBack} />;
+  if (!tx || (tx.deletedAt !== null && !leaving.current))
+    return (
+      <Screen onBack={goBack}>
+        <EmptyState icon="search_off" title={ERROR_MESSAGES.not_found} />
+      </Screen>
+    );
+  const del = () => {
+    leaving.current = tx;
+    goBack();
+    remove(tx);
+  };
+  return (
+    <View style={styles.screen}>
+      <Screen
+        onBack={goBack}
+        actions={
+          <>
+            <IconButton
+              icon="edit"
+              label={C.edit}
+              onPress={() => openEdit(tx.id)}
+            />
+            <IconButton
+              icon="more_vert"
+              label={C.moreActions}
+              onPress={() => setMenuOpen(true)}
+            />
+          </>
+        }
+      >
+        <Detail data={data} tx={tx} onDelete={del} />
+      </Screen>
+      <MoreMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onDelete={del}
+      />
+    </View>
+  );
+}
+
+function Detail({
+  data,
+  tx,
+  onDelete,
+}: {
+  data: LocalData;
+  tx: Transaction;
+  onDelete: () => void;
+}) {
+  const { colors, pocket } = useTheme();
+  const today = todayIn(POCKET_TIME_ZONE, new Date());
+  const detail = useMemo(() => {
+    const rules = rulesOrDefault(data.rules, today);
+    return transactionDetail(tx, rowContext({ ...data, rules }, today));
+  }, [data, tx, today]);
+  const failure =
+    data.delivery[tx.id] === "failed" ? data.failures[tx.id] : undefined;
+  const edit = () => openEdit(tx.id);
+  return (
+    <ScreenScrollView contentContainerStyle={styles.content}>
+      {failure ? (
+        <FailedNote reason={failure.reason} id={tx.id} onDelete={onDelete} />
+      ) : null}
+      <View style={styles.head}>
+        <ActivityAvatar avatar={detail.avatar} />
+        <Text
+          accessibilityRole="header"
+          style={[
+            textStyle("titleLarge"),
+            styles.title,
+            { color: colors.onSurface },
+          ]}
+        >
+          {detail.title}
+        </Text>
+      </View>
+      <View style={styles.amount}>
+        <MoneyText
+          cents={detail.amount.cents}
+          kind="real"
+          amountStyle="display"
+          sign={detail.amount.sign}
+          style={
+            detail.amount.neutral ? { color: colors.onSurfaceVariant } : null
+          }
+        />
+        <Text
+          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
+        >
+          {detail.kind}
+        </Text>
+      </View>
+      {detail.rows.map((row) => (
+        <ReadRow key={row.key} row={row} onPress={edit} />
+      ))}
+      {detail.note ? (
+        <Text
+          style={[
+            textStyle("bodyMedium"),
+            styles.note,
+            { color: colors.onSurfaceVariant },
+          ]}
+        >
+          {detail.note}
+        </Text>
+      ) : null}
+      <Text
+        style={[
+          textStyle("bodySmall"),
+          styles.footer,
+          { color: pocket.pencil },
+        ]}
+      >
+        {detail.footer}
+      </Text>
+    </ScreenScrollView>
+  );
+}
+
+/** A read-only row: icon, label, value; tapping it opens edit mode. */
+function ReadRow({ row, onPress }: { row: DetailRow; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${row.label}, ${row.value}`}
+      accessibilityHint={C.edit}
+      style={styles.row}
+    >
+      <Icon name={row.icon} color={colors.onSurfaceVariant} />
+      <Text
+        style={[
+          textStyle("bodyLarge"),
+          styles.label,
+          { color: colors.onSurfaceVariant },
+        ]}
+      >
+        {row.label}
+      </Text>
+      <Text
+        style={[
+          textStyle("bodyLarge"),
+          styles.value,
+          { color: colors.onSurface },
+        ]}
+      >
+        {row.value}
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * The failed operation's note (patterns § Offline; pocket-components §
+ * Banner parts): `sync_problem`, _Pas envoyée_, the server's reason, then
+ * _Réessayer_ and _Supprimer_ under the text, end-aligned.
+ */
+function FailedNote({
+  reason,
+  id,
+  onDelete,
+}: {
+  reason: string;
+  id: Id;
+  onDelete: () => void;
+}) {
+  const { colors } = useTheme();
+  const [retrying, setRetrying] = useState(false);
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={[styles.banner, { backgroundColor: colors.surfaceContainerLow }]}
+    >
+      <View style={styles.bannerText}>
+        <Icon name="sync_problem" color={colors.onSurfaceVariant} />
+        <View style={styles.bannerBody}>
+          <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
+            {C.notSent}
+          </Text>
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              { color: colors.onSurfaceVariant },
+            ]}
+          >
+            {reason}
+          </Text>
+        </View>
+      </View>
+      <View style={styles.bannerActions}>
+        <Button variant="text" label={C.remove} onPress={onDelete} />
+        <Button
+          variant="text"
+          label={C.retry}
+          loading={retrying}
+          onPress={() => {
+            setRetrying(true);
+            void retryFailed(id).finally(() => setRetrying(false));
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * The menu of `more_vert` (_Plus d’actions_): _Supprimer_. Its Compose host
+ * is a zero-height strip under the bar's end, outside the bar. On the
+ * emulator, a host laid over the button (inside the bar's RNHostView, or
+ * over it) took the taps meant for `more_vert` despite `pointerEvents`, so
+ * the menu never opened. Anchored there, it opens under the button.
+ */
+function MoreMenu({
+  open,
+  onClose,
+  onDelete,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDelete: () => void;
+}) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const item = textStyle("labelLarge");
+  return (
+    <PocketHost
+      style={[styles.menuAnchor, { top: insets.top + size.topAppBarSmall }]}
+      pointerEvents="none"
+    >
+      <Box modifiers={[fillMaxSize()]}>
+        <DropdownMenuPopup expanded={open} onDismissRequest={onClose}>
+          <DropdownMenuGroup containerColor={colors.surfaceContainer}>
+            <DropdownMenuItem
+              shape={{ index: 0, count: 1 }}
+              elementColors={{ textColor: colors.onSurface }}
+              onClick={() => {
+                onClose();
+                onDelete();
+              }}
+            >
+              <DropdownMenuItem.Text>
+                <ComposeText
+                  style={{
+                    fontFamily: item.fontFamily,
+                    fontSize: item.fontSize,
+                  }}
+                >
+                  {C.remove}
+                </ComposeText>
+              </DropdownMenuItem.Text>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </DropdownMenuPopup>
+      </Box>
+    </PocketHost>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  // Under `more_vert`: the bar's last 48dp button and its 4dp end padding.
+  menuAnchor: {
+    position: "absolute",
+    right: 0,
+    width: size.touchTarget + space[1],
+    height: 0,
+  },
+  content: { paddingBottom: space[8] },
+  head: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[4],
+    paddingHorizontal: space[4],
+    paddingTop: space[4],
+  },
+  title: { flex: 1 },
+  amount: {
+    paddingLeft: space[4] + size.avatar + space[4],
+    paddingRight: space[4],
+    paddingTop: space[4],
+    paddingBottom: space[6],
+    gap: space[1],
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[4],
+    minHeight: size.listOneLine,
+    paddingHorizontal: space[4],
+  },
+  label: { flex: 2 },
+  value: { flex: 3 },
+  note: { paddingHorizontal: space[4], paddingTop: space[2] },
+  footer: { paddingHorizontal: space[4], paddingTop: space[6] },
+  banner: {
+    marginHorizontal: space[4],
+    marginTop: space[2],
+    minHeight: size.listTwoLine,
+    paddingStart: space[4],
+    paddingEnd: space[2],
+    paddingVertical: space[3],
+    borderRadius: corner.large,
+  },
+  bannerText: { flexDirection: "row", gap: space[4], paddingEnd: space[2] },
+  bannerBody: { flex: 1, gap: space[1] },
+  bannerActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: space[2],
+  },
+});
