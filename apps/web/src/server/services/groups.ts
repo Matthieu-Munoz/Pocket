@@ -24,6 +24,7 @@ import {
   nowIso,
   validate,
 } from "@/server/api";
+import { type Created, createOnce } from "./create-once";
 
 const { groups, lines } = schema;
 
@@ -38,20 +39,36 @@ export async function listGroups(
     .orderBy(...listOrder(groups));
 }
 
+export async function createGroupOnce(
+  db: Db,
+  input: z.input<typeof groupCreateSchema>,
+): Promise<Created<Group>> {
+  const body = validate(groupCreateSchema, input);
+  return createOnce({
+    id: body.id,
+    table: "groups",
+    find: (id) =>
+      db.query.groups.findFirst({ where: (r, { eq }) => eq(r.id, id) }),
+    create: async () => {
+      return db.transaction(async (tx) => {
+        const sortOrder = body.sortOrder ?? (await nextSortOrder(tx, groups));
+        const [row] = await tx
+          .insert(groups)
+          .values({ ...body, id: body.id ?? newId(), sortOrder })
+          .returning();
+        if (!row) throw new Error("Insert returned no row");
+        return row;
+      });
+    },
+  });
+}
+
+/** createGroupOnce without the created flag. */
 export async function createGroup(
   db: Db,
   input: z.input<typeof groupCreateSchema>,
 ): Promise<Group> {
-  const body = validate(groupCreateSchema, input);
-  return db.transaction(async (tx) => {
-    const sortOrder = body.sortOrder ?? (await nextSortOrder(tx, groups));
-    const [row] = await tx
-      .insert(groups)
-      .values({ ...body, id: body.id ?? newId(), sortOrder })
-      .returning();
-    if (!row) throw new Error("Insert returned no row");
-    return row;
-  });
+  return (await createGroupOnce(db, input)).row;
 }
 
 export async function patchGroup(
