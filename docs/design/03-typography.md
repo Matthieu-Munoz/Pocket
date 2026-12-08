@@ -1,6 +1,6 @@
 # 3. Typography
 
-One typeface, **Google Sans Flex**, for everything on Android and web. Personality comes from how its axes are used: crisp for words, soft and round for numbers, slanted for anything planned.
+One typeface, **Google Sans Flex**, for everything on Android and web. Personality comes from how its axes are used: crisp for words, round for titles, soft and round for numbers, slanted for anything planned.
 
 ## The typeface
 
@@ -8,13 +8,13 @@ One typeface, **Google Sans Flex**, for everything on Android and web. Personali
 
 Variable axes Pocket uses:
 
-| Axis                | Range     | Pocket use                                                                                     |
-| ------------------- | --------- | ---------------------------------------------------------------------------------------------- |
-| `wght` weight       | 1 to 1000 | 400 body, 500 labels, headlines and `titleLarge`, 600 `titleMedium`, `titleSmall` and the hero |
-| `wdth` width        | 25 to 151 | 100 everywhere, 110 for the hero amount (a touch wide and sturdy)                              |
-| `opsz` optical size | 1 to 144  | Matches the point size (auto on web; fixed per static instance on Android)                     |
-| `ROND` roundness    | 0 to 100  | 0 for words, 60 for amounts, 100 for the hero amount                                           |
-| `slnt` slant        | −10 to 0  | −10 for planned amounts (pencil), 0 otherwise                                                  |
+| Axis                | Range     | Pocket use                                                                                                          |
+| ------------------- | --------- | ------------------------------------------------------------------------------------------------------------------- |
+| `wght` weight       | 1 to 1000 | 400 body, 500 labels and `titleLarge`, 550 display and headline roles, 600 `titleMedium`, `titleSmall` and the hero |
+| `wdth` width        | 25 to 151 | 100 everywhere, 110 for the hero amount (a touch wide and sturdy)                                                   |
+| `opsz` optical size | 1 to 144  | Matches the point size (auto on web; fixed per static instance on Android)                                          |
+| `ROND` roundness    | 0 to 100  | 0 for words (title, body and label roles), 60 for amounts, 100 for display and headline roles and the hero amount   |
+| `slnt` slant        | −10 to 0  | −10 for planned amounts (pencil), 0 otherwise                                                                       |
 
 OpenType features: `tnum` (tabular figures) on every amount, `lnum` lining figures, `zero` off. `ss01` and `ss02` stay off unless a later review picks them.
 
@@ -26,12 +26,12 @@ Pocket uses the Material 3 type-scale **roles** with Pocket's values. Sizes are 
 
 | Role             | Size / line height | Weight | Tracking | Pocket uses it for                                                                                |
 | ---------------- | ------------------ | ------ | -------- | ------------------------------------------------------------------------------------------------- |
-| `displayLarge`   | 57 / 64            | 500    | −0.5     | Web hero amount fallback only (the hero has its own style)                                        |
-| `displayMedium`  | 45 / 52            | 500    | −0.25    | Not used in v1 (the month close leftover is money: `amount.display`)                              |
-| `displaySmall`   | 36 / 44            | 500    | 0        | Not used in v1 (big figures are money: pot balance and leftover use `amount.display`)             |
-| `headlineLarge`  | 32 / 40            | 500    | 0        | Web page titles (_Plan_, _Activité_)                                                              |
-| `headlineMedium` | 28 / 36            | 500    | 0        | Android large top app bar titles, setup step titles                                               |
-| `headlineSmall`  | 24 / 32            | 500    | 0        | Dialog titles, sheet titles, empty-state headline                                                 |
+| `displayLarge`   | 57 / 64            | 550    | −0.5     | Web hero amount fallback only (the hero has its own style)                                        |
+| `displayMedium`  | 45 / 52            | 550    | −0.25    | Not used in v1 (the month close leftover is money: `amount.display`)                              |
+| `displaySmall`   | 36 / 44            | 550    | 0        | Not used in v1 (big figures are money: pot balance and leftover use `amount.display`)             |
+| `headlineLarge`  | 32 / 40            | 550    | 0        | Web page titles (_Plan_, _Activité_)                                                              |
+| `headlineMedium` | 28 / 36            | 550    | 0        | Android large top app bar titles, setup step titles                                               |
+| `headlineSmall`  | 24 / 32            | 550    | 0        | Dialog titles, sheet titles, empty-state headline                                                 |
 | `titleLarge`     | 22 / 28            | 500    | 0        | Android small top app bar title, card-level figures                                               |
 | `titleMedium`    | 16 / 24            | 600    | 0        | Section titles on a page (_Dépenses courantes_, _À venir_), list row primary text when emphasised |
 | `titleSmall`     | 14 / 20            | 600    | 0.1      | Group headers inside lists, day headers in Activity                                               |
@@ -44,6 +44,7 @@ Pocket uses the Material 3 type-scale **roles** with Pocket's values. Sizes are 
 
 Notes:
 
+- **Display and headline roles are round** (D34): `ROND 100` and weight 550 (50 over their previous 500), so titles carry the brand's roundness like the hero. Title, body and label roles keep `ROND 0`: words stay crisp. In `tokens.json` these roles carry `fontWeight: 550` and `fontVariationSettings: "ROND" 100`; the web applies the latter from `--text-<role>--font-variation-settings` in `globals.css` (Tailwind doesn't apply it by itself), Android uses the `PocketDisplay-Round` instance ([Font files](#font-files)).
 - Weights are one step heavier than Material's Roboto baseline for headlines and titles, because Google Sans Flex is lighter in color at the same weight. Body stays at 400.
 - Tracking is tighter than the Roboto baseline (Google Sans Flex is already open). Values are in hundredths of an em ×100 as Compose expects (`0.1` = 0.1sp at 14sp ≈ 0.007em). On web use `letter-spacing` in `em`: `0.1` → `0.007em`.
 - Use the **emphasized** variant (+100 weight) only for a single word or figure that must stand out inside a run of the same role, such as the amount in _Il reste **42 €** pour 3 jours_. Never for whole paragraphs.
@@ -53,17 +54,21 @@ Notes:
 
 Money has its own styles. All of them: `tnum`, `lnum`, `ROND 60` (soft numerals) unless noted.
 
-| Style              | Size / line                               | Weight | Axes                                               | Where                                                                            |
-| ------------------ | ----------------------------------------- | ------ | -------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `amount.hero`      | Android 64 / 68, web 88 / 92              | 600    | `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5% | _Reste à dépenser_ on Home. One per app.                                         |
-| `amount.heroCents` | 50% of hero: Android 32 / 68, web 44 / 92 | 500    | `wdth 110`, `ROND 100`, `opsz 72`                  | The `,65 €` part of the hero, baseline-aligned on the hero's line                |
-| `amount.display`   | 36 / 44                                   | 600    | `ROND 60`                                          | Month close leftover, pot balance, loan remaining on detail screens              |
-| `amount.title`     | 22 / 28                                   | 600    | `ROND 60`                                          | Per day / this week beside the hero, account balances, totals in section headers |
-| `amount.body`      | 16 / 24                                   | 500    | `ROND 60`                                          | Amounts in list rows (transactions, lines)                                       |
-| `amount.small`     | 14 / 20                                   | 500    | `ROND 60`                                          | Second amount in a row (_sur 155 €_), year grid cells on web                     |
-| `amount.caption`   | 12 / 16                                   | 500    | `ROND 60`                                          | Chart labels, inline notes                                                       |
-| `amount.key`       | 28 / 32                                   | 500    | `ROND 100`                                         | Keypad digits                                                                    |
-| `amount.entry`     | 56 / 60                                   | 600    | `wdth 110`, `ROND 100`                             | The amount being typed on Add                                                    |
+| Style              | Size / line                               | Weight | Axes                                               | Where                                                                                   |
+| ------------------ | ----------------------------------------- | ------ | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `amount.hero`      | Android 64 / 68, web 88 / 92              | 600    | `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5% | _Reste à dépenser_ on Home, ink on the yellow swipe inside the brand card. One per app. |
+| `amount.heroCents` | 50% of hero: Android 32 / 68, web 44 / 92 | 500    | `wdth 110`, `ROND 100`, `opsz 72`                  | The `,65 €` part of the hero, baseline-aligned on the hero's line                       |
+| `amount.display`   | 36 / 44                                   | 600    | `ROND 60`                                          | Month close leftover, pot balance, loan remaining on detail screens                     |
+| `amount.title`     | 22 / 28                                   | 600    | `ROND 60`                                          | Per day / this week beside the hero, account balances, totals in section headers        |
+| `amount.body`      | 16 / 24                                   | 500    | `ROND 60`                                          | Amounts in list rows (transactions, lines)                                              |
+| `amount.small`     | 14 / 20                                   | 500    | `ROND 60`                                          | Second amount in a row (_sur 155 €_), year grid cells on web                            |
+| `amount.caption`   | 12 / 16                                   | 500    | `ROND 60`                                          | Chart labels, inline notes                                                              |
+| `amount.key`       | 28 / 32                                   | 500    | `ROND 100`                                         | Keypad digits                                                                           |
+| `amount.entry`     | 56 / 60                                   | 600    | `wdth 110`, `ROND 100`                             | The amount being typed on Add                                                           |
+
+**Amounts in fields** use the amount styles, not `bodyLarge`: the main amount of a form (_Montant_ in the line editor, the move money sheet, _Solde affiché par ta banque_) is `amount.display`'s axes at `headlineSmall` size (24 / 32, wght 600, `ROND 60`, tabular); every other amount field is at `titleLarge` size (22 / 28). Values typed into a field are upright and ink even when they are planned amounts (slanted text under a caret is hard to edit); the `€` suffix is in pencil color, upright. See [Text field family](components/pocket-controls.md#text-field-family).
+
+**Field labels** sit above the field in `labelLarge` at weight 500, `onSurface` (`primary` while focused), never floating inside it. An optional field adds _(facultatif)_ after the label in `onSurfaceVariant`.
 
 The hero shrinks to fit its width, down to 44 (Android) or 56 (web), before the cents part drops below the baseline on a second line. It never truncates.
 
@@ -73,12 +78,12 @@ The hero shrinks to fit its width, down to 44 (Android) or 56 (web), before the 
 
 The core of [the direction](01-direction.md#the-idea-le-cahier), applied to type.
 
-|                            | Ink (real)                 | Pencil (planned)                                                              |
-| -------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
-| Color                      | `pocket.ink` (`onSurface`) | `pocket.pencil` (`onSurfaceVariant`)                                          |
-| Slant                      | `slnt 0` (upright)         | `slnt −10` (oblique)                                                          |
-| Weight                     | style weight               | style weight −50                                                              |
-| Prefix in compact contexts | none                       | none: the style carries it. Use the word _prévu_ in labels when space allows. |
+|                            | Ink (real)                                                      | Pencil (planned)                                                              |
+| -------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Color                      | `pocket.ink` (`onSurface`); on a brand surface `pocket.onBrand` | `pocket.pencil` (`onSurfaceVariant`); on a brand surface `pocket.brandPencil` |
+| Slant                      | `slnt 0` (upright)                                              | `slnt −10` (oblique)                                                          |
+| Weight                     | style weight                                                    | style weight −50                                                              |
+| Prefix in compact contexts | none                                                            | none: the style carries it. Use the word _prévu_ in labels when space allows. |
 
 Examples (style → rendering):
 
@@ -86,6 +91,8 @@ Examples (style → rendering):
 - Coming month: _Marge prévue_ _582,35 €_ (pencil, whole figure, since everything in the future is planned).
 - Year grid: past months show ink, future months pencil, the current month shows ink with the planned figure in pencil beneath it.
 - Due bill (automatic off): _Électricité_ _68 €_ (pencil) until confirmed, then **71,20 €** (ink).
+
+The rule holds on every surface: the tinted page, a white field or object, the _Encre_ card and the dark ink page. On the brand surface the two colors are closer (`pocket.onBrand` and `pocket.brandPencil`, and the same color in high contrast), so the slant and the −50 weight carry more of the difference there; the word _prévu_ still appears wherever both kinds share a view.
 
 The slant is a reinforcement, not the only signal: pencil figures also differ in color, and a label or column says _prévu_ / _réel_ wherever both kinds appear in one view. Screen readers announce planned amounts with the word _prévu_ (see [10-accessibility.md](10-accessibility.md)).
 
@@ -95,18 +102,18 @@ Never slant words. Never slant a real amount for emphasis.
 
 Format with `Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })`, then apply Pocket's display rules.
 
-| Rule                                                                                                                                                                    | Example                          |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Thousands separator is a narrow no-break space (U+202F); the space before € is a no-break space (U+00A0). Never let an amount wrap.                                     | `1 234,56 €`                     |
-| Decimal comma.                                                                                                                                                          | `12,40 €`                        |
-| Minus is the real minus sign (U+2212), not a hyphen.                                                                                                                    | `−48 €`                          |
-| Plus sign only on money coming in, in lists that mix in and out.                                                                                                        | `+1 850,00 €`                    |
-| **Real** amounts always show cents.                                                                                                                                     | `35,00 €`                        |
-| **Planned** amounts hide cents when they are zero.                                                                                                                      | `35 €`, `116,67 €`               |
-| Hero: euros large, cents half size, baseline-aligned, `onSurfaceVariant`. When cents are zero they still show (`,00`) so the number doesn't jump in width as you spend. | `1 234,56 €`                     |
-| Year grid and charts round to the euro; the exact value is in the tooltip or detail.                                                                                    | `1 235` (column header says _€_) |
-| Percent with a narrow no-break space.                                                                                                                                   | `80 %`                           |
-| Large compact numbers are never abbreviated (no _1,2 k€_). Pocket's numbers fit.                                                                                        |                                  |
+| Rule                                                                                                                                                                                                     | Example                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Thousands separator is a narrow no-break space (U+202F); the space before € is a no-break space (U+00A0). Never let an amount wrap.                                                                      | `1 234,56 €`                     |
+| Decimal comma.                                                                                                                                                                                           | `12,40 €`                        |
+| Minus is the real minus sign (U+2212), not a hyphen.                                                                                                                                                     | `−48 €`                          |
+| Plus sign only on money coming in, in lists that mix in and out.                                                                                                                                         | `+1 850,00 €`                    |
+| **Real** amounts always show cents.                                                                                                                                                                      | `35,00 €`                        |
+| **Planned** amounts hide cents when they are zero.                                                                                                                                                       | `35 €`, `116,67 €`               |
+| Hero: euros large, cents half size, baseline-aligned, on the swipe in `pocket.onHeroSwipe` like the euros. When cents are zero they still show (`,00`) so the number doesn't jump in width as you spend. | `1 234,56 €`                     |
+| Year grid and charts round to the euro; the exact value is in the tooltip or detail.                                                                                                                     | `1 235` (column header says _€_) |
+| Percent with a narrow no-break space.                                                                                                                                                                    | `80 %`                           |
+| Large compact numbers are never abbreviated (no _1,2 k€_). Pocket's numbers fit.                                                                                                                         |                                  |
 
 Sign conventions per context:
 
@@ -172,7 +179,7 @@ Set axes with `font-variation-settings` per style, and `font-feature-settings: "
 | `PocketText-Regular`    | wght 400, opsz 16                      | body roles                            |
 | `PocketText-Medium`     | wght 500, opsz 16                      | label roles                           |
 | `PocketText-SemiBold`   | wght 600, opsz 16                      | title roles                           |
-| `PocketDisplay-Medium`  | wght 500, opsz 36                      | display and headline roles            |
+| `PocketDisplay-Round`   | wght 550, ROND 100, opsz 36            | display and headline roles            |
 | `PocketNum-Medium`      | wght 500, ROND 60, opsz 16             | `amount.body`, `.small`, `.caption`   |
 | `PocketNum-SemiBold`    | wght 600, ROND 60, opsz 28             | `amount.title`, `.display`            |
 | `PocketNum-Pencil`      | wght 450, ROND 60, slnt −10, opsz 16   | pencil amounts at body sizes          |
@@ -183,6 +190,8 @@ Set axes with `font-variation-settings` per style, and `font-feature-settings: "
 
 Tabular figures on Android: `fontVariant: ['tabular-nums']` in React Native; `fontFeatureSettings = "tnum"` in Compose.
 
-The files are in `apps/mobile/assets/fonts/` with the OFL licence, built by `pnpm brand` ([07-iconography.md](07-iconography.md#asset-files)) and embedded by the `expo-font` config plugin, so each family name is its file name (`fontFamily: 'PocketNum-Pencil'`). Every axis is pinned; text instances use `ROND 0`, `wdth 100`.
+`PocketDisplay-Round` replaced `PocketDisplay-Medium` (wght 500, `ROND 0`) in the rebrand (D34); `apps/mobile/src/ui/fonts.ts` maps the display and headline roles to it.
+
+The files are in `apps/mobile/assets/fonts/` with the OFL licence, built by `pnpm brand` ([07-iconography.md](07-iconography.md#asset-files)) and embedded by the `expo-font` config plugin, so each family name is its file name (`fontFamily: 'PocketNum-Pencil'`). Every axis is pinned; text instances use `ROND 0`, `wdth 100`; `PocketDisplay-Round` uses `ROND 100`, `wdth 100`.
 
 Google Sans Flex has no `→` (U+2192), the range arrow in budget month ranges. Android and browsers draw it from the system font. It sits on the baseline like the font's own glyphs; if it ever looks off, use the en dash range (_5 juil. – 4 août_) instead.
