@@ -158,7 +158,8 @@ Android 12+ splash screen API (configured through `expo-splash-screen`):
 
 - Background: _Encre_ `#3A47E7` (`pocket.brand`, light) / the deep ink page `#0D102E` (`surface`, dark). In light the splash is a brand surface (D24, D27); in dark it is the page color, so the first screen doesn't flash.
 - Icon: the app icon's mark: the white pocket with the _Surligneur_ `#FFE255` bar and the 2dp seam between them, the same image in light and dark, on no icon background, 96dp wide (the size the launcher icon's mark has on a default splash), well inside the 192dp safe circle of the 288dp splash icon canvas.
-- No branding image, no animation beyond the system's default. Both images come from `pnpm brand`; `app.json` sets the two background colors.
+- No branding image. Both images come from `pnpm brand`; `app.json` sets the two background colors.
+- Then the animated splash takes over, drawing the same picture: the coin drops into the pocket and the bar closes over it, looping until the app is ready, then the splash cross-fades out (or shrinks into Home's hero once it exists). The Add shortcut skips it; reduced motion shows the mark still. See the rebrand spec, [The animated splash (Android)](../superpowers/specs/2026-12-08-rebrand-design.md#the-animated-splash-android), and `apps/mobile/src/ui/splash/`.
 
 ## Wordmark
 
