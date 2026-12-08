@@ -1,5 +1,6 @@
-// Multi-line notes (rebrand spec § Text fields): the same anatomy, taller,
-// text from the top, the Enter key starting a new line.
+// Multi-line notes (pocket-controls § Text field family): the same anatomy,
+// taller, text from the top, the Enter key starting a new line; it grows to
+// 4 lines, then scrolls (the cap is TextField's, for every multi-line field).
 import { size } from "@pocket/tokens";
 import { TextField } from "./TextField";
 

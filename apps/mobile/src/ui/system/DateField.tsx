@@ -1,5 +1,6 @@
-// The date field (rebrand spec § Text fields): the field anatomy as a
-// trigger, the date in words and `calendar_today` (_Choisir une date_);
+// The date field (pocket-controls § Text field family): the field anatomy as
+// a trigger, the date as dd/mm/yyyy (_07/12/2026_; TalkBack hears it in
+// words) and `calendar_today` (_Choisir une date_);
 // pressing it opens the native Compose date picker dialog (pickers stay
 // native and themed), with nothing selectable after `max`.
 import { DatePickerDialog } from "@expo/ui/jetpack-compose";
@@ -11,7 +12,12 @@ import { COPY } from "../copy";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import { dateFieldText, isoFromPicker, pickerBound } from "./date-field";
+import {
+  dateFieldSpoken,
+  dateFieldText,
+  isoFromPicker,
+  pickerBound,
+} from "./date-field";
 import { FieldFrame } from "./FieldFrame";
 import { Icon } from "./Icon";
 import { PocketHost } from "./PocketHost";
@@ -40,7 +46,7 @@ export function DateField({
 }: DateFieldProps) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
-  const text = dateFieldText(value, new Date().getFullYear());
+  const text = dateFieldText(value);
   const body = textStyle("bodyLarge");
 
   return (
@@ -50,7 +56,7 @@ export function DateField({
         disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityValue={{ text }}
+        accessibilityValue={{ text: dateFieldSpoken(value) }}
         accessibilityHint={errorText ?? supportingText ?? COPY.field.chooseDate}
         accessibilityState={{ disabled, expanded: open }}
         testID={testID}

@@ -18,6 +18,7 @@ import {
   amountInputText,
   readAmountInput,
 } from "./amount";
+import { amountKeyboard } from "./field-colors";
 import { TextField } from "./TextField";
 
 export type AmountFieldProps = AmountInputOptions & {
@@ -86,7 +87,7 @@ export function AmountField({
         setLastValue(cents);
         onChange(cents, "error" in read ? read.error : null);
       }}
-      keyboardType={allowNegative ? "numbers-and-punctuation" : "decimal-pad"}
+      keyboardType={amountKeyboard(allowNegative === true)}
       returnKeyType={returnKeyType}
       onSubmit={onSubmit}
       errorText={errorText}
