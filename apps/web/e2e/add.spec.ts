@@ -74,6 +74,20 @@ test.describe
       await expectAccessible(page, "Add dialog");
       await shoot(page, "add-expanded");
 
+      // Escape with changes asks first; Escape on that question only
+      // dismisses it (_Continuer l’édition_), Add stays with the amount.
+      await page.keyboard.press("Escape");
+      const discard = page.getByRole("alertdialog", {
+        name: /^Abandonner les modifications/,
+      });
+      await expect(discard).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(discard).toBeHidden();
+      await expect(dialog).toBeVisible();
+      await expect(
+        dialog.getByRole("textbox", { name: /^Montant/ }),
+      ).toHaveValue("12,90");
+
       let interactions = 0;
       const line = dialog
         .getByRole("group", { name: "Ligne" })
@@ -219,10 +233,26 @@ test.describe
       for (const key of ["4", "2", "Virgule", "5"]) {
         await dialog.getByRole("button", { name: key, exact: true }).click();
       }
-      await expect(
-        dialog.getByRole("textbox", { name: /^Montant\s:\s42 euros 50$/ }),
-      ).toBeVisible();
+      const amount = dialog.getByRole("textbox", {
+        name: /^Montant\s:\s42 euros 50$/,
+      });
+      await expect(amount).toBeVisible();
       await expectAccessible(page, "Add, compact");
       await shoot(page, "add-compact");
+
+      // Escape (or Android's back gesture, the same `cancel`) with changes
+      // asks first, on a direct load too (patterns § Leaving unsaved changes).
+      await page.keyboard.press("Escape");
+      const discard = page.getByRole("alertdialog", {
+        name: /^Abandonner les modifications/,
+      });
+      await expect(discard).toBeVisible();
+      await discard
+        .getByRole("button", { name: "Continuer l’édition" })
+        .click();
+      await expect(discard).toBeHidden();
+      await expect(dialog).toBeVisible();
+      await expect(amount).toBeVisible();
+      await expect(page).toHaveURL(/\/add$/);
     });
   });

@@ -16,6 +16,7 @@ import {
 import { useRouter } from "next/navigation";
 import {
   type ReactNode,
+  type SyntheticEvent,
   useEffect,
   useId,
   useMemo,
@@ -25,7 +26,7 @@ import {
 } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
-import { FormError, useDialogGuard } from "@/ui/plan/form-feedback";
+import { FormError } from "@/ui/plan/form-feedback";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
@@ -162,7 +163,6 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
   const compact = useMedia(COMPACT_QUERY);
   const uid = useId();
   const fieldId = (field: AddField) => `${uid}-${field}`;
-  const formRef = useRef<HTMLFormElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
 
   const edit: Transaction | null = data.edit ?? null;
@@ -197,7 +197,19 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
   const amountOnly = limits?.fields === "amountAndLine";
   const dirty = draftChanged(start, draft) && closing === null;
   useLeaveGuard(dirty);
-  useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
+  // Escape, or Android's back gesture (CloseWatcher), fires `cancel` on
+  // Add's dialog: with changes it asks first (patterns § Leaving unsaved
+  // changes). A prop on the <dialog> rather than useDialogGuard: on a compact
+  // direct load the dialog only mounts after hydration (useMedia's server
+  // snapshot is not compact), after a mount-time effect has looked for it.
+  const onCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
+    // React bubbles `cancel` up the component tree: Escape on a dialog
+    // inside Add (the discard dialog, the line picker) is theirs.
+    if (event.target !== event.currentTarget) return;
+    if (!dirty || saving) return;
+    event.preventDefault();
+    setConfirmLeave(true);
+  };
 
   const mode = modeOf(draft);
   const selectedLine = data.lines.find((l) => l.id === draft.lineId) ?? null;
@@ -339,16 +351,15 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
     data,
   );
   const sides = sideOptions(accounts, data.pots);
-  const [ownMonth, nextMonth] = countsForChoices(draft, ctx);
-  const countsFor = countsForOf(draft, ctx);
+  // The select shows exactly the month that will be saved.
   const countsForSelect = (
     <Select
       label="Compte pour"
-      options={[ownMonth, nextMonth].map((m) => ({
+      options={countsForChoices(draft, ctx).map((m) => ({
         value: m,
         label: monthLabel(m),
       }))}
-      value={countsFor === nextMonth ? nextMonth : ownMonth}
+      value={countsForOf(draft, ctx)}
       readOnly={saving}
       onChange={(event) =>
         update(setCountsFor(draft, event.target.value as MonthKey))
@@ -430,7 +441,6 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
 
   const body = (
     <form
-      ref={formRef}
       noValidate
       className="flex min-h-0 flex-1 flex-col"
       onSubmit={(event) => {
@@ -684,7 +694,11 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
     );
   }
   return (
-    <AddDialog titleId={`${uid}-title`} onClose={() => leave()}>
+    <AddDialog
+      titleId={`${uid}-title`}
+      onCancel={onCancel}
+      onClose={() => leave()}
+    >
       {content}
     </AddDialog>
   );
@@ -693,10 +707,12 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
 /** Add's container over the page: a native modal dialog, full screen below 600px. */
 function AddDialog({
   titleId,
+  onCancel,
   onClose,
   children,
 }: {
   titleId: string;
+  onCancel: (event: SyntheticEvent<HTMLDialogElement>) => void;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -712,6 +728,7 @@ function AddDialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      onCancel={onCancel}
       onClose={onClose}
       className={cx(
         "pocket-dialog m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-surface p-0 text-on-surface",

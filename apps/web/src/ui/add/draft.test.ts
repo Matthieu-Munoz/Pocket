@@ -13,6 +13,7 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   type AddContext,
+  countsForChoices,
   countsForOf,
   countsForShown,
   draftChanged,
@@ -171,6 +172,36 @@ describe("counts for (patterns § Counts-for suggestion)", () => {
     d = setDate(d, "2026-12-03" as IsoDate, c);
     expect(countsForOf(d, c)).toBe("2026-11");
     expect(countsForShown(d, c)).toBe(false);
+  });
+
+  it("a manual month the new date no longer offers goes: shown is saved", () => {
+    // The reviewer's case: start day 1, Janvier by hand, then 20 November.
+    const rules: MonthStartRule[] = [
+      { fromMonth: "2026-01" as MonthKey, startDay: 1 },
+    ];
+    const c = { ...salaryCtx("2026-12-15"), rules };
+    let d = setAmountText(newDraft(c), "10");
+    expect(countsForChoices(d, c)).toEqual(["2026-12", "2027-01"]);
+    d = setCountsFor(d, "2027-01" as MonthKey);
+    d = setDate(d, "2026-11-20" as IsoDate, c);
+    expect(countsForChoices(d, c)).toEqual(["2026-11", "2026-12"]);
+    expect(countsForChoices(d, c)).toContain(countsForOf(d, c));
+    expect(countsForOf(d, c)).toBe("2026-11");
+    const r = validateDraft(d, c);
+    expect(r.ok && r.body).toMatchObject({
+      date: "2026-11-20",
+      countsFor: "2026-11",
+    });
+  });
+
+  it("a manual month the new date still offers stays", () => {
+    const rules: MonthStartRule[] = [
+      { fromMonth: "2026-01" as MonthKey, startDay: 1 },
+    ];
+    const c = { ...salaryCtx("2026-12-15"), rules };
+    let d = setCountsFor(newDraft(c), "2027-01" as MonthKey);
+    d = setDate(d, "2026-12-02" as IsoDate, c);
+    expect(countsForOf(d, c)).toBe("2027-01");
   });
 
   it("start day 1: 2027-06-04 counts for juin, 2027-05-28 for mai", () => {
@@ -414,6 +445,47 @@ describe("edit mode (add.md § Edit mode)", () => {
     expect(countsForOf(d, c)).toBe("2026-11");
     const r = validateDraft(d, c);
     expect(r.ok && r.body.countsFor).toBe("2026-11");
+  });
+
+  it("a stored month outside the two offered is offered too, and kept", () => {
+    // patterns 782: dated 7 December, counts for November (start day 1).
+    const rules: MonthStartRule[] = [
+      { fromMonth: "2026-01" as MonthKey, startDay: 1 },
+    ];
+    const late = tx({
+      type: "income",
+      amount: 30000,
+      date: "2026-12-07" as IsoDate,
+      countsFor: "2026-11" as MonthKey,
+      lineId: null,
+      accountId: A.compteCourant,
+      tags: [],
+      description: null,
+    });
+    const c = {
+      ...salaryCtx("2026-12-10"),
+      rules,
+      storedCountsFor: late.countsFor,
+    };
+    const start = draftFromTransaction(late, c);
+    expect(countsForChoices(start, c)).toEqual([
+      "2026-11",
+      "2026-12",
+      "2027-01",
+    ]);
+    expect(countsForOf(start, c)).toBe("2026-11");
+    // Décembre can be picked, and Novembre back again.
+    let d = setCountsFor(start, "2026-12" as MonthKey);
+    expect(validateDraft(d, c)).toMatchObject({
+      ok: true,
+      body: { countsFor: "2026-12" },
+    });
+    d = setCountsFor(d, "2026-11" as MonthKey);
+    expect(draftChanged(start, d)).toBe(false);
+    // A new date keeps the stored month on offer and chosen.
+    d = setDate(d, "2026-12-06" as IsoDate, c);
+    expect(countsForChoices(d, c)).toContain("2026-11");
+    expect(countsForOf(d, c)).toBe("2026-11");
   });
 
   it("a stored counts-for equal to the suggestion follows the rule", () => {

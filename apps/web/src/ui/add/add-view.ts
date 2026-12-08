@@ -53,6 +53,7 @@ export function addContext(data: AddData): AddContext {
     accounts: data.accounts,
     pots: data.pots,
     defaultAccountId: data.defaultAccountId,
+    storedCountsFor: data.edit?.countsFor ?? null,
   };
 }
 
