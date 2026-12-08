@@ -1,0 +1,335 @@
+// Transactions: upsert, delete, restore (phase 2 plan, Task T2; Review
+// Focus 1 and 5).
+import { schema, sql } from "@pocket/db";
+import { createTestDb, type TestDb } from "@pocket/db/testing";
+import {
+  type Id,
+  type IsoDate,
+  newId,
+  type TransactionUpsert,
+  transactionUpsertSchema,
+  VALIDATION_MESSAGES,
+} from "@pocket/shared";
+import { exampleIds } from "@pocket/shared/fixtures/example-world";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { z } from "zod";
+import { ServiceError } from "@/server/api";
+import {
+  deleteTransaction,
+  getTransaction,
+  putTransaction,
+  restoreTransaction,
+  upsertTransaction,
+} from "./transactions";
+import { insertExampleWorld } from "./transactions.fixture";
+
+const A = exampleIds.accounts;
+const L = exampleIds.lines;
+const T = exampleIds.transactions;
+const today = "2026-12-10" as IsoDate;
+
+let t: TestDb;
+
+beforeAll(async () => {
+  t = await createTestDb();
+});
+afterAll(async () => {
+  await t?.drop();
+});
+beforeEach(async () => {
+  await insertExampleWorld(t.db);
+});
+
+const body = (
+  fields: Partial<z.input<typeof transactionUpsertSchema>> = {},
+): TransactionUpsert =>
+  transactionUpsertSchema.parse({
+    type: "expense",
+    amount: 1290,
+    date: "2026-12-10",
+    accountId: A.compteCourant,
+    lineId: L.animaux,
+    description: "Croquettes",
+    ...fields,
+  });
+
+const put = (id: Id, b: TransactionUpsert, clientOpId?: Id) =>
+  upsertTransaction(t.db, id, b, { today, clientOpId });
+
+async function rejection(promise: Promise<unknown>): Promise<ServiceError> {
+  const error = await promise.then(
+    () => null,
+    (e: unknown) => e,
+  );
+  expect(error).toBeInstanceOf(ServiceError);
+  return error as ServiceError;
+}
+
+const tagCount = async () =>
+  (await t.db.select().from(schema.tags)).map((r) => r.name).sort();
+
+describe("upsertTransaction: creating", () => {
+  it("creates a manual row with the server's fields, then answers the same row for the same PUT", async () => {
+    const id = newId();
+    const first = await putTransaction(t.db, id, body(), { today });
+    expect(first.created).toBe(true);
+    expect(first.response.notes).toEqual([]);
+    expect(first.response.transaction).toMatchObject({
+      id,
+      type: "expense",
+      amount: 1290,
+      date: "2026-12-10",
+      countsFor: "2026-12",
+      accountId: A.compteCourant,
+      lineId: L.animaux,
+      description: "Croquettes",
+      tags: [],
+      source: "manual",
+      beforePocket: false,
+      occurrenceMonth: null,
+      deletedAt: null,
+      clientOpId: null,
+    });
+
+    const second = await putTransaction(t.db, id, body(), { today });
+    expect(second.created).toBe(false);
+    expect(second.response).toEqual(first.response);
+    const rows = await t.db
+      .select()
+      .from(schema.transactions)
+      .where(sql`${schema.transactions.id} = ${id}`);
+    expect(rows).toHaveLength(1);
+  });
+
+  it("two identical PUTs at once give one row", async () => {
+    const id = newId();
+    const [a, b] = await Promise.all([put(id, body()), put(id, body())]);
+    expect(a.transaction).toEqual(b.transaction);
+    const rows = await t.db
+      .select()
+      .from(schema.transactions)
+      .where(sql`${schema.transactions.id} = ${id}`);
+    expect(rows).toHaveLength(1);
+  });
+
+  it("stores the client's operation id", async () => {
+    const id = newId();
+    const opId = newId();
+    const { transaction } = await put(id, body(), opId);
+    expect(transaction.clientOpId).toBe(opId);
+    const fromBody = await put(newId(), body({ clientOpId: opId }));
+    expect(fromBody.transaction.clientOpId).toBe(opId);
+  });
+
+  it("refuses a date after today, accepts today", async () => {
+    const error = await rejection(put(newId(), body({ date: "2026-12-11" })));
+    expect(error.status).toBe(400);
+    expect(error.code).toBe("invalid");
+    expect(error.message).toBe(VALIDATION_MESSAGES.futureDate);
+    await expect(put(newId(), body({ date: today }))).resolves.toBeDefined();
+  });
+
+  it("answers 404 for an unknown account, destination or pot", async () => {
+    for (const fields of [
+      { accountId: newId() },
+      {
+        type: "transfer" as const,
+        lineId: null,
+        toAccountId: newId(),
+      },
+      { paidFromPotId: newId() },
+    ]) {
+      const error = await rejection(put(newId(), body(fields)));
+      expect(error.status).toBe(404);
+      expect(error.code).toBe("not_found");
+    }
+  });
+});
+
+describe("upsertTransaction: counts for", () => {
+  it("stores the month it counts for, resolved", async () => {
+    const early = await put(newId(), body({ date: "2026-12-04" }));
+    expect(early.transaction.countsFor).toBe("2026-11");
+    const salary = await put(
+      newId(),
+      body({
+        type: "income",
+        amount: 240_000,
+        date: "2026-12-04",
+        lineId: L.salaire,
+        countsFor: "2026-12",
+      }),
+    );
+    expect(salary.transaction.countsFor).toBe("2026-12");
+  });
+
+  it("keeps a manual choice of the date's own month through an edit", async () => {
+    const id = newId();
+    const b = body({ date: "2026-12-04", countsFor: "2026-11" });
+    await put(id, b);
+    const edited = await put(id, { ...b, description: "Croquettes chat" });
+    expect(edited.transaction.countsFor).toBe("2026-11");
+    expect(edited.transaction.description).toBe("Croquettes chat");
+  });
+});
+
+describe("upsertTransaction: lines", () => {
+  it("saves hors plan with note lineGone when its line was deleted", async () => {
+    const gone = newId();
+    const { transaction, notes } = await put(newId(), body({ lineId: gone }));
+    expect(transaction.lineId).toBeNull();
+    expect(notes).toEqual(["lineGone"]);
+  });
+
+  it("accepts an archived line", async () => {
+    await t.db
+      .update(schema.lines)
+      .set({ archivedAt: "2026-12-09T10:00:00.000Z" })
+      .where(sql`${schema.lines.id} = ${L.animaux}`);
+    const { transaction, notes } = await put(newId(), body());
+    expect(transaction.lineId).toBe(L.animaux);
+    expect(notes).toEqual([]);
+  });
+});
+
+describe("upsertTransaction: tags", () => {
+  it("creates tags once, case-insensitively, keeping the first spelling", async () => {
+    const first = await put(
+      newId(),
+      body({ tags: ["Bretagne", "bretagne", "Vacances"] }),
+    );
+    expect(first.transaction.tags).toEqual(["Bretagne", "Vacances"]);
+    const second = await put(
+      newId(),
+      body({ tags: ["VACANCES", "anniversaire léa"] }),
+    );
+    expect(second.transaction.tags).toEqual(["Anniversaire Léa", "Vacances"]);
+    expect(await tagCount()).toEqual([
+      "Anniversaire Léa",
+      "Bretagne",
+      "Vacances",
+    ]);
+  });
+
+  it("an edit replaces the tags", async () => {
+    const id = newId();
+    await put(id, body({ tags: ["Bretagne", "Vacances"] }));
+    const edited = await put(id, body({ tags: ["Vacances", "Noël"] }));
+    expect(edited.transaction.tags).toEqual(["Noël", "Vacances"]);
+    expect((await getTransaction(t.db, id))?.tags).toEqual([
+      "Noël",
+      "Vacances",
+    ]);
+  });
+});
+
+describe("upsertTransaction: editing", () => {
+  it("keeps source, before-Pocket and occurrence month on an automatic row", async () => {
+    const loyer = await getTransaction(t.db, T.loyer);
+    if (!loyer) throw new Error("Loyer missing");
+    const { transaction } = await put(T.loyer, {
+      ...body({
+        amount: 79_000,
+        date: loyer.date,
+        lineId: L.loyer,
+        description: null,
+      }),
+    });
+    expect(transaction).toMatchObject({
+      amount: 79_000,
+      source: "automatic",
+      beforePocket: false,
+      occurrenceMonth: "2026-12",
+      createdAt: loyer.createdAt,
+    });
+  });
+
+  it("an upsert on a soft-deleted row restores it with the edit", async () => {
+    const id = newId();
+    await put(id, body());
+    await deleteTransaction(t.db, id);
+    const { transaction } = await put(id, body({ amount: 1490 }));
+    expect(transaction.deletedAt).toBeNull();
+    expect(transaction.amount).toBe(1490);
+  });
+});
+
+describe("deleteTransaction and restoreTransaction", () => {
+  it("delete is soft and repeatable; restore gives back the identical row, tags included", async () => {
+    const id = newId();
+    const created = await put(id, body({ tags: ["Vacances"] }));
+
+    const deleted = await deleteTransaction(t.db, id);
+    expect(deleted.transaction.deletedAt).not.toBeNull();
+    expect(deleted.transaction.tags).toEqual(["Vacances"]);
+    expect((await getTransaction(t.db, id))?.deletedAt).toBe(
+      deleted.transaction.deletedAt,
+    );
+    const again = await deleteTransaction(t.db, id);
+    expect(again.transaction.deletedAt).toBe(deleted.transaction.deletedAt);
+
+    const restored = await restoreTransaction(t.db, id);
+    const { updatedAt: _a, ...before } = created.transaction;
+    const { updatedAt: _b, ...after } = restored.transaction;
+    expect(after).toEqual(before);
+    expect(restored.notes).toEqual([]);
+  });
+
+  it("stores the operation id of a delete and a restore", async () => {
+    const id = newId();
+    await put(id, body());
+    const del = newId();
+    expect(
+      (await deleteTransaction(t.db, id, { clientOpId: del })).transaction
+        .clientOpId,
+    ).toBe(del);
+    const res = newId();
+    expect(
+      (await restoreTransaction(t.db, id, { clientOpId: res })).transaction
+        .clientOpId,
+    ).toBe(res);
+  });
+
+  it("answers 404 for an unknown id", async () => {
+    expect((await rejection(deleteTransaction(t.db, newId()))).status).toBe(
+      404,
+    );
+    expect((await rejection(restoreTransaction(t.db, newId()))).status).toBe(
+      404,
+    );
+  });
+});
+
+describe("note closedMonth", () => {
+  it("when the month counted before or after the write is closed", async () => {
+    // Novembre (5 Nov → 4 Dec) is closed in the example world.
+    const id = newId();
+    const late = await put(id, body({ date: "2026-11-20" }));
+    expect(late.notes).toEqual(["closedMonth"]);
+    const moved = await put(id, body({ date: "2026-12-06" }));
+    expect(moved.transaction.countsFor).toBe("2026-12");
+    expect(moved.notes).toEqual(["closedMonth"]);
+    const open = await put(id, body({ date: "2026-12-07" }));
+    expect(open.notes).toEqual([]);
+    expect(
+      (await deleteTransaction(t.db, T.horsPlanApresCloture)).notes,
+    ).toEqual(["closedMonth"]);
+  });
+
+  it("not when the month was reopened", async () => {
+    await t.db
+      .update(schema.monthCloses)
+      .set({ reopenedAt: "2026-12-09T10:00:00.000Z" })
+      .where(sql`${schema.monthCloses.month} = '2026-11'`);
+    const { notes } = await put(newId(), body({ date: "2026-11-20" }));
+    expect(notes).toEqual([]);
+  });
+
+  it("with lineGone first", async () => {
+    const { notes } = await put(
+      newId(),
+      body({ date: "2026-11-20", lineId: newId() }),
+    );
+    expect(notes).toEqual(["lineGone", "closedMonth"]);
+  });
+});

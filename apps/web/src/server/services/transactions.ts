@@ -1,0 +1,583 @@
+// Transactions: the only code that writes them (phase 2 plan, Architecture).
+// `PUT transactions/:id`, `DELETE`, `restore` and `POST sync` all come here.
+//
+// - An upsert is idempotent by the client's id: the same body twice gives one
+//   row and the same answer (a write that changes nothing is skipped, so even
+//   `updatedAt` stays). An upsert on a soft-deleted row restores it with the
+//   edit: the later write wins (patterns.md § Conflicts).
+// - `countsFor` is stored resolved: `countsFor ?? budgetMonthOf(date)`
+//   (plan, Decisions). Rows written before that (the seed) may hold null; a
+//   month's transactions are those with `counts_for = m`, or null and the date
+//   in the month's range.
+// - A line deleted meanwhile: saved hors plan with note `lineGone`. A write
+//   that touches a month with an open `month_closes` row (before or after the
+//   edit) answers note `closedMonth` (Phase 5 carries the difference).
+// - Tags go through `transaction_tags`; names are unique case-insensitively
+//   and keep the first spelling used.
+import "server-only";
+import { type Db, schema, sql } from "@pocket/db";
+import {
+  amountQuery,
+  budgetMonthOf,
+  budgetMonthRange,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  type MonthStartRule,
+  SEARCH_FOLD,
+  type Transaction,
+  type TransactionNote,
+  type TransactionResponse,
+  type TransactionsListQuery,
+  type TransactionsListResponse,
+  type TransactionUpsert,
+  transactionsListQuerySchema,
+  transactionUpsertSchema,
+  VALIDATION_MESSAGES,
+} from "@pocket/shared";
+import {
+  type DbOrTx,
+  invalid,
+  isForeignKeyViolation,
+  notFound,
+  nowIso,
+  validate,
+} from "@/server/api";
+import { listRules } from "./settings";
+
+const { transactions, transactionTags, tags, lines, monthCloses } = schema;
+
+type Row = typeof transactions.$inferSelect;
+type SQL = ReturnType<typeof sql>;
+
+/** `(a, b, c)` for an `in` clause. */
+const list = (values: readonly unknown[]): SQL =>
+  sql`(${sql.join(
+    values.map((v) => sql`${v}`),
+    sql`, `,
+  )})`;
+
+/** The budget month a row counts for. */
+export function countedMonth(
+  row: Pick<Row, "countsFor" | "date">,
+  rules: MonthStartRule[],
+): MonthKey {
+  return row.countsFor ?? budgetMonthOf(row.date, rules);
+}
+
+// ---- reading ----
+
+/** Tag names per transaction, in name order. */
+async function tagsOf(db: DbOrTx, ids: Id[]): Promise<Map<Id, string[]>> {
+  const byId = new Map<Id, string[]>();
+  if (ids.length === 0) return byId;
+  const rows = await db
+    .select({ id: transactionTags.transactionId, name: tags.name })
+    .from(transactionTags)
+    .innerJoin(tags, sql`${tags.id} = ${transactionTags.tagId}`)
+    .where(sql`${transactionTags.transactionId} in ${list(ids)}`)
+    .orderBy(sql`lower(${tags.name})`, tags.name);
+  for (const { id, name } of rows) {
+    const names = byId.get(id);
+    if (names) names.push(name);
+    else byId.set(id, [name]);
+  }
+  return byId;
+}
+
+async function withTags(db: DbOrTx, rows: Row[]): Promise<Transaction[]> {
+  const names = await tagsOf(
+    db,
+    rows.map((r) => r.id),
+  );
+  return rows.map((r) => ({ ...r, tags: names.get(r.id) ?? [] }));
+}
+
+/** The transaction, soft-deleted or not; null when it doesn't exist (or was purged). */
+export async function getTransaction(
+  db: DbOrTx,
+  id: Id,
+): Promise<Transaction | null> {
+  const [row] = await db
+    .select()
+    .from(transactions)
+    .where(sql`${transactions.id} = ${id}`);
+  if (!row) return null;
+  const [tx] = await withTags(db, [row]);
+  return tx ?? null;
+}
+
+/** Rows counting for `m`: `counts_for = m`, or null and the date in its range. */
+function inMonths(months: MonthKey[], rules: MonthStartRule[]): SQL {
+  if (months.length === 0) return sql`false`;
+  const ranges = months.map((m) => {
+    const { start, end } = budgetMonthRange(m, rules);
+    return sql`(${transactions.date} between ${start} and ${end})`;
+  });
+  return sql`(${transactions.countsFor} in ${list(months)} or (${transactions.countsFor} is null and (${sql.join(ranges, sql` or `)})))`;
+}
+
+/** Every transaction counting for one of `months`, soft-deleted ones included, newest first. */
+export async function transactionsForMonths(
+  db: DbOrTx,
+  months: MonthKey[],
+  rules: MonthStartRule[],
+): Promise<Transaction[]> {
+  if (months.length === 0) return [];
+  const rows = await db
+    .select()
+    .from(transactions)
+    .where(inMonths(months, rules))
+    .orderBy(...NEWEST_FIRST);
+  return withTags(db, rows);
+}
+
+// ---- listing and search ----
+
+const NEWEST_FIRST = [
+  sql`${transactions.date} desc`,
+  sql`${transactions.createdAt} desc`,
+  sql`${transactions.id} desc`,
+];
+
+export const DEFAULT_LIST_LIMIT = 100;
+export const MAX_LIST_LIMIT = 500;
+
+/** Developer-only (clients pass back the cursor they were given). */
+const BAD_CURSOR = "Malformed cursor";
+
+type Cursor = { date: IsoDate; createdAt: string; id: Id };
+
+function encodeCursor(c: Cursor): string {
+  return Buffer.from(JSON.stringify([c.date, c.createdAt, c.id])).toString(
+    "base64url",
+  );
+}
+
+function decodeCursor(cursor: string): Cursor {
+  try {
+    const parsed: unknown = JSON.parse(
+      Buffer.from(cursor, "base64url").toString("utf8"),
+    );
+    if (
+      Array.isArray(parsed) &&
+      parsed.length === 3 &&
+      parsed.every((p) => typeof p === "string") &&
+      /^\d{4}-\d{2}-\d{2}$/.test(parsed[0]) &&
+      !Number.isNaN(Date.parse(parsed[1]))
+    ) {
+      return {
+        date: parsed[0] as IsoDate,
+        createdAt: parsed[1],
+        id: parsed[2] as Id,
+      };
+    }
+  } catch {
+    // falls through
+  }
+  throw invalid(BAD_CURSOR);
+}
+
+/** `translate(lower(…))` with SEARCH_FOLD, like `searchKey` on the phone. */
+function folded(expr: SQL): SQL {
+  const single = SEARCH_FOLD.filter(([from]) => from.length === 1).filter(
+    ([, to]) => to.length === 1,
+  );
+  const ligatures = SEARCH_FOLD.filter(([, to]) => to.length > 1);
+  let out = expr;
+  for (const [from, to] of ligatures) {
+    out = sql`replace(replace(${out}, ${from}, ${to}), ${from.toUpperCase()}, ${to})`;
+  }
+  const from = single.map(([f]) => f + f.toUpperCase()).join("");
+  const to = single.map(([, t]) => t + t).join("");
+  return sql`lower(translate(${out}, ${from}, ${to}))`;
+}
+
+/** `%…%` for `like`, with the pattern characters escaped. */
+const containing = (key: string) =>
+  `%${key.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+function matchesQuery(q: string): SQL {
+  // Folded in SQL too, so the query and the stored text go through the same map.
+  const pattern = sql`${containing(q)}`;
+  const like = (expr: SQL) => sql`${folded(expr)} like ${folded(pattern)}`;
+  const t = transactions;
+  const ors: SQL[] = [
+    like(sql`coalesce(${t.description}, '')`),
+    sql`exists (select 1 from ${lines} l left join ${schema.groups} g on g.id = l.group_id where l.id = ${t.lineId} and (${like(sql`l.name`)} or ${like(sql`g.name`)}))`,
+    sql`exists (select 1 from ${transactionTags} tt join ${tags} tg on tg.id = tt.tag_id where tt.transaction_id = ${t.id} and ${like(sql`tg.name`)})`,
+    sql`exists (select 1 from ${schema.accounts} a where a.id in (${t.accountId}, ${t.toAccountId}) and ${like(sql`a.name`)})`,
+    sql`exists (select 1 from ${schema.pots} p where p.id in (${t.potId}, ${t.toPotId}, ${t.paidFromPotId}) and ${like(sql`p.name`)})`,
+  ];
+  const amount = amountQuery(q);
+  if (amount) {
+    ors.push(sql`abs(${t.amount}) between ${amount.min} and ${amount.max}`);
+  }
+  return sql`(${sql.join(ors, sql` or `)})`;
+}
+
+/**
+ * GET transactions. `month` alone: the rows counting for that budget month.
+ * Any of `q`, `lineId`, `tag`, `accountId`, `min`, `max`, `unplanned`, `from`,
+ * `to` switches to search: every month, bounded by `from`/`to` when given.
+ * Newest first by (date, createdAt, id); `cursor` + `limit` (default 100,
+ * max 500) page through. Soft-deleted rows only with `deleted=true`.
+ */
+export async function listTransactions(
+  db: DbOrTx,
+  input: TransactionsListQuery,
+  rules: MonthStartRule[],
+): Promise<TransactionsListResponse> {
+  const query = validate(transactionsListQuerySchema, input);
+  const t = transactions;
+  const where: SQL[] = [];
+  if (!query.deleted) where.push(sql`${t.deletedAt} is null`);
+
+  const searching =
+    query.q !== undefined ||
+    query.lineId !== undefined ||
+    query.tag !== undefined ||
+    query.accountId !== undefined ||
+    query.min !== undefined ||
+    query.max !== undefined ||
+    query.unplanned !== undefined ||
+    query.from !== undefined ||
+    query.to !== undefined;
+  if (!searching && query.month) where.push(inMonths([query.month], rules));
+
+  if (query.q !== undefined) where.push(matchesQuery(query.q));
+  if (query.lineId !== undefined)
+    where.push(sql`${t.lineId} = ${query.lineId}`);
+  if (query.tag !== undefined) {
+    where.push(
+      sql`exists (select 1 from ${transactionTags} tt join ${tags} tg on tg.id = tt.tag_id where tt.transaction_id = ${t.id} and lower(tg.name) = lower(${query.tag}))`,
+    );
+  }
+  if (query.accountId !== undefined) {
+    where.push(
+      sql`(${t.accountId} = ${query.accountId} or ${t.toAccountId} = ${query.accountId})`,
+    );
+  }
+  if (query.min !== undefined)
+    where.push(sql`abs(${t.amount}) >= ${query.min}`);
+  if (query.max !== undefined)
+    where.push(sql`abs(${t.amount}) <= ${query.max}`);
+  if (query.unplanned) {
+    where.push(sql`${t.lineId} is null and ${t.type} in ('expense', 'refund')`);
+  }
+  if (query.from !== undefined) where.push(sql`${t.date} >= ${query.from}`);
+  if (query.to !== undefined) where.push(sql`${t.date} <= ${query.to}`);
+
+  if (query.cursor !== undefined) {
+    const c = decodeCursor(query.cursor);
+    where.push(
+      sql`(${t.date}, ${t.createdAt}, ${t.id}) < (${c.date}::date, ${c.createdAt}::timestamptz, ${c.id}::uuid)`,
+    );
+  }
+
+  const limit = Math.min(
+    Math.max(query.limit ?? DEFAULT_LIST_LIMIT, 1),
+    MAX_LIST_LIMIT,
+  );
+  const rows = await db
+    .select({
+      row: t,
+      // Full precision (microseconds): the row's createdAt string is cut to milliseconds.
+      createdAtExact: sql<string>`to_char(${t.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+    })
+    .from(t)
+    .where(where.length > 0 ? sql.join(where, sql` and `) : undefined)
+    .orderBy(...NEWEST_FIRST)
+    .limit(limit + 1);
+
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  const nextCursor =
+    rows.length > limit && last
+      ? encodeCursor({
+          date: last.row.date,
+          createdAt: last.createdAtExact,
+          id: last.row.id,
+        })
+      : null;
+  return {
+    transactions: await withTags(
+      db,
+      page.map((r) => r.row),
+    ),
+    nextCursor,
+  };
+}
+
+// ---- writing ----
+
+async function lockRow(db: DbOrTx, id: Id): Promise<Row | undefined> {
+  const [row] = await db
+    .select()
+    .from(transactions)
+    .where(sql`${transactions.id} = ${id}`)
+    .for("update");
+  return row;
+}
+
+/** `closedMonth` when one of `months` has a close that wasn't reopened. */
+async function closedNote(
+  db: DbOrTx,
+  months: MonthKey[],
+): Promise<TransactionNote[]> {
+  const [closed] = await db
+    .select({ id: monthCloses.id })
+    .from(monthCloses)
+    .where(
+      sql`${monthCloses.month} in ${list([...new Set(months)])} and ${monthCloses.reopenedAt} is null`,
+    )
+    .limit(1);
+  return closed ? ["closedMonth"] : [];
+}
+
+/**
+ * The tag ids for `names`, creating the missing ones. Names equal but for
+ * case are one tag, spelled as first stored (or first given).
+ */
+async function resolveTags(db: DbOrTx, names: string[]): Promise<Id[]> {
+  const seen = new Set<string>();
+  const unique = names.filter((name) => {
+    const key = name.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const ids: Id[] = [];
+  for (const name of unique) {
+    await db.insert(tags).values({ name }).onConflictDoNothing();
+    const [tag] = await db
+      .select({ id: tags.id })
+      .from(tags)
+      .where(sql`lower(${tags.name}) = lower(${name})`);
+    if (!tag) throw new Error(`Tag ${name} missing after insert`);
+    ids.push(tag.id);
+  }
+  return ids;
+}
+
+async function tagIdsOf(db: DbOrTx, id: Id): Promise<Set<Id>> {
+  const rows = await db
+    .select({ tagId: transactionTags.tagId })
+    .from(transactionTags)
+    .where(sql`${transactionTags.transactionId} = ${id}`);
+  return new Set(rows.map((r) => r.tagId));
+}
+
+/** Links exactly `tagIds` to the transaction; links kept keep their date (tags' last use). */
+async function setTags(db: DbOrTx, id: Id, tagIds: Id[]): Promise<void> {
+  await db
+    .delete(transactionTags)
+    .where(
+      tagIds.length > 0
+        ? sql`${transactionTags.transactionId} = ${id} and ${transactionTags.tagId} not in ${list(tagIds)}`
+        : sql`${transactionTags.transactionId} = ${id}`,
+    );
+  if (tagIds.length > 0) {
+    await db
+      .insert(transactionTags)
+      .values(tagIds.map((tagId) => ({ transactionId: id, tagId })))
+      .onConflictDoNothing();
+  }
+}
+
+const sameSet = (a: Set<Id>, b: Id[]) =>
+  a.size === b.length && b.every((id) => a.has(id));
+
+/** A foreign key pointing at an account or pot that doesn't exist: 404. */
+async function orNotFound<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    if (isForeignKeyViolation(error)) throw notFound();
+    throw error;
+  }
+}
+
+export type UpsertOptions = {
+  /** Today in Europe/Paris, read once by the caller. */
+  today: IsoDate;
+  /** The sync operation's id (wins over the body's). */
+  clientOpId?: Id;
+};
+
+/**
+ * PUT transactions/:id. `created` says whether this write made the row (201)
+ * or found it (200). New rows are `source: "manual"`, not before-Pocket, with
+ * no occurrence month; edits keep those three as stored.
+ */
+export async function putTransaction(
+  db: Db,
+  id: Id,
+  input: TransactionUpsert,
+  opts: UpsertOptions,
+): Promise<{ response: TransactionResponse; created: boolean }> {
+  const body = validate(transactionUpsertSchema, input);
+  if (body.date > opts.today) throw invalid(VALIDATION_MESSAGES.futureDate);
+
+  return orNotFound(() =>
+    db.transaction(async (tx) => {
+      const rules = await listRules(tx);
+      const notes: TransactionNote[] = [];
+
+      let lineId = body.lineId;
+      if (lineId !== null) {
+        // Key share: the line can't be deleted until this write commits.
+        const [line] = await tx
+          .select({ id: lines.id })
+          .from(lines)
+          .where(sql`${lines.id} = ${lineId}`)
+          .for("key share");
+        if (!line) {
+          lineId = null;
+          notes.push("lineGone");
+        }
+      }
+
+      const values = {
+        type: body.type,
+        amount: body.amount,
+        date: body.date,
+        countsFor: body.countsFor ?? budgetMonthOf(body.date, rules),
+        accountId: body.accountId,
+        potId: body.potId,
+        toAccountId: body.toAccountId,
+        toPotId: body.toPotId,
+        lineId,
+        description: body.description,
+        paidFromPotId: body.paidFromPotId,
+        clientOpId: opts.clientOpId ?? body.clientOpId ?? null,
+      } satisfies Partial<Row>;
+      const tagIds = await resolveTags(tx, body.tags);
+
+      let stored = await lockRow(tx, id);
+      let created = false;
+      if (!stored) {
+        const [row] = await tx
+          .insert(transactions)
+          .values({
+            id,
+            ...values,
+            source: "manual",
+            beforePocket: false,
+            occurrenceMonth: null,
+          })
+          .onConflictDoNothing({ target: transactions.id })
+          .returning();
+        if (row) {
+          created = true;
+          stored = row;
+          await setTags(tx, id, tagIds);
+        } else {
+          // Created by a concurrent identical request: edit that row instead.
+          stored = await lockRow(tx, id);
+          if (!stored) throw new Error(`Transaction ${id} vanished`);
+        }
+      }
+
+      let row = stored;
+      const months = [countedMonth(values, rules)];
+      if (!created) {
+        months.push(countedMonth(stored, rules));
+        const changed =
+          stored.deletedAt !== null ||
+          (Object.keys(values) as (keyof typeof values)[]).some(
+            (k) => values[k] !== stored[k],
+          ) ||
+          !sameSet(await tagIdsOf(tx, id), tagIds);
+        if (changed) {
+          const [updated] = await tx
+            .update(transactions)
+            .set({ ...values, deletedAt: null })
+            .where(sql`${transactions.id} = ${id}`)
+            .returning();
+          if (!updated) throw new Error(`Transaction ${id} vanished`);
+          row = updated;
+          await setTags(tx, id, tagIds);
+        }
+      }
+
+      notes.push(...(await closedNote(tx, months)));
+      const [transaction] = await withTags(tx, [row]);
+      if (!transaction) throw new Error("No transaction");
+      return { response: { transaction, notes }, created };
+    }),
+  );
+}
+
+/** PUT transactions/:id without the created flag (sync, other services). */
+export async function upsertTransaction(
+  db: Db,
+  id: Id,
+  body: TransactionUpsert,
+  opts: UpsertOptions,
+): Promise<TransactionResponse> {
+  return (await putTransaction(db, id, body, opts)).response;
+}
+
+/** Sets or clears `deletedAt`; a repeat changes nothing. 404 when the row doesn't exist. */
+async function setDeleted(
+  db: Db,
+  id: Id,
+  deleted: boolean,
+  clientOpId: Id | undefined,
+): Promise<TransactionResponse> {
+  return db.transaction(async (tx) => {
+    const stored = await lockRow(tx, id);
+    if (!stored) throw notFound();
+    let row = stored;
+    if ((stored.deletedAt !== null) !== deleted) {
+      const [updated] = await tx
+        .update(transactions)
+        .set({
+          deletedAt: deleted ? nowIso() : null,
+          clientOpId: clientOpId ?? null,
+        })
+        .where(sql`${transactions.id} = ${id}`)
+        .returning();
+      if (!updated) throw notFound();
+      row = updated;
+    }
+    const rules = await listRules(tx);
+    const notes = await closedNote(tx, [countedMonth(row, rules)]);
+    const [transaction] = await withTags(tx, [row]);
+    if (!transaction) throw notFound();
+    return { transaction, notes };
+  });
+}
+
+/** DELETE transactions/:id: soft (`deletedAt`), purged after 30 days. Tags stay for a restore. */
+export function deleteTransaction(
+  db: Db,
+  id: Id,
+  opts: { clientOpId?: Id } = {},
+): Promise<TransactionResponse> {
+  return setDeleted(db, id, true, opts.clientOpId);
+}
+
+/** POST transactions/:id/restore: the row as it was, tags included. */
+export function restoreTransaction(
+  db: Db,
+  id: Id,
+  opts: { clientOpId?: Id } = {},
+): Promise<TransactionResponse> {
+  return setDeleted(db, id, false, opts.clientOpId);
+}
+
+/** Deletes for good the rows soft-deleted before `cutoff`; answers how many. */
+export async function purgeDeletedBefore(
+  db: DbOrTx,
+  cutoff: Date,
+): Promise<number> {
+  const rows = await db
+    .delete(transactions)
+    .where(
+      sql`${transactions.deletedAt} < ${cutoff.toISOString()}::timestamptz`,
+    )
+    .returning({ id: transactions.id });
+  return rows.length;
+}
