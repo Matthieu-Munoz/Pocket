@@ -256,6 +256,16 @@ export const apiRoutes = {
     request: groupPatchSchema,
     response: groupSchema,
   }),
+  groupsArchive: route({
+    method: "POST",
+    path: "/api/groups/:id/archive",
+    response: groupSchema,
+  }),
+  groupsUnarchive: route({
+    method: "POST",
+    path: "/api/groups/:id/unarchive",
+    response: groupSchema,
+  }),
   groupsDelete: route({
     method: "DELETE",
     path: "/api/groups/:id",

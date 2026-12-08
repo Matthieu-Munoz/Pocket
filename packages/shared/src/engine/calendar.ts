@@ -32,7 +32,8 @@ export function monthsBetween(a: MonthKey, b: MonthKey): number {
   return (yb - ya) * 12 + (mb - ma);
 }
 
-function startDayFor(month: MonthKey, rules: MonthStartRule[]): number {
+/** The start day the rules set for a month, before the day 29–31 clamp: the latest rule from that month or earlier, else the earliest rule. */
+export function startDayFor(month: MonthKey, rules: MonthStartRule[]): number {
   let found: MonthStartRule | undefined;
   for (const rule of rules) {
     if (

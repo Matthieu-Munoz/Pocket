@@ -2,7 +2,7 @@
 # Local CI: the full set of checks to run before merging or deploying.
 # GitHub Actions is not used for this project; this script is the CI.
 #
-#   pnpm verify            lint, typecheck, tests, web build, mobile bundle
+#   pnpm verify            lint, typecheck, tests, web build, E2E, mobile bundle
 #   pnpm verify --docker   ...plus building both production Docker images
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -34,6 +34,9 @@ pnpm test
 
 step "Build web"
 pnpm build
+
+step "End-to-end tests (Playwright, a fresh test database)"
+pnpm --filter @pocket/web e2e
 
 step "Bundle Android app (Metro)"
 out="$(mktemp -d)"

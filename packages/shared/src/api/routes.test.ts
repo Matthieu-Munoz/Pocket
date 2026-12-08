@@ -30,6 +30,8 @@ const expected: [string, string, string][] = [
   ["groupsList", "GET", "/api/groups"],
   ["groupsCreate", "POST", "/api/groups"],
   ["groupsPatch", "PATCH", "/api/groups/:id"],
+  ["groupsArchive", "POST", "/api/groups/:id/archive"],
+  ["groupsUnarchive", "POST", "/api/groups/:id/unarchive"],
   ["groupsDelete", "DELETE", "/api/groups/:id"],
   ["linesList", "GET", "/api/lines"],
   ["linesCreate", "POST", "/api/lines"],

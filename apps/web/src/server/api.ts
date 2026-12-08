@@ -1,0 +1,206 @@
+// Service errors and request parsing for the /api route handlers.
+//
+// Services (`server/services/*`) throw `ServiceError`s; route handlers are
+//
+//   export const PATCH = serviceRoute(async (request, _session, ctx: RouteContext<"/api/lines/[id]">) => {
+//     const id = idParam((await ctx.params).id);
+//     const patch = await parseJson(request, linePatchSchema);
+//     return json(await patchLine(getDb(), id, patch), lineSchema);
+//   });
+//
+// serviceRoute is withSession (401 without a session) that also answers a
+// thrown ServiceError with `{ error: { code, message } }`. Anything else is
+// rethrown, so a bug is a 500 and Next still sees its own control-flow errors.
+import "server-only";
+import { type Db, type schema, sql } from "@pocket/db";
+import {
+  ERROR_MESSAGES,
+  type Id,
+  idSchema,
+  type MonthKey,
+  monthKeySchema,
+  type Timestamp,
+} from "@pocket/shared";
+import type { z } from "zod";
+import { apiError, withSession } from "@/server/auth/request";
+
+type SQL = ReturnType<typeof sql>;
+
+import type { Session } from "@/server/auth/sessions";
+
+export type ServiceErrorCode = "invalid" | "not_found" | "conflict";
+
+export class ServiceError extends Error {
+  readonly status: number;
+  readonly code: ServiceErrorCode;
+
+  constructor(status: number, code: ServiceErrorCode, message: string) {
+    super(message);
+    this.name = "ServiceError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** 404: _Cet élément n’existe plus_. */
+export function notFound(): ServiceError {
+  return new ServiceError(404, "not_found", ERROR_MESSAGES.not_found);
+}
+
+/** 409 with a message from `CONFLICT_MESSAGES`. */
+export function conflict(message: string): ServiceError {
+  return new ServiceError(409, "conflict", message);
+}
+
+/** 400 with a message from 09-content § Errors. */
+export function invalid(message: string): ServiceError {
+  return new ServiceError(400, "invalid", message);
+}
+
+/** Developer-only message (roadmap §2.5): clients never send these. */
+const MALFORMED = "Malformed request";
+
+/** `schema.parse(value)`, failing with a 400 carrying the first issue's message. */
+export function validate<S extends z.ZodType>(
+  schema: S,
+  value: unknown,
+): z.output<S> {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    throw invalid(parsed.error.issues[0]?.message ?? MALFORMED);
+  }
+  return parsed.data;
+}
+
+/** The JSON body, parsed with `schema`. Malformed JSON or a failing body: ServiceError(400, "invalid"). */
+export async function parseJson<S extends z.ZodType>(
+  request: Request,
+  schema: S,
+): Promise<z.output<S>> {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    throw invalid(MALFORMED);
+  }
+  return validate(schema, body);
+}
+
+/** The query string (`?archived=true`), parsed with `schema`. */
+export async function parseQuery<S extends z.ZodType>(
+  request: Request,
+  schema: S,
+): Promise<z.output<S>> {
+  const query = Object.fromEntries(new URL(request.url).searchParams);
+  return validate(schema, query);
+}
+
+/** A path id. One that isn't even a UUID can't exist: 404. */
+export function idParam(value: string): Id {
+  const parsed = idSchema.safeParse(value);
+  if (!parsed.success) throw notFound();
+  return parsed.data;
+}
+
+/** A path month (`2027-01`). */
+export function monthParam(value: string): MonthKey {
+  return validate(monthKeySchema, value);
+}
+
+/**
+ * Answers `data` after parsing it with the route's response schema, so a
+ * response never leaves the server in a shape the clients would reject.
+ */
+export function json<S extends z.ZodType>(
+  data: z.input<S>,
+  schema: S,
+  status = 200,
+): Response {
+  return Response.json(schema.parse(data), { status });
+}
+
+/** The route context argument: optional when the handler doesn't use it. */
+type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
+
+/** withSession, plus a thrown ServiceError becomes its `{ error }` response. */
+export function serviceRoute<Req extends Request = Request, Ctx = unknown>(
+  handler: (
+    request: Req,
+    session: Session,
+    context: Ctx,
+  ) => Response | Promise<Response>,
+): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
+  return withSession<Req, Ctx>(async (request, session, context) => {
+    try {
+      return await handler(request, session, context);
+    } catch (error) {
+      if (error instanceof ServiceError) {
+        return apiError(error.status, error.code, error.message);
+      }
+      throw error;
+    }
+  });
+}
+
+// ---- for services ----
+
+/** A database handle or an open transaction: services' inner helpers take either. */
+export type DbOrTx = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/** The server time as a timestamp (`archivedAt`, `setupDoneAt`). */
+export const nowIso = (): Timestamp => new Date().toISOString();
+
+/** The Postgres error code of a failed query (drizzle wraps the driver's error in `cause`). */
+function pgCode(error: unknown): string | undefined {
+  for (
+    let e = error;
+    e && typeof e === "object";
+    e = (e as { cause?: unknown }).cause
+  ) {
+    const code = (e as { code?: unknown }).code;
+    if (typeof code === "string") return code;
+  }
+  return undefined;
+}
+
+/** A write that pointed at a row that doesn't exist (or no longer does): 23503. */
+export function isForeignKeyViolation(error: unknown): boolean {
+  return pgCode(error) === "23503";
+}
+
+type Sortable =
+  | typeof schema.accounts
+  | typeof schema.pots
+  | typeof schema.groups
+  | typeof schema.lines;
+
+/** Where a create without `sortOrder` goes: last in its scope (max + 1, archived rows included). */
+export async function nextSortOrder(
+  db: DbOrTx,
+  table: Sortable,
+  scope?: SQL,
+): Promise<number> {
+  const rows = await db.execute<{ next: number }>(
+    sql`select coalesce(max(${table.sortOrder}) + 1, 0)::int as next from ${table}${
+      scope ? sql` where ${scope}` : sql``
+    }`,
+  );
+  return Number(rows[0]?.next ?? 0);
+}
+
+/** `archived: true` lists only archived rows; the default only active ones. */
+export function archivedFilter(
+  table: Sortable,
+  archived: boolean | undefined,
+): SQL {
+  return archived
+    ? sql`${table.archivedAt} is not null`
+    : sql`${table.archivedAt} is null`;
+}
+
+/** List order everywhere: `sortOrder`, then `createdAt`. */
+export const listOrder = (table: Sortable) => [
+  table.sortOrder,
+  table.createdAt,
+  table.id,
+];

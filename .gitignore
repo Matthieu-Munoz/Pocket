@@ -45,3 +45,7 @@ scripts/brand/.cache/
 
 # Swarm lane worktrees (scripts/swarm/lane.sh)
 .claude/worktrees/
+
+# Playwright
+test-results/
+playwright-report/

@@ -1,0 +1,190 @@
+// The service-error and request-parsing helpers every Phase 1 route uses.
+import { lineCreateSchema, linesListQuerySchema, newId } from "@pocket/shared";
+import { describe, expect, it, vi } from "vitest";
+import {
+  conflict,
+  invalid,
+  json,
+  notFound,
+  parseJson,
+  parseQuery,
+  ServiceError,
+  serviceRoute,
+} from "./api";
+
+// A fake session store: the token "good" is a live session, anything else is not.
+vi.mock("@/server/auth/sessions", () => ({
+  readSession: async (_db: unknown, token: string) =>
+    token === "good"
+      ? {
+          id: "s",
+          client: "mobile",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          expiresAt: new Date(Date.now() + 60_000),
+          lastSeenAt: new Date(),
+        }
+      : null,
+}));
+vi.mock("@/server/db", () => ({ getDb: () => ({}) }));
+
+const URL_BASE = "http://localhost:3000/api/lines";
+const authed = { Authorization: "Bearer good" };
+
+function post(body: string | object) {
+  return new Request(URL_BASE, {
+    method: "POST",
+    headers: { ...authed, "Content-Type": "application/json" },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
+const weeklyBill = {
+  groupId: newId(),
+  name: "Loyer",
+  kind: "bill",
+  amount: 80000,
+  frequency: "weekly",
+  anchorMonth: null,
+  dueDay: 5,
+  startMonth: "2026-12",
+};
+
+const createLine = serviceRoute(async (request) =>
+  Response.json(await parseJson(request, lineCreateSchema)),
+);
+
+describe("parseJson", () => {
+  it("a body failing its schema: 400 invalid with the first issue's French message", async () => {
+    const res = await createLine(post(weeklyBill));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      error: {
+        code: "invalid",
+        message: "Seule une dépense courante peut se prévoir par semaine",
+      },
+    });
+  });
+
+  it("throws a ServiceError(400, invalid)", async () => {
+    const error = await parseJson(post(weeklyBill), lineCreateSchema).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(ServiceError);
+    expect(error).toMatchObject({ status: 400, code: "invalid" });
+  });
+
+  it("malformed JSON: 400 invalid", async () => {
+    const res = await createLine(post("{not json"));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe("invalid");
+  });
+
+  it("a valid body comes back parsed, defaults applied", async () => {
+    const res = await createLine(post({ ...weeklyBill, kind: "spending" }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      kind: "spending",
+      automatic: false,
+      potId: null,
+    });
+  });
+});
+
+describe("parseQuery", () => {
+  it("parses the query string with the schema", async () => {
+    const q = await parseQuery(
+      new Request(`${URL_BASE}?archived=true`),
+      linesListQuerySchema,
+    );
+    expect(q).toEqual({ archived: true });
+    expect(
+      await parseQuery(new Request(URL_BASE), linesListQuerySchema),
+    ).toEqual({});
+  });
+
+  it("a bad value: ServiceError(400, invalid)", async () => {
+    const error = await parseQuery(
+      new Request(`${URL_BASE}?archived=maybe`),
+      linesListQuerySchema,
+    ).catch((e: unknown) => e);
+    expect(error).toMatchObject({ status: 400, code: "invalid" });
+  });
+});
+
+describe("serviceRoute", () => {
+  it("no session: 401 unauthorized, the handler never runs", async () => {
+    const handler = vi.fn(async () => Response.json({}));
+    const res = await serviceRoute(handler)(new Request(URL_BASE));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({
+      error: {
+        code: "unauthorized",
+        message: "Ta session a expiré. Reconnecte-toi.",
+      },
+    });
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("notFound(): 404 not_found, Cet élément n’existe plus", async () => {
+    const res = await serviceRoute(async () => {
+      throw notFound();
+    })(new Request(URL_BASE, { headers: authed }));
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({
+      error: { code: "not_found", message: "Cet élément n’existe plus" },
+    });
+  });
+
+  it("conflict(message): 409 conflict; invalid(message): 400 invalid", async () => {
+    const c = await serviceRoute(async () => {
+      throw conflict("Ce groupe a encore des lignes");
+    })(new Request(URL_BASE, { headers: authed }));
+    expect(c.status).toBe(409);
+    expect(await c.json()).toEqual({
+      error: { code: "conflict", message: "Ce groupe a encore des lignes" },
+    });
+    const i = await serviceRoute(async () => {
+      throw invalid("Choisis la poche");
+    })(new Request(URL_BASE, { headers: authed }));
+    expect(i.status).toBe(400);
+    expect((await i.json()).error).toEqual({
+      code: "invalid",
+      message: "Choisis la poche",
+    });
+  });
+
+  it("a plain Error is rethrown", async () => {
+    const route = serviceRoute(async () => {
+      throw new Error("boom");
+    });
+    await expect(
+      route(new Request(URL_BASE, { headers: authed })),
+    ).rejects.toThrow("boom");
+  });
+
+  it("passes the route context through", async () => {
+    const route = serviceRoute(
+      async (_request, _session, ctx: { params: Promise<{ id: string }> }) =>
+        Response.json(await ctx.params),
+    );
+    const res = await route(new Request(URL_BASE, { headers: authed }), {
+      params: Promise.resolve({ id: "x" }),
+    });
+    expect(await res.json()).toEqual({ id: "x" });
+  });
+});
+
+describe("json", () => {
+  it("answers the data parsed through the response schema, with a status", async () => {
+    const res = json({ archived: "true" }, linesListQuerySchema, 201);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ archived: true });
+  });
+
+  it("data that doesn't match the response schema throws (a server bug, not a 400)", () => {
+    expect(() =>
+      json({ archived: "nope" } as never, linesListQuerySchema),
+    ).toThrow();
+  });
+});

@@ -23,6 +23,7 @@ export function buildMonthInput(
     month,
     range: budgetMonthRange(month, world.rules),
     rules: world.rules,
+    groups: world.groups,
     lines: world.lines.filter((l) => !excluded.has(l.id)),
     overrides: world.overrides.filter(kept),
     transactions,

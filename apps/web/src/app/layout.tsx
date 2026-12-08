@@ -1,29 +1,40 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Google_Sans_Flex } from "next/font/google";
+import { materialSymbolsHref } from "@/ui/system/icon-names";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// 03-typography § Font files: Google Sans Flex with the axes Pocket uses.
+const googleSansFlex = Google_Sans_Flex({
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: "variable",
+  axes: ["opsz", "slnt", "wdth", "ROND"],
+  display: "swap",
+  // Next has no metrics for this family; the token's fallback stack applies.
+  adjustFontFallback: false,
+  variable: "--font-google-sans-flex",
 });
 
 export const metadata: Metadata = {
-  title: "Pocket",
+  title: { default: "Pocket", template: "%s – Pocket" },
   description: "Ton budget personnel",
+};
+
+export const viewport: Viewport = {
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="fr"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="fr" className={googleSansFlex.variable}>
+      <head>
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin=""
+        />
+        <link rel="stylesheet" href={materialSymbolsHref()} />
+      </head>
+      <body className="min-h-dvh">{children}</body>
     </html>
   );
 }

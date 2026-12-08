@@ -34,10 +34,23 @@ const SERVER_DOWN = "Le serveur ne répond pas. Réessaie dans un moment.";
 export const ERROR_MESSAGES = {
   unauthorized: "Ta session a expiré. Reconnecte-toi.",
   bad_password: "Mot de passe incorrect",
+  not_found: "Cet élément n’existe plus",
   server: SERVER_DOWN,
   network: SERVER_DOWN,
   bad_response: SERVER_DOWN,
 } as const satisfies Partial<Record<ErrorCode, string>>;
+
+/** 400 `invalid` messages the server adds to the schemas' own (09-content § Errors). */
+export const VALIDATION_MESSAGES = {
+  /** A month override below 0 on a line that isn't weekly (only a weekly extra can be negative). */
+  negativeOverride: "Le montant ne peut pas être négatif",
+} as const;
+
+/** 409 `conflict` messages (09-content § Errors, the API-only rows). */
+export const CONFLICT_MESSAGES = {
+  groupHasLines: "Ce groupe a encore des lignes",
+  potNeedsSavingsAccount: "Une poche doit être dans un compte épargne",
+} as const;
 
 /** _Trop d’essais. Réessaie dans [n] minutes._ (09-content, the only rate-limit message). */
 export function rateLimitedMessage(retryAfterSeconds: number): string {

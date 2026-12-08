@@ -1,0 +1,304 @@
+// The line editor's state and its conversion to the API body (plan.md §
+// Fields by kind; patterns.md § Forms and validation). Validation uses the
+// shared `lineCreateSchema`, so the messages are the API's, on their field.
+import {
+  addMonths,
+  type Cents,
+  capitalize,
+  checkLineRules,
+  DATED_LINE_KINDS,
+  type Frequency,
+  formatMonth,
+  type Id,
+  type Line,
+  type LineKind,
+  lineCreateSchema,
+  type MonthKey,
+  makeMonthKey,
+  parseMonthKey,
+} from "@pocket/shared";
+import type { z } from "zod";
+
+export type LineForm = {
+  name: string;
+  kind: LineKind;
+  groupId: string;
+  amount: Cents | null;
+  /** The amount field's own message (unreadable text), if any. */
+  amountError: string | null;
+  frequency: Frequency;
+  /** Yearly: the month of the year, 1–12 (_Mois_). */
+  yearMonth: number;
+  /** Every N months: the first month (_Premier mois_). */
+  firstMonth: MonthKey;
+  /** Once: the month (_Mois_). */
+  onceMonth: MonthKey;
+  /** As typed, 1–31. */
+  dueDay: string;
+  startMonth: MonthKey;
+  endMonth: MonthKey | null;
+  automatic: boolean;
+  subscription: boolean;
+  rollover: boolean;
+  defaultAccountId: string | null;
+  potId: string | null;
+  paidFromPotId: string | null;
+  /** Kept as stored; not edited in the form. */
+  loanAccountId: string | null;
+  instalmentTotal: Cents | null;
+  instalmentCount: number | null;
+};
+
+export type LineField =
+  | "name"
+  | "amount"
+  | "frequency"
+  | "anchorMonth"
+  | "dueDay"
+  | "endMonth"
+  | "potId"
+  | "groupId";
+
+export type LineErrors = Partial<Record<LineField, string>>;
+
+export type LineBody = z.input<typeof lineCreateSchema>;
+
+/** Automatic defaults on for bills only (plan.md § Fields by kind). */
+export const defaultAutomatic = (kind: LineKind) => kind === "bill";
+
+export function emptyLineForm({
+  groupId,
+  kind,
+  startMonth,
+  defaultAccountId = null,
+}: {
+  groupId: string;
+  kind: LineKind;
+  startMonth: MonthKey;
+  defaultAccountId?: string | null;
+}): LineForm {
+  const [, m] = parseMonthKey(startMonth);
+  return {
+    name: "",
+    kind,
+    groupId,
+    amount: null,
+    amountError: null,
+    frequency: "monthly",
+    yearMonth: m,
+    firstMonth: startMonth,
+    onceMonth: startMonth,
+    dueDay: "",
+    startMonth,
+    endMonth: null,
+    automatic: defaultAutomatic(kind),
+    subscription: false,
+    rollover: false,
+    defaultAccountId,
+    potId: null,
+    paidFromPotId: null,
+    loanAccountId: null,
+    instalmentTotal: null,
+    instalmentCount: null,
+  };
+}
+
+export function lineFormFromLine(line: Line): LineForm {
+  const anchor = line.anchorMonth ?? line.startMonth;
+  const [, anchorMonthNumber] = parseMonthKey(anchor);
+  return {
+    name: line.name,
+    kind: line.kind,
+    groupId: line.groupId,
+    amount: line.amount,
+    amountError: null,
+    frequency: line.frequency,
+    yearMonth: anchorMonthNumber,
+    firstMonth: anchor,
+    onceMonth: anchor,
+    dueDay: line.dueDay === null ? "" : String(line.dueDay),
+    startMonth: line.startMonth,
+    endMonth: line.endMonth,
+    automatic: line.automatic,
+    subscription: line.subscription,
+    rollover: line.rollover,
+    defaultAccountId: line.defaultAccountId,
+    potId: line.potId,
+    paidFromPotId: line.paidFromPotId,
+    loanAccountId: line.loanAccountId,
+    instalmentTotal: line.instalmentTotal,
+    instalmentCount: line.instalmentCount,
+  };
+}
+
+/** The first month from `start` on that is the given month of the year. */
+export function yearlyAnchor(start: MonthKey, monthOfYear: number): MonthKey {
+  const [year, month] = parseMonthKey(start);
+  return makeMonthKey(monthOfYear >= month ? year : year + 1, monthOfYear);
+}
+
+/** Day field text → a day, or NaN when it isn't a whole number. */
+function readDay(text: string): number | null {
+  const trimmed = text.trim();
+  if (trimmed === "") return null;
+  return /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+}
+
+/** The API body for the form; fields the kind doesn't use are cleared. */
+export function lineBody(form: LineForm): LineBody {
+  const dated = DATED_LINE_KINDS.includes(form.kind);
+  const once = form.frequency === "once";
+  let anchorMonth: MonthKey | null = null;
+  if (form.frequency === "yearly")
+    anchorMonth = yearlyAnchor(form.startMonth, form.yearMonth);
+  else if (
+    form.frequency === "every2" ||
+    form.frequency === "every3" ||
+    form.frequency === "every6"
+  )
+    anchorMonth = form.firstMonth;
+  else if (once) anchorMonth = form.onceMonth;
+  return {
+    groupId: form.groupId as Id,
+    name: form.name,
+    kind: form.kind,
+    amount: form.amount as Cents,
+    frequency: form.frequency,
+    anchorMonth,
+    dueDay: dated ? (readDay(form.dueDay) as number) : null,
+    startMonth: once ? form.onceMonth : form.startMonth,
+    endMonth: once ? null : form.endMonth,
+    automatic: dated ? form.automatic : false,
+    subscription: form.kind === "bill" ? form.subscription : false,
+    rollover: form.kind === "spending" ? form.rollover : false,
+    defaultAccountId: (form.defaultAccountId as Id | null) ?? null,
+    potId: form.kind === "savings" ? ((form.potId as Id | null) ?? null) : null,
+    paidFromPotId:
+      form.kind === "bill" ? ((form.paidFromPotId as Id | null) ?? null) : null,
+    loanAccountId: (form.loanAccountId as Id | null) ?? null,
+    instalmentTotal: form.instalmentTotal,
+    instalmentCount: form.instalmentCount,
+  };
+}
+
+const FIELDS: readonly LineField[] = [
+  "name",
+  "amount",
+  "frequency",
+  "anchorMonth",
+  "dueDay",
+  "endMonth",
+  "potId",
+  "groupId",
+];
+
+export type LineValidation =
+  | { ok: true; body: LineBody }
+  | { ok: false; errors: LineErrors; first: LineField };
+
+/** Every field checked at once (on submit), first message per field. */
+export function validateLineForm(form: LineForm): LineValidation {
+  const body = lineBody(form);
+  const errors: LineErrors = {};
+  if (form.amount === null) {
+    errors.amount = form.amountError ?? "Indique un montant";
+  }
+  const day = readDay(form.dueDay);
+  if (
+    DATED_LINE_KINDS.includes(form.kind) &&
+    day !== null &&
+    Number.isNaN(day)
+  ) {
+    errors.dueDay = "Choisis un jour entre 1 et 31";
+  }
+  const issues: { path?: PropertyKey[]; message?: string }[] = [];
+  const parsed = lineCreateSchema.safeParse(body);
+  if (!parsed.success) issues.push(...parsed.error.issues);
+  // zod skips the cross-field rules while a field fails; run them anyway so
+  // every message shows on the first submit.
+  checkLineRules(
+    body as Parameters<typeof checkLineRules>[0],
+    {
+      addIssue: (issue: { path?: PropertyKey[]; message?: string }) => {
+        issues.push(issue);
+      },
+    } as unknown as z.RefinementCtx,
+  );
+  for (const issue of issues) {
+    const field = issue.path?.[0] as LineField;
+    if (
+      FIELDS.includes(field) &&
+      errors[field] === undefined &&
+      issue.message
+    ) {
+      errors[field] = issue.message;
+    }
+  }
+  const first = FIELDS.find((f) => errors[f] !== undefined);
+  if (first) return { ok: false, errors, first };
+  return { ok: true, body };
+}
+
+/** Whether any value differs from the starting one (patterns § Leaving unsaved changes). */
+export function formChanged(start: LineForm, now: LineForm): boolean {
+  return JSON.stringify(lineBody(start)) !== JSON.stringify(lineBody(now));
+}
+
+/** Month picker options: _Décembre 2026_ from `before` months back to `after` ahead. */
+export function monthOptions(
+  around: MonthKey,
+  before: number,
+  after: number,
+): { value: MonthKey; label: string }[] {
+  const options: { value: MonthKey; label: string }[] = [];
+  for (let i = -before; i <= after; i++) {
+    const value = addMonths(around, i);
+    options.push({ value, label: capitalize(formatMonth(value, "long")) });
+  }
+  return options;
+}
+
+/**
+ * `monthOptions`, plus each month of `keep` outside the range (a stored value
+ * stays selectable), in month order.
+ */
+export function monthOptionsKeeping(
+  around: MonthKey,
+  before: number,
+  after: number,
+  keep: readonly (MonthKey | null)[],
+): { value: MonthKey; label: string }[] {
+  const options = monthOptions(around, before, after);
+  for (const month of keep) {
+    if (month !== null && !options.some((o) => o.value === month)) {
+      options.push(...monthOptions(month, 0, 0));
+    }
+  }
+  // Month keys sort as strings.
+  return options.sort((a, b) =>
+    a.value < b.value ? -1 : a.value > b.value ? 1 : 0,
+  );
+}
+
+/**
+ * _Changer pour un mois_'s month picker (plan.md § Month overrides: future
+ * and past open months), the same span as the editor's month fields: two
+ * years back, three ahead, and the month it opened on.
+ */
+export function overrideMonthOptions(
+  current: MonthKey,
+  selected: MonthKey,
+): { value: MonthKey; label: string }[] {
+  return monthOptionsKeeping(current, 24, 36, [selected]);
+}
+
+/**
+ * A pot's _Objectif_ month (setup step 3): from this month on, and the stored
+ * month even once it has passed (setup resumed later), so saving keeps it.
+ */
+export function targetMonthOptions(
+  current: MonthKey,
+  stored: MonthKey | null,
+): { value: MonthKey; label: string }[] {
+  return monthOptionsKeeping(current, 0, 120, [stored]);
+}

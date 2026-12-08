@@ -1,0 +1,505 @@
+// The example world's plan, entered by hand through Premiers pas (steps 1 to
+// 5), then read back in Plan for décembre 2026 (phase plan, Task P3).
+//
+// The app reads today from the real clock; every line is pinned to start in
+// décembre 2026 (_À partir de_) and the checks read `?month=2026-12`, so the
+// figures don't depend on the day the suite runs. Pickers that only offer
+// months from today on (a pot's target, a loan's end) are driven by how far
+// ahead of their first month the example's month is (`monthAhead`), which
+// gives the fixture's months when run in décembre 2026 and valid ones later.
+import { mkdirSync } from "node:fs";
+import type { Locator, Page } from "@playwright/test";
+import { E2E_PASSWORD, expect, test } from "./fixtures";
+
+const SHOTS = "/private/tmp/pocket-shots/web-plan";
+const MONTH = "2026-12";
+
+type LineSpec = {
+  group: string;
+  name: string;
+  kind?: "Revenu" | "Charge" | "Dépense courante" | "Épargne";
+  amount: string;
+  frequency?: "weekly" | "yearly";
+  /** Month of the year for a yearly line (1–12). */
+  yearMonth?: string;
+  dueDay?: string;
+  pot?: string;
+  endMonth?: string;
+  automatic?: boolean;
+  subscription?: boolean;
+  rollover?: boolean;
+  paidFromPot?: string;
+};
+
+/** Every line of the example world but Ordinateur; the loans come from step 2. */
+const LINES: LineSpec[] = [
+  {
+    group: "Logement",
+    name: "Loyer",
+    kind: "Charge",
+    amount: "780",
+    dueDay: "5",
+    automatic: true,
+  },
+  {
+    group: "Logement",
+    name: "Électricité",
+    kind: "Charge",
+    amount: "68",
+    dueDay: "10",
+    automatic: false,
+  },
+  { group: "Courses", name: "Courses", amount: "35", frequency: "weekly" },
+  {
+    group: "Transport",
+    name: "Assurance auto",
+    kind: "Charge",
+    amount: "350",
+    frequency: "yearly",
+    yearMonth: "7",
+    dueDay: "30",
+    automatic: true,
+    paidFromPot: "Provision assurance auto",
+  },
+  { group: "Transport", name: "Carburant", amount: "80" },
+  {
+    group: "Abonnements",
+    name: "Téléphone",
+    kind: "Charge",
+    amount: "15,99",
+    dueDay: "12",
+    automatic: true,
+    subscription: true,
+  },
+  {
+    group: "Abonnements",
+    name: "Netflix",
+    kind: "Charge",
+    amount: "13,49",
+    dueDay: "15",
+    automatic: true,
+    subscription: true,
+  },
+  {
+    group: "Abonnements",
+    name: "Stockage en ligne",
+    kind: "Charge",
+    amount: "29,99",
+    frequency: "yearly",
+    yearMonth: "3",
+    dueDay: "20",
+    automatic: true,
+    subscription: true,
+  },
+  { group: "Sorties", name: "Sorties", amount: "60" },
+  { group: "Santé", name: "Coiffeur", amount: "25" },
+  { group: "Animaux", name: "Animaux", amount: "40" },
+  { group: "Cadeaux", name: "Cadeaux", amount: "120", rollover: true },
+  {
+    group: "Épargne",
+    name: "Voyage",
+    amount: "200",
+    dueDay: "5",
+    pot: "Voyage",
+    endMonth: "2027-06",
+  },
+  {
+    group: "Épargne",
+    name: "Épargne générale",
+    amount: "100",
+    dueDay: "5",
+    pot: "Épargne générale",
+  },
+  {
+    group: "Épargne",
+    name: "Provision assurance auto",
+    amount: "29,17",
+    dueDay: "28",
+    pot: "Provision assurance auto",
+  },
+  { group: "Revenus", name: "Salaire", amount: "2400", dueDay: "5" },
+  { group: "Revenus", name: "Titres-restaurant", amount: "180", dueDay: "5" },
+];
+
+const rowOf = (page: Page, name: string) =>
+  page.getByRole("link", { name: new RegExp(`^${name},`) });
+
+async function shoot(page: Page, name: string) {
+  mkdirSync(SHOTS, { recursive: true });
+  const size = page.viewportSize();
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.screenshot({
+        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        fullPage: true,
+      });
+    }
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+  if (size) await page.setViewportSize(size);
+}
+
+/**
+ * Picks the month `ahead` months after the first one a picker offers (this
+ * budget month) and returns it as the app writes it (_juin 2027_).
+ */
+async function monthAhead(select: Locator, ahead: number): Promise<string> {
+  const options = await select.locator("option").evaluateAll((all) =>
+    all
+      .map((o) => ({
+        value: (o as HTMLOptionElement).value,
+        label: o.textContent ?? "",
+      }))
+      .filter((o) => o.value !== ""),
+  );
+  const option = options[ahead];
+  if (!option) throw new Error(`No month ${ahead} months ahead`);
+  await select.selectOption(option.value);
+  return option.label.toLocaleLowerCase("fr-FR");
+}
+
+async function addAccount(
+  page: Page,
+  chip: string,
+  fields: {
+    name?: string;
+    balance: string;
+    monthly?: string;
+    dueDay?: string;
+    /** _Jusqu’à_, in months after this budget month. */
+    monthsLeft?: number;
+  },
+) {
+  await page.getByRole("button", { name: chip, exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  if (fields.name) await dialog.getByLabel("Nom").fill(fields.name);
+  const loan = fields.monthly !== undefined;
+  await dialog
+    .getByLabel(loan ? "Reste à payer" : "Solde aujourd’hui")
+    .fill(fields.balance);
+  if (loan) {
+    await dialog.getByLabel("Mensualité").fill(fields.monthly ?? "");
+    await dialog.getByLabel("Prélevé le").selectOption(fields.dueDay ?? "");
+    await monthAhead(dialog.getByLabel("Jusqu’à"), fields.monthsLeft ?? 0);
+  }
+  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+async function addPot(
+  page: Page,
+  fields: {
+    name: string;
+    balance: string;
+    target?: string;
+    /** The target's month, in months after this budget month. */
+    monthsAhead?: number;
+  },
+): Promise<string | null> {
+  await page.getByRole("button", { name: "Créer une poche" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Nom").fill(fields.name);
+  await dialog.getByLabel("Solde aujourd’hui").fill(fields.balance);
+  let month: string | null = null;
+  if (fields.target) {
+    await dialog.getByLabel("Objectif").fill(fields.target);
+    month = await monthAhead(
+      dialog.getByLabel("Mois"),
+      fields.monthsAhead ?? 0,
+    );
+  }
+  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: `Modifier le solde de ${fields.name}` }),
+  ).toBeVisible();
+  return month;
+}
+
+async function setSwitch(
+  form: Locator,
+  label: string,
+  on: boolean | undefined,
+) {
+  if (on === undefined) return;
+  await form
+    .getByRole("switch", { name: new RegExp(`^${label}`) })
+    .setChecked(on);
+}
+
+/** Fills the quick line form (setup step 5) and saves it. */
+async function addLine(page: Page, line: LineSpec) {
+  await page
+    .getByRole("button", { name: `Ajouter une ligne dans ${line.group}` })
+    .click();
+  const dialog = page.getByRole("dialog");
+  if (line.kind) {
+    await dialog.getByRole("radio", { name: line.kind, exact: true }).check();
+  }
+  await dialog.getByLabel("Nom", { exact: true }).fill(line.name);
+  await dialog.getByLabel("Montant", { exact: true }).fill(line.amount);
+  if (line.frequency) {
+    await dialog.getByLabel("Fréquence").selectOption(line.frequency);
+  }
+  if (line.yearMonth) {
+    await dialog
+      .getByLabel("Mois", { exact: true })
+      .selectOption(line.yearMonth);
+  }
+  if (line.dueDay) {
+    await dialog.getByLabel(/^(Prélevé|Reçu|Viré) le$/).fill(line.dueDay);
+  }
+  if (line.pot) {
+    await dialog.getByLabel("Vers la poche").selectOption({ label: line.pot });
+  }
+  await dialog.getByRole("button", { name: "Plus d’options" }).click();
+  await dialog.getByLabel("À partir de").selectOption(MONTH);
+  if (line.endMonth) {
+    await dialog.getByLabel("Jusqu’à").selectOption(line.endMonth);
+  }
+  await setSwitch(dialog, "Automatique", line.automatic);
+  await setSwitch(dialog, "Abonnement", line.subscription);
+  await setSwitch(dialog, "Reporter le reste au mois suivant", line.rollover);
+  if (line.paidFromPot) {
+    await setSwitch(dialog, "Payé avec une poche", true);
+    await dialog
+      .getByLabel("Poche", { exact: true })
+      .selectOption({ label: line.paidFromPot });
+  }
+  await dialog
+    .getByRole("button", { name: "Enregistrer", exact: true })
+    .click();
+  await expect(dialog).toBeHidden();
+  await expect(rowOf(page, line.name)).toBeVisible();
+}
+
+test.describe
+  .serial("the example plan entered by hand", () => {
+    test.setTimeout(300_000);
+    test.use({ actionTimeout: 15_000 });
+
+    test("Premiers pas, steps 1 to 5", async ({ loggedIn: page }) => {
+      // A fresh database: the first login opens Premiers pas (setup.md §
+      // Entry points), from Plan and from `/` alike.
+      await expect(page).toHaveURL("/setup/start-day");
+      await page.goto("/");
+      await expect(page).toHaveURL("/setup/start-day");
+
+      // _Terminer plus tard_ really leaves: Plan, empty, offers to resume.
+      await page.getByRole("button", { name: "Terminer plus tard" }).click();
+      await expect(page).toHaveURL("/plan");
+      await expect(
+        page.getByRole("heading", { name: "Ton plan est vide" }),
+      ).toBeVisible();
+      // The shell (desktop: the sidebar): Plan is the current page, Add waits for Phase 2.
+      await expect(page.getByRole("link", { name: "Plan" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await expect(
+        page.getByRole("link", { name: "Accueil" }),
+      ).not.toHaveAttribute("aria-current", "page");
+      await expect(
+        page.getByRole("button", { name: "Ajouter" }),
+      ).toBeDisabled();
+      await page.goto("/");
+      await expect(page).toHaveURL("/plan");
+      await page
+        .getByRole("link", { name: "Reprendre les premiers pas" })
+        .click();
+      await expect(page).toHaveURL("/setup/start-day");
+
+      // Step 1 keeps the 5th.
+      await expect(
+        page.getByRole("heading", {
+          level: 1,
+          name: "Étape 1 sur 5, Quand commence ton mois ?",
+        }),
+      ).toBeVisible();
+      await expect(page.getByRole("radio", { name: "Le 5" })).toBeChecked();
+      await page.getByRole("button", { name: "Continuer" }).click();
+      await expect(page).toHaveURL("/setup/accounts");
+
+      // Step 2: the accounts with today's balances, the two loans.
+      await expect(
+        page.getByRole("button", { name: "Continuer" }),
+      ).toBeDisabled();
+      await addAccount(page, "Compte courant", { balance: "1482,35" });
+      await expect(page.getByText("Compte courant, par défaut")).toBeVisible();
+      await addAccount(page, "Compte épargne", {
+        name: "Livret A",
+        balance: "6200",
+      });
+      await addAccount(page, "Titres-restaurant", { balance: "143,50" });
+      await addAccount(page, "Prêt", {
+        name: "Prêt auto",
+        balance: "3240",
+        monthly: "216",
+        dueDay: "10",
+        monthsLeft: 15, // mars 2028 from décembre 2026
+      });
+      await addAccount(page, "Prêt", {
+        name: "Prêt étudiant",
+        balance: "1235",
+        monthly: "95",
+        dueDay: "15",
+        monthsLeft: 12, // décembre 2027
+      });
+      for (const name of [
+        "Livret A",
+        "Carte titres-restaurant",
+        "Prêt auto",
+        "Prêt étudiant",
+      ]) {
+        await expect(
+          page.getByRole("button", { name: `Modifier le solde de ${name}` }),
+        ).toBeVisible();
+      }
+      await page.getByRole("button", { name: "Continuer" }).click();
+      await expect(page).toHaveURL("/setup/pots");
+
+      // Step 3: the pots in Livret A, what's left unassigned.
+      const voyageMonth = await addPot(page, {
+        name: "Voyage",
+        balance: "1800",
+        target: "3000",
+        monthsAhead: 6, // juin 2027 from décembre 2026
+      });
+      await addPot(page, { name: "Épargne générale", balance: "4080" });
+      await addPot(page, {
+        name: "Provision assurance auto",
+        balance: "116,68",
+        target: "350",
+        monthsAhead: 7, // juillet 2027
+      });
+      await expect(
+        page.getByText("Livret A : 6 200,00 €, dont 203,32 € non attribués"),
+      ).toBeVisible();
+      await expect(
+        page.getByText(`Objectif 3 000 € en ${voyageMonth}`),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Continuer" }).click();
+      await expect(page).toHaveURL("/setup/groups");
+
+      // Step 4: the ten starter groups, checked, and Prêts from step 2.
+      const groups = page.getByRole("checkbox");
+      await expect(groups).toHaveCount(11);
+      for (const box of await groups.all()) await expect(box).toBeChecked();
+      await page.getByRole("button", { name: "Continuer" }).click();
+      await expect(page).toHaveURL("/setup/lines");
+
+      // Step 5: every line but Ordinateur; the loans are already there.
+      await expect(rowOf(page, "Prêt auto")).toBeVisible();
+      await expect(
+        page.getByText("Sans revenu prévu, le reste à dépenser sera négatif."),
+      ).toBeVisible();
+      for (const line of LINES) await addLine(page, line);
+      await expect(
+        page.getByText("Sans revenu prévu, le reste à dépenser sera négatif."),
+      ).toBeHidden();
+      await expect(page.getByText(/^Marge prévue en /)).toBeVisible();
+      await shoot(page, "setup-step-5");
+
+      await page.getByRole("button", { name: "Continuer" }).click();
+      await expect(page).toHaveURL("/plan");
+    });
+
+    test("Plan for décembre 2026 matches the fixture", async ({
+      loggedIn: page,
+    }) => {
+      // The loans started with the month setup ran in: pin them to décembre
+      // too, and to the example's last months.
+      for (const [name, until] of [
+        ["Prêt auto", "2028-03"],
+        ["Prêt étudiant", "2027-12"],
+      ] as const) {
+        await rowOf(page, name).click();
+        const editor = page.getByRole("region", { name: "Détail" });
+        await editor.getByLabel("À partir de").selectOption(MONTH);
+        await editor.getByLabel("Jusqu’à").selectOption(until);
+        await editor.getByRole("button", { name: "Enregistrer" }).click();
+        await page.goto("/plan");
+      }
+
+      await page.goto(`/plan?month=${MONTH}`);
+      const figures = page.getByRole("region", { name: /^Plan de décembre/ });
+      await expect(figures).toContainText("Revenus prévus2 580 €");
+      await expect(figures).toContainText("Dépenses prévues1 997,65 €");
+      await expect(figures).toContainText("Marge prévue582,35 €");
+
+      // Courses: 35 € a week, 155 € in a 31-day budget month.
+      await rowOf(page, "Courses").click();
+      await expect(page.getByRole("region", { name: "Détail" })).toContainText(
+        "35 € chaque semaine, soit 155 € en décembre",
+      );
+      await page.goto(`/plan?month=${MONTH}`);
+      await expect(figures).toBeVisible();
+      await expect(rowOf(page, "Loyer")).toBeVisible();
+      await shoot(page, "plan");
+    });
+
+    test("an expired session while saving a line goes to login", async ({
+      loggedIn: page,
+      context,
+    }) => {
+      await page.goto(`/plan?month=${MONTH}`);
+      await rowOf(page, "Loyer").click();
+      await expect(page).toHaveURL(/line=/);
+      await context.clearCookies();
+      await page
+        .getByRole("region", { name: "Détail" })
+        .getByRole("button", { name: "Enregistrer" })
+        .click();
+      await expect(page).toHaveURL(/\/login\?next=%2Fplan.*&expired=1$/);
+      await expect(
+        page.getByText("Ta session a expiré. Reconnecte-toi."),
+      ).toBeVisible();
+      await page.getByLabel("Mot de passe", { exact: true }).fill(E2E_PASSWORD);
+      await page.getByRole("button", { name: "Se connecter" }).click();
+      await expect(page).toHaveURL(/\/plan\?.*line=/);
+    });
+
+    test("a weekly bill can't be saved", async ({ loggedIn: page }) => {
+      await page.goto(`/plan?month=${MONTH}`);
+      await page
+        .getByRole("link", { name: "Ajouter une ligne dans Logement" })
+        .click();
+      const editor = page.getByRole("region", { name: "Détail" });
+      await editor.getByRole("radio", { name: "Charge", exact: true }).check();
+      await editor.getByLabel("Nom", { exact: true }).fill("Ménage");
+      await editor.getByLabel("Montant", { exact: true }).fill("20");
+      await editor.getByLabel("Fréquence").selectOption("weekly");
+      await editor.getByLabel("Prélevé le").fill("5");
+      await editor.getByRole("button", { name: "Enregistrer" }).click();
+      const frequency = editor.getByLabel("Fréquence");
+      await expect(frequency).toHaveAttribute("aria-invalid", "true");
+      await expect(frequency).toHaveAccessibleDescription(
+        "Seule une dépense courante peut se prévoir par semaine",
+      );
+      await expect(page).toHaveURL(/line=new/);
+    });
+
+    test("Changer pour un mois: Loyer at 0 in janvier 2027", async ({
+      loggedIn: page,
+    }) => {
+      await page.goto(`/plan?month=${MONTH}`);
+      await rowOf(page, "Loyer").click();
+      await page.getByRole("button", { name: "Changer pour un mois" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Mois").selectOption("2027-01");
+      await dialog.getByLabel("Montant").fill("0");
+      await dialog.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText("Montants différents")).toBeVisible();
+
+      await page.goto("/plan?month=2027-01");
+      await expect(rowOf(page, "Loyer")).toContainText("780 € d’habitude");
+      await expect(rowOf(page, "Loyer")).toHaveAccessibleName(/^Loyer, 0 euro/);
+      await page.goto("/plan?month=2027-02");
+      await expect(rowOf(page, "Loyer")).toHaveAccessibleName(
+        /^Loyer, 780 euros/,
+      );
+    });
+  });
