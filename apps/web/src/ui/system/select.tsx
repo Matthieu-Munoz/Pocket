@@ -41,9 +41,13 @@ export function Select({
     <div className={cx("flex w-full max-w-[68ch] flex-col gap-1", className)}>
       <div
         className={cx(
-          "relative flex h-text-field items-center rounded-t-extra-small bg-surface-container-high",
-          "before:pointer-events-none before:absolute before:inset-0 before:rounded-t-[inherit] before:bg-on-surface before:opacity-0 hover:before:opacity-(--state-layer-hover)",
-          disabled && "bg-on-surface/4",
+          "relative flex h-text-field items-center rounded-t-extra-small",
+          "before:pointer-events-none before:absolute before:inset-0 before:rounded-t-[inherit] before:bg-on-surface before:opacity-0",
+          // Exclusive color classes: equal-specificity utilities don't
+          // override each other by their order in className.
+          disabled
+            ? "bg-on-surface/4"
+            : "bg-surface-container-high hover:before:opacity-(--state-layer-hover)",
         )}
       >
         <select
@@ -52,8 +56,8 @@ export function Select({
           aria-invalid={hasError || undefined}
           aria-describedby={below ? supportId : undefined}
           className={cx(
-            "peer relative h-full w-full appearance-none bg-transparent ps-4 pe-12 pt-6 pb-2 text-body-large text-on-surface outline-none",
-            disabled && "text-on-surface/38",
+            "peer relative h-full w-full appearance-none bg-transparent ps-4 pe-12 pt-6 pb-2 text-body-large outline-none",
+            disabled ? "text-on-surface/38" : "text-on-surface",
           )}
           {...select}
         >
@@ -66,8 +70,12 @@ export function Select({
         <label
           htmlFor={fieldId}
           className={cx(
-            "pointer-events-none absolute start-4 top-2 text-body-small text-on-surface-variant peer-focus:text-primary",
-            hasError && "text-error peer-focus:text-error",
+            "pointer-events-none absolute start-4 top-2 text-body-small",
+            disabled
+              ? "text-on-surface/38"
+              : hasError
+                ? "text-error"
+                : "text-on-surface-variant peer-focus:text-primary",
           )}
         >
           {label}
@@ -79,8 +87,10 @@ export function Select({
         <span
           aria-hidden
           className={cx(
-            "pointer-events-none absolute inset-x-0 bottom-0 h-px bg-on-surface-variant peer-focus:h-0.5 peer-focus:bg-primary",
-            hasError && "h-0.5 bg-error peer-focus:bg-error",
+            "pointer-events-none absolute inset-x-0 bottom-0",
+            hasError
+              ? "h-0.5 bg-error"
+              : "h-px bg-on-surface-variant peer-focus:h-0.5 peer-focus:bg-primary",
           )}
         />
       </div>

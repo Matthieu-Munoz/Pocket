@@ -29,8 +29,10 @@ export function Checkbox({
     >
       <label
         className={cx(
-          "state-layer flex flex-1 cursor-pointer items-center gap-4 rounded-medium px-4 py-2 text-body-large text-on-surface",
-          disabled && "cursor-default text-on-surface/38",
+          "state-layer flex flex-1 items-center gap-4 rounded-medium px-4 py-2 text-body-large",
+          disabled
+            ? "cursor-default text-on-surface/38"
+            : "cursor-pointer text-on-surface",
         )}
       >
         <span className="relative inline-flex size-[1.125rem] shrink-0">

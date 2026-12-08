@@ -33,7 +33,8 @@ export type ButtonProps = Omit<
   size?: "small" | "medium";
   icon?: IconName;
   children: ReactNode;
-  /** Shows the 18px progress in place of the icon; stays the same width. */
+  /** Shows the progress in place of the icon, or of the label when there is
+   * no icon; the button keeps its width either way. */
   loading?: boolean;
   /** Disabled while the browser is offline (patterns § Web: online only). */
   writes?: boolean;
@@ -59,9 +60,8 @@ export function buttonClasses({
     size === "medium"
       ? "h-button-medium px-6 text-title-medium [--morph-radius:var(--radius-large-increased)]"
       : "h-button px-4 text-label-large",
-    VARIANTS[variant],
+    destructive && variant === "text" ? "text-error" : VARIANTS[variant],
     DISABLED[variant],
-    destructive && variant === "text" && "text-error",
     fullWidth && "w-full",
     className,
   );
@@ -93,11 +93,25 @@ export function Button({
     className,
   });
   const iconSize = size === "medium" ? 24 : 20;
-  const lead = loading ? (
-    <ButtonProgress />
-  ) : icon ? (
-    <Icon name={icon} size={iconSize} />
-  ) : null;
+  const lead =
+    loading && icon ? (
+      <ButtonProgress />
+    ) : icon ? (
+      <Icon name={icon} size={iconSize} />
+    ) : null;
+  // Without an icon the progress replaces the label, which stays in the
+  // layout (invisible) so the width doesn't change.
+  const label =
+    loading && !icon ? (
+      <>
+        <span className="invisible">{children}</span>
+        <span className="absolute inset-0 grid place-items-center">
+          <ButtonProgress />
+        </span>
+      </>
+    ) : (
+      children
+    );
 
   if (href && !disabled) {
     return (
@@ -116,11 +130,12 @@ export function Button({
       disabled={disabled || offlineBlocked}
       aria-busy={loading || undefined}
       aria-disabled={loading || undefined}
-      onClick={loading ? undefined : onClick}
+      // A loading submit button must not submit again.
+      onClick={loading ? (event) => event.preventDefault() : onClick}
       {...rest}
     >
       {lead}
-      {children}
+      {label}
     </button>
   );
 }

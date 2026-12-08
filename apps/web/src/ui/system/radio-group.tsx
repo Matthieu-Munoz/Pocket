@@ -45,8 +45,10 @@ export function RadioGroup<V extends string>({
         <label
           key={option.value}
           className={cx(
-            "state-layer flex min-h-list-one-line cursor-pointer items-center gap-4 rounded-medium px-4 py-2 text-on-surface has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary has-[:focus-visible]:-outline-offset-2",
-            option.disabled && "cursor-default text-on-surface/38",
+            "state-layer flex min-h-list-one-line items-center gap-4 rounded-medium px-4 py-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary has-[:focus-visible]:-outline-offset-2",
+            option.disabled
+              ? "cursor-default text-on-surface/38"
+              : "cursor-pointer text-on-surface",
           )}
         >
           <input

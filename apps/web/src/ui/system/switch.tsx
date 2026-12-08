@@ -35,8 +35,8 @@ export function Switch({
       <label
         htmlFor={id}
         className={cx(
-          "flex flex-1 cursor-pointer flex-col",
-          disabled && "cursor-default",
+          "flex flex-1 flex-col",
+          disabled ? "cursor-default" : "cursor-pointer",
         )}
       >
         <span className="text-body-large">{label}</span>
@@ -60,19 +60,26 @@ export function Switch({
         onClick={() => onChange(!checked)}
         className={cx(
           "group/switch relative inline-flex h-8 w-switch-track-width shrink-0 items-center rounded-full border-2 transition-colors",
-          checked
-            ? "border-primary bg-primary"
-            : "border-outline bg-surface-container-highest",
-          disabled && "border-on-surface/12 bg-on-surface/12",
+          // Exclusive color classes: equal-specificity utilities don't
+          // override each other by their order in className.
+          disabled
+            ? "border-on-surface/12 bg-on-surface/12"
+            : checked
+              ? "border-primary bg-primary"
+              : "border-outline bg-surface-container-highest",
         )}
       >
         <span
           className={cx(
             "flex items-center justify-center rounded-full transition-all group-active/switch:size-7",
-            checked
-              ? "ms-[1.375rem] size-6 bg-on-primary text-primary"
-              : "ms-1.5 size-4 bg-outline",
-            disabled && "bg-on-surface/38",
+            checked ? "ms-[1.375rem] size-6" : "ms-1.5 size-4",
+            disabled
+              ? checked
+                ? "bg-surface text-on-surface/38"
+                : "bg-on-surface/38"
+              : checked
+                ? "bg-on-primary text-primary"
+                : "bg-outline",
           )}
         >
           {checked ? <Icon name="check" size={18} /> : null}

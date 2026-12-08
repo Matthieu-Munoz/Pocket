@@ -1,6 +1,11 @@
 "use client";
 
-import { type InputHTMLAttributes, type ReactNode, useId } from "react";
+import {
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  useId,
+} from "react";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 
@@ -9,6 +14,7 @@ export type TextFieldProps = Omit<
   "placeholder" | "size"
 > & {
   label: string;
+  ref?: Ref<HTMLInputElement>;
   supportingText?: ReactNode;
   /** Error message from 09-content; puts the field in its error state. */
   errorText?: string | null;
@@ -60,10 +66,13 @@ export function TextField({
     >
       <div
         className={cx(
-          "relative flex h-text-field items-center rounded-t-extra-small bg-surface-container-high",
-          "before:pointer-events-none before:absolute before:inset-0 before:rounded-t-[inherit] before:bg-on-surface before:opacity-0 hover:before:opacity-(--state-layer-hover)",
-          disabled &&
-            "bg-on-surface/4 text-on-surface/38 hover:before:opacity-0",
+          "relative flex h-text-field items-center rounded-t-extra-small",
+          "before:pointer-events-none before:absolute before:inset-0 before:rounded-t-[inherit] before:bg-on-surface before:opacity-0",
+          // Color utilities are exclusive: equal-specificity classes don't
+          // override each other by their order in className.
+          disabled
+            ? "bg-on-surface/4 text-on-surface/38"
+            : "bg-surface-container-high hover:before:opacity-(--state-layer-hover)",
         )}
       >
         <input
@@ -74,21 +83,24 @@ export function TextField({
           aria-invalid={hasError || undefined}
           aria-describedby={below ? supportId : undefined}
           className={cx(
-            "peer relative h-full min-w-0 flex-1 bg-transparent ps-4 pe-4 pt-6 pb-2 text-on-surface caret-primary outline-none placeholder:text-transparent focus:placeholder:text-on-surface-variant",
+            "peer relative h-full min-w-0 flex-1 bg-transparent ps-4 pe-4 pt-6 pb-2 outline-none placeholder:text-transparent focus:placeholder:text-on-surface-variant",
             amount ? "text-end text-amount-body num-ink" : "text-body-large",
-            hasError && "caret-error",
-            disabled && "text-on-surface/38",
+            disabled ? "text-on-surface/38" : "text-on-surface",
+            hasError ? "caret-error" : "caret-primary",
           )}
           {...input}
         />
         <label
           htmlFor={fieldId}
           className={cx(
-            "pointer-events-none absolute start-4 top-4 origin-top-left truncate text-body-large text-on-surface-variant transition-all",
-            "peer-focus:top-2 peer-focus:text-body-small peer-focus:text-primary",
+            "pointer-events-none absolute start-4 top-4 origin-top-left truncate text-body-large transition-all",
+            "peer-focus:top-2 peer-focus:text-body-small",
             "peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:text-body-small",
-            hasError && "text-error peer-focus:text-error",
-            disabled && "text-on-surface/38",
+            disabled
+              ? "text-on-surface/38"
+              : hasError
+                ? "text-error"
+                : "text-on-surface-variant peer-focus:text-primary",
           )}
         >
           {label}
@@ -108,9 +120,10 @@ export function TextField({
         <span
           aria-hidden
           className={cx(
-            "pointer-events-none absolute inset-x-0 bottom-0 h-px bg-on-surface-variant",
-            "peer-focus:h-0.5 peer-focus:bg-primary",
-            hasError && "h-0.5 bg-error peer-focus:bg-error",
+            "pointer-events-none absolute inset-x-0 bottom-0",
+            hasError
+              ? "h-0.5 bg-error"
+              : "h-px bg-on-surface-variant peer-focus:h-0.5 peer-focus:bg-primary",
           )}
         />
       </div>
