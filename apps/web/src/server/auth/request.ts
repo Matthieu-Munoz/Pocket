@@ -31,24 +31,60 @@ export function unauthorized(headers?: HeadersInit): Response {
   return apiError(401, "unauthorized", ERROR_MESSAGES.unauthorized, headers);
 }
 
-/** The session token: `Authorization: Bearer <token>` (mobile) first, else the `pocket_session` cookie (web). */
-export function readToken(request: Request): string | null {
+function bearerToken(request: Request): string | null {
   const auth = request.headers.get("authorization");
-  if (auth) {
-    const match = /^Bearer\s+(\S+)\s*$/i.exec(auth);
-    if (match) return match[1];
-  }
+  if (!auth) return null;
+  const match = /^Bearer\s+(\S+)\s*$/i.exec(auth);
+  return match ? match[1] : null;
+}
+
+function cookieToken(request: Request): string | null {
   const cookies = request.headers.get("cookie");
-  if (cookies) {
-    for (const pair of cookies.split(";")) {
-      const eq = pair.indexOf("=");
-      if (eq === -1) continue;
-      if (pair.slice(0, eq).trim() !== SESSION_COOKIE) continue;
-      const value = pair.slice(eq + 1).trim();
-      if (value) return value;
-    }
+  if (!cookies) return null;
+  for (const pair of cookies.split(";")) {
+    const eq = pair.indexOf("=");
+    if (eq === -1) continue;
+    if (pair.slice(0, eq).trim() !== SESSION_COOKIE) continue;
+    const value = pair.slice(eq + 1).trim();
+    if (value) return value;
   }
   return null;
+}
+
+/** The session token: `Authorization: Bearer <token>` (mobile) first, else the `pocket_session` cookie (web). */
+export function readToken(request: Request): string | null {
+  return bearerToken(request) ?? cookieToken(request);
+}
+
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/** Developer-only (roadmap §2.5): a browser shows no message for it. */
+const FORBIDDEN_MESSAGE = "Cross-origin request refused";
+
+/**
+ * A write authenticated by the cookie whose `Origin` (or, without one, the
+ * `Referer`'s origin) isn't the request's own origin (phase 2 plan,
+ * Decisions: Origin check). Next builds `request.url` from `Host` and
+ * `X-Forwarded-Proto`, so behind the tunnel it is the public origin. Bearer
+ * requests (the phone) and requests with neither header (old browsers,
+ * curl) are not checked; GET never is.
+ */
+export function isCrossOriginCookieWrite(request: Request): boolean {
+  if (SAFE_METHODS.has(request.method.toUpperCase())) return false;
+  if (bearerToken(request) !== null || cookieToken(request) === null) {
+    return false;
+  }
+  let source = request.headers.get("origin");
+  if (source === null) {
+    const referer = request.headers.get("referer");
+    if (referer === null) return false;
+    source = URL.canParse(referer) ? new URL(referer).origin : "null";
+  }
+  return source !== new URL(request.url).origin;
+}
+
+export function forbidden(): Response {
+  return apiError(403, "forbidden", FORBIDDEN_MESSAGE);
 }
 
 /**
@@ -68,7 +104,8 @@ type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
 
 /**
  * Wraps a route handler so it only runs with a live session. Without one the
- * wrapped handler returns the 401; it also returns any `Response` the handler
+ * wrapped handler returns the 401; a cookie write from another origin gets a
+ * 403 `forbidden` (isCrossOriginCookieWrite). It also returns any `Response` the handler
  * throws, and rethrows everything else (so Next still sees its own
  * redirect / notFound / prerender errors).
  */
@@ -80,6 +117,7 @@ export function withSession<Req extends Request = Request, Ctx = unknown>(
   ) => Response | Promise<Response>,
 ): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
   return async (request, ...context) => {
+    if (isCrossOriginCookieWrite(request)) return forbidden();
     try {
       const session = await requireSession(request);
       return await handler(request, session, context[0] as Ctx);
