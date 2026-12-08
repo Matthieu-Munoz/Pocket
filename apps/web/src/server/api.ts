@@ -12,7 +12,7 @@
 // thrown ServiceError with `{ error: { code, message } }`. Anything else is
 // rethrown, so a bug is a 500 and Next still sees its own control-flow errors.
 import "server-only";
-import type { Db } from "@pocket/db";
+import { type Db, type schema, sql } from "@pocket/db";
 import {
   ERROR_MESSAGES,
   type Id,
@@ -23,6 +23,9 @@ import {
 } from "@pocket/shared";
 import type { z } from "zod";
 import { apiError, withSession } from "@/server/auth/request";
+
+type SQL = ReturnType<typeof sql>;
+
 import type { Session } from "@/server/auth/sessions";
 
 export type ServiceErrorCode = "invalid" | "not_found" | "conflict";
@@ -164,3 +167,40 @@ function pgCode(error: unknown): string | undefined {
 export function isForeignKeyViolation(error: unknown): boolean {
   return pgCode(error) === "23503";
 }
+
+type Sortable =
+  | typeof schema.accounts
+  | typeof schema.pots
+  | typeof schema.groups
+  | typeof schema.lines;
+
+/** Where a create without `sortOrder` goes: last in its scope (max + 1, archived rows included). */
+export async function nextSortOrder(
+  db: DbOrTx,
+  table: Sortable,
+  scope?: SQL,
+): Promise<number> {
+  const rows = await db.execute<{ next: number }>(
+    sql`select coalesce(max(${table.sortOrder}) + 1, 0)::int as next from ${table}${
+      scope ? sql` where ${scope}` : sql``
+    }`,
+  );
+  return Number(rows[0]?.next ?? 0);
+}
+
+/** `archived: true` lists only archived rows; the default only active ones. */
+export function archivedFilter(
+  table: Sortable,
+  archived: boolean | undefined,
+): SQL {
+  return archived
+    ? sql`${table.archivedAt} is not null`
+    : sql`${table.archivedAt} is null`;
+}
+
+/** List order everywhere: `sortOrder`, then `createdAt`. */
+export const listOrder = (table: Sortable) => [
+  table.sortOrder,
+  table.createdAt,
+  table.id,
+];
