@@ -71,7 +71,7 @@ Pocket uses **Material 3 Expressive's motion scheme**: physics-based springs, no
 | `scale-predictive-back` | 0.9   | Smallest scale of a screen following the back gesture |
 | `scale-swipe-threshold` | 1.2   | Trailing icon scale past the swipe threshold          |
 
-**Building it.** Android: native containers from Expo UI (Jetpack Compose Material 3) use these springs natively; Pocket's controls and components use Reanimated `withSpring` with the token's damping ratio and stiffness. Web: the shared motion layer (the press utility in `globals.css`, `.nav-ind`, `.fill-on-select`, `.ripple`, and play classes `.m-*`), CSS transitions and animations on `transform`, `translate`, `scale` and `opacity`, and the View Transitions API between pages.
+**Building it.** Android: native containers from Expo UI (Jetpack Compose Material 3) use these springs natively; Pocket's controls and components use Reanimated `withSpring` with the token's damping ratio and stiffness. Web: the shared motion layer in `globals.css` (`press` and `press-animate` for press-down, `state-layer` for hover, focus and press overlays with no ripple, `title-swipe`, the selection controls' `switch-thumb`, `check-mark` and `radio-dot`, `.pocket-menu`, `app-bar-scrolled`), CSS transitions and animations on `transform`, `translate`, `scale` and `opacity`, and the View Transitions API between pages (not wired yet). The navigation pill and the filled icon have no class of their own: each destination is a page, which renders its item already selected (`bg-nav-indicator`, the icon's `FILL` 1), so on web the pill doesn't grow in yet.
 
 ## Touch reactions
 
