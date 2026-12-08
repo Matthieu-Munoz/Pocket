@@ -46,6 +46,19 @@ describe("NavigationShell", () => {
     );
     expect(fabs(withAdd)).toBe(2);
   });
+
+  it("links to the Android app: a sidebar item, and a page footer below 840px", () => {
+    const links = html.match(/<a[^>]*href="\/pocket\.apk"[^>]*>.*?<\/a>/g);
+    expect(links).toHaveLength(2);
+    for (const link of links ?? []) {
+      expect(link).toContain("download");
+      expect(link).toMatch(/app Android/);
+    }
+    expect(links?.[0]).toContain('aria-label="Télécharger l’app Android"');
+    expect(html).toMatch(
+      /<p class="[^"]*min-\[840px\]:hidden[^"]*"><a[^>]*href="\/pocket\.apk"/,
+    );
+  });
 });
 
 describe("TopAppBar", () => {

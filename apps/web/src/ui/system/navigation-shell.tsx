@@ -13,6 +13,9 @@ import { PocketGlyph, Wordmark } from "./wordmark";
 
 const NAV_LABEL = "Navigation principale";
 const SYNC_LABEL = "Synchronisation, pas de connexion";
+/** The Android app, served by app/pocket.apk/route.ts (public, no login). */
+const APK_HREF = "/pocket.apk";
+const APK_LABEL = "Télécharger l’app Android";
 
 /** Where the Add button goes; without either it is shown disabled (and flat). */
 type AddAction = { addHref?: string; onAdd?: () => void };
@@ -76,6 +79,17 @@ export function NavigationShell({
           className="flex-1 pb-[calc(var(--spacing-navigation-bar)+env(safe-area-inset-bottom))] outline-none min-[600px]:pb-0"
         >
           {children}
+          {/* Below 840px there is no sidebar, so the app's download link
+              closes every page instead. */}
+          <p className="px-4 pt-8 pb-6 text-center min-[840px]:hidden">
+            <a
+              href={APK_HREF}
+              download
+              className="text-body-medium text-on-surface-variant underline underline-offset-4"
+            >
+              {APK_LABEL}
+            </a>
+          </p>
         </main>
       </div>
 
@@ -166,6 +180,22 @@ function Sidebar({
             </p>
           </li>
         )}
+        <li>
+          <a
+            href={APK_HREF}
+            download
+            aria-label={APK_LABEL}
+            className={cx(SIDEBAR_ITEM, "text-on-surface")}
+          >
+            <Icon
+              name="download"
+              size={20}
+              weight={500}
+              className="text-on-surface-variant"
+            />
+            App Android
+          </a>
+        </li>
         {bottom.map((item) => (
           <li key={item.href}>
             <SidebarLink item={item} selected={active === item.href} />
@@ -176,13 +206,16 @@ function Sidebar({
   );
 }
 
+const SIDEBAR_ITEM =
+  "state-layer focus-inset flex h-web-sidebar-item items-center gap-2 rounded-full ps-3 text-label-large pointer-coarse:h-12";
+
 function SidebarLink({ item, selected }: { item: NavItem; selected: boolean }) {
   return (
     <Link
       href={item.href}
       aria-current={selected ? "page" : undefined}
       className={cx(
-        "state-layer focus-inset flex h-web-sidebar-item items-center gap-2 rounded-full ps-3 text-label-large pointer-coarse:h-12",
+        SIDEBAR_ITEM,
         selected
           ? "bg-nav-indicator text-on-nav-indicator focus-visible:outline-on-nav-indicator"
           : "text-on-surface",
