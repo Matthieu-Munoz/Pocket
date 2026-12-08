@@ -1,8 +1,15 @@
-import { type ColorRole, colors, SCHEMES } from "@pocket/tokens";
+import {
+  type ColorRole,
+  colors,
+  groups,
+  pocket,
+  SCHEMES,
+} from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import {
   hostColorOverrides,
   schemeFor,
+  themeFor,
   toHostColors,
   withOpacity,
 } from "./theme-map";
@@ -57,5 +64,43 @@ describe("withOpacity", () => {
     expect(withOpacity("#1A1C1C", 0.1)).toBe("#1A1C1C1A");
     expect(withOpacity("#000000", 0.32)).toBe("#00000052");
     expect(withOpacity("#FFFFFF", 1)).toBe("#FFFFFFFF");
+  });
+});
+
+describe("themeFor", () => {
+  it.each(SCHEMES)(
+    "exposes the Pocket layer of %s, rebrand tokens included",
+    (scheme) => {
+      const theme = themeFor(scheme);
+      expect(theme.pocket).toBe(pocket[scheme]);
+      expect(theme.pocket.brand).toBe(pocket[scheme].brand);
+      expect(theme.pocket.pressBasePrimary).toBe(
+        pocket[scheme].pressBasePrimary,
+      );
+      expect(theme.pocket.navIndicator).toBe(pocket[scheme].navIndicator);
+    },
+  );
+
+  it("exposes the rebrand sizes", () => {
+    const { size } = themeFor("light");
+    expect(size.pressDepth).toBe(3);
+    expect(size.textField).toBe(52);
+    expect(size.fieldBorder).toBe(1.5);
+    expect(size.fieldBorderFocus).toBe(2);
+    expect(size.focusHalo).toBe(4);
+  });
+
+  it("gives a group its fill and on-fill", () => {
+    const theme = themeFor("dark");
+    expect(theme.group("lagon")).toBe(groups.lagon.dark);
+    expect(theme.group("lagon").fill).toBe(groups.lagon.dark.fill);
+  });
+
+  it("knows dark and high contrast", () => {
+    expect(themeFor("dark").dark).toBe(true);
+    expect(themeFor("highContrastDark").dark).toBe(true);
+    expect(themeFor("light").dark).toBe(false);
+    expect(themeFor("highContrastLight").highContrast).toBe(true);
+    expect(themeFor("dark").highContrast).toBe(false);
   });
 });

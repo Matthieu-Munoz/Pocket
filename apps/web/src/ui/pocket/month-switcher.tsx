@@ -45,7 +45,16 @@ export function MonthSwitcher({
         {...go(state.prev)}
       />
       <p className="flex items-center gap-2 px-1 text-title-large text-on-surface">
-        <span aria-hidden>{state.title}</span>
+        <span
+          aria-hidden
+          // The current month is marked with the highlighter (rebrand § Surligneur; D21: a text-box fill).
+          className={cx(
+            input.month === input.current &&
+              "-mx-1 rounded-extra-small bg-highlight px-1 text-on-highlight",
+          )}
+        >
+          {state.title}
+        </span>
         <span
           aria-hidden
           className={cx(

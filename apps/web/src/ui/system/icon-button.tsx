@@ -24,7 +24,7 @@ export function iconButtonClasses(
   return cx(
     "group/icon-button state-layer morph relative inline-flex size-10 shrink-0 items-center justify-center rounded-full",
     variant === "tonal"
-      ? "bg-secondary-container text-on-secondary-container"
+      ? "bg-primary-container text-on-primary-container"
       : "text-on-surface-variant",
     "disabled:text-on-surface/38 disabled:bg-transparent",
     className,

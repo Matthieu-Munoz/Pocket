@@ -35,57 +35,84 @@ export const GROUP_COLOR_LABELS: Record<GroupColor, string> = {
 /** Full class names, so Tailwind sees them in the source. */
 export const GROUP_COLOR_CLASSES: Record<
   GroupColor,
-  { container: string; onContainer: string; accent: string }
+  {
+    container: string;
+    onContainer: string;
+    accent: string;
+    /** Large areas: avatars, pot tiles, chart series (rebrand § Color). */
+    fill: string;
+    onFill: string;
+  }
 > = {
   ardoise: {
     container: "bg-group-ardoise-container",
     onContainer: "text-group-ardoise-on-container",
     accent: "bg-group-ardoise-accent",
+    fill: "bg-group-ardoise-fill",
+    onFill: "text-group-ardoise-on-fill",
   },
   bleuet: {
     container: "bg-group-bleuet-container",
     onContainer: "text-group-bleuet-on-container",
     accent: "bg-group-bleuet-accent",
+    fill: "bg-group-bleuet-fill",
+    onFill: "text-group-bleuet-on-fill",
   },
   lagon: {
     container: "bg-group-lagon-container",
     onContainer: "text-group-lagon-on-container",
     accent: "bg-group-lagon-accent",
+    fill: "bg-group-lagon-fill",
+    onFill: "text-group-lagon-on-fill",
   },
   menthe: {
     container: "bg-group-menthe-container",
     onContainer: "text-group-menthe-on-container",
     accent: "bg-group-menthe-accent",
+    fill: "bg-group-menthe-fill",
+    onFill: "text-group-menthe-on-fill",
   },
   olive: {
     container: "bg-group-olive-container",
     onContainer: "text-group-olive-on-container",
     accent: "bg-group-olive-accent",
+    fill: "bg-group-olive-fill",
+    onFill: "text-group-olive-on-fill",
   },
   mimosa: {
     container: "bg-group-mimosa-container",
     onContainer: "text-group-mimosa-on-container",
     accent: "bg-group-mimosa-accent",
+    fill: "bg-group-mimosa-fill",
+    onFill: "text-group-mimosa-on-fill",
   },
   abricot: {
     container: "bg-group-abricot-container",
     onContainer: "text-group-abricot-on-container",
     accent: "bg-group-abricot-accent",
+    fill: "bg-group-abricot-fill",
+    onFill: "text-group-abricot-on-fill",
   },
   cacao: {
     container: "bg-group-cacao-container",
     onContainer: "text-group-cacao-on-container",
     accent: "bg-group-cacao-accent",
+    fill: "bg-group-cacao-fill",
+    onFill: "text-group-cacao-on-fill",
   },
   pivoine: {
     container: "bg-group-pivoine-container",
     onContainer: "text-group-pivoine-on-container",
     accent: "bg-group-pivoine-accent",
+    fill: "bg-group-pivoine-fill",
+    onFill: "text-group-pivoine-on-fill",
   },
   lilas: {
     container: "bg-group-lilas-container",
     onContainer: "text-group-lilas-on-container",
     accent: "bg-group-lilas-accent",
+    fill: "bg-group-lilas-fill",
+    onFill: "text-group-lilas-on-fill",
   },
 };
 

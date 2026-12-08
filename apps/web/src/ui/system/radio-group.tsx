@@ -24,7 +24,7 @@ export type RadioGroupProps<V extends string> = {
   className?: string;
 };
 
-/** One choice among listed options; each row is the target (system-components § Radio button). */
+/** One choice among listed options; each row is the target. Selected: an Encre ring and dot (rebrand § Selection controls). */
 export function RadioGroup<V extends string>({
   legend,
   options,

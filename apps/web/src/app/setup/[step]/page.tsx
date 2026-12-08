@@ -70,7 +70,8 @@ async function SetupStepContent({
       <p className="mt-2 text-body-medium text-on-surface-variant">
         {STEP_HELP[step]}
       </p>
-      <div className="mt-6">
+      {/* The step's work sits on a white object on the tinted page (rebrand § Components). */}
+      <div className="mt-6 rounded-extra-large bg-object px-4 py-5 min-[600px]:px-6 min-[600px]:py-6">
         {step === "start-day" ? (
           <StartDayStep
             today={data.today}

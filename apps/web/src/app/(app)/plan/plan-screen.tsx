@@ -662,7 +662,7 @@ export function PlanScreen(props: PlanScreenProps) {
   return (
     <div className="mx-auto w-full max-w-[45rem] px-4 min-[600px]:px-6 min-[840px]:px-8 min-[1200px]:max-w-[90rem]">
       <div className={cx(hasDetail && "max-[1199px]:hidden")}>
-        <TopAppBar title="Plan" actions={<Menu items={pageMenu} />} />
+        <TopAppBar title="Plan" topLevel actions={<Menu items={pageMenu} />} />
         <MonthSwitcher
           month={month}
           current={current}

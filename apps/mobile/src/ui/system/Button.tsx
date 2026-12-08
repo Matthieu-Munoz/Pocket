@@ -1,78 +1,110 @@
-// The filled button (system-components § Buttons): Expo UI's Compose `Button`,
-// `primary` container, `labelLarge` label, full width on Android forms. While
-// loading it shows a small loading indicator in place of its label, same width.
+// Pocket's button (rebrand spec § Buttons): a pill, `size.button` tall in a
+// 48dp target, `labelLarge` label. Primary and secondary sit on a press base
+// and press down into it; tonal and text don't. While loading, a small native
+// progress indicator takes the label's place at the same width.
+import { size, space } from "@pocket/tokens";
 import {
-  Button as ComposeButton,
-  LoadingIndicator,
+  ActivityIndicator,
+  type StyleProp,
+  StyleSheet,
   Text,
-} from "@expo/ui/jetpack-compose";
-import {
-  size as composeSize,
-  testID as composeTestID,
-  fillMaxWidth,
-  height,
-} from "@expo/ui/jetpack-compose/modifiers";
-import { size } from "@pocket/tokens";
+  View,
+  type ViewStyle,
+} from "react-native";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
-import { PocketHost } from "./PocketHost";
+import { type ButtonVariant, buttonLook } from "./button-look";
+import { Icon, type SymbolName } from "./Icon";
+import { PressBase } from "./PressBase";
 
-export type FilledButtonProps = {
+export type { ButtonVariant };
+
+export type ButtonProps = {
+  variant: ButtonVariant;
   label: string;
+  icon?: SymbolName;
   onPress: () => void;
-  enabled?: boolean;
+  disabled?: boolean;
   loading?: boolean;
-  /** Full width (Android forms and sheets). Default true. */
+  /** Full width (Android forms and sheets). Default false. */
   fullWidth?: boolean;
+  /** When the visible label isn't enough (_Ajouter une ligne dans Logement_). */
+  accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
   testID?: string;
 };
 
-export function FilledButton({
+export function Button({
+  variant,
   label,
+  icon,
   onPress,
-  enabled = true,
+  disabled = false,
   loading = false,
-  fullWidth = true,
+  fullWidth = false,
+  accessibilityLabel,
+  style,
   testID,
-}: FilledButtonProps) {
-  const { colors } = useTheme();
+}: ButtonProps) {
+  const theme = useTheme();
+  const look = buttonLook(variant, theme, disabled);
   const labelStyle = textStyle("labelLarge");
+  const padding = variant === "text" ? space[3] : space[6];
   return (
-    <PocketHost
-      matchContents={fullWidth ? { vertical: true } : true}
-      style={fullWidth ? { width: "100%" } : undefined}
+    <PressBase
+      variant={variant}
+      disabled={disabled}
+      onPress={() => {
+        if (!loading) onPress();
+      }}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ busy: loading }}
+      stateLayer={look.stateLayer ?? undefined}
+      hitSlop={(size.touchTarget - size.button) / 2}
+      testID={testID}
+      style={[fullWidth ? styles.full : styles.hug, style]}
+      objectStyle={[
+        styles.object,
+        {
+          paddingHorizontal: icon ? padding - space[1] : padding,
+          backgroundColor: look.container ?? undefined,
+          borderColor: look.border ?? undefined,
+          borderWidth: look.border ? size.fieldBorder : 0,
+        },
+      ]}
     >
-      <ComposeButton
-        onClick={onPress}
-        enabled={enabled && !loading}
-        colors={{
-          containerColor: colors.primary,
-          contentColor: colors.onPrimary,
-        }}
-        modifiers={[
-          ...(fullWidth ? [fillMaxWidth()] : []),
-          height(size.button),
-          ...(testID ? [composeTestID(testID)] : []),
-        ]}
-      >
-        {loading ? (
-          <LoadingIndicator
-            color={colors.onSurface}
-            modifiers={[composeSize(size.buttonProgress, size.buttonProgress)]}
-          />
-        ) : (
-          <Text
-            style={{
-              fontFamily: labelStyle.fontFamily,
-              fontSize: labelStyle.fontSize,
-              lineHeight: labelStyle.lineHeight,
-              letterSpacing: labelStyle.letterSpacing,
-            }}
-          >
-            {label}
-          </Text>
-        )}
-      </ComposeButton>
-    </PocketHost>
+      <View style={[styles.row, loading && styles.hidden]}>
+        {icon ? (
+          <Icon name={icon} size={size.iconInline} color={look.content} />
+        ) : null}
+        <Text style={[labelStyle, { color: look.content }]}>{label}</Text>
+      </View>
+      {loading ? (
+        <View style={styles.progress}>
+          <ActivityIndicator size={size.buttonProgress} color={look.content} />
+        </View>
+      ) : null}
+    </PressBase>
   );
 }
+
+const styles = StyleSheet.create({
+  full: { alignSelf: "stretch" },
+  hug: { alignSelf: "flex-start" },
+  object: {
+    minHeight: size.button,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  row: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  hidden: { opacity: 0 },
+  progress: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

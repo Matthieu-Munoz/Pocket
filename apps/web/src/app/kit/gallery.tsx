@@ -1,20 +1,29 @@
 "use client";
 
 import type { Cents, DateRange, IsoDate, MonthKey } from "@pocket/shared";
+import type { GroupColor } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { MonthSwitcher } from "@/ui/pocket/month-switcher";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
-import { Button } from "@/ui/system/button";
+import { AddButton } from "@/ui/system/add-button";
+import { Button, buttonClasses } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
+import { Chip } from "@/ui/system/chip";
+import { cx } from "@/ui/system/cx";
+import { DateField } from "@/ui/system/date-field";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu } from "@/ui/system/menu";
 import { MoneyField } from "@/ui/system/money-field";
 import { NavigationShell } from "@/ui/system/navigation-shell";
+import { NotesField } from "@/ui/system/notes-field";
+import { PocketShape } from "@/ui/system/pocket-shape";
 import { RadioGroup } from "@/ui/system/radio-group";
+import { SearchField } from "@/ui/system/search-field";
+import { SegmentedButtons } from "@/ui/system/segmented-buttons";
 import { Select } from "@/ui/system/select";
 import { SnackbarProvider, useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
@@ -22,7 +31,9 @@ import { TextField } from "@/ui/system/text-field";
 import { TopAppBar } from "@/ui/system/top-app-bar";
 
 // Every string below comes from docs/design/09-content.md; section headings
-// name the components (a developer page, never shipped).
+// and the state captions name components and states (a developer page,
+// never shipped). Hover, focus and pressed are held with the same classes
+// the live states use, so each state can be checked without a pointer.
 
 const range: DateRange = {
   start: "2026-12-05" as IsoDate,
@@ -32,10 +43,11 @@ const range: DateRange = {
 export function Gallery() {
   return (
     <SnackbarProvider>
-      <NavigationShell banner={<OfflineBanner />}>
-        <div className="mx-auto w-full max-w-[45rem] px-4 pb-20 min-[600px]:px-6 min-[840px]:px-8">
+      <NavigationShell banner={<OfflineBanner />} onAdd={() => {}}>
+        <div className="mx-auto w-full max-w-[45rem] px-4 pb-28 min-[600px]:px-6 min-[840px]:px-8">
           <TopAppBar
             title="Plan"
+            topLevel
             actions={
               <>
                 <IconButton icon="autorenew" label="Abonnements" />
@@ -69,6 +81,79 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** A caption over one state of a control. */
+function State({
+  name,
+  children,
+  className,
+}: {
+  name: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cx("flex flex-col items-start gap-2", className)}>
+      <span className="text-label-small text-on-surface-variant">{name}</span>
+      {children}
+    </div>
+  );
+}
+
+// The classes the live states use, held on (state-layer § hover, focus).
+const HOVER = "before:opacity-(--state-layer-hover)";
+const FOCUS =
+  "outline-2 outline-offset-2 outline-primary before:opacity-(--state-layer-focus)";
+
+/**
+ * The home hero (rebrand § The hero), on the example world's day: the Encre
+ * pocket card, the number upright in ink on a full Surligneur swipe that is
+ * always wider and taller than it. The number scales with the card down to
+ * the hero style's minimum size and never wraps.
+ */
+function HeroPreview() {
+  return (
+    <PocketShape
+      tone="brand"
+      topRadius={16}
+      depth={56}
+      className="flex flex-col items-start gap-3 px-6 pt-6 pb-16 [container-type:inline-size]"
+    >
+      <p className="text-title-medium text-on-brand">Reste à dépenser</p>
+      <p className="relative isolate ms-2 whitespace-nowrap">
+        {/* The highlighter, tilted, with hand-drawn corners. */}
+        <span
+          aria-hidden
+          className="absolute -inset-x-3 -inset-y-1 -z-10 -rotate-2 bg-hero-swipe [border-radius:0.5rem_0.9rem_0.6rem_1rem/0.8rem_0.5rem_0.9rem_0.6rem]"
+        />
+        <span aria-hidden className="text-on-hero-swipe">
+          <span
+            className="text-amount-hero"
+            style={{
+              fontSize:
+                "clamp(var(--text-amount-hero--min-font-size), 20cqi, var(--text-amount-hero))",
+              lineHeight: 1.05,
+            }}
+          >
+            785
+          </span>
+          <span
+            className="text-amount-hero-cents"
+            style={{
+              fontSize:
+                "clamp(calc(var(--text-amount-hero--min-font-size) / 2), 10cqi, var(--text-amount-hero-cents))",
+              lineHeight: 1.05,
+            }}
+          >
+            ,65 €
+          </span>
+        </span>
+        <span className="sr-only">785 euros 65</span>
+      </p>
+      <p className="text-body-medium text-brand-pencil">Jeudi 10 décembre</p>
+    </PocketShape>
+  );
+}
+
 function Sections() {
   const snackbar = useSnackbar();
   const [month, setMonth] = useState("2026-12" as MonthKey);
@@ -83,6 +168,11 @@ function Sections() {
   const [kept, setKept] = useState(true);
   const [dialog, setDialog] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [date, setDate] = useState<IsoDate | null>("2026-12-10" as IsoDate);
+  const [search, setSearch] = useState("vétérinaire");
+  const [notes, setNotes] = useState("Cadeau");
+  const [day, setDay] = useState("Aujourd’hui");
+  const [span, setSpan] = useState<"6" | "12">("12");
 
   return (
     <>
@@ -135,16 +225,61 @@ function Sections() {
         </div>
       </Section>
 
+      <Section title="Hero (pocket card, swipe)">
+        <HeroPreview />
+      </Section>
+
       <Section title="Button">
         <div className="flex flex-wrap gap-2">
           <Button>Enregistrer</Button>
+          <Button variant="secondary">Exporter en CSV</Button>
           <Button variant="tonal" icon="add">
             Ajouter
           </Button>
-          <Button variant="outlined">Exporter en CSV</Button>
           <Button variant="text">Annuler</Button>
+        </div>
+        {(["primary", "secondary", "tonal", "text"] as const).map((variant) => (
+          <div key={variant} className="flex flex-wrap items-end gap-3">
+            <State name={`${variant} · rest`}>
+              <Button variant={variant}>Enregistrer</Button>
+            </State>
+            <State name="hover">
+              <Button variant={variant} className={HOVER}>
+                Enregistrer
+              </Button>
+            </State>
+            <State name="focus">
+              <Button variant={variant} className={FOCUS}>
+                Enregistrer
+              </Button>
+            </State>
+            <State name="pressed">
+              <span
+                className={buttonClasses({
+                  variant,
+                  className:
+                    "press-down before:opacity-(--state-layer-pressed)",
+                })}
+              >
+                Enregistrer
+              </span>
+            </State>
+            <State name="disabled">
+              <Button variant={variant} disabled>
+                Enregistrer
+              </Button>
+            </State>
+            <State name="offline">
+              <div data-offline="">
+                <Button variant={variant} writes disabled>
+                  Enregistrer
+                </Button>
+              </div>
+            </State>
+          </div>
+        ))}
+        <div className="flex flex-wrap gap-2">
           <Button loading>Enregistrer</Button>
-          <Button disabled>Continuer</Button>
           <Button writes variant="tonal">
             Valider
           </Button>
@@ -152,6 +287,71 @@ function Sections() {
         <Button size="medium" fullWidth>
           Commencer
         </Button>
+      </Section>
+
+      <Section title="AddButton">
+        <div className="flex flex-wrap items-end gap-6">
+          <State name="fab · rest">
+            <AddButton
+              placement="fab"
+              label="Ajouter une dépense"
+              onClick={() => {}}
+            />
+          </State>
+          <State name="hover">
+            <AddButton
+              placement="fab"
+              label="Ajouter une dépense"
+              onClick={() => {}}
+              className={HOVER}
+            />
+          </State>
+          <State name="pressed">
+            <AddButton
+              placement="fab"
+              label="Ajouter une dépense"
+              onClick={() => {}}
+              className="press-down"
+            />
+          </State>
+          <State name="disabled">
+            <AddButton placement="fab" label="Ajouter une dépense" />
+          </State>
+        </div>
+        <div className="grid max-w-62 gap-4">
+          <State name="sidebar · rest" className="items-stretch">
+            <AddButton placement="sidebar" label="Ajouter" onClick={() => {}} />
+          </State>
+          <State name="pressed" className="items-stretch">
+            <AddButton
+              placement="sidebar"
+              label="Ajouter"
+              onClick={() => {}}
+              className="press-down"
+            />
+          </State>
+          <State name="disabled" className="items-stretch">
+            <AddButton placement="sidebar" label="Ajouter" />
+          </State>
+        </div>
+      </Section>
+
+      <Section title="PocketShape">
+        <div className="flex flex-wrap gap-3">
+          {(["brand", "object", "menthe", "abricot", "lilas"] as const).map(
+            (tone: "brand" | "object" | GroupColor) => (
+              <PocketShape
+                key={tone}
+                tone={tone}
+                topRadius={13.5}
+                depth={48}
+                className="grid size-pocket-outline place-items-center"
+              >
+                <Icon name="savings" size={40} className="-mt-2" />
+              </PocketShape>
+            ),
+          )}
+        </div>
       </Section>
 
       <Section title="IconButton">
@@ -208,6 +408,89 @@ function Sections() {
         <TextField label="Solde dans Pocket" disabled defaultValue="1 234,56" />
       </Section>
 
+      <Section title="Field states">
+        <div className="grid gap-4 min-[600px]:grid-cols-2">
+          <TextField label="Nom" defaultValue="Courses" />
+          <TextField
+            label="Nom"
+            defaultValue="Courses"
+            demoState={{ hovered: true }}
+            supportingText="hover"
+          />
+          <TextField
+            label="Nom"
+            defaultValue="Courses"
+            demoState={{ focused: true }}
+            supportingText="focus"
+          />
+          <TextField
+            label="Nom"
+            defaultValue=""
+            errorText="Donne un nom à cette ligne"
+          />
+          <TextField
+            label="Mot de passe"
+            type="password"
+            defaultValue=""
+            errorText="Indique ton mot de passe"
+            demoState={{ focused: true }}
+          />
+          <TextField label="Nom" defaultValue="Courses" disabled />
+        </div>
+        <MoneyField
+          main
+          label="Montant"
+          value={7865}
+          onValueChange={() => {}}
+          demoState={{ focused: true }}
+        />
+      </Section>
+
+      <Section title="DateField, SearchField, NotesField">
+        <DateField
+          label="Viré le"
+          value={date}
+          max={"2026-12-10" as IsoDate}
+          onChange={setDate}
+        />
+        <SearchField
+          label="Rechercher une opération"
+          value={search}
+          onChange={setSearch}
+          onClear={() => setSearch("")}
+        />
+        <NotesField
+          label="Description (facultatif)"
+          value={notes}
+          maxLength={200}
+          onChange={setNotes}
+        />
+      </Section>
+
+      <Section title="Chip, SegmentedButtons">
+        <div className="flex flex-wrap gap-2">
+          {(["Aujourd’hui", "Hier", "Autre date…"] as const).map((d) => (
+            <Chip key={d} selected={day === d} onClick={() => setDay(d)}>
+              {d}
+            </Chip>
+          ))}
+          <Chip onRemove={() => {}}>courses bio</Chip>
+          <Chip selected={false} disabled>
+            Hier
+          </Chip>
+        </div>
+        <SegmentedButtons
+          className="self-start"
+          label="Mois"
+          value={span}
+          onChange={setSpan}
+          options={[
+            { value: "6", label: "6 mois" },
+            { value: "12", label: "12 mois" },
+          ]}
+        />
+      </Section>
+
       <Section title="Select">
         <Select
           label="Fréquence"
@@ -223,6 +506,15 @@ function Sections() {
               ? "Seule une dépense courante peut se prévoir par semaine"
               : null
           }
+        />
+      </Section>
+
+      <Section title="Select (disabled)">
+        <Select
+          label="Fréquence"
+          disabled
+          value="monthly"
+          options={[{ value: "monthly", label: "Tous les mois" }]}
         />
       </Section>
 
@@ -264,15 +556,16 @@ function Sections() {
           trailing={<IconButton icon="edit" label="Modifier" />}
         />
         <Checkbox label="Sorties" checked={false} onChange={() => {}} />
+        <Checkbox label="Sorties" checked disabled onChange={() => {}} />
       </Section>
 
       <Section title="Dialog, Snackbar">
         <div className="flex flex-wrap gap-2">
-          <Button variant="outlined" onClick={() => setDialog(true)}>
+          <Button variant="secondary" onClick={() => setDialog(true)}>
             Supprimer la ligne
           </Button>
           <Button
-            variant="outlined"
+            variant="secondary"
             onClick={() =>
               snackbar.show("Ligne archivée", {
                 label: "Annuler",
@@ -283,7 +576,7 @@ function Sections() {
             Archiver la ligne
           </Button>
           <Button
-            variant="outlined"
+            variant="secondary"
             onClick={() => snackbar.show("Juillet clôturé")}
           >
             Clôturer juillet
@@ -325,6 +618,7 @@ function Sections() {
           body="Une poche met de l’argent de côté pour un projet."
           action={<Button variant="tonal">Créer une poche</Button>}
         />
+        <EmptyState icon="savings" tone="mimosa" title="La poche est vide" />
         <EmptyState
           variant="section"
           title="Aucune ligne dans ce groupe"

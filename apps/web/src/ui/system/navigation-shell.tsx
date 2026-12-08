@@ -4,29 +4,36 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { useOnline } from "@/ui/pocket/use-online";
-import { Button } from "./button";
+import { AddButton } from "./add-button";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
 import { activeNavHref, NAV_ITEMS, type NavItem } from "./nav-items";
-import { Wordmark } from "./wordmark";
+import { PocketGlyph, Wordmark } from "./wordmark";
 
 const NAV_LABEL = "Navigation principale";
 const SYNC_LABEL = "Synchronisation, pas de connexion";
 
+/** Where the Add button goes; without either it is shown disabled (and flat). */
+type AddAction = { addHref?: string; onAdd?: () => void };
+
 /**
  * The app's navigation at every window class (04-layout § Web): bottom bar
- * below 600px, rail from 600 to 839px, the 248px sidebar from 840px. The Add
- * button is shown but disabled until Phase 2 brings Add.
+ * below 600px, rail from 600 to 839px, the 248px sidebar from 840px. The
+ * current destination carries the yellow indicator; the Add button is the
+ * pocket (sidebar button, rail FAB, compact FAB). Until Phase 2 brings Add,
+ * the sidebar and rail show it disabled and compact windows have no FAB.
  */
 export function NavigationShell({
   children,
   banner,
+  addHref,
+  onAdd,
 }: {
   children: ReactNode;
   /** App-level banner above the page (the offline banner). */
   banner?: ReactNode;
-}) {
+} & AddAction) {
   const pathname = usePathname();
   const active = activeNavHref(pathname);
   const online = useOnline();
@@ -46,8 +53,9 @@ export function NavigationShell({
         online={online}
         collapsed={collapsed}
         onCollapse={() => setCollapsed(true)}
+        add={{ addHref, onAdd }}
       />
-      <Rail active={active} online={online} />
+      <Rail active={active} online={online} add={{ addHref, onAdd }} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         {collapsed ? (
@@ -71,6 +79,17 @@ export function NavigationShell({
         </main>
       </div>
 
+      {/* The compact FAB floats over content: shown only once Add exists. */}
+      {addHref || onAdd ? (
+        <div className="fixed end-4 bottom-[calc(var(--spacing-navigation-bar)+1rem+env(safe-area-inset-bottom))] z-30 min-[600px]:hidden">
+          <AddButton
+            placement="fab"
+            label="Ajouter une dépense"
+            href={addHref}
+            onClick={onAdd}
+          />
+        </div>
+      ) : null}
       <BottomBar active={active} />
     </div>
   );
@@ -81,11 +100,13 @@ function Sidebar({
   online,
   collapsed,
   onCollapse,
+  add,
 }: {
   active: string | null;
   online: boolean;
   collapsed: boolean;
   onCollapse: () => void;
+  add: AddAction;
 }) {
   const main = NAV_ITEMS.filter((i) => !i.bottom);
   const bottom = NAV_ITEMS.filter((i) => i.bottom);
@@ -101,7 +122,10 @@ function Sidebar({
       inert={collapsed}
     >
       <div className="flex h-10 items-center justify-between ps-2">
-        <Wordmark />
+        <span className="flex items-center gap-2">
+          <PocketGlyph className="size-6" />
+          <Wordmark tone="primary" />
+        </span>
         <IconButton
           icon="left_panel_close"
           label="Masquer la barre latérale"
@@ -110,15 +134,13 @@ function Sidebar({
           onClick={onCollapse}
         />
       </div>
-      <Button
-        variant="tonal"
-        icon="add"
-        fullWidth
-        disabled
-        className="mt-4 mb-4"
-      >
-        Ajouter
-      </Button>
+      <AddButton
+        placement="sidebar"
+        label="Ajouter"
+        href={add.addHref}
+        onClick={add.onAdd}
+        className="mt-6 mb-4"
+      />
       <ul className="flex flex-col gap-0.5">
         {main.map((item) => (
           <li key={item.href}>
@@ -160,9 +182,9 @@ function SidebarLink({ item, selected }: { item: NavItem; selected: boolean }) {
       href={item.href}
       aria-current={selected ? "page" : undefined}
       className={cx(
-        "state-layer focus-inset flex h-web-sidebar-item items-center gap-2 rounded-small ps-2 text-label-large pointer-coarse:h-12",
+        "state-layer focus-inset flex h-web-sidebar-item items-center gap-2 rounded-full ps-3 text-label-large pointer-coarse:h-12",
         selected
-          ? "bg-secondary-container text-on-secondary-container focus-visible:outline-on-secondary-container"
+          ? "bg-nav-indicator text-on-nav-indicator focus-visible:outline-on-nav-indicator"
           : "text-on-surface",
       )}
     >
@@ -178,7 +200,15 @@ function SidebarLink({ item, selected }: { item: NavItem; selected: boolean }) {
   );
 }
 
-function Rail({ active, online }: { active: string | null; online: boolean }) {
+function Rail({
+  active,
+  online,
+  add,
+}: {
+  active: string | null;
+  online: boolean;
+  add: AddAction;
+}) {
   const main = NAV_ITEMS.filter((i) => !i.bottom);
   const bottom = NAV_ITEMS.filter((i) => i.bottom);
   return (
@@ -186,14 +216,13 @@ function Rail({ active, online }: { active: string | null; online: boolean }) {
       aria-label={NAV_LABEL}
       className="sticky top-0 hidden h-dvh w-navigation-rail shrink-0 flex-col items-center overflow-y-auto bg-surface-container-low py-4 min-[600px]:flex min-[840px]:hidden"
     >
-      <button
-        type="button"
-        disabled
-        aria-label="Ajouter une dépense"
-        className="state-layer morph mb-10 flex size-fab items-center justify-center rounded-large bg-primary-container text-on-primary-container [--morph-radius:var(--radius-medium)] disabled:bg-on-surface/12 disabled:text-on-surface/38"
-      >
-        <Icon name="add" />
-      </button>
+      <AddButton
+        placement="fab"
+        label="Ajouter une dépense"
+        href={add.addHref}
+        onClick={add.onAdd}
+        className="mb-10"
+      />
       <ul className="flex flex-col gap-1">
         {main.map((item) => (
           <li key={item.href}>
@@ -244,7 +273,7 @@ function IndicatorLink({
         className={cx(
           "state-layer flex h-nav-indicator-height w-nav-indicator-width items-center justify-center rounded-full group-focus-visible/nav:outline-2 group-focus-visible/nav:outline-offset-2 group-focus-visible/nav:outline-primary",
           selected
-            ? "bg-secondary-container text-on-secondary-container"
+            ? "bg-nav-indicator text-on-nav-indicator"
             : "text-on-surface-variant",
         )}
       >

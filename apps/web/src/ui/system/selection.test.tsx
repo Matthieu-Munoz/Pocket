@@ -1,0 +1,94 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { Checkbox } from "./checkbox";
+import { Chip } from "./chip";
+import { SegmentedButtons } from "./segmented-buttons";
+import { nextIndex } from "./segmented-logic";
+import { Switch } from "./switch";
+
+describe("nextIndex", () => {
+  it("moves with the arrows and wraps", () => {
+    expect(nextIndex(0, "ArrowRight", 3)).toBe(1);
+    expect(nextIndex(2, "ArrowRight", 3)).toBe(0);
+    expect(nextIndex(0, "ArrowLeft", 3)).toBe(2);
+    expect(nextIndex(1, "ArrowDown", 3)).toBe(2);
+    expect(nextIndex(1, "ArrowUp", 3)).toBe(0);
+  });
+
+  it("jumps to the ends with Home and End", () => {
+    expect(nextIndex(1, "Home", 3)).toBe(0);
+    expect(nextIndex(0, "End", 3)).toBe(2);
+  });
+
+  it("ignores other keys", () => {
+    expect(nextIndex(1, "Enter", 3)).toBeNull();
+    expect(nextIndex(1, "a", 3)).toBeNull();
+  });
+});
+
+describe("Chip", () => {
+  it("rests white with an outlineVariant border", () => {
+    const html = renderToStaticMarkup(<Chip selected={false}>Courses</Chip>);
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain("bg-field");
+    expect(html).toContain("border-outline-variant");
+    expect(html).toContain("rounded-small");
+  });
+
+  it("is primaryContainer with a check when selected, and has no base", () => {
+    const html = renderToStaticMarkup(<Chip selected>Courses</Chip>);
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain("bg-primary-container");
+    expect(html).toContain(">check<");
+    expect(html).not.toMatch(/\bpress\b/);
+  });
+
+  it("names its remove button after the chip (09-content)", () => {
+    const html = renderToStaticMarkup(
+      <Chip onRemove={() => {}}>courses bio</Chip>,
+    );
+    expect(html).toContain('aria-label="Retirer « courses bio »"');
+  });
+});
+
+describe("SegmentedButtons", () => {
+  const html = renderToStaticMarkup(
+    <SegmentedButtons
+      label="Mois"
+      value="12"
+      onChange={() => {}}
+      options={[
+        { value: "6", label: "6 mois" },
+        { value: "12", label: "12 mois" },
+      ]}
+    />,
+  );
+
+  it("is a radio group named by its label", () => {
+    expect(html).toContain('role="radiogroup"');
+    expect(html).toContain('aria-label="Mois"');
+  });
+
+  it("checks the value and makes it the one tab stop", () => {
+    expect(html).toMatch(/role="radio" aria-checked="false" tabindex="-1"/);
+    expect(html).toMatch(/role="radio" aria-checked="true" tabindex="0"/);
+    expect(html).toContain("bg-primary-container");
+  });
+});
+
+describe("selection controls", () => {
+  it("fills a checked checkbox with Encre", () => {
+    const html = renderToStaticMarkup(
+      <Checkbox label="Logement" checked onChange={() => {}} />,
+    );
+    expect(html).toContain("checked:bg-primary");
+  });
+
+  it("gives the switch an Encre track when on", () => {
+    const html = renderToStaticMarkup(
+      <Switch label="Automatique" checked onChange={() => {}} />,
+    );
+    expect(html).toContain('role="switch"');
+    expect(html).toContain("bg-primary");
+  });
+});

@@ -1,0 +1,251 @@
+import { fieldLook, type IsoDate } from "@pocket/shared";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { acceptDate, DateField } from "./date-field";
+import { fieldClasses, splitOptional } from "./field-frame";
+import { MoneyField } from "./money-field";
+import { NotesField } from "./notes-field";
+import { SearchField } from "./search-field";
+import { Select } from "./select";
+import { TextField } from "./text-field";
+
+const at = { focused: false, error: false, disabled: false };
+const classes = (s: string) => s.split(" ").filter(Boolean);
+
+describe("fieldClasses", () => {
+  it("rests white with the 1.5dp field border", () => {
+    const { box, label } = fieldClasses(fieldLook(at));
+    expect(classes(box)).toEqual(
+      expect.arrayContaining([
+        "bg-field",
+        "border-field-border",
+        "border-(length:--spacing-field-border)",
+      ]),
+    );
+    expect(box).not.toMatch(/\bring-/);
+    expect(label).toBe("text-on-surface");
+  });
+
+  it("darkens the border on hover", () => {
+    expect(
+      classes(fieldClasses(fieldLook({ ...at, hovered: true })).box),
+    ).toContain("border-on-surface-variant");
+  });
+
+  it("turns Encre with the focus halo when focused", () => {
+    const { box, label } = fieldClasses(fieldLook({ ...at, focused: true }));
+    expect(classes(box)).toEqual(
+      expect.arrayContaining([
+        "border-primary",
+        "border-2",
+        "ring-(length:--spacing-focus-halo)",
+        "ring-focus-halo",
+      ]),
+    );
+    expect(label).toBe("text-primary");
+  });
+
+  it("keeps the error border and an errorContainer halo when focused in error", () => {
+    const error = fieldClasses(fieldLook({ ...at, error: true }));
+    expect(classes(error.box)).toEqual(
+      expect.arrayContaining(["border-error", "border-2"]),
+    );
+    expect(error.box).not.toMatch(/\bring-/);
+    const focused = fieldClasses(
+      fieldLook({ ...at, error: true, focused: true }),
+    );
+    expect(classes(focused.box)).toEqual(
+      expect.arrayContaining([
+        "border-error",
+        "border-2",
+        "ring-error-container",
+      ]),
+    );
+    expect(focused.label).toBe("text-on-surface");
+  });
+
+  it("drops the border and fills surfaceContainer when disabled", () => {
+    const { box, label } = fieldClasses(
+      fieldLook({ ...at, disabled: true, focused: true }),
+    );
+    expect(classes(box)).toEqual(
+      expect.arrayContaining(["border-0", "bg-surface-container"]),
+    );
+    expect(box).not.toContain("bg-field");
+    expect(label).toBe("text-on-surface/38");
+  });
+});
+
+describe("splitOptional", () => {
+  it("sets the (facultatif) suffix apart", () => {
+    expect(splitOptional("Description (facultatif)")).toEqual([
+      "Description",
+      "(facultatif)",
+    ]);
+    expect(splitOptional("Nom")).toEqual(["Nom", null]);
+  });
+});
+
+describe("TextField", () => {
+  it("puts the label above the field", () => {
+    const html = renderToStaticMarkup(<TextField label="Nom" />);
+    expect(html.indexOf("<label")).toBeLessThan(html.indexOf("<input"));
+    expect(html).toContain("text-label-large");
+    expect(html).toContain("min-h-text-field");
+    expect(html).toContain("rounded-medium");
+  });
+
+  it("keeps aria-invalid, aria-describedby and a polite live region", () => {
+    const html = renderToStaticMarkup(
+      <TextField id="nom" label="Nom" errorText="Donne un nom à cette ligne" />,
+    );
+    expect(html).toContain('aria-invalid="true"');
+    expect(html).toContain('aria-describedby="nom-support"');
+    expect(html).toMatch(/id="nom-support"[^>]*aria-live="polite"/);
+    expect(html).toContain("Donne un nom à cette ligne");
+    expect(html).toContain("border-error");
+  });
+
+  it("announces assertively on login", () => {
+    const html = renderToStaticMarkup(
+      <TextField
+        id="mdp"
+        label="Mot de passe"
+        errorText="Mot de passe incorrect"
+        errorLive="assertive"
+      />,
+    );
+    expect(html).toMatch(/id="mdp-support"[^>]*aria-live="assertive"/);
+  });
+
+  it("describes by the supporting text, without aria-invalid", () => {
+    const html = renderToStaticMarkup(
+      <TextField id="d" label="Description" supportingText="Visible ici" />,
+    );
+    expect(html).not.toContain("aria-invalid");
+    expect(html).toContain('aria-describedby="d-support"');
+  });
+
+  it("prints (facultatif) in pencil", () => {
+    const html = renderToStaticMarkup(
+      <TextField label="Description (facultatif)" />,
+    );
+    expect(html).toMatch(/text-pencil[^>]*>\(facultatif\)/);
+  });
+});
+
+describe("MoneyField", () => {
+  it("sets amounts in the amount style, € in pencil", () => {
+    const html = renderToStaticMarkup(
+      <MoneyField label="Montant" value={15500} onValueChange={() => {}} />,
+    );
+    expect(html).toContain("amount-field ");
+    expect(html).toContain("text-end");
+    expect(html).toMatch(/text-pencil[^>]*>€/);
+  });
+
+  it("makes a form's main amount larger", () => {
+    const html = renderToStaticMarkup(
+      <MoneyField
+        main
+        label="Montant"
+        value={15500}
+        onValueChange={() => {}}
+      />,
+    );
+    expect(html).toContain("amount-field-main");
+  });
+});
+
+describe("Select", () => {
+  it("has the same anatomy, label above", () => {
+    const html = renderToStaticMarkup(
+      <Select
+        label="Fréquence"
+        options={[{ value: "monthly", label: "Tous les mois" }]}
+      />,
+    );
+    expect(html.indexOf("<label")).toBeLessThan(html.indexOf("<select"));
+    expect(html).toContain("bg-field");
+  });
+});
+
+describe("DateField", () => {
+  it("is a native date input with its max", () => {
+    const html = renderToStaticMarkup(
+      <DateField
+        label="Date"
+        value={"2026-12-10" as IsoDate}
+        max={"2026-12-31" as IsoDate}
+        onChange={() => {}}
+      />,
+    );
+    expect(html).toContain('type="date"');
+    expect(html).toContain('value="2026-12-10"');
+    expect(html).toContain('max="2026-12-31"');
+  });
+});
+
+describe("acceptDate", () => {
+  const today = "2026-12-10" as IsoDate;
+
+  it("passes a complete day on or before max", () => {
+    expect(acceptDate("2026-12-10", today)).toBe("2026-12-10");
+    expect(acceptDate("2026-11-30", today)).toBe("2026-11-30");
+  });
+
+  it("drops a day typed past max (the picker limit does not stop the keyboard)", () => {
+    expect(acceptDate("2026-12-25", today)).toBeNull();
+    expect(acceptDate("2027-01-01", today)).toBeNull();
+  });
+
+  it("drops cleared or half-typed values", () => {
+    expect(acceptDate("", today)).toBeNull();
+    expect(acceptDate("2026-12", today)).toBeNull();
+  });
+
+  it("passes any complete day when there is no max", () => {
+    expect(acceptDate("2030-01-01", undefined)).toBe("2030-01-01");
+  });
+});
+
+describe("SearchField", () => {
+  it("is a pill named by its label, with Effacer while filled", () => {
+    const empty = renderToStaticMarkup(
+      <SearchField
+        label="Rechercher une opération"
+        value=""
+        onChange={() => {}}
+        onClear={() => {}}
+      />,
+    );
+    expect(empty).toContain("rounded-full");
+    expect(empty).toContain('aria-label="Rechercher une opération"');
+    expect(empty).not.toContain('aria-label="Effacer"');
+    const filled = renderToStaticMarkup(
+      <SearchField
+        label="Rechercher une opération"
+        value="vétérinaire"
+        onChange={() => {}}
+        onClear={() => {}}
+      />,
+    );
+    expect(filled).toContain('aria-label="Effacer"');
+  });
+});
+
+describe("NotesField", () => {
+  it("is a textarea with the field anatomy and its length", () => {
+    const html = renderToStaticMarkup(
+      <NotesField
+        label="Description (facultatif)"
+        value="Cadeau"
+        maxLength={200}
+        onChange={() => {}}
+      />,
+    );
+    expect(html).toContain("<textarea");
+    expect(html).toContain('maxLength="200"');
+    expect(html).toContain("6 / 200");
+  });
+});
