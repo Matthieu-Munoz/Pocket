@@ -1,3 +1,4 @@
+import { NARROW_NBSP } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Checkbox } from "./checkbox";
@@ -54,7 +55,37 @@ describe("Chip", () => {
     const html = renderToStaticMarkup(
       <Chip onRemove={() => {}}>courses bio</Chip>,
     );
-    expect(html).toContain('aria-label="Retirer « courses bio »"');
+    // R1: narrow no-break spaces inside the guillemets.
+    expect(html).toContain(
+      `aria-label="Retirer «${NARROW_NBSP}courses bio${NARROW_NBSP}»"`,
+    );
+  });
+
+  it("sets space.1 between the leading content and the label", () => {
+    const html = renderToStaticMarkup(<Chip selected>Courses</Chip>);
+    expect(html).toMatch(/<button[^>]*class="[^"]*\bgap-1\b/);
+    expect(html).not.toMatch(/\bgap-2\b/);
+  });
+
+  it("ellipsizes a label past 24 characters", () => {
+    const html = renderToStaticMarkup(
+      <Chip>Abonnements et services numériques</Chip>,
+    );
+    expect(html).toMatch(/<span class="[^"]*max-w-\[24ch\][^"]*truncate/);
+  });
+
+  it("fades the fill and cross-fades the leading icon to the check on effects-fast", () => {
+    const html = renderToStaticMarkup(
+      <Chip selected leading={<span>ic</span>}>
+        Courses
+      </Chip>,
+    );
+    expect(html).toContain(
+      "transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+    );
+    // both stay mounted, so the swap can fade
+    expect(html).toContain(">check<");
+    expect(html).toContain(">ic<");
   });
 });
 
@@ -80,6 +111,39 @@ describe("SegmentedButtons", () => {
     expect(html).toMatch(/role="radio" aria-checked="false" tabindex="-1"/);
     expect(html).toMatch(/role="radio" aria-checked="true" tabindex="0"/);
     expect(html).toContain("bg-primary-container");
+  });
+
+  const segment = (checked: boolean) =>
+    new RegExp(`<button[^>]*aria-checked="${checked}"[^>]*>`).exec(html)?.[0] ??
+    "";
+
+  it("rings the selected segment in onPrimaryContainer, the others in primary (R18, inset)", () => {
+    expect(segment(true)).toContain(
+      "focus-visible:outline-on-primary-container",
+    );
+    expect(segment(false)).not.toContain("outline-on-primary-container");
+    for (const s of [segment(true), segment(false)])
+      expect(s).toContain("focus-inset");
+  });
+
+  it("keeps each segment at least 96px wide (intrinsic on web)", () => {
+    for (const s of [segment(true), segment(false)]) {
+      expect(s).toContain("min-w-24");
+      expect(s).not.toContain("flex-1");
+    }
+  });
+
+  it("fades the fill and lets the check widen the segment only without reduced motion", () => {
+    expect(segment(true)).toMatch(
+      /transition-colors duration-\(--duration-effects-fast\)/,
+    );
+    const slots = html.match(/<span[^>]*data-check[^>]*>/g) ?? [];
+    expect(slots).toHaveLength(2);
+    expect(slots.join()).toContain("grid-cols-[1fr]");
+    expect(slots.join()).toContain("grid-cols-[0fr]");
+    expect(slots[0]).toContain(
+      "motion-safe:transition-[grid-template-columns]",
+    );
   });
 });
 
@@ -204,5 +268,79 @@ describe("selection motion (06-motion § Touch reactions)", () => {
     );
     expect(html).toContain("radio-dot");
     expect(html).not.toContain("radial-gradient");
+  });
+});
+
+describe("selection control states (pocket-controls § Selection controls)", () => {
+  it("gives the switch thumb a 40px state layer driven by the whole switch", () => {
+    const html = renderToStaticMarkup(
+      <Switch label="Automatique" checked onChange={() => {}} />,
+    );
+    expect(html).toMatch(
+      /<span[^>]*class="[^"]*size-button[^"]*rounded-full[^"]*group-hover\/switch:opacity-\(--state-layer-hover\)/,
+    );
+    expect(html).toContain(
+      "group-focus-visible/switch:opacity-(--state-layer-focus)",
+    );
+  });
+
+  it("draws a disabled thumb in onSurface 38% on or off", () => {
+    const on = renderToStaticMarkup(
+      <Switch label="Automatique" checked disabled onChange={() => {}} />,
+    );
+    expect(on).toContain("bg-on-surface/38");
+    expect(on).not.toMatch(/\bbg-surface\b/);
+  });
+
+  const box = renderToStaticMarkup(
+    <Checkbox label="Logement" checked={false} onChange={() => {}} />,
+  );
+
+  it("puts a circular 40px state layer and ring around the checkbox, not the whole row", () => {
+    expect(box).not.toMatch(/<label[^>]*state-layer/);
+    const layer = /<span[^>]*data-state-layer[^>]*>/.exec(box)?.[0] ?? "";
+    expect(layer).toContain("rounded-full");
+    expect(layer).toContain("size-button");
+    expect(layer).toContain("peer-focus-visible:outline-primary");
+    expect(layer).toContain("peer-focus-visible:opacity-(--state-layer-focus)");
+  });
+
+  it("has an error state: error border, and fill when checked", () => {
+    const html = renderToStaticMarkup(
+      <Checkbox label="Logement" checked error onChange={() => {}} />,
+    );
+    expect(html).toContain('aria-invalid="true"');
+    expect(html).toContain("border-error");
+    expect(html).toContain("checked:bg-error");
+  });
+
+  it("links the radio group's error and keeps its live region mounted", () => {
+    const options = [{ value: "income" as const, label: "Revenu" }];
+    const ok = renderToStaticMarkup(
+      <RadioGroup
+        legend="Genre"
+        value={null}
+        onChange={() => {}}
+        options={options}
+      />,
+    );
+    expect(ok).toMatch(/<p[^>]*aria-live="polite"/);
+    const bad = renderToStaticMarkup(
+      <RadioGroup
+        legend="Genre"
+        value={null}
+        onChange={() => {}}
+        options={options}
+        errorText="Choisis un genre"
+      />,
+    );
+    const id = /<p id="([^"]+)"[^>]*aria-live="polite"/.exec(bad)?.[1];
+    expect(id).toBeDefined();
+    expect(bad).toMatch(
+      new RegExp(
+        `role="radiogroup"[^>]*aria-invalid="true"[^>]*aria-describedby="${id}"|aria-describedby="${id}"[^>]*aria-invalid="true"`,
+      ),
+    );
+    expect(bad).toContain(">error<");
   });
 });

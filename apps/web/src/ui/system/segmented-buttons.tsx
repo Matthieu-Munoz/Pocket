@@ -33,7 +33,10 @@ export type SegmentedButtonsProps<V extends string> = {
  * One choice among two or three short options, side by side
  * (pocket-controls § Segmented buttons): a white pill split in segments, the
  * selected one `primaryContainer` with a check. Radio-group semantics: one
- * tab stop, arrow keys move the selection. No base.
+ * tab stop, arrow keys move the selection. No base. Segments are as wide as
+ * their content (96px minimum); the fill fades with effects-fast and the
+ * check enters by widening its segment (spatial-fast); reduced motion: the
+ * check cross-fades, no width change (06-motion § Selected segment).
  */
 export function SegmentedButtons<V extends string>({
   label,
@@ -51,7 +54,8 @@ export function SegmentedButtons<V extends string>({
       role="radiogroup"
       aria-label={label}
       className={cx(
-        "inline-flex min-h-button overflow-hidden rounded-full border-(length:--spacing-field-border) border-outline-variant bg-field",
+        // No overflow clip: it would cut each segment's 48px touch target.
+        "inline-flex min-h-button rounded-full border-(length:--spacing-field-border) border-outline-variant bg-field",
         className,
       )}
     >
@@ -78,19 +82,61 @@ export function SegmentedButtons<V extends string>({
               buttons.current[next]?.focus();
             }}
             className={cx(
-              "state-layer focus-inset inline-flex flex-1 items-center justify-center gap-2 px-4 text-label-large font-medium whitespace-nowrap",
+              "state-layer touch-target focus-inset inline-flex min-w-24 items-center justify-center px-4 text-label-large font-medium whitespace-nowrap",
+              "transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+              i === 0 && "rounded-s-full",
+              i === options.length - 1 && "rounded-e-full",
               i > 0 &&
                 "border-s-(length:--spacing-field-border) border-outline-variant",
+              // R18: an inset ring on the selected fill takes its content colour.
               checked
-                ? "bg-primary-container text-on-primary-container"
+                ? "bg-primary-container text-on-primary-container focus-visible:outline-on-primary-container"
                 : "text-on-surface",
             )}
           >
-            {checked ? (
-              <Icon name="check" size={18} />
-            ) : option.icon ? (
-              <Icon name={option.icon} size={18} />
-            ) : null}
+            {option.icon ? (
+              // An icon segment keeps its width: the icon cross-fades to the check.
+              <span className="me-2 grid size-[1.125rem] [&>*]:col-start-1 [&>*]:row-start-1">
+                <Icon
+                  name={option.icon}
+                  size={18}
+                  className={cx(
+                    "transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+                    checked && "opacity-0",
+                  )}
+                />
+                <Icon
+                  name="check"
+                  size={18}
+                  filled
+                  className={cx(
+                    "transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+                    !checked && "opacity-0",
+                  )}
+                />
+              </span>
+            ) : (
+              <span
+                aria-hidden
+                data-check
+                className={cx(
+                  "grid motion-safe:transition-[grid-template-columns] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast)",
+                  checked ? "grid-cols-[1fr]" : "grid-cols-[0fr]",
+                )}
+              >
+                <span className="overflow-hidden">
+                  <Icon
+                    name="check"
+                    size={18}
+                    filled
+                    className={cx(
+                      "me-2 transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+                      !checked && "opacity-0",
+                    )}
+                  />
+                </span>
+              </span>
+            )}
             {option.label}
           </button>
         );

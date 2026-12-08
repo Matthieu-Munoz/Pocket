@@ -2,7 +2,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { NavigationShell } from "./navigation-shell";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/plan" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/activity",
+  useRouter: () => ({ push() {} }),
+}));
 vi.mock("@/ui/pocket/use-online", () => ({ useOnline: () => false }));
 
 describe("NavigationShell offline (web: online only)", () => {
@@ -17,6 +20,15 @@ describe("NavigationShell offline (web: online only)", () => {
       html.match(/<button[^>]*aria-label="Ajouter une dépense"[^>]*>/g) ?? [];
     expect(adds).toHaveLength(3); // sidebar, rail, compact FAB
     for (const add of adds) expect(add).toContain("disabled");
+  });
+
+  it("names the rail's sync status in a plain tooltip too", () => {
+    const rail =
+      html.split('aria-label="Navigation principale"')[2]?.split("</nav>")[0] ??
+      "";
+    expect(rail).toMatch(
+      /data-tooltip[^>]*>Synchronisation, pas de connexion</,
+    );
   });
 
   it("puts the sync status directly above App Android, in the sidebar and on the rail", () => {

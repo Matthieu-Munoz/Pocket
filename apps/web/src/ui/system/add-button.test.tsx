@@ -44,6 +44,39 @@ describe("AddButton as the FAB", () => {
   });
 });
 
+describe("AddButton extended, the compact FAB (pocket-controls § Add button)", () => {
+  const extended = renderToStaticMarkup(
+    <AddButton placement="fab" extended onClick={() => {}} />,
+  );
+  const collapsed = renderToStaticMarkup(
+    <AddButton placement="fab" extended collapsed onClick={() => {}} />,
+  );
+
+  it("is the wide pocket with add and Dépense: top corners 16, depth a quarter of 56", () => {
+    expect(extended).toContain(pocketRadius({ topRadius: 16, depth: 14 }));
+    expect(extended).toMatch(/>Dépense</);
+    expect(extended).toContain('aria-label="Ajouter une dépense"');
+    expect(extended).toContain("h-fab");
+  });
+
+  it("collapses to the 56px brand pocket, the label folded away and faded", () => {
+    expect(collapsed).toContain(pocketRadius(brandPocket(56)));
+    expect(collapsed).toContain("grid-cols-[0fr]");
+    expect(collapsed).toContain("opacity-0");
+    expect(extended).toContain("grid-cols-[1fr]");
+  });
+
+  it("moves its width on spatial-default and fades the label on effects-fast", () => {
+    expect(extended).toContain("duration-(--duration-spatial-default)");
+    expect(extended).toContain("duration-(--duration-effects-fast)");
+  });
+
+  it("names itself in a tooltip only when the label is folded away", () => {
+    expect(extended).not.toContain("data-tooltip");
+    expect(collapsed).toContain("data-tooltip");
+  });
+});
+
 describe("AddButton offline (web: online only)", () => {
   it("is disabled and flat, even with somewhere to go", () => {
     net.online = false;

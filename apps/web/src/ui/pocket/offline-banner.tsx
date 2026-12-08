@@ -24,7 +24,7 @@ export function OfflineBanner() {
   return (
     <div role="status">
       {online ? null : (
-        <p className="mx-4 mt-4 flex min-[600px]:mx-6 min-[840px]:mx-8 max-w-[45rem] items-center gap-3 rounded-large bg-surface-container-high px-4 py-3 text-body-medium text-on-surface">
+        <p className="mx-4 mt-4 flex medium:mx-6 expanded:mx-8 max-w-[45rem] items-center gap-3 rounded-large bg-surface-container-high px-4 py-3 text-body-medium text-on-surface">
           <Icon name="cloud_off" className="text-on-surface-variant" />
           Pas de connexion. Les modifications ne sont pas enregistrées.
         </p>

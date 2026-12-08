@@ -75,17 +75,27 @@ export function pocketRadius({
   depth,
 }: {
   topRadius: number;
-  depth: number;
+  /** px; omitted, a quarter of the height (`pocketCardDepth`). */
+  depth?: number;
 }): string {
   const r = `${topRadius}px`;
-  return `${r} ${r} 50% 50% / ${r} ${r} ${depth}px ${depth}px`;
+  const d = depth === undefined ? "25%" : `${depth}px`;
+  return `${r} ${r} 50% 50% / ${r} ${r} ${d} ${d}`;
+}
+
+/**
+ * A pocket card's default depth: about a quarter of its height
+ * (05-shape-elevation § Drawing it; 300 × 160 → 40).
+ */
+export function pocketCardDepth(height: number): number {
+  return height / 4;
 }
 
 export type PocketShapeProps = {
   tone: PocketTone;
   /** The flat top's corners, px (16dp on the hero card). */
   topRadius?: number;
-  /** How far the rounded bottom curves up from the bottom edge, px. */
+  /** How far the rounded bottom curves up from the bottom edge, px; a quarter of the height by default. */
   depth?: number;
   className?: string;
   children?: ReactNode;
@@ -101,7 +111,7 @@ export type PocketShapeProps = {
 export function PocketShape({
   tone,
   topRadius = 16,
-  depth = 32,
+  depth,
   className,
   children,
 }: PocketShapeProps) {
@@ -146,7 +156,7 @@ export function PocketShape({
               width: size.width,
               height: size.height,
               topRadius,
-              depth,
+              depth: depth ?? pocketCardDepth(size.height),
             })}
           />
         </svg>

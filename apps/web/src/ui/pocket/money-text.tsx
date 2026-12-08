@@ -17,13 +17,16 @@ const SIZE: Record<AmountStyle, string> = {
   caption: "text-amount-caption",
 };
 
-/** Pencil is the style's weight − 50 (03-typography § Pencil and ink). */
+/**
+ * Pencil is the style's weight plus the pencil modifier (−50: 03-typography
+ * § Pencil and ink), emitted by the tokens build per style.
+ */
 const PENCIL_WEIGHT: Record<AmountStyle, string> = {
-  display: "font-[550]",
-  title: "font-[550]",
-  body: "font-[450]",
-  small: "font-[450]",
-  caption: "font-[450]",
+  display: "font-(--pencil-amount-display-font-weight)",
+  title: "font-(--pencil-amount-title-font-weight)",
+  body: "font-(--pencil-amount-body-font-weight)",
+  small: "font-(--pencil-amount-small-font-weight)",
+  caption: "font-(--pencil-amount-caption-font-weight)",
 };
 
 export type MoneyTextProps = {

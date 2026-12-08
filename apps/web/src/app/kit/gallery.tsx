@@ -1,9 +1,17 @@
 "use client";
 
-import type { Cents, DateRange, IsoDate, MonthKey } from "@pocket/shared";
+import {
+  type Cents,
+  type IsoDate,
+  type MonthKey,
+  type MonthStartRule,
+  NARROW_NBSP,
+} from "@pocket/shared";
 import type { GroupColor } from "@pocket/tokens";
-import { type ReactNode, useState } from "react";
+import Link from "next/link";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { EmptyState } from "@/ui/pocket/empty-state";
+import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { MonthSwitcher } from "@/ui/pocket/month-switcher";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
@@ -14,6 +22,7 @@ import { Chip } from "@/ui/system/chip";
 import { cx } from "@/ui/system/cx";
 import { DateField } from "@/ui/system/date-field";
 import { Dialog } from "@/ui/system/dialog";
+import { FormError } from "@/ui/system/form-error";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu } from "@/ui/system/menu";
@@ -35,16 +44,16 @@ import { TopAppBar } from "@/ui/system/top-app-bar";
 // never shipped). Hover, focus and pressed are held with the same classes
 // the live states use, so each state can be checked without a pointer.
 
-const range: DateRange = {
-  start: "2026-12-05" as IsoDate,
-  end: "2027-01-04" as IsoDate,
-};
+/** Budget months start on the 5th (the example world). */
+const RULES: MonthStartRule[] = [
+  { fromMonth: "2026-07" as MonthKey, startDay: 5 },
+];
 
 export function Gallery() {
   return (
     <SnackbarProvider>
       <NavigationShell banner={<OfflineBanner />} onAdd={() => {}}>
-        <div className="mx-auto w-full max-w-[45rem] px-4 pb-28 min-[600px]:px-6 min-[840px]:px-8">
+        <div className="mx-auto w-full max-w-[45rem] px-4 pb-28 medium:px-6 expanded:px-8">
           <TopAppBar
             title="Plan"
             topLevel
@@ -156,6 +165,11 @@ function HeroPreview() {
 
 function Sections() {
   const snackbar = useSnackbar();
+  const [folded, setFolded] = useState(false);
+  const [arrival, setArrival] = useState(0);
+  const [dirty, setDirty] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(true);
+  useLeaveGuard(dirty);
   const [month, setMonth] = useState("2026-12" as MonthKey);
   const [name, setName] = useState("Courses");
   const [amount, setAmount] = useState<Cents | null>(15500);
@@ -181,19 +195,32 @@ function Sections() {
           current={"2026-12" as MonthKey}
           min={"2026-07" as MonthKey}
           max={"2027-12" as MonthKey}
-          range={month === "2026-12" ? range : undefined}
+          today={"2026-12-10" as IsoDate}
+          rules={RULES}
+          closedMonths={
+            ["2026-07", "2026-08", "2026-09", "2026-10"] as MonthKey[]
+          }
+          closed={month < "2026-11"}
           onChange={setMonth}
         />
         <MonthSwitcher
-          month={"2026-11" as MonthKey}
+          month={"2026-10" as MonthKey}
           current={"2026-12" as MonthKey}
-          min={"2026-11" as MonthKey}
+          min={"2026-07" as MonthKey}
           max={"2027-12" as MonthKey}
-          range={{
-            start: "2026-11-05" as IsoDate,
-            end: "2026-12-04" as IsoDate,
-          }}
+          today={"2026-12-10" as IsoDate}
+          rules={RULES}
           closed
+          lateChange={-1200 as Cents}
+          onChange={() => {}}
+        />
+        <MonthSwitcher
+          month={"2027-02" as MonthKey}
+          current={"2026-12" as MonthKey}
+          min={"2026-07" as MonthKey}
+          max={"2027-12" as MonthKey}
+          today={"2026-12-10" as IsoDate}
+          rules={RULES}
           onChange={() => {}}
         />
       </Section>
@@ -316,6 +343,20 @@ function Sections() {
           <State name="disabled">
             <AddButton placement="fab" label="Ajouter une dépense" />
           </State>
+          <State name="compact · extended">
+            <AddButton placement="fab" extended onClick={() => {}} />
+          </State>
+          <State name="compact · folded on scroll">
+            <AddButton placement="fab" extended collapsed onClick={() => {}} />
+          </State>
+          <State name="toggle">
+            <AddButton
+              placement="fab"
+              extended
+              collapsed={folded}
+              onClick={() => setFolded((f) => !f)}
+            />
+          </State>
         </div>
         <div className="grid max-w-62 gap-4">
           <State name="sidebar · rest" className="items-stretch">
@@ -385,7 +426,7 @@ function Sections() {
           label="Nom"
           defaultValue=""
           errorText="Donne un nom à cette ligne"
-          trailing={<IconButton icon="close" label="Effacer" noTooltip />}
+          trailing={<IconButton icon="close" label="Effacer" />}
         />
         <TextField
           label="Description (facultatif)"
@@ -395,7 +436,7 @@ function Sections() {
       </Section>
 
       <Section title="Field states">
-        <div className="grid gap-4 min-[600px]:grid-cols-2">
+        <div className="grid gap-4 medium:grid-cols-2">
           <TextField label="Nom" defaultValue="Courses" />
           <TextField
             label="Nom"
@@ -571,7 +612,7 @@ function Sections() {
           open={dialog}
           onClose={() => setDialog(false)}
           alert
-          title="Archiver « Sorties » et ses 2 lignes ?"
+          title={`Archiver «${NARROW_NBSP}Sorties${NARROW_NBSP}» et ses 2 lignes${NARROW_NBSP}?`}
           actions={
             <>
               <Button variant="text" autoFocus onClick={() => setDialog(false)}>
@@ -583,6 +624,41 @@ function Sections() {
             </>
           }
         />
+      </Section>
+
+      <Section title="FormError, leave guard">
+        {saveFailed ? <FormError onRetry={() => setSaveFailed(false)} /> : null}
+        <TextField label="Nom" defaultValue="Courses" readOnly />
+        <Switch
+          label="Modifications non enregistrées"
+          checked={dirty}
+          onChange={setDirty}
+        />
+        <Link
+          href="/kit?autre"
+          className="text-body-medium text-primary underline"
+        >
+          Voir les opérations
+        </Link>
+      </Section>
+
+      <Section title="Arrival (pocket-arrive)">
+        <Button variant="secondary" onClick={() => setArrival((n) => n + 1)}>
+          Réessayer
+        </Button>
+        <ul key={arrival} className="flex flex-col">
+          {["Loyer", "Courses", "Sorties", "Carburant", "Électricité"].map(
+            (name, i) => (
+              <li
+                key={name}
+                className="pocket-arrive flex min-h-list-one-line items-center border-b border-outline-variant px-4 text-body-large"
+                style={{ "--i": i } as CSSProperties}
+              >
+                {name}
+              </li>
+            ),
+          )}
+        </ul>
       </Section>
 
       <Section title="Icon">

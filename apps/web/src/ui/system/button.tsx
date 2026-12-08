@@ -8,7 +8,11 @@ import { cx } from "./cx";
 import { Icon } from "./icon";
 import type { IconName } from "./icon-names";
 import { pressClasses } from "./press";
+import { usePressKey } from "./press-key";
 import { ButtonProgress } from "./progress";
+
+/** The saving state's announcement (09-content § Forms). */
+export const SAVING = "Enregistrement…";
 
 export type ButtonVariant = "primary" | "secondary" | "tonal" | "text";
 
@@ -39,7 +43,9 @@ export type ButtonProps = Omit<
   icon?: IconName;
   children: ReactNode;
   /** Shows the progress in place of the icon, or of the label when there is
-   * no icon; the button keeps its width either way. */
+   * no icon; the button keeps its width either way. A button given this prop
+   * (true or false) also carries a polite live region that says
+   * _Enregistrement…_ once while it saves (patterns § Saving states). */
   loading?: boolean;
   /** Disabled while the browser is offline (patterns § Web: online only). */
   writes?: boolean;
@@ -60,11 +66,18 @@ export function buttonClasses({
   destructive = false,
   fullWidth = false,
   disabled = false,
+  pressed = false,
   className,
 }: Pick<
   ButtonProps,
   "variant" | "size" | "destructive" | "fullWidth" | "disabled" | "className"
->) {
+> & {
+  /** Held down from the keyboard (Enter): the pressed look. */
+  pressed?: boolean;
+}) {
+  const press = pressClasses(
+    pressLook({ variant, pressed, disabled, reducedMotion: false }),
+  );
   return cx(
     "state-layer inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap",
     size === "medium"
@@ -72,9 +85,8 @@ export function buttonClasses({
       : "h-button px-4 text-label-large",
     destructive && variant === "text" ? "text-error" : VARIANTS[variant],
     DISABLED[variant],
-    pressClasses(
-      pressLook({ variant, pressed: false, disabled, reducedMotion: false }),
-    ),
+    // The press base carries the 48px touch target; the rest get their own.
+    press || "touch-target",
     fullWidth && "w-full",
     className,
   );
@@ -90,7 +102,7 @@ export function Button({
   size = "small",
   icon,
   children,
-  loading = false,
+  loading: loadingProp,
   writes = false,
   destructive = false,
   fullWidth = false,
@@ -99,17 +111,23 @@ export function Button({
   disabled,
   type = "button",
   onClick,
+  onKeyDown,
+  onKeyUp,
+  onBlur,
   ...rest
 }: ButtonProps) {
+  const loading = loadingProp ?? false;
   const online = useOnline();
   const offlineBlocked = writes && !online;
   const flat = Boolean(disabled) || offlineBlocked;
+  const keys = usePressKey();
   const classes = buttonClasses({
     variant,
     size,
     destructive,
     fullWidth,
     disabled: href ? Boolean(disabled) : flat,
+    pressed: keys.pressed,
     className,
   });
   const iconSize = size === "medium" ? 24 : 20;
@@ -135,14 +153,20 @@ export function Button({
 
   if (href && !disabled) {
     return (
-      <Link href={href} className={classes}>
+      <Link
+        href={href}
+        className={classes}
+        onKeyDown={keys.onKeyDown}
+        onKeyUp={keys.onKeyUp}
+        onBlur={keys.onBlur}
+      >
         {lead}
         {children}
       </Link>
     );
   }
 
-  return (
+  const button = (
     <button
       type={type}
       className={classes}
@@ -152,10 +176,31 @@ export function Button({
       aria-disabled={loading || undefined}
       // A loading submit button must not submit again.
       onClick={loading ? (event) => event.preventDefault() : onClick}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        keys.onKeyDown(event);
+      }}
+      onKeyUp={(event) => {
+        onKeyUp?.(event);
+        keys.onKeyUp(event);
+      }}
+      onBlur={(event) => {
+        onBlur?.(event);
+        keys.onBlur();
+      }}
       {...rest}
     >
       {lead}
       {label}
     </button>
+  );
+  if (loadingProp === undefined) return button;
+  return (
+    <>
+      {button}
+      <span aria-live="polite" className="sr-only">
+        {loading ? SAVING : ""}
+      </span>
+    </>
   );
 }

@@ -7,10 +7,15 @@ import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { MonthSwitcher } from "@/ui/pocket/month-switcher";
 import { NavigationShell } from "./navigation-shell";
+import { TOOLTIPS_END } from "./tooltip";
 import { TopAppBar } from "./top-app-bar";
 import { glyphParts, PocketGlyph, Wordmark } from "./wordmark";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/plan" }));
+const route = vi.hoisted(() => ({ pathname: "/plan" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => route.pathname,
+  useRouter: () => ({ push() {} }),
+}));
 
 describe("NavigationShell", () => {
   const html = renderToStaticMarkup(
@@ -42,7 +47,7 @@ describe("NavigationShell", () => {
       html.indexOf("Masquer la barre latérale"),
     );
     expect(header).toMatch(/<svg[^>]*class="[^"]*size-wordmark-sidebar/);
-    expect(header).toContain("fill-tertiary-fixed");
+    expect(header).toContain("fill-hero-swipe");
     expect(header).toContain("h-wordmark-sidebar");
   });
 
@@ -62,19 +67,48 @@ describe("NavigationShell", () => {
       html.indexOf('href="/settings"'),
     );
     expect(html).toMatch(
-      /<p class="[^"]*min-\[600px\]:hidden[^"]*"><a[^>]*href="\/pocket\.apk"[^>]*>Télécharger l’app Android<\/a>/,
+      /<p class="[^"]*medium:hidden[^"]*"><a[^>]*href="\/pocket\.apk"[^>]*>Télécharger l’app Android<\/a>/,
     );
   });
 
-  it("floats the compact FAB only once Add has somewhere to go", () => {
+  it("floats the compact FAB on Home and Activity only, once Add has somewhere to go", () => {
     const fabs = (h: string) => h.split("size-fab").length - 1;
+    const shell = () =>
+      renderToStaticMarkup(
+        <NavigationShell onAdd={() => {}}>
+          <p>Contenu</p>
+        </NavigationShell>,
+      );
     expect(fabs(html)).toBe(1); // the rail's, disabled
-    const withAdd = renderToStaticMarkup(
-      <NavigationShell onAdd={() => {}}>
-        <p>Contenu</p>
-      </NavigationShell>,
+    expect(fabs(shell())).toBe(1); // Plan: the rail's only
+    for (const pathname of ["/", "/activity"]) {
+      route.pathname = pathname;
+      const withAdd = shell();
+      expect(withAdd, pathname).toContain(">Dépense<");
+    }
+    route.pathname = "/plan";
+  });
+
+  it("puts the Add button first in the sidebar's navigation landmark (R19)", () => {
+    const sidebar = html.slice(html.indexOf('id="barre-laterale"'));
+    const nav = sidebar.slice(
+      sidebar.indexOf('aria-label="Navigation principale"'),
     );
-    expect(fabs(withAdd)).toBe(2);
+    const firstControl = /<(button|a)\b[^>]*>/.exec(nav)?.[0] ?? "";
+    expect(firstControl).toContain('aria-label="Ajouter une dépense"');
+    // the collapse button sits in the wordmark row, before the landmark
+    expect(sidebar.indexOf("Masquer la barre latérale")).toBeLessThan(
+      sidebar.indexOf('aria-label="Navigation principale"'),
+    );
+  });
+
+  it("lights the rail and bottom bar pill from anywhere on the item", () => {
+    for (const layer of [
+      "group-hover/nav:before:opacity-(--state-layer-hover)",
+      "group-focus-visible/nav:before:opacity-(--state-layer-focus)",
+      "group-active/nav:before:opacity-(--state-layer-pressed)",
+    ])
+      expect(html).toContain(layer);
   });
 });
 
@@ -82,6 +116,33 @@ describe("TopAppBar", () => {
   it("never swipes a lone letter: À venir is swiped whole", () => {
     const html = renderToStaticMarkup(<TopAppBar title="À venir" topLevel />);
     expect(html).toContain('<span class="title-swipe">À venir</span>');
+  });
+
+  it("draws the navigation icon in onSurface and starts the title at 56px after it", () => {
+    const html = renderToStaticMarkup(
+      <TopAppBar
+        title="Lignes archivées"
+        navigation={<button type="button">retour</button>}
+      />,
+    );
+    // px-1 (4) + the 40px button + me-2 (8) + gap-1 (4) = 56
+    expect(html).toMatch(
+      /<div class="shrink-0 me-2 \*:text-on-surface"><button/,
+    );
+  });
+
+  it("turns surfaceContainer once content is under it, as a toggled state (not scroll-linked)", () => {
+    const html = renderToStaticMarkup(<TopAppBar title="Plan" topLevel />);
+    expect(html).toMatch(/class="app-bar-scrolled sticky/);
+    expect(html).toContain("data-app-bar-flag");
+  });
+
+  it("end-aligns its actions' tooltips, so none spills past the window's edge", () => {
+    const html = renderToStaticMarkup(
+      <TopAppBar title="Plan" actions={<button type="button">a</button>} />,
+    );
+    expect(html).toContain(TOOLTIPS_END.replaceAll("&", "&amp;"));
+    expect(TOOLTIPS_END).toContain("[&_.pocket-tooltip]:end-0");
   });
 
   it("swipes the first word on top-level screens only", () => {
@@ -102,7 +163,7 @@ describe("brand marks", () => {
 
   it("draws the bar in Surligneur on a brand surface", () => {
     const html = renderToStaticMarkup(<PocketGlyph tone="onBrand" bar />);
-    expect(html).toContain("fill-tertiary-fixed");
+    expect(html).toContain("fill-hero-swipe");
     expect(html).toContain("fill-on-brand");
   });
 

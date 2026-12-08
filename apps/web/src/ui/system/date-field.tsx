@@ -22,6 +22,8 @@ export type DateFieldProps = {
   errorText?: string | null;
   supportingText?: ReactNode;
   disabled?: boolean;
+  /** While the form saves: read-only, still legible (patterns § Saving states). */
+  readOnly?: boolean;
   id?: string;
   className?: string;
 };
@@ -94,6 +96,7 @@ export function DateField({
   errorText,
   supportingText,
   disabled,
+  readOnly,
   id,
   className,
 }: DateFieldProps) {
@@ -116,6 +119,24 @@ export function DateField({
       below={below}
       short
       className={className}
+      trailing={
+        <IconButton
+          icon="calendar_today"
+          label="Choisir une date"
+          disabled={disabled || readOnly}
+          onClick={() => {
+            const el = input.current;
+            if (!el) return;
+            try {
+              el.showPicker();
+            } catch {
+              // No picker to show from here (an older engine, a cross-origin
+              // frame): the field itself still takes the date.
+              el.focus();
+            }
+          }}
+        />
+      }
     >
       <input
         ref={input}
@@ -124,6 +145,7 @@ export function DateField({
         value={draft ?? value ?? ""}
         max={max}
         disabled={disabled}
+        readOnly={readOnly}
         aria-invalid={hasError || undefined}
         aria-describedby={below ? `${fieldId}-support` : undefined}
         onChange={(event) => {
@@ -144,23 +166,6 @@ export function DateField({
           disabled ? "text-on-surface/38" : "text-on-surface",
           hasError ? "caret-error" : "caret-primary",
         )}
-      />
-      <IconButton
-        icon="calendar_today"
-        label="Choisir une date"
-        disabled={disabled}
-        className="me-1"
-        onClick={() => {
-          const el = input.current;
-          if (!el) return;
-          try {
-            el.showPicker();
-          } catch {
-            // No picker to show from here (an older engine, a cross-origin
-            // frame): the field itself still takes the date.
-            el.focus();
-          }
-        }}
       />
     </FieldFrame>
   );

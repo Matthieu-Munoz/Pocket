@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import type { IconName } from "./icon-names";
@@ -16,6 +16,7 @@ export type IconButtonProps = Omit<
   href?: string;
   /** Hides the plain tooltip (when a visible label already says it). */
   noTooltip?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 };
 
 export function iconButtonClasses(
@@ -23,7 +24,7 @@ export function iconButtonClasses(
   className?: string,
 ) {
   return cx(
-    `${TOOLTIP_TRIGGER} state-layer relative inline-flex size-10 shrink-0 items-center justify-center rounded-full`,
+    `${TOOLTIP_TRIGGER} state-layer touch-target relative inline-flex size-button shrink-0 items-center justify-center rounded-full`,
     variant === "tonal"
       ? "bg-primary-container text-on-primary-container"
       : "text-on-surface-variant",

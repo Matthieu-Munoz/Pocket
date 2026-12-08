@@ -40,8 +40,16 @@ export function RadioGroup<V extends string>({
 }: RadioGroupProps<V>) {
   const autoName = useId();
   const groupName = name ?? autoName;
+  const errorId = `${autoName}-error`;
+  const hasError = Boolean(errorText);
   return (
-    <fieldset className={cx("flex flex-col", className)}>
+    <fieldset
+      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a fieldset of radios is a radiogroup; the role carries aria-invalid (10-accessibility § Forms)
+      role="radiogroup"
+      aria-invalid={hasError || undefined}
+      aria-describedby={hasError ? errorId : undefined}
+      className={cx("flex flex-col", className)}
+    >
       <legend className="mb-2 text-title-small text-on-surface-variant">
         {legend}
       </legend>
@@ -83,11 +91,19 @@ export function RadioGroup<V extends string>({
           </span>
         </label>
       ))}
-      {errorText ? (
-        <p aria-live="polite" className="px-4 text-body-small text-error">
-          {errorText}
-        </p>
-      ) : null}
+      {/* Always mounted, so the first error is announced (10-accessibility § Forms). */}
+      <p
+        id={errorId}
+        aria-live="polite"
+        className="flex items-center gap-1 px-4 text-body-small text-error"
+      >
+        {hasError ? (
+          <>
+            <Icon name="error" size={16} />
+            {errorText}
+          </>
+        ) : null}
+      </p>
     </fieldset>
   );
 }

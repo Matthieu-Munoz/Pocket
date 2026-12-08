@@ -20,7 +20,42 @@ describe("globals.css", () => {
   });
 
   it("sets the page on surface (the tinted Papier page) with the token font", () => {
-    expect(css).toMatch(/@apply bg-surface text-on-surface font-sans/);
+    expect(css).toMatch(/@apply bg-surface text-on-surface/);
+    // next/font's family first, then the token's own stack (no copy of it here).
+    expect(css).toContain(
+      "font-family: var(--font-google-sans-flex), var(--font-sans);",
+    );
+    expect(css).not.toMatch(/"Roboto Flex"/);
+  });
+
+  it("takes the icon axes from the icon tokens (no hand-written grade or weight)", () => {
+    expect(css).not.toMatch(/--icon-grade:\s*-?\d/);
+    const icon = block("@utility icon {");
+    expect(icon).toContain('"FILL" var(--icon-fill, var(--icon-fill-default))');
+    expect(icon).toContain(
+      '"wght" var(--icon-weight, var(--icon-weight-default))',
+    );
+    expect(icon).toContain('"GRAD" var(--icon-grade)');
+  });
+
+  it("reads the amount axes and the pencil modifier from the tokens", () => {
+    expect(block("@utility num-ink {")).toContain(
+      "var(--text-amount-body--font-variation-settings)",
+    );
+    expect(block("@utility num-pencil {")).toContain(
+      "var(--pencil-amount-body-font-variation-settings)",
+    );
+    expect(css).not.toMatch(/"slnt" -10|"ROND" 60/);
+  });
+
+  it("has no text wordmark style: the wordmark is the outlined SVG", () => {
+    expect(css).not.toContain("@utility wordmark");
+  });
+
+  it("fades state layers on the effects-fast spring, not its cubic fallback", () => {
+    const layer = block("@utility state-layer {");
+    expect(layer).toContain("var(--easing-effects-fast)");
+    expect(layer).not.toContain("fallback");
   });
 
   it("applies the ROND axis of every display and headline role", () => {
@@ -107,10 +142,161 @@ describe("globals.css", () => {
     );
   });
 
+  it("builds the container motion classes the motion book names (06 § Containers, R31)", () => {
+    for (const name of [
+      ".pocket-dialog",
+      ".pocket-snackbar",
+      ".pocket-tooltip",
+      ".pocket-arrive",
+      ".pocket-menu",
+      ".pocket-picker",
+    ])
+      expect(css, name).toMatch(new RegExp(`\\${name}\\b`));
+  });
+
+  it("fades containers under reduced motion and moves them only without it", () => {
+    const [reduced, moving] = motionSplit();
+    // reduced form: opacity only, with the Pocket curves
+    for (const name of ["dialog", "snackbar", "tooltip", "menu"])
+      expect(reduced, name).toMatch(
+        new RegExp(`\\.pocket-${name}[^{]*\\{[^}]*opacity`),
+      );
+    expect(reduced).toMatch(/\.pocket-arrive \{\s*animation: pocket-fade-in /);
+    expect(reduced).not.toMatch(
+      /\.pocket-(dialog|snackbar|tooltip|menu|arrive)[^{]*\{[^}]*(scale|translate):\s*(?!none|1\b)/,
+    );
+    // movement: the choreography tokens
+    expect(moving).toContain("var(--scale-dialog-enter)");
+    expect(moving).toContain("var(--offset-snackbar)");
+    expect(moving).toContain("var(--scale-tooltip-enter)");
+    expect(moving).toContain("1 var(--scale-menu-enter)");
+    expect(moving).toContain(
+      "pocket-rise var(--duration-standard-spatial-default)",
+    );
+    expect(css).toMatch(
+      /@keyframes pocket-rise \{\s*from \{\s*translate: 0 var\(--offset-arrive\);/,
+    );
+    expect(moving).toContain("var(--stagger-menu)");
+    expect(moving).toContain("var(--stagger-list)");
+    expect(moving).toContain("var(--stagger-cap)");
+  });
+
+  it("leaves containers on the exit curve", () => {
+    for (const name of ["dialog", "snackbar", "menu"])
+      expect(css, name).toMatch(
+        new RegExp(
+          `\\.pocket-${name}[^{]*\\{[^}]*var\\(--duration-exit\\) var\\(--easing-exit\\)`,
+        ),
+      );
+  });
+
+  it("grows the focus ring on spatial-fast, only without reduced motion (06 § Focus ring)", () => {
+    const [, moving] = motionSplit();
+    expect(moving).toMatch(
+      /:focus-visible\s*\{[^}]*animation: focus-ring-grow var\(--duration-spatial-fast\)\s+var\(--easing-spatial-fast\)/,
+    );
+    expect(css).toMatch(
+      /@keyframes focus-ring-grow \{\s*from \{\s*outline-width: 0;/,
+    );
+  });
+
+  it("keeps the press base inside the control's box and rings the object with its base", () => {
+    const press = block("@utility press {");
+    expect(press).toContain("margin-block-end: var(--spacing-press-depth);");
+    expect(press).toMatch(
+      /&:focus-visible::after \{[^}]*inset: 0 0 calc\(-1 \* var\(--spacing-press-depth\)\) 0;[^}]*outline: 2px solid/,
+    );
+  });
+
+  it("gives every control a 48px target on touch without growing its face", () => {
+    const target = block("@utility touch-target {");
+    expect(target).toContain("@media (pointer: coarse)");
+    expect(target).toContain("var(--spacing-touch-target)");
+    expect(block("@utility press {")).toContain("@media (pointer: coarse)");
+  });
+
+  it("draws the month list as a bottom sheet at compact, a listbox under its trigger from medium", () => {
+    const picker = block(".pocket-picker {");
+    // compact: bottom sheet (system-components § Bottom sheets)
+    expect(picker).toContain(
+      "background-color: var(--color-surface-container-low)",
+    );
+    expect(picker).toMatch(
+      /border-radius: var\(--radius-extra-large\) var\(--radius-extra-large\) 0 0/,
+    );
+    expect(picker).toContain("max-height: 90vh");
+    // medium and up: the menu surface, anchored, no scrim
+    expect(picker).toContain("@variant medium");
+    expect(picker).toContain(
+      "background-color: var(--color-surface-container)",
+    );
+    expect(picker).toContain("border-radius: var(--radius-medium)");
+    expect(picker).toContain("position-area: block-end span-inline-end");
+    expect(picker).toMatch(/&::backdrop \{\s*background: transparent/);
+  });
+
+  it("slides the sheet up and fades it, moving only without reduced motion", () => {
+    const [reduced, moving] = motionSplit();
+    expect(reduced).toMatch(/\.pocket-picker \{[^}]*opacity/);
+    expect(css).toMatch(
+      /\.pocket-picker \{[^}]*var\(--duration-exit\) var\(--easing-exit\)/,
+    );
+    expect(moving).toMatch(
+      /\.pocket-picker\[open\][\s\S]*translate var\(--duration-standard-spatial-slow\)/,
+    );
+    expect(moving).toContain("translate: 0 100%");
+  });
+
+  it("fades the compact app bar to surfaceContainer on effects-default once scrolled (06 § App bar)", () => {
+    const bar = block(".app-bar-scrolled {");
+    expect(bar).toContain(
+      "transition: background-color var(--duration-effects-default)",
+    );
+    expect(bar).toMatch(
+      /&\[data-scrolled\] \{\s*background-color: var\(--color-surface-container\)/,
+    );
+    expect(css).not.toContain("animation-timeline: scroll()");
+  });
+
+  it("turns the highlighter into Mark / MarkText under forced colors (10-accessibility)", () => {
+    const forced = block("@media (forced-colors: active) {");
+    for (const selector of [
+      ".bg-highlight",
+      ".title-swipe",
+      ".bg-nav-indicator",
+    ])
+      expect(forced, selector).toContain(selector);
+    expect(forced).toContain("background-color: Mark;");
+    expect(forced).toContain("color: MarkText;");
+    expect(forced).toContain("forced-color-adjust: none;");
+    // the closed month's dot stays filled: CanvasText, not the forced Canvas
+    expect(forced).toMatch(/\.size-status-dot\.bg-ink[^{]*\{[^}]*CanvasText/);
+  });
+
   it("swipes titles with the highlighter", () => {
     expect(block("@utility title-swipe {")).toContain("var(--color-highlight)");
   });
 });
+
+/** globals.css cut at its motion opt-ins: what runs everywhere, what only moves without reduced motion. */
+function motionSplit(): [string, string] {
+  const parts = css.split("@media (prefers-reduced-motion: no-preference)");
+  const moving = parts
+    .slice(1)
+    .map((p) => {
+      let depth = 0;
+      for (let i = 0; i < p.length; i++) {
+        if (p[i] === "{") depth++;
+        if (p[i] === "}" && --depth === 0) return p.slice(0, i);
+      }
+      return p;
+    })
+    .join("\n");
+  const reduced = parts
+    .map((p, i) => (i === 0 ? p : p.slice(p.indexOf("}\n}") + 3)))
+    .join("\n");
+  return [reduced, moving];
+}
 
 /** The text of a top-level block, from its opening line to its closing brace. */
 function block(opening: string): string {

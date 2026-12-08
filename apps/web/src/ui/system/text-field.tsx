@@ -8,7 +8,6 @@ import {
 } from "react";
 import { cx } from "./cx";
 import { type FieldDemoState, FieldFrame } from "./field-frame";
-import { Icon } from "./icon";
 
 export type TextFieldProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -19,7 +18,7 @@ export type TextFieldProps = Omit<
   supportingText?: ReactNode;
   /** Error message from 09-content; puts the field in its error state. */
   errorText?: string | null;
-  /** Text after the value, e.g. `€` on amounts (in pencil). */
+  /** Text after the value, e.g. `€` on amounts (pencil colour, upright). */
   suffix?: string;
   /** An icon button at the end (e.g. _Effacer_). */
   trailing?: ReactNode;
@@ -71,6 +70,7 @@ export function TextField({
       short={short}
       className={className}
       demoState={demoState}
+      trailing={trailing}
     >
       <input
         id={fieldId}
@@ -93,17 +93,13 @@ export function TextField({
           aria-hidden
           className={cx(
             "pe-4",
-            amountClass ? cx("num-pencil", amountClass) : "text-body-large",
+            amountClass ? cx("num-ink", amountClass) : "text-body-large",
             disabled ? "text-on-surface/38" : "text-pencil",
           )}
         >
           {suffix}
         </span>
       ) : null}
-      {hasError && !trailing ? (
-        <Icon name="error" className="me-3 text-error" />
-      ) : null}
-      {trailing ? <span className="me-1 flex">{trailing}</span> : null}
     </FieldFrame>
   );
 }

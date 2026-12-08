@@ -1,3 +1,4 @@
+import { NARROW_NBSP } from "@pocket/shared";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cx } from "./cx";
 import { Icon } from "./icon";
@@ -18,7 +19,10 @@ export type ChipProps = Omit<
 };
 
 const LOOK =
-  "inline-flex h-chip shrink-0 items-center rounded-small border-(length:--spacing-field-border) text-label-large font-medium whitespace-nowrap";
+  "inline-flex h-chip shrink-0 items-center rounded-small border-(length:--spacing-field-border) text-label-large font-medium whitespace-nowrap transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)";
+
+const FADE =
+  "transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)";
 
 function look(selected: boolean | undefined, disabled: boolean | undefined) {
   if (disabled) return "border-on-surface/12 text-on-surface/38";
@@ -31,7 +35,8 @@ function look(selected: boolean | undefined, disabled: boolean | undefined) {
  * Pocket's chip (pocket-controls § Chips): white with a 1.5dp
  * `outlineVariant` border and an `onSurfaceVariant` label, `primaryContainer`
  * with a check when selected, `small` corners. No base: chips toggle, they
- * don't press.
+ * don't press. The fill fades and the leading content cross-fades to the
+ * check on effects-fast; labels ellipsize after 24 characters.
  */
 export function Chip({
   selected,
@@ -44,10 +49,25 @@ export function Chip({
   type = "button",
   ...rest
 }: ChipProps) {
-  const lead = selected ? (
-    <Icon name="check" size={18} />
-  ) : leading ? (
-    <span className="inline-flex">{leading}</span>
+  // Both stay mounted while a leading icon exists, so the swap cross-fades.
+  const lead = leading ? (
+    <span className="grid [&>*]:col-start-1 [&>*]:row-start-1">
+      <span className={cx("inline-flex", FADE, selected && "opacity-0")}>
+        {leading}
+      </span>
+      <Icon
+        name="check"
+        size={18}
+        filled
+        className={cx(
+          "self-center justify-self-center",
+          FADE,
+          !selected && "opacity-0",
+        )}
+      />
+    </span>
+  ) : selected ? (
+    <Icon name="check" size={18} filled />
   ) : null;
   const main = (
     <button
@@ -55,7 +75,7 @@ export function Chip({
       aria-pressed={selected}
       disabled={disabled}
       className={cx(
-        "state-layer inline-flex items-center gap-2 rounded-[inherit]",
+        "state-layer touch-target inline-flex items-center gap-1 rounded-[inherit]",
         lead ? "ps-2" : "ps-4",
         onRemove
           ? "h-full pe-1"
@@ -64,13 +84,15 @@ export function Chip({
       {...rest}
     >
       {lead}
-      {children}
+      <span className="max-w-[24ch] truncate">{children}</span>
     </button>
   );
   if (!onRemove) return main;
   const name =
     removeLabel ??
-    (typeof children === "string" ? `Retirer « ${children} »` : undefined);
+    (typeof children === "string"
+      ? `Retirer «${NARROW_NBSP}${children}${NARROW_NBSP}»`
+      : undefined);
   return (
     <span className={cx(LOOK, look(selected, disabled), className)}>
       {main}
@@ -79,7 +101,7 @@ export function Chip({
         aria-label={name}
         disabled={disabled}
         onClick={onRemove}
-        className="state-layer me-1 inline-flex size-6 items-center justify-center rounded-full"
+        className="state-layer touch-target me-1 inline-flex size-6 items-center justify-center rounded-full"
       >
         <Icon name="close" size={18} />
       </button>

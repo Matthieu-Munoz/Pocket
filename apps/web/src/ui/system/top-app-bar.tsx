@@ -1,6 +1,8 @@
 import { splitTitleSwipe } from "@pocket/shared";
 import type { ReactNode } from "react";
+import { AppBarFlag } from "./app-bar-flag";
 import { cx } from "./cx";
+import { TOOLTIPS_END } from "./tooltip";
 
 export type TopAppBarProps = {
   title?: string;
@@ -34,8 +36,8 @@ function Title({
 }
 
 /**
- * Compact: the 64px small top app bar, sticky, `surfaceContainer` once the
- * page scrolls under it. Medium and up: no bar; the page title
+ * Compact: the 64px small top app bar, sticky, fading to `surfaceContainer`
+ * once the page scrolls under it (`.app-bar-scrolled`). Medium and up: no bar; the page title
  * (`headlineLarge`) with the actions end-aligned on its line
  * (system-components § Top app bars). On top-level screens the title's first
  * word is marked with the highlighter (rebrand § Surligneur).
@@ -50,8 +52,13 @@ export function TopAppBar({
 }: TopAppBarProps) {
   return (
     <header className={cx("contents", className)}>
-      <div className="app-bar-scrolled sticky top-0 z-30 flex h-top-app-bar-small items-center gap-1 bg-surface px-1 min-[600px]:hidden">
-        {navigation ? <div className="shrink-0">{navigation}</div> : null}
+      <div className="app-bar-scrolled sticky top-0 z-30 flex h-top-app-bar-small items-center gap-1 bg-surface px-1 medium:hidden">
+        <AppBarFlag />
+        {/* Navigation in onSurface (actions stay onSurfaceVariant); the
+            title starts at 56px after it. */}
+        {navigation ? (
+          <div className="shrink-0 me-2 *:text-on-surface">{navigation}</div>
+        ) : null}
         <div className={cx("min-w-0 flex-1", !navigation && "ps-3")}>
           {titleSlot ?? (
             <h1 className="truncate text-title-large text-on-surface">
@@ -60,10 +67,12 @@ export function TopAppBar({
           )}
         </div>
         {actions ? (
-          <div className="flex shrink-0 items-center">{actions}</div>
+          <div className={cx("flex shrink-0 items-center", TOOLTIPS_END)}>
+            {actions}
+          </div>
         ) : null}
       </div>
-      <div className="hidden items-center gap-2 pt-10 pb-6 min-[600px]:flex">
+      <div className="hidden items-center gap-2 pt-10 pb-6 medium:flex">
         {navigation ? <div className="shrink-0">{navigation}</div> : null}
         <div className="min-w-0 flex-1">
           {titleSlot ?? (
@@ -73,7 +82,9 @@ export function TopAppBar({
           )}
         </div>
         {actions ? (
-          <div className="flex shrink-0 items-center">{actions}</div>
+          <div className={cx("flex shrink-0 items-center", TOOLTIPS_END)}>
+            {actions}
+          </div>
         ) : null}
       </div>
     </header>
