@@ -1564,7 +1564,7 @@ Tes poches                                            headlineMedium (step title
 
 **Purpose.** What a screen or list shows when there's nothing to show: a pocket with one icon, one sentence, at most one action.
 
-**Why custom.** M3 has no empty-state component; Pocket's rule (no illustrations, a pocket with one symbol, one sentence, one action) needs one shared implementation, `EmptyState` in each app's `ui/system`.
+**Why custom.** M3 has no empty-state component; Pocket's rule (no illustrations, a pocket with one symbol, one sentence, one action) needs one shared implementation, `EmptyState` in each app's `ui/pocket`.
 
 **Anatomy.**
 

@@ -1,4 +1,5 @@
-import type { GroupColor } from "@pocket/tokens";
+import { brandPocket } from "@pocket/shared";
+import { type GroupColor, size } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -12,7 +13,7 @@ export type EmptyStateProps = {
   tone?: "brand" | GroupColor;
   title: string;
   body?: ReactNode;
-  /** At most one button (filled tonal, or text). */
+  /** At most one button (tonal, or text). */
   action?: ReactNode;
   /** `section`: one inline sentence, no icon. */
   variant?: "screen" | "section";
@@ -49,13 +50,11 @@ export function EmptyState({
       )}
     >
       {icon ? (
-        // The brand pocket's proportions (05-shape-elevation): 96px square,
-        // corners 14% of the side, the arch half its height.
+        // The brand pocket (05-shape-elevation § Drawing it), 96px square.
         <PocketShape
           tone={tone}
-          topRadius={13.5}
-          depth={48}
-          className="mb-6 grid size-pocket-outline place-items-center"
+          {...brandPocket(size.pocketOutline)}
+          className="mb-4 grid size-pocket-outline place-items-center"
         >
           <Icon name={icon} size={40} className="-mt-2" />
         </PocketShape>

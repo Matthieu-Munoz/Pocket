@@ -3,6 +3,7 @@
 // or a group's fill) with one Material Symbol inside, one sentence, at most
 // one action. Screen variant: centered, `space.12` from the top, 320dp wide
 // at most.
+import { brandPocket } from "@pocket/shared";
 import type { GroupColor } from "@pocket/tokens";
 import { size, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
@@ -12,6 +13,9 @@ import { Icon, type SymbolName } from "../system/Icon";
 import { PocketShape } from "../system/PocketShape";
 import { toneColors } from "../system/pocket-shape";
 import { useTheme } from "../theme";
+
+/** The brand pocket (05-shape-elevation § Drawing it), 96dp square. */
+const POCKET = brandPocket(size.pocketOutline);
 
 export type EmptyStateProps = {
   icon: SymbolName;
@@ -40,7 +44,7 @@ export function EmptyState({
           accessible={false}
           importantForAccessibility="no-hide-descendants"
         >
-          <PocketShape tone={tone} style={styles.pocket}>
+          <PocketShape tone={tone} {...POCKET} style={styles.pocket}>
             <View style={styles.icon}>
               <Icon name={icon} size={size.emptyStateIcon} color={content} />
             </View>
@@ -91,7 +95,7 @@ const styles = StyleSheet.create({
     paddingBottom: space[2],
   },
   center: { textAlign: "center" },
-  title: { marginTop: space[6] },
+  title: { marginTop: space[4] },
   body: { marginTop: space[2] },
   action: { marginTop: space[6] },
 });
