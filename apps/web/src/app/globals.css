@@ -318,22 +318,6 @@
   }
 }
 
-/* Press shape morph: full corners tighten while pressed (06-motion § Touch
-   reactions). Icon buttons only: buttons with a base press down instead. */
-@utility morph {
-  transition: border-radius var(--duration-standard-spatial-fast)
-    var(--easing-standard-spatial-fast-fallback);
-
-  &:active:not(:disabled) {
-    border-radius: var(--morph-radius, var(--radius-medium));
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition: border-radius var(--duration-spatial-fast)
-      var(--easing-spatial-fast);
-  }
-}
-
 /*
  * The switch thumb (06-motion § Touch reactions, Switch): it slides and
  * grows with the fast spatial spring while its colours cross-fade with

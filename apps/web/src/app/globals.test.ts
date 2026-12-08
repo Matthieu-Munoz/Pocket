@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
@@ -65,6 +65,17 @@ describe("globals.css", () => {
     expect(reduced).toContain("background-color var(--duration-effects-fast)");
     expect(reduced).not.toMatch(/translate|width|height/);
     expect(moving).toContain("translate var(--duration-spatial-fast)");
+  });
+
+  it("has no press shape morph: buttons press down, the rest show a state layer (D29)", () => {
+    expect(css).not.toContain("@utility morph");
+    const src = new URL("../", import.meta.url);
+    const morphing = readdirSync(src, { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"))
+      .filter((file) =>
+        /["\s]morph["\s]/.test(readFileSync(new URL(file, src), "utf8")),
+      );
+    expect(morphing).toEqual([]);
   });
 
   it("swipes titles with the highlighter", () => {
