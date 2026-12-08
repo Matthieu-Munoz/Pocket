@@ -98,7 +98,6 @@ export function Screen({ title, topLevel = false, children }: ScreenProps) {
         titleShown.value = withSpring(now.showTitle ? 1 : 0, BAR_ANIM);
       }
     },
-    [expanded],
   );
 
   const bar = barColors(theme);
