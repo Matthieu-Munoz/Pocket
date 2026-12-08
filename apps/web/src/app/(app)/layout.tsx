@@ -12,15 +12,23 @@ import { SnackbarProvider } from "@/ui/system/snackbar";
  * The app: navigation (bottom bar, rail or sidebar), the offline banner and
  * the snackbar host around every page. The shell renders at once; the page
  * waits for the first-run check: a fresh account goes to Premiers pas first
- * (setup.md § Entry points).
+ * (setup.md § Entry points). The `modal` slot holds Add opened over the
+ * current page (`@modal/(.)add`).
  */
-export default function AppLayout({ children }: { children: ReactNode }) {
+export default function AppLayout({
+  children,
+  modal,
+}: {
+  children: ReactNode;
+  modal: ReactNode;
+}) {
   return (
     <SnackbarProvider>
-      <NavigationShell banner={<OfflineBanner />}>
+      <NavigationShell banner={<OfflineBanner />} addHref="/add">
         <Suspense fallback={null}>
           <FirstRunGate>{children}</FirstRunGate>
         </Suspense>
+        {modal}
       </NavigationShell>
     </SnackbarProvider>
   );
