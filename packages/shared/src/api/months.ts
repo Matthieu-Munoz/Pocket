@@ -1,0 +1,164 @@
+// Months, due items, moving money and subscriptions (roadmap §2.4; the engine
+// result shapes of §2.3 month.ts: LeftToSpend, LineProgress, DueItem).
+import { z } from "zod";
+import { centsSchema, positiveCentsSchema } from "../domain/common";
+import {
+  lineKindSchema,
+  lineOverrideSchema,
+  lineSchema,
+} from "../domain/lines";
+import { budgetMonthRangeSchema, monthCloseSchema } from "../domain/months";
+import { idSchema, isoDateSchema, monthKeySchema } from "../domain/primitives";
+import { transactionSchema } from "../domain/transactions";
+
+export const MONTH_STATUSES = ["open", "closed"] as const;
+export const monthStatusSchema = z.enum(MONTH_STATUSES);
+export type MonthStatus = z.infer<typeof monthStatusSchema>;
+
+export const monthInfoSchema = z.object({
+  month: monthKeySchema,
+  range: budgetMonthRangeSchema,
+  status: monthStatusSchema,
+  /** The budget month that contains today. */
+  current: z.boolean(),
+  /** Net change after close (_Modifié après clôture : −12 €_); null if none. */
+  lateChange: centsSchema.nullable(),
+});
+export type MonthInfo = z.infer<typeof monthInfoSchema>;
+
+export const monthsListResponseSchema = z.object({
+  months: z.array(monthInfoSchema),
+});
+export type MonthsListResponse = z.infer<typeof monthsListResponseSchema>;
+
+/** engine `leftToSpend()` (docs/spec/02-concepts.md#left-to-spend-this-month-one-pool). */
+export const leftToSpendSchema = z.object({
+  expectedIncome: centsSchema,
+  carriedIn: centsSchema,
+  committed: centsSchema,
+  spent: centsSchema,
+  leftToSpend: centsSchema,
+  /** floor(leftToSpend ÷ daysLeft); 0 when leftToSpend ≤ 0. */
+  perDay: centsSchema,
+  /** floor(leftToSpend × daysLeftInWeek ÷ daysLeft). */
+  leftThisWeek: centsSchema,
+  daysLeft: z.int().min(0),
+  daysLeftInWeek: z.int().min(0),
+});
+export type LeftToSpend = z.infer<typeof leftToSpendSchema>;
+
+/** engine `lineProgress()`: one spending line this month. */
+export const lineProgressSchema = z.object({
+  lineId: idSchema,
+  /** Planned this month, rollover carry and overrides included. */
+  planned: centsSchema,
+  /** The rollover part of `planned` (Cadeaux: 30 € reportés de novembre). */
+  carried: centsSchema,
+  spent: centsSchema,
+  /** max(0, spent − planned). */
+  over: centsSchema,
+  /** Weekly lines: this week, Monday to Sunday, across budget months. */
+  week: z
+    .object({
+      start: isoDateSchema,
+      end: isoDateSchema,
+      planned: centsSchema,
+      spent: centsSchema,
+      over: centsSchema,
+    })
+    .nullable(),
+});
+export type LineProgress = z.infer<typeof lineProgressSchema>;
+
+export const DUE_STATUSES = ["upcoming", "due", "settled", "skipped"] as const;
+export const dueStatusSchema = z.enum(DUE_STATUSES);
+export type DueStatus = z.infer<typeof dueStatusSchema>;
+
+/** engine `dueItems()`: a dated line's occurrence this month. */
+export const dueItemSchema = z.object({
+  lineId: idSchema,
+  kind: lineKindSchema,
+  month: monthKeySchema,
+  dueDate: isoDateSchema,
+  planned: centsSchema,
+  /** Settled: the real amount. */
+  actual: centsSchema.nullable(),
+  status: dueStatusSchema,
+  automatic: z.boolean(),
+  transactionId: idSchema.nullable(),
+});
+export type DueItem = z.infer<typeof dueItemSchema>;
+
+export const unplannedSummarySchema = z.object({
+  amount: centsSchema,
+  count: z.int().min(0),
+});
+export type UnplannedSummary = z.infer<typeof unplannedSummarySchema>;
+
+/** GET months/:month/summary: the Home bundle. */
+export const monthSummarySchema = z.object({
+  month: monthKeySchema,
+  range: budgetMonthRangeSchema,
+  status: monthStatusSchema,
+  current: z.boolean(),
+  today: isoDateSchema,
+  figures: leftToSpendSchema,
+  /** _Marge prévue_ from the plan alone (future months' hero). */
+  plannedMargin: centsSchema,
+  /** Spending lines in plan order. */
+  lines: z.array(lineProgressSchema),
+  /** Dated lines, by due date. */
+  due: z.array(dueItemSchema),
+  unplanned: unplannedSummarySchema,
+  close: monthCloseSchema.nullable(),
+  lateChange: centsSchema.nullable(),
+});
+export type MonthSummary = z.infer<typeof monthSummarySchema>;
+
+/** _Valider_ a due item: logs it at `amount` (client id optional). */
+export const dueValidateRequestSchema = z.object({
+  lineId: idSchema,
+  month: monthKeySchema,
+  amount: positiveCentsSchema,
+  accountId: idSchema,
+  date: isoDateSchema,
+  transactionId: idSchema.optional(),
+});
+export type DueValidateRequest = z.infer<typeof dueValidateRequestSchema>;
+
+export const dueValidateResponseSchema = z.object({
+  transaction: transactionSchema,
+});
+export type DueValidateResponse = z.infer<typeof dueValidateResponseSchema>;
+
+/** _Pas ce mois-ci_: an override to 0 for that month. */
+export const dueSkipRequestSchema = z.object({
+  lineId: idSchema,
+  month: monthKeySchema,
+});
+export type DueSkipRequest = z.infer<typeof dueSkipRequestSchema>;
+
+export const dueSkipResponseSchema = z.object({ override: lineOverrideSchema });
+export type DueSkipResponse = z.infer<typeof dueSkipResponseSchema>;
+
+/** _Prendre sur une autre ligne_ (engine `moveMoney`). */
+export const planMoveRequestSchema = z.object({
+  month: monthKeySchema,
+  fromLineId: idSchema,
+  toLineId: idSchema,
+  amount: positiveCentsSchema,
+});
+export type PlanMoveRequest = z.infer<typeof planMoveRequestSchema>;
+
+export const planMoveResponseSchema = z.object({
+  overrides: z.array(lineOverrideSchema),
+});
+export type PlanMoveResponse = z.infer<typeof planMoveResponseSchema>;
+
+export const subscriptionsResponseSchema = z.object({
+  lines: z.array(lineSchema),
+  /** engine `subscriptionTotals()`. */
+  monthly: centsSchema,
+  yearly: centsSchema,
+});
+export type SubscriptionsResponse = z.infer<typeof subscriptionsResponseSchema>;
