@@ -7,7 +7,7 @@ import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { MonthSwitcher } from "@/ui/pocket/month-switcher";
 import { NavigationShell } from "./navigation-shell";
-import { splitFirstWord, TopAppBar } from "./top-app-bar";
+import { TopAppBar } from "./top-app-bar";
 import { glyphParts, PocketGlyph, Wordmark } from "./wordmark";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/plan" }));
@@ -63,12 +63,9 @@ describe("NavigationShell", () => {
 });
 
 describe("TopAppBar", () => {
-  it("splits the first word off a title", () => {
-    expect(splitFirstWord("Plan")).toEqual(["Plan", ""]);
-    expect(splitFirstWord("Lignes archivées")).toEqual([
-      "Lignes",
-      " archivées",
-    ]);
+  it("never swipes a lone letter: À venir is swiped whole", () => {
+    const html = renderToStaticMarkup(<TopAppBar title="À venir" topLevel />);
+    expect(html).toContain('<span class="title-swipe">À venir</span>');
   });
 
   it("swipes the first word on top-level screens only", () => {

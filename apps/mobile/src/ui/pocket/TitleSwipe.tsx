@@ -1,5 +1,6 @@
-// The highlighter swipe under a title's first word (rebrand spec §
-// Surligneur): top-level screens only, like a student marking a heading. It
+// The highlighter swipe under a title's first word, or its first two when
+// the first is a lone letter (_À venir_) (rebrand spec § Surligneur):
+// top-level screens only, like a student marking a heading. It
 // draws in left to right once when the screen arrives, never again for
 // changes the person didn't cause; under reduced motion it is simply there.
 import { corner, motion } from "@pocket/tokens";

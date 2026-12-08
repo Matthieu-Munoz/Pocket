@@ -2,6 +2,9 @@
 // the same way (rebrand spec: docs/superpowers/specs/2026-12-08-rebrand-design.md).
 // Results name tokens (`@pocket/tokens`), never colors: each app maps them.
 
+export { brandPocket } from "./brand-pocket";
+export { splitTitleSwipe } from "./title-swipe";
+
 const n = (v: number) => String(Math.round(v * 1000) / 1000);
 
 /**

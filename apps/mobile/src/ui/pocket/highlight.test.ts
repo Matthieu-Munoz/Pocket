@@ -8,6 +8,10 @@ describe("splitTitle", () => {
     expect(splitTitle("Mes comptes")).toEqual(["Mes", " comptes"]);
     expect(splitTitle("Reste à dépenser")).toEqual(["Reste", " à dépenser"]);
   });
+
+  it("never swipes a lone letter: a short first word takes the next one along", () => {
+    expect(splitTitle("À venir")).toEqual(["À venir", ""]);
+  });
 });
 
 describe("heroParts", () => {

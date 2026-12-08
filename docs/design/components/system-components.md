@@ -174,16 +174,16 @@ The month switcher's name is a button: tapping it opens the month list ([Date an
 
 ### Tokens
 
-| Part           | Value                                                                                                                                                                                           |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Height         | Small 64dp; medium flexible 112dp expanded → 64dp                                                                                                                                               |
-| Container      | `surface` at rest; `surfaceContainer` once content scrolls under it (M3 scroll behavior, `spring.effects.default`)                                                                              |
-| Title          | Small `titleLarge` `onSurface`; medium expanded `headlineMedium`; top-level titles get the title swipe (`pocket.highlight`) under the first word, on web too                                    |
-| Month switcher | Month name `titleLarge` `onSurface`, range `bodySmall` `onSurfaceVariant` under it                                                                                                              |
-| Icons          | 24dp, navigation `onSurface`, actions `onSurfaceVariant`                                                                                                                                        |
-| Padding        | `space.1` start (icon button's own padding brings it to 16), `space.1` end; title starts at 16dp without a navigation icon, 56dp with one (Home's `chevron_left` counts as the navigation icon) |
-| Elevation      | 0; color carries the scrolled state                                                                                                                                                             |
-| Insets         | Extends behind the status bar (edge-to-edge); content padded by the inset                                                                                                                       |
+| Part           | Value                                                                                                                                                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Height         | Small 64dp; medium flexible 112dp expanded → 64dp                                                                                                                                                                                 |
+| Container      | `surface` at rest; `surfaceContainer` once content scrolls under it (M3 scroll behavior, `spring.effects.default`)                                                                                                                |
+| Title          | Small `titleLarge` `onSurface`; medium expanded `headlineMedium`; top-level titles get the title swipe (`pocket.highlight`) under the first word (the first two when the first has fewer than two letters: _À venir_), on web too |
+| Month switcher | Month name `titleLarge` `onSurface`, range `bodySmall` `onSurfaceVariant` under it                                                                                                                                                |
+| Icons          | 24dp, navigation `onSurface`, actions `onSurfaceVariant`                                                                                                                                                                          |
+| Padding        | `space.1` start (icon button's own padding brings it to 16), `space.1` end; title starts at 16dp without a navigation icon, 56dp with one (Home's `chevron_left` counts as the navigation icon)                                   |
+| Elevation      | 0; color carries the scrolled state                                                                                                                                                                                               |
+| Insets         | Extends behind the status bar (edge-to-edge); content padded by the inset                                                                                                                                                         |
 
 ### States
 

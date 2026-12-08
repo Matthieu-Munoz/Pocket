@@ -1,11 +1,15 @@
 // Where the Surligneur goes on text (rebrand spec § Surligneur): the first
-// word of a top-level title, and the hero's whole number.
-import { type Cents, formatMoney } from "@pocket/shared";
+// word of a top-level title (two when the first is a lone letter), and the
+// hero's whole number.
+import { type Cents, formatMoney, splitTitleSwipe } from "@pocket/shared";
 
-/** The first word (swiped) and the rest of a title, rest keeping its leading space. */
+/**
+ * The swiped part of a title and the rest, rest keeping its leading space:
+ * the first word, or the first two when the first has under two letters
+ * (_À venir_). The rule is shared with the web (`splitTitleSwipe`).
+ */
 export function splitTitle(title: string): [string, string] {
-  const space = title.indexOf(" ");
-  return space < 0 ? [title, ""] : [title.slice(0, space), title.slice(space)];
+  return splitTitleSwipe(title);
 }
 
 /** The hero's figure as euros (hero size) and `,65 €` (the smaller cents style). */

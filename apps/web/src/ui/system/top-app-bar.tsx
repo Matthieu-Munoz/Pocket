@@ -1,3 +1,4 @@
+import { splitTitleSwipe } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { cx } from "./cx";
 
@@ -9,16 +10,10 @@ export type TopAppBarProps = {
   actions?: ReactNode;
   /** Replaces the title (Home's month switcher). */
   titleSlot?: ReactNode;
-  /** A top-level destination: the title's first word gets the highlighter swipe. */
+  /** A top-level destination: the title's first word gets the highlighter swipe (_À venir_ whole: never a lone letter). */
   topLevel?: boolean;
   className?: string;
 };
-
-/** _Lignes archivées_ → _Lignes_ and _ archivées_. */
-export function splitFirstWord(title: string): [string, string] {
-  const match = /^(\S+)([\s\S]*)$/.exec(title);
-  return match ? [match[1] ?? title, match[2] ?? ""] : [title, ""];
-}
 
 /** The title, its first word swiped with the highlighter on top-level screens. */
 function Title({
@@ -29,7 +24,7 @@ function Title({
   topLevel: boolean;
 }) {
   if (!topLevel) return title;
-  const [first, rest] = splitFirstWord(title);
+  const [first, rest] = splitTitleSwipe(title);
   return (
     <>
       <span className="title-swipe">{first}</span>
