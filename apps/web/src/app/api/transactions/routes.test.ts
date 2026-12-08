@@ -68,7 +68,11 @@ async function call(
       },
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     }),
-    { params: Promise.resolve(opts.id ? { id: opts.id } : {}) },
+    {
+      params: Promise.resolve<Record<string, string>>(
+        opts.id ? { id: opts.id } : {},
+      ),
+    },
   );
   return { status: res.status, json: await res.json() };
 }

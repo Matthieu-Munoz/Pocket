@@ -8,7 +8,6 @@ import {
   type MonthStartRule,
   newId,
   type Transaction,
-  type TransactionsListQuery,
   transactionUpsertSchema,
 } from "@pocket/shared";
 import {
@@ -93,9 +92,9 @@ afterAll(async () => {
   await t?.drop();
 });
 
-const list = (query: TransactionsListQuery) =>
-  listTransactions(t.db, query, rules);
-const ids = async (query: TransactionsListQuery) =>
+type Query = Parameters<typeof listTransactions>[1];
+const list = (query: Query) => listTransactions(t.db, query, rules);
+const ids = async (query: Query) =>
   (await list(query)).transactions.map((tx) => tx.id);
 
 const newestFirst = (a: Transaction, b: Transaction) =>
