@@ -1,13 +1,12 @@
 "use client";
 
-import type { Group, Line } from "@pocket/shared";
+import { type Group, type Line, monthWords } from "@pocket/shared";
 import { useMemo, useState } from "react";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { kindForGroup } from "@/ui/plan/group-style";
 import { LineEditor } from "@/ui/plan/line-editor";
 import { emptyLineForm, lineFormFromLine } from "@/ui/plan/line-form";
 import { LineRow } from "@/ui/plan/line-row";
-import { monthInText } from "@/ui/plan/plan-summary";
 import { buildPlanView, planContext } from "@/ui/plan/plan-view";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
@@ -25,7 +24,7 @@ type Editing =
  */
 export function LinesStep(props: StepData) {
   const { current, groups, lines } = props;
-  const { busy, advance, router } = useSetupNav("lines");
+  const { busy, advance, router, errorBox } = useSetupNav("lines");
   const [editing, setEditing] = useState<Editing | null>(null);
 
   const view = useMemo(
@@ -62,8 +61,8 @@ export function LinesStep(props: StepData) {
         rules={props.rules}
         month={current}
         current={current}
-        compact
         saveAndAdd
+        autoFocus
         onClose={() => setEditing(null)}
         onSaved={(_line, again) => {
           router.refresh();
@@ -85,7 +84,6 @@ export function LinesStep(props: StepData) {
         rules={props.rules}
         month={current}
         current={current}
-        compact
         onClose={() => setEditing(null)}
         onSaved={() => {
           router.refresh();
@@ -96,6 +94,7 @@ export function LinesStep(props: StepData) {
 
   return (
     <>
+      {errorBox}
       <div className="flex flex-col gap-6">
         {view.groups.map(({ group, rows }) => (
           <section key={group.id} aria-labelledby={`group-${group.id}`}>
@@ -115,11 +114,8 @@ export function LinesStep(props: StepData) {
                     group={group}
                     month={current}
                     current={current}
-                    href={`/setup/lines?line=${row.line.id}`}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      setEditing({ kind: "line", line: row.line });
-                    }}
+                    as="button"
+                    onClick={() => setEditing({ kind: "line", line: row.line })}
                   />
                 ))}
               </ul>
@@ -127,7 +123,9 @@ export function LinesStep(props: StepData) {
             <Button
               variant="text"
               icon="add"
-              className="ms-1"
+              // The icon on the line names (16 + 32 + 12), or on the group
+              // name (16 + 24 + 8) with no lines; 12px padding before it.
+              className={rows.length > 0 ? "ms-12" : "ms-9"}
               aria-label={`Ajouter une ligne dans ${group.name}`}
               onClick={() => setEditing({ kind: "new", group, round: 0 })}
             >
@@ -163,7 +161,7 @@ export function LinesStep(props: StepData) {
             className="sticky bottom-0 -mx-4 flex flex-col gap-1 border-t border-divider bg-surface px-4 py-3"
           >
             <p className="flex items-baseline justify-between gap-4 text-body-large text-on-surface">
-              <span>{`Marge prévue en ${monthInText(current, current)}`}</span>
+              <span>{`Marge prévue en ${monthWords(current, current)}`}</span>
               <MoneyText
                 cents={view.summary.margin}
                 style="pencil"

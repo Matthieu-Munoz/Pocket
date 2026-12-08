@@ -83,6 +83,7 @@ async function PlanContent({
     <PlanScreen
       month={month}
       current={data.current}
+      today={data.today}
       min={data.min}
       max={data.max}
       rules={data.rules}
@@ -110,7 +111,7 @@ async function PlanContent({
 /** Loading (plan.md § States): the figures as blocks, two skeleton groups. */
 function PlanSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[45rem] px-4 min-[600px]:px-6 min-[840px]:px-8">
+    <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8">
       <TopAppBar title="Plan" topLevel />
       <div aria-hidden className="flex flex-col gap-6">
         <div className="flex gap-6">

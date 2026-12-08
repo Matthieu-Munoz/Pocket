@@ -7,14 +7,17 @@ import { GroupEditorDialog } from "@/ui/plan/group-editor";
 import { type GroupLook, nextGroupColor } from "@/ui/plan/group-style";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
-import { IconButton } from "@/ui/system/icon-button";
 import { type GroupItem, initialGroupItems } from "../setup-steps";
 import { saveGroupItems, withGroupIds } from "../setup-writes";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 
-/** Step 4, _Groupes_: check the groups that serve; rename or recolor any. */
+/**
+ * Step 4, _Groupes_: check the groups that serve; the name opens the group
+ * editor to rename or recolor it, only the checkbox toggles (setup.md §
+ * Step 4).
+ */
 export function GroupsStep(props: StepData) {
-  const { busy, advance } = useSetupNav("groups");
+  const { busy, advance, errorBox } = useSetupNav("groups");
   const [items, setItems] = useState(() =>
     initialGroupItems(props.groups, props.lines),
   );
@@ -36,6 +39,7 @@ export function GroupsStep(props: StepData) {
 
   return (
     <>
+      {errorBox}
       <ul className="flex flex-col">
         {items.map((item) => (
           <li key={item.key}>
@@ -43,22 +47,26 @@ export function GroupsStep(props: StepData) {
               checked={item.checked}
               disabled={item.locked}
               onChange={(value) => update(item.key, { checked: value })}
+              className="[&>label]:flex-none"
               label={
-                <span className="flex items-center gap-3">
+                <span className="flex items-center">
                   <GroupAvatar
                     color={item.look.color}
                     icon={item.look.icon}
                     size="dense"
                   />
-                  <span className="truncate">{item.look.name}</span>
+                  <span className="sr-only">{item.look.name}</span>
                 </span>
               }
               trailing={
-                <IconButton
-                  icon="edit"
-                  label={`Modifier ${item.look.name}`}
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  className="state-layer -ms-4 flex min-h-12 min-w-0 flex-1 items-center rounded-medium px-4 text-start text-body-large text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-primary"
                   onClick={() => setEditing({ key: item.key, look: item.look })}
-                />
+                >
+                  <span className="truncate">{item.look.name}</span>
+                </button>
               }
             />
           </li>
@@ -84,6 +92,7 @@ export function GroupsStep(props: StepData) {
 
       <GroupEditorDialog
         open={editing !== null}
+        isNew={editing?.key === null}
         initial={
           editing?.look ?? { name: "", icon: "cottage", color: "ardoise" }
         }

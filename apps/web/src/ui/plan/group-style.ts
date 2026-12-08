@@ -1,6 +1,6 @@
 // Group identity: the ten colors with their French names and token classes,
-// the starter groups, the curated icon grid (02-color § Group colors,
-// 07-iconography § Group icons).
+// the starter groups (02-color § Group colors). The curated icon grid and the
+// icons' French names are @pocket/shared's (GROUP_ICON_THEMES, groupIconLabel).
 import type { Group, GroupColor, LineKind } from "@pocket/shared";
 import type { IconName } from "@/ui/system/icon-names";
 
@@ -138,88 +138,6 @@ export const LOANS_GROUP: GroupLook = {
   color: "ardoise",
   icon: "request_quote",
 };
-
-/** 07-iconography § Group icons, by theme. */
-export const GROUP_ICON_THEMES: readonly { icons: readonly IconName[] }[] = [
-  {
-    icons: [
-      "cottage",
-      "bolt",
-      "water_drop",
-      "wifi",
-      "chair",
-      "cleaning_services",
-      "home_repair_service",
-    ],
-  },
-  {
-    icons: [
-      "shopping_cart",
-      "local_grocery_store",
-      "restaurant",
-      "local_cafe",
-      "local_bar",
-      "bakery_dining",
-    ],
-  },
-  {
-    icons: [
-      "directions_car",
-      "local_gas_station",
-      "train",
-      "directions_bus",
-      "pedal_bike",
-      "local_parking",
-      "flight",
-    ],
-  },
-  {
-    icons: [
-      "medical_services",
-      "medication",
-      "spa",
-      "content_cut",
-      "fitness_center",
-    ],
-  },
-  {
-    icons: [
-      "pets",
-      "child_care",
-      "school",
-      "checkroom",
-      "redeem",
-      "celebration",
-      "favorite",
-    ],
-  },
-  {
-    icons: [
-      "movie",
-      "sports_esports",
-      "menu_book",
-      "music_note",
-      "beach_access",
-      "park",
-      "local_activity",
-    ],
-  },
-  {
-    icons: [
-      "payments",
-      "savings",
-      "account_balance",
-      "credit_card",
-      "request_quote",
-      "receipt_long",
-      "work",
-      "volunteer_activism",
-    ],
-  },
-  {
-    icons: ["smartphone", "subscriptions", "cloud", "computer", "headphones"],
-  },
-];
 
 /**
  * The next unused color in table order; once all ten are used, the least

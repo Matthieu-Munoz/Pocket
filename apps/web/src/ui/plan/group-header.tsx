@@ -19,6 +19,7 @@ export function groupLabel(group: Group, lines: number, total: Cents): string {
  * its overflow menu holds the group's actions.
  */
 export function GroupHeader({
+  id,
   group,
   lines,
   total,
@@ -26,6 +27,8 @@ export function GroupHeader({
   onToggle,
   menu,
 }: {
+  /** The heading's id, which the group's section and listbox are labelled by. */
+  id?: string;
   group: Group;
   lines: number;
   total: Cents;
@@ -35,27 +38,33 @@ export function GroupHeader({
   menu?: MenuItem[];
 }) {
   return (
-    <div className="mt-8 flex items-center gap-1 first:mt-2">
-      <h2 className="min-w-0 flex-1">
+    // Sticky in the list (plan.md § Web layout), under the compact top app bar.
+    <div className="sticky top-top-app-bar-small z-10 mt-8 flex items-center gap-1 bg-surface medium:top-0">
+      <h2 id={id} className="min-w-0 flex-1">
         <button
           type="button"
           aria-expanded={expanded}
-          aria-label={groupLabel(group, lines, total)}
           onClick={onToggle}
           className="state-layer flex min-h-12 w-full items-center gap-2 rounded-small px-4 text-start"
         >
-          <GroupAvatar color={group.color} icon={group.icon} size="chip" />
-          <span className="min-w-0 flex-1 truncate text-title-small text-on-surface">
-            {group.name}
+          {/* Named from content (label in name): the sentence is read, what
+              is seen is hidden from the tree. */}
+          <span aria-hidden="true" className="contents">
+            <GroupAvatar color={group.color} icon={group.icon} size="chip" />
+            <span className="min-w-0 flex-1 truncate text-title-small text-on-surface">
+              {group.name}
+            </span>
+            <MoneyText cents={total} style="pencil" size="small" inRow />
+            <Icon
+              name="expand_more"
+              className={cx(
+                // spring.spatial.fast; reduced motion: the chevron swaps.
+                "text-on-surface-variant motion-safe:transition-transform motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-spatial-fast",
+                expanded && "rotate-180",
+              )}
+            />
           </span>
-          <MoneyText cents={total} style="pencil" size="small" inRow />
-          <Icon
-            name="expand_more"
-            className={cx(
-              "text-on-surface-variant transition-transform",
-              expanded && "rotate-180",
-            )}
-          />
+          <span className="sr-only">{groupLabel(group, lines, total)}</span>
         </button>
       </h2>
       {menu ? (

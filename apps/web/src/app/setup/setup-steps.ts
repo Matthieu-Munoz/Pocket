@@ -17,6 +17,7 @@ import {
   type SetupState,
   type SetupStep,
   spokenRange,
+  withDe,
 } from "@pocket/shared";
 import {
   type GroupLook,
@@ -80,12 +81,44 @@ export function stepLabel(step: SetupPhaseStep): string {
 
 /** Each step's title (setup.md § Steps), the h1. */
 export const STEP_TITLES: Record<SetupPhaseStep, string> = {
-  "start-day": "Quand commence ton mois ?",
+  "start-day": "Quand commence ton mois\u202f?",
   accounts: "Tes comptes aujourd’hui",
   pots: "Tes poches",
   groups: "Tes groupes",
   lines: "Ton plan",
 };
+
+/** The step names (09-content § Setup), for the skip announcement. */
+export const STEP_NAMES: Record<SetupPhaseStep, string> = {
+  "start-day": "Début du mois",
+  accounts: "Comptes",
+  pots: "Poches",
+  groups: "Groupes",
+  lines: "Lignes",
+};
+
+/**
+ * The steps behind `step` left with _Passer_, as the data shows them:
+ * _Poches_ passed with a savings account and no pot. (_Lignes_, the other
+ * optional step, is the last one.)
+ */
+export function skippedSteps(
+  step: SetupPhaseStep,
+  data: {
+    accounts: readonly { kind: string }[];
+    pots: readonly unknown[];
+  },
+): SetupPhaseStep[] {
+  const behind = (s: SetupPhaseStep) =>
+    SETUP_PHASE_STEPS.indexOf(s) < SETUP_PHASE_STEPS.indexOf(step);
+  const hasSavings = data.accounts.some((a) => a.kind === "savings");
+  return behind("pots") && hasSavings && data.pots.length === 0 ? ["pots"] : [];
+}
+
+/** _Étape passée : Poches._, read on the last step (setup.md § Accessibility). */
+export function skippedAnnouncement(steps: readonly SetupPhaseStep[]): string {
+  return steps.map((s) => `Étape passée\u00a0: ${STEP_NAMES[s]}.`).join(" ");
+}
 
 /**
  * Step 1's live preview: the budget month today falls in with the chosen
@@ -101,7 +134,7 @@ export function startDayPreview(
   const rules = [{ fromMonth: month, startDay }];
   const range = budgetMonthRange(month, rules);
   const [, m] = parseMonthKey(month);
-  const sentence = `Ton mois de ${monthName(m, "long")} ${spokenRange(range).replace(/^du /, "ira du ")}.`;
+  const sentence = `Ton mois ${withDe(monthName(m, "long"))} ${spokenRange(range).replace(/^du /, "ira du ")}.`;
   let february: string | null = null;
   if (startDay >= 29) {
     const [year, current] = parseMonthKey(month);
@@ -133,7 +166,7 @@ export function potsCheck(
     };
   }
   return {
-    text: `${account.name} : ${formatMoney(account.balance, { centsMode: "always" })}, dont ${formatMoney(rest, { centsMode: "always" })} non attribués`,
+    text: `${account.name}\u00a0: ${formatMoney(account.balance, { centsMode: "always" })}, dont ${formatMoney(rest, { centsMode: "always" })} non attribués`,
     over: false,
   };
 }

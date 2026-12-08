@@ -8,6 +8,9 @@ import {
   potsCheck,
   previousStep,
   SETUP_PHASE_STEPS,
+  STEP_TITLES,
+  skippedAnnouncement,
+  skippedSteps,
   startDayPreview,
   stepLabel,
 } from "./setup-steps";
@@ -31,6 +34,12 @@ describe("setup steps in Phase 1 (five steps)", () => {
   });
 });
 
+describe("STEP_TITLES (R1 French spacing)", () => {
+  it("a narrow no-break space before the question mark", () => {
+    expect(STEP_TITLES["start-day"]).toBe("Quand commence ton mois\u202f?");
+  });
+});
+
 describe("startDayPreview (setup.md § Step 1)", () => {
   const today = "2026-12-10" as IsoDate;
 
@@ -44,6 +53,12 @@ describe("startDayPreview (setup.md § Step 1)", () => {
   it("the 1st", () => {
     expect(startDayPreview(today, 1).sentence).toBe(
       "Ton mois de décembre ira du 1er décembre au 31 décembre.",
+    );
+  });
+
+  it("elides _de_ before a vowel: _Ton mois d’août_", () => {
+    expect(startDayPreview("2026-08-10" as IsoDate, 5).sentence).toBe(
+      "Ton mois d’août ira du 5 août au 4 septembre.",
     );
   });
 
@@ -65,6 +80,8 @@ describe("potsCheck (setup.md § Step 3, Data)", () => {
       "Livret A : 6 200,00 €, dont 203,32 € non attribués",
     );
     expect(check.over).toBe(false);
+    // R1: a no-break space before the colon.
+    expect(check.text.startsWith("Livret A\u00a0: ")).toBe(true);
   });
 
   it("says by how much the pots go over the balance", () => {
@@ -154,5 +171,31 @@ describe("entering and leaving setup (setup.md § Entry points)", () => {
     expect(finishLaterPatch({ step: "pots", doneAt: null })).toBeNull();
     expect(finishLaterPatch({ step: null, doneAt: null })).toBeNull();
     expect(finishLaterPatch({ step: null, doneAt: done })).toBeNull();
+  });
+});
+
+describe("skipped steps (pocket-components § Setup progress)", () => {
+  const savings = { kind: "savings" as const };
+  const current = { kind: "current" as const };
+  it("Poches passed with a savings account and no pot is skipped", () => {
+    expect(skippedSteps("groups", { accounts: [savings], pots: [] })).toEqual([
+      "pots",
+    ]);
+    expect(skippedSteps("lines", { accounts: [savings], pots: [] })).toEqual([
+      "pots",
+    ]);
+  });
+  it("not before step 3 is behind, with a pot, or with no savings account", () => {
+    expect(skippedSteps("pots", { accounts: [savings], pots: [] })).toEqual([]);
+    expect(
+      skippedSteps("groups", { accounts: [savings], pots: [{ id: "p" }] }),
+    ).toEqual([]);
+    expect(skippedSteps("lines", { accounts: [current], pots: [] })).toEqual(
+      [],
+    );
+  });
+  it("announces them by step name with a no-break space before the colon", () => {
+    expect(skippedAnnouncement(["pots"])).toBe("Étape passée : Poches.");
+    expect(skippedAnnouncement([])).toBe("");
   });
 });

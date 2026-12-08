@@ -1,20 +1,12 @@
 import {
   formatMoney,
-  formatMonth,
   type MonthKey,
-  monthName,
+  monthWords,
   type PlanSummary,
-  parseMonthKey,
+  withDe,
 } from "@pocket/shared";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
-
-/** _décembre_, or _janvier 2027_ outside the current year. */
-export function monthInText(month: MonthKey, current: MonthKey): string {
-  const [y, m] = parseMonthKey(month);
-  const [cy] = parseMonthKey(current);
-  return y === cy ? monthName(m, "long") : formatMonth(month, "long");
-}
 
 /**
  * Plan's three figures for the month (plan.md § Content hierarchy), all in
@@ -40,7 +32,7 @@ export function PlanSummaryFigures({
   ];
   return (
     <section
-      aria-label={`Plan de ${monthInText(month, current)}`}
+      aria-label={`Plan ${withDe(monthWords(month, current))}`}
       className={cx(
         "flex flex-col gap-2 rounded-extra-large bg-object px-5 py-4",
         className,

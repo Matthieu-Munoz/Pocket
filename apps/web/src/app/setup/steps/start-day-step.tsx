@@ -26,7 +26,7 @@ export function StartDayStep({
   today: IsoDate;
   startDay: number;
 }) {
-  const { busy, advance } = useSetupNav("start-day");
+  const { busy, advance, errorBox } = useSetupNav("start-day");
   const [choice, setChoice] = useState<Choice>(
     startDay === 1 ? "1" : startDay === 5 ? "5" : "other",
   );
@@ -38,6 +38,7 @@ export function StartDayStep({
 
   return (
     <>
+      {errorBox}
       <RadioGroup<Choice>
         legend="Début du mois"
         className="[&>legend]:sr-only"

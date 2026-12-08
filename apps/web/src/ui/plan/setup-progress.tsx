@@ -28,24 +28,50 @@ export function SetupProgress({
       <div className="flex gap-1">
         {Array.from({ length: total }, (_, i) => {
           const step = i + 1;
+          if (step !== current && skipped.includes(step)) {
+            return <SkippedSegment key={step} />;
+          }
           return (
             <span
-              // biome-ignore lint/suspicious/noArrayIndexKey: fixed segments
-              key={i}
+              key={step}
               className={cx(
-                "h-1.5 flex-1 rounded-full transition-colors",
+                "h-1.5 flex-1 rounded-full motion-safe:transition-colors motion-safe:duration-(--duration-effects-default) motion-safe:ease-effects-default",
                 step === current
                   ? "bg-highlight"
-                  : skipped.includes(step)
-                    ? "border-[1.5px] border-dashed border-pencil-line bg-surface-container-high"
-                    : step < current
-                      ? "bg-ink"
-                      : "bg-surface-container-high",
+                  : step < current
+                    ? "bg-ink"
+                    : "bg-surface-container-high",
               )}
             />
           );
         })}
       </div>
     </div>
+  );
+}
+
+/**
+ * A skipped step: the well with the planned outline, pencil line 1.5px in
+ * dash 4, gap 3 (05-shape-elevation § Planned outline), which a CSS dashed
+ * border can't draw.
+ */
+function SkippedSegment() {
+  return (
+    <svg
+      aria-hidden
+      data-skipped
+      className="h-1.5 flex-1 overflow-visible"
+      preserveAspectRatio="none"
+    >
+      <rect
+        x="0.75"
+        y="0.75"
+        rx="2.25"
+        style={{ width: "calc(100% - 1.5px)", height: "calc(100% - 1.5px)" }}
+        className="fill-surface-container-high stroke-pencil-line"
+        strokeWidth={1.5}
+        strokeDasharray="4 3"
+      />
+    </svg>
   );
 }

@@ -3,15 +3,15 @@
 import {
   type Cents,
   capitalize,
-  formatMonth,
   type Line,
   type LineOverride,
   type MonthKey,
-  monthName,
-  parseMonthKey,
+  monthWords,
+  SCHEMA_MESSAGES,
+  withDe,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
@@ -21,16 +21,9 @@ import { MoneyField } from "@/ui/system/money-field";
 import { formatMoneyInput } from "@/ui/system/money-field-logic";
 import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { DiscardDialog } from "./discard-dialog";
+import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import { overrideMonthOptions } from "./line-form";
-
-/** _Décembre 2026_, or _Décembre_ in the current year. */
-function monthTitle(month: MonthKey, current: MonthKey): string {
-  const [y, m] = parseMonthKey(month);
-  const [cy] = parseMonthKey(current);
-  return capitalize(
-    y === cy ? monthName(m, "long") : formatMonth(month, "long"),
-  );
-}
 
 /**
  * _Montants différents_ (plan.md § Month overrides): every override of the
@@ -70,8 +63,7 @@ export function OverridesSection({
         params: { id: line.id, month: o.month },
       });
       refresh();
-      const [, m] = parseMonthKey(o.month);
-      snackbar.show(`Montant de ${monthName(m, "long")} retiré`, {
+      snackbar.show(`Montant ${withDe(monthWords(o.month, current))} retiré`, {
         label: "Annuler",
         onAction: () => {
           void put(o.month, o.amount).then(refresh, (error) => {
@@ -94,7 +86,9 @@ export function OverridesSection({
               key={o.month}
               className="flex min-h-12 items-center gap-2 text-body-large text-on-surface"
             >
-              <span className="flex-1">{monthTitle(o.month, current)}</span>
+              <span className="flex-1">
+                {capitalize(monthWords(o.month, current))}
+              </span>
               <MoneyText
                 cents={o.amount}
                 style="pencil"
@@ -114,6 +108,7 @@ export function OverridesSection({
         icon="edit_calendar"
         className="self-start"
         writes
+        aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
         Changer pour un mois
@@ -178,40 +173,63 @@ function OverrideForm({
   onSave: (month: MonthKey, amount: Cents) => Promise<void>;
 }) {
   const weekly = line.frequency === "weekly";
+  const uid = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const invalid = useInvalidSubmit();
   const [m, setM] = useState<MonthKey>(month);
   const [amount, setAmount] = useState<Cents | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [confirmLeave, setConfirmLeave] = useState(false);
   const options = overrideMonthOptions(current, month);
+  const dirty = m !== month || amount !== null;
+  const close = () => (dirty ? setConfirmLeave(true) : onCancel());
+  useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
+
+  const save = async () => {
+    if (saving) return;
+    setFormError(null);
+    if (amount === null) {
+      setError(parseError ?? SCHEMA_MESSAGES.amountMissing);
+      invalid.report([`${uid}-amount`]);
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSave(m, amount);
+    } catch (e) {
+      // A server failure goes at the top of the form (R13), the field keeps its value.
+      setFormError(apiErrorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="flex flex-col gap-2 text-on-surface"
-      onSubmit={async (event) => {
+      onSubmit={(event) => {
         event.preventDefault();
-        if (amount === null) {
-          setError(parseError ?? "Indique un montant");
-          return;
-        }
-        setSaving(true);
-        try {
-          await onSave(m, amount);
-        } catch (e) {
-          setError(apiErrorMessage(e));
-        } finally {
-          setSaving(false);
-        }
+        void save();
       }}
     >
+      <FormError message={formError} onRetry={() => void save()} />
+      {invalid.region}
       <Select
         label="Mois"
         options={options}
         value={m}
-        onChange={(event) => setM(event.target.value as MonthKey)}
+        onChange={(event) => {
+          if (!saving) setM(event.target.value as MonthKey);
+        }}
       />
       <MoneyField
+        id={`${uid}-amount`}
+        readOnly={saving}
         label="Montant"
         value={amount}
         allowZero
@@ -225,13 +243,21 @@ function OverrideForm({
         }}
       />
       <div className="mt-2 flex flex-wrap justify-end gap-2">
-        <Button variant="text" onClick={onCancel}>
+        <Button variant="text" onClick={close}>
           Annuler
         </Button>
         <Button type="submit" writes loading={saving}>
           Enregistrer
         </Button>
       </div>
+      <DiscardDialog
+        open={confirmLeave}
+        onContinue={() => setConfirmLeave(false)}
+        onDiscard={() => {
+          setConfirmLeave(false);
+          onCancel();
+        }}
+      />
     </form>
   );
 }

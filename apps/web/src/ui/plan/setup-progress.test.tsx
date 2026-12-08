@@ -17,16 +17,29 @@ describe("SetupProgress", () => {
     expect(s[5]).not.toContain("border-dashed");
   });
 
-  it("draws a skipped step as a well with a dashed pencil outline", () => {
-    const s = segments(
-      renderToStaticMarkup(
-        <SetupProgress current={5} total={6} skipped={[3]} />,
-      ),
+  it("draws a skipped step as a well with a 4/3 dashed pencil outline (foundations-13)", () => {
+    const html = renderToStaticMarkup(
+      <SetupProgress current={5} total={6} skipped={[3]} />,
     );
-    expect(s[2]).toContain("bg-surface-container-high");
-    expect(s[2]).toContain("border-dashed");
-    expect(s[2]).toContain("border-pencil-line");
-    expect(s[2]).not.toContain("bg-ink");
+    const s = segments(html);
+    // Five plain segments and one drawn outline, third in order.
+    expect(s).toHaveLength(5);
     expect(s[1]).toContain("bg-ink");
+    expect(s[2]).toContain("bg-ink");
+    expect(html.indexOf("data-skipped")).toBeGreaterThan(
+      html.indexOf(s[1] ?? ""),
+    );
+    expect(html).toMatch(
+      /<rect[^>]*class="fill-surface-container-high stroke-pencil-line"[^>]*stroke-width="1.5"[^>]*stroke-dasharray="4 3"/,
+    );
+    expect(html).not.toContain("border-dashed");
+  });
+
+  it("transitions colour only with motion allowed, on the motion tokens", () => {
+    const s = segments(
+      renderToStaticMarkup(<SetupProgress current={2} total={5} />),
+    );
+    expect(s[0]).toContain("motion-safe:transition-colors");
+    expect(s[0]).toContain("motion-safe:duration-(--duration-effects-default)");
   });
 });

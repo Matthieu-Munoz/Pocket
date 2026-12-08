@@ -1,9 +1,8 @@
-import { GROUP_COLORS } from "@pocket/shared";
+import { GROUP_COLORS, GROUP_ICONS, isGroupIcon } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import { ICON_NAMES } from "@/ui/system/icon-names";
 import {
   GROUP_COLOR_LABELS,
-  GROUP_ICON_THEMES,
   kindForGroup,
   LOANS_GROUP,
   nextGroupColor,
@@ -38,10 +37,14 @@ describe("starter groups (02-color § Group colors, setup.md § Step 4)", () => 
     expect(GROUP_COLOR_LABELS.ardoise).toBe("Ardoise");
   });
 
-  it("the icon grid only offers loaded glyphs", () => {
+  it("the shared icon grid only offers loaded glyphs", () => {
     const loaded = new Set<string>(ICON_NAMES);
-    for (const theme of GROUP_ICON_THEMES) {
-      for (const icon of theme.icons) expect(loaded.has(icon)).toBe(true);
+    for (const icon of GROUP_ICONS) expect(loaded.has(icon)).toBe(true);
+  });
+
+  it("the starter groups' icons are curated ones", () => {
+    for (const g of [...STARTER_GROUPS, LOANS_GROUP]) {
+      expect(isGroupIcon(g.icon)).toBe(true);
     }
   });
 });
