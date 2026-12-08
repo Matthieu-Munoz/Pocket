@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SCHEMA_MESSAGES } from "./messages";
 
 export type { Cents } from "../money";
 
@@ -27,7 +28,7 @@ function isRealDate(s: string): boolean {
 /** A civil date, `YYYY-MM-DD`. */
 export const isoDateSchema = z
   .string()
-  .refine(isRealDate, { message: "Date invalide" })
+  .refine(isRealDate, { message: SCHEMA_MESSAGES.invalidDate })
   .brand<"IsoDate">();
 export type IsoDate = z.infer<typeof isoDateSchema>;
 

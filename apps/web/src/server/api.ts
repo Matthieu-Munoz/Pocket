@@ -20,6 +20,7 @@ import {
   idSchema,
   type MonthKey,
   monthKeySchema,
+  SCHEMA_MESSAGES,
   type Timestamp,
 } from "@pocket/shared";
 import { connection } from "next/server";
@@ -66,8 +67,8 @@ export function invalid(message: string): ServiceError {
   return new ServiceError(400, "invalid", message);
 }
 
-/** Developer-only message (roadmap §2.5): clients never send these. */
-const MALFORMED = "Malformed request";
+/** Malformed JSON, or a failure with no issue: only a broken client sends these (R35). */
+const MALFORMED = SCHEMA_MESSAGES.invalidRequest;
 
 /** `schema.parse(value)`, failing with a 400 carrying the first issue's message. */
 export function validate<S extends z.ZodType>(

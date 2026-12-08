@@ -58,10 +58,13 @@ describe("parseJson", () => {
     expect(error).toMatchObject({ status: 400, code: "invalid" });
   });
 
-  it("malformed JSON: 400 invalid", async () => {
+  it("malformed JSON: 400 invalid, La requête est invalide. (R35)", async () => {
     const res = await createLine(post("{not json"));
     expect(res.status).toBe(400);
-    expect((await res.json()).error.code).toBe("invalid");
+    expect((await res.json()).error).toEqual({
+      code: "invalid",
+      message: "La requête est invalide.",
+    });
   });
 
   it("a valid body comes back parsed, defaults applied", async () => {
@@ -87,12 +90,16 @@ describe("parseQuery", () => {
     ).toEqual({});
   });
 
-  it("a bad value: ServiceError(400, invalid)", async () => {
+  it("a bad value: ServiceError(400, invalid), in French", async () => {
     const error = await parseQuery(
       new Request(`${URL_BASE}?archived=maybe`),
       linesListQuerySchema,
     ).catch((e: unknown) => e);
-    expect(error).toMatchObject({ status: 400, code: "invalid" });
+    expect(error).toMatchObject({
+      status: 400,
+      code: "invalid",
+      message: "La requête est invalide.",
+    });
   });
 });
 

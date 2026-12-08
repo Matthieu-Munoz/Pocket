@@ -142,6 +142,11 @@ describe("createApiClient", () => {
         body: { amount: 1.5 },
       }),
     ).rejects.toMatchObject({ status: 0, code: "invalid" });
+    await expect(
+      api.groupsCreate({
+        body: { name: "Maison", icon: "cottage", color: "rouge" } as never,
+      }),
+    ).rejects.toMatchObject({ message: "La requête est invalide." });
     expect(calls).toHaveLength(0);
   });
 

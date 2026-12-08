@@ -27,6 +27,7 @@ import {
   type IsoDate,
   type MonthKey,
   type MonthStartRule,
+  SCHEMA_MESSAGES,
   SEARCH_FOLD,
   type Transaction,
   type TransactionNote,
@@ -150,8 +151,8 @@ export type ParsedListQuery = z.output<typeof transactionsListQuerySchema>;
 export const DEFAULT_LIST_LIMIT = 100;
 export const MAX_LIST_LIMIT = 500;
 
-/** Developer-only (clients pass back the cursor they were given). */
-const BAD_CURSOR = "Malformed cursor";
+/** Clients pass back the cursor they were given: only a broken one sends another (R35). */
+const BAD_CURSOR = SCHEMA_MESSAGES.invalidRequest;
 
 type Cursor = { date: IsoDate; createdAt: string; id: Id };
 

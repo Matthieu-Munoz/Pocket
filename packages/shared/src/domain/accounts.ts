@@ -6,6 +6,7 @@ import {
   sortOrderSchema,
   timestampSchema,
 } from "./common";
+import { SCHEMA_MESSAGES } from "./messages";
 import { idSchema, isoDateSchema } from "./primitives";
 
 export const ACCOUNT_KINDS = [
@@ -18,7 +19,10 @@ export const ACCOUNT_KINDS = [
 export const accountKindSchema = z.enum(ACCOUNT_KINDS);
 export type AccountKind = z.infer<typeof accountKindSchema>;
 
-const nameSchema = z.string().trim().min(1);
+const nameSchema = z
+  .string()
+  .trim()
+  .min(1, { message: SCHEMA_MESSAGES.accountName });
 
 const accountFields = {
   name: nameSchema,

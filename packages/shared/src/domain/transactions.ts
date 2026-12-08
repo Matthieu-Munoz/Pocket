@@ -2,6 +2,12 @@
 // docs/spec/02-concepts.md#transaction).
 import { z } from "zod";
 import { centsSchema, rowFields, timestampSchema } from "./common";
+import {
+  DESCRIPTION_MAX,
+  SCHEMA_MESSAGES as M,
+  TAG_MAX,
+  tooLong,
+} from "./messages";
 import { idSchema, isoDateSchema, monthKeySchema } from "./primitives";
 
 export const TRANSACTION_TYPES = [
@@ -19,7 +25,11 @@ export const TRANSACTION_SOURCES = ["manual", "automatic", "due"] as const;
 export const transactionSourceSchema = z.enum(TRANSACTION_SOURCES);
 export type TransactionSource = z.infer<typeof transactionSourceSchema>;
 
-export const tagNameSchema = z.string().trim().min(1).max(60);
+export const tagNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(TAG_MAX, { message: tooLong(TAG_MAX) });
 
 /** Fields a client sends (PUT /api/transactions/:id, sync `tx.upsert`). */
 const transactionBodyFields = {
@@ -35,7 +45,12 @@ const transactionBodyFields = {
   toAccountId: idSchema.nullable(),
   toPotId: idSchema.nullable(),
   lineId: idSchema.nullable(),
-  description: z.string().trim().min(1).max(200).nullable(),
+  description: z
+    .string()
+    .trim()
+    .min(1)
+    .max(DESCRIPTION_MAX, { message: tooLong(DESCRIPTION_MAX) })
+    .nullable(),
   /** Expense paid from a pot: it doesn't count in left to spend, a pending transfer repays the account. */
   paidFromPotId: idSchema.nullable(),
   /** Tag names (unique, case-insensitive). */
@@ -59,24 +74,23 @@ export function checkTransactionRules(
   const issue = (path: string, message: string) =>
     ctx.addIssue({ code: "custom", path: [path], message });
   if (t.amount !== undefined) {
-    if (t.type === "adjustment" ? t.amount === 0 : t.amount <= 0) {
-      issue("amount", "Le montant doit être supérieur à 0");
+    if (t.type === "adjustment") {
+      if (t.amount === 0) issue("amount", M.amountZero);
+    } else if (t.amount <= 0) {
+      issue("amount", M.amountNotPositive);
     }
   }
   if (t.type === "transfer") {
     if (!t.toAccountId) {
-      issue("toAccountId", "Choisis deux comptes différents");
+      issue("toAccountId", M.transferWithoutDestination);
     } else if (
       t.toAccountId === t.accountId &&
       (t.toPotId ?? null) === (t.potId ?? null)
     ) {
-      issue("toAccountId", "Choisis deux comptes différents");
+      issue("toAccountId", M.transferSameAccount);
     }
   } else if (t.type !== undefined && (t.toAccountId || t.toPotId)) {
-    issue(
-      t.toAccountId ? "toAccountId" : "toPotId",
-      "Seul un virement a un compte de destination",
-    );
+    issue(t.toAccountId ? "toAccountId" : "toPotId", M.destinationNotTransfer);
   }
 }
 
