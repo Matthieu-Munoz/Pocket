@@ -13,6 +13,7 @@ import {
   type BootstrapResponse,
   budgetMonthOf,
   type Id,
+  type IsoDate,
   type Line,
   loanRemaining,
   type PendingTransfer,
@@ -41,6 +42,7 @@ export type BalanceEngine = {
     pot: Pot,
     txs: Transaction[],
     pending: PendingTransfer[],
+    startingDate: IsoDate,
   ): { balance: number; owedBack: number };
   loanRemaining(loan: Account, txs: Transaction[], lines: Line[]): number;
 };
@@ -141,13 +143,22 @@ export function applyQueue(
       ? account
       : { ...account, balance: account.balance + delta };
   });
+  const starts = new Map(bootstrap.accounts.map((a) => [a.id, a.startingDate]));
   const pots = bootstrap.pots.map((pot) => {
+    const start = starts.get(pot.accountId);
+    if (start === undefined) return pot;
     const now = engine.potBalance(
       pot,
       transactions,
       bootstrap.pendingTransfers,
+      start,
     );
-    const before = engine.potBalance(pot, cached, bootstrap.pendingTransfers);
+    const before = engine.potBalance(
+      pot,
+      cached,
+      bootstrap.pendingTransfers,
+      start,
+    );
     const balance = now.balance - before.balance;
     const owedBack = now.owedBack - before.owedBack;
     return balance === 0 && owedBack === 0

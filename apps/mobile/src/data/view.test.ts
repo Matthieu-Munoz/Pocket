@@ -332,6 +332,30 @@ describe("applyQueue: balances with the real engine", () => {
     expect(byId(real(b, q).accounts, CC).balance).toBe(146945);
   });
 
+  it("a queued transfer into a pot dated before its account's start moves neither, as on the server", () => {
+    const b = bootstrapFixture();
+    const livret = byId(b.accounts, LIVRET);
+    const dayBefore = new Date(`${livret.startingDate}T00:00:00Z`);
+    dayBefore.setUTCDate(dayBefore.getUTCDate() - 1);
+    const q = enqueueUpsert(
+      emptyQueue(),
+      NEW,
+      upsertBody({
+        type: "transfer",
+        amount: 5000,
+        date: date(dayBefore.toISOString().slice(0, 10)),
+        accountId: CC,
+        toAccountId: LIVRET,
+        toPotId: VOYAGE,
+        lineId: null,
+      }),
+      context(b),
+    );
+    const data = real(b, q);
+    expect(byId(data.pots, VOYAGE).balance).toBe(byId(b.pots, VOYAGE).balance);
+    expect(byId(data.accounts, LIVRET).balance).toBe(livret.balance);
+  });
+
   it("a queued 100 € transfer from Compte courant to Voyage moves both accounts and the pot", () => {
     const b = bootstrapFixture();
     const q = enqueueUpsert(

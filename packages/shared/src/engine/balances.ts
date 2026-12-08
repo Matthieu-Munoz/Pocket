@@ -66,16 +66,20 @@ export function accountBalance(
  * what it owes back: undone `potRepay` pending transfers from it.
  *
  * An expense paid from the pot doesn't move the pot: its pending transfer
- * does, once done (a transfer out of the pot).
+ * does, once done (a transfer out of the pot). `startingDate` is the pot's
+ * account's: what is dated before it is already in the starting balance,
+ * as for `accountBalance`, so the account and its pots stay in step.
  */
 export function potBalance(
   pot: Pot,
   txs: Transaction[],
   pending: PendingTransfer[],
+  startingDate: IsoDate,
 ): { balance: Cents; owedBack: Cents } {
   let balance = pot.startingBalance;
   for (const tx of txs) {
     if (!moves(tx)) continue;
+    if (tx.date < startingDate) continue;
     if (tx.type === "transfer") {
       if (tx.potId === pot.id) balance -= tx.amount;
       if (tx.toPotId === pot.id) balance += tx.amount;

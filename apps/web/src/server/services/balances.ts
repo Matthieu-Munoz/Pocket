@@ -74,21 +74,15 @@ export function balanceOfAccount(
     : accountBalance(account, inputs.transactions);
 }
 
-/**
- * The pot's balance and what it owes back. A transaction dated before the
- * pot's account's startingDate is already in the pot's starting balance, as
- * it is in the account's: skipping it keeps the account and its pots in step.
- */
+/** The pot's balance and what it owes back (the engine skips what predates its account). */
 export function balanceOfPot(
   pot: Pot,
   inputs: BalanceInputs,
 ): { balance: Cents; owedBack: Cents } {
   const start = inputs.startingDates.get(pot.accountId);
-  const txs =
-    start === undefined
-      ? inputs.transactions
-      : inputs.transactions.filter((tx) => tx.date >= start);
-  return potBalance(pot, txs, inputs.pending);
+  if (start === undefined)
+    throw new Error(`pot ${pot.id}: no account ${pot.accountId}`);
+  return potBalance(pot, inputs.transactions, inputs.pending, start);
 }
 
 export async function withAccountBalances(

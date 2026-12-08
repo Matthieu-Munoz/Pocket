@@ -25,6 +25,8 @@ const byId = <T extends { id: string }>(xs: T[], id: string): T => {
 };
 const account = (id: Id): Account => byId(input.accounts, id);
 const pot = (id: Id): Pot => byId(input.pots, id);
+/** The starting date of the pot's account (potBalance skips what came before). */
+const startOf = (p: Pot): IsoDate => account(p.accountId).startingDate;
 
 let seq = 0;
 /** A live manual expense of 10 € on Compte courant, dated 10 December 2026, unless overridden. */
@@ -67,7 +69,8 @@ describe("accountBalance: the example world", () => {
     const livret = accountBalance(account(X.accounts.livretA), txs);
     expect(livret).toBe(620000);
     const inPots = potsOf(X.accounts.livretA).reduce(
-      (sum, p) => sum + potBalance(p, txs, input.pendingTransfers).balance,
+      (sum, p) =>
+        sum + potBalance(p, txs, input.pendingTransfers, startOf(p)).balance,
       0,
     );
     expect(inPots).toBe(599668);
@@ -194,18 +197,56 @@ describe("accountBalance: rules", () => {
 });
 
 describe("potBalance", () => {
-  it("example world: Voyage holds 1 800,00 € (180000) with 180 € (18000) owed back", () => {
-    expect(potBalance(pot(X.pots.voyage), txs, input.pendingTransfers)).toEqual(
-      { balance: 180000, owedBack: 18000 },
+  it("skips what is dated before its account's starting date, as accountBalance does; the start day counts", () => {
+    const provision = pot(X.pots.provision);
+    const start = startOf(provision);
+    const into = (date: string) =>
+      tx({
+        type: "transfer",
+        amount: 5000,
+        date: date as IsoDate,
+        accountId: X.accounts.compteCourant,
+        toAccountId: provision.accountId,
+        toPotId: provision.id,
+      });
+    const dayBefore = new Date(`${start}T00:00:00Z`);
+    dayBefore.setUTCDate(dayBefore.getUTCDate() - 1);
+    const before = into(dayBefore.toISOString().slice(0, 10));
+    expect(potBalance(provision, [before], [], start).balance).toBe(
+      provision.startingBalance,
     );
+    expect(potBalance(provision, [into(start)], [], start).balance).toBe(
+      provision.startingBalance + 5000,
+    );
+  });
+
+  it("example world: Voyage holds 1 800,00 € (180000) with 180 € (18000) owed back", () => {
+    expect(
+      potBalance(
+        pot(X.pots.voyage),
+        txs,
+        input.pendingTransfers,
+        startOf(pot(X.pots.voyage)),
+      ),
+    ).toEqual({ balance: 180000, owedBack: 18000 });
   });
 
   it("example world: Épargne générale 4 080,00 €, Provision 116,68 €, nothing owed back", () => {
     expect(
-      potBalance(pot(X.pots.epargneGenerale), txs, input.pendingTransfers),
+      potBalance(
+        pot(X.pots.epargneGenerale),
+        txs,
+        input.pendingTransfers,
+        startOf(pot(X.pots.epargneGenerale)),
+      ),
     ).toEqual({ balance: 408000, owedBack: 0 });
     expect(
-      potBalance(pot(X.pots.provision), txs, input.pendingTransfers),
+      potBalance(
+        pot(X.pots.provision),
+        txs,
+        input.pendingTransfers,
+        startOf(pot(X.pots.provision)),
+      ),
     ).toEqual({ balance: 11668, owedBack: 0 });
   });
 
@@ -220,10 +261,10 @@ describe("potBalance", () => {
       toAccountId: X.accounts.livretA,
       toPotId: X.pots.voyage,
     });
-    expect(potBalance(voyage, [between], []).balance).toBe(
+    expect(potBalance(voyage, [between], [], startOf(voyage)).balance).toBe(
       voyage.startingBalance + 5000,
     );
-    expect(potBalance(epargne, [between], []).balance).toBe(
+    expect(potBalance(epargne, [between], [], startOf(epargne)).balance).toBe(
       epargne.startingBalance - 5000,
     );
   });
@@ -237,7 +278,7 @@ describe("potBalance", () => {
       accountId: X.accounts.livretA,
       potId: X.pots.voyage,
     });
-    expect(potBalance(voyage, [fix], []).balance).toBe(
+    expect(potBalance(voyage, [fix], [], startOf(voyage)).balance).toBe(
       voyage.startingBalance - 1250,
     );
     expect(accountBalance(livret, [fix])).toBe(livret.startingBalance - 1250);
@@ -247,7 +288,7 @@ describe("potBalance", () => {
       amount: 900,
       accountId: X.accounts.livretA,
     });
-    expect(potBalance(voyage, [accountOnly], []).balance).toBe(
+    expect(potBalance(voyage, [accountOnly], [], startOf(voyage)).balance).toBe(
       voyage.startingBalance,
     );
   });
@@ -255,7 +296,7 @@ describe("potBalance", () => {
   it("a pot-paid expense doesn't move the pot until the transfer is done", () => {
     const voyage = pot(X.pots.voyage);
     const expense = tx({ amount: 9000, paidFromPotId: X.pots.voyage });
-    expect(potBalance(voyage, [expense], []).balance).toBe(
+    expect(potBalance(voyage, [expense], [], startOf(voyage)).balance).toBe(
       voyage.startingBalance,
     );
   });
@@ -278,7 +319,7 @@ describe("potBalance", () => {
         deletedAt: "2026-12-10T19:00:00.000Z",
       }),
     ];
-    expect(potBalance(voyage, ignored, []).balance).toBe(
+    expect(potBalance(voyage, ignored, [], startOf(voyage)).balance).toBe(
       voyage.startingBalance,
     );
   });
@@ -289,9 +330,14 @@ describe("potBalance", () => {
       ...p,
       doneAt: "2026-12-10T12:00:00.000Z",
     }));
-    expect(potBalance(voyage, [], done).owedBack).toBe(0);
+    expect(potBalance(voyage, [], done, startOf(voyage)).owedBack).toBe(0);
     expect(
-      potBalance(pot(X.pots.provision), [], input.pendingTransfers).owedBack,
+      potBalance(
+        pot(X.pots.provision),
+        [],
+        input.pendingTransfers,
+        startOf(pot(X.pots.provision)),
+      ).owedBack,
     ).toBe(0);
   });
 });
