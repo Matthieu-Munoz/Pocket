@@ -1,7 +1,7 @@
 import { fieldLook, type IsoDate } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { acceptDate, DateField } from "./date-field";
+import { DateField, readDate } from "./date-field";
 import { fieldClasses, splitOptional } from "./field-frame";
 import { MoneyField } from "./money-field";
 import { NotesField } from "./notes-field";
@@ -187,28 +187,57 @@ describe("DateField", () => {
     expect(html).toContain('value="2026-12-10"');
     expect(html).toContain('max="2026-12-31"');
   });
+
+  it("ends with a calendar_today icon button named Choisir une date (pocket-controls § Text field family)", () => {
+    const html = renderToStaticMarkup(
+      <DateField label="Date" value={null} onChange={() => {}} />,
+    );
+    expect(html).toMatch(/<button[^>]*aria-label="Choisir une date"/);
+    expect(html).toContain(">calendar_today<");
+    // The browser's own indicator would be a second calendar icon.
+    expect(html).toContain("[&amp;::-webkit-calendar-picker-indicator]:hidden");
+  });
+
+  it("disables the calendar button with the field", () => {
+    const html = renderToStaticMarkup(
+      <DateField label="Date" value={null} disabled onChange={() => {}} />,
+    );
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Choisir une date"|<button[^>]*aria-label="Choisir une date"[^>]*disabled=""/);
+  });
 });
 
-describe("acceptDate", () => {
+describe("readDate", () => {
   const today = "2026-12-10" as IsoDate;
 
   it("passes a complete day on or before max", () => {
-    expect(acceptDate("2026-12-10", today)).toBe("2026-12-10");
-    expect(acceptDate("2026-11-30", today)).toBe("2026-11-30");
+    expect(readDate("2026-12-10", today)).toEqual({
+      kind: "day",
+      day: "2026-12-10",
+    });
+    expect(readDate("2026-11-30", today)).toEqual({
+      kind: "day",
+      day: "2026-11-30",
+    });
   });
 
-  it("drops a day typed past max (the picker limit does not stop the keyboard)", () => {
-    expect(acceptDate("2026-12-25", today)).toBeNull();
-    expect(acceptDate("2027-01-01", today)).toBeNull();
+  it("refuses a day typed past max with the book's error (09-content § Errors)", () => {
+    expect(readDate("2026-12-25", today)).toEqual({
+      kind: "future",
+      error: "La date ne peut pas être dans le futur",
+    });
+    expect(readDate("2027-01-01", today).kind).toBe("future");
   });
 
-  it("drops cleared or half-typed values", () => {
-    expect(acceptDate("", today)).toBeNull();
-    expect(acceptDate("2026-12", today)).toBeNull();
+  it("waits on cleared or half-typed values", () => {
+    expect(readDate("", today)).toEqual({ kind: "incomplete" });
+    expect(readDate("2026-12", today)).toEqual({ kind: "incomplete" });
   });
 
   it("passes any complete day when there is no max", () => {
-    expect(acceptDate("2030-01-01", undefined)).toBe("2030-01-01");
+    expect(readDate("2030-01-01", undefined)).toEqual({
+      kind: "day",
+      day: "2030-01-01",
+    });
   });
 });
 
