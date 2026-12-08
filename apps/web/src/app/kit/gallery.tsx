@@ -1,6 +1,12 @@
 "use client";
 
-import type { Cents, IsoDate, MonthKey, MonthStartRule } from "@pocket/shared";
+import {
+  type Cents,
+  type IsoDate,
+  type MonthKey,
+  type MonthStartRule,
+  NARROW_NBSP,
+} from "@pocket/shared";
 import type { GroupColor } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import { EmptyState } from "@/ui/pocket/empty-state";
@@ -398,7 +404,7 @@ function Sections() {
           label="Nom"
           defaultValue=""
           errorText="Donne un nom à cette ligne"
-          trailing={<IconButton icon="close" label="Effacer" noTooltip />}
+          trailing={<IconButton icon="close" label="Effacer" />}
         />
         <TextField
           label="Description (facultatif)"
@@ -584,7 +590,7 @@ function Sections() {
           open={dialog}
           onClose={() => setDialog(false)}
           alert
-          title="Archiver « Sorties » et ses 2 lignes ?"
+          title={`Archiver «${NARROW_NBSP}Sorties${NARROW_NBSP}» et ses 2 lignes${NARROW_NBSP}?`}
           actions={
             <>
               <Button variant="text" autoFocus onClick={() => setDialog(false)}>

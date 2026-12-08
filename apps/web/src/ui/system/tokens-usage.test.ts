@@ -2,6 +2,7 @@
 // (11-platforms § One source of tokens): these scans keep raw values out of
 // the files ds-web-kit owns.
 import { readdirSync, readFileSync } from "node:fs";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const src = new URL("../../", import.meta.url);
@@ -48,5 +49,46 @@ describe("kit files use the token breakpoints and sizes", () => {
 
   it("draw the Add button's bar in pocket.heroSwipe, not the raw M3 role", () => {
     expect(offenders(/bg-tertiary-fixed/)).toEqual([]);
+  });
+});
+
+describe("kit copy follows French spacing (03-typography § Punctuation, R1)", () => {
+  /** Every string literal, template part and JSX text in the owned files. */
+  const copy = (file: string, text: string): string[] => {
+    const out: string[] = [];
+    const visit = (node: ts.Node) => {
+      if (
+        ts.isStringLiteral(node) ||
+        ts.isNoSubstitutionTemplateLiteral(node) ||
+        ts.isTemplateHead(node) ||
+        ts.isTemplateMiddle(node) ||
+        ts.isTemplateTail(node)
+      )
+        out.push(node.text);
+      else if (ts.isJsxText(node)) out.push(node.text.replace(/\s+/g, " "));
+      ts.forEachChild(node, visit);
+    };
+    visit(
+      ts.createSourceFile(
+        file,
+        text,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      ),
+    );
+    return out;
+  };
+  const offending = (pattern: RegExp) =>
+    sources()
+      .filter(({ file, text }) => copy(file, text).some((s) => pattern.test(s)))
+      .map(({ file }) => file);
+
+  it("has no plain space before : ; ? ! in copy", () => {
+    expect(offending(/ [:;?!](\s|$)/)).toEqual([]);
+  });
+
+  it("has no plain space inside « »", () => {
+    expect(offending(/« | »/)).toEqual([]);
   });
 });
