@@ -13,7 +13,7 @@ export function PlaceholderScreen({
   icon: SymbolName;
 }) {
   return (
-    <Screen title={title}>
+    <Screen title={title} topLevel>
       <EmptyState icon={icon} title={title} />
     </Screen>
   );

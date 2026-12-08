@@ -1,9 +1,12 @@
-// Login (screens/login.md, Android layout): glyph, wordmark, one password
-// field, one filled button, centered above the keyboard. An expired session
-// lands here with _Ta session a expiré. Reconnecte-toi._ above the field.
+// Login (screens/login.md, Android layout; rebrand spec § Brand surfaces): the
+// top half is the Encre brand surface with the white wordmark and the mark
+// with its yellow bar; below it one password field and the primary button.
+// An expired session lands here with _Ta session a expiré. Reconnecte-toi._
+// above the field.
 import { ERROR_MESSAGES } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { Image } from "expo-image";
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -18,19 +21,22 @@ import { signIn, useSession } from "@/data/auth";
 import { COPY } from "@/ui/copy";
 import { textStyle } from "@/ui/fonts";
 import { IDLE, type LoginFeedback, loginFeedback } from "@/ui/login-form";
+import { PocketMark } from "@/ui/pocket/PocketMark";
 import { Button } from "@/ui/system/Button";
+import { PocketShape } from "@/ui/system/PocketShape";
 import { TextField } from "@/ui/system/TextField";
 import { useTheme } from "@/ui/theme";
 
-const GLYPH = require("@/assets/brand/pocket-glyph.svg");
 const WORDMARK = require("@/assets/brand/wordmark.svg");
 /** wordmark.svg's aspect ratio (viewBox 6781.06 × 1893.048). */
 const WORDMARK_RATIO = 6781.06 / 1893.048;
-const GLYPH_SIZE = 48;
+const MARK_SIZE = 64;
+/** How far the brand surface's pocket curve dips at the bottom. */
+const BRAND_CURVE = space[8];
 const WORDMARK_HEIGHT = space[8];
 
 export default function Login() {
-  const { colors } = useTheme();
+  const { colors, pocket, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const { expired } = useSession();
   const field = useRef<TextInputInstance>(null);
@@ -77,32 +83,37 @@ export default function Login() {
   }
 
   const note = textStyle("bodyMedium");
+  // Light icons on Encre; dark ones on high-contrast dark's pale brand surface.
+  const statusBar = scheme === "highContrastDark" ? "dark" : "light";
 
   return (
     <KeyboardAvoidingView
       behavior="height"
       style={[styles.root, { backgroundColor: colors.surface }]}
     >
+      <StatusBar style={statusBar} />
       <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top, paddingBottom: insets.bottom },
-        ]}
+        contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
         <Text accessibilityRole="header" style={styles.visuallyHidden}>
           {COPY.login.heading}
         </Text>
-        <View style={styles.brand}>
-          <Image
-            source={GLYPH}
-            tintColor={colors.primary}
-            style={{ width: GLYPH_SIZE, height: GLYPH_SIZE }}
-            accessible={false}
+        {/* The top half is the screen's one brand surface. */}
+        <PocketShape
+          tone="brand"
+          topRadius={0}
+          depth={BRAND_CURVE}
+          style={[styles.brand, { paddingTop: insets.top }]}
+        >
+          <PocketMark
+            size={MARK_SIZE}
+            body={pocket.onBrand}
+            bar={pocket.heroSwipe}
           />
           <Image
             source={WORDMARK}
-            tintColor={colors.onSurface}
+            tintColor={pocket.onBrand}
             style={{
               height: WORDMARK_HEIGHT,
               width: WORDMARK_HEIGHT * WORDMARK_RATIO,
@@ -110,9 +121,11 @@ export default function Login() {
             accessible
             accessibilityLabel={COPY.login.wordmark}
           />
-        </View>
+        </PocketShape>
 
-        <View style={styles.form}>
+        <View
+          style={[styles.form, { paddingBottom: insets.bottom + space[6] }]}
+        >
           {expired ? (
             <Text
               accessibilityLiveRegion="polite"
@@ -160,13 +173,21 @@ export default function Login() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: {
-    flexGrow: 1,
+  content: { flexGrow: 1 },
+  brand: {
+    flex: 1,
+    minHeight: 240,
+    alignItems: "center",
     justifyContent: "center",
+    gap: space[4],
+    paddingBottom: BRAND_CURVE,
+  },
+  form: {
+    flex: 1,
+    gap: space[3],
+    paddingTop: space[8],
     paddingHorizontal: space[4],
   },
-  brand: { alignItems: "center", gap: space[4] },
-  form: { marginTop: space[12], gap: space[3] },
   button: { marginTop: space[6] },
   visuallyHidden: {
     position: "absolute",

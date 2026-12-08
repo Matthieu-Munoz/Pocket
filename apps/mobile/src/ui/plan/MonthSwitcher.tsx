@@ -6,6 +6,7 @@ import { addMonths, type MonthKey, type MonthStartRule } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
+import { TitleSwipe } from "../pocket/TitleSwipe";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { useTheme } from "../theme";
@@ -41,12 +42,24 @@ export function MonthSwitcher({
         style={styles.title}
       >
         <View style={styles.nameRow}>
-          <Text
-            numberOfLines={1}
-            style={[textStyle("titleLarge"), { color: theme.colors.onSurface }]}
-          >
-            {monthTitle(month, bounds.current)}
-          </Text>
+          {month === bounds.current ? (
+            // The current month carries the highlighter (rebrand spec § Surligneur).
+            <TitleSwipe
+              title={monthTitle(month, bounds.current)}
+              textStyle={textStyle("titleLarge")}
+              color={theme.colors.onSurface}
+            />
+          ) : (
+            <Text
+              numberOfLines={1}
+              style={[
+                textStyle("titleLarge"),
+                { color: theme.colors.onSurface },
+              ]}
+            >
+              {monthTitle(month, bounds.current)}
+            </Text>
+          )}
           {/* Open month: outline only (closed months, filled ink, come with Phase 5). */}
           <View
             style={[styles.dot, { borderColor: theme.pocket.pencilLine }]}

@@ -27,7 +27,7 @@ import { usePlan } from "./usePlan";
 export function PlanScreen() {
   const { state, retry } = usePlan();
   return (
-    <Screen title={COPY.tabs.plan}>
+    <Screen title={COPY.tabs.plan} topLevel>
       {state.status === "loading" ? (
         <PlanSkeleton />
       ) : state.status === "error" ? (
