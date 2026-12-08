@@ -1,5 +1,8 @@
 // Groups (roadmap §2.2 `groups`). A group can be deleted only when it has no
 // lines, archived ones included (docs/design/screens/plan.md § Group editor).
+// Archiving a group archives its active lines with it (_Archiver « Sorties » et
+// ses 2 lignes ?_), all with the same `archivedAt`, so unarchiving brings back
+// exactly those lines and leaves the ones archived earlier archived.
 import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
 import {
@@ -18,10 +21,11 @@ import {
   listOrder,
   nextSortOrder,
   notFound,
+  nowIso,
   validate,
 } from "@/server/api";
 
-const { groups } = schema;
+const { groups, lines } = schema;
 
 export async function listGroups(
   db: Db,
@@ -93,4 +97,47 @@ export async function deleteGroup(db: Db, id: Id): Promise<void> {
     }
     throw error;
   }
+}
+
+/** The group and its active lines, at one time; repeated archiving keeps the first time. */
+export async function archiveGroup(db: Db, id: Id): Promise<Group> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(groups)
+      .set({
+        archivedAt: sql`coalesce(${groups.archivedAt}, ${nowIso()}::timestamptz)`,
+      })
+      .where(sql`${groups.id} = ${id}`)
+      .returning();
+    if (!row) throw notFound();
+    await tx
+      .update(lines)
+      .set({ archivedAt: row.archivedAt })
+      .where(sql`${lines.groupId} = ${id} and ${lines.archivedAt} is null`);
+    return row;
+  });
+}
+
+/** The group and the lines archived with it (same `archivedAt`). */
+export async function unarchiveGroup(db: Db, id: Id): Promise<Group> {
+  return db.transaction(async (tx) => {
+    const group = await tx.query.groups.findFirst({
+      where: (g, { eq }) => eq(g.id, id),
+    });
+    if (!group) throw notFound();
+    if (group.archivedAt === null) return group;
+    await tx
+      .update(lines)
+      .set({ archivedAt: null })
+      .where(
+        sql`${lines.groupId} = ${id} and ${lines.archivedAt} = (select ${groups.archivedAt} from ${groups} where ${groups.id} = ${id})`,
+      );
+    const [row] = await tx
+      .update(groups)
+      .set({ archivedAt: null })
+      .where(sql`${groups.id} = ${id}`)
+      .returning();
+    if (!row) throw notFound();
+    return row;
+  });
 }

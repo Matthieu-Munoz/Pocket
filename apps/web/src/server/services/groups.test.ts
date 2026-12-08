@@ -1,9 +1,16 @@
 // Groups (plan Task A4).
 import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
-import { type Group, type MonthKey, newId } from "@pocket/shared";
+import { type Group, type Id, type MonthKey, newId } from "@pocket/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createGroup, deleteGroup, listGroups, patchGroup } from "./groups";
+import {
+  archiveGroup,
+  createGroup,
+  deleteGroup,
+  listGroups,
+  patchGroup,
+  unarchiveGroup,
+} from "./groups";
 
 let t: TestDb;
 
@@ -30,16 +37,28 @@ const courses = {
 } as const;
 
 async function addLine(group: Group, archived = false) {
-  await t.db.insert(schema.lines).values({
-    groupId: group.id,
-    name: "Loyer",
-    kind: "bill",
-    amount: 80_000,
-    frequency: "monthly",
-    dueDay: 5,
-    startMonth: "2026-01" as MonthKey,
-    archivedAt: archived ? new Date().toISOString() : null,
+  const [row] = await t.db
+    .insert(schema.lines)
+    .values({
+      groupId: group.id,
+      name: "Loyer",
+      kind: "bill",
+      amount: 80_000,
+      frequency: "monthly",
+      dueDay: 5,
+      startMonth: "2026-01" as MonthKey,
+      archivedAt: archived ? "2026-11-02T09:00:00.000Z" : null,
+    })
+    .returning();
+  if (!row) throw new Error("no line");
+  return row;
+}
+
+async function lineArchivedAt(id: Id) {
+  const row = await t.db.query.lines.findFirst({
+    where: (l, { eq }) => eq(l.id, id),
   });
+  return row?.archivedAt;
 }
 
 describe("groups", () => {
@@ -114,5 +133,53 @@ describe("groups", () => {
     await expect(
       patchGroup(t.db, newId(), { name: "X" }),
     ).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("archive a group", () => {
+  it("archives the group and its active lines; a line archived before keeps its date", async () => {
+    const sorties = await createGroup(t.db, courses);
+    const a = await addLine(sorties);
+    const b = await addLine(sorties);
+    const old = await addLine(sorties, true);
+    const other = await createGroup(t.db, logement);
+    const untouched = await addLine(other);
+
+    const archived = await archiveGroup(t.db, sorties.id);
+    expect(archived.archivedAt).toEqual(expect.any(String));
+    expect(await lineArchivedAt(a.id)).toBe(archived.archivedAt);
+    expect(await lineArchivedAt(b.id)).toBe(archived.archivedAt);
+    expect(await lineArchivedAt(old.id)).toBe("2026-11-02T09:00:00.000Z");
+    expect(await lineArchivedAt(untouched.id)).toBeNull();
+    expect((await listGroups(t.db, {})).map((g) => g.id)).toEqual([other.id]);
+    expect(
+      (await listGroups(t.db, { archived: true })).map((g) => g.id),
+    ).toEqual([sorties.id]);
+
+    // Archiving again keeps the first archive time.
+    const again = await archiveGroup(t.db, sorties.id);
+    expect(again.archivedAt).toBe(archived.archivedAt);
+  });
+
+  it("unarchive brings back the group and the lines archived with it, not the older ones", async () => {
+    const sorties = await createGroup(t.db, courses);
+    const a = await addLine(sorties);
+    const old = await addLine(sorties, true);
+    await archiveGroup(t.db, sorties.id);
+
+    const back = await unarchiveGroup(t.db, sorties.id);
+    expect(back.archivedAt).toBeNull();
+    expect(await lineArchivedAt(a.id)).toBeNull();
+    expect(await lineArchivedAt(old.id)).toBe("2026-11-02T09:00:00.000Z");
+    expect(await listGroups(t.db, { archived: true })).toEqual([]);
+  });
+
+  it("unknown id: 404", async () => {
+    await expect(archiveGroup(t.db, newId())).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(unarchiveGroup(t.db, newId())).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });
