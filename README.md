@@ -58,6 +58,27 @@ pnpm --filter @pocket/mobile android   # full native dev build (expo run:android
 
 The emulator reaches your Mac at `10.0.2.2`, which `apps/mobile/.env` already uses. On a physical phone, set `EXPO_PUBLIC_API_URL` to your Mac's LAN IP or to the production URL.
 
+### Tests
+
+Integration tests run against a throwaway Postgres in Docker (`pocket-test-pg`, port 54339, data in memory). Each test file creates and drops its own database with `createTestDb()` from `@pocket/db/testing`, so tests from several worktrees can run at once.
+
+```bash
+scripts/swarm/test-db.sh up   # once per boot; pnpm verify does it too
+pnpm test
+```
+
+### Parallel work (swarm lanes)
+
+v1 is built in phases of parallel lanes ([roadmap](docs/superpowers/plans/2026-12-08-v1-roadmap.md)). Each lane gets its own worktree, branch, dev database and web port:
+
+```bash
+scripts/swarm/lane.sh new 1 engine-schedule   # .claude/worktrees/engine-schedule on p1/engine-schedule
+scripts/swarm/lane.sh ls
+scripts/swarm/lane.sh rm engine-schedule      # drops its database; the branch is kept
+```
+
+In a lane, start the web app on its own port: `pnpm --filter @pocket/web exec next dev --port $WEB_PORT` (the port is in the lane's `.env`).
+
 ### Database changes
 
 1. Edit `packages/db/src/schema.ts`

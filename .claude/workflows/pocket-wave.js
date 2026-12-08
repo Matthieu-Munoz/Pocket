@@ -78,18 +78,18 @@ const worktree = (lane) => `${A.repo}/.claude/worktrees/${lane.name}`
 const implementPrompt = (lane) => `You are the lane agent for lane "${lane.name}" of Pocket phase ${A.phase}.
 Repo: "${A.repo}" (quote it: the path has a space).
 Plan: ${A.plan}. Your lane is: ${lane.tasks}.
-Worktree: "${worktree(lane)}" on branch ${base}/${lane.name}. If it does not exist, run from the repo root: scripts/swarm/lane.sh new ${A.phase} ${lane.name}
-${lane.note ? `Orchestrator note: ${lane.note}\n` : ''}Follow your agent instructions, implement every step of your tasks test first, commit on your branch, then return your report.`
+Worktree: "${worktree(lane)}" on branch p${A.phase}/${lane.name}. If it does not exist, run from the repo root: scripts/swarm/lane.sh new ${A.phase} ${lane.name}
+${lane.note ? `Orchestrator note: ${lane.note}\n` : ''}Read "${A.repo}/.claude/agents/pocket-lane.md" (skip its front matter) and follow it as your instructions. Implement every step of your tasks test first, commit on your branch, then return your report.`
 
 const reviewPrompt = (lane, report) => `Review lane "${lane.name}" of Pocket phase ${A.phase}.
-Worktree: "${worktree(lane)}", branch ${base}/${lane.name}, base branch ${base}.
+Worktree: "${worktree(lane)}", branch p${A.phase}/${lane.name}, base branch ${base}.
 Plan: ${A.plan}, tasks: ${lane.tasks}.
 The lane reported: ${report ? report.summary : '(no report: the lane agent failed)'}
 Contract change requests it raised: ${report && report.contractRequests.length ? report.contractRequests.join(' | ') : 'none'}.
-Follow your agent instructions and return the findings.`
+Read "${A.repo}/.claude/agents/pocket-reviewer.md" (skip its front matter) and follow it as your instructions: you do not edit files. Return the findings.`
 
-const fixPrompt = (lane, review) => `You are the lane agent for lane "${lane.name}" of Pocket phase ${A.phase}, back for a fix round.
-Worktree: "${worktree(lane)}", branch ${base}/${lane.name}. Plan: ${A.plan}, tasks: ${lane.tasks}.
+const fixPrompt = (lane, review) => `You are the lane agent for lane "${lane.name}" of Pocket phase ${A.phase}, back for a fix round. Your instructions are in "${A.repo}/.claude/agents/pocket-lane.md".
+Worktree: "${worktree(lane)}", branch p${A.phase}/${lane.name}. Plan: ${A.plan}, tasks: ${lane.tasks}.
 A reviewer found these must-fix problems:
 ${review.findings.filter((f) => f.severity === 'important').map((f, i) => `${i + 1}. ${f.file}${f.line ? `:${f.line}` : ''}: ${f.problem} (breaks on: ${f.failingInput})`).join('\n')}
 For each: add a test that reproduces it, see it fail, fix, see it pass. If you disagree with a finding, say why in your report instead of changing code. Commit, re-run lint, typecheck and your tests, and return your report.`
@@ -100,14 +100,12 @@ const results = await pipeline(
     agent(implementPrompt(lane), {
       label: `implement:${lane.name}`,
       phase: 'Implement',
-      agentType: 'pocket-lane',
       schema: LANE_REPORT,
     }),
   async (report, lane) => {
     let review = await agent(reviewPrompt(lane, report), {
       label: `review:${lane.name}`,
       phase: 'Review',
-      agentType: 'pocket-reviewer',
       schema: REVIEW,
     })
     let last = report
@@ -121,14 +119,12 @@ const results = await pipeline(
       const fixed = await agent(fixPrompt(lane, review), {
         label: `fix:${lane.name}#${rounds}`,
         phase: 'Fix',
-        agentType: 'pocket-lane',
         schema: LANE_REPORT,
       })
       if (fixed) last = fixed
       review = await agent(reviewPrompt(lane, last), {
         label: `re-review:${lane.name}#${rounds}`,
         phase: 'Fix',
-        agentType: 'pocket-reviewer',
         schema: REVIEW,
       })
     }

@@ -18,7 +18,10 @@ pnpm lint
 step "Typecheck"
 pnpm typecheck
 
-step "Unit tests"
+step "Test database (Docker container pocket-test-pg)"
+scripts/swarm/test-db.sh up
+
+step "Unit and integration tests"
 pnpm test
 
 step "Build web"

@@ -9,7 +9,7 @@ You implement exactly one lane of a Pocket phase plan. The orchestrator gives yo
 
 1. Read the roadmap `docs/superpowers/plans/2026-12-08-v1-roadmap.md` (Global Constraints, §2 frozen contracts, §3 swarm protocol), then your phase plan, then every spec and design file your tasks cite.
 2. Touching `apps/web`: read `apps/web/AGENTS.md` and the matching guide in `node_modules/next/dist/docs/`. Touching `apps/mobile`: read `apps/mobile/AGENTS.md` and the versioned Expo docs it points to. Do not code Next.js or Expo APIs from memory.
-3. Work only in your worktree: `<repo>/.claude/worktrees/<lane>` on branch `phase-<N>/<lane>`. If it does not exist, create it with `scripts/swarm/lane.sh new <N> <lane>` from the repo root. The repo path contains a space: always quote it, and use absolute paths in every command.
+3. Work only in your worktree: `<repo>/.claude/worktrees/<lane>` on branch `p<N>/<lane>`. If it does not exist, create it with `scripts/swarm/lane.sh new <N> <lane>` from the repo root. The repo path contains a space: always quote it, and use absolute paths in every command.
 
 ## Rules
 

@@ -14,7 +14,7 @@
 
 The roadmap's Global Constraints apply. In addition, for this phase:
 
-- Branch `phase-0` from `main`; lanes `phase-0/<task-slug>`. Commit per task; nothing is merged to `main` or pushed without the owner's word.
+- Branch `phase-0` from `main`; lanes `p0/<task-slug>`. Commit per task; nothing is merged to `main` or pushed without the owner's word.
 - Docker container names: dev Postgres stays `docker compose` service `db` on 54329; the test container is `pocket-test-pg` on **54339** (`postgres:18`, user/password `pocket`).
 - Engine code is pure: no `Date`, no `Intl`, no I/O inside `packages/shared/src/engine/`. Date arithmetic goes through `domain/primitives.ts` helpers.
 
@@ -72,7 +72,7 @@ it("drop() removes the database", async () => {
 - [ ] **Step 2: Run it, expect FAIL** (`createTestDb` missing): `scripts/swarm/test-db.sh up && pnpm --filter @pocket/db test`
 - [ ] **Step 3: Implement `test-db.sh` and `createTestDb()`** using `postgres` admin connection with `max: 1`; `drop()` ends the client first, then `drop database … with (force)`.
 - [ ] **Step 4: Run, expect PASS.**
-- [ ] **Step 5: Implement `lane.sh`.** `new`: `git worktree add .claude/worktrees/<lane> -b phase-<N>/<lane> phase-<N>`; `createdb pocket_<lane>` in the dev container (`docker compose exec -T db`); write `.env` and `apps/web/.env.local` with that `DATABASE_URL` and `WEB_PORT` = first free port from 3001 (check with `lsof -iTCP -sTCP:LISTEN`); `pnpm install --frozen-lockfile`; `pnpm db:migrate`; `pnpm db:seed` if the script exists. `rm`: drop the database, `git worktree remove`. Lane names must match `^[a-z0-9-]+$` (reject otherwise).
+- [ ] **Step 5: Implement `lane.sh`.** `new`: `git worktree add .claude/worktrees/<lane> -b p<N>/<lane> phase-<N>`; `createdb pocket_<lane>` in the dev container (`docker compose exec -T db`); write `.env` and `apps/web/.env.local` with that `DATABASE_URL` and `WEB_PORT` = first free port from 3001 (check with `lsof -iTCP -sTCP:LISTEN`); `pnpm install --frozen-lockfile`; `pnpm db:migrate`; `pnpm db:seed` if the script exists. `rm`: drop the database, `git worktree remove`. Lane names must match `^[a-z0-9-]+$` (reject otherwise).
 - [ ] **Step 6: Verify `lane.sh`:** `scripts/swarm/lane.sh new 0 smoke && scripts/swarm/lane.sh ls && scripts/swarm/lane.sh rm smoke` → worktree listed, then gone; `docker compose exec -T db psql -U pocket -lqt | grep pocket_smoke` prints nothing.
 - [ ] **Step 7: Add the test database to `verify.sh`** (`step "Test database"` running `scripts/swarm/test-db.sh up` before unit tests). Run `pnpm verify` → all green.
 - [ ] **Step 8: Commit** `chore(swarm): lane worktrees and an isolated test database per test file`.
