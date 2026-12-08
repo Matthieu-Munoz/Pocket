@@ -14,11 +14,11 @@ import {
   createContext,
   type ReactNode,
   use,
-  useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
 } from "react";
-import { AccessibilityInfo, useColorScheme } from "react-native";
+import { useColorScheme } from "react-native";
+import { highContrastNow, subscribeHighContrast } from "./contrast";
 import { schemeFor, toHostColors } from "./theme-map";
 
 export type Theme = {
@@ -45,31 +45,13 @@ export function themeFor(scheme: Scheme): Theme {
 
 const ThemeContext = createContext<Theme>(themeFor("light"));
 
-/** Android's high-contrast text setting, kept in sync while the app runs. */
-function useHighContrast(): boolean {
-  const [highContrast, setHighContrast] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isHighTextContrastEnabled()
-      .then((on) => {
-        if (live) setHighContrast(on);
-      })
-      .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener(
-      "highTextContrastChanged",
-      (on: boolean) => setHighContrast(on),
-    );
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
-  return highContrast;
-}
-
 export function PocketThemeProvider({ children }: { children: ReactNode }) {
   const dark = useColorScheme() === "dark";
-  const highContrast = useHighContrast();
+  // The system contrast level (Color contrast: High), not "High contrast text".
+  const highContrast = useSyncExternalStore(
+    subscribeHighContrast,
+    highContrastNow,
+  );
   const scheme = schemeFor({ dark, highContrast });
   const theme = useMemo(() => themeFor(scheme), [scheme]);
   return <ThemeContext value={theme}>{children}</ThemeContext>;
