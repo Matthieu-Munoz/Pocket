@@ -1,6 +1,6 @@
 import { size, space } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
-import { plainTooltipWidth, tooltipShift } from "./tooltip";
+import { plainTooltipWidth, tooltipShift } from "./tooltip-layout";
 
 describe("plainTooltipWidth (system-components § Tooltips, Tokens)", () => {
   it("is the label plus space.2 each side", () => {

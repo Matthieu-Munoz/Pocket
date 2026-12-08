@@ -8,7 +8,7 @@
 // host is mounted on the first long-press only, so a list of rows with icon
 // buttons doesn't hold a native host per button. Before it shows, the label
 // is measured and the anchor shifted so the tooltip stays on screen
-// (tooltip.ts).
+// (tooltip-layout.ts).
 import {
   Box,
   Text as ComposeText,
@@ -28,7 +28,7 @@ import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { plainTooltipLook } from "./icon-button";
 import { PocketHost } from "./PocketHost";
-import { plainTooltipWidth, tooltipShift } from "./tooltip";
+import { plainTooltipWidth, tooltipShift } from "./tooltip-layout";
 
 /**
  * A plain tooltip for a control: put `tooltip` inside the control's box (it

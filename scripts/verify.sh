@@ -33,6 +33,15 @@ if ignored="$(git ls-files --others --ignored --exclude-standard --directory -- 
   exit 1
 fi
 
+step "No two source modules differ only in case"
+# macOS disks ignore case, so ./Tooltip can resolve to tooltip.ts there and to
+# Tooltip.tsx on Linux: one build breaks, the other doesn't.
+if clash="$(git ls-files -- 'apps/*/src/*' 'packages/*/src/*' | sed -E 's/\.(test\.)?[jt]sx?$//' | sort -u | tr '[:upper:]' '[:lower:]' | sort | uniq -d)" && [[ -n "$clash" ]]; then
+  echo "Module paths that differ only in case:" >&2
+  echo "$clash" >&2
+  exit 1
+fi
+
 step "Lint and format check (Biome)"
 pnpm lint
 
