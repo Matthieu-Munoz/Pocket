@@ -1,15 +1,32 @@
 // Line schedules and the plan (docs/spec/02-concepts.md#line, #weekly-lines,
 // #instalment-purchase, #plan). Implemented in Phase 1 (engine-schedule).
-import type { Line } from "../domain/lines";
+import type { Frequency, Line } from "../domain/lines";
 import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
-import type { MonthStartRule } from "./calendar";
+import { type MonthStartRule, monthsBetween } from "./calendar";
 import { notImplemented } from "./stub";
 import type { PlanContext, PlannedLine, PlanSummary } from "./types";
 
 /** Whether the line's schedule (frequency, anchor, start, end) has an occurrence in this budget month. */
 export function occursIn(line: Line, month: MonthKey): boolean {
-  return notImplemented("schedule.occursIn", line, month);
+  if (month < line.startMonth) return false;
+  if (line.endMonth !== null && month > line.endMonth) return false;
+  if (line.frequency === "once") return month === line.anchorMonth;
+  const every = EVERY_N_MONTHS[line.frequency];
+  if (every === 1) return true;
+  const anchor = line.anchorMonth ?? line.startMonth;
+  const since = monthsBetween(anchor, month);
+  return since >= 0 && since % every === 0;
 }
+
+/** Months between two occurrences, by frequency (`once` is handled apart). */
+const EVERY_N_MONTHS: Record<Exclude<Frequency, "once">, number> = {
+  monthly: 1,
+  weekly: 1,
+  every2: 2,
+  every3: 3,
+  every6: 6,
+  yearly: 12,
+};
 
 /**
  * The amount planned for the month: 0 if it doesn't occur; the override when

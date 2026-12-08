@@ -1,6 +1,7 @@
 // engine-schedule lane (Phase 1). "Proven by", roadmap §4 Phase 1.
 import { describe, expect, it } from "vitest";
-import type { MonthKey } from "../domain/primitives";
+import type { Line } from "../domain/lines";
+import type { Id, MonthKey } from "../domain/primitives";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
 import {
@@ -15,15 +16,131 @@ import { NotImplementedError } from "./types";
 
 const DEC = "2026-12" as MonthKey;
 const ctx = buildMonthInput(W, DEC);
-const loyer = W.lines.find((l) => l.id === X.lines.loyer);
-if (!loyer) throw new Error("no Loyer");
+
+function fixtureLine(id: Id): Line {
+  const found = W.lines.find((l) => l.id === id);
+  if (!found) throw new Error(`no line ${id}`);
+  return found;
+}
+const loyer = fixtureLine(X.lines.loyer);
+const stockage = fixtureLine(X.lines.stockageEnLigne);
+
+/** A valid monthly spending line by default. */
+function line(
+  overrides: Partial<Omit<Line, "anchorMonth" | "startMonth" | "endMonth">> & {
+    anchorMonth?: string | null;
+    startMonth?: string;
+    endMonth?: string | null;
+  },
+): Line {
+  return {
+    id: "01939a00-0000-7000-8000-00000000ff01" as Id,
+    groupId: X.groups.sorties,
+    name: "Test",
+    kind: "spending",
+    amount: 5000,
+    frequency: "monthly",
+    anchorMonth: null,
+    dueDay: null,
+    startMonth: "2026-07",
+    endMonth: null,
+    automatic: false,
+    subscription: false,
+    rollover: false,
+    defaultAccountId: null,
+    potId: null,
+    paidFromPotId: null,
+    loanAccountId: null,
+    instalmentTotal: null,
+    instalmentCount: null,
+    sortOrder: 0,
+    archivedAt: null,
+    createdAt: "2026-07-05T19:00:00.000Z",
+    updatedAt: "2026-07-05T19:00:00.000Z",
+    ...overrides,
+  } as Line;
+}
+
+describe("occursIn", () => {
+  it("Stockage en ligne (yearly, anchored 2027-03) occurs only in March", () => {
+    expect(occursIn(stockage, "2027-03" as MonthKey)).toBe(true);
+    expect(occursIn(stockage, "2028-03" as MonthKey)).toBe(true);
+    for (const m of [
+      "2026-12",
+      "2027-01",
+      "2027-02",
+      "2027-04",
+      "2027-06",
+      "2028-02",
+    ])
+      expect(occursIn(stockage, m as MonthKey)).toBe(false);
+  });
+
+  it("an every-3 line anchored 2026-11 occurs in 2027-02, not in 2027-01", () => {
+    const q = line({
+      frequency: "every3",
+      anchorMonth: "2026-11",
+      startMonth: "2026-11",
+    });
+    expect(occursIn(q, "2026-11" as MonthKey)).toBe(true);
+    expect(occursIn(q, "2027-02" as MonthKey)).toBe(true);
+    expect(occursIn(q, "2027-01" as MonthKey)).toBe(false);
+    expect(occursIn(q, "2026-08" as MonthKey)).toBe(false); // before the anchor
+  });
+
+  it("every 2 and every 6 months follow the anchor's phase", () => {
+    const two = line({ frequency: "every2", anchorMonth: "2026-08" });
+    expect(occursIn(two, "2026-10" as MonthKey)).toBe(true);
+    expect(occursIn(two, "2026-11" as MonthKey)).toBe(false);
+    const six = line({ frequency: "every6", anchorMonth: "2026-09" });
+    expect(occursIn(six, "2027-03" as MonthKey)).toBe(true);
+    expect(occursIn(six, "2027-09" as MonthKey)).toBe(true);
+    expect(occursIn(six, "2027-06" as MonthKey)).toBe(false);
+    // the anchor is after the start month: nothing before the anchor
+    expect(occursIn(six, "2026-07" as MonthKey)).toBe(false);
+    expect(occursIn(six, "2026-03" as MonthKey)).toBe(false);
+  });
+
+  it("a once line occurs only in its month", () => {
+    const once = line({ frequency: "once", anchorMonth: "2027-04" });
+    expect(occursIn(once, "2027-04" as MonthKey)).toBe(true);
+    expect(occursIn(once, "2027-05" as MonthKey)).toBe(false);
+    expect(occursIn(once, "2027-03" as MonthKey)).toBe(false);
+  });
+
+  it("monthly and weekly lines occur every month between start and end", () => {
+    expect(occursIn(line({}), "2026-07" as MonthKey)).toBe(true);
+    expect(occursIn(line({ frequency: "weekly" }), "2028-11" as MonthKey)).toBe(
+      true,
+    );
+    expect(occursIn(line({ startMonth: "2027-01" }), DEC)).toBe(false);
+    expect(occursIn(line({ endMonth: "2027-02" }), "2027-03" as MonthKey)).toBe(
+      false,
+    );
+    expect(occursIn(line({ endMonth: "2027-02" }), "2027-02" as MonthKey)).toBe(
+      true,
+    );
+  });
+
+  it("the anchor defaults to the start month", () => {
+    const l = line({
+      frequency: "every2",
+      anchorMonth: null,
+      startMonth: "2026-07",
+    });
+    expect(occursIn(l, "2026-09" as MonthKey)).toBe(true);
+    expect(occursIn(l, "2026-08" as MonthKey)).toBe(false);
+  });
+
+  it("reads the schedule only: an archived line still occurs", () => {
+    expect(
+      occursIn({ ...loyer, archivedAt: "2026-08-01T10:00:00.000Z" }, DEC),
+    ).toBe(true);
+  });
+});
 
 describe("schedule (Phase 1)", () => {
   it.todo("example world: Courses plans 155,00 € in 2026-12 (15500)");
-  it.todo(
-    "Stockage en ligne plans 29,99 € (2999) only in March: occursIn 2027-03 true, every other month false",
-  );
-  it.todo("an every-3 line anchored 2026-11 occurs in 2027-02, not in 2027-01");
   it.todo("weekly 40 € in a 31-day month plans 177,14 € (17714)");
   it.todo("an override of 0 on Loyer for 2027-01 plans 0");
   it.todo("instalmentSchedule(89999, 4) is [22500, 22500, 22500, 22499]");
@@ -33,7 +150,6 @@ describe("schedule (Phase 1)", () => {
 
   it("is a stub until Phase 1", () => {
     const calls = [
-      () => occursIn(loyer, DEC),
       () => plannedAmount(loyer, DEC, ctx),
       () => dueDate(loyer, DEC, W.rules),
       () => instalmentSchedule(89999, 4),
