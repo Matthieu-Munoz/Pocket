@@ -2,6 +2,7 @@ export * from "./balances";
 export * from "./calendar";
 export * from "./checkin";
 export * from "./close";
+export * from "./logging";
 export * from "./month";
 export * from "./pots";
 export * from "./projection";
