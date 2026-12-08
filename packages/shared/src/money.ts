@@ -12,12 +12,5 @@ export function fromCents(cents: Cents): number {
   return cents / 100;
 }
 
-export function formatMoney(
-  cents: Cents,
-  currency = "EUR",
-  locale = "fr-FR",
-): string {
-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(
-    fromCents(cents),
-  );
-}
+/** French money formatting lives in `format/`; re-exported here under its historical name. */
+export { formatMoney } from "./format/money";
