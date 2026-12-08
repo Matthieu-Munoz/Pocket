@@ -247,6 +247,17 @@ describe("globals.css", () => {
     expect(moving).toContain("translate: 0 100%");
   });
 
+  it("fades the compact app bar to surfaceContainer on effects-default once scrolled (06 § App bar)", () => {
+    const bar = block(".app-bar-scrolled {");
+    expect(bar).toContain(
+      "transition: background-color var(--duration-effects-default)",
+    );
+    expect(bar).toMatch(
+      /&\[data-scrolled\] \{\s*background-color: var\(--color-surface-container\)/,
+    );
+    expect(css).not.toContain("animation-timeline: scroll()");
+  });
+
   it("swipes titles with the highlighter", () => {
     expect(block("@utility title-swipe {")).toContain("var(--color-highlight)");
   });

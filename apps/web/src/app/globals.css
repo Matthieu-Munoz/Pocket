@@ -862,17 +862,13 @@ dialog::backdrop {
   }
 }
 
-/* The compact top app bar turns surfaceContainer once content scrolls under it. */
-@keyframes app-bar-scrolled {
-  to {
-    background-color: var(--color-surface-container);
-  }
-}
+/* The compact top app bar fades to surfaceContainer once content is under it
+   (AppBarFlag sets data-scrolled): a toggled state, not scroll-linked. */
+.app-bar-scrolled {
+  transition: background-color var(--duration-effects-default)
+    var(--easing-effects-default);
 
-@supports (animation-timeline: scroll()) {
-  .app-bar-scrolled {
-    animation: app-bar-scrolled linear both;
-    animation-timeline: scroll();
-    animation-range: 0 1px;
+  &[data-scrolled] {
+    background-color: var(--color-surface-container);
   }
 }

@@ -114,6 +114,25 @@ describe("TopAppBar", () => {
     expect(html).toContain('<span class="title-swipe">À venir</span>');
   });
 
+  it("draws the navigation icon in onSurface and starts the title at 56px after it", () => {
+    const html = renderToStaticMarkup(
+      <TopAppBar
+        title="Lignes archivées"
+        navigation={<button type="button">retour</button>}
+      />,
+    );
+    // px-1 (4) + the 40px button + me-2 (8) + gap-1 (4) = 56
+    expect(html).toMatch(
+      /<div class="shrink-0 me-2 \*:text-on-surface"><button/,
+    );
+  });
+
+  it("turns surfaceContainer once content is under it, as a toggled state (not scroll-linked)", () => {
+    const html = renderToStaticMarkup(<TopAppBar title="Plan" topLevel />);
+    expect(html).toMatch(/class="app-bar-scrolled sticky/);
+    expect(html).toContain("data-app-bar-flag");
+  });
+
   it("swipes the first word on top-level screens only", () => {
     const top = renderToStaticMarkup(<TopAppBar title="Plan" topLevel />);
     expect(top).toContain('<span class="title-swipe">Plan</span>');
