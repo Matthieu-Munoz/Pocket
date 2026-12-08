@@ -62,7 +62,7 @@ Buttons, icon buttons, the Add button (the old FAB), segmented buttons, chips, t
 
 ### States
 
-Hover 8% on items (web), focus 10% (keyboard focus on items, no ring inside menus: the state layer is the focus indicator, plus `secondaryContainer` for the selected value), pressed 10% + ripple. Open: expands from its anchor, height from `scale-menu-enter` (0.8) + fade, `spring.spatial.default`, items fading in `stagger-menu` apart; close: exit 150ms ([Menu](../06-motion-haptics.md#containers)). A menu hides an action that can't be used instead of disabling it. Listboxes are different: the [month list](#date-and-time-pickers) shows months that can't be chosen as disabled rows, so the timeline has no gaps.
+Hover 8% on items (web), focus 10% (keyboard focus on items, no ring inside menus: the state layer is the focus indicator, plus `secondaryContainer` for the selected value), pressed 10% + ripple on Android. Open: expands from its anchor, height from `scale-menu-enter` (0.8) + fade, `spring.spatial.default`, items fading in `stagger-menu` apart; close: exit 150ms ([Menu](../06-motion-haptics.md#containers)). A menu hides an action that can't be used instead of disabling it. Listboxes are different: the [month list](#date-and-time-pickers) shows months that can't be chosen as disabled rows, so the timeline has no gaps.
 
 ### Accessibility
 
@@ -156,7 +156,7 @@ Native on Android (disabled dates `onSurface` 38%); the browser's own on web. Th
 | Screen                                                                                                       | Bar                                            | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Home                                                                                                         | Small, no title text (the hero is the title)   | Title slot: the [Month switcher](pocket-components.md#month-switcher): its `chevron_left` sits in the navigation-icon slot, the month name + range start at 56dp, then `chevron_right`. Actions: the sync status icon (only when there's something to say), `settings`, and, when another month is shown, the standard icon button `today` (accessible name and tooltip _Revenir à ce mois-ci_): a text button _Ce mois-ci_ doesn't fit at 360dp (chevrons, title, `settings` and the button come to about 412dp). Web keeps the text button ([Month navigation](../patterns.md#back-to-today)). |
-| Activité, Plan, Comptes                                                                                      | Medium flexible, collapsing to small on scroll | Title _Activité_ / _Plan_ / _Comptes_ (`headlineMedium` expanded, `titleLarge` collapsed), with the highlighter swipe under its first word, drawn in once on arrival ([../02-color.md](../02-color.md#the-highlighter-where-its-allowed)). Actions: Activité: sync status icon, `search`, `more_vert` (_Faire le point_), with the month switcher and the filter chip row under the title. Plan (both segments): `autorenew` (_Abonnements_), `more_vert`. Comptes: `more_vert` (_Comptes archivés_).                                                                                            |
+| Activité, Plan, Comptes                                                                                      | Medium flexible, collapsing to small on scroll | Title _Activité_ / _Plan_ / _Comptes_ (`headlineMedium` expanded, `titleLarge` collapsed), with the highlighter swipe under its first word (the first two when the first has fewer than two letters), drawn in once on arrival ([../02-color.md](../02-color.md#the-highlighter-where-its-allowed)). Actions: Activité: sync status icon, `search`, `more_vert` (_Faire le point_), with the month switcher and the filter chip row under the title. Plan (both segments): `autorenew` (_Abonnements_), `more_vert`. Comptes: `more_vert` (_Comptes archivés_).                                  |
 | Detail screens (line, transaction, account, pot, Subscriptions, Settings, Les mois à venir)                  | Small                                          | `arrow_back`, title (`titleLarge`, one line, ellipsis), up to two actions (`edit`, `more_vert`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Full-screen flows (Add, Weekly check-in, Month close, Setup)                                                 | Small                                          | `close` (Add, check-in, month close) or `arrow_back` (Setup steps, month close after step 1), title per flow or none (Add). Month close adds the subtitle _Étape 1 sur 3_ (`labelMedium`, `onSurfaceVariant`) under the title _Clôture de novembre_.                                                                                                                                                                                                                                                                                                                                             |
 | Full-screen forms (line editor, instalment, set-aside, transaction edit; the group editor is a bottom sheet) | Small                                          | `close`, title (_Modifier la ligne_, _Nouvelle ligne_…), no save action in the bar: the primary _Enregistrer_ is pinned at the bottom ([Buttons](pocket-controls.md#buttons)). Destructive actions (_Supprimer la ligne_) sit last in a `more_vert` menu, in `error`, after a divider; never as an error text button in the form.                                                                                                                                                                                                                                                                |
@@ -197,12 +197,12 @@ Icon buttons follow [Icon buttons](pocket-controls.md#icon-buttons). The bar its
 
 ### Do / don't
 
-| Do                                                                            | Don't                                         |
-| ----------------------------------------------------------------------------- | --------------------------------------------- |
-| Let Home's hero be the title                                                  | Add _Accueil_ or _Pocket_ as Home's title     |
-| Swipe the first word of top-level titles only                                 | Swipe detail, sheet or form titles            |
-| Two action icons max, the rest in `more_vert` (the sync status doesn't count) | Put the sync icon on screen when sync is fine |
-| Change color, not shadow, when scrolled                                       | Add a shadow under the bar                    |
+| Do                                                                                             | Don't                                         |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Let Home's hero be the title                                                                   | Add _Accueil_ or _Pocket_ as Home's title     |
+| Swipe the first word of top-level titles only (two when the first is a lone letter: _À venir_) | Swipe detail, sheet or form titles            |
+| Two action icons max, the rest in `more_vert` (the sync status doesn't count)                  | Put the sync icon on screen when sync is fine |
+| Change color, not shadow, when scrolled                                                        | Add a shadow under the bar                    |
 
 ## Navigation bar
 
@@ -238,13 +238,13 @@ Add is the [Add button](pocket-controls.md#add-button), not a destination ([../0
 
 ### States
 
-| State       | Treatment                                                                                                                                                                                       |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hover (web) | 8% state layer on the indicator area                                                                                                                                                            |
-| Focus       | 10% on the indicator + web focus ring around the indicator pill                                                                                                                                 |
-| Pressed     | 10% + ripple on the indicator                                                                                                                                                                   |
-| Selected    | Indicator grows from the center (`spring.spatial.fast`), icon fills (`FILL` 0 → 1, weight stays 500) (`spring.effects.default`) ([Selected indicator](../06-motion-haptics.md#touch-reactions)) |
-| Reselect    | Scrolls the destination to top; on Home also resets the month to the current one                                                                                                                |
+| State       | Treatment                                                                                                                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hover (web) | 8% state layer on the indicator area                                                                                                                                                                                                                                            |
+| Focus       | 10% on the indicator + web focus ring around the indicator pill                                                                                                                                                                                                                 |
+| Pressed     | 10% + ripple on the indicator (Android; the web has the state layer only)                                                                                                                                                                                                       |
+| Selected    | Android: indicator grows from the center (`spring.spatial.fast`), icon fills (`FILL` 0 → 1, weight stays 500) (`spring.effects.default`). Web compact: the page arrives with its item already selected, no grow ([Selected indicator](../06-motion-haptics.md#touch-reactions)) |
+| Reselect    | Scrolls the destination to top; on Home also resets the month to the current one                                                                                                                                                                                                |
 
 Switching destinations uses fade-through, no slide, no haptic ([../06-motion-haptics.md](../06-motion-haptics.md#transitions-between-screens)).
 
@@ -304,7 +304,7 @@ Seven destinations in the main group (_Accueil_, _Activité_, _Plan_, _À venir_
 
 ### States
 
-Hover 8% on the pill, focus 10% + ring around the pill, pressed 10%. Selected pill grows from the center (`spring.spatial.fast`; web 221 ms).
+Hover 8% on the pill, focus 10% + ring around the pill, pressed 10%. The selected pill and filled icon arrive with the page (each destination is a page), without the grow ([Selected indicator](../06-motion-haptics.md#touch-reactions)).
 
 ### Accessibility
 
@@ -428,7 +428,7 @@ At 130% font scale and above, the trailing amount moves under the headline inste
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hover (web) | 8% state layer, full row                                                                                                                                              |
 | Focus       | 10%; web focus ring inset 2px, `corner.small`: `primary`, or `onSecondaryContainer` on a selected row ([../10-accessibility.md](../10-accessibility.md#keyboard-web)) |
-| Pressed     | 10% + ripple                                                                                                                                                          |
+| Pressed     | 10% + ripple on Android                                                                                                                                               |
 | Dragged     | 16% (swipe to delete, Android Activity)                                                                                                                               |
 | Disabled    | Not used; unavailable rows are hidden or explained                                                                                                                    |
 
@@ -511,7 +511,7 @@ Nothing else is a card: Home sections, Setup (a reading page on web, [../screens
 
 ### States
 
-Pot tiles: hover 8% (web), focus 10% + ring (2px `primary`, 2px offset outside, following the pocket), pressed 10% + ripple. No press base: a tile opens, it doesn't press down.
+Pot tiles: hover 8% (web), focus 10% + ring (2px `primary`, 2px offset outside, following the pocket), pressed 10% + ripple on Android. No press base: a tile opens, it doesn't press down.
 
 ### Accessibility
 
