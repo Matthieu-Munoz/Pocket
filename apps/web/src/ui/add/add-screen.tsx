@@ -186,6 +186,8 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
   const [helper, setHelper] = useState<string | null>(null);
   const [picker, setPicker] = useState(false);
   const [moreOptions, setMoreOptions] = useState(false);
+  // A day typed past today stays in the date field, refused: no saving then.
+  const [dateRefused, setDateRefused] = useState(false);
   const [customDate, setCustomDate] = useState(
     () => start.date !== data.today && start.date !== addDays(data.today, -1),
   );
@@ -272,6 +274,10 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
     if (saving) return;
     setFormError(null);
     setSubmitted(true);
+    if (dateRefused) {
+      document.getElementById(fieldId("date"))?.focus();
+      return;
+    }
     const result = validateDraft(draft, ctx, {
       prefill,
       original: edit ?? undefined,
@@ -534,6 +540,7 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
                 readOnly={saving}
                 errorText={errors.date}
                 onChange={(date) => update(setDate(draft, date, ctx))}
+                onInvalidChange={(error) => setDateRefused(error !== null)}
               />
             ) : (
               <Select

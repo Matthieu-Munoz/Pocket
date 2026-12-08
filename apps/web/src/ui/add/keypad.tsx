@@ -69,14 +69,21 @@ export function Keypad({
           row.map((key, c) => (
             <KeyButton
               key={key}
-              label={LABELS[key]}
               className={cx(keyLook, "col-start-auto")}
               style={{ gridRow: r + 1, gridColumn: c + 1 }}
               onPress={() => onKey(key)}
             >
-              <span className="text-amount-key num-ink [font-variation-settings:var(--text-amount-key--font-variation-settings)]">
+              {/* _Virgule_, _Double zéro_ as the name from content, not an
+                  aria-label the visible "00" isn't part of (WCAG 2.5.3). */}
+              <span
+                aria-hidden={LABELS[key] ? true : undefined}
+                className="text-amount-key num-ink [font-variation-settings:var(--text-amount-key--font-variation-settings)]"
+              >
                 {key}
               </span>
+              {LABELS[key] ? (
+                <span className="sr-only">{LABELS[key]}</span>
+              ) : null}
             </KeyButton>
           )),
         )}

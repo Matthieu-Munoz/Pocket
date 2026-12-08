@@ -182,9 +182,22 @@ export function chipLabel(
   dueDate: IsoDate | null,
   today: IsoDate,
 ): string {
-  if (!chip.due) return chip.line.name;
+  return `${chip.line.name}${chipStatus(chip, dueDate, today) ?? ""}`;
+}
+
+/**
+ * What a due chip says after the name (_, à valider, 68 euros prévus_), as
+ * hidden text: the name comes from the chip's content, so it holds the
+ * visible label (WCAG 2.5.3), and the pencil amount is spoken in words.
+ */
+export function chipStatus(
+  chip: Extract<LineChip, { kind: "line" }>,
+  dueDate: IsoDate | null,
+  today: IsoDate,
+): string | null {
+  if (!chip.due) return null;
   const when = dueDate === today ? "à valider aujourd’hui" : "à valider";
-  return `${chip.line.name}, ${when}, ${spokenMoney(chip.planned, { planned: true })}`;
+  return `, ${when}, ${spokenMoney(chip.planned, { planned: true })}`;
 }
 
 /** The picker sheet's groups: lines of the mode active this month, in plan order. */

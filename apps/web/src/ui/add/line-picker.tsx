@@ -20,7 +20,7 @@ import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { SearchField } from "@/ui/system/search-field";
 import type { AddData, LineChip, PickerGroup } from "./add-view";
-import { chipLabel, pickerGroups } from "./add-view";
+import { chipStatus, pickerGroups } from "./add-view";
 
 /** 09-content § Add. */
 export const UNPLANNED_CAPTION = "Hors plan si aucune ligne n’est choisie";
@@ -91,16 +91,16 @@ export function LineChips({
           }
           const group = groups.find((g) => g.id === chip.line.groupId);
           const selected = chip.line.id === selectedId;
+          const status = chipStatus(
+            chip,
+            dueDates.get(chip.line.id) ?? null,
+            today,
+          );
           return (
             <Chip
               key={chip.line.id}
               selected={selected}
               disabled={disabled}
-              aria-label={chipLabel(
-                chip,
-                dueDates.get(chip.line.id) ?? null,
-                today,
-              )}
               leading={
                 group ? (
                   <GroupAvatar
@@ -113,10 +113,13 @@ export function LineChips({
               onClick={() => onSelect(selected ? null : chip.line.id)}
             >
               {chip.line.name}
-              {chip.due ? (
-                <span className="ms-1 num-pencil text-pencil">
-                  {formatMoney(chip.planned)}
-                </span>
+              {status ? (
+                <>
+                  <span className="sr-only">{status}</span>
+                  <span aria-hidden className="ms-1 num-pencil text-pencil">
+                    {formatMoney(chip.planned)}
+                  </span>
+                </>
               ) : null}
             </Chip>
           );

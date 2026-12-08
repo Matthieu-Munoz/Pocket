@@ -306,7 +306,7 @@ test.describe
       await expect(
         page.getByRole("heading", { name: "Ton plan est vide" }),
       ).toBeVisible();
-      // The shell (desktop: the sidebar): Plan is the current page, Add waits for Phase 2.
+      // The shell (desktop: the sidebar): Plan is the current page; Add opens /add.
       await expect(page.getByRole("link", { name: "Plan" })).toHaveAttribute(
         "aria-current",
         "page",
@@ -315,8 +315,8 @@ test.describe
         page.getByRole("link", { name: "Accueil" }),
       ).not.toHaveAttribute("aria-current", "page");
       await expect(
-        page.getByRole("button", { name: "Ajouter" }),
-      ).toBeDisabled();
+        page.getByRole("link", { name: "Ajouter une dépense" }),
+      ).toHaveAttribute("href", "/add");
       await page.goto("/");
       await expect(page).toHaveURL("/plan");
       await expectAccessible(page, "Plan, empty");
@@ -342,7 +342,8 @@ test.describe
       await expect(
         page.getByRole("heading", {
           level: 1,
-          name: "Étape 1 sur 5, Quand commence ton mois ?",
+          // Six steps; five on the budget month's first day (the 5th).
+          name: /^Étape 1 sur [56], Quand commence ton mois/,
         }),
       ).toBeVisible();
       await expect(page.getByRole("radio", { name: "Le 5" })).toBeChecked();
@@ -495,7 +496,23 @@ test.describe
       await expectAccessible(page, "setup step 5");
       await shoot(page, "setup-step-5");
 
-      await page.getByRole("button", { name: "Continuer" }).click();
+      // Step 6, _Avant Pocket_, unless today starts the budget month (then
+      // step 5 is the last and says _Commencer_): passed, nothing recorded.
+      await page
+        .getByRole("button", { name: /^(Continuer|Commencer)$/ })
+        .click();
+      await expect(page).toHaveURL(/\/(setup\/already|plan)$/);
+      if (page.url().endsWith("/setup/already")) {
+        await expect(
+          page.getByRole("heading", {
+            level: 1,
+            name: /^Étape 6 sur 6, Ce qui s’est déjà passé ce mois-ci$/,
+          }),
+        ).toBeVisible();
+        await expectAccessible(page, "setup step 6");
+        await shoot(page, "setup-step-6");
+        await page.getByRole("button", { name: "Passer" }).click();
+      }
       await expect(page).toHaveURL("/plan");
     });
 
