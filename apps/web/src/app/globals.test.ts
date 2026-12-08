@@ -92,6 +92,19 @@ describe("globals.css", () => {
     }
   });
 
+  it("sets amounts in fields in the amount styles (03-typography § Amount styles)", () => {
+    // Other amount fields: amount.title (22/28, 600).
+    const field = block("@utility amount-field {");
+    expect(field).toContain("font-size: var(--text-amount-title);");
+    expect(field).toContain("font-weight: var(--text-amount-title--font-weight);");
+    // A form's main amount: amount.display's weight at headlineSmall size.
+    const main = block("@utility amount-field-main {");
+    expect(main).toContain("font-size: var(--text-headline-small);");
+    expect(main).toContain(
+      "font-weight: var(--text-amount-display--font-weight);",
+    );
+  });
+
   it("swipes titles with the highlighter", () => {
     expect(block("@utility title-swipe {")).toContain("var(--color-highlight)");
   });

@@ -104,19 +104,20 @@
   white-space: nowrap;
 }
 
-/* Amounts typed into fields (rebrand § Typography): the amount style at
-   `titleLarge` size, or `headlineSmall` for a form's main amount. Pair with
-   num-ink (value) or num-pencil (the `€`). */
+/* Amounts typed into fields (03-typography § Amount styles): `amount.title`
+   (22/28, 600), or for a form's main amount `amount.display`'s weight at
+   `headlineSmall` size (24/32). Pair with num-ink (value: tabular, ROND 60)
+   or num-pencil (the `€`). */
 @utility amount-field {
-  font-size: var(--text-title-large);
-  line-height: var(--text-title-large--line-height);
-  font-weight: 500;
+  font-size: var(--text-amount-title);
+  line-height: var(--text-amount-title--line-height);
+  font-weight: var(--text-amount-title--font-weight);
 }
 
 @utility amount-field-main {
   font-size: var(--text-headline-small);
   line-height: var(--text-headline-small--line-height);
-  font-weight: 600;
+  font-weight: var(--text-amount-display--font-weight);
 }
 
 /* The hero amount (03-typography § Amount styles): Tailwind applies size,
