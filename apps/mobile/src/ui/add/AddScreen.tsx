@@ -24,6 +24,7 @@ import { AccessibilityInfo, BackHandler, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalData } from "@/data/local";
 import { deleteTransaction, saveTransaction } from "@/data/mutations";
+import { useSyncStatus } from "@/data/sync";
 import type { LocalData } from "@/data/view";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
@@ -78,6 +79,7 @@ import {
   withSelected,
 } from "./lines";
 import { type OptionChip, OptionsRow, spokenOption } from "./OptionsRow";
+import { createOfflineNotice } from "./offline-notice";
 import { addOrigin, type NavState } from "./origin";
 import {
   AccountSheet,
@@ -89,6 +91,8 @@ import {
 
 /** The max helper shows once per app session. */
 const SESSION = { shown: false };
+/** The offline snackbar shows for the first save of an offline period. */
+const OFFLINE = createOfflineNotice();
 
 export type AddParams = {
   type?: AddType;
@@ -127,6 +131,10 @@ export function AddScreen({ params }: { params: AddParams }) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const snackbar = useSnackbar();
+  const syncStatus = useSyncStatus();
+  useEffect(() => {
+    OFFLINE.status(syncStatus);
+  }, [syncStatus]);
   const [today] = useState(() => todayIn(POCKET_TIME_ZONE, new Date()));
   const { data: stored } = useLocalData();
   // Setup may not have set a start day yet: months then start on the 1st.
@@ -324,8 +332,13 @@ export function AddScreen({ params }: { params: AddParams }) {
     try {
       const { queuedOffline } = await saveTransaction(id, r.body);
       close();
-      if (editing) return; // R3: an edit has no snackbar and no undo.
-      if (queuedOffline) snackbar.show({ message: ADD_COPY.savedOffline });
+      // R3: an edit has no snackbar and no undo; nor does it use up the
+      // offline notice, which the next new operation then shows.
+      if (editing) return;
+      if (OFFLINE.saved(queuedOffline))
+        snackbar.show({ message: ADD_COPY.savedOffline });
+      else if (queuedOffline)
+        return; // Later saves while offline are silent.
       else if (origin === "other") {
         const kind = r.body.type === "refund" ? "refund" : draft.type;
         snackbar.show({
