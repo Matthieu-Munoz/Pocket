@@ -242,7 +242,7 @@ A bottom sheet (Android) or dialog (web), from an account's detail, the weekly c
 
 ## Web layout
 
-Expanded: list-detail. The list pane shows the same four sections as Android (pot tiles become 72px two-line rows, avatar, name and balance with the target bar under the name, since the pane is narrow; tiles stay in one column wherever the list is full width); the detail pane shows the selected account, pot or loan.
+Large and up (1200px): list-detail. The list pane shows the same four sections as Android (pot tiles become 72px two-line rows, avatar, name and balance with the target bar under the name, since the pane is narrow; tiles stay in one column wherever the list is full width); the detail pane shows the selected account, pot or loan.
 
 ```
 ┌────────────┬────────────────────────────────────┬─────────────────────────────────────────┐
@@ -271,7 +271,7 @@ Expanded: list-detail. The list pane shows the same four sections as Android (po
 ```
 
 - _+ Ajouter_ menu: _Compte_, _Poche_, _Prêt_.
-- Medium and compact: list full width, detail as a page.
+- Below large (expanded, medium, compact): list full width, detail as a page.
 
 ## Content hierarchy
 

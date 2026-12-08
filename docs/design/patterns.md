@@ -998,17 +998,17 @@ Setup progress announces _Étape 2 sur 6 : Comptes_. Each step title is a headin
 
 ## List-detail on web
 
-Activity, Plan and Comptes at expanded width and up ([04-layout.md](04-layout.md#list-detail-on-web)).
+Activity, Plan and Comptes from large width (1200px) up ([04-layout.md](04-layout.md#list-detail-on-web)).
 
 ### Rules
 
-- **Selection** opens the item in the detail pane and marks the row with `secondaryContainer`. The URL holds the selected id (`/activite/[id]`, `/plan/lignes/[id]`) so reload and browser back work.
+- **Selection** opens the item in the detail pane and marks the row with `secondaryContainer`. The URL holds the selected id in the query string (`/activity?tx=<id>`, `/plan?line=<id>`; a new line is `/plan?line=new&group=<id>`) so reload and browser back work. Paths are English, like every web route.
 - **No selection**: the detail pane shows the page's context instead of an empty frame: Activity shows the month's summary (total spent, by group); Plan shows the month's _Marge prévue_ and group totals; Comptes shows the totals. Never a "select an item" placeholder alone.
 - **Creating** (_Ajouter une ligne_, _Ajouter un compte_) opens an empty editor in the detail pane; saving selects the new row. Add (transactions) stays a dialog, as everywhere.
 - **Editing** happens in the pane. Selecting another row with unsaved changes triggers [Leaving unsaved changes](#leaving-unsaved-changes).
 - **Deleting** the selected item selects the next row (or the previous at the end) and shows the undo snackbar. _Annuler_ restores and reselects it.
 - **Scroll** positions are independent: the list keeps its scroll when the detail changes.
-- **Below expanded** (medium, compact): the detail replaces the list as its own page with `arrow_back`; back returns to the list at the same scroll with the row briefly marked (`secondaryContainer`, fades with `spring.effects.slow`; [row you come back to](06-motion-haptics.md#other-changes)).
+- **Below large** (expanded, medium, compact): the detail replaces the list as its own page at the same URL, with `close` for an editor (Plan's line editor) and `arrow_back` for a read-only detail (a transaction); either returns to the list at the same scroll with the row briefly marked (`secondaryContainer`, fades with `spring.effects.slow`; [row you come back to](06-motion-haptics.md#other-changes)).
 
 ### Keyboard
 

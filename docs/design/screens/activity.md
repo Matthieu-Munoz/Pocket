@@ -4,7 +4,7 @@
 
 The budget month's operations, newest first, grouped by day. It's where the owner checks that the numbers are right, finds an old expense, fixes a mistake, or totals a tag. It also holds the transaction detail and edit.
 
-Routes: Android `/(tabs)/activity`, `/transaction/[id]`; web `/activity`, `/activity/[id]` (detail in the right pane). Filters live in the query string (`?month=2026-12&line=<id>&tag=<id>&q=vétérinaire`) so a filtered view can be reloaded or linked from Home.
+Routes: Android `/(tabs)/activity`, `/transaction/[id]`; web `/activity`, with the selection in `/activity?tx=<id>` (detail in the right pane from large width, a page below). Filters live in the query string (`?month=2026-12&line=<id>&tag=<id>&q=vétérinaire`) so a filtered view can be reloaded or linked from Home.
 
 ## Entry points
 
@@ -112,7 +112,7 @@ Search follows [Search and filter](../patterns.md#search-and-filter).
 
 ## Transaction detail
 
-Android: a pushed screen. Web: the right pane (expanded) or a full page (medium and compact).
+Android: a pushed screen. Web: the right pane (large and up) or a full page (below large).
 
 ```
 ┌──────────────────────────────────────────┐
@@ -143,7 +143,7 @@ Android: a pushed screen. Web: the right pane (expanded) or a full page (medium 
 
 ## Web layout
 
-Expanded: [list-detail](../04-layout.md#list-detail-on-web).
+Large and up (1200px): [list-detail](../04-layout.md#list-detail-on-web).
 
 ```
 ┌────────────┬──────────────────────────────────────┬──────────────────────────────────┐
@@ -169,9 +169,9 @@ Expanded: [list-detail](../04-layout.md#list-detail-on-web).
 
 - List pane 480px, rows 48px with the line, description or account, and amount on one line (dense web rows).
 - The detail pane shows the same read-only rows as Android. _Modifier_ (text button in the pane's header) opens the Add dialog in edit mode; `more_vert` holds _Supprimer_. Inline editing in the pane is not in v1.
-- Selected row: `secondaryContainer` fill; URL becomes `/activity/<id>`.
-- Medium and compact: list full width; selecting opens the detail as a page with a back button, and _Modifier_ opens the Add dialog in edit mode.
-- At large widths (≥ 1200px) the list can show an extra column for tags.
+- Selected row: `secondaryContainer` fill; URL becomes `/activity?tx=<id>`.
+- Below large (expanded, medium, compact): list full width; selecting opens the detail as a page with `arrow_back`, and _Modifier_ opens the Add dialog in edit mode.
+- From extra-large (≥ 1600px) the list can show an extra column for tags.
 
 ## Content hierarchy
 

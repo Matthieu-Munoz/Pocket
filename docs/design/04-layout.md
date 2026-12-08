@@ -21,9 +21,9 @@ How space is measured, how screens adapt from a phone to a wide browser, and the
 | `space.5`    | 20    | Hero block internal spacing                                                                                                                         |
 | `space.6`    | 24    | Page margin on tablet and web, dialog padding, between form groups                                                                                  |
 | `space.8`    | 32    | Between page sections                                                                                                                               |
-| `space.10`   | 40    | Above the hero, between major blocks on web                                                                                                         |
+| `space.10`   | 40    | Above the hero, between major blocks on web, web page top margin (above the page title)                                                             |
 | `space.12`   | 48    | Top of empty states, bottom padding above the Add button                                                                                            |
-| `space.16`   | 64    | Web page top margin                                                                                                                                 |
+| `space.16`   | 64    |                                                                                                                                                     |
 | `space.20`   | 80    | Scroll padding at the bottom of lists so the Add button never covers the last row                                                                   |
 
 Rules:
@@ -100,8 +100,8 @@ Material 3 window size classes, applied to the browser width.
 | ----------- | ------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Compact     | < 600        | Navigation bar at the bottom, FAB                                       | Same as Android                                              |
 | Medium      | 600 to 839   | Navigation rail (collapsed, 96px) with the Add button as the rail's FAB | One column, max width 640px, centered in the remaining space |
-| Expanded    | 840 to 1199  | Sidebar (248px)                                                         | List-detail where useful (see below)                         |
-| Large       | 1200 to 1599 | Sidebar                                                                 | Same, with a wider detail pane                               |
+| Expanded    | 840 to 1199  | Sidebar (248px)                                                         | List-detail screens show the list only; the detail is a page |
+| Large       | 1200 to 1599 | Sidebar                                                                 | List-detail (see below)                                      |
 | Extra-large | ≥ 1600       | Sidebar                                                                 | Content stops growing: max 1440px, centered                  |
 
 ### Page widths
@@ -114,7 +114,7 @@ Pocket's web content is a page, not a full-bleed dashboard.
 | List-detail  | list 400 to 480px + detail fills the rest (min 400px) | Activity, Plan, Accounts                                                      |
 | Wide         | 1440px                                                | Year grid, Reports, Ahead (coming months)                                     |
 
-Page padding: 24px on medium, 32px on expanded and up. Page top margin: 40px (expanded) above the page title.
+Page padding: 24px on medium, 32px on expanded and up. Page top margin: 40px (`space.10`, expanded and up) above the page title.
 
 ### Home on expanded web
 
@@ -140,8 +140,9 @@ Two panes, 32px gap. The side pane is 400px from 1200px (large, as drawn) and 36
 
 Activity, Plan and Accounts use M3's list-detail pattern:
 
-- Expanded and up: list on the left (400 to 480px), detail on the right. Selecting a row opens it in the detail pane and highlights the row with `secondaryContainer`. The URL reflects the selection so it can be reloaded.
-- Medium and compact: the detail replaces the list (full page), with a back button.
+- Large and up (1200px): list on the left (400 to 480px), detail on the right. Selecting a row opens it in the detail pane and highlights the row with `secondaryContainer`. The URL reflects the selection so it can be reloaded.
+- Below large (expanded, medium, compact): the list only; the detail replaces it as a page, with `close` for an editor and `arrow_back` for a read-only detail.
+- Why large and not expanded: the two panes need 248 (sidebar) + 64 (padding) + 400 (list) + 32 (gap) + 400 (detail) = 1144px, and an 840px window leaves 528px for both.
 
 ### Sidebar (expanded web)
 
