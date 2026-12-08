@@ -88,6 +88,8 @@ export type SwitchLook = {
   /** 2dp, off only. */
   trackBorder: string | null;
   thumb: string;
+  /** The 16dp `check` in the thumb, on only (state is never color only). */
+  icon: string | null;
 };
 
 export function switchLook(
@@ -99,17 +101,26 @@ export function switchLook(
   if (disabled) {
     const f = faded(theme);
     return on
-      ? { track: f.line, trackBorder: null, thumb: c.surface }
-      : { track: f.line, trackBorder: f.line, thumb: f.content };
+      ? { track: f.line, trackBorder: null, thumb: c.surface, icon: f.content }
+      : { track: f.line, trackBorder: f.line, thumb: f.content, icon: null };
   }
   return on
-    ? { track: c.primary, trackBorder: null, thumb: c.onPrimary }
+    ? {
+        track: c.primary,
+        trackBorder: null,
+        thumb: c.onPrimary,
+        icon: c.primary,
+      }
     : {
         track: c.surfaceContainerHighest,
         trackBorder: c.outline,
         thumb: c.outline,
+        icon: null,
       };
 }
+
+/** The check in the on thumb (pocket-controls § Switch). */
+export const SWITCH_ICON = 16;
 
 const TRACK_HEIGHT = 32;
 /** The thumb's center: 16dp from the start when off, 16dp from the end when on. */

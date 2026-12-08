@@ -84,20 +84,27 @@ describe("checkLook (checkbox and radio)", () => {
 });
 
 describe("switchLook", () => {
-  it("is an Encre track with a white thumb when on", () => {
+  it("is an Encre track with a white thumb and an Encre check when on", () => {
     expect(switchLook(true, false, light)).toEqual({
       track: colors.light.primary,
       trackBorder: null,
       thumb: colors.light.onPrimary,
+      icon: colors.light.primary,
     });
   });
 
-  it("is an outlined track with an outline thumb when off", () => {
+  it("is an outlined track with an outline thumb and no check when off", () => {
     expect(switchLook(false, false, light)).toEqual({
       track: colors.light.surfaceContainerHighest,
       trackBorder: colors.light.outline,
       thumb: colors.light.outline,
+      icon: null,
     });
+  });
+
+  it("fades the check with the rest when disabled", () => {
+    expect(switchLook(true, true, light).icon).toBe(faded);
+    expect(switchLook(false, true, light).icon).toBeNull();
   });
 });
 

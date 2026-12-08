@@ -98,3 +98,35 @@ describe("selection controls", () => {
     expect(html).toContain("bg-primary");
   });
 });
+
+describe("Switch (pocket-controls § Switch)", () => {
+  const on = renderToStaticMarkup(
+    <Switch label="Automatique" checked onChange={() => {}} />,
+  );
+  const off = renderToStaticMarkup(
+    <Switch label="Automatique" checked={false} onChange={() => {}} />,
+  );
+
+  it("rests off on a surfaceContainerHighest track with an outline border", () => {
+    expect(off).toContain("bg-surface-container-highest");
+    expect(off).toContain("border-outline");
+    expect(off).not.toContain("bg-field");
+  });
+
+  it("puts a 16px check in the thumb when on, none showing when off", () => {
+    expect(on).toContain(">check<");
+    expect(on).toContain("--icon-size:1rem");
+    expect(off).toContain("opacity-0");
+  });
+
+  it("moves the thumb with the switch-thumb motion rule, never transition-all", () => {
+    expect(on).toContain("switch-thumb");
+    expect(on).not.toContain("transition-all");
+  });
+
+  it("grows the pressed thumb to 28px around the same centre", () => {
+    expect(off).toContain("group-active/switch:size-7");
+    expect(off).toContain("group-active/switch:translate-x-0");
+    expect(on).toContain("group-active/switch:translate-x-5");
+  });
+});

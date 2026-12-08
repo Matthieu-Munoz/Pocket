@@ -57,6 +57,16 @@ describe("globals.css", () => {
     }
   });
 
+  it("slides the switch thumb only without reduced motion; its colours always fade", () => {
+    const thumb = block("@utility switch-thumb {");
+    const [reduced, moving] = thumb.split(
+      "@media (prefers-reduced-motion: no-preference)",
+    );
+    expect(reduced).toContain("background-color var(--duration-effects-fast)");
+    expect(reduced).not.toMatch(/translate|width|height/);
+    expect(moving).toContain("translate var(--duration-spatial-fast)");
+  });
+
   it("swipes titles with the highlighter", () => {
     expect(block("@utility title-swipe {")).toContain("var(--color-highlight)");
   });

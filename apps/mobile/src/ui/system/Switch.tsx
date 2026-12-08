@@ -1,5 +1,5 @@
-// Pocket's switch (rebrand spec § Selection controls): a 52 × 32 track, Encre
-// with a white thumb when on, outlined when off; the thumb grows while
+// Pocket's switch (pocket-controls § Switch): a 52 × 32 track, Encre with a
+// white thumb and a 16dp Encre check when on, outlined when off; the thumb grows while
 // pressed and slides with the fast spatial spring (it jumps under reduced
 // motion). TOGGLE_ON / TOGGLE_OFF haptics. The whole row toggles.
 import { corner, motion, size, space } from "@pocket/tokens";
@@ -15,7 +15,9 @@ import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
+import { Icon } from "./Icon";
 import {
+  SWITCH_ICON,
   SWITCH_TRACK_HEIGHT,
   switchHaptic,
   switchLook,
@@ -111,7 +113,11 @@ export function Switch({
       >
         <Animated.View
           style={[styles.thumb, { backgroundColor: look.thumb }, thumbStyle]}
-        />
+        >
+          {look.icon ? (
+            <Icon name="check" size={SWITCH_ICON} color={look.icon} />
+          ) : null}
+        </Animated.View>
       </View>
     </Pressable>
   );
@@ -139,5 +145,7 @@ const styles = StyleSheet.create({
     marginLeft: -2,
     marginTop: -2,
     borderRadius: corner.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
