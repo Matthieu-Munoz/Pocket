@@ -79,12 +79,12 @@ export function pressKey(raw: string, key: Key): AmountStep {
   return { raw: raw + key };
 }
 
-/** Cents as the raw amount (`1290` → `12,9`; whole euros without a comma). */
+/** Cents as the raw amount (`1290` → `12,90`; whole euros without a comma). */
 export function rawFromCents(cents: Cents): string {
   const euros = Math.floor(cents / 100);
   const rest = cents % 100;
   if (rest === 0) return String(euros);
-  return `${euros},${String(rest).padStart(2, "0").replace(/0$/, "")}`;
+  return `${euros},${String(rest).padStart(2, "0")}`;
 }
 
 /**

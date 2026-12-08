@@ -25,7 +25,7 @@ import {
   tooLong,
   VALIDATION_MESSAGES,
 } from "@pocket/shared";
-import { rawFromCents, readAddAmount } from "./amount";
+import { rawCents, rawFromCents, readAddAmount } from "./amount";
 
 /** The type switch's segments (_Dépense_, _Revenu_, _Virement_). */
 export type AddType = "expense" | "income" | "transfer";
@@ -504,6 +504,8 @@ export function draftChanged(start: AddDraft, draft: AddDraft): boolean {
   const norm = (d: AddDraft) =>
     JSON.stringify({
       ...d,
+      // 12,9 and 12,90 are the same amount.
+      amountText: rawCents(d.amountText),
       accountByHand: undefined,
       description: d.description.trim(),
     });

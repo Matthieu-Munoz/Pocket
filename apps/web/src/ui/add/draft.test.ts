@@ -359,7 +359,7 @@ describe("edit mode (add.md § Edit mode)", () => {
     const start = draftFromTransaction(tx({}), ctx);
     expect(start).toMatchObject({
       type: "expense",
-      amountText: "12,9",
+      amountText: "12,90",
       date: "2026-12-08",
       lineId: L.courses,
       accountId: A.carteTitresRestaurant,

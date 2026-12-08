@@ -5,6 +5,7 @@ import {
   displayAmount,
   MAX_ENTRY_CENTS,
   pressKey,
+  rawFromCents,
   readAddAmount,
   typeAmount,
 } from "./amount";
@@ -96,6 +97,15 @@ describe("typeAmount (the web amount input)", () => {
 
   it("a leading comma gives 0,", () => {
     expect(typeAmount(",5")).toEqual({ raw: "0,5" });
+  });
+});
+
+describe("rawFromCents (an edit's stored amount)", () => {
+  it("keeps both decimals when there are cents (126,40, not 126,4)", () => {
+    expect(rawFromCents(12640)).toBe("126,40");
+    expect(rawFromCents(1349)).toBe("13,49");
+    expect(rawFromCents(5)).toBe("0,05");
+    expect(rawFromCents(4300)).toBe("43");
   });
 });
 
