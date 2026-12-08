@@ -145,6 +145,21 @@ describe("MoneyField", () => {
   });
 });
 
+describe("FieldFrame motion (06-motion § Touch reactions, Text field)", () => {
+  const html = renderToStaticMarkup(<TextField label="Nom" />);
+
+  it("fades the border, its width and the halo with effects-fast, reduced motion included", () => {
+    expect(html).toContain(
+      "transition-[border-color,border-width,box-shadow] duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+    );
+    expect(html).not.toContain("motion-safe:");
+  });
+
+  it("fades the label's colour too", () => {
+    expect(html).toMatch(/<label[^>]*class="[^"]*\btransition-colors\b/);
+  });
+});
+
 describe("Select", () => {
   it("has the same anatomy, label above", () => {
     const html = renderToStaticMarkup(

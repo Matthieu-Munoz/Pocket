@@ -2,7 +2,8 @@
 // label above (`labelLarge`, ink, Encre when focused), a white box with a
 // visible border (`size.textField` tall at least, `corner.medium`; search is a
 // pill), a 4dp halo outside the border while focused that fades in over
-// `effects.fast`, then the error (icon + text, never color alone) or the
+// `effects.fast` (under Remove animations too: it only fades, 06-motion
+// § Reduced motion), then the error (icon + text, never color alone) or the
 // supporting text below. The box grows with the font scale; the label wraps.
 import { fieldLook } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
@@ -15,6 +16,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import Animated, {
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -25,9 +27,12 @@ import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { type FieldColors, fieldColors, fieldPadding } from "./field-colors";
 import { Icon } from "./Icon";
-import { useReducedMotion } from "./useReducedMotion";
 
-const HALO_SPRING = springFor(motion.standard.effectsFast);
+/** An opacity fade, which reduced motion keeps (06-motion § Reduced motion). */
+const HALO_SPRING = {
+  ...springFor(motion.standard.effectsFast),
+  reduceMotion: ReduceMotion.Never,
+};
 
 export type FieldState = {
   focused: boolean;
@@ -76,7 +81,6 @@ export function FieldFrame({
   children,
 }: FieldFrameProps) {
   const theme = useTheme();
-  const reducedMotion = useReducedMotion();
   const look = fieldLook({ focused, error, disabled });
   const c = fieldColors(look, theme);
   const radius = shape === "pill" ? corner.full : corner.medium;
@@ -87,11 +91,8 @@ export function FieldFrame({
   const haloOpacity = useSharedValue(c.halo ? 1 : 0);
   const haloOn = c.halo !== null;
   useEffect(() => {
-    const target = haloOn ? 1 : 0;
-    haloOpacity.value = reducedMotion
-      ? target
-      : withSpring(target, HALO_SPRING);
-  }, [haloOn, reducedMotion, haloOpacity]);
+    haloOpacity.value = withSpring(haloOn ? 1 : 0, HALO_SPRING);
+  }, [haloOn, haloOpacity]);
   const haloStyle = useAnimatedStyle(() => ({ opacity: haloOpacity.value }));
 
   const below = errorText ?? supportingText ?? null;
