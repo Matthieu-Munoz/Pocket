@@ -136,7 +136,10 @@ describe("the Origin check", () => {
     });
 
     it("still refuses another origin, another scheme, and the bind address", async () => {
-      const headers = { Host: "pocket.example.fr", "X-Forwarded-Proto": "https" };
+      const headers = {
+        Host: "pocket.example.fr",
+        "X-Forwarded-Proto": "https",
+      };
       for (const origin of [
         "https://evil.example",
         "http://pocket.example.fr",
