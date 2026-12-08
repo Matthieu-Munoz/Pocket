@@ -1,6 +1,7 @@
 import { NARROW_NBSP, NBSP } from "@pocket/shared";
+import { motion } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
-import { heroParts, splitTitle } from "./highlight";
+import { heroParts, SWIPE_DRAW, splitTitle, swipeReveal } from "./highlight";
 
 describe("splitTitle", () => {
   it("marks the first word of a title", () => {
@@ -28,5 +29,19 @@ describe("heroParts", () => {
 
   it("keeps the minus sign with the euros", () => {
     expect(heroParts(-1240).euros).toBe("−12");
+  });
+});
+
+describe("the title swipe's draw-in (06-motion § Screen arrival)", () => {
+  it("draws in on effects.slow, as the web's swipe does", () => {
+    expect(SWIPE_DRAW).toBe(motion.expressive.effectsSlow);
+  });
+
+  it("reveals left to right as a clip of the full band, never a horizontal scale", () => {
+    expect(swipeReveal(0, 80)).toBe(0);
+    expect(swipeReveal(0.5, 80)).toBe(40);
+    expect(swipeReveal(1, 80)).toBe(80);
+    // effects springs don't overshoot; the clip never passes the band anyway.
+    expect(swipeReveal(1.02, 80)).toBe(80);
   });
 });
