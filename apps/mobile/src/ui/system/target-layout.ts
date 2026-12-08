@@ -1,5 +1,6 @@
-// How the chip and the segmented buttons sit in their touch targets, as hit
-// boxes for `hit-test.ts`. The components take their numbers from here.
+// How the buttons, the chip and the segmented buttons sit in their touch
+// targets, as hit boxes for `hit-test.ts`. The components take their numbers
+// from here.
 import { size, space } from "@pocket/tokens";
 import type { HitBox } from "./hit-test";
 
@@ -103,5 +104,35 @@ export function segmentedHitBoxes({
       })),
     },
     visual: { top: SEGMENT_INSET, height: size.button },
+  };
+}
+
+/**
+ * The button's pressable: at least 48dp tall and wide (`size.touchTarget`),
+ * the 40dp pill (plus its 3dp base on primary and secondary) centered in it.
+ * The target is layout, not hitSlop, so a wrapper that hugs the button (an
+ * empty state's action row) still passes every tap to it.
+ */
+export const BUTTON_TARGET = size.touchTarget;
+
+export function buttonHitBoxes({
+  width,
+  hasBase,
+}: {
+  width: number;
+  hasBase: boolean;
+}): TargetLayout {
+  const visual = size.button + (hasBase ? size.pressDepth : 0);
+  const height = Math.max(visual, BUTTON_TARGET);
+  const w = Math.max(width, BUTTON_TARGET);
+  return {
+    box: {
+      x: 0,
+      y: 0,
+      width: w,
+      height,
+      children: [{ id: "button", x: 0, y: 0, width: w, height }],
+    },
+    visual: { top: (height - visual) / 2, height: visual },
   };
 }

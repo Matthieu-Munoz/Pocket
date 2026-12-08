@@ -1,10 +1,13 @@
-// The anatomy every Pocket field shares (rebrand spec § Text fields): the
-// label above (`labelLarge`, ink, Encre when focused), a white box with a
-// visible border (`size.textField` tall at least, `corner.medium`; search is a
-// pill), a 4dp halo outside the border while focused that fades in over
-// `effects.fast` (under Remove animations too: it only fades, 06-motion
-// § Reduced motion), then the error (icon + text, never color alone) or the
-// supporting text below. The box grows with the font scale; the label wraps.
+// The anatomy every Pocket field shares (pocket-controls § Text field
+// family): the label above (`labelLarge`, ink, Encre when focused), a white
+// box with a visible border (`size.textField` tall at least, `corner.medium`;
+// search is a pill), a 4dp halo outside the border while focused, then the
+// error (icon + text, never color alone) or the supporting text `space.1`
+// below, aligned with the label. On focus the border thickens 1.5 → 2 and
+// turns primary, the halo fades in and the label turns primary, all on
+// `effects.fast` (06-motion § Touch reactions, Text field); Remove animations
+// keeps them (colour, width and opacity only). The box grows with the font
+// scale; the label wraps.
 import { fieldLook } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useState } from "react";
@@ -28,8 +31,8 @@ import { useTheme } from "../theme";
 import { type FieldColors, fieldColors, fieldPadding } from "./field-colors";
 import { Icon } from "./Icon";
 
-/** An opacity fade, which reduced motion keeps (06-motion § Reduced motion). */
-const HALO_SPRING = {
+/** Colour, width and opacity changes, which reduced motion keeps (06-motion § Reduced motion). */
+const FIELD_SPRING = {
   ...springFor(motion.standard.effectsFast),
   reduceMotion: ReduceMotion.Never,
 };
@@ -91,9 +94,31 @@ export function FieldFrame({
   const haloOpacity = useSharedValue(c.halo ? 1 : 0);
   const haloOn = c.halo !== null;
   useEffect(() => {
-    haloOpacity.value = withSpring(haloOn ? 1 : 0, HALO_SPRING);
+    haloOpacity.value = withSpring(haloOn ? 1 : 0, FIELD_SPRING);
   }, [haloOn, haloOpacity]);
   const haloStyle = useAnimatedStyle(() => ({ opacity: haloOpacity.value }));
+
+  // Border colour and width, and the label's colour, follow the state.
+  const borderTarget = c.border ?? c.fill;
+  const borderColor = useSharedValue(borderTarget);
+  const borderWidth = useSharedValue<number>(c.borderWidth);
+  const labelColor = useSharedValue(c.label);
+  useEffect(() => {
+    borderColor.value = withSpring(borderTarget, FIELD_SPRING);
+  }, [borderTarget, borderColor]);
+  useEffect(() => {
+    borderWidth.value = withSpring(c.borderWidth, FIELD_SPRING);
+  }, [c.borderWidth, borderWidth]);
+  useEffect(() => {
+    labelColor.value = withSpring(c.label, FIELD_SPRING);
+  }, [c.label, labelColor]);
+  const boxAnimated = useAnimatedStyle(() => ({
+    borderColor: borderColor.value,
+    borderWidth: borderWidth.value,
+    // The text stays still while the border thickens.
+    paddingHorizontal: fieldPadding(borderWidth.value),
+  }));
+  const labelAnimated = useAnimatedStyle(() => ({ color: labelColor.value }));
 
   const below = errorText ?? supportingText ?? null;
   const labelStyle = textStyle("labelLarge");
@@ -102,9 +127,9 @@ export function FieldFrame({
   return (
     <View style={styles.root}>
       {hideLabel ? null : (
-        <Text
+        <Animated.Text
           importantForAccessibility="no"
-          style={[labelStyle, { color: c.label }]}
+          style={[labelStyle, styles.label, labelAnimated]}
         >
           {label}
           {optional ? (
@@ -112,7 +137,7 @@ export function FieldFrame({
               {` ${COPY.field.optional}`}
             </Text>
           ) : null}
-        </Text>
+        </Animated.Text>
       )}
       <View>
         {haloColor ? (
@@ -128,18 +153,16 @@ export function FieldFrame({
             ]}
           />
         ) : null}
-        <View
+        <Animated.View
           style={[
             styles.box,
             {
               minHeight,
               borderRadius: radius,
               backgroundColor: c.fill,
-              borderColor: c.border ?? undefined,
-              borderWidth: c.borderWidth,
-              paddingHorizontal: fieldPadding(c.borderWidth),
               alignItems: alignTop ? "flex-start" : "center",
             },
+            boxAnimated,
             boxStyle,
           ]}
         >
@@ -149,7 +172,7 @@ export function FieldFrame({
           {error && !disabled ? (
             <Icon name="error" size={size.icon} color={theme.colors.error} />
           ) : null}
-        </View>
+        </Animated.View>
       </View>
       {below ? (
         <View
@@ -183,7 +206,8 @@ export function FieldFrame({
 }
 
 const styles = StyleSheet.create({
-  root: { gap: space[2], alignSelf: "stretch" },
+  root: { alignSelf: "stretch" },
+  label: { marginBottom: space[2] },
   halo: {
     position: "absolute",
     top: -size.focusHalo,
@@ -198,7 +222,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: space[1],
-    paddingHorizontal: space[4],
+    marginTop: space[1],
   },
   belowText: { flexShrink: 1 },
 });

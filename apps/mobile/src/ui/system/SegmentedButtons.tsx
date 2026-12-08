@@ -7,17 +7,41 @@
 // The 48dp target is layout, not hitSlop: Android drops a touch outside a
 // parent's box (and outside any `overflow: "hidden"` one) before it reads a
 // child's hitSlop. So the row doesn't clip, each segment is a 48dp tall
-// pressable drawing its part of the pill 4dp in, and the pressed state layer
-// replaces the ripple, which would fill the whole target (`target-layout.ts`).
+// pressable drawing its part of the pill 4dp in, and pressed is a 10% layer
+// on that visible face, no ripple, which would fill the whole target (R20,
+// `target-layout.ts`).
+//
+// Selecting (R21, 06-motion § Selected segment): segments are equal, so the
+// check fades and scales in at the label's start while its slot opens and
+// the label shifts inside the segment (`spatial.fast`); the fill changes on
+// `effects.fast`. Reduced motion: the check cross-fades, the slot opens at
+// once. Keyboard focus (R18): an inset 2dp ring, `primary`, or
+// `onPrimaryContainer` on the selected fill, over a 10% focus layer.
 import { corner, motion, size, space } from "@pocket/tokens";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import Animated, {
+  interpolateColor,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { textStyle } from "../fonts";
+import { springFor } from "../motion";
 import { useTheme } from "../theme";
-import { withOpacity } from "../theme-map";
+import { type Theme, withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
-import { segmentLook } from "./selection-look";
+import { segmentFocusRing, segmentLook } from "./selection-look";
 import { SEGMENT_INSET } from "./target-layout";
+import { useReducedMotion } from "./useReducedMotion";
+
+const FILL_SPRING = {
+  ...springFor(motion.expressive.effectsFast),
+  reduceMotion: ReduceMotion.Never,
+};
+const CHECK_SPRING = springFor(motion.expressive.spatialFast);
 
 export type SegmentOption<V extends string> = {
   value: V;
@@ -49,7 +73,6 @@ export function SegmentedButtons<V extends string>({
   testID,
 }: SegmentedButtonsProps<V>) {
   const theme = useTheme();
-  const frame = segmentLook(false, disabled, theme);
   const last = options.length - 1;
   return (
     <View
@@ -58,74 +81,172 @@ export function SegmentedButtons<V extends string>({
       testID={testID}
       style={styles.row}
     >
-      {options.map((option, i) => {
-        const selected = option.value === value;
-        const look = segmentLook(selected, disabled, theme);
-        const icon = selected ? "check" : option.icon;
-        return (
-          <Pressable
-            key={option.value}
-            onPress={() => {
-              if (selected) return;
-              haptic("segmentTick");
-              onChange(option.value);
-            }}
-            disabled={disabled}
-            accessibilityRole="radio"
-            accessibilityLabel={option.label}
-            accessibilityState={{ checked: selected, disabled }}
-            style={styles.segment}
-          >
-            {({ pressed }) => (
-              <View
-                style={[
-                  styles.face,
-                  {
-                    backgroundColor: look.fill ?? undefined,
-                    borderColor: frame.border ?? undefined,
-                    borderRightWidth: i === last ? size.fieldBorder : 0,
-                  },
-                  i === 0 ? styles.first : null,
-                  i === last ? styles.last : null,
-                ]}
-              >
-                {icon ? (
-                  <Icon
-                    name={icon}
-                    size={size.iconInline}
-                    color={look.content}
-                  />
-                ) : null}
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    textStyle("labelLarge"),
-                    styles.label,
-                    { color: look.content },
-                  ]}
-                >
-                  {option.label}
-                </Text>
-                {pressed && !disabled ? (
-                  <View
-                    pointerEvents="none"
-                    style={[
-                      StyleSheet.absoluteFill,
-                      {
-                        backgroundColor: withOpacity(
-                          look.content,
-                          motion.stateLayer.pressed,
-                        ),
-                      },
-                    ]}
-                  />
-                ) : null}
-              </View>
-            )}
-          </Pressable>
-        );
-      })}
+      {options.map((option, i) => (
+        <Segment
+          key={option.value}
+          option={option}
+          selected={option.value === value}
+          first={i === 0}
+          last={i === last}
+          disabled={disabled}
+          theme={theme}
+          onSelect={() => onChange(option.value)}
+        />
+      ))}
     </View>
+  );
+}
+
+function Segment<V extends string>({
+  option,
+  selected,
+  first,
+  last,
+  disabled,
+  theme,
+  onSelect,
+}: {
+  option: SegmentOption<V>;
+  selected: boolean;
+  first: boolean;
+  last: boolean;
+  disabled: boolean;
+  theme: Theme;
+  onSelect: () => void;
+}) {
+  const reducedMotion = useReducedMotion();
+  const [focused, setFocused] = useState(false);
+  const look = segmentLook(selected, disabled, theme);
+  const rest = segmentLook(false, disabled, theme);
+  const chosen = segmentLook(true, disabled, theme);
+  const frame = rest.border ?? undefined;
+
+  const fill = useSharedValue(selected ? 1 : 0);
+  const check = useSharedValue(selected ? 1 : 0);
+  useEffect(() => {
+    fill.value = withSpring(selected ? 1 : 0, FILL_SPRING);
+    check.value = reducedMotion
+      ? withSpring(selected ? 1 : 0, FILL_SPRING)
+      : withSpring(selected ? 1 : 0, CHECK_SPRING);
+  }, [selected, reducedMotion, fill, check]);
+
+  const faceColor = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      fill.value,
+      [0, 1],
+      [rest.fill ?? "transparent", chosen.fill ?? "transparent"],
+    ),
+  }));
+  const labelColor = useAnimatedStyle(() => ({
+    color: interpolateColor(fill.value, [0, 1], [rest.content, chosen.content]),
+  }));
+  // Without an icon of its own the check's slot opens (at once when reduced).
+  const slot = useAnimatedStyle(() => ({
+    width: option.icon
+      ? size.iconInline
+      : reducedMotion
+        ? selected
+          ? size.iconInline
+          : 0
+        : Math.max(0, check.value) * size.iconInline,
+    marginRight: option.icon
+      ? space[2]
+      : reducedMotion
+        ? selected
+          ? space[2]
+          : 0
+        : Math.max(0, check.value) * space[2],
+  }));
+  const checkIn = useAnimatedStyle(() => ({
+    opacity: Math.min(1, Math.max(0, check.value)),
+    transform: [{ scale: reducedMotion ? 1 : Math.max(0, check.value) }],
+  }));
+  const iconOut = useAnimatedStyle(() => ({
+    opacity: 1 - Math.min(1, Math.max(0, check.value)),
+  }));
+  const radii = [first ? styles.first : null, last ? styles.last : null];
+
+  return (
+    <Pressable
+      onPress={() => {
+        if (selected) return;
+        haptic("segmentTick");
+        onSelect();
+      }}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      disabled={disabled}
+      accessibilityRole="radio"
+      accessibilityLabel={option.label}
+      accessibilityState={{ checked: selected, disabled }}
+      style={styles.segment}
+    >
+      {({ pressed }) => (
+        <Animated.View
+          style={[
+            styles.face,
+            {
+              borderColor: frame,
+              borderRightWidth: last ? size.fieldBorder : 0,
+            },
+            faceColor,
+            ...radii,
+          ]}
+        >
+          <Animated.View style={[styles.slot, slot]}>
+            {option.icon ? (
+              <Animated.View style={[StyleSheet.absoluteFill, iconOut]}>
+                <Icon
+                  name={option.icon}
+                  size={size.iconInline}
+                  color={look.content}
+                />
+              </Animated.View>
+            ) : null}
+            <Animated.View style={[styles.check, checkIn]}>
+              <Icon
+                name="check"
+                size={size.iconInline}
+                color={chosen.content}
+              />
+            </Animated.View>
+          </Animated.View>
+          <Animated.Text
+            numberOfLines={1}
+            style={[textStyle("labelLarge"), styles.label, labelColor]}
+          >
+            {option.label}
+          </Animated.Text>
+          {(pressed || focused) && !disabled ? (
+            <View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  backgroundColor: withOpacity(
+                    look.content,
+                    pressed
+                      ? motion.stateLayer.pressed
+                      : motion.stateLayer.focus,
+                  ),
+                },
+              ]}
+            />
+          ) : null}
+          {focused && !disabled ? (
+            <View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                styles.ring,
+                { borderColor: segmentFocusRing(selected, theme) },
+                ...radii,
+              ]}
+            />
+          ) : null}
+        </Animated.View>
+      )}
+    </Pressable>
   );
 }
 
@@ -140,7 +261,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: space[2],
     minHeight: size.button,
     paddingHorizontal: space[3],
     borderTopWidth: size.fieldBorder,
@@ -148,6 +268,8 @@ const styles = StyleSheet.create({
     borderLeftWidth: size.fieldBorder,
     overflow: "hidden",
   },
+  slot: { height: size.iconInline, overflow: "hidden" },
+  check: { width: size.iconInline, height: size.iconInline },
   first: {
     borderTopLeftRadius: corner.full,
     borderBottomLeftRadius: corner.full,
@@ -157,4 +279,6 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: corner.full,
   },
   label: { flexShrink: 1 },
+  // The inset focus ring (10-accessibility § Keyboard): 2dp inside the face.
+  ring: { borderWidth: size.fieldBorderFocus },
 });

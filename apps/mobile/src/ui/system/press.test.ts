@@ -48,12 +48,19 @@ describe("hasBase", () => {
 });
 
 describe("pressHaptic", () => {
-  it("taps the keyboard haptic on keypad keys only (06-motion-haptics § Haptics)", () => {
+  it("gives VIRTUAL_KEY on press-in to buttons with a base and the Add button (06-motion-haptics § Haptics)", () => {
+    expect(pressHaptic("primary")).toBe("virtualKey");
+    expect(pressHaptic("secondary")).toBe("virtualKey");
+    expect(pressHaptic("add")).toBe("virtualKey");
+  });
+
+  it("taps KEYBOARD_TAP on keypad keys, the save key included", () => {
     expect(pressHaptic("key")).toBe("keyboardTap");
-    // The save key and buttons confirm through their action (CONFIRM on save), not on press-in.
-    expect(pressHaptic("keySave")).toBeNull();
-    expect(pressHaptic("primary")).toBeNull();
-    expect(pressHaptic("add")).toBeNull();
+    expect(pressHaptic("keySave")).toBe("keyboardTap");
+  });
+
+  it("gives no press-in haptic to tonal and text buttons (no base)", () => {
+    expect(pressHaptic("tonal")).toBeNull();
     expect(pressHaptic("text")).toBeNull();
   });
 });

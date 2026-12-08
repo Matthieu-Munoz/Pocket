@@ -3,7 +3,6 @@
 // children at whatever size layout gives it. Tones: the brand pocket (Encre,
 // the screen's one brand surface), the white object, or a group's fill.
 import { pocketPath } from "@pocket/shared";
-import { corner } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import {
   type LayoutChangeEvent,
@@ -14,13 +13,18 @@ import {
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { useTheme } from "../theme";
-import { type PocketTone, pocketDepth, toneColors } from "./pocket-shape";
+import {
+  type PocketTone,
+  pocketDepth,
+  pocketTopRadius,
+  toneColors,
+} from "./pocket-shape";
 
 export type PocketShapeProps = {
   tone: PocketTone;
-  /** The top corners. Default `corner.large` (16dp). */
+  /** The top corners. Default: the brand pocket's on a square, `corner.large` (16dp) on a card. */
   topRadius?: number;
-  /** The bottom arch's depth; by default a half circle on a square, a third of the height on a wide card. */
+  /** The bottom arch's depth; by default a half circle on a square, a quarter of the height on a wide card. */
   depth?: number;
   /** Overrides the tone's fill (the press base under the Add button). */
   fill?: string;
@@ -30,7 +34,7 @@ export type PocketShapeProps = {
 
 export function PocketShape({
   tone,
-  topRadius = corner.large,
+  topRadius,
   depth,
   fill,
   style,
@@ -59,7 +63,7 @@ export function PocketShape({
             d={pocketPath({
               width: box.width,
               height: box.height,
-              topRadius,
+              topRadius: pocketTopRadius(box.width, box.height, topRadius),
               depth: pocketDepth(box.width, box.height, depth),
             })}
             fill={color}

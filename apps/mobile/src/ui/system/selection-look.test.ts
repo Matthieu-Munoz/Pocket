@@ -1,4 +1,5 @@
-import { colors, motion, pocket } from "@pocket/tokens";
+import { NARROW_NBSP } from "@pocket/shared";
+import { colors, motion, pocket, size } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { themeFor, withOpacity } from "../theme-map";
 import type { SegmentOptions } from "./SegmentedButtons";
@@ -6,7 +7,12 @@ import {
   checkLook,
   checkMark,
   checkMarkFrame,
+  chipLabel,
+  chipLeading,
   chipLook,
+  chipRemoveLabel,
+  SWITCH_TRACK_HEIGHT,
+  segmentFocusRing,
   segmentLook,
   switchHaptic,
   switchIcon,
@@ -83,6 +89,16 @@ describe("checkLook (checkbox and radio)", () => {
     expect(checkLook(true, true, light)).toEqual({
       mark: faded,
       onMark: colors.light.surface,
+    });
+  });
+});
+
+describe("checkLook in error (pocket-controls § Checkbox, Tokens)", () => {
+  it("borders the box in error, and fills it in error when checked", () => {
+    expect(checkLook(false, false, light, true).mark).toBe(colors.light.error);
+    expect(checkLook(true, false, light, true)).toEqual({
+      mark: colors.light.error,
+      onMark: colors.light.onError,
     });
   });
 });
@@ -189,5 +205,70 @@ describe("SegmentOptions (pocket-controls § Segmented buttons)", () => {
       { value: "d", label: "D" },
     ];
     expect([two.length, three.length, four.length]).toEqual([2, 3, 4]);
+  });
+});
+
+describe("chipLabel (one line, ellipsis after 24 characters)", () => {
+  it("keeps a label of 24 characters or fewer", () => {
+    expect(chipLabel("Ligne : Courses")).toBe("Ligne : Courses");
+    expect(chipLabel("a".repeat(24))).toBe("a".repeat(24));
+  });
+
+  it("cuts a longer one after 24 characters with …, no space before it", () => {
+    expect(chipLabel("Assurance habitation et auto")).toBe(
+      "Assurance habitation et…",
+    );
+    expect(chipLabel("Abonnements de streaming vidéo")).toBe(
+      "Abonnements de streaming…",
+    );
+  });
+});
+
+describe("chipRemoveLabel (09-content: Retirer « courses bio »)", () => {
+  it("names the close button after the chip, narrow no-break spaces inside the guillemets", () => {
+    expect(chipRemoveLabel("courses bio")).toBe(
+      `Retirer «${NARROW_NBSP}courses bio${NARROW_NBSP}»`,
+    );
+  });
+});
+
+describe("chipLeading (pocket-controls § Chips, Selected)", () => {
+  it("swaps an icon for the check when selected", () => {
+    expect(chipLeading("icon", true)).toBe("check");
+    expect(chipLeading("icon", false)).toBe("leading");
+  });
+
+  it("keeps a line chip's avatar when selected (its icon becomes the check)", () => {
+    expect(chipLeading("avatar", true)).toBe("leading");
+  });
+
+  it("shows the check alone on a selected chip with nothing before its label", () => {
+    expect(chipLeading("none", true)).toBe("check");
+    expect(chipLeading("none", false)).toBe("none");
+  });
+});
+
+describe("segmentFocusRing (R18: inset ring, the fill's content color when selected)", () => {
+  it("is primary on an unselected segment", () => {
+    expect(segmentFocusRing(false, light)).toBe(colors.light.primary);
+  });
+
+  it("is onPrimaryContainer on the selected primaryContainer fill, in every scheme", () => {
+    for (const scheme of [
+      "light",
+      "highContrastLight",
+      "highContrastDark",
+    ] as const) {
+      const theme = themeFor(scheme);
+      expect(segmentFocusRing(true, theme)).toBe(
+        theme.colors.onPrimaryContainer,
+      );
+    }
+  });
+});
+
+describe("switch track (pocket-controls § Switch, Anatomy)", () => {
+  it("is size.switchTrackHeight tall", () => {
+    expect(SWITCH_TRACK_HEIGHT).toBe(size.switchTrackHeight);
   });
 });

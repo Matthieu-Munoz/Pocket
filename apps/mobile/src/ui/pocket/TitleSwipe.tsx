@@ -1,10 +1,12 @@
 // The highlighter swipe under a title's first word, or its first two when
-// the first is a lone letter (_À venir_) (rebrand spec § Surligneur):
-// top-level screens only, like a student marking a heading. It
-// draws in left to right once when the screen arrives, never again for
-// changes the person didn't cause; under reduced motion it is simply there.
-import { corner, motion } from "@pocket/tokens";
-import { useEffect } from "react";
+// the first is a lone letter (_À venir_) (02-color § The highlighter):
+// top-level screens only, like a student marking a heading. It draws in left
+// to right once when the screen arrives (`effects.slow`), as a clip growing
+// from its start edge so its hand-drawn corners never stretch; never again
+// for changes the person didn't cause; under reduced motion it is simply
+// there.
+import { corner, space } from "@pocket/tokens";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text, type TextStyle, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -14,9 +16,11 @@ import Animated, {
 import { springFor } from "../motion";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
-import { splitTitle } from "./highlight";
+import { SWIPE_DRAW, splitTitle, swipeReveal } from "./highlight";
 
-const DRAW_SPRING = springFor(motion.standard.spatialDefault);
+const DRAW_SPRING = springFor(SWIPE_DRAW);
+/** The band's overhang past the word: a little at the start, more at the end. */
+const OVERHANG = { start: 3, end: 4 };
 
 export type TitleSwipeProps = {
   title: string;
@@ -39,12 +43,17 @@ export function TitleSwipe({
   const { pocket } = useTheme();
   const reducedMotion = useReducedMotion();
   const [first, rest] = splitTitle(title);
+  const [wordWidth, setWordWidth] = useState(0);
   const grow = useSharedValue(drawIn ? 0 : 1);
+  // Starts once the word is measured, so the clip knows the band's width.
+  const measured = wordWidth > 0;
   useEffect(() => {
+    if (!measured) return;
     grow.value = reducedMotion ? 1 : withSpring(1, DRAW_SPRING);
-  }, [grow, reducedMotion]);
-  const swipe = useAnimatedStyle(() => ({
-    transform: [{ scaleX: grow.value }, { rotate: "-1.5deg" }],
+  }, [grow, reducedMotion, measured]);
+  const bandWidth = wordWidth + OVERHANG.start + OVERHANG.end;
+  const clip = useAnimatedStyle(() => ({
+    width: swipeReveal(grow.value, bandWidth),
   }));
   const band = Math.round(textStyle.lineHeight * 0.45);
   return (
@@ -53,19 +62,32 @@ export function TitleSwipe({
       accessible={header}
       accessibilityRole={header ? "header" : undefined}
     >
-      <View>
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.swipe,
-            {
-              height: band,
-              bottom: Math.round(textStyle.lineHeight * 0.1),
-              backgroundColor: pocket.highlight,
-            },
-            swipe,
-          ]}
-        />
+      <View onLayout={(e) => setWordWidth(e.nativeEvent.layout.width)}>
+        {measured ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.clip,
+              {
+                // Room above and below so the tilted band's ends aren't cut.
+                height: band + 2 * space.half,
+                bottom: Math.round(textStyle.lineHeight * 0.1) - space.half,
+              },
+              clip,
+            ]}
+          >
+            <View
+              style={[
+                styles.band,
+                {
+                  width: bandWidth,
+                  height: band,
+                  backgroundColor: pocket.highlight,
+                },
+              ]}
+            />
+          </Animated.View>
+        ) : null}
         <Text numberOfLines={1} style={[textStyle, { color }]}>
           {first}
         </Text>
@@ -81,12 +103,17 @@ export function TitleSwipe({
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "baseline" },
-  // Slightly irregular corners, a little overhang: drawn by hand.
-  swipe: {
+  clip: {
     position: "absolute",
-    left: -3,
-    right: -4,
-    transformOrigin: "left",
+    left: -OVERHANG.start,
+    overflow: "hidden",
+  },
+  // Slightly irregular corners and a slight tilt: drawn by hand.
+  band: {
+    position: "absolute",
+    top: space.half,
+    left: 0,
+    transform: [{ rotate: "-1.5deg" }],
     borderTopLeftRadius: corner.extraSmall / 2,
     borderTopRightRadius: corner.extraSmall,
     borderBottomLeftRadius: corner.extraSmall,

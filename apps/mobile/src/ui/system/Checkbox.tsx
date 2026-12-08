@@ -1,13 +1,17 @@
 // Pocket's checkbox (pocket-controls § Checkbox): an 18dp box with a 2dp
-// border and 2dp corners; checked = Encre fill with a white check that draws
-// in with effects.default (06-motion § Touch reactions). Reduced motion: the
-// check cross-fades. The whole row toggles.
+// border and 2dp corners; checked = Encre fill with a white check. The box
+// fills and the check draws in with effects.default (06-motion § Touch
+// reactions); reduced motion: the fill and the check cross-fade. In error the
+// border (and the fill when checked) turns `error`. The whole row toggles,
+// 56dp tall at least.
 import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
+  interpolateColor,
   ReduceMotion,
   useAnimatedProps,
+  useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
@@ -26,6 +30,8 @@ export type CheckboxProps = {
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** The row's value is refused: `error` border, and fill when checked. */
+  error?: boolean;
   supportingText?: string;
   /** A trailing action outside the toggle (an edit icon button). */
   trailing?: ReactNode;
@@ -45,13 +51,16 @@ export function Checkbox({
   checked,
   onChange,
   disabled = false,
+  error = false,
   supportingText,
   trailing,
   testID,
 }: CheckboxProps) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
-  const look = checkLook(checked, disabled, theme);
+  const look = checkLook(checked, disabled, theme, error);
+  const off = checkLook(false, disabled, theme, error);
+  const on = checkLook(true, disabled, theme, error);
   const progress = useSharedValue(checked ? 1 : 0);
   useEffect(() => {
     progress.value = withSpring(checked ? 1 : 0, CHECK_SPRING);
@@ -59,6 +68,11 @@ export function Checkbox({
   const mark = useAnimatedProps(() =>
     checkMarkFrame(CHECK.length, progress.value, reducedMotion),
   );
+  const field = theme.pocket.field;
+  const boxColors = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(progress.value, [0, 1], [off.mark, on.mark]),
+    backgroundColor: interpolateColor(progress.value, [0, 1], [field, on.mark]),
+  }));
   const text = disabled
     ? withOpacity(theme.colors.onSurface, motion.stateLayer.disabledContent)
     : theme.colors.onSurface;
@@ -78,15 +92,7 @@ export function Checkbox({
         style={styles.toggle}
       >
         <View style={styles.target}>
-          <View
-            style={[
-              styles.box,
-              {
-                borderColor: look.mark,
-                backgroundColor: checked ? look.mark : theme.pocket.field,
-              },
-            ]}
-          >
+          <Animated.View style={[styles.box, boxColors]}>
             <Svg width={BOX} height={BOX} style={styles.mark}>
               <AnimatedPath
                 d={CHECK.d}
@@ -99,7 +105,7 @@ export function Checkbox({
                 animatedProps={mark}
               />
             </Svg>
-          </View>
+          </Animated.View>
         </View>
         <View style={styles.text}>
           <Text style={[textStyle("bodyLarge"), { color: text }]}>{label}</Text>
@@ -126,7 +132,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    minHeight: size.touchTarget,
+    minHeight: size.listOneLine,
     paddingRight: space[2],
   },
   target: {

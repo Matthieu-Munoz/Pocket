@@ -1,7 +1,9 @@
-// Pocket's text field (rebrand spec § Text fields) in React Native: a
-// `TextInput` in the shared field anatomy (FieldFrame). The input is named by
-// the label, says its error or supporting text as its hint, and the error is
-// announced when it appears.
+// Pocket's text field (pocket-controls § Text field family) in React Native:
+// a `TextInput` in the shared field anatomy (FieldFrame). The input is named
+// by the label, says its error or supporting text as its hint, and the error
+// is announced when it appears. The caret is always primary; the placeholder
+// shows only while the field is empty and focused (the search pill excepted);
+// multi-line notes grow to 4 lines, then scroll.
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import {
   type KeyboardTypeOptions,
@@ -12,10 +14,17 @@ import {
   type TextInputInstance,
   type TextInputProps,
   type TextStyle,
+  useWindowDimensions,
 } from "react-native";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { FieldFrame } from "./FieldFrame";
+import {
+  FIELD_INPUT_PADDING,
+  notesMaxHeight,
+  selectionColor,
+  showPlaceholder,
+} from "./field-colors";
 
 export type TextFieldProps = {
   label: string;
@@ -98,7 +107,14 @@ export function TextField({
   const theme = useTheme();
   const input = useRef<TextInputInstance>(null);
   useImperativeHandle(ref, () => input.current as TextInputInstance, []);
+  const { fontScale } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
+  // What an uncontrolled field holds, for the placeholder rule.
+  const [typed, setTyped] = useState(defaultValue ?? "");
+  const empty = (value ?? typed) === "";
+  const hint = showPlaceholder({ focused, empty, search: hideLabel === true })
+    ? placeholder
+    : undefined;
   const error = Boolean(errorText);
   const body = textStyle("bodyLarge");
 
@@ -125,7 +141,10 @@ export function TextField({
           {...inputProps}
           value={value}
           defaultValue={defaultValue}
-          onChangeText={onChangeText}
+          onChangeText={(next) => {
+            setTyped(next);
+            onChangeText?.(next);
+          }}
           onFocus={() => setFocused(true)}
           onBlur={() => {
             setFocused(false);
@@ -137,12 +156,12 @@ export function TextField({
           returnKeyType={multiline ? undefined : returnKeyType}
           editable={!readOnly && !disabled}
           autoFocus={autoFocus}
-          placeholder={placeholder}
+          placeholder={hint}
           placeholderTextColor={theme.colors.onSurfaceVariant}
           maxLength={maxLength}
           multiline={multiline}
-          cursorColor={error ? theme.colors.error : theme.colors.primary}
-          selectionColor={theme.pocket.focusHalo}
+          cursorColor={theme.colors.primary}
+          selectionColor={selectionColor(theme)}
           selectionHandleColor={theme.colors.primary}
           underlineColorAndroid="transparent"
           accessibilityLabel={label}
@@ -152,7 +171,10 @@ export function TextField({
           style={[
             body,
             styles.input,
-            multiline && styles.multiline,
+            multiline && [
+              styles.multiline,
+              { maxHeight: notesMaxHeight(fontScale) },
+            ],
             { color: c.text },
             inputStyle,
           ]}
@@ -163,6 +185,10 @@ export function TextField({
 }
 
 const styles = StyleSheet.create({
-  input: { paddingVertical: 12, paddingHorizontal: 0, margin: 0 },
+  input: {
+    paddingVertical: FIELD_INPUT_PADDING,
+    paddingHorizontal: 0,
+    margin: 0,
+  },
   multiline: { textAlignVertical: "top" },
 });

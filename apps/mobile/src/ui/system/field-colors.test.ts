@@ -1,8 +1,17 @@
 import { fieldLook } from "@pocket/shared";
-import { colors, motion, pocket } from "@pocket/tokens";
+import { colors, motion, pocket, space, type } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { themeFor, withOpacity } from "../theme-map";
-import { fieldColors, fieldPadding } from "./field-colors";
+import {
+  amountKeyboard,
+  FIELD_INPUT_PADDING,
+  fieldColors,
+  fieldPadding,
+  notesMaxHeight,
+  selectionColor,
+  showPlaceholder,
+  TEXT_SELECTION_ALPHA,
+} from "./field-colors";
 
 const rest = { focused: false, error: false, disabled: false };
 
@@ -77,5 +86,69 @@ describe("fieldPadding", () => {
   it("keeps the text still when the border thickens", () => {
     expect(fieldPadding(1.5) + 1.5).toBe(fieldPadding(2) + 2);
     expect(fieldPadding(0) + 0).toBe(fieldPadding(2) + 2);
+  });
+});
+
+describe("showPlaceholder (pocket-controls § Text field family)", () => {
+  it("shows the hint only while a labelled field is empty and focused", () => {
+    expect(showPlaceholder({ focused: true, empty: true, search: false })).toBe(
+      true,
+    );
+    expect(
+      showPlaceholder({ focused: false, empty: true, search: false }),
+    ).toBe(false);
+    expect(
+      showPlaceholder({ focused: true, empty: false, search: false }),
+    ).toBe(false);
+  });
+
+  it("always shows it in the search pill, which has no visible label", () => {
+    expect(showPlaceholder({ focused: false, empty: true, search: true })).toBe(
+      true,
+    );
+  });
+});
+
+describe("notesMaxHeight (Notes: grows to 4 lines then scrolls)", () => {
+  it("is 4 lines of bodyLarge plus the input's padding", () => {
+    expect(notesMaxHeight(1)).toBe(
+      4 * type.bodyLarge.lineHeight + 2 * FIELD_INPUT_PADDING,
+    );
+    expect(FIELD_INPUT_PADDING).toBe(space[3]);
+  });
+
+  it("grows with the font scale", () => {
+    expect(notesMaxHeight(2)).toBe(
+      8 * type.bodyLarge.lineHeight + 2 * FIELD_INPUT_PADDING,
+    );
+  });
+});
+
+describe("amountKeyboard (Amount: numeric keyboard with decimal comma)", () => {
+  it("asks Android for a signed decimal keyboard when negatives are allowed", () => {
+    expect(amountKeyboard(true)).toBe("numeric");
+  });
+
+  it("asks for the decimal pad otherwise", () => {
+    expect(amountKeyboard(false)).toBe("decimal-pad");
+  });
+});
+
+describe("selectionColor (selected text visible in every scheme)", () => {
+  it("is primary at Compose's selection alpha, never the focus halo", () => {
+    for (const scheme of [
+      "light",
+      "dark",
+      "highContrastLight",
+      "highContrastDark",
+    ] as const) {
+      const theme = themeFor(scheme);
+      expect(selectionColor(theme)).toBe(
+        withOpacity(theme.colors.primary, TEXT_SELECTION_ALPHA),
+      );
+      expect(selectionColor(theme)).not.toBe(
+        withOpacity(theme.pocket.focusHalo, 1),
+      );
+    }
   });
 });

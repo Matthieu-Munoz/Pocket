@@ -1,6 +1,7 @@
 // The pocket shape's colors and curve (rebrand spec § Shape). The path itself
 // is `pocketPath` from `@pocket/shared`, so web and Android draw the same arch.
-import type { GroupColor } from "@pocket/tokens";
+import { brandPocket } from "@pocket/shared";
+import { corner, type GroupColor } from "@pocket/tokens";
 import type { Theme } from "../theme-map";
 
 export type PocketTone = "brand" | "object" | GroupColor;
@@ -34,9 +35,9 @@ export function toneColors(
 }
 
 /**
- * The bottom curve's depth: a square (or taller) gets the brand pocket's half circle; a
- * wide card a shallow arch (a third of its height at most), so it still holds
- * three lines of content.
+ * The bottom curve's depth (05-shape-elevation § Drawing it): a square (or
+ * taller) gets the brand pocket's half circle; a wide card a shallow arch,
+ * a quarter of its height, so it still holds three lines of content.
  */
 export function pocketDepth(
   width: number,
@@ -44,6 +45,16 @@ export function pocketDepth(
   depth?: number,
 ): number {
   if (depth !== undefined) return depth;
-  if (height >= width) return width / 2;
-  return Math.min(width / 2, height / 3);
+  if (height >= width) return brandPocket(width).depth;
+  return Math.min(width / 2, height / 4);
+}
+
+/** The top corners: the brand pocket's on a square, `corner.large` on a card. */
+export function pocketTopRadius(
+  width: number,
+  height: number,
+  topRadius?: number,
+): number {
+  if (topRadius !== undefined) return topRadius;
+  return height >= width ? brandPocket(width).topRadius : corner.large;
 }

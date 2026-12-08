@@ -22,9 +22,22 @@ export function hasBase(variant: PressVariant): boolean {
 }
 
 /**
- * The haptic on press-in. Keypad keys tap (`KEYBOARD_TAP`); buttons and the
- * save key have none of their own: their action confirms (`CONFIRM` on save).
+ * The haptic on press-in (06-motion-haptics § Haptics): `VIRTUAL_KEY` for
+ * the buttons with a base and the Add button, `KEYBOARD_TAP` for keypad keys
+ * and the save key. Tonal and text buttons have none. The action's own
+ * haptic (`CONFIRM`, `REJECT`) comes when it completes.
  */
 export function pressHaptic(variant: PressVariant): Haptic | null {
-  return variant === "key" ? "keyboardTap" : null;
+  switch (variant) {
+    case "primary":
+    case "secondary":
+    case "add":
+      return "virtualKey";
+    case "key":
+    case "keySave":
+      return "keyboardTap";
+    case "tonal":
+    case "text":
+      return null;
+  }
 }

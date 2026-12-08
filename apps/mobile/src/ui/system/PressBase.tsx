@@ -4,6 +4,8 @@
 // spring, no overshoot). The action fires on release with no delay, and
 // sliding off cancels (Pressable's press retention). Reduced motion shows the
 // pressed position at once. Disabled: flat, no base, no travel, no haptic.
+// The touch target is layout (`minTarget`), never hitSlop: Android drops a
+// touch outside a parent's box before it reads a child's hitSlop.
 import { type PressVariant, pressLook } from "@pocket/shared";
 import { corner, motion, size } from "@pocket/tokens";
 import { type ReactNode, useEffect, useState } from "react";
@@ -46,11 +48,15 @@ export type PressBaseProps = {
   renderBase?: (color: string) => ReactNode;
   /** The pressed state layer's color (10 %); none when omitted. */
   stateLayer?: string;
-  /** Layout of the whole control (object plus the base's room). */
+  /**
+   * The smallest the pressable may be, both ways (`size.touchTarget` for a
+   * 40dp button): the object and its base are centered in it.
+   */
+  minTarget?: number;
+  /** Layout of the whole control (target, object and the base's room). */
   style?: StyleProp<ViewStyle>;
   /** The object itself: its fill, border, padding. */
   objectStyle?: StyleProp<ViewStyle>;
-  hitSlop?: number;
   testID?: string;
   children: ReactNode;
 };
@@ -69,7 +75,7 @@ export function PressBase({
   stateLayer,
   style,
   objectStyle,
-  hitSlop,
+  minTarget,
   testID,
   children,
 }: PressBaseProps) {
@@ -105,50 +111,60 @@ export function PressBase({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled, ...accessibilityState }}
-      hitSlop={hitSlop}
       testID={testID}
-      style={[{ paddingBottom: room }, style]}
+      style={[
+        minTarget
+          ? {
+              minHeight: minTarget,
+              minWidth: minTarget,
+              justifyContent: "center",
+            }
+          : null,
+        style,
+      ]}
     >
-      {baseColor ? (
-        renderBase ? (
-          <View
-            pointerEvents="none"
-            style={[styles.base, { top: size.pressDepth }]}
-          >
-            {renderBase(baseColor)}
-          </View>
-        ) : (
-          <View
-            pointerEvents="none"
-            style={[
-              styles.base,
-              {
-                top: size.pressDepth,
-                borderRadius: radius,
-                backgroundColor: baseColor,
-              },
-            ]}
-          />
-        )
-      ) : null}
-      <Animated.View style={[{ borderRadius: radius }, objectStyle, moving]}>
-        {children}
-        {stateLayer && pressed && !disabled ? (
-          <View
-            pointerEvents="none"
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                borderRadius: radius,
-                backgroundColor: withOpacity(
-                  stateLayer,
-                  motion.stateLayer.pressed,
-                ),
-              },
-            ]}
-          />
+      <View style={{ paddingBottom: room }}>
+        {baseColor ? (
+          renderBase ? (
+            <View
+              pointerEvents="none"
+              style={[styles.base, { top: size.pressDepth }]}
+            >
+              {renderBase(baseColor)}
+            </View>
+          ) : (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.base,
+                {
+                  top: size.pressDepth,
+                  borderRadius: radius,
+                  backgroundColor: baseColor,
+                },
+              ]}
+            />
+          )
         ) : null}
-      </Animated.View>
+        <Animated.View style={[{ borderRadius: radius }, objectStyle, moving]}>
+          {children}
+          {stateLayer && pressed && !disabled ? (
+            <View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  borderRadius: radius,
+                  backgroundColor: withOpacity(
+                    stateLayer,
+                    motion.stateLayer.pressed,
+                  ),
+                },
+              ]}
+            />
+          ) : null}
+        </Animated.View>
+      </View>
     </Pressable>
   );
 }

@@ -1,15 +1,18 @@
-// The standard icon button (system-components § Icon buttons): a 24dp icon
-// in a 48dp target, borderless ripple, no base (rebrand spec § Buttons).
-// Disabled: the icon at 38 %.
+// The standard icon button (pocket-controls § Icon buttons): a 24dp icon in
+// a 48dp target, borderless ripple, no base. Disabled: the icon in
+// `onSurface` 38 %. Long-press shows its label as a plain tooltip (Android's
+// equivalent of the web's hover tooltip).
 import { motion, size } from "@pocket/tokens";
 import { Pressable, StyleSheet } from "react-native";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { Icon, type SymbolName } from "./Icon";
+import { iconButtonTint } from "./icon-button";
+import { usePlainTooltip } from "./Tooltip";
 
 export type IconButtonProps = {
   icon: SymbolName;
-  /** Content description (09-content § Controls). */
+  /** Content description and tooltip (09-content § Controls). */
   label: string;
   onPress: () => void;
   disabled?: boolean;
@@ -26,11 +29,13 @@ export function IconButton({
   color,
   testID,
 }: IconButtonProps) {
-  const { colors } = useTheme();
-  const tint = color ?? colors.onSurfaceVariant;
+  const theme = useTheme();
+  const tint = iconButtonTint(theme, disabled, color);
+  const { show, tooltip } = usePlainTooltip(label);
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={show}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -41,11 +46,9 @@ export function IconButton({
         radius: size.touchTarget / 2,
       }}
       testID={testID}
-      style={[
-        styles.icon,
-        disabled && { opacity: motion.stateLayer.disabledContent },
-      ]}
+      style={styles.icon}
     >
+      {tooltip}
       <Icon name={icon} color={tint} />
     </Pressable>
   );

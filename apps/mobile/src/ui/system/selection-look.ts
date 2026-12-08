@@ -2,6 +2,7 @@
 // Chips and segmented buttons): Pocket components themed in Encre, no base
 // (they toggle, they don't press). Selected chips and segments use
 // primaryContainer: a selection, not a brand surface.
+import { NARROW_NBSP } from "@pocket/shared";
 import { motion, size } from "@pocket/tokens";
 import { type Theme, withOpacity } from "../theme-map";
 import type { Haptic } from "./haptic-kinds";
@@ -47,6 +48,43 @@ export function chipLook(
       };
 }
 
+/** A chip label: one line, cut after 24 characters with … (pocket-controls § Chips). */
+export const CHIP_LABEL_MAX = 24;
+
+export function chipLabel(label: string): string {
+  const chars = [...label];
+  if (chars.length <= CHIP_LABEL_MAX) return label;
+  return `${chars.slice(0, CHIP_LABEL_MAX).join("").trimEnd()}…`;
+}
+
+/** The input chip's `close`: _Retirer « courses bio »_ (09-content § Controls). */
+export function chipRemoveLabel(label: string): string {
+  return `Retirer «${NARROW_NBSP}${label}${NARROW_NBSP}»`;
+}
+
+/**
+ * What sits before a chip's label. Selected, an icon gives way to the check;
+ * a line chip's group avatar stays (its own icon becomes the check, so the
+ * group color stays visible); a chip with nothing there shows the check.
+ */
+export function chipLeading(
+  kind: "icon" | "avatar" | "none",
+  selected: boolean,
+): "check" | "leading" | "none" {
+  if (kind === "avatar") return "leading";
+  if (selected) return "check";
+  return kind === "icon" ? "leading" : "none";
+}
+
+/**
+ * A segment's focus ring, inset: `primary`, or on the selected
+ * `primaryContainer` fill its content color, `onPrimaryContainer` (primary
+ * drops to 1.5:1 there in high contrast; 10-accessibility § Keyboard).
+ */
+export function segmentFocusRing(selected: boolean, theme: Colors): string {
+  return selected ? theme.colors.onPrimaryContainer : theme.colors.primary;
+}
+
 export function segmentLook(
   selected: boolean,
   disabled: boolean,
@@ -70,14 +108,19 @@ export function segmentLook(
       };
 }
 
-/** Checkbox box and radio ring: `mark` is the fill or ring, `onMark` the check on it. */
+/**
+ * Checkbox box and radio ring: `mark` is the fill or ring, `onMark` the check
+ * on it. In error the border (and the fill when checked) turns `error`.
+ */
 export function checkLook(
   checked: boolean,
   disabled: boolean,
   theme: Colors,
+  error = false,
 ): { mark: string; onMark: string } {
   const c = theme.colors;
   if (disabled) return { mark: faded(theme).content, onMark: c.surface };
+  if (error) return { mark: c.error, onMark: c.onError };
   return checked
     ? { mark: c.primary, onMark: c.onPrimary }
     : { mark: c.onSurfaceVariant, onMark: c.onPrimary };
@@ -176,7 +219,7 @@ export function switchIcon(
 /** The check in the on thumb (pocket-controls § Switch). */
 export const SWITCH_ICON = 16;
 
-const TRACK_HEIGHT = 32;
+const TRACK_HEIGHT = size.switchTrackHeight;
 /** The thumb's center: 16dp from the start when off, 16dp from the end when on. */
 const CENTER_OFF = TRACK_HEIGHT / 2;
 const CENTER_ON = size.switchTrackWidth - TRACK_HEIGHT / 2;

@@ -1,25 +1,44 @@
-// The select field (rebrand spec § Text fields): the field anatomy as a
-// trigger, the chosen option's label and `expand_more`; pressing it opens
-// Expo UI's native dropdown menu (menus stay native and themed), anchored
-// under the field.
+// The select field (pocket-controls § Text field family): the field anatomy
+// as a trigger, the chosen option's label and `expand_more`, which turns 180°
+// while the menu is open (`spring.spatial.fast`; under reduced motion it
+// cross-fades to `expand_less` instead). Pressing it opens Expo UI's native
+// dropdown menu (menus stay native and themed), anchored under the field;
+// the selected item sits on `secondaryContainer` with a trailing `check`.
 import {
   Box,
+  Icon as ComposeIcon,
   Text as ComposeText,
   DropdownMenuGroup,
   DropdownMenuPopup,
   SelectableDropdownMenuItem,
 } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
-import { motion } from "@pocket/tokens";
-import { useState } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { motion, size } from "@pocket/tokens";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { textStyle } from "../fonts";
+import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { FieldFrame } from "./FieldFrame";
 import { haptic } from "./haptics";
-import { Icon } from "./Icon";
+import { Icon, useSymbolSource } from "./Icon";
 import { PocketHost } from "./PocketHost";
+import { selectMenuColors } from "./select-field";
+import { useReducedMotion } from "./useReducedMotion";
+
+const TURN_SPRING = springFor(motion.expressive.spatialFast);
+/** The reduced form: a cross-fade, which Remove animations keeps. */
+const FADE_SPRING = {
+  ...springFor(motion.expressive.effectsFast),
+  reduceMotion: ReduceMotion.Never,
+};
 
 export type SelectOption<V extends string> = { value: V; label: string };
 
@@ -51,6 +70,8 @@ export function SelectField<V extends string>({
   const chosen = options.find((o) => o.value === value) ?? null;
   const body = textStyle("bodyLarge");
   const item = textStyle("labelLarge");
+  const menu = selectMenuColors(theme);
+  const check = useSymbolSource("check", size.iconDense);
 
   return (
     <Pressable
@@ -72,8 +93,8 @@ export function SelectField<V extends string>({
         error={Boolean(errorText)}
         disabled={disabled}
         trailing={
-          <Icon
-            name="expand_more"
+          <Chevron
+            open={open}
             color={
               disabled
                 ? withOpacity(
@@ -109,11 +130,7 @@ export function SelectField<V extends string>({
                     haptic("segmentTick");
                     if (option.value !== value) onChange(option.value);
                   }}
-                  colors={{
-                    textColor: theme.colors.onSurface,
-                    selectedTextColor: theme.colors.onPrimaryContainer,
-                    selectedContainerColor: theme.colors.primaryContainer,
-                  }}
+                  colors={menu}
                 >
                   <SelectableDropdownMenuItem.Text>
                     <ComposeText
@@ -125,6 +142,15 @@ export function SelectField<V extends string>({
                       {option.label}
                     </ComposeText>
                   </SelectableDropdownMenuItem.Text>
+                  {option.value === value && check ? (
+                    <SelectableDropdownMenuItem.TrailingContent>
+                      <ComposeIcon
+                        source={check}
+                        size={size.iconDense}
+                        tint={menu.selectedTrailingContentColor}
+                      />
+                    </SelectableDropdownMenuItem.TrailingContent>
+                  ) : null}
                 </SelectableDropdownMenuItem>
               ))}
             </DropdownMenuGroup>
@@ -132,5 +158,34 @@ export function SelectField<V extends string>({
         </Box>
       </PocketHost>
     </Pressable>
+  );
+}
+
+/** `expand_more`, turned 180° while open; cross-faded to `expand_less` under reduced motion. */
+function Chevron({ open, color }: { open: boolean; color: string }) {
+  const reducedMotion = useReducedMotion();
+  const turn = useSharedValue(open ? 1 : 0);
+  useEffect(() => {
+    turn.value = withSpring(
+      open ? 1 : 0,
+      reducedMotion ? FADE_SPRING : TURN_SPRING,
+    );
+  }, [open, reducedMotion, turn]);
+  const turning = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${reducedMotion ? 0 : turn.value * 180}deg` }],
+    opacity: reducedMotion ? 1 - turn.value : 1,
+  }));
+  const fadingIn = useAnimatedStyle(() => ({
+    opacity: reducedMotion ? turn.value : 0,
+  }));
+  return (
+    <View>
+      <Animated.View style={turning}>
+        <Icon name="expand_more" color={color} />
+      </Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, fadingIn]}>
+        <Icon name="expand_less" color={color} />
+      </Animated.View>
+    </View>
   );
 }
