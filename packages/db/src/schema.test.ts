@@ -166,20 +166,9 @@ describe("seedExampleWorld", () => {
     expect(rows[0]?.spent).toBe(29470);
   });
 
-  it("is idempotent and leaves sessions alone", async () => {
-    const [session] = await t.db
-      .insert(s.sessions)
-      .values({
-        tokenHash: "a".repeat(64),
-        client: "web",
-        expiresAt: new Date("2027-01-09T00:00:00Z"),
-        lastSeenAt: new Date("2026-12-10T08:00:00Z"),
-      })
-      .returning();
+  it("is idempotent", async () => {
     await seedExampleWorld(t.db);
     expect(await t.db.$count(s.transactions)).toBe(baselineTransactions.length);
-    expect(await t.db.$count(s.sessions)).toBe(1);
-    expect(session?.id).toMatch(/^[0-9a-f-]{36}$/);
   });
 });
 

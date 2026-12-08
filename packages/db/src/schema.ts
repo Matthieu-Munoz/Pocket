@@ -3,8 +3,8 @@
 // Rows read back as the domain types of @pocket/shared, field for field (see
 // schema.test.ts): ids, dates and month keys are branded strings, amounts are
 // integer cents (`bigint` read as a JS number), timestamps are ISO 8601 strings
-// (`2026-12-08T20:14:00.000Z`). The server-only tables (`sessions`,
-// `login_attempts`, `sync_ops`) have no domain schema and use `Date` timestamps.
+// (`2026-12-08T20:14:00.000Z`). The server-only table (`sync_ops`) has no
+// domain schema and uses `Date` timestamps.
 //
 // Foreign keys are `on delete restrict` (accounts, groups, and lines that feed
 // or draw on a pot), except where history must outlive what it points at:
@@ -31,7 +31,6 @@ import {
   newId,
   PENDING_TRANSFER_KINDS,
   type Reminders,
-  SESSION_CLIENTS,
   type SetupStep,
   type SyncResult,
   type Timestamp,
@@ -120,7 +119,6 @@ export const pendingTransferKind = pgEnum(
   PENDING_TRANSFER_KINDS,
 );
 export const carriedReason = pgEnum("carried_reason", CARRIED_REASONS);
-export const sessionClient = pgEnum("session_client", SESSION_CLIENTS);
 
 // ---- settings and the calendar ----
 
@@ -404,29 +402,6 @@ export const monthCloses = pgTable("month_closes", {
 });
 
 // ---- server-only ----
-
-/** Web: 30 days sliding; mobile: 365 days sliding. Only the token's hash is kept. */
-export const sessions = pgTable("sessions", {
-  ...serverRow(),
-  /** sha-256 of the token, hex. */
-  tokenHash: text("token_hash").notNull().unique(),
-  client: sessionClient("client").notNull(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  lastSeenAt: timestamp("last_seen_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
-
-/** 5 failures in 15 minutes → 5 minutes of lockout. */
-export const loginAttempts = pgTable(
-  "login_attempts",
-  {
-    ...serverRow(),
-    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
-    ok: boolean("ok").notNull(),
-  },
-  (t) => [index("login_attempts_at_idx").on(t.at)],
-);
 
 /** Idempotency ledger for /api/sync: a replayed op gets its first result back. */
 export const syncOps = pgTable("sync_ops", {
