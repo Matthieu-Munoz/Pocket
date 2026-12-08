@@ -1,7 +1,7 @@
 import { apiRoutes } from "@pocket/shared";
 import { json, parseJson, parseQuery, serviceRoute } from "@/server/api";
 import { getDb } from "@/server/db";
-import { createGroup, listGroups } from "@/server/services/groups";
+import { createGroupOnce, listGroups } from "@/server/services/groups";
 
 const { groupsList, groupsCreate } = apiRoutes;
 
@@ -13,5 +13,7 @@ export const GET = serviceRoute(async (request) => {
 
 export const POST = serviceRoute(async (request) => {
   const body = await parseJson(request, groupsCreate.request);
-  return json(await createGroup(getDb(), body), groupsCreate.response, 201);
+  // A retry with the same id answers the stored row (200), not a duplicate.
+  const { row, created } = await createGroupOnce(getDb(), body);
+  return json(row, groupsCreate.response, created ? 201 : 200);
 });

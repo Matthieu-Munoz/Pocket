@@ -61,50 +61,26 @@ describe("createApiClient", () => {
     });
   });
 
-  it("throws the server's error on 401", async () => {
-    const { fetch } = fakeFetch(401, {
-      error: {
-        code: "unauthorized",
-        message: "Ta session a expiré. Reconnecte-toi.",
-      },
+  it("throws the server's error", async () => {
+    const { fetch } = fakeFetch(404, {
+      error: { code: "not_found", message: "Cet élément n’existe plus" },
     });
     const api = createApiClient({ baseUrl: "http://x", fetch });
     const err = await api.linesList().catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toMatchObject({
-      status: 401,
-      code: "unauthorized",
-      message: "Ta session a expiré. Reconnecte-toi.",
+      status: 404,
+      code: "not_found",
+      message: "Cet élément n’existe plus",
     });
   });
 
   it("falls back to a code from the status when the error body is unreadable", async () => {
-    const { fetch } = fakeFetch(401, "");
+    const { fetch } = fakeFetch(409, "");
     const api = createApiClient({ baseUrl: "http://x", fetch });
     await expect(api.linesList()).rejects.toMatchObject({
-      status: 401,
-      code: "unauthorized",
-    });
-  });
-
-  it("reads Retry-After on 429", async () => {
-    const { fetch } = fakeFetch(
-      429,
-      {
-        error: {
-          code: "rate_limited",
-          message: "Trop d’essais. Réessaie dans 5 minutes.",
-        },
-      },
-      { "retry-after": "287" },
-    );
-    const api = createApiClient({ baseUrl: "http://x", fetch });
-    await expect(
-      api.authLogin({ body: { password: "x", client: "mobile" } }),
-    ).rejects.toMatchObject({
-      status: 429,
-      code: "rate_limited",
-      retryAfterSeconds: 287,
+      status: 409,
+      code: "conflict",
     });
   });
 
@@ -119,26 +95,11 @@ describe("createApiClient", () => {
     });
   });
 
-  it("adds Authorization: Bearer from getToken", async () => {
+  it("sends no credentials: Accept only on a GET", async () => {
     const { fetch, calls } = fakeFetch(200, { lines: [], overrides: [] });
-    const api = createApiClient({
-      baseUrl: "http://x",
-      fetch,
-      getToken: async () => "tok123",
-    });
+    const api = createApiClient({ baseUrl: "http://x", fetch });
     await api.linesList();
-    expect(calls[0]?.headers.Authorization).toBe("Bearer tok123");
-  });
-
-  it("sends no Authorization header without a token", async () => {
-    const { fetch, calls } = fakeFetch(200, { lines: [], overrides: [] });
-    const api = createApiClient({
-      baseUrl: "http://x",
-      fetch,
-      getToken: () => null,
-    });
-    await api.linesList();
-    expect(calls[0]?.headers.Authorization).toBeUndefined();
+    expect(calls[0]?.headers).toEqual({ Accept: "application/json" });
   });
 
   it("fills path params, encodes the query and sends the JSON body", async () => {
@@ -212,7 +173,9 @@ describe("createApiClient", () => {
       expectTypeOf(zip.text).toBeFunction();
     };
     expect(typeof typesOnly).toBe("function");
-    expect(await api.authLogout()).toEqual({ ok: true });
+    expect(await api.linesDelete({ params: { id: "x" } })).toEqual({
+      ok: true,
+    });
   });
 
   it("has one function per route", () => {

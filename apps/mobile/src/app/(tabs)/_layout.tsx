@@ -1,6 +1,7 @@
 // The four destinations in Android's navigation bar (screens/README § Android,
 // system-components § Navigation bar), as expo-router native tabs themed with
-// Pocket's roles: `surfaceContainer` bar, `secondaryContainer` indicator.
+// Pocket's roles: `surfaceContainer` bar, the yellow `navIndicator` pill
+// behind the selected item (rebrand spec § Surligneur).
 
 import { motion, type } from "@pocket/tokens";
 import { NativeTabs } from "expo-router/native-tabs";
@@ -11,16 +12,16 @@ import { withOpacity } from "@/ui/theme-map";
 const LABEL_FONT = "PocketText-Medium"; // labelMedium's instance
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const { colors, pocket } = useTheme();
   return (
     <NativeTabs
       backgroundColor={colors.surfaceContainer}
-      indicatorColor={colors.secondaryContainer}
+      indicatorColor={pocket.navIndicator}
       rippleColor={withOpacity(colors.onSurface, motion.stateLayer.pressed)}
       labelVisibilityMode="labeled"
       iconColor={{
         default: colors.onSurfaceVariant,
-        selected: colors.onSecondaryContainer,
+        selected: pocket.onNavIndicator,
       }}
       labelStyle={{
         default: {

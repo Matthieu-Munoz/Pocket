@@ -1,0 +1,674 @@
+import {
+  ApiError,
+  ERROR_MESSAGES,
+  type ErrorCode,
+  type Id,
+  type SyncOp,
+  type SyncResult,
+  type Transaction,
+} from "@pocket/shared";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { QueuedOp } from "./queue";
+import { createMemoryStorage, emptyQueue, type Storage } from "./storage";
+import {
+  createDataStore,
+  type DataStore,
+  type DataStoreDeps,
+  nextRetryDelay,
+} from "./store";
+import { bootstrapFixture, ids, tid, upsertBody } from "./test-fixtures";
+import type { BalanceEngine } from "./view";
+
+const T1 = tid(1);
+const T2 = tid(2);
+const T3 = tid(3);
+const SALAIRE = ids.transactions.salaire;
+
+/** Balances don't matter here: the server's figures, unchanged. */
+const flatEngine: BalanceEngine = {
+  accountBalance: (a) => a.startingBalance,
+  potBalance: (p) => ({ balance: p.startingBalance, owedBack: 0 }),
+  loanRemaining: (a) => a.startingBalance,
+};
+
+type Mode =
+  | "ok"
+  /** The server applies the batch, but the answer never arrives. */
+  | "applyThenTimeout"
+  | ApiError;
+
+/**
+ * A server with the sync contract: ops applied in order, each op id's result
+ * recorded and replayed when the op comes again (roadmap §2.4, Task S2).
+ */
+function fakeServer() {
+  const ledger = new Map<Id, SyncResult>();
+  const rows = new Map<Id, Transaction>();
+  const batches: SyncOp[][] = [];
+  let writes = 0;
+  let mode: Mode = "ok";
+  /** A French reason, or the code and reason the server answers. */
+  type Rejection = string | { code?: ErrorCode; reason?: string } | null;
+  let reject: (op: SyncOp) => Rejection = () => null;
+  let bootstrapError: ApiError | null = null;
+  let bootstraps = 0;
+  let pause: Promise<void> | null = null;
+
+  const base = bootstrapFixture();
+  const applyOp = (op: SyncOp): SyncResult => {
+    const replay = ledger.get(op.opId);
+    if (replay) return replay;
+    const rejection = reject(op);
+    if (rejection)
+      return {
+        opId: op.opId,
+        status: "rejected",
+        ...(typeof rejection === "string" ? { reason: rejection } : rejection),
+      };
+    writes++;
+    if (op.kind === "tx.upsert") {
+      const { clientOpId: _, ...body } = op.body;
+      const before =
+        rows.get(op.id) ?? base.transactions.find((t) => t.id === op.id);
+      rows.set(op.id, {
+        ...(before ?? {
+          createdAt: "2026-12-10T10:00:00.000Z",
+          beforePocket: false,
+          source: "manual",
+          occurrenceMonth: null,
+        }),
+        ...body,
+        id: op.id,
+        updatedAt: "2026-12-10T10:00:00.000Z",
+        deletedAt: null,
+        clientOpId: op.opId,
+      } as Transaction);
+    }
+    const result: SyncResult = { opId: op.opId, status: "ok" };
+    ledger.set(op.opId, result);
+    return result;
+  };
+
+  const api: DataStoreDeps["api"] = {
+    async sync({ body }) {
+      const ops = body.ops as SyncOp[];
+      batches.push(ops);
+      if (pause) await pause;
+      if (mode instanceof ApiError) throw mode;
+      const results = ops.map(applyOp);
+      if (mode === "applyThenTimeout") {
+        mode = "ok";
+        throw new ApiError(0, "network", "x");
+      }
+      return { results };
+    },
+    async bootstrap() {
+      bootstraps++;
+      if (bootstrapError) throw bootstrapError;
+      const b = bootstrapFixture();
+      const known = new Set(b.transactions.map((t) => t.id));
+      b.transactions = [
+        ...b.transactions.map((t) => rows.get(t.id) ?? t),
+        ...[...rows.values()].filter((t) => !known.has(t.id)),
+      ];
+      return b;
+    },
+  };
+
+  return {
+    api,
+    batches,
+    get writes() {
+      return writes;
+    },
+    get bootstraps() {
+      return bootstraps;
+    },
+    rows,
+    setMode(next: Mode) {
+      mode = next;
+    },
+    rejectWhen(fn: (op: SyncOp) => Rejection) {
+      reject = fn;
+    },
+    failBootstrap(error: ApiError | null) {
+      bootstrapError = error;
+    },
+    /** Holds the next sync answers until the returned function is called. */
+    hold() {
+      let release = () => {};
+      pause = new Promise((resolve) => {
+        release = () => {
+          pause = null;
+          resolve();
+        };
+      });
+      return release;
+    },
+  };
+}
+
+/** Timers run by hand: `fire()` runs the next one. */
+function fakeTimers() {
+  const scheduled: { fn: () => void; ms: number; handle: number }[] = [];
+  let next = 1;
+  return {
+    timers: {
+      setTimeout(fn: () => void, ms: number) {
+        const handle = next++;
+        scheduled.push({ fn, ms, handle });
+        return handle;
+      },
+      clearTimeout(handle: unknown) {
+        const i = scheduled.findIndex((s) => s.handle === handle);
+        if (i >= 0) scheduled.splice(i, 1);
+      },
+    },
+    delays: () => scheduled.map((s) => s.ms),
+    async fire() {
+      const first = scheduled.shift();
+      if (!first) throw new Error("no timer scheduled");
+      first.fn();
+      await flush();
+    },
+  };
+}
+
+/** Lets pending promise chains settle. */
+async function flush() {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+}
+
+let server: ReturnType<typeof fakeServer>;
+let clock: ReturnType<typeof fakeTimers>;
+let storage: Storage;
+
+function makeStore(overrides: Partial<DataStoreDeps> = {}): DataStore {
+  let n = 0;
+  return createDataStore({
+    storage,
+    api: server.api,
+    newId: () => tid(`a${++n}`),
+    now: () => new Date("2026-12-10T09:00:00.000Z"),
+    timers: clock.timers,
+    engine: flatEngine,
+    ...overrides,
+  });
+}
+
+/** A store started with the fixture already cached, like any launch after the first. */
+async function cachedStore(): Promise<DataStore> {
+  await storage.saveCache(bootstrapFixture());
+  const store = makeStore();
+  await store.start();
+  return store;
+}
+
+const tx = (store: DataStore, id: Id) =>
+  store.getLocal().data?.transactions.find((t) => t.id === id);
+
+beforeEach(() => {
+  server = fakeServer();
+  clock = fakeTimers();
+  storage = createMemoryStorage();
+});
+
+describe("nextRetryDelay", () => {
+  it("is 5 s, 30 s, 2 min, then none (wait for the next trigger)", () => {
+    expect([0, 1, 2, 3, 4].map(nextRetryDelay)).toEqual([
+      5_000,
+      30_000,
+      120_000,
+      null,
+      null,
+    ]);
+  });
+});
+
+describe("sending the queue", () => {
+  it("sends the whole queue in order as one POST sync, and ok removes each op", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    await store.saveTransaction(T1, upsertBody());
+    await store.saveTransaction(T2, upsertBody({ amount: 500 }));
+    await store.deleteTransaction(SALAIRE);
+    expect(server.batches).toEqual([]);
+
+    store.setOnline(true);
+    await flush();
+    expect(server.batches).toHaveLength(1);
+    expect(server.batches[0]?.map((op) => op.kind)).toEqual([
+      "tx.upsert",
+      "tx.upsert",
+      "tx.delete",
+    ]);
+    const queue = await storage.loadQueue();
+    expect(queue.pending).toEqual([]);
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+    // Still shown (acknowledged, not yet in a bootstrap), now as sent.
+    expect(tx(store, T1)?.amount).toBe(1290);
+    expect(store.getLocal().data?.delivery[T1]).toBe("sent");
+  });
+
+  it("each mutation returns once queued and stored, then syncs if online", async () => {
+    const store = await cachedStore();
+    const release = server.hold();
+    const result = await store.saveTransaction(T1, upsertBody());
+    expect(result).toEqual({ queuedOffline: false });
+    expect((await storage.loadQueue()).pending).toHaveLength(1);
+    expect(store.getStatus().state).toBe("sending");
+    release();
+    await flush();
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+  });
+
+  it("refuses a body that fails the contract, queuing nothing", async () => {
+    const store = await cachedStore();
+    await expect(
+      store.saveTransaction(T1, upsertBody({ amount: 0 })),
+    ).rejects.toMatchObject({ code: "invalid" });
+    expect((await storage.loadQueue()).pending).toEqual([]);
+  });
+
+  it("a rejected op is marked failed with its reason (French) and the others go on", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    server.rejectWhen((op) =>
+      op.kind === "tx.upsert" && op.id === T1
+        ? { code: "not_found", reason: "Cet élément n’existe plus" }
+        : null,
+    );
+    await store.saveTransaction(T1, upsertBody());
+    await store.saveTransaction(T2, upsertBody());
+    store.setOnline(true);
+    await flush();
+    const queue = await storage.loadQueue();
+    expect(queue.pending.map((o) => [o.op.opId, o.failure])).toEqual([
+      [tid("a1"), "Cet élément n’existe plus"],
+    ]);
+    expect(store.getLocal().data?.failures[T1]).toEqual({
+      opId: tid("a1"),
+      reason: "Cet élément n’existe plus",
+    });
+    expect(store.getStatus()).toEqual({
+      state: "failed",
+      queued: 0,
+      failed: 1,
+    });
+
+    // The failed op isn't sent again by later syncs.
+    await store.saveTransaction(T3, upsertBody());
+    await flush();
+    expect(server.batches.at(-1)?.map((op) => op.opId)).toEqual([tid("a3")]);
+  });
+
+  it("retryFailed sends it again under a new op id; discardFailed drops it", async () => {
+    const store = await cachedStore();
+    server.rejectWhen(() => "Compte introuvable");
+    await store.saveTransaction(T1, upsertBody());
+    await store.saveTransaction(T2, upsertBody());
+    await flush();
+    expect(store.getStatus().failed).toBe(2);
+
+    server.rejectWhen(() => null);
+    await store.retryFailed(T1);
+    await flush();
+    expect(server.batches.at(-1)?.map((op) => op.opId)).toEqual([tid("a3")]);
+    expect(store.getLocal().data?.delivery[T1]).toBe("sent");
+
+    await store.discardFailed(T2);
+    expect(tx(store, T2)).toBeUndefined();
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+  });
+
+  it("a delete the server answers not_found is done: the transaction never got there", async () => {
+    const store = await cachedStore();
+    // The create goes out but the server never gets it; the edit is rejected.
+    server.setMode(new ApiError(0, "network", "x"));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    server.setMode("ok");
+    server.rejectWhen((op) =>
+      op.kind === "tx.upsert" ? "Compte supprimé" : null,
+    );
+    await store.saveTransaction(T1, upsertBody({ amount: 1390 }));
+    await store.syncNow();
+    await flush();
+    expect(store.getStatus().failed).toBe(1);
+
+    // Deleting it must reach the server (the create may be there) and then settle.
+    server.rejectWhen((op) =>
+      op.kind === "tx.delete"
+        ? { code: "not_found", reason: "Cet élément n’existe plus" }
+        : null,
+    );
+    await store.deleteTransaction(T1);
+    await flush();
+    expect(server.batches.at(-1)?.map((op) => op.kind)).toEqual(["tx.delete"]);
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+    expect(tx(store, T1)?.deletedAt).not.toBeNull();
+
+    // Undo brings the failed edit back and sends nothing: the server never had it.
+    const sentBefore = server.batches.length;
+    await store.undoDelete(T1);
+    await flush();
+    expect(server.batches).toHaveLength(sentBefore);
+    expect(tx(store, T1)).toMatchObject({ amount: 1390, deletedAt: null });
+    expect(store.getLocal().data?.delivery[T1]).toBe("failed");
+    expect(store.getLocal().data?.failures[T1]?.reason).toBe("Compte supprimé");
+  });
+
+  it("only the code says not_found: a delete rejected with that text alone stays failed", async () => {
+    const store = await cachedStore();
+    server.rejectWhen((op) =>
+      op.kind === "tx.delete" ? "Cet élément n’existe plus" : null,
+    );
+    await store.deleteTransaction(SALAIRE);
+    await flush();
+    expect(store.getStatus()).toEqual({
+      state: "failed",
+      queued: 0,
+      failed: 1,
+    });
+  });
+
+  it("a rejection without a reason reads from its code, else says the server failed", async () => {
+    const store = await cachedStore();
+    server.rejectWhen((op) =>
+      op.kind === "tx.upsert"
+        ? op.id === T1
+          ? { code: "not_found" }
+          : {}
+        : null,
+    );
+    await store.saveTransaction(T1, upsertBody());
+    await store.saveTransaction(T2, upsertBody());
+    await flush();
+    const failures = store.getLocal().data?.failures;
+    expect(failures?.[T1]?.reason).toBe(ERROR_MESSAGES.not_found);
+    expect(failures?.[T2]?.reason).toBe(ERROR_MESSAGES.server);
+  });
+
+  it("an invalid batch (400) fails only the ops that break the contract", async () => {
+    // An op stored by an older version of the app, no longer valid, then a good one.
+    const op = (opId: Id, id: Id, amount: number): QueuedOp => ({
+      op: { opId, kind: "tx.upsert", id, body: upsertBody({ amount }) },
+      queuedAt: "2026-12-09T20:00:00.000Z",
+      attempted: false,
+      earlierAttempt: false,
+      failure: null,
+    });
+    await storage.saveCache(bootstrapFixture());
+    await storage.saveQueue({
+      ...emptyQueue(),
+      pending: [op(tid("b1"), T2, -5), op(tid("b2"), T1, 1290)],
+    });
+    let first = true;
+    const store = makeStore({
+      api: {
+        ...server.api,
+        async sync(args) {
+          if (first) {
+            first = false;
+            throw new ApiError(
+              400,
+              "invalid",
+              "Le montant doit être supérieur à 0",
+            );
+          }
+          return server.api.sync(args);
+        },
+      },
+    });
+    await store.start();
+    await store.syncNow();
+    await flush();
+    const after = await storage.loadQueue();
+    expect(after.pending.map((o) => [o.op.opId, o.failure])).toEqual([
+      [tid("b1"), "Le montant doit être supérieur à 0"],
+    ]);
+    expect(after.sent.map((o) => o.op.opId)).toEqual([tid("b2")]);
+  });
+});
+
+describe("network failures and retries", () => {
+  it("keep everything, retry after 5 s, 30 s, 2 min, then wait for a trigger", async () => {
+    const store = await cachedStore();
+    server.setMode(new ApiError(0, "network", "x"));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    expect((await storage.loadQueue()).pending).toHaveLength(1);
+    expect(store.getStatus()).toEqual({
+      state: "offline",
+      queued: 1,
+      failed: 0,
+    });
+    expect(clock.delays()).toEqual([5_000]);
+
+    await clock.fire();
+    expect(clock.delays()).toEqual([30_000]);
+    await clock.fire();
+    expect(clock.delays()).toEqual([120_000]);
+    await clock.fire();
+    expect(clock.delays()).toEqual([]);
+    expect(server.batches).toHaveLength(4);
+
+    // A trigger (here: foreground) starts again, and succeeds.
+    server.setMode("ok");
+    await store.syncNow();
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+    expect(server.writes).toBe(1);
+  });
+
+  it("server errors (5xx) and unreadable answers retry the same way", async () => {
+    const store = await cachedStore();
+    server.setMode(new ApiError(503, "server", "x"));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    expect(clock.delays()).toEqual([5_000]);
+    server.setMode(new ApiError(200, "bad_response", "x"));
+    await clock.fire();
+    expect(clock.delays()).toEqual([30_000]);
+    expect(store.getStatus().queued).toBe(1);
+  });
+
+  it("the same batch resent after a timeout gives one row per op, removed once", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    await store.saveTransaction(T1, upsertBody());
+    await store.saveTransaction(T2, upsertBody({ amount: 500 }));
+    server.setMode("applyThenTimeout");
+    store.setOnline(true);
+    await flush();
+    // The server wrote both; the phone didn't hear back and keeps both.
+    expect(server.writes).toBe(2);
+    expect((await storage.loadQueue()).pending).toHaveLength(2);
+    expect(clock.delays()).toEqual([5_000]);
+
+    await clock.fire();
+    // Resent with the same op ids; the server replayed its stored results.
+    const [first, second] = server.batches;
+    expect(second?.map((op) => op.opId)).toEqual(first?.map((op) => op.opId));
+    expect(server.writes).toBe(2);
+    expect(server.rows.size).toBe(2);
+    const queue = await storage.loadQueue();
+    expect(queue.pending).toEqual([]);
+    expect(queue.sent.map((o) => o.op.opId)).toEqual([tid("a1"), tid("a2")]);
+  });
+
+  it("an edit while its upsert is in flight is sent next, under a new op id", async () => {
+    const store = await cachedStore();
+    const release = server.hold();
+    await store.saveTransaction(T1, upsertBody());
+    await store.saveTransaction(T1, upsertBody({ amount: 1500 }));
+    release();
+    await flush();
+    expect(server.batches.map((b) => b.map((op) => op.opId))).toEqual([
+      [tid("a1")],
+      [tid("a2")],
+    ]);
+    expect(server.rows.get(T1)?.amount).toBe(1500);
+    expect((await storage.loadQueue()).pending).toEqual([]);
+  });
+});
+
+describe("offline", () => {
+  it("queues without trying to send, says so, and sends when the network is back", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    expect(store.getStatus()).toEqual({
+      state: "offline",
+      queued: 0,
+      failed: 0,
+    });
+    expect(await store.saveTransaction(T1, upsertBody())).toEqual({
+      queuedOffline: true,
+    });
+    await flush();
+    expect(server.batches).toEqual([]);
+    expect(store.getStatus()).toEqual({
+      state: "offline",
+      queued: 1,
+      failed: 0,
+    });
+    expect(store.getLocal().data?.delivery[T1]).toBe("queued");
+
+    store.setOnline(true);
+    await flush();
+    expect(server.batches).toHaveLength(1);
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+  });
+
+  it("three expenses logged offline are sent once", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    for (const id of [T1, T2, T3])
+      await store.saveTransaction(id, upsertBody());
+    store.setOnline(true);
+    store.setOnline(true);
+    await store.syncNow();
+    await flush();
+    expect(server.writes).toBe(3);
+    expect(server.batches.flat()).toHaveLength(3);
+  });
+
+  it("undo of an offline create's delete sends nothing at all", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    await store.saveTransaction(T1, upsertBody());
+    await store.deleteTransaction(T1);
+    expect(tx(store, T1)?.deletedAt).not.toBeNull();
+    await store.undoDelete(T1);
+    expect(tx(store, T1)?.deletedAt).toBeNull();
+    await store.deleteTransaction(T1);
+    store.setOnline(true);
+    await flush();
+    expect(server.batches).toEqual([]);
+  });
+
+  it("undo after the delete was sent queues and sends a restore", async () => {
+    const store = await cachedStore();
+    await store.deleteTransaction(SALAIRE);
+    await flush();
+    await store.undoDelete(SALAIRE);
+    await flush();
+    expect(server.batches.map((b) => b.map((op) => op.kind))).toEqual([
+      ["tx.delete"],
+      ["tx.restore"],
+    ]);
+    expect(tx(store, SALAIRE)?.deletedAt).toBeNull();
+  });
+});
+
+describe("cache and refresh", () => {
+  it("first launch: loading, then the bootstrap, stored", async () => {
+    const store = makeStore();
+    expect(store.getLocal()).toEqual({
+      data: null,
+      loading: true,
+      error: null,
+    });
+    await store.start();
+    expect(store.getLocal().loading).toBe(true);
+    await store.refresh();
+    expect(store.getLocal().loading).toBe(false);
+    expect(store.getLocal().data?.today).toBe("2026-12-10");
+    expect(await storage.loadCache()).toEqual(bootstrapFixture());
+  });
+
+  it("a later launch shows the cache at once, without loading", async () => {
+    await storage.saveCache(bootstrapFixture());
+    await storage.saveQueue({
+      ...emptyQueue(),
+      pending: [
+        {
+          op: {
+            opId: tid("q1"),
+            kind: "tx.upsert",
+            id: T1,
+            body: upsertBody(),
+          },
+          queuedAt: "2026-12-09T20:00:00.000Z",
+          attempted: false,
+          earlierAttempt: false,
+          failure: null,
+        },
+      ],
+    });
+    const store = makeStore();
+    await store.start();
+    expect(store.getLocal().loading).toBe(false);
+    expect(tx(store, T1)?.amount).toBe(1290);
+    expect(store.getStatus().queued).toBe(1);
+  });
+
+  it("refresh sends the queue first, then replaces the cache and forgets what it now has", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    await store.saveTransaction(T1, upsertBody());
+    store.setOnline(true);
+    await store.refresh();
+    expect(server.batches).toHaveLength(1);
+    expect(server.bootstraps).toBe(1);
+    const queue = await storage.loadQueue();
+    expect(queue).toEqual(emptyQueue());
+    expect(
+      (await storage.loadCache())?.transactions.some((t) => t.id === T1),
+    ).toBe(true);
+    expect(tx(store, T1)?.amount).toBe(1290);
+    expect(store.getLocal().data?.delivery[T1]).toBe("sent");
+  });
+
+  it("a failed refresh keeps the cache, reports the error and adds no sync state", async () => {
+    const store = await cachedStore();
+    const error = new ApiError(
+      0,
+      "network",
+      "Le serveur ne répond pas. Réessaie dans un moment.",
+    );
+    server.failBootstrap(error);
+    await expect(store.refresh()).rejects.toBe(error);
+    expect(store.getLocal().data?.today).toBe("2026-12-10");
+    expect(store.getLocal().error).toBe(error);
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+
+    server.failBootstrap(null);
+    await store.refresh();
+    expect(store.getLocal().error).toBeNull();
+  });
+
+  it("listeners hear every change; snapshots are stable between changes", async () => {
+    const store = await cachedStore();
+    const listener = vi.fn();
+    const unsubscribe = store.subscribe(listener);
+    const a = store.getLocal();
+    expect(store.getLocal()).toBe(a);
+    expect(store.getStatus()).toBe(store.getStatus());
+    store.setOnline(false);
+    await store.saveTransaction(T1, upsertBody());
+    expect(listener).toHaveBeenCalled();
+    expect(store.getLocal()).not.toBe(a);
+    unsubscribe();
+  });
+});

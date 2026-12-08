@@ -99,13 +99,13 @@ The French UI term for every concept in [../spec/02-concepts.md](../spec/02-conc
 
 ### Navigation and titles
 
-| Where            | French                                                                                                          |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- |
-| Navigation       | _Accueil_, _Activité_, _Plan_, _Comptes_ (Android); plus _À venir_, _Rapports_, _Abonnements_, _Réglages_ (web) |
-| FAB (extended)   | _Dépense_ (icon `add`). Collapsed FAB: content description _Ajouter une dépense_                                |
-| Home hero label  | _Reste à dépenser_                                                                                              |
-| Home sections    | _Dépenses courantes_, _À venir ce mois-ci_, _Hors plan_                                                         |
-| Add screen title | none visible; content description _Nouvelle dépense_ (or _Nouveau revenu_, _Nouveau virement_)                  |
+| Where            | French                                                                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Navigation       | _Accueil_, _Activité_, _Plan_, _Comptes_ (Android); plus _À venir_, _Rapports_, _Abonnements_, _Réglages_ (web)        |
+| Add button       | _Dépense_ (icon `add`; sidebar _Ajouter_). Always the content description _Ajouter une dépense_, extended or collapsed |
+| Home hero label  | _Reste à dépenser_                                                                                                     |
+| Home sections    | _Dépenses courantes_, _À venir ce mois-ci_, _Hors plan_                                                                |
+| Add screen title | none visible; content description _Nouvelle dépense_ (or _Nouveau revenu_, _Nouveau virement_)                         |
 
 ### Buttons and actions
 
@@ -127,7 +127,6 @@ The French UI term for every concept in [../spec/02-concepts.md](../spec/02-conc
 | Finish setup                  | _Commencer_                                                                 |
 | Export                        | _Exporter en CSV_, _Exporter en JSON_                                       |
 | Retry after an error          | _Réessayer_                                                                 |
-| Log in                        | _Se connecter_                                                              |
 | Open Add from the web sidebar | _Ajouter_                                                                   |
 | Confirm a date or time picker | _OK_                                                                        |
 
@@ -144,9 +143,8 @@ Icon-only controls always carry one of these as their content description (Andro
 | Time picker input-mode toggle              | _Saisir l’heure_ / _Afficher le cadran_                                                                                                                                                                                                                                                   |
 | `info` next to a computed figure           | _D’où vient ce chiffre_                                                                                                                                                                                                                                                                   |
 | Web sidebar toggle                         | _Masquer la barre latérale_ / _Afficher la barre latérale_                                                                                                                                                                                                                                |
-| Password field toggle                      | _Afficher le mot de passe_ / _Masquer le mot de passe_                                                                                                                                                                                                                                    |
 | Remove a tag chip                          | _Retirer « courses bio »_                                                                                                                                                                                                                                                                 |
-| Field labels                               | _Montant_, _Nom_, _Date_, _Mot de passe_ (everything else uses the glossary term)                                                                                                                                                                                                         |
+| Field labels                               | _Montant_, _Nom_, _Date_ (everything else uses the glossary term)                                                                                                                                                                                                                         |
 | Activity search placeholder                | _Rechercher une opération_                                                                                                                                                                                                                                                                |
 | Search result count (announced)            | _12 opérations_, _1 opération_                                                                                                                                                                                                                                                            |
 | Activity filter chips                      | _Période_, _Ligne_, _Étiquette_, _Compte_, _Type_ (in this order); once set: _Ligne : Courses_                                                                                                                                                                                            |
@@ -192,14 +190,15 @@ On Home, saving an expense shows **no snackbar**: the number settling is the con
 
 ### Overspend and calm states
 
-| State                     | Copy                                                                          |
-| ------------------------- | ----------------------------------------------------------------------------- |
-| Line over plan            | _20 € de plus que prévu_                                                      |
-| Weekly line over its week | _8 € de plus cette semaine_                                                   |
-| Left to spend at zero     | _Plus rien à dépenser jusqu’au 4 janvier._                                    |
-| Left to spend negative    | _48 € de plus que le plan ce mois-ci._ + action _Prendre sur une autre ligne_ |
-| Line exactly on plan      | _Tout est dépensé_                                                            |
-| Line unused               | _Rien dépensé_                                                                |
+| State                            | Copy                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| Line over plan                   | _20 € de plus que prévu_                                                      |
+| Weekly line over its week        | _8 € de plus cette semaine_                                                   |
+| Left to spend at zero            | _Plus rien à dépenser jusqu’au 4 janvier._                                    |
+| Left to spend negative           | _48 € de plus que le plan ce mois-ci._ + action _Prendre sur une autre ligne_ |
+| Past month, not closed, negative | _48 € de plus que le plan en novembre._ + action _Clôturer novembre_          |
+| Line exactly on plan             | _Tout est dépensé_                                                            |
+| Line unused                      | _Rien dépensé_                                                                |
 
 ### Home banners
 
@@ -242,6 +241,7 @@ The sync-failure headline keeps its period: it's the same sentence as the error,
 | Instalment payments that don't add up to the total    | _Les paiements doivent faire le montant total_                                                                                       |
 | A destination on anything but a transfer (API only)   | _Seul un virement a un compte de destination_                                                                                        |
 | A negative month override on a line that isn't weekly | _Le montant ne peut pas être négatif_                                                                                                |
+| A transaction dated after today                       | _La date ne peut pas être dans le futur_                                                                                             |
 | Deleting a group that still has lines (API only)      | _Ce groupe a encore des lignes_                                                                                                      |
 | A pot in an account that isn't savings (API only)     | _Une poche doit être dans un compte épargne_                                                                                         |
 | Something deleted meanwhile (API only)                | _Cet élément n’existe plus_                                                                                                          |
@@ -251,8 +251,6 @@ The sync-failure headline keeps its period: it's the same sentence as the error,
 | Offline (web)                                         | Banner _Pas de connexion. Les modifications ne sont pas enregistrées._                                                               |
 | Offline (Android, logging)                            | No error: queued, see snackbar above                                                                                                 |
 | Sync failed after retries                             | _3 opérations n’ont pas pu être envoyées._ Action _Réessayer_                                                                        |
-| Session expired                                       | _Ta session a expiré. Reconnecte-toi._                                                                                               |
-| Wrong password                                        | _Mot de passe incorrect_                                                                                                             |
 | Server unreachable                                    | _Le serveur ne répond pas. Réessaie dans un moment._                                                                                 |
 | Pot doesn't hold enough (paying with a pot on Add)    | _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants comptent dans ce mois._ (information, not an error)       |
 | Pot holds less than a negative leftover (month close) | _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants seront gardés pour décembre._ (information, not an error) |
@@ -261,13 +259,12 @@ The sync-failure headline keeps its period: it's the same sentence as the error,
 
 Title is the question, body says the consequence, buttons are verbs.
 
-| Action                         | Title                                      | Body                                                                                  | Buttons                                               |
-| ------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Delete a line with history     | _Supprimer « Courses » ?_                  | _Ses 46 opérations passeront hors plan. Pour garder l’historique, archive-la plutôt._ | _Archiver_, _Supprimer_ (error color text), _Annuler_ |
-| Delete an account              | _Supprimer « Livret A » ?_                 | _Possible seulement s’il n’a aucune opération. Sinon, archive-le._                    | _Supprimer_, _Annuler_                                |
-| Reopen a closed month          | _Rouvrir novembre ?_                       | _Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé._                  | _Rouvrir_, _Annuler_                                  |
-| Leave with unsaved changes     | _Abandonner les modifications ?_           | none                                                                                  | _Abandonner_, _Continuer l’édition_                   |
-| Log out with unsent operations | _2 opérations ne sont pas encore envoyées_ | _Si tu te déconnectes maintenant, elles seront perdues._                              | _Se déconnecter quand même_, _Annuler_                |
+| Action                     | Title                            | Body                                                                                  | Buttons                                               |
+| -------------------------- | -------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Delete a line with history | _Supprimer « Courses » ?_        | _Ses 46 opérations passeront hors plan. Pour garder l’historique, archive-la plutôt._ | _Archiver_, _Supprimer_ (error color text), _Annuler_ |
+| Delete an account          | _Supprimer « Livret A » ?_       | _Possible seulement s’il n’a aucune opération. Sinon, archive-le._                    | _Supprimer_, _Annuler_                                |
+| Reopen a closed month      | _Rouvrir novembre ?_             | _Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé._                  | _Rouvrir_, _Annuler_                                  |
+| Leave with unsaved changes | _Abandonner les modifications ?_ | none                                                                                  | _Abandonner_, _Continuer l’édition_                   |
 
 ### Notifications (Android, local)
 
@@ -437,18 +434,18 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 | 5    | _Ton plan_                           | _Ce que tu prévois chaque mois : paie, loyer, courses…_, _Ajouter la mensualité : [prêt]_, _Ajoute au moins un revenu_                                            |
 | 6    | _Ce qui s’est déjà passé ce mois-ci_ | _Tes soldes d’aujourd’hui en tiennent déjà compte._, _Coche ce qui est passé depuis le [date]._, _Déjà passé_, _Déjà dépensé au quotidien_, _Détailler par ligne_ |
 
-#### Notifications, login, export, web
+#### Notifications, export, web
 
 | Where                               | French                                                                                                                                                                              |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Permission explanation              | _Des rappels ?_ / _Un rappel le soir si tu n’as rien noté, le point du dimanche et la clôture du mois. Tu peux les régler dans Réglages._ / _Activer les rappels_, _Pas maintenant_ |
 | Permission denied                   | _Les notifications sont désactivées pour Pocket._ / _Ouvrir les réglages_                                                                                                           |
-| Rate limit                          | _Trop d’essais. Réessaie dans [n] minutes._ (e.g. _dans 5 minutes_)                                                                                                                 |
-| Log out                             | _Se déconnecter_                                                                                                                                                                    |
 | Settings section                    | _Mes données_                                                                                                                                                                       |
 | Export progress                     | _Préparation de l’export…_                                                                                                                                                          |
 | Export missing queued operations    | _[n] opérations pas encore envoyées ne sont pas dans l’export._                                                                                                                     |
 | List-detail regions (screen reader) | _Liste_, _Détail_                                                                                                                                                                   |
+
+Login, password, session and log-out strings were removed with the login on 8 December 2026. Sign-in copy returns with Google sign-in ([Signing in](../superpowers/specs/2026-12-08-google-accounts-design.md#signing-in)).
 
 ### Component copy
 
@@ -561,15 +558,15 @@ Strings used by the [screen specs](screens/README.md), by kind. Bracketed parts 
 
 #### Navigation, titles and section headings
 
-_Connexion_, _Connexion à Pocket_, _Lignes_, _Poches_, _Prêts_, _Virements à faire_, _Comptes archivés_, _Lignes archivées_, _Historique_, _Paiements_, _Dans ce compte_, _Alimentée par_, _Sert à payer_, _Montants différents_, _Novembre en chiffres_, _Clôture de [mois]_, _À régler avant de clôturer_, _Où va ce reste ?_, _Hors plan à ranger_, _La semaine prochaine_, _Solde du compte courant_, _Cette semaine_, _Ce mois-ci_, _Dépenses par groupe_, _Entrées, dépenses et épargne par mois_, _Tous les mois_, _Budget_, _Rappels_, _Données_, _Compte_, _Revenus et charges_, _Déjà dépensé au quotidien_, _D’où vient ce chiffre_, _Plan de [mois]_, _Les mois à venir_ (title), _Début du mois_, _Déjà passé_.
+_Lignes_, _Poches_, _Prêts_, _Virements à faire_, _Comptes archivés_, _Lignes archivées_, _Historique_, _Paiements_, _Dans ce compte_, _Alimentée par_, _Sert à payer_, _Montants différents_, _Novembre en chiffres_, _Clôture de [mois]_, _À régler avant de clôturer_, _Où va ce reste ?_, _Hors plan à ranger_, _La semaine prochaine_, _Solde du compte courant_, _Cette semaine_, _Ce mois-ci_, _Dépenses par groupe_, _Entrées, dépenses et épargne par mois_, _Tous les mois_, _Budget_, _Rappels_, _Données_, _Compte_, _Revenus et charges_, _Déjà dépensé au quotidien_, _D’où vient ce chiffre_, _Plan de [mois]_, _Les mois à venir_ (title), _Début du mois_, _Déjà passé_.
 
 #### Buttons and actions
 
-_Se connecter_, _Se déconnecter_, _Clôturer_, _Voir_, _Ajouter_, _Ajouter une ligne_, _Créer une poche_, _Corriger_, _Changer_, _Autoriser_, _Terminer_, _Fermer_, _Modifier_, _Déplacer_, _Monter_, _Descendre_, _Nouvelle ligne_, _Nouveau groupe_, _Ajouter un compte_, _Ajouter un prêt_, _Modifier la ligne_, _Modifier le groupe_, _Archiver la ligne_, _Supprimer la ligne_, _Archiver le groupe_, _Changer pour un mois_, _Mettre de côté chaque mois_, _Payer avec cette poche_, _Changer l’épargne_, _Corriger le reste à payer_, _Modifier la mensualité_, _C’est le même solde_, _Pas ce mois-ci_, _Enregistrer et ajouter_, _Enregistrer les modifications_, _Reprendre les premiers pas_, _Terminer plus tard_, _Passer_ (exists), _Effacer les filtres_, _Revenir à ce mois-ci_, _Voir le détail_, _Voir la clôture_, _Voir les mois à venir_, _Voir le plan de [mois]_, _Voir la projection_, _Voir la vue année_, _Voir les opérations_, _Voir les rapports_, _Voir dans les rapports_, _Voir tous les abonnements_, _Détailler par ligne_, _Plus d’options_, _Autre…_, _Autre ligne…_, _Ajouter une étiquette_, _Exporter toutes tes données_, _Réorganiser les groupes_, _Afficher le mot de passe_, _Masquer le mot de passe_.
+_Clôturer_, _Voir_, _Ajouter_, _Ajouter une ligne_, _Créer une poche_, _Corriger_, _Changer_, _Autoriser_, _Terminer_, _Fermer_, _Modifier_, _Déplacer_, _Monter_, _Descendre_, _Nouvelle ligne_, _Nouveau groupe_, _Ajouter un compte_, _Ajouter un prêt_, _Modifier la ligne_, _Modifier le groupe_, _Archiver la ligne_, _Supprimer la ligne_, _Archiver le groupe_, _Changer pour un mois_, _Mettre de côté chaque mois_, _Payer avec cette poche_, _Changer l’épargne_, _Corriger le reste à payer_, _Modifier la mensualité_, _C’est le même solde_, _Pas ce mois-ci_, _Enregistrer et ajouter_, _Enregistrer les modifications_, _Reprendre les premiers pas_, _Terminer plus tard_, _Passer_ (exists), _Effacer les filtres_, _Revenir à ce mois-ci_, _Voir le détail_, _Voir la clôture_, _Voir les mois à venir_, _Voir le plan de [mois]_, _Voir la projection_, _Voir la vue année_, _Voir les opérations_, _Voir les rapports_, _Voir dans les rapports_, _Voir tous les abonnements_, _Détailler par ligne_, _Plus d’options_, _Autre…_, _Autre ligne…_, _Ajouter une étiquette_, _Exporter toutes tes données_, _Réorganiser les groupes_.
 
 #### Field labels and options
 
-_Mot de passe_, _Identifiant_ (only if the login method needs it), _Nom_, _Genre_, _Montant_, _Montant total_, _Icône_, _Couleur_, _Ligne_, _Compte_, _Type_, _De_, _Vers_, _Vers la poche_, _Dans le compte_, _Poche_, _Solde aujourd’hui_, _Solde dans Pocket_, _Mensualité_, _Fin_, _Restants_, _Viré le_, _du mois_, _Sans fin_, _Premier mois_, _Mois_, _Premier paiement_, _Nombre de mois_, _Chaque paiement_, _Payé avec une poche_, _Pour quelle charge ?_, _À mettre de côté_, _depuis_, _Reste à payer affiché par ta banque_, _Le 1er du mois_, _Le [jour]_, _Un autre jour_, _Rappel du soir_, _Point de la semaine_ (setting row), _Clôture du mois_ (setting row), _Aujourd’hui_, _Hier_, _Autre date…_, _6 mois_, _12 mois_, _Rechercher une opération_, _[Filtre] : [valeur]_.
+_Nom_, _Genre_, _Montant_, _Montant total_, _Icône_, _Couleur_, _Ligne_, _Compte_, _Type_, _De_, _Vers_, _Vers la poche_, _Dans le compte_, _Poche_, _Solde aujourd’hui_, _Solde dans Pocket_, _Mensualité_, _Fin_, _Restants_, _Viré le_, _du mois_, _Sans fin_, _Premier mois_, _Mois_, _Premier paiement_, _Nombre de mois_, _Chaque paiement_, _Payé avec une poche_, _Pour quelle charge ?_, _À mettre de côté_, _depuis_, _Reste à payer affiché par ta banque_, _Le 1er du mois_, _Le [jour]_, _Un autre jour_, _Rappel du soir_, _Point de la semaine_ (setting row), _Clôture du mois_ (setting row), _Aujourd’hui_, _Hier_, _Autre date…_, _6 mois_, _12 mois_, _Rechercher une opération_, _[Filtre] : [valeur]_.
 
 #### Figures and summaries
 
@@ -585,7 +582,7 @@ _Hors plan si aucune ligne n’est choisie_, _Aucune ligne pour l’instant. La 
 
 #### Errors and offline
 
-_Indique ton mot de passe_, _Trop d’essais. Réessaie dans [n] minutes._ (the only rate-limit message), _Pas de connexion. Connecte-toi une fois en ligne._, _Pas de connexion. Les premiers pas se font en ligne._, _Pas de connexion. Le plan se modifie en ligne._, _Pas de connexion. La clôture se fera en ligne._, _Disponible en ligne_, _Les poches dépassent le solde du [compte] de [montant]._, _L’export n’a pas abouti._
+_Pas de connexion. Les premiers pas se font en ligne._, _Pas de connexion. Le plan se modifie en ligne._, _Pas de connexion. La clôture se fera en ligne._, _Disponible en ligne_, _Les poches dépassent le solde du [compte] de [montant]._, _L’export n’a pas abouti._
 
 #### Dialogs
 

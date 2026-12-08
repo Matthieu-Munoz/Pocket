@@ -13,7 +13,7 @@ const { lineOverridesPut, lineOverridesDelete } = apiRoutes;
 
 type Ctx = RouteContext<"/api/lines/[id]/overrides/[month]">;
 
-export const PUT = serviceRoute(async (request, _session, ctx: Ctx) => {
+export const PUT = serviceRoute(async (request, ctx: Ctx) => {
   const params = await ctx.params;
   const id = idParam(params.id);
   const month = monthParam(params.month);
@@ -24,7 +24,7 @@ export const PUT = serviceRoute(async (request, _session, ctx: Ctx) => {
   );
 });
 
-export const DELETE = serviceRoute(async (_request, _session, ctx: Ctx) => {
+export const DELETE = serviceRoute(async (_request, ctx: Ctx) => {
   const params = await ctx.params;
   const id = idParam(params.id);
   const month = monthParam(params.month);

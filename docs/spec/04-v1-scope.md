@@ -33,7 +33,6 @@ Same data and same API on both. Layouts differ.
 
 ## Screens
 
-- **Login.**
 - **Setup** (first run): month start day → accounts and starting balances → pots → starter groups → lines → what already happened this month (before-Pocket entries, see concepts). Can be left and resumed.
 - **Home**: _left to spend_ (large), with _per day_ and _left this week_ beside it; spending lines with progress (weekly lines show this week's spending against their weekly amount); bills and income still due this month; unplanned total.
 - **Add**: amount keypad first, likely lines below (most used, due today), account (default pre-picked), date (today), description, tags. Save in one tap. Transfer and income are a switch on the same screen.
@@ -45,7 +44,7 @@ Same data and same API on both. Layouts differ.
 - **Ahead**: next 12 months' expected margin, pot and loan projections (month by month on web; on Android, milestone chips: a pot reaching its target, a pot-paid bill, a loan ending); **year grid** (lines × months, planned and actual side by side, closed months show actual, future months show planned, clearly styled apart).
 - **Reports**: income / spending / saved per month; spending by group for a month.
 - **Subscriptions**: subscription bills with monthly and yearly totals.
-- **Settings**: start day, default account, reminders, export (CSV and JSON), log out.
+- **Settings**: start day, default account, reminders, export (CSV and JSON).
 
 ## Build order
 
@@ -53,7 +52,7 @@ Each milestone ends with something usable and `pnpm verify` green.
 
 ### M1. Foundations
 
-Login (single user), the data model for accounts, pots, groups, lines and schedules (all frequencies, overrides, start/end), the budget-month calendar with a configurable start day, French formats, dark mode. Web: setup flow (all but its last step, before-Pocket entries, which comes with M2) and Plan screen.
+The data model for accounts, pots, groups, lines and schedules (all frequencies, overrides, start/end), the budget-month calendar with a configurable start day, French formats, dark mode. Web: setup flow (all but its last step, before-Pocket entries, which comes with M2) and Plan screen.
 _Usable result:_ the whole plan can be entered on the web.
 
 ### M2. Logging
@@ -85,11 +84,12 @@ _Usable result:_ v1 done.
 
 Everything marked **Later** in [03-features.md](03-features.md), notably: envelope mode, bank-file import, projected daily balance, what-if, money owed to people, trends and comparisons, net worth, widget, fingerprint lock, 2FA.
 
+No login: the password was removed on 8 December 2026 and v1 opens straight into its screens. Google sign-in, with one Pocket per person, is planned after v1 ([design](../superpowers/specs/2026-12-08-google-accounts-design.md)).
+
 ## Left to the builder
 
-- Login method (password with a session; the mobile app keeps a long-lived token), as long as there's a single user and it's safe on the public internet.
 - Offline queue design and how conflicts are shown (last write wins is acceptable for a single user).
 - Exact data model and table names, following [02-concepts.md](02-concepts.md).
 - How undo works (soft delete or an action log).
 - Rounding of weekly amounts into monthly ones (to the cent, remainder on the last day is fine).
-- Visual design is no longer open: it is specified in [the design system](../design/README.md) (the home number is the hero; categories and charts are secondary; overspend in neutral colours).
+- Visual design is no longer open: it is specified in [the design system](../design/README.md), rebranded in December 2026 (_Cahier à fond_: the home number in ink on a yellow swipe inside a blue pocket; Pocket's own controls on both platforms; categories and charts are secondary; overspend in neutral colours).

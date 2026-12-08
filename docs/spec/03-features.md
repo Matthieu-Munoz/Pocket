@@ -165,15 +165,15 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 | Bill coming up       | “Car insurance €350 in 3 days.”               | Later     | Most bills leave automatically.                                     |
 | Low balance alert    | Main account under €200.                      | Never     | Loose balances make it unreliable.                                  |
 
-## Login and privacy
+## Sign-in and privacy
 
-| Feature                     | What it means                                                        | Decision  | Why                           |
-| --------------------------- | -------------------------------------------------------------------- | --------- | ----------------------------- |
-| Login                       | Only you can open your Pocket. Today the server has no login at all. | **In v1** | It's on the public internet.  |
-| Second factor or passkey    | Phone or passkey on top of the password.                             | Later     | Good hardening after v1.      |
-| Fingerprint lock on Android | The app asks for your fingerprint when opened.                       | Later     | Your phone is already locked. |
-| Hide amounts                | Blur numbers when showing the app to someone.                        | Later     | Cheap if wanted.              |
-| End-to-end encryption       | The server can't read your data.                                     | Never     | It's your own server.         |
+| Feature                     | What it means                                                                                | Decision | Why                                                                                                                    |
+| --------------------------- | -------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Sign-in                     | Only you can open your Pocket. v1 has no login: the password was removed on 8 December 2026. | Later    | Google sign-in, one Pocket per person, after v1 ([design](../superpowers/specs/2026-12-08-google-accounts-design.md)). |
+| Second factor or passkey    | Phone or passkey on top of the sign-in.                                                      | Later    | Good hardening after v1.                                                                                               |
+| Fingerprint lock on Android | The app asks for your fingerprint when opened.                                               | Later    | Your phone is already locked.                                                                                          |
+| Hide amounts                | Blur numbers when showing the app to someone.                                                | Later    | Cheap if wanted.                                                                                                       |
+| End-to-end encryption       | The server can't read your data.                                                             | Never    | It's your own server.                                                                                                  |
 
 ## Apps and comfort
 
@@ -194,5 +194,5 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 
 | Feature                      | What it means                    | Decision | Why                                  |
 | ---------------------------- | -------------------------------- | -------- | ------------------------------------ |
-| Shared budget with a partner | Two logins on the same data.     | Never    | Decided: just you.                   |
+| Shared budget with a partner | Two people on the same data.     | Never    | Decided: just you.                   |
 | Split costs with others      | “I paid €80, we split it 50/50.” | Never    | Splitwise and Tricount do this well. |

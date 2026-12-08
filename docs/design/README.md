@@ -4,7 +4,7 @@ How Pocket looks, feels, reads and behaves on Android and the web. The [product 
 
 ## In one paragraph
 
-Pocket is a French school notebook made modern: plans are written in **pencil** (graphite grey, slanted numbers, dashed and hatched shapes), what really happened is in **ink** (upright, full-strength), anything you can tap is **Encre** blue, and the one number that matters is marked with a **yellow highlighter**. The rest is a calm, Notion-like page built from native Material 3 Expressive components in Google Sans Flex, with ten soft group colors for identity and no red anywhere near money.
+Pocket is a French school notebook made modern, and drawn boldly (_Cahier à fond_): plans are written in **pencil** (graphite grey, slanted numbers, dashed and hatched shapes), what really happened is in **ink** (upright, full-strength), **Encre** blue is both what you can act on and Pocket's own color, and the **yellow highlighter** marks what to look at and what is now. The page is tinted with the ink's blue (a deep ink navy in dark mode); the things that hold money are pocket-shaped objects, with the Home number in ink on a yellow swipe inside a blue pocket; fields are white and rounded with the label above; buttons, the Add button and keypad keys press down onto a solid base. Pocket's own controls on both platforms, native Material 3 Expressive containers around them, Google Sans Flex throughout, ten group colors for identity and no red anywhere near money.
 
 ## Files
 
@@ -20,8 +20,9 @@ Pocket is a French school notebook made modern: plans are written in **pencil** 
 | [08-data-viz.md](08-data-viz.md)                                                  | The few charts, pencil/ink encoding in charts, series colors, accessibility                                                                                                                                           |
 | [09-content.md](09-content.md)                                                    | Voice, the French glossary, copy library (buttons, snackbars, empty states, errors, dialogs, notifications)                                                                                                           |
 | [10-accessibility.md](10-accessibility.md)                                        | Contrast, color independence, screen readers and spoken money, keyboard, text size, testing checklist                                                                                                                 |
-| [11-platforms.md](11-platforms.md)                                                | Token pipeline and naming, Android (Expo UI, expo-router, system integration), web (Tailwind, native HTML)                                                                                                            |
-| [components/system-components.md](components/system-components.md)                | Every Material 3 component Pocket uses, themed and configured, and the ones it doesn't                                                                                                                                |
+| [11-platforms.md](11-platforms.md)                                                | Token pipeline and naming, what is native and what is Pocket's, the shared `@pocket/shared` ui helpers, Android (Expo UI, expo-router, system integration), web (Tailwind, native HTML)                               |
+| [components/pocket-controls.md](components/pocket-controls.md)                    | Pocket's controls on both platforms: press base, buttons and the Add button, the text field family, chips, segmented buttons, checkbox, radio, switch                                                                 |
+| [components/system-components.md](components/system-components.md)                | The native containers and system UI Pocket themes (dialogs, sheets, menus, pickers, snackbars, app bars, navigation…), and the components it doesn't use                                                              |
 | [components/pocket-components.md](components/pocket-components.md)                | Pocket's own components: hero amount, money, line progress, rows, keypad, year grid…                                                                                                                                  |
 | [patterns.md](patterns.md)                                                        | Cross-screen behaviour: adding an expense, undo, offline, overspending, due items, pots, month close, setup…                                                                                                          |
 | [screens/](screens/README.md)                                                     | Every v1 screen on Android and web: wireframes, hierarchy, states, interactions                                                                                                                                       |
@@ -31,41 +32,49 @@ Pocket is a French school notebook made modern: plans are written in **pencil** 
 ## Read in this order
 
 - **Building a screen:** its file in [screens/](screens/README.md), then the components it links, then [patterns.md](patterns.md) for behaviour.
-- **Building a component:** its section in [components/](components/), then [02-color.md](02-color.md), [03-typography.md](03-typography.md) and [06-motion-haptics.md](06-motion-haptics.md) for its tokens.
+- **Building a control or component:** its section in [components/](components/) ([pocket-controls.md](components/pocket-controls.md) for anything you type into or press), then [02-color.md](02-color.md), [03-typography.md](03-typography.md) and [06-motion-haptics.md](06-motion-haptics.md) for its tokens.
 - **Writing any UI text:** [09-content.md](09-content.md) first.
 - **Writing an example (figures, names, dates):** use the one example world in [components/pocket-components.md#example-data](components/pocket-components.md#example-data) (Thursday 10 December 2026, _Reste à dépenser_ 785,65 €). Every file uses it, so figures can be checked against each other.
 - **Making a design decision that isn't covered:** [01-direction.md](01-direction.md), then add the decision to the right file and to the decisions log.
 
 ## Quick reference
 
-|                                   | Light     | Dark      |
-| --------------------------------- | --------- | --------- |
-| Page (`surface`)                  | `#FAF9F9` | `#121414` |
-| Ink text (`onSurface`)            | `#1A1C1C` | `#E3E2E3` |
-| Pencil text (`onSurfaceVariant`)  | `#454749` | `#C5C6C9` |
-| Encre (`primary`)                 | `#3A47E7` | `#BEC2FF` |
-| Highlighter (`tertiaryContainer`) | `#FFE255` | `#534600` |
-| Hairline (`outlineVariant`)       | `#C5C6C9` | `#454749` |
+|                                     | Light     | Dark      |
+| ----------------------------------- | --------- | --------- |
+| Page (`surface`)                    | `#F4F2FF` | `#0D102E` |
+| Ink text (`onSurface`)              | `#1A1B24` | `#E2E1EE` |
+| Pencil text (`onSurfaceVariant`)    | `#444654` | `#C5C5D6` |
+| Encre (`primary`)                   | `#3A47E7` | `#BEC2FF` |
+| Brand surface (`pocket.brand`)      | `#3A47E7` | `#1A27D0` |
+| Field (`pocket.field`)              | `#FFFFFF` | `#1A1D3B` |
+| Field border (`pocket.fieldBorder`) | `#757685` | `#8F909F` |
+| Highlighter (`tertiaryContainer`)   | `#FFE255` | `#534600` |
+| Hero swipe (`pocket.heroSwipe`)     | `#FFE255` | `#FFE255` |
+| Hairline (`outlineVariant`)         | `#C5C5D6` | `#444654` |
 
-- Type: Google Sans Flex. Words crisp (`ROND 0`), amounts soft (`ROND 60`), hero round and wide (`ROND 100`, `wdth 110`), planned amounts slanted (`slnt −10`). Tabular figures on every amount.
+- Type: Google Sans Flex. Words crisp (`ROND 0`), display and headline titles round (`ROND 100`, weight 550), amounts soft (`ROND 60`), hero round and wide (`ROND 100`, `wdth 110`), planned amounts slanted (`slnt −10`). Tabular figures on every amount.
 - Grid: 4dp. Phone margin 16dp, web 24 to 32px. Touch targets 48dp.
-- Corners: Material 3 scale, from 4 (tooltips) to full (buttons at rest); pots use the pocket shape.
+- Corners: Material 3 scale, from 4 (tooltips) to full (buttons are pills); fields 12, keypad keys 16; the pocket shape on the hero card, pots, the Add button and empty states.
+- Press: primary and secondary buttons, the Add button and keypad keys sit on a solid base 3dp below (`size.pressDepth`) and press down into it; the action fires on release.
+- Fields: label above, 52dp, white, 1.5dp border; focus is a 2dp `primary` border plus a 4dp halo.
 - Motion: Material 3 Expressive springs; standard (no overshoot) for numbers and bars, except the digit wheels (hero roll, digits typed on Add). Movement answers what you do; changes you didn’t cause cross-fade in place.
 - Icons: Material Symbols Rounded, weight 400 (500 in navigation), fill on selection.
 
 ## Principles (short)
 
-1. Pages, not cards.
+1. Pages with objects.
 2. One number first.
 3. Planned is pencil, real is ink.
-4. Color means something: blue acts, yellow points, groups identify, nothing judges.
+4. Color is the brand, and still means something: blue is Pocket and acts, yellow marks attention and now, groups identify, nothing judges.
 5. Overspending is information, not an alarm.
-6. Native first: Material 3 components, themed.
-7. Quiet until touched.
+6. Pocket's own controls, native infrastructure.
+7. Quiet until touched, then physical.
 8. French, properly.
 
 ## Status
 
-Version 1, December 2026: complete for the v1 scope in [../spec/04-v1-scope.md](../spec/04-v1-scope.md). Brand assets are built (icons, splash, favicons, fonts, wordmark: [07-iconography.md](07-iconography.md#asset-files), `pnpm brand`); screens are not implemented yet.
+Version 2, December 2026: rebrand (_Cahier à fond_, [spec](../superpowers/specs/2026-12-08-rebrand-design.md), decisions D22 to D34 in [01-direction.md](01-direction.md#design-decisions-log)). Complete for the v1 scope in [../spec/04-v1-scope.md](../spec/04-v1-scope.md). Tokens are regenerated (`pnpm tokens`) and brand assets rebuilt (icons, splash, favicons, fonts, wordmark: [07-iconography.md](07-iconography.md#asset-files), `pnpm brand`).
 
-Changing the system: edit the relevant file and, for anything in the decisions log, say why in the commit. Token changes go through [tokens.json](tokens.json) and the regeneration inputs in [02-color.md](02-color.md#regenerating), never a one-off hex in a component.
+Version 1, December 2026: the first complete book; Plan, login (retired on 8 December 2026) and setup were built from it in Phase 1.
+
+Changing the system: edit the relevant file and, for anything in the decisions log, say why in the commit. Token changes go through [tokens.json](tokens.json) and the regeneration inputs in [02-color.md](02-color.md#regenerating) (`pnpm tokens`), never a one-off hex in a component.

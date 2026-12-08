@@ -6,7 +6,6 @@ import {
 } from "@pocket/shared";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { requirePageSession } from "@/server/auth/page";
 import { getDb } from "@/server/db";
 import { countLineTransactions } from "@/server/services/lines";
 import { buildPlanView, planContext } from "@/ui/plan/plan-view";
@@ -39,14 +38,6 @@ async function PlanContent({
   searchParams: PageProps<"/plan">["searchParams"];
 }) {
   const params = await searchParams;
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    const v = one(value);
-    if (v !== undefined) query.set(key, v);
-  }
-  const search = query.toString();
-  await requirePageSession(search ? `/plan?${search}` : "/plan");
-
   const data = await loadPlanData();
   const parsedMonth = monthKeySchema.safeParse(one(params.month));
   const month: MonthKey = parsedMonth.success ? parsedMonth.data : data.current;
@@ -120,7 +111,7 @@ async function PlanContent({
 function PlanSkeleton() {
   return (
     <div className="mx-auto w-full max-w-[45rem] px-4 min-[600px]:px-6 min-[840px]:px-8">
-      <TopAppBar title="Plan" />
+      <TopAppBar title="Plan" topLevel />
       <div aria-hidden className="flex flex-col gap-6">
         <div className="flex gap-6">
           {[0, 1, 2].map((i) => (

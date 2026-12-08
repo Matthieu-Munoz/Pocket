@@ -1,39 +1,47 @@
 # 2. Color
 
-Pocket's colors are a full Material 3 color scheme generated from Pocket's own palettes, plus a small Pocket layer on top (highlighter, pencil and ink, overspend, groups, charts). Canonical values live in [tokens.json](tokens.json); this file explains them and how to use them.
+Pocket's colors are a full Material 3 color scheme generated from Pocket's own palettes, plus a Pocket layer on top (brand surfaces, fields, press bases, the highlighter, pencil and ink, overspend, groups, charts). Canonical values live in [tokens.json](tokens.json); this file explains them and how to use them.
+
+Since the rebrand (December 2026, [01-direction.md](01-direction.md#design-decisions-log) D22 to D26) color is the brand: the page is tinted with _Encre_, _Encre_ fills brand surfaces and every action, _Surligneur_ marks attention and _now_, group colors are fuller. It still means something everywhere, and nothing judges money.
 
 ## The palette
 
-Six source palettes. Each is an HCT tonal palette (hue, chroma fixed; tone 0 to 100), generated with Material Color Utilities so tones are perceptually even.
+Seven source palettes. Each is an HCT tonal palette (hue, chroma fixed; tone 0 to 100), generated with Material Color Utilities so tones are perceptually even.
 
-| Palette         | Name in Pocket               | HCT hue / chroma | Key tone        | What it's for                                                                                                                                                                                   |
-| --------------- | ---------------------------- | ---------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Primary         | **Encre** (ink)              | 282 / 74         | `#3A47E7` (T40) | Everything interactive: filled buttons, links, selection, focus rings, the FAB, progress on the hero.                                                                                           |
-| Secondary       | **Graphite** (pencil)        | 282 / 8          | `#5E5D67` (T40) | Planned values, secondary buttons and chips, tonal containers. A grey with a hint of the ink's hue.                                                                                             |
-| Tertiary        | **Surligneur** (highlighter) | 99 / 55          | `#FFE255` (T90) | The highlight: the hero swipe, the current month and today ([where it's allowed](#the-highlighter-where-its-allowed)), search matches, auto-logged entries, setup's current step. Nothing else. |
-| Neutral         | **Papier** (paper)           | 220 / 2.5        | `#FAF9F9` (T98) | Page and surface colors, text. Practically achromatic.                                                                                                                                          |
-| Neutral variant | **Papier variante**          | 240 / 4          | `#454749` (T30) | Secondary text, outlines, dividers.                                                                                                                                                             |
-| Error           | **Groseille** (redcurrant)   | 12 / 68          | `#AE2C47` (T40) | Form and system errors only. Never money.                                                                                                                                                       |
+| Palette         | Name in Pocket               | HCT hue / chroma | Key tone        | What it's for                                                                                                                                                                        |
+| --------------- | ---------------------------- | ---------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Primary         | **Encre** (ink)              | 282 / 74         | `#3A47E7` (T40) | Pocket's color: brand surfaces ([below](#brand-surfaces)) and everything interactive: buttons, links, selection, focus, the Add button, progress on the hero.                        |
+| Secondary       | **Graphite** (pencil)        | 282 / 8          | `#5E5D67` (T40) | Planned values, tonal containers. A grey with a hint of the ink's hue.                                                                                                               |
+| Tertiary        | **Surligneur** (highlighter) | 99 / 55          | `#FFE255` (T90) | Attention and _now_ ([where it's allowed](#the-highlighter-where-its-allowed)): the hero swipe, the active navigation item, the current month and today, title swipes. Never status. |
+| Neutral         | **Papier** (paper)           | 278 / 9          | `#F4F2FF` (T96) | Light page and surface colors, text in both modes. Tinted with the ink's hue, never grey (D23).                                                                                      |
+| Neutral variant | **Papier variante**          | 278 / 12         | `#444654` (T30) | Secondary text, outlines, field borders, dividers: blue-grey ink, not grey.                                                                                                          |
+| Night           | **Nuit**                     | 282 / 24         | `#0D102E` (T6)  | Dark surfaces only: the dark page is a deep ink navy, not grey-black. Dark text and outlines still come from Papier and Papier variante.                                             |
+| Error           | **Groseille** (redcurrant)   | 12 / 68          | `#AE2C47` (T40) | Form and system errors only. Never money.                                                                                                                                            |
 
-Key tones of each palette (the full 0 to 100 ramps are in `tokens.json`):
+Key tones of each palette (the full 0 to 100 ramps are in `tokens.json`, under the keys `primary`, `secondary`, `tertiary`, `neutral`, `neutralVariant`, `night` and `error`):
 
-| Tone | Encre     | Graphite  | Surligneur | Papier    | Papier variante | Groseille |
-| ---- | --------- | --------- | ---------- | --------- | --------------- | --------- |
-| 10   | `#000469` | `#1B1B23` | `#211B00`  | `#1A1C1C` | `#191C1E`       | `#400010` |
-| 20   | `#000BA6` | `#303038` | `#393000`  | `#2F3131` | `#2E3133`       | `#67001F` |
-| 30   | `#1A27D0` | `#46464F` | `#534600`  | `#464748` | `#454749`       | `#8D0F31` |
-| 40   | `#3A47E7` | `#5E5D67` | `#6E5E00`  | `#5D5E5F` | `#5D5E61`       | `#AE2C47` |
-| 50   | `#5764FF` | `#777680` | `#8A7600`  | `#767778` | `#75777A`       | `#D0455E` |
-| 60   | `#7A85FF` | `#91909A` | `#A79000`  | `#909191` | `#8F9193`       | `#F15E76` |
-| 70   | `#9CA4FF` | `#ACAAB4` | `#C5AA0D`  | `#ABABAC` | `#AAABAE`       | `#FF8796` |
-| 80   | `#BEC2FF` | `#C7C5D0` | `#E2C632`  | `#C6C6C7` | `#C5C6C9`       | `#FFB2B9` |
-| 90   | `#E0E0FF` | `#E3E1EC` | `#FFE255`  | `#E3E2E3` | `#E2E2E5`       | `#FFDADC` |
-| 95   | `#F1EFFF` | `#F2EFFA` | `#FFF1BB`  | `#F1F0F1` | `#F0F0F3`       | `#FFECED` |
-| 98   | `#FBF8FF` | `#FBF8FF` | `#FFF9ED`  | `#FAF9F9` | `#F9F9FC`       | `#FFF8F7` |
+| Tone | Encre     | Graphite  | Surligneur | Papier    | Papier variante | Nuit      | Groseille |
+| ---- | --------- | --------- | ---------- | --------- | --------------- | --------- | --------- |
+| 10   | `#000469` | `#1B1B23` | `#211B00`  | `#1A1B24` | `#191B27`       | `#161937` | `#400010` |
+| 20   | `#000BA6` | `#303038` | `#393000`  | `#2F3039` | `#2E303D`       | `#2B2E4D` | `#67001F` |
+| 30   | `#1A27D0` | `#46464F` | `#534600`  | `#454650` | `#444654`       | `#424465` | `#8D0F31` |
+| 40   | `#3A47E7` | `#5E5D67` | `#6E5E00`  | `#5D5E68` | `#5C5D6C`       | `#595C7E` | `#AE2C47` |
+| 50   | `#5764FF` | `#777680` | `#8A7600`  | `#767681` | `#757685`       | `#727498` | `#D0455E` |
+| 60   | `#7A85FF` | `#91909A` | `#A79000`  | `#90909B` | `#8F909F`       | `#8C8EB3` | `#F15E76` |
+| 70   | `#9CA4FF` | `#ACAAB4` | `#C5AA0D`  | `#AAAAB6` | `#A9AABA`       | `#A6A8CE` | `#FF8796` |
+| 80   | `#BEC2FF` | `#C7C5D0` | `#E2C632`  | `#C6C5D1` | `#C5C5D6`       | `#C2C3EB` | `#FFB2B9` |
+| 90   | `#E0E0FF` | `#E3E1EC` | `#FFE255`  | `#E2E1EE` | `#E1E1F3`       | `#E0E0FF` | `#FFDADC` |
+| 92   | `#E7E6FF` | `#E9E7F2` | `#FFE883`  | `#E8E7F3` | `#E7E7F8`       | `#E7E6FF` | `#FFE1E3` |
+| 94   | `#EDECFF` | `#EFECF8` | `#FFEEAA`  | `#EEEDF9` | `#EDECFE`       | `#EDECFF` | `#FFE9E9` |
+| 95   | `#F1EFFF` | `#F2EFFA` | `#FFF1BB`  | `#F1EFFC` | `#F0EFFF`       | `#F1EFFF` | `#FFECED` |
+| 96   | `#F4F2FF` | `#F5F2FD` | `#FFF3CC`  | `#F4F2FF` | `#F4F2FF`       | `#F4F2FF` | `#FFF0F0` |
+| 98   | `#FBF8FF` | `#FBF8FF` | `#FFF9ED`  | `#FBF8FF` | `#FBF8FF`       | `#FBF8FF` | `#FFF8F7` |
+
+Before the rebrand, Papier was hue 220, chroma 2.5 and the page `#FAF9F9` / `#121414` (D5, superseded by D23).
 
 ## Material 3 color roles
 
-Generated with `DynamicScheme` (variant _tonal spot_ tone mapping, Pocket's custom palettes), standard contrast and high contrast. These are the values given to Android's `MaterialTheme` (through Expo UI's `Host colorOverrides`) and to the web's CSS variables. Do not hand-edit one role; regenerate from the palettes (see [Regenerating](#regenerating)).
+Generated with `DynamicScheme` (variant _tonal spot_ tone mapping, Pocket's custom palettes), standard contrast and high contrast, then three overrides ([Regenerating](#regenerating)): the light surfaces are fixed Papier tones (page T96, white containers at T100), the dark surface roles read from Nuit, and the light high-contrast page is Papier T96 too. These are the values given to Android's `MaterialTheme` (through Expo UI's `Host colorOverrides`) and to the web's CSS variables. Do not hand-edit one role; regenerate from the palettes.
 
 | Role                      | Light     | Dark      | Light, high contrast | Dark, high contrast |
 | ------------------------- | --------- | --------- | -------------------- | ------------------- |
@@ -54,23 +62,23 @@ Generated with `DynamicScheme` (variant _tonal spot_ tone mapping, Pocket's cust
 | `onError`                 | `#FFFFFF` | `#67001F` | `#FFFFFF`            | `#000000`           |
 | `errorContainer`          | `#FFDADC` | `#8D0F31` | `#911333`            | `#FFACB5`           |
 | `onErrorContainer`        | `#8D0F31` | `#FFDADC` | `#FFFFFF`            | `#210005`           |
-| `background`              | `#FAF9F9` | `#121414` | `#FAF9F9`            | `#121414`           |
-| `onBackground`            | `#1A1C1C` | `#E3E2E3` | `#1A1C1C`            | `#E3E2E3`           |
-| `surface`                 | `#FAF9F9` | `#121414` | `#FAF9F9`            | `#121414`           |
-| `onSurface`               | `#1A1C1C` | `#E3E2E3` | `#000000`            | `#FFFFFF`           |
-| `surfaceVariant`          | `#E2E2E5` | `#454749` | `#E2E2E5`            | `#454749`           |
-| `onSurfaceVariant`        | `#454749` | `#C5C6C9` | `#000000`            | `#FFFFFF`           |
-| `surfaceDim`              | `#DADADA` | `#121414` | `#B9B9B9`            | `#121414`           |
-| `surfaceBright`           | `#FAF9F9` | `#38393A` | `#FAF9F9`            | `#4F5051`           |
-| `surfaceContainerLowest`  | `#FFFFFF` | `#0D0E0F` | `#FFFFFF`            | `#000000`           |
-| `surfaceContainerLow`     | `#F4F3F4` | `#1A1C1C` | `#F1F0F1`            | `#1E2020`           |
-| `surfaceContainer`        | `#EEEEEE` | `#1E2020` | `#E3E2E3`            | `#2F3131`           |
-| `surfaceContainerHigh`    | `#E8E8E8` | `#292A2B` | `#D4D4D5`            | `#3A3C3C`           |
-| `surfaceContainerHighest` | `#E3E2E3` | `#343536` | `#C6C6C7`            | `#464748`           |
-| `inverseSurface`          | `#2F3131` | `#E3E2E3` | `#2F3131`            | `#E3E2E3`           |
-| `inverseOnSurface`        | `#F1F0F1` | `#2F3131` | `#FFFFFF`            | `#000000`           |
-| `outline`                 | `#75777A` | `#8F9193` | `#2A2C2F`            | `#EFF0F3`           |
-| `outlineVariant`          | `#C5C6C9` | `#454749` | `#47494C`            | `#C1C2C5`           |
+| `background`              | `#F4F2FF` | `#0D102E` | `#F4F2FF`            | `#0D102E`           |
+| `onBackground`            | `#1A1B24` | `#E2E1EE` | `#1A1B24`            | `#E2E1EE`           |
+| `surface`                 | `#F4F2FF` | `#0D102E` | `#F4F2FF`            | `#0D102E`           |
+| `onSurface`               | `#1A1B24` | `#E2E1EE` | `#000000`            | `#FFFFFF`           |
+| `surfaceVariant`          | `#E1E1F3` | `#444654` | `#E1E1F3`            | `#444654`           |
+| `onSurfaceVariant`        | `#444654` | `#C5C5D6` | `#000000`            | `#FFFFFF`           |
+| `surfaceDim`              | `#D7D6E2` | `#0D102E` | `#B8B8C4`            | `#0D102E`           |
+| `surfaceBright`           | `#FBF8FF` | `#343756` | `#FBF8FF`            | `#4B4D6F`           |
+| `surfaceContainerLowest`  | `#FFFFFF` | `#080B29` | `#FFFFFF`            | `#000000`           |
+| `surfaceContainerLow`     | `#EEEDF9` | `#161937` | `#F1EFFC`            | `#1A1D3B`           |
+| `surfaceContainer`        | `#E8E7F3` | `#1A1D3B` | `#E2E1EE`            | `#2B2E4D`           |
+| `surfaceContainerHigh`    | `#E2E1EE` | `#252746` | `#D4D3DF`            | `#363959`           |
+| `surfaceContainerHighest` | `#DDDCE8` | `#2F3252` | `#C6C5D1`            | `#424465`           |
+| `inverseSurface`          | `#2F3039` | `#E2E1EE` | `#2F3039`            | `#E2E1EE`           |
+| `inverseOnSurface`        | `#F1EFFC` | `#2B2E4D` | `#FFFFFF`            | `#000000`           |
+| `outline`                 | `#757685` | `#8F909F` | `#292B38`            | `#EFEEFF`           |
+| `outlineVariant`          | `#C5C5D6` | `#444654` | `#474856`            | `#C1C1D2`           |
 | `scrim`                   | `#000000` | `#000000` | `#000000`            | `#000000`           |
 | `shadow`                  | `#000000` | `#000000` | `#000000`            | `#000000`           |
 | `surfaceTint`             | `#3A47E7` | `#BEC2FF` | `#3A47E7`            | `#BEC2FF`           |
@@ -93,96 +101,134 @@ Generated with `DynamicScheme` (variant _tonal spot_ tone mapping, Pocket's cust
 
 ### Surfaces (the page model)
 
-| Surface                       | Role                                                                            | Used for                                                                                     |
-| ----------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Page                          | `surface`                                                                       | Screen background on Android and the main content area on web.                               |
-| Raised page area              | `surfaceContainerLow`                                                           | Web sidebar, the Add screen's keypad area, grouped settings blocks.                          |
-| Object                        | `pocket.object`: `surfaceContainerLowest` (light) / `surfaceContainer` (dark)   | Things you act on as a whole: pot tiles, the year grid's sticky column, form dialogs on web. |
-| Input / well                  | `surfaceContainerHigh`                                                          | Filled text fields, search bar, progress tracks, keypad keys.                                |
-| Strong well                   | `surfaceContainerHighest`                                                       | Pressed keypad keys, selected segment backgrounds where secondaryContainer is too colored.   |
-| Sheet, menu, dialog (Android) | M3 defaults (`surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`) | Let the native component pick.                                                               |
+| Surface                       | Role                                                                            | Used for                                                                                                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page                          | `surface` (`#F4F2FF` / `#0D102E`)                                               | Screen background on Android and the main content area on web. Tinted, never grey.                                                                          |
+| Raised page area              | `surfaceContainerLow`                                                           | Web sidebar, the Add screen's keypad panel, grouped settings blocks.                                                                                        |
+| Object                        | `pocket.object`: `surfaceContainerLowest` (light) / `surfaceContainer` (dark)   | Things you act on as a whole: pot tiles, the plan summary, the year grid's sticky column, form dialogs on web (D33).                                        |
+| Field                         | `pocket.field`: `surfaceContainerLowest` (light) / `surfaceContainer` (dark)    | Every Pocket control you type into or press that isn't filled with a color: text fields, selects, search, unselected chips, secondary buttons, keypad keys. |
+| Brand surface                 | `pocket.brand`                                                                  | The Home hero card, the splash. At most one per screen ([Brand surfaces](#brand-surfaces)).                                                                 |
+| Well                          | `surfaceContainerHigh`                                                          | Progress tracks, skeletons, the transfer and adjustment avatars.                                                                                            |
+| Strong well                   | `surfaceContainerHighest`                                                       | The background revealed behind a row swiped to delete.                                                                                                      |
+| Sheet, menu, dialog (Android) | M3 defaults (`surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`) | Let the native container pick.                                                                                                                              |
 
-Two neighbouring surfaces must differ by at least one step in the list. Never place `surfaceContainerHigh` content on a `surfaceContainerHigh` page.
+Two neighbouring surfaces must differ by at least one step in the list. Never place `surfaceContainerHigh` content on a `surfaceContainerHigh` page. White objects and fields on the tinted page are separated by the tint itself, plus a border where a control boundary must be seen (fields: `pocket.fieldBorder`, [10-accessibility.md](10-accessibility.md#color-and-contrast)).
 
 ### Text
 
 | Text                                                            | Role               | Contrast on `surface` (light / dark) |
 | --------------------------------------------------------------- | ------------------ | ------------------------------------ |
-| Ink: primary text, real amounts                                 | `onSurface`        | 16.3 / 14.3                          |
-| Pencil: planned amounts, secondary text, meta (dates, accounts) | `onSurfaceVariant` | 8.9 / 10.8                           |
-| Interactive text (links, text buttons)                          | `primary`          | 6.2 / 10.9                           |
+| Ink: primary text, real amounts                                 | `onSurface`        | 15.5 / 14.4                          |
+| Pencil: planned amounts, secondary text, meta (dates, accounts) | `onSurfaceVariant` | 8.4 / 10.9                           |
+| Interactive text (links, text buttons)                          | `primary`          | 5.9 / 10.9                           |
 | Disabled                                                        | `onSurface` at 38% | not required to pass                 |
-| Error message                                                   | `error`            | 6.2 / 10.9                           |
+| Error message                                                   | `error`            | 5.8 / 10.9                           |
 
-`outline` (4.3:1 on light) is for borders and icons, not for body text.
+On a white field or object every one of these is higher (`onSurface` 17.1:1, `onSurfaceVariant` 9.3:1, `primary` and `error` 6.5:1 in light). Text on a brand surface uses `pocket.onBrand` and `pocket.brandPencil` ([Brand surfaces](#brand-surfaces)).
+
+`outline` (4.1:1 on the light page) is for borders and icons, not for body text.
 
 ### The Pocket layer
 
-Pocket-specific semantic tokens, each mapped onto a role so it themes and switches with the scheme.
+Pocket-specific semantic tokens, each mapped onto a role (or an _Encre_ tone) so it themes and switches with the scheme. Light and dark values below; the four-scheme values are in `tokens.json`.
 
-| Token                                              | Light                 | Dark                  | Maps to                                                      | Rule                                                                                                                                                                                                              |
-| -------------------------------------------------- | --------------------- | --------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pocket.ink`                                       | `#1A1C1C`             | `#E3E2E3`             | `onSurface`                                                  | Real amounts.                                                                                                                                                                                                     |
-| `pocket.pencil`                                    | `#454749`             | `#C5C6C9`             | `onSurfaceVariant`                                           | Planned amounts, always with the slanted number style (see [03-typography.md](03-typography.md#pencil-and-ink)).                                                                                                  |
-| `pocket.pencilLine`                                | `#75777A`             | `#8F9193`             | `outline`                                                    | Dashed outlines of planned items (a due bill, a future month bar).                                                                                                                                                |
-| `pocket.pencilHatch`                               | `#C5C6C9`             | `#454749`             | `outlineVariant`                                             | 45° hatch fill for planned areas in charts and the overspend segment.                                                                                                                                             |
-| `pocket.highlight`                                 | `#FFE255`             | `#534600`             | `tertiaryContainer`                                          | The highlighter. Text fully on it uses `pocket.onHighlight`. The hero's digits are the exception: the stroke covers only their lower half, so they stay `pocket.ink` (13.2:1 light, 7.2:1 dark on the highlight). |
-| `pocket.onHighlight`                               | `#1A1C1C`             | `#FFE255`             | `onSurface` (light) / `onTertiaryContainer` (dark)           | 13.2:1 light, 7.3:1 dark.                                                                                                                                                                                         |
-| `pocket.action`                                    | `#3A47E7`             | `#BEC2FF`             | `primary`                                                    | Interactive: buttons, links, selected states, the FAB, focus rings.                                                                                                                                               |
-| `pocket.over`                                      | `#454749`             | `#C5C6C9`             | `onSurfaceVariant`                                           | Overspend stripes and text. Neutral on purpose.                                                                                                                                                                   |
-| `pocket.overTrack`                                 | `#E8E8E8`             | `#292A2B`             | `surfaceContainerHigh`                                       | Background behind the overspend stripes.                                                                                                                                                                          |
-| `pocket.divider`                                   | `#C5C6C9`             | `#454749`             | `outlineVariant`                                             | Hairlines between list sections (1dp, or 1px on web).                                                                                                                                                             |
-| `pocket.object`                                    | `#FFFFFF`             | `#1E2020`             | `surfaceContainerLowest` (light) / `surfaceContainer` (dark) | The object surface: pot tiles, web form dialogs, the year grid's sticky column. High contrast maps the same way (light `surfaceContainerLowest`, dark `surfaceContainer`).                                        |
-| `pocket.unplannedContainer` / `pocket.onUnplanned` | `#FAF9F9` / `#454749` | `#121414` / `#C5C6C9` | `surface` / `onSurfaceVariant`                               | The neutral avatar of unplanned expenses (no group): `surface` inside the 1.5dp dashed `pocket.pencilLine` ring, in all four modes ([Avatars](07-iconography.md#avatars)).                                        |
+| Token                                              | Light                 | Dark                  | Maps to                                                      | Rule                                                                                                                                                                              |
+| -------------------------------------------------- | --------------------- | --------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pocket.ink`                                       | `#1A1B24`             | `#E2E1EE`             | `onSurface`                                                  | Real amounts.                                                                                                                                                                     |
+| `pocket.pencil`                                    | `#444654`             | `#C5C5D6`             | `onSurfaceVariant`                                           | Planned amounts, always with the slanted number style (see [03-typography.md](03-typography.md#pencil-and-ink)).                                                                  |
+| `pocket.pencilLine`                                | `#757685`             | `#8F909F`             | `outline`                                                    | Dashed outlines of planned items (a due bill, a future month bar).                                                                                                                |
+| `pocket.pencilHatch`                               | `#C5C5D6`             | `#444654`             | `outlineVariant`                                             | 45° hatch fill for planned areas in charts and the overspend segment.                                                                                                             |
+| `pocket.highlight`                                 | `#FFE255`             | `#534600`             | `tertiaryContainer`                                          | The highlighter on the page: title swipes, the current month and today, search matches, auto-logged rows, setup's current step. Text on it uses `pocket.onHighlight`.             |
+| `pocket.onHighlight`                               | `#1A1B24`             | `#FFE255`             | `onSurface` (light) / `onTertiaryContainer` (dark)           | 13.3:1 light, 7.2:1 dark.                                                                                                                                                         |
+| `pocket.action`                                    | `#3A47E7`             | `#BEC2FF`             | `primary`                                                    | Interactive: buttons, links, selected states, focus rings.                                                                                                                        |
+| `pocket.over`                                      | `#444654`             | `#C5C5D6`             | `onSurfaceVariant`                                           | Overspend stripes and text. Neutral on purpose.                                                                                                                                   |
+| `pocket.overTrack`                                 | `#E2E1EE`             | `#252746`             | `surfaceContainerHigh`                                       | Background behind the overspend stripes.                                                                                                                                          |
+| `pocket.divider`                                   | `#C5C5D6`             | `#444654`             | `outlineVariant`                                             | Hairlines between list sections (1dp, or 1px on web).                                                                                                                             |
+| `pocket.object`                                    | `#FFFFFF`             | `#1A1D3B`             | `surfaceContainerLowest` (light) / `surfaceContainer` (dark) | The white object surface: pot tiles, the plan summary, web form dialogs, the year grid's sticky column. High contrast maps the same way (D33).                                    |
+| `pocket.unplannedContainer` / `pocket.onUnplanned` | `#F4F2FF` / `#444654` | `#0D102E` / `#C5C5D6` | `surface` / `onSurfaceVariant`                               | The neutral avatar of unplanned expenses (no group): `surface` inside the 1.5dp dashed `pocket.pencilLine` ring, in all four modes ([Avatars](07-iconography.md#avatars)).        |
+| `pocket.brand`                                     | `#3A47E7`             | `#1A27D0`             | `primary` (light) / `primaryContainer` (dark)                | The brand surface ([below](#brand-surfaces)). Never a pill, never on a press base.                                                                                                |
+| `pocket.onBrand`                                   | `#FFFFFF`             | `#E0E0FF`             | `onPrimary` / `onPrimaryContainer`                           | Text, icons and ink amounts on a brand surface. 6.5:1 light, 7.2:1 dark.                                                                                                          |
+| `pocket.brandPencil`                               | `#E0E0FF`             | `#BEC2FF`             | `primaryFixed` / `primaryFixedDim`                           | Secondary text and pencil amounts on a brand surface (still slanted). 5.0:1 light, 5.5:1 dark.                                                                                    |
+| `pocket.field`                                     | `#FFFFFF`             | `#1A1D3B`             | `surfaceContainerLowest` / `surfaceContainer`                | Fill of text fields, selects, search, unselected chips, secondary buttons and keypad keys.                                                                                        |
+| `pocket.fieldBorder`                               | `#757685`             | `#8F909F`             | `outline`                                                    | Resting field border, 1.5dp. 4.5:1 against the field and 4.1:1 against the page in light (5.2:1 and 5.9:1 dark): above WCAG 1.4.11's 3:1 on both sides.                           |
+| `pocket.focusHalo`                                 | `#E0E0FF`             | `#1A27D0`             | `primaryContainer`                                           | The soft 4dp ring outside a focused field's 2dp `primary` border. Decorative: the border carries the 3:1. A field that is focused and in error takes `errorContainer` instead.    |
+| `pocket.pressBasePrimary`                          | `#000BA6`             | `#7A85FF`             | _Encre_ T20 (light) / T60 (dark)                             | The solid base under primary buttons, the keypad's save key and the Add button.                                                                                                   |
+| `pocket.pressBaseSecondary`                        | `#3A47E7`             | `#BEC2FF`             | `primary`                                                    | The solid base under secondary buttons.                                                                                                                                           |
+| `pocket.pressBaseKey`                              | `#757685`             | `#080B29`             | `outline` (light) / `surfaceContainerLowest` (dark)          | The solid base under keypad keys.                                                                                                                                                 |
+| `pocket.heroSwipe` / `pocket.onHeroSwipe`          | `#FFE255` / `#211B00` | `#FFE255` / `#211B00` | `tertiaryFixed` / `onTertiaryFixed`                          | The hero's full swipe and its ink digits: the same yellow in light and dark (fixed roles), 13.3:1 ([Hero amount](components/pocket-components.md#hero-amount)).                   |
+| `pocket.navIndicator` / `pocket.onNavIndicator`    | `#FFE255` / `#534600` | `#534600` / `#FFE255` | `tertiaryContainer` / `onTertiaryContainer`                  | The active navigation item's pill (bar, rail, web sidebar) and its icon. 7.2:1 in both modes. In dark it is the deep olive-gold of the dark highlighter, like `pocket.highlight`. |
 
-**In high contrast** every Pocket token keeps its role mapping, read from the high-contrast scheme, with three exceptions:
+**In high contrast** every Pocket token keeps its role mapping, read from the high-contrast scheme, with these exceptions:
 
-| Token                | Light, high contrast     | Dark, high contrast      | Why                                                                                                                                                                                     |
-| -------------------- | ------------------------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pocket.highlight`   | `#FFE255` (tertiary T90) | `#534600` (tertiary T30) | The high-contrast `tertiaryContainer` (`#554900` light, `#DEC22D` dark) leaves the hero's ink digits at 2.3:1 and 1.8:1. The standard highlighter values keep them at 16.3:1 and 9.4:1. |
-| `pocket.onHighlight` | `onSurface` (`#000000`)  | `onSurface` (`#FFFFFF`)  | 16.3:1 and 9.4:1 on the highlighter above.                                                                                                                                              |
-| `pocket.pencilHatch` | `outline`                | `outline`                | Hatches must stay visible: `outline` is 13.3:1 and 16.2:1 on the page.                                                                                                                  |
+| Token                                     | Light, high contrast                    | Dark, high contrast        | Why                                                                                                                                                                            |
+| ----------------------------------------- | --------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pocket.highlight`                        | `#FFE255` (Surligneur T90)              | `#534600` (Surligneur T30) | The high-contrast `tertiaryContainer` (`#554900` light, `#DEC22D` dark) leaves ink text on it at 2.3:1 and 1.8:1. The standard highlighter values keep it at 16.3:1 and 9.4:1. |
+| `pocket.onHighlight`                      | `onSurface` (`#000000`)                 | `onSurface` (`#FFFFFF`)    | 16.3:1 and 9.4:1 on the highlighter above.                                                                                                                                     |
+| `pocket.pencilHatch`                      | `outline`                               | `outline`                  | Hatches must stay visible: `outline` is 12.7:1 and 16.2:1 on the page.                                                                                                         |
+| `pocket.brand` / `pocket.onBrand`         | `primary` / `onPrimary`                 | `primary` / `onPrimary`    | Brand surfaces fall back to the high-contrast `primary`: `#000A99` with white (14.0:1) in light, `#F0EEFF` with black (18.4:1) in dark.                                        |
+| `pocket.brandPencil`                      | `onPrimary`                             | `onPrimary`                | No reduced-strength text in high contrast: pencil on a brand surface is told apart by its slant and the word _prévu_ only.                                                     |
+| `pocket.focusHalo`                        | `surface`                               | `surface`                  | No halo in high contrast: the 2dp border carries focus on its own.                                                                                                             |
+| `pocket.pressBasePrimary`                 | _Encre_ T10 (`#000469`)                 | _Encre_ T90 (`#E0E0FF`)    | The base stays a step away from the high-contrast `primary` fill so the edge still shows.                                                                                      |
+| `pocket.pressBaseKey`                     | `outline`                               | `outline`                  | The dark standard base (`surfaceContainerLowest`) is too close to the page; in high contrast the key's edge uses `outline`.                                                    |
+| `pocket.heroSwipe` / `pocket.onHeroSwipe` | `tertiaryFixed` (`#554900`) / `#FFFFFF` | `#FFE255` / `#000000`      | The high-contrast fixed roles, same layout: 9.0:1 in light (an olive swipe with white digits) and 16.3:1 in dark.                                                              |
+
+### Brand surfaces
+
+A brand surface is an area filled with `pocket.brand`. It is how _Encre_ shows up as Pocket's color rather than only as "tap here" (D24).
+
+- **Where:** the Home hero card (pocket-shaped, [Hero amount](components/pocket-components.md#hero-amount)); the splash background ([07-iconography.md](07-iconography.md#splash-screen)).
+- **At most one per screen.** Large, never pill-shaped, never on a press base, so it can't be mistaken for a button. Buttons are always pills (or the pocket Add button) and the primary and secondary ones sit on a base.
+- **The web sidebar is not a brand surface:** it sits on every page, next to the Home hero card and above the _Encre_ Add button. Its header shows the wordmark in _Encre_ with the pocket mark, on the sidebar's tinted surface.
+- **On a brand surface:** text, icons and real amounts in `pocket.onBrand`; secondary text and planned amounts in `pocket.brandPencil` (planned stays slanted). No other color sits on it except the hero swipe. A button on it is a text button in `pocket.onBrand`, never a pill ([components/pocket-controls.md](components/pocket-controls.md#on-a-brand-surface)).
+- Selected chips and segments use `primaryContainer`, which is lighter: a selection, not a brand surface.
 
 ### The highlighter: where it's allowed
 
-The highlighter is a budget, not a style. At most **one highlighted thing per screen**, except search results (where each match is highlighted, like a real highlighter on a page).
+The highlighter marks **attention** or **now**, never status, never a button (D25). It is used generously, but every use carries one of those two meanings.
 
-| Allowed                                                                                                                                                                                                                                                                   | Not allowed                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Behind the home _Reste à dépenser_ figure when it's above zero                                                                                                                                                                                                            | Buttons, chips, badges              |
-| The current month in the month list, today in Pocket-built (web) calendars, the current month header in the year grid and in charts. Never on the _Aujourd’hui_ day header in Activity, and never inside the native Android date picker (it keeps its own `primary` ring) | Section backgrounds, cards          |
-| Matched text in search results                                                                                                                                                                                                                                            | Warnings or errors                  |
-| A row that was just logged automatically (fades after 2 seconds, see [06-motion-haptics.md](06-motion-haptics.md))                                                                                                                                                        | Marking something as "good"         |
-| The current step in setup's progress                                                                                                                                                                                                                                      | Text color (it's a background only) |
+| Allowed                                                                                                                                                                                                   | Not allowed                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| The full swipe behind the home _Reste à dépenser_ figure, on the current month, when it's above zero (`pocket.heroSwipe`)                                                                                 | Buttons, chips, badges                        |
+| The active navigation item: the pill on the navigation bar, the rail and the web sidebar (`pocket.navIndicator`)                                                                                          | Section backgrounds, cards, brand surfaces    |
+| The current month and today, wherever they appear: the month switcher's current month, the month list, the year grid's current month header and charts. Never on the _Aujourd’hui_ day header in Activity | Warnings or errors                            |
+| A short swipe under the first word of a top-level screen's large title (_Activité_, _Plan_, _Comptes_; web: also _À venir_, _Rapports_, _Abonnements_), like a student marking a heading                  | Marking something as "good"                   |
+| A figure that just changed because of something the person did, for the length of its motion only ([06-motion-haptics.md](06-motion-haptics.md#other-changes))                                            | Text color (it's a background only)           |
+| Matched text in search results; a row that was just logged automatically (fades after 2 seconds); the current step in setup's progress                                                                    | Detail screens, sheets, dialogs, form screens |
 
-**On small text in lists** (`labelLarge` and below: the month list, search matches), the highlighter fills the text box like a search match: `pocket.highlight`, `pocket.onHighlight` text, `corner.extraSmall`, no overhang, no tilt. The hand-drawn swipe (overhang, skew, rotation) is for the hero and the year grid and chart month headers only.
+**On small text in lists** (`labelLarge` and below: the month list, search matches), the highlighter fills the text box like a search match: `pocket.highlight`, `pocket.onHighlight` text, `corner.extraSmall`, no overhang, no tilt (D21). The hand-drawn swipe (overhang, tilt, irregular ends) is for the hero, title swipes, and the year grid and chart month headers only.
 
-When _Reste à dépenser_ is zero or below, the highlighter goes away and the figure is shown in ink with the overspend sentence. Removing the highlight is the signal; no red appears.
+Only one swipe draws in per screen arrival; the active navigation pill and a highlighted month are states, not swipes. Inside a native date picker the theme's roles decide: Pocket doesn't paint the highlighter inside it ([components/system-components.md](components/system-components.md#date-and-time-pickers)).
+
+When _Reste à dépenser_ is zero or below, the hero swipe goes away and the figure is shown in `pocket.onBrand` on the blue card with the overspend sentence. Removing the highlight is the signal; no red appears.
 
 ## Group colors
 
-Every group has one of ten colors. They're tuned at equal HCT tones so none of them shouts, and named in French because the UI shows the names in the group editor.
+Every group has one of ten colors. They're tuned at equal HCT tones so none of them shouts, and named in French because the UI shows the names in the group editor. Light and dark values are generated against the tinted neutrals.
 
-| Name                | Hue / chroma | Light container | Light on-container | Light accent | Dark container | Dark on-container | Dark accent |
-| ------------------- | ------------ | --------------- | ------------------ | ------------ | -------------- | ----------------- | ----------- |
-| Ardoise (slate)     | 250 / 10     | `#E8EEF9`       | `#404750`          | `#7D848E`    | `#2E353E`      | `#D7DDE8`         | `#AAB1BB`   |
-| Bleuet (cornflower) | 258 / 42     | `#E6EEFF`       | `#0A4880`          | `#5786C2`    | `#24364D`      | `#CADEFF`         | `#85B3F2`   |
-| Lagon (lagoon)      | 205 / 34     | `#D8F3F6`       | `#004F55`          | `#418F96`    | `#0F3A3E`      | `#9DE9F1`         | `#70BDC4`   |
-| Menthe (mint)       | 160 / 34     | `#DCF4E1`       | `#125133`          | `#55906C`    | `#1C3B29`      | `#ACEBC2`         | `#81BE97`   |
-| Olive               | 118 / 36     | `#EEF1CC`       | `#434B06`          | `#808940`    | `#333714`      | `#D9E490`         | `#ADB768`   |
-| Mimosa              | 92 / 52      | `#FDEDC6`       | `#574400`          | `#A08000`    | `#40330D`      | `#FFD96A`         | `#D4AC22`   |
-| Abricot (apricot)   | 62 / 46      | `#FFEADB`       | `#6B3B00`          | `#BC7222`    | `#4B2E12`      | `#FFD5B2`         | `#F19E4B`   |
-| Cacao               | 48 / 20      | `#FFEAE0`       | `#603F2C`          | `#A47B64`    | `#4C2D1C`      | `#FFD4BE`         | `#D5A78E`   |
-| Pivoine (peony)     | 350 / 42     | `#FFE8F0`       | `#722F55`          | `#B96B94`    | `#4B2B3B`      | `#FFD0E4`         | `#EC96C2`   |
-| Lilas (lilac)       | 305 / 36     | `#F5EAFF`       | `#523C73`          | `#9179B5`    | `#3B2F4C`      | `#E8D5FF`         | `#BFA5E4`   |
+| Name    | Light container | Light on-container | Light accent | Light fill | Light on-fill | Dark container | Dark on-container | Dark accent | Dark fill | Dark on-fill |
+| ------- | --------------- | ------------------ | ------------ | ---------- | ------------- | -------------- | ----------------- | ----------- | --------- | ------------ |
+| Ardoise | `#E8EEF9`       | `#404750`          | `#7D848E`    | `#CAD5E5`  | `#353C44`     | `#2E353E`      | `#D7DDE8`         | `#AAB1BB`   | `#485361` | `#E2E9F4`    |
+| Bleuet  | `#E6EEFF`       | `#0A4880`          | `#5786C2`    | `#BCD6FF`  | `#003C70`     | `#24364D`      | `#CADEFF`         | `#85B3F2`   | `#3B5476` | `#DDE9FF`    |
+| Lagon   | `#D8F3F6`       | `#004F55`          | `#418F96`    | `#8FE2EA`  | `#004248`     | `#0F3A3E`      | `#9DE9F1`         | `#70BDC4`   | `#1D5A60` | `#A8F5FD`    |
+| Menthe  | `#DCF4E1`       | `#125133`          | `#55906C`    | `#A0E3B8`  | `#004528`     | `#1C3B29`      | `#ACEBC2`         | `#81BE97`   | `#2F5B42` | `#B7F6CD`    |
+| Olive   | `#EEF1CC`       | `#434B06`          | `#808940`    | `#D1DB88`  | `#383F00`     | `#333714`      | `#D9E490`         | `#ADB768`   | `#505624` | `#E5EF9A`    |
+| Mimosa  | `#FDEDC6`       | `#574400`          | `#A08000`    | `#F1D279`  | `#4A3900`     | `#40330D`      | `#FFD96A`         | `#D4AC22`   | `#62511A` | `#FFE6A6`    |
+| Abricot | `#FFEADB`       | `#6B3B00`          | `#BC7222`    | `#FFCA9C`  | `#5B3100`     | `#4B2E12`      | `#FFD5B2`         | `#F19E4B`   | `#724921` | `#FFE3CD`    |
+| Cacao   | `#FFEAE0`       | `#603F2C`          | `#A47B64`    | `#FFC9AC`  | `#533422`     | `#4C2D1C`      | `#FFD4BE`         | `#D5A78E`   | `#76472B` | `#FFE2D5`    |
+| Pivoine | `#FFE8F0`       | `#722F55`          | `#B96B94`    | `#FFC4DF`  | `#642349`     | `#4B2B3B`      | `#FFD0E4`         | `#EC96C2`   | `#72445B` | `#FFE0EC`    |
+| Lilas   | `#F5EAFF`       | `#523C73`          | `#9179B5`    | `#E1CBFF`  | `#463067`     | `#3B2F4C`      | `#E8D5FF`         | `#BFA5E4`   | `#5B4B74` | `#F1E3FF`    |
 
-Each group color has three tokens per theme:
+Hue / chroma inputs: Ardoise 250 / 10, Bleuet 258 / 42, Lagon 205 / 34, Menthe 160 / 34, Olive 118 / 36, Mimosa 92 / 52, Abricot 62 / 46, Cacao 48 / 20, Pivoine 350 / 42, Lilas 305 / 36.
 
-- **container**: background of the group's icon avatar and group chips (light T94 at chroma ≤16, dark T22 at chroma ≤22);
-- **onContainer**: the icon and text on that container (≥8:1 in both themes);
-- **accent**: progress bar fills and chart segments. Against the page it is 3.6:1 in light and 8.6:1 in dark. Against the progress track (`surfaceContainerHigh`) it is 3.1:1 in light and 6.7:1 in dark. Both meet the 3:1 non-text minimum.
+Each group color has five tokens per theme:
 
-In high contrast, containers and on-containers keep their standard values (≥8:1). The light high-contrast track (`#D4D4D5`) drops the light accent to 2.5:1, so in light high contrast **accent takes the on-container value** (6.3:1 on the track). The dark accent stays at 5.1:1 on the dark high-contrast track.
+- **container**: the soft tone, for group chips and small marks (light T94 at chroma ≤ 16, dark T22 at chroma ≤ 22);
+- **onContainer**: the icon and text on that container (≥ 8:1 in both themes);
+- **fill**: the stronger tone for large areas, added by the rebrand: group and pot avatars, pot tiles' marks, chart series areas (light T85, dark T35, chroma raised to 1.4 × the input, capped at 36 light and 28 dark);
+- **onFill**: the icon and text on the fill (light T25, dark T92; at least 7.5:1 light and 6.3:1 dark);
+- **accent**: progress bar fills and chart segments (light T55, dark T72). Against the page it is 3.4:1 in light and 8.6:1 in dark. Against the progress track (`surfaceContainerHigh`) it is 6.7:1 in dark but **2.9:1 in light**, under the 3:1 non-text minimum since the regeneration: a token fix is requested (the track or the accent tone), and until it lands the plan mark and the figures carry the value ([10-accessibility.md](10-accessibility.md#color-and-contrast)).
+
+In high contrast, containers, on-containers, fills and on-fills keep their standard values. The light high-contrast track (`#D4D3DF`) would drop the light accent further, so in light high contrast **accent takes the on-container value** (6.3:1 on the track). The dark accent stays at 5.1:1 on the dark high-contrast track.
 
 Rules:
 
@@ -207,45 +253,59 @@ Full rules in [08-data-viz.md](08-data-viz.md). Color summary:
 
 Material 3 state layers: a translucent overlay of the content color on top of the container.
 
-| State                           | Overlay opacity                                                                                                                                                                                                                                                 |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hover (web, mouse on Android)   | 8%                                                                                                                                                                                                                                                              |
-| Focus                           | 10%, plus the focus ring on web (see [10-accessibility.md](10-accessibility.md))                                                                                                                                                                                |
-| Pressed                         | 10% (plus ripple on Android)                                                                                                                                                                                                                                    |
-| Dragged                         | 16%                                                                                                                                                                                                                                                             |
-| Disabled                        | content `onSurface` at 38%, container `onSurface` at 12% (filled text fields: 4%, `motion.stateLayer.disabledFieldContainer`)                                                                                                                                   |
-| Selected (list rows, nav items) | `secondaryContainer` background with `onSecondaryContainer` content. Navigation bar and rail: the pill is `secondaryContainer` with the filled icon in `onSecondaryContainer`; the label sits outside the pill, on the bar, so it is `onSurface` in every theme |
+| State                         | Overlay opacity                                                                                                                                                                                                                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hover (web, mouse on Android) | 8%                                                                                                                                                                                                                                                                                                |
+| Focus                         | 10%, plus the focus ring on web (see [10-accessibility.md](10-accessibility.md))                                                                                                                                                                                                                  |
+| Pressed                       | 10% (plus ripple on Android). Buttons with a base and keypad keys also press down onto their base ([Press base](components/pocket-controls.md#press-base))                                                                                                                                        |
+| Dragged                       | 16%                                                                                                                                                                                                                                                                                               |
+| Disabled                      | content `onSurface` at 38%, container `onSurface` at 12%. Pocket fields: `surfaceContainer` fill, no border, text at 38% ([components/pocket-controls.md](components/pocket-controls.md#text-field-family)). Buttons with a base lose it ([Press base](components/pocket-controls.md#press-base)) |
+| Selected (list rows)          | `secondaryContainer` background with `onSecondaryContainer` content                                                                                                                                                                                                                               |
+| Selected (chips, segments)    | `primaryContainer` fill with `onPrimaryContainer` content and a `check` ([components/pocket-controls.md](components/pocket-controls.md#chips))                                                                                                                                                    |
+| Active navigation item        | `pocket.navIndicator` pill with the filled icon in `pocket.onNavIndicator`; the label sits outside the pill, on the bar, so it is `onSurface` in every theme (D20). Web sidebar: the whole item takes the pill, label and icon in `pocket.onNavIndicator`                                         |
 
 ## Dark theme
 
-- Generated, not inverted: same palettes, M3 dark tone mapping. The page is `#121414`, never pure black.
-- Group containers become deep (T22) and their content light (T88), so avatars still read as "colored" without glowing.
-- The highlighter becomes a deep olive-gold (`#534600`) with light yellow text: a bright yellow swipe on a dark page is glaring and fails contrast with light text.
-- Shadows are almost invisible in dark mode; elevation is carried by the surface container steps.
+- Generated, not inverted: same palettes, M3 dark tone mapping, with the surface roles read from _Nuit_ (D23). The page is `#0D102E`, a deep ink navy: never pure black, never grey-black.
+- White objects and fields become `surfaceContainer` (`#1A1D3B`): a step lighter than the page, still blue.
+- The brand surface is `primaryContainer` (`#1A27D0`) with `onPrimaryContainer` text: the light `#3A47E7` would glare on a dark page.
+- Group containers become deep (T22) and their content light (T88); fills become T35 with T92 content, so avatars still read as "colored" without glowing.
+- The page highlighter becomes a deep olive-gold (`#534600`) with light yellow text: a bright yellow swipe on a dark page is glaring and fails contrast with light text. The hero swipe is the exception: it stays `#FFE255` with ink digits (fixed roles), inside the blue card, so the image is the same in both themes.
+- Shadows are almost invisible in dark mode; elevation is carried by the surface container steps. Press bases stay solid and visible (`#7A85FF` under primary buttons).
 
 ## Rules of thumb
 
 - If you're picking a hex value in a component, stop: use a role or a Pocket token.
-- Blue means "you can tap this". If a blue thing isn't tappable, change it.
-- Yellow means "look here". If two things on a screen are yellow, remove one.
-- Red appears only in a form field error, a failed sync, or a destructive confirmation button's text. Never on an amount.
+- Blue is Pocket's color and means "you can act". A large non-pill blue area is a brand surface (one per screen); anything else blue must be tappable.
+- Yellow means "look here" or "this is now". If a yellow thing means neither, remove it.
+- Red appears only in a form field error, a failed sync, or a destructive confirmation's text button. Never on an amount.
 - Never convey something with color alone: planned also slants, overspend also has stripes and a sentence, selected also has a check or a filled icon.
 - In dark high contrast `error` (`#FFEBEC`) and `primary` (`#F0EEFF`) are both near-white. That's acceptable because an error never relies on color: it always carries the `error` icon and a message in words ([10-accessibility.md](10-accessibility.md)).
 
 ## Regenerating
 
-The scheme comes from these inputs; change an input and regenerate everything, never patch one role:
+`pnpm tokens` regenerates everything: `packages/tokens/scripts/palette.ts` writes the palettes, every role in four modes and the group colors into [tokens.json](tokens.json) from the inputs below, then `build.ts` writes `@pocket/tokens` (the TypeScript theme and `tokens.css`). Change an input and regenerate; never patch one role or one hex.
 
 ```
-primary        TonalPalette.fromHueAndChroma(282, 74)
-secondary      TonalPalette.fromHueAndChroma(282, 8)
-tertiary       TonalPalette.fromHueAndChroma(99, 55)
-neutral        TonalPalette.fromHueAndChroma(220, 2.5)
-neutralVariant TonalPalette.fromHueAndChroma(240, 4)
-error          TonalPalette.fromHueAndChroma(12, 68)
-scheme         DynamicScheme, tonal-spot tone mapping, contrast 0 and 1, light and dark
-groups         TonalPalette(hue, chroma): container T94 (chroma ≤16) / T22 (chroma ≤22),
-               onContainer T30 / T88, accent T55 / T72
+primary (encre)              TonalPalette.fromHueAndChroma(282, 74)
+secondary (graphite)         TonalPalette.fromHueAndChroma(282, 8)
+tertiary (surligneur)        TonalPalette.fromHueAndChroma(99, 55)
+neutral (papier)             TonalPalette.fromHueAndChroma(278, 9)
+neutralVariant (variante)    TonalPalette.fromHueAndChroma(278, 12)
+night (nuit)                 TonalPalette.fromHueAndChroma(282, 24)
+error (groseille)            TonalPalette.fromHueAndChroma(12, 68)
+scheme                       DynamicScheme, tonal-spot tone mapping, contrast 0 and 1, light and dark
+light surfaces (contrast 0)  Papier tones: surface and background T96, surfaceBright T98,
+                             surfaceContainerLowest T100, Low T94, Container T92, High T90,
+                             Highest T88, surfaceDim T86
+light surfaces (contrast 1)  surface and background Papier T96; containers as generated
+dark surfaces                the same scheme built on Nuit for background, surface, surfaceDim,
+                             surfaceBright, the five surfaceContainer roles and inverseOnSurface
+groups                       TonalPalette(hue, chroma): container T94 (chroma ≤ 16) / T22 (chroma ≤ 22),
+                             onContainer T30 / T88, accent T55 / T72,
+                             fill T85 (chroma 1.4×, ≤ 36) / T35 (chroma 1.4×, ≤ 28), onFill T25 / T92
 ```
 
-Tool: `@material/material-color-utilities` (the official Material library). Output goes into [tokens.json](tokens.json).
+The Pocket layer (`color.pocket`) is written by hand in `tokens.json` as references to roles or palette tones (`{color.palette.primary.T20}`), so it follows every regeneration. `packages/tokens/src/contrast.test.ts` checks the pairs in [10-accessibility.md](10-accessibility.md#the-contrast-test) in all four schemes.
+
+Tool: `@material/material-color-utilities` 0.3.0 (the official Material library; 0.4.0's ESM build doesn't load in plain Node). 0.3.0 reproduces the pre-rebrand roles exactly.

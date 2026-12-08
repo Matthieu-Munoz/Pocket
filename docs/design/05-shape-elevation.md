@@ -4,36 +4,60 @@
 
 Material 3 Expressive corner tokens, used as they are.
 
-| Token                        | Radius | Pocket uses it for                                                                                        |
-| ---------------------------- | ------ | --------------------------------------------------------------------------------------------------------- |
-| `corner.none`                | 0      | Full-bleed bars, the year grid cells                                                                      |
-| `corner.extraSmall`          | 4      | Filled text fields (top corners), tooltips, the hero highlight's small end, chart bars (top corners only) |
-| `corner.small`               | 8      | Chips, menu items, web sidebar items, web table selection, snackbar, skeleton text lines                  |
-| `corner.medium`              | 12     | Pressed keypad keys and small buttons, menu containers, the pending transfer row                          |
-| `corner.large`               | 16     | FAB, pot tiles (the only cards), Home banners, leftover choice cards, grouped settings blocks             |
-| `corner.largeIncreased`      | 20     | Pressed state of medium buttons and the keypad's save key                                                 |
-| `corner.extraLarge`          | 28     | Dialogs, bottom sheet top corners, the Add screen's keypad panel top corners                              |
-| `corner.extraLargeIncreased` | 32     | Unused, reserved                                                                                          |
-| `corner.extraExtraLarge`     | 48     | Unused, reserved                                                                                          |
-| `corner.full`                | 50%    | Buttons at rest, keypad keys at rest, avatars, progress bars, switches, badges                            |
+| Token                        | Radius | Pocket uses it for                                                                                                                                                                   |
+| ---------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `corner.none`                | 0      | Full-bleed bars, the year grid cells                                                                                                                                                 |
+| `corner.extraSmall`          | 4      | Tooltips, the text-box highlighter on small text, chart bars (top corners only)                                                                                                      |
+| `corner.small`               | 8      | Chips, menu items, web sidebar items, web table selection, snackbar, skeleton text lines                                                                                             |
+| `corner.medium`              | 12     | Text fields and the whole field family except search (select, date, amount, notes), menu containers, the pending transfer row                                                        |
+| `corner.large`               | 16     | Keypad keys (squares that read as keys under a press base), the top corners of the pocket cards (hero card, pot tiles), Home banners, leftover choice cards, grouped settings blocks |
+| `corner.largeIncreased`      | 20     | Unused since the rebrand (it was the pressed shape of medium buttons and the save key), reserved                                                                                     |
+| `corner.extraLarge`          | 28     | Dialogs, bottom sheet top corners, the Add screen's keypad panel top corners                                                                                                         |
+| `corner.extraLargeIncreased` | 32     | Unused, reserved                                                                                                                                                                     |
+| `corner.extraExtraLarge`     | 48     | Unused, reserved                                                                                                                                                                     |
+| `corner.full`                | 50%    | Buttons (pills, at rest and pressed), the search field, line and account avatars, progress bars, switches, badges, the navigation indicator                                          |
 
 Rules:
 
 - **Bigger things get bigger corners.** A component's corner grows with its size, never the same radius on everything.
 - **Nested corners shrink**: inner radius = outer radius − padding (min 4). A 16dp tile with 12dp padding holds 4dp-corner content.
-- **Shape morphs on press** (Material 3 Expressive): buttons and keypad keys go from `full` to `medium` (small buttons) or `largeIncreased` (medium buttons, the save key) while pressed, then spring back. Toggle buttons that are selected stay in the squarer shape. This is handled by the native components on Android; on web, animate `border-radius` with the motion tokens in [06-motion-haptics.md](06-motion-haptics.md).
+- **Buttons are pills, brand surfaces never are.** Every button is `corner.full` (or the pocket Add button); a brand surface ([02-color.md](02-color.md#brand-surfaces)) is large-cornered or pocket-shaped, so a blue area can always be told from a blue button.
+- **No shape morph on press** (D29). The press-down ([Press base](#press-base)) replaces Material 3 Expressive's morph on buttons with a base and on keypad keys; buttons without a base, icon buttons, chips and segments show the pressed state layer only. Selection keeps its own change (a segment's check, a switch's thumb), which isn't a press reaction.
 
 ## The pocket shape
 
-Pocket's one signature shape: an **arch turned upside down**, flat at the top, rounded at the bottom, like a pocket. It's Material 3 Expressive's _Arch_ shape from the shape library, rotated 180°.
+Pocket's signature shape: an **arch turned upside down**, flat at the top with rounded corners, straight sides, and a rounded bottom, like a pocket. Since the rebrand it is used boldly, on everything that holds money or puts money in (D27):
 
-Used in exactly three places:
+1. **The Home hero card**: an _Encre_ pocket (`pocket.brand`), the screen's one brand surface ([Hero amount](components/pocket-components.md#hero-amount)).
+2. **Pot tiles and pot avatars**: the tile is a white pocket card (`pocket.object`); the avatar is a brand pocket in the group's `fill` at every size (40dp, 32dp `size.avatarDense`, 24dp `size.avatarChip`).
+3. **The Add button**: the FAB on Android and web compact, the rail's button at web medium, the sidebar button at expanded: an _Encre_ pocket with the _Surligneur_ bar across its top, the app icon as a button ([Add button](components/pocket-controls.md#add-button)).
+4. **Empty states**: a large pocket in the context's color (a group `fill`, or `pocket.brand`) with one Material Symbol inside ([Empty state](components/pocket-components.md#empty-state)).
+5. **The mark**: the app icon and the splash ([07-iconography.md](07-iconography.md#app-icon)).
 
-1. **Pot avatars** (savings pots and set-asides): the pocket shape in the pot's group color container, with the pot's icon, at every avatar size (40dp, 32dp `size.avatarDense`, 24dp `size.avatarChip` in chips). Pots are where money is kept, so they look like pockets. Lines and accounts use circles.
-2. **The app icon** foreground glyph (see [07-iconography.md](07-iconography.md#app-icon)).
-3. **The empty state of Home** before setup: a large outlined pocket shape (96dp, `size.pocketOutline`).
+**Never on line or account avatars.** They stay circles, so a pocket always means a pot or money going in ([Avatars](components/pocket-components.md#avatars)).
 
-Nowhere else. It must stay rare to stay recognisable.
+### Drawing it
+
+One function draws every pocket on both platforms: `pocketPath({ width, height, topRadius, depth })` in `@pocket/shared` returns an SVG path: a flat top with `topRadius` corners, straight sides, and a bottom that is an elliptical arc of horizontal radius `width / 2` and vertical radius `depth` (clamped to the room under the corners). Android draws it with `react-native-svg`, the web with inline SVG; both measure the element and draw the path behind its content.
+
+| Proportion       | Where                                                 | Values                                                                                                                                                                                                                                                                               |
+| ---------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The brand pocket | Avatars, the Add button, empty states, the mark       | A square with `depth = width / 2` and `topRadius ≈ 0.14 × width`: on a 100 box, `topRadius` 14.142 and `depth` 50 (the shared test's reference path)                                                                                                                                 |
+| The pocket card  | The hero card, pot tiles, the wide sidebar Add button | `topRadius` `corner.large` (16dp; 12 on the 48px sidebar button), and a shallow arc: about a quarter of the card's height (the shared test's 300 × 160 card has `depth` 40). The curve must leave room for three lines of content above it; content never sits in the arc's corners. |
+
+The exact curve of the hero card is the builder's, from these rules, not a literal half-circle.
+
+## Press base
+
+Things you press sit on a solid base and press down into it (D29). It is the only hard edge in Pocket.
+
+- **What:** a solid shape the same size and corner as the object, offset `size.pressDepth` (3dp) straight down, so 3dp of it shows under the object at rest. No blur, no spread, no offset sideways.
+- **Color:** `pocket.pressBasePrimary` under primary buttons, the keypad's save key and the Add button; `pocket.pressBaseSecondary` under secondary buttons; `pocket.pressBaseKey` under keypad keys ([02-color.md](02-color.md#the-pocket-layer)).
+- **Only under:** primary and secondary buttons, the Add button, keypad keys. Tonal and text buttons, icon buttons, chips, segments, selection controls, cards, sheets, dialogs and brand surfaces never have one.
+- **Pressed:** the object moves down 3dp onto its base; the base stays put and disappears under it. Released, it springs back. Disabled: no base, flat.
+- **Layout:** the base is part of the control's box (the control is its height plus 3dp), so pressing never moves anything around it.
+
+Which variant gets which base, and where the object is in each state, is one shared function, `pressLook` in `@pocket/shared` ([components/pocket-controls.md](components/pocket-controls.md#press-base)). Motion and haptic: [06-motion-haptics.md](06-motion-haptics.md#touch-reactions).
 
 ## Expressive shapes elsewhere
 
@@ -42,16 +66,17 @@ Nowhere else. It must stay rare to stay recognisable.
 
 ## Borders and dividers
 
-| Element                                | Spec                                                                                                                                                                                                                                                                                                                                                                        |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hairline divider                       | 1dp `outlineVariant`, full width in lists with inset matching the row's text start (72dp when rows have an avatar, 16dp otherwise)                                                                                                                                                                                                                                          |
-| Section separation on web              | whitespace first; a 1px `outlineVariant` rule only between major page regions                                                                                                                                                                                                                                                                                               |
-| Outlined button                        | 1dp `outline` (M3 default)                                                                                                                                                                                                                                                                                                                                                  |
-| Unselected chips                       | 1dp `outlineVariant` (M3 default)                                                                                                                                                                                                                                                                                                                                           |
-| Planned item outline (pencil)          | 1.5dp dashed `pocket.pencilLine`, dash 4 gap 3                                                                                                                                                                                                                                                                                                                              |
-| Selected outline (web list-detail row) | none: selection is a `secondaryContainer` fill                                                                                                                                                                                                                                                                                                                              |
-| Focus ring (web)                       | 2px `primary`, 2px offset outside, follows the element's corner radius; outside rings stay `primary` even around selected elements; `inversePrimary` on `inverseSurface`; inset (−2px) on full-bleed rows and sidebar items, and only an inset ring on a selected container uses `onSecondaryContainer`. Full rule: [10-accessibility.md](10-accessibility.md#keyboard-web) |
-| Year grid                              | 1px `outlineVariant` between month columns, no horizontal lines (rows use alternating `surfaceContainerLowest`/`surface` only when the grid is over 20 rows)                                                                                                                                                                                                                |
+| Element                                           | Spec                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hairline divider                                  | 1dp `outlineVariant`, full width in lists with inset matching the row's text start (72dp when rows have an avatar, 16dp otherwise)                                                                                                                                                                                                                                                                                                                 |
+| Section separation on web                         | whitespace first; a 1px `outlineVariant` rule only between major page regions                                                                                                                                                                                                                                                                                                                                                                      |
+| Field (text, amount, select, date, search, notes) | 1.5dp `pocket.fieldBorder` (`size.fieldBorder`) at rest; `onSurfaceVariant` on hover (web); 2dp `primary` (`size.fieldBorderFocus`) plus a 4dp `pocket.focusHalo` ring outside (`size.focusHalo`) when focused; 2dp `error` in error; none when disabled                                                                                                                                                                                           |
+| Secondary button                                  | 1.5dp `primary`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Unselected chips and segments                     | 1.5dp `outlineVariant`                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Planned item outline (pencil)                     | 1.5dp dashed `pocket.pencilLine`, dash 4 gap 3                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Selected outline (web list-detail row)            | none: selection is a `secondaryContainer` fill                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Focus ring (web)                                  | Fields: their own 2dp border and halo, no extra ring. Everything else: 2px `primary`, 2px offset outside, follows the element's corner radius; outside rings stay `primary` even around selected elements; `inversePrimary` on `inverseSurface`; inset (−2px) on full-bleed rows and sidebar items, and only an inset ring on a selected container uses `onSecondaryContainer`. Full rule: [10-accessibility.md](10-accessibility.md#keyboard-web) |
+| Year grid                                         | 1px `outlineVariant` between month columns, no horizontal lines (rows use alternating `surfaceContainerLowest`/`surface` only when the grid is over 20 rows)                                                                                                                                                                                                                                                                                       |
 
 Dashed outlines mean **planned or pending** everywhere: a due bill not yet confirmed, a pending transfer, a future month's bar. Never use a dashed border for anything else (drop zones, placeholders).
 
@@ -59,14 +84,14 @@ Dashed outlines mean **planned or pending** everywhere: a due bill not yet confi
 
 Material 3 elevation: tonal surfaces first, shadows only for things that float above the page.
 
-| Level | dp  | Shadow | Pocket elements                                                                 |
-| ----- | --- | ------ | ------------------------------------------------------------------------------- |
-| 0     | 0   | none   | Page, lists, nav bar, rail (and the FAB inside it), sidebar, top app bar, cards |
-| 1     | 1   | subtle | Modal bottom sheet (with scrim)                                                 |
-| 2     | 3   | soft   | Menus, dropdowns, autocomplete lists, tooltips                                  |
-| 3     | 6   | medium | Floating FAB (compact), dialogs, snackbars, floating toolbar                    |
-| 4     | 8   |        | FAB pressed                                                                     |
-| 5     | 12  |        | unused                                                                          |
+| Level | dp  | Shadow | Pocket elements                                                                                                                                                      |
+| ----- | --- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | 0   | none   | Page, lists, nav bar, rail, sidebar, top app bar, cards, the hero card, fields, buttons, the Add button (pressable things have their press base instead of a shadow) |
+| 1     | 1   | subtle | Modal bottom sheet (with scrim)                                                                                                                                      |
+| 2     | 3   | soft   | Menus, dropdowns, autocomplete lists, tooltips                                                                                                                       |
+| 3     | 6   | medium | Dialogs, snackbars                                                                                                                                                   |
+| 4     | 8   |        | unused (it was the pressed FAB)                                                                                                                                      |
+| 5     | 12  |        | unused                                                                                                                                                               |
 
 Web shadows (light theme). In dark theme use the same values at half opacity; surface steps carry the elevation.
 
@@ -77,4 +102,4 @@ level3: 0 1px 3px rgb(0 0 0 / 0.10), 0 4px 8px 3px rgb(0 0 0 / 0.06)
 level4: 0 2px 3px rgb(0 0 0 / 0.10), 0 6px 10px 4px rgb(0 0 0 / 0.06)
 ```
 
-Pocket's shadows are lighter than Material's web defaults to keep the Notion-like flatness. Cards on the page never get a shadow; if something needs separating, give it a surface step.
+Pocket's shadows are lighter than Material's web defaults to keep the page flat. Cards and objects on the page never get a shadow; if something needs separating, give it a surface step (white on the tinted page). The press base is not elevation: it is a hard 3dp edge that exists only under things you press, and never appears under a card, a sheet or a dialog.

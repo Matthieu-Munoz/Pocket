@@ -1,0 +1,277 @@
+// The operation queue (patterns.md § Offline and sync, § Undo across the
+// offline queue). Pure functions over `QueueState`; the store (store.ts) keeps
+// the state, persists it and sends it.
+//
+// What "sent" means here: an op the server acknowledged (`ok`) has left
+// `pending` for `sent`. An op `attempted` but not answered (a timeout) may or
+// may not be on the server: it is treated as possibly there, and its `opId` is
+// never reused for other content (the server would replay the old result).
+// A rejected op (`failure`) is known not to be on the server. An edit that
+// replaces an op which may be on the server carries `earlierAttempt`, so the
+// transaction still counts as possibly there. A `tx.delete` answered
+// `not_found` is done, and proves nothing: it leaves the queue without going
+// to `sent`.
+import type { Id, SyncOp, SyncResult, TransactionUpsert } from "@pocket/shared";
+
+/** One operation the phone made, in the queue. */
+export type QueuedOp = {
+  op: SyncOp;
+  /** When it was queued (ISO timestamp): stands in for server times until a bootstrap brings them. */
+  queuedAt: string;
+  /** Sent at least once: the server may already have it, so its `opId` must not be reused for other content. */
+  attempted: boolean;
+  /**
+   * It replaced an op that was attempted and not rejected (or one that itself
+   * had this mark): the server may hold the transaction even if this op never
+   * reaches it.
+   */
+  earlierAttempt: boolean;
+  /** The server rejected it: why (French, or an error code). It isn't sent again until retried. */
+  failure: string | null;
+};
+
+export type QueueState = {
+  /** Not yet acknowledged by the server, in order. */
+  pending: QueuedOp[];
+  /** Acknowledged, but not yet in the cached bootstrap: still applied on top of it. */
+  sent: QueuedOp[];
+  /**
+   * The ops the last delete took out of `pending`, kept for its undo: all of
+   * them for a transaction that never reached the server, else its failed ops
+   * (the queued `tx.delete` supersedes them).
+   */
+  parked: { id: Id; at: string; ops: QueuedOp[] } | null;
+};
+
+export type QueueContext = {
+  /** Transactions the cached bootstrap has (the server has them too). */
+  serverIds: ReadonlySet<Id>;
+  newId: () => Id;
+  /** ISO timestamp for `queuedAt`. */
+  now: string;
+};
+
+/** The transaction an op is about, or null for kinds that aren't on one. */
+export function txIdOf(op: SyncOp): Id | null {
+  switch (op.kind) {
+    case "tx.upsert":
+    case "tx.delete":
+    case "tx.restore":
+      return op.id;
+    default:
+      return null;
+  }
+}
+
+const isFor = (id: Id) => (queued: QueuedOp) => txIdOf(queued.op) === id;
+
+function queued(op: SyncOp, ctx: QueueContext): QueuedOp {
+  return {
+    op,
+    queuedAt: ctx.now,
+    attempted: false,
+    earlierAttempt: false,
+    failure: null,
+  };
+}
+
+/** This op is, or may be, on the server, or it replaced one that may be. */
+function mayHaveReached(o: QueuedOp): boolean {
+  return (o.attempted && o.failure === null) || o.earlierAttempt === true;
+}
+
+/** The server has, or may have, this transaction. */
+function maybeOnServer(q: QueueState, id: Id, ctx: QueueContext): boolean {
+  return (
+    ctx.serverIds.has(id) ||
+    q.sent.some(isFor(id)) ||
+    q.pending.some((o) => isFor(id)(o) && mayHaveReached(o))
+  );
+}
+
+function deleteOp(id: Id, ctx: QueueContext): QueuedOp {
+  return queued({ opId: ctx.newId(), kind: "tx.delete", id }, ctx);
+}
+
+function lastIndexFor(q: QueueState, id: Id): number {
+  return q.pending.findLastIndex(isFor(id));
+}
+
+/** What to send, in order: everything pending except failed ops. */
+export function sendable(q: QueueState): SyncOp[] {
+  return q.pending.filter((o) => o.failure === null).map((o) => o.op);
+}
+
+/**
+ * Save a transaction (create or edit). An edit of a transaction whose upsert
+ * is still the last thing queued for it replaces that op rather than adding
+ * one; it keeps its `opId` only if it was never attempted, and remembers when
+ * the op it replaces may already be on the server.
+ */
+export function enqueueUpsert(
+  q: QueueState,
+  id: Id,
+  body: TransactionUpsert,
+  ctx: QueueContext,
+): QueueState {
+  const parked = q.parked?.id === id ? null : q.parked;
+  const index = lastIndexFor(q, id);
+  const last = q.pending[index];
+  if (last?.op.kind === "tx.upsert") {
+    const opId = last.attempted ? ctx.newId() : last.op.opId;
+    const pending = [...q.pending];
+    pending[index] = {
+      op: { opId, kind: "tx.upsert", id, body },
+      queuedAt: last.queuedAt,
+      attempted: false,
+      earlierAttempt: mayHaveReached(last),
+      failure: null,
+    };
+    return { ...q, pending, parked };
+  }
+  const op: SyncOp = { opId: ctx.newId(), kind: "tx.upsert", id, body };
+  return { ...q, pending: [...q.pending, queued(op, ctx)], parked };
+}
+
+/**
+ * Delete a transaction. One that never reached the server leaves the queue
+ * altogether (its ops are parked for undo); otherwise a `tx.delete` is queued
+ * and its failed ops leave `pending` for `parked`: the delete supersedes them
+ * (a failed upsert retried after it would bring the transaction back), and
+ * undo puts them back. Either way the previous delete's undo is over (one
+ * snackbar at a time).
+ */
+export function enqueueDelete(
+  q: QueueState,
+  id: Id,
+  ctx: QueueContext,
+): QueueState {
+  if (!maybeOnServer(q, id, ctx)) {
+    const ops = q.pending.filter(isFor(id));
+    if (ops.length === 0) return q;
+    return {
+      ...q,
+      pending: q.pending.filter((o) => !isFor(id)(o)),
+      parked: { id, at: ctx.now, ops },
+    };
+  }
+  const failed = (o: QueuedOp) => isFor(id)(o) && o.failure !== null;
+  const dropped = q.pending.filter(failed);
+  const pending = q.pending.filter((o) => !failed(o));
+  return {
+    ...q,
+    pending: [...pending, deleteOp(id, ctx)],
+    parked: dropped.length > 0 ? { id, at: ctx.now, ops: dropped } : null,
+  };
+}
+
+/**
+ * _Annuler_ after a delete (patterns.md § Undo across the offline queue):
+ * created offline and unsent → the create comes back, nothing is ever sent;
+ * the delete still queued → it is removed; the delete sent (or in flight) →
+ * a `tx.restore` is queued. The ops the delete parked come back as they were
+ * (in the delete's place, or after the restore): the transaction is restored
+ * exactly, failed edits included.
+ */
+export function undoDelete(
+  q: QueueState,
+  id: Id,
+  ctx: QueueContext,
+): QueueState {
+  const back = q.parked?.id === id ? q.parked.ops : [];
+  const rest: QueueState = back.length > 0 ? { ...q, parked: null } : q;
+  const index = lastIndexFor(rest, id);
+  const last = rest.pending[index];
+  if (last?.op.kind === "tx.delete" && (!last.attempted || last.failure)) {
+    const pending = [...rest.pending];
+    pending.splice(index, 1, ...back);
+    return { ...rest, pending };
+  }
+  if (!maybeOnServer(rest, id, ctx)) {
+    if (back.length === 0) return q;
+    return { ...rest, pending: [...rest.pending, ...back] };
+  }
+  const op: SyncOp = { opId: ctx.newId(), kind: "tx.restore", id };
+  return { ...rest, pending: [...rest.pending, queued(op, ctx), ...back] };
+}
+
+/** These ops are about to be sent. */
+export function markAttempted(q: QueueState, opIds: Id[]): QueueState {
+  const ids = new Set(opIds);
+  return {
+    ...q,
+    pending: q.pending.map((o) =>
+      ids.has(o.op.opId) && !o.attempted ? { ...o, attempted: true } : o,
+    ),
+  };
+}
+
+/**
+ * `POST sync` answered: `ok` ops move to `sent`, `rejected` ones keep their
+ * place with the reason. A `tx.delete` rejected `not_found` is done: it went
+ * out because an earlier attempt may have created the transaction, and the
+ * server says it never did. It leaves the queue without going to `sent`, so
+ * it never counts as the transaction being on the server (an undo then
+ * queues no `tx.restore` the server would reject forever).
+ */
+export function applyResults(q: QueueState, results: SyncResult[]): QueueState {
+  const byOpId = new Map(results.map((r) => [r.opId, r]));
+  const pending: QueuedOp[] = [];
+  const sent = [...q.sent];
+  for (const o of q.pending) {
+    const result = byOpId.get(o.op.opId);
+    if (!result) pending.push(o);
+    else if (result.status === "ok") sent.push({ ...o, failure: null });
+    else if (result.code === "not_found" && o.op.kind === "tx.delete") continue;
+    else pending.push({ ...o, failure: result.reason ?? "rejected" });
+  }
+  return { ...q, pending, sent };
+}
+
+/** _Réessayer_: the failed ops of this transaction go again, under new op ids. */
+export function retryFailed(
+  q: QueueState,
+  id: Id,
+  ctx: QueueContext,
+): QueueState {
+  return {
+    ...q,
+    pending: q.pending.map((o) =>
+      isFor(id)(o) && o.failure !== null
+        ? {
+            ...o,
+            op: { ...o.op, opId: ctx.newId() },
+            attempted: false,
+            failure: null,
+          }
+        : o,
+    ),
+  };
+}
+
+/**
+ * Drop the failed ops of this transaction (it goes back to what the server
+ * has). When nothing else on the phone shows it but a dropped op replaced one
+ * that may be on the server, a `tx.delete` is queued: the row is gone for the
+ * person, so it must not come back with the next bootstrap.
+ */
+export function discardFailed(
+  q: QueueState,
+  id: Id,
+  ctx: QueueContext,
+): QueueState {
+  const failed = (o: QueuedOp) => isFor(id)(o) && o.failure !== null;
+  const dropped = q.pending.filter(failed);
+  const pending = q.pending.filter((o) => !failed(o));
+  const next = { ...q, pending };
+  const stillShown =
+    ctx.serverIds.has(id) || q.sent.some(isFor(id)) || pending.some(isFor(id));
+  if (stillShown || !dropped.some((o) => o.earlierAttempt === true))
+    return next;
+  return { ...next, pending: [...pending, deleteOp(id, ctx)] };
+}
+
+/** A fresh bootstrap includes these acknowledged ops: stop applying them on top. */
+export function forgetSent(q: QueueState, opIds: ReadonlySet<Id>): QueueState {
+  return { ...q, sent: q.sent.filter((o) => !opIds.has(o.op.opId)) };
+}

@@ -9,7 +9,7 @@
 // gives the fixture's months when run in décembre 2026 and valid ones later.
 import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { E2E_PASSWORD, expect, test } from "./fixtures";
+import { expect, test } from "./fixtures";
 
 const SHOTS = "/private/tmp/pocket-shots/web-plan";
 const MONTH = "2026-12";
@@ -280,8 +280,8 @@ test.describe
     test.setTimeout(300_000);
     test.use({ actionTimeout: 15_000 });
 
-    test("Premiers pas, steps 1 to 5", async ({ loggedIn: page }) => {
-      // A fresh database: the first login opens Premiers pas (setup.md §
+    test("Premiers pas, steps 1 to 5", async ({ app: page }) => {
+      // A fresh database: the first run opens Premiers pas (setup.md §
       // Entry points), from Plan and from `/` alike.
       await expect(page).toHaveURL("/setup/start-day");
       await page.goto("/");
@@ -407,7 +407,7 @@ test.describe
     });
 
     test("Plan for décembre 2026 matches the fixture", async ({
-      loggedIn: page,
+      app: page,
     }) => {
       // The loans started with the month setup ran in: pin them to décembre
       // too, and to the example's last months.
@@ -440,28 +440,7 @@ test.describe
       await shoot(page, "plan");
     });
 
-    test("an expired session while saving a line goes to login", async ({
-      loggedIn: page,
-      context,
-    }) => {
-      await page.goto(`/plan?month=${MONTH}`);
-      await rowOf(page, "Loyer").click();
-      await expect(page).toHaveURL(/line=/);
-      await context.clearCookies();
-      await page
-        .getByRole("region", { name: "Détail" })
-        .getByRole("button", { name: "Enregistrer" })
-        .click();
-      await expect(page).toHaveURL(/\/login\?next=%2Fplan.*&expired=1$/);
-      await expect(
-        page.getByText("Ta session a expiré. Reconnecte-toi."),
-      ).toBeVisible();
-      await page.getByLabel("Mot de passe", { exact: true }).fill(E2E_PASSWORD);
-      await page.getByRole("button", { name: "Se connecter" }).click();
-      await expect(page).toHaveURL(/\/plan\?.*line=/);
-    });
-
-    test("a weekly bill can't be saved", async ({ loggedIn: page }) => {
+    test("a weekly bill can't be saved", async ({ app: page }) => {
       await page.goto(`/plan?month=${MONTH}`);
       await page
         .getByRole("link", { name: "Ajouter une ligne dans Logement" })
@@ -482,7 +461,7 @@ test.describe
     });
 
     test("Changer pour un mois: Loyer at 0 in janvier 2027", async ({
-      loggedIn: page,
+      app: page,
     }) => {
       await page.goto(`/plan?month=${MONTH}`);
       await rowOf(page, "Loyer").click();

@@ -14,7 +14,7 @@ import type {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useState } from "react";
-import { api, useApiErrorHandler } from "@/lib/api";
+import { api, apiErrorMessage } from "@/lib/api";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { nextStep, previousStep, type SetupPhaseStep } from "../setup-steps";
@@ -40,15 +40,13 @@ export type StepData = {
 export function useSetupNav(step: SetupPhaseStep) {
   const router = useRouter();
   const snackbar = useSnackbar();
-  const handleError = useApiErrorHandler();
   const [busy, setBusy] = useState<"continue" | "skip" | null>(null);
 
   const fail = useCallback(
     (error: unknown) => {
-      const message = handleError(error);
-      if (message) snackbar.show(message);
+      snackbar.show(apiErrorMessage(error));
     },
-    [handleError, snackbar],
+    [snackbar],
   );
 
   const advance = useCallback(

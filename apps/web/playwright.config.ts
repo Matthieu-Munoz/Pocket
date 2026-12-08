@@ -1,5 +1,5 @@
 // Playwright for the web app. Run it through `pnpm e2e` (scripts/e2e.ts),
-// which provides the database, the password hash and the port.
+// which provides the database and the port.
 import { defineConfig, devices } from "@playwright/test";
 
 const port = Number(process.env.E2E_PORT ?? 3100);
@@ -7,7 +7,7 @@ const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: "e2e",
-  // One server, one database, one login rate limit: run tests in order.
+  // One server, one database: run tests in order.
   workers: 1,
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
@@ -23,7 +23,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `pnpm exec next dev --port ${port}`,
-    url: `${baseURL}/login`,
+    url: `${baseURL}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
     stdout: "ignore",

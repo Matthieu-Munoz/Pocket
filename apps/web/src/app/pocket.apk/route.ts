@@ -1,6 +1,5 @@
-// GET /pocket.apk: the Android app, public like the login page. The path has an
-// extension, so proxy.ts doesn't send it to /login; the APK holds no secrets and
-// the app still needs the password.
+// GET /pocket.apk: the Android app, public like every route (no login for now).
+// The APK holds no secrets.
 import { connection } from "next/server";
 import { apkResponse } from "@/server/apk";
 

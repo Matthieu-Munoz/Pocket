@@ -82,7 +82,7 @@ Report 1 answers the most important question (_did I save money?_), so it comes 
 
 ## Components
 
-[Segmented buttons](../components/system-components.md#segmented-buttons), [Month switcher](../components/pocket-components.md#month-switcher), [Money](../components/pocket-components.md#money), [Tooltips](../components/system-components.md#tooltips), [Lists](../components/system-components.md#lists) (table rows), [Empty state](../components/pocket-components.md#empty-state). Chart anatomy and colors: [08-data-viz.md](../08-data-viz.md), [Charts and data](../02-color.md#charts-and-data).
+[Segmented buttons](../components/pocket-controls.md#segmented-buttons), [Month switcher](../components/pocket-components.md#month-switcher), [Money](../components/pocket-components.md#money), [Tooltips](../components/system-components.md#tooltips), [Lists](../components/system-components.md#lists) (table rows), [Empty state](../components/pocket-components.md#empty-state). Chart anatomy and colors: [08-data-viz.md](../08-data-viz.md), [Charts and data](../02-color.md#charts-and-data).
 
 ## Data
 

@@ -4,30 +4,48 @@ Pocket targets **WCAG 2.2 level AA** on web and the equivalent on Android (Mater
 
 ## Color and contrast
 
-| Requirement                      | Pocket                                                                                                 |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Body text ≥ 4.5:1                | `onSurface` 16.3:1 (light) / 14.3:1 (dark); `onSurfaceVariant` (pencil, secondary text) 8.9:1 / 10.8:1 |
-| Large text ≥ 3:1                 | All display and headline roles use `onSurface` or `primary`                                            |
-| UI components and graphics ≥ 3:1 | Group accents 3.6:1 (light) / 8.6:1 (dark); `outline` 4.3:1 / 5.9:1                                    |
-| Interactive text                 | `primary` 6.2:1 / 10.9:1                                                                               |
-| Highlighted text                 | `pocket.onHighlight` on `pocket.highlight`: 13.2:1 / 7.3:1                                             |
-| Disabled                         | Exempt, but still legible (38% opacity)                                                                |
+| Requirement                      | Pocket                                                                                                                                                                                                                                                    |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Body text ≥ 4.5:1                | On the tinted page: `onSurface` 15.5:1 (light) / 14.4:1 (dark); `onSurfaceVariant` (pencil, secondary text) 8.4:1 / 10.9:1. On a white field or object: 17.1:1 and 9.3:1 (light)                                                                          |
+| Large text ≥ 3:1                 | All display and headline roles use `onSurface`, `primary` or `pocket.onBrand`                                                                                                                                                                             |
+| Text on a brand surface          | `pocket.onBrand` 6.5:1 / 7.2:1; `pocket.brandPencil` (secondary text, pencil amounts) 5.0:1 / 5.5:1                                                                                                                                                       |
+| The hero digits                  | `pocket.onHeroSwipe` on `pocket.heroSwipe`: 13.3:1 in light and dark                                                                                                                                                                                      |
+| UI components and graphics ≥ 3:1 | Field border (`pocket.fieldBorder`) 4.5:1 against the field and 4.1:1 against the page (light), 5.2:1 and 5.9:1 (dark); the focused field's `primary` border 6.5:1 / 9.6:1 on the field; group accents 3.4:1 / 8.6:1 on the page; `outline` 4.1:1 / 5.9:1 |
+| Interactive text                 | `primary` 5.9:1 / 10.9:1 on the page, 6.5:1 / 9.6:1 on a field                                                                                                                                                                                            |
+| Highlighted text                 | `pocket.onHighlight` on `pocket.highlight`: 13.3:1 / 7.2:1; the active navigation icon (`pocket.onNavIndicator` on `pocket.navIndicator`) 7.2:1 / 7.2:1                                                                                                   |
+| Disabled                         | Exempt, but still legible (38% opacity)                                                                                                                                                                                                                   |
+
+**Known gap (December 2026).** The light group accent on the progress track (`surfaceContainerHigh`) dropped to 2.9:1 with the tinted neutrals, under 3:1. The fix belongs in the tokens (a lighter track or a darker accent tone; requested from the rebrand's token owner). Until it lands, a line's progress is never read from the fill alone: the figures beside the bar and the plan mark carry it.
 
 `outlineVariant` (1.6:1) is only for decorative dividers and hatching, never for a boundary someone needs to see to use a control.
 
 **Never color alone.** Every color meaning has a second signal:
 
-| Meaning                                   | Color                | Second signal                                                                                                                            |
-| ----------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Planned                                   | pencil grey          | slanted numerals, dashed outline or hatch, the word _prévu_ in labels                                                                    |
-| Overspend                                 | neutral grey stripes | stripes pattern, plan tick mark, sentence _20 € de plus que prévu_                                                                       |
-| Interactive                               | `primary` (Encre)    | button shape, underline for inline links, state layer on hover/press                                                                     |
-| Selected                                  | secondaryContainer   | check icon or filled icon                                                                                                                |
-| Highlight (current month, today, matches) | yellow               | bold weight for matches; _en cours_ for the current month and _aujourd’hui_ for today in spoken labels                                   |
-| Group                                     | group color          | icon and name                                                                                                                            |
-| Error                                     | error red            | icon and message text (in dark high contrast `error` is almost as pale as `primary`, so the icon and words are the only reliable signal) |
+| Meaning                                   | Color                                                             | Second signal                                                                                                                            |
+| ----------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Planned                                   | pencil grey                                                       | slanted numerals, dashed outline or hatch, the word _prévu_ in labels                                                                    |
+| Overspend                                 | neutral grey stripes                                              | stripes pattern, plan tick mark, sentence _20 € de plus que prévu_                                                                       |
+| Interactive                               | `primary` (Encre)                                                 | button shape, underline for inline links, state layer on hover/press                                                                     |
+| Selected                                  | `primaryContainer` (chips, segments), `secondaryContainer` (rows) | check icon or filled icon                                                                                                                |
+| Active navigation item                    | yellow pill                                                       | filled icon, `aria-current="page"` / selected state                                                                                      |
+| Brand surface vs button                   | _Encre_                                                           | shape: brand surfaces are large and never pills or on a base; buttons are pills on a base, with a label                                  |
+| Highlight (current month, today, matches) | yellow                                                            | bold weight for matches; _en cours_ for the current month and _aujourd’hui_ for today in spoken labels; title swipes are decorative      |
+| Group                                     | group color                                                       | icon and name                                                                                                                            |
+| Error                                     | error red                                                         | icon and message text (in dark high contrast `error` is almost as pale as `primary`, so the icon and words are the only reliable signal) |
 
-**High contrast:** the generated high-contrast schemes ([02-color.md](02-color.md#material-3-color-roles)) apply when Android's contrast setting is high or `prefers-contrast: more` on web. In high contrast, hatch patterns use `outline` instead of `outlineVariant`, the highlighter keeps its standard values with ink on it, and light group accents take their on-container value so progress fills stay above 3:1 on the darker track ([02-color.md](02-color.md#the-pocket-layer)).
+**High contrast:** the generated high-contrast schemes ([02-color.md](02-color.md#material-3-color-roles)) apply when Android's contrast setting is high or `prefers-contrast: more` on web. In high contrast, hatch patterns use `outline` instead of `outlineVariant`, the highlighter keeps its standard values with ink on it, light group accents take their on-container value so progress fills stay above 3:1 on the darker track, brand surfaces fall back to the high-contrast `primary` (with `onPrimary` for all their text, pencil included), the hero swipe uses the high-contrast fixed roles, and the focus halo is removed: the 2dp border carries focus on its own ([02-color.md](02-color.md#the-pocket-layer)).
+
+### The contrast test
+
+`packages/tokens/src/contrast.test.ts` computes WCAG relative luminance contrast from the generated theme, in all four schemes (light, dark and both high-contrast schemes), and fails the build when a pair drops below its minimum. Any token change that breaks a pair is caught before a component is touched.
+
+| Kind                 | Minimum | Pairs (foreground / background)                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text                 | 4.5:1   | `onSurface`, `onSurfaceVariant`, `primary` on `surface` (the tinted page); `onSurface`, `onSurfaceVariant`, `primary`, `error` on `pocket.field`; `pocket.onBrand` and `pocket.brandPencil` on `pocket.brand`; `pocket.onHeroSwipe` on `pocket.heroSwipe`; `onPrimary` on `primary`; `onPrimaryContainer` on `primaryContainer`; `pocket.onNavIndicator` on `pocket.navIndicator`; `onSurface` on `pocket.object` |
+| Boundaries and focus | 3:1     | `pocket.fieldBorder` against `pocket.field` and against `surface`; `primary` (the focused field's border, focus rings) against `surface` and against `pocket.field`                                                                                                                                                                                                                                               |
+| Group colors         | 4.5:1   | every group's `onFill` on `fill` and `onContainer` on `container`                                                                                                                                                                                                                                                                                                                                                 |
+
+The halo is not tested: it is decorative, and the border inside it carries the 3:1. Pairs the test doesn't cover yet (the group accent on the progress track, above) are checked by hand until they're added.
 
 **Forced colors (Windows high contrast) on web:** use system colors; hatches become `CanvasText` lines; the highlighter becomes `Mark`/`MarkText`.
 
@@ -37,7 +55,7 @@ Pocket targets **WCAG 2.2 level AA** on web and the equivalent on Android (Mater
 - Keypad keys ≥ 64dp tall (`size.keypadKeyMinHeight`; 72dp `size.keypadKeyHeight` when the screen has room).
 - No action requires a gesture only: swipe-to-delete on a transaction row always has the same action in the row's detail and its long-press menu. Drag to reorder (groups, lines) always has _Monter_ / _Descendre_ menu actions.
 - No action depends on long-press only; long-press is a shortcut.
-- Nothing is triggered on pointer down; actions fire on release and can be cancelled by moving away.
+- Nothing is triggered on pointer down; actions fire on release and can be cancelled by moving away. The rebrand's press-down doesn't change this: the object moves down while held, the action fires on release with no delay (never after the animation), and sliding off cancels and lifts it back ([06-motion-haptics.md](06-motion-haptics.md#touch-reactions)). A disabled button has no base and doesn't move.
 
 ## Screen readers (TalkBack, web screen readers)
 
@@ -71,7 +89,7 @@ The visual slant of planned figures is invisible to a screen reader, so the word
 
 - Each screen has one level-1 heading; sections (_Dépenses courantes_, _À venir ce mois-ci_) are level-2 headings so TalkBack users can jump between them.
 - Rows are single focusable items with one combined description, not a stop for each text fragment. Actions inside a row (e.g. _Valider_ on a due bill) are exposed as TalkBack custom actions and as separate tab stops on web.
-- Reading order follows visual order. The FAB comes after the main content in focus order but is reachable directly (it's a landmark-level control).
+- Reading order follows visual order. The Add button comes after the main content in focus order but is reachable directly (it's a landmark-level control).
 - Decorative icons (next to a labelled text) are hidden from screen readers. Icon-only buttons have labels (_Mois précédent_, _Réglages_, _Supprimer_).
 - Progress bars expose value and range in euros (_50 sur 80_) and their row's description; the bar itself isn't a separate stop.
 - Charts: see [08-data-viz.md](08-data-viz.md#accessibility).
@@ -92,10 +110,11 @@ Pocket has no custom keyboard shortcuts (spec: _Never_), but everything must wor
 
 - Logical tab order: sidebar, then page header, then content, then side pane.
 - **Visible focus ring** on every focusable element: 2px `primary` outline, 2px offset outside the element, following its corners. Never removed; `:focus-visible` only (not on mouse click).
+  - Fields (text, amount, select, date, search, notes) are the exception: their focus indicator is their own 2dp `primary` border plus the 4dp `pocket.focusHalo` outside it, shown on any focus (keyboard or pointer), with no extra ring. The border alone passes 3:1 against the field and the page; the halo makes it obvious. In high contrast the halo is removed. A field focused while in error keeps its 2dp `error` border and its halo turns `errorContainer`.
   - On `inverseSurface` (snackbars, plain tooltips) the ring is `inversePrimary`: `primary` disappears there in light high contrast.
   - Elements that touch their container's edges (full-bleed list rows, web sidebar items) take an **inset** ring (−2px offset) so it isn't clipped. Inset rings use `primary`, except on a selected row (`secondaryContainer` or `primaryContainer` fill), where they use `onSecondaryContainer`: `primary` on those fills drops to 1.5:1 in high contrast.
   - Outside rings stay `primary` even around a selected element (a selected chip, a selected segment): they sit on the page, not on the selected fill. Only an inset ring on a selected container uses `onSecondaryContainer`.
-- A _Aller au contenu_ skip link as the first tab stop: visually hidden until focused, then shown at the top start as a filled tonal button (`secondaryContainer`), `space.2` from the edges, with the focus ring.
+- A _Aller au contenu_ skip link as the first tab stop: visually hidden until focused, then shown at the top start as a tonal button (`primaryContainer` pill, [components/pocket-controls.md](components/pocket-controls.md#buttons)), `space.2` from the edges, with the focus ring.
 - Lists of rows: each row is one tab stop; `Enter` opens it; actions inside are reachable with `Tab`.
 - Year grid: a real `<table>` with `<th scope>`; arrow keys move between cells once the grid has focus (roving tabindex); `Enter` opens the cell's detail.
 - Dialogs: native `<dialog>` (focus trapped, `Escape` closes, focus returns to the trigger).
@@ -117,23 +136,23 @@ Pocket has no custom keyboard shortcuts (spec: _Never_), but everything must wor
 ## Time limits
 
 - Undo snackbars last 8 seconds, and stay until dismissed when TalkBack is on. In v1 the snackbar is the only place to undo a delete, so its timing matters (see [patterns.md#editing-deleting-and-undo](patterns.md#editing-deleting-and-undo)).
-- Session expiry never loses typed data: the form is kept and re-submitted after login.
 
 ## Forms
 
-- Every field has a visible label (floating label is fine) and, when needed, helper text. Placeholders never replace labels.
-- Errors: text below the field in `error`, the field's indicator in `error`, an error icon, and the message read by the screen reader. Errors describe the fix (_Indique un montant_).
+- Every field has a visible label above it (never floating inside it) and, when needed, supporting text below. Placeholders never replace labels.
+- Errors: the field's border turns 2dp `error`, an `error` icon sits at the end of the field, and the message sits below it in `error` with the icon, read by the screen reader (`aria-invalid`, `aria-describedby`, a live region; Android `accessibilityLiveRegion`). The label stays `onSurface`. Errors describe the fix (_Indique un montant_).
+- Pocket's own controls on Android ([components/pocket-controls.md](components/pocket-controls.md)) expose the same roles, states and labels as the native ones they replaced: a field's accessible label is its visible label, buttons are buttons, a switch is a switch (`accessibilityRole="switch"`, checked state), segments are radios in a radio group, chips report selection.
 - Required fields are few; optional ones say _(facultatif)_ in the label rather than marking required ones with `*`.
-- Autocomplete: login fields use `username` / `current-password` so password managers work.
 
 ## Testing checklist
 
 Before a screen is considered done:
 
-1. TalkBack: every element reachable, every amount spoken with its meaning, headings navigable, custom actions present.
+1. TalkBack: every element reachable, every amount spoken with its meaning, headings navigable, custom actions present; Pocket controls announced like the native ones (role, state, label).
 2. Android Accessibility Scanner: no contrast or target-size warnings.
 3. Font size 200% on Android: no clipped or overlapping text, no truncated amount.
 4. Dark mode and high contrast both checked.
 5. Web: axe (or equivalent) with zero violations; keyboard-only pass through the whole flow; 200% zoom; 320px width.
 6. Reduced motion on: nothing slides or rolls.
-7. Greyscale screenshot: planned vs real and overspend still distinguishable.
+7. Greyscale screenshot: planned vs real and overspend still distinguishable, on the page, in a field and on the brand card.
+8. Press and slide off every button with a base: nothing fires, the button rises back.

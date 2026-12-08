@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { loadPlanData } from "@/app/(app)/plan/load-plan";
-import { requirePageSession } from "@/server/auth/page";
 import { SetupProgress } from "@/ui/plan/setup-progress";
 import {
   isPhaseStep,
@@ -42,7 +41,6 @@ async function SetupStepContent({
 }) {
   const { step } = await params;
   if (!isPhaseStep(step)) notFound();
-  await requirePageSession(`/setup/${step}`);
   const data = await loadPlanData();
   // Never again once finished (setup.md § Entry points).
   if (data.settings.setupDoneAt !== null) redirect("/plan");
@@ -70,7 +68,8 @@ async function SetupStepContent({
       <p className="mt-2 text-body-medium text-on-surface-variant">
         {STEP_HELP[step]}
       </p>
-      <div className="mt-6">
+      {/* The step's work sits on a white object on the tinted page (rebrand § Components). */}
+      <div className="mt-6 rounded-extra-large bg-object px-4 py-5 min-[600px]:px-6 min-[600px]:py-6">
         {step === "start-day" ? (
           <StartDayStep
             today={data.today}

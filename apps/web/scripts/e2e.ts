@@ -3,9 +3,9 @@
 //   pnpm --filter @pocket/web e2e [playwright args]
 //
 // Needs the shared test Postgres (scripts/swarm/test-db.sh up). Creates a fresh
-// migrated database, hashes the E2E password, picks a free port, runs
-// `playwright test` with DATABASE_URL, POCKET_PASSWORD_HASH and E2E_PORT set
-// (they override apps/web/.env.local), and drops the database afterwards.
+// migrated database, picks a free port, runs `playwright test` with
+// DATABASE_URL and E2E_PORT set (they override apps/web/.env.local), and
+// drops the database afterwards.
 import { spawn } from "node:child_process";
 import { registerHooks } from "node:module";
 import { createServer } from "node:net";
@@ -38,13 +38,6 @@ registerHooks({
   },
 });
 
-/** The password the suite logs in with (e2e/fixtures.ts reads it from E2E_PASSWORD). */
-const E2E_PASSWORD = "e2e-mot-de-passe";
-
-type PasswordModule = typeof import("../src/server/auth/password");
-const { hashPassword } = (await import(
-  new URL("../src/server/auth/password.ts", import.meta.url).href
-)) as PasswordModule;
 const { createTestDb } = await import("@pocket/db/testing");
 
 function freePort(): Promise<number> {
@@ -72,10 +65,7 @@ try {
 
 let code = 1;
 try {
-  const [passwordHash, port] = await Promise.all([
-    hashPassword(E2E_PASSWORD),
-    freePort(),
-  ]);
+  const port = await freePort();
   const cwd = fileURLToPath(new URL("..", import.meta.url));
   code = await new Promise<number>((resolve) => {
     const child = spawn(
@@ -87,9 +77,7 @@ try {
         env: {
           ...process.env,
           DATABASE_URL: testDb.url,
-          POCKET_PASSWORD_HASH: passwordHash,
           E2E_PORT: String(port),
-          E2E_PASSWORD,
         },
       },
     );

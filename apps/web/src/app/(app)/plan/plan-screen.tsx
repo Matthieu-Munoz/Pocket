@@ -22,7 +22,7 @@ import {
   useState,
   useTransition,
 } from "react";
-import { api, useApiErrorHandler } from "@/lib/api";
+import { api, apiErrorMessage } from "@/lib/api";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
@@ -102,7 +102,6 @@ export function PlanScreen(props: PlanScreenProps) {
   } = props;
   const router = useRouter();
   const snackbar = useSnackbar();
-  const handleError = useApiErrorHandler();
   const [, startTransition] = useTransition();
   const dirty = useRef(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
@@ -179,8 +178,7 @@ export function PlanScreen(props: PlanScreenProps) {
   };
 
   const fail = (error: unknown) => {
-    const message = handleError(error);
-    if (message) snackbar.show(message);
+    snackbar.show(apiErrorMessage(error));
   };
 
   // ---- groups ----
@@ -662,7 +660,7 @@ export function PlanScreen(props: PlanScreenProps) {
   return (
     <div className="mx-auto w-full max-w-[45rem] px-4 min-[600px]:px-6 min-[840px]:px-8 min-[1200px]:max-w-[90rem]">
       <div className={cx(hasDetail && "max-[1199px]:hidden")}>
-        <TopAppBar title="Plan" actions={<Menu items={pageMenu} />} />
+        <TopAppBar title="Plan" topLevel actions={<Menu items={pageMenu} />} />
         <MonthSwitcher
           month={month}
           current={current}

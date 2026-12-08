@@ -19,6 +19,7 @@ export default defineConfig({
   test: {
     // e2e/ holds the Playwright suite (pnpm e2e), not Vitest tests.
     exclude: ["**/node_modules/**", "e2e/**"],
+    setupFiles: ["./vitest.setup.ts"],
     // Database tests create and drop their own database; allow slow first migrations.
     testTimeout: 30_000,
     hookTimeout: 30_000,

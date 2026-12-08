@@ -279,10 +279,12 @@ def build_svgs() -> dict[str, str]:
         full, f'<rect width="{n(CANVAS)}" height="{n(CANVAS)}" fill="{ENCRE}"/>\n{fg}'
     )
 
-    # Splash: the glyph alone, no background (Encre on the light page, Encre
-    # dark on the dark page). Square canvas around the glyph.
-    out["splash-icon.svg"] = svg(glyph_view, f'<path fill="{ENCRE}" d="{mark.glyph()}"/>')
-    out["splash-icon-dark.svg"] = svg(glyph_view, f'<path fill="{ENCRE_DARK}" d="{mark.glyph()}"/>')
+    # Splash (rebrand): the app icon's mark, white pocket and Surligneur bar
+    # with the seam between them, no background. app.json puts it on Encre
+    # (light) and on the dark page (dark), so both images are the same.
+    splash = f'<path fill="{WHITE}" d="{color_body}"/>\n<path fill="{SURLIGNEUR}" d="{mark.bar()}"/>'
+    out["splash-icon.svg"] = svg(glyph_view, splash)
+    out["splash-icon-dark.svg"] = svg(glyph_view, splash)
 
     # Notification small icon: white silhouette, 24 dp grid, 20 dp live area.
     sx, sy, ss = square_box(small.bbox(), 0)
@@ -391,7 +393,7 @@ FONT_INSTANCES = {
     "PocketText-Regular": {"wght": 400, "opsz": 16},
     "PocketText-Medium": {"wght": 500, "opsz": 16},
     "PocketText-SemiBold": {"wght": 600, "opsz": 16},
-    "PocketDisplay-Medium": {"wght": 500, "opsz": 36},
+    "PocketDisplay-Round": {"wght": 550, "ROND": 100, "opsz": 36},
     "PocketNum-Medium": {"wght": 500, "ROND": 60, "opsz": 16},
     "PocketNum-SemiBold": {"wght": 600, "ROND": 60, "opsz": 28},
     "PocketNum-Pencil": {"wght": 450, "ROND": 60, "slnt": -10, "opsz": 16},

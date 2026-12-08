@@ -6,7 +6,7 @@
   .bar { fill: #FFE255; }
   @media (prefers-color-scheme: dark) {
     .tile { fill: #BEC2FF; }
-    .pocket { fill: #121414; }
+    .pocket { fill: #0D102E; }
   }
 </style>
 <rect class="tile" x="18" y="18" width="72" height="72" rx="15.84"/>

@@ -32,8 +32,9 @@
     text-size-adjust: 100%;
   }
 
+  /* The page is the tinted Papier surface (rebrand § Color). */
   body {
-    @apply bg-background text-on-background font-sans text-body-large antialiased;
+    @apply bg-surface text-on-surface font-sans text-body-large antialiased;
     hyphens: none;
   }
 
@@ -62,6 +63,36 @@
   }
 }
 
+/*
+ * Display and headline roles are soft (ROND 100, weight 550: rebrand
+ * § Typography). Tailwind's text-* utilities set size, line height, tracking
+ * and weight from the tokens but not the axes; these add them to the same
+ * class names.
+ */
+@utility text-display-large {
+  font-variation-settings: var(--text-display-large--font-variation-settings);
+}
+
+@utility text-display-medium {
+  font-variation-settings: var(--text-display-medium--font-variation-settings);
+}
+
+@utility text-display-small {
+  font-variation-settings: var(--text-display-small--font-variation-settings);
+}
+
+@utility text-headline-large {
+  font-variation-settings: var(--text-headline-large--font-variation-settings);
+}
+
+@utility text-headline-medium {
+  font-variation-settings: var(--text-headline-medium--font-variation-settings);
+}
+
+@utility text-headline-small {
+  font-variation-settings: var(--text-headline-small--font-variation-settings);
+}
+
 /* Amounts: tabular, lining figures and soft numerals (03-typography § Amount styles). */
 @utility tabular {
   font-feature-settings: "tnum", "lnum";
@@ -71,6 +102,35 @@
   font-feature-settings: "tnum", "lnum";
   font-variation-settings: "ROND" 60;
   white-space: nowrap;
+}
+
+/* Amounts typed into fields (rebrand § Typography): the amount style at
+   `titleLarge` size, or `headlineSmall` for a form's main amount. Pair with
+   num-ink (value) or num-pencil (the `€`). */
+@utility amount-field {
+  font-size: var(--text-title-large);
+  line-height: var(--text-title-large--line-height);
+  font-weight: 500;
+}
+
+@utility amount-field-main {
+  font-size: var(--text-headline-small);
+  line-height: var(--text-headline-small--line-height);
+  font-weight: 600;
+}
+
+/* The hero amount (03-typography § Amount styles): Tailwind applies size,
+   line height, tracking and weight; these add the axes and tabular figures. */
+@utility text-amount-hero {
+  font-variation-settings: var(--text-amount-hero--font-variation-settings);
+  font-feature-settings: var(--text-amount-hero--font-feature-settings);
+}
+
+@utility text-amount-hero-cents {
+  font-variation-settings: var(
+    --text-amount-hero-cents--font-variation-settings
+  );
+  font-feature-settings: var(--text-amount-hero-cents--font-feature-settings);
 }
 
 /* Pencil: planned amounts are slanted (slnt −10); the weight drop is set by MoneyText. */
@@ -164,7 +224,102 @@
   }
 }
 
-/* Press shape morph: full corners tighten while pressed (06-motion § Touch reactions). */
+/*
+ * Press-down (rebrand § Press-down behavior). A pressable object (primary and
+ * secondary buttons, the Add button, keypad keys) sits on a solid base the
+ * same shape as itself, 3dp below it (`size.pressDepth`). The base is an
+ * unblurred shadow: it follows the object's corners and always stays under
+ * its fill. While held (pointer down on it, or Space/Enter on the focused
+ * object) the object travels down onto its base; sliding the pointer off
+ * raises it again. The action fires on release (native click), never later.
+ * Classes come from pressClasses(pressLook(…)) in ui/system/press.ts.
+ */
+@utility press {
+  position: relative;
+  box-shadow: 0 var(--spacing-press-depth) 0 0
+    var(--press-base, var(--color-press-base-primary));
+
+  /* Keeps the object's resting box under the pointer while it is down, so a
+     press that starts on its top edge still releases on it. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  &:active:hover,
+  &:active:focus-visible,
+  &.press-down {
+    translate: 0 var(--spacing-press-depth);
+    box-shadow: 0 0 0 0 var(--press-base, var(--color-press-base-primary));
+  }
+
+  &:active:hover::after,
+  &:active:focus-visible::after,
+  &.press-down::after {
+    top: calc(-1 * var(--spacing-press-depth));
+  }
+
+  /* Writes are disabled offline: flat, like any disabled button. */
+  [data-offline] &[data-writes] {
+    translate: none;
+    box-shadow: none;
+  }
+}
+
+@utility press-base-primary {
+  --press-base: var(--color-press-base-primary);
+}
+
+@utility press-base-secondary {
+  --press-base: var(--color-press-base-secondary);
+}
+
+@utility press-base-key {
+  --press-base: var(--color-press-base-key);
+}
+
+/* Down and back up with the fast spatial spring, standard scheme (no overshoot). */
+@utility press-animate {
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: translate, box-shadow;
+    transition-duration: var(--duration-standard-spatial-fast);
+    transition-timing-function: var(--easing-standard-spatial-fast);
+  }
+}
+
+/*
+ * The highlighter swipe under the first word of a top-level screen's title
+ * (rebrand § Surligneur): drawn in left to right once, as the screen
+ * arrives (06-motion § Screen arrival, `effects.slow`); never replayed.
+ */
+@utility title-swipe {
+  background-image: linear-gradient(
+    var(--color-highlight),
+    var(--color-highlight)
+  );
+  background-repeat: no-repeat;
+  background-position: 0 90%;
+  background-size: 100% 0.42em;
+  padding-inline: 0.08em;
+  margin-inline: -0.08em;
+  box-decoration-break: clone;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: title-swipe var(--duration-effects-slow)
+      var(--easing-effects-slow) both;
+  }
+}
+
+@keyframes title-swipe {
+  from {
+    background-size: 0 0.42em;
+  }
+}
+
+/* Press shape morph: full corners tighten while pressed (06-motion § Touch
+   reactions). Icon buttons only: buttons with a base press down instead. */
 @utility morph {
   transition: border-radius var(--duration-standard-spatial-fast)
     var(--easing-standard-spatial-fast-fallback);

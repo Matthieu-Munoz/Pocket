@@ -48,7 +48,7 @@ All three are automatic bills in the Abonnements group ([Example data](../compon
 - The two totals are the content; the list explains them. Both totals are planned (pencil, slanted): they come from the plan, not from what was paid.
 - One list, no sections: rows are [Line rows](../components/pocket-components.md#line-row) (plan variant), sorted by monthly equivalent, largest first, so the expensive ones are on top whatever their frequency. Non-monthly rows show their own unit and the monthly equivalent in parentheses ([Subscription totals](../components/pocket-components.md#subscription-totals)).
 - The meta is the [Schedule summary](../components/pocket-components.md#schedule-summary). When it doesn't fit beside the unit, segments drop from the end (bounds, then mode, then day, then months; the frequency never drops); it's never ellipsized, and the spoken label keeps the full text.
-- No FAB. To add a subscription, create a bill line in Plan and turn on _Abonnement_; the footer sentence says so.
+- No Add button. To add a subscription, create a bill line in Plan and turn on _Abonnement_; the footer sentence says so.
 - Lines with an end month show it in the summary (_jusqu’à mars 2027_) and both totals count only their remaining months (the monthly one is the yearly ÷ 12), with _Calculé sur les 12 prochains mois_ under the yearly figure. At phone width, where the end is the first segment to drop from the row, the note keeps it: _Calculé sur les 12 prochains mois (Netflix jusqu’à mars 2027)_. Subscriptions starting later show _à partir de février_.
 
 ## Web layout

@@ -19,9 +19,53 @@ describe("globals.css", () => {
     expect(css).not.toMatch(/\b(rgb|rgba|hsl|hsla|oklch|oklab)\(/);
   });
 
-  it("sets the page colors and font from tokens", () => {
-    expect(css).toMatch(/bg-background/);
-    expect(css).toMatch(/text-on-background/);
-    expect(css).toMatch(/font-sans/);
+  it("sets the page on surface (the tinted Papier page) with the token font", () => {
+    expect(css).toMatch(/@apply bg-surface text-on-surface font-sans/);
+  });
+
+  it("applies the ROND axis of every display and headline role", () => {
+    for (const role of [
+      "display-large",
+      "display-medium",
+      "display-small",
+      "headline-large",
+      "headline-medium",
+      "headline-small",
+    ]) {
+      expect(css).toContain(
+        `@utility text-${role} {\n  font-variation-settings: var(--text-${role}--font-variation-settings);`,
+      );
+    }
+  });
+
+  it("draws the press base from the press depth and the base tokens", () => {
+    const press = block("@utility press {");
+    expect(press).toContain("var(--spacing-press-depth)");
+    expect(press).toContain(":active");
+    for (const base of ["primary", "secondary", "key"]) {
+      expect(block(`@utility press-base-${base} {`)).toContain(
+        `var(--color-press-base-${base})`,
+      );
+    }
+  });
+
+  it("only moves the press and the title swipe without reduced motion", () => {
+    for (const name of ["press-animate", "title-swipe"]) {
+      expect(block(`@utility ${name} {`)).toContain(
+        "@media (prefers-reduced-motion: no-preference)",
+      );
+    }
+  });
+
+  it("swipes titles with the highlighter", () => {
+    expect(block("@utility title-swipe {")).toContain("var(--color-highlight)");
   });
 });
+
+/** The text of a top-level block, from its opening line to its closing brace. */
+function block(opening: string): string {
+  const start = css.indexOf(opening);
+  expect(start, opening).toBeGreaterThanOrEqual(0);
+  const end = css.indexOf("\n}\n", start);
+  return css.slice(start, end);
+}

@@ -22,6 +22,7 @@ import {
   validate,
 } from "@/server/api";
 import { withPotBalances } from "./balances";
+import { type Created, createOnce } from "./create-once";
 
 const { pots } = schema;
 
@@ -38,39 +39,55 @@ export async function listPots(
 }
 
 /** A pot lives in a savings account (409 otherwise); last in that account unless `sortOrder` is given. */
+export async function createPotOnce(
+  db: Db,
+  input: z.input<typeof potCreateSchema>,
+): Promise<Created<Pot>> {
+  const body = validate(potCreateSchema, input);
+  return createOnce({
+    id: body.id,
+    table: "pots",
+    find: (id) =>
+      db.query.pots.findFirst({ where: (r, { eq }) => eq(r.id, id) }),
+    create: async () => {
+      try {
+        return await db.transaction(async (tx) => {
+          const account = await tx.query.accounts.findFirst({
+            columns: { kind: true },
+            where: (a, { eq }) => eq(a.id, body.accountId),
+          });
+          if (!account) throw notFound();
+          if (account.kind !== "savings") {
+            throw conflict(CONFLICT_MESSAGES.potNeedsSavingsAccount);
+          }
+          const sortOrder =
+            body.sortOrder ??
+            (await nextSortOrder(
+              tx,
+              pots,
+              sql`${pots.accountId} = ${body.accountId}`,
+            ));
+          const [row] = await tx
+            .insert(pots)
+            .values({ ...body, id: body.id ?? newId(), sortOrder })
+            .returning();
+          if (!row) throw new Error("Insert returned no row");
+          return row;
+        });
+      } catch (error) {
+        if (isForeignKeyViolation(error)) throw notFound();
+        throw error;
+      }
+    },
+  });
+}
+
+/** createPotOnce without the created flag. */
 export async function createPot(
   db: Db,
   input: z.input<typeof potCreateSchema>,
 ): Promise<Pot> {
-  const body = validate(potCreateSchema, input);
-  try {
-    return await db.transaction(async (tx) => {
-      const account = await tx.query.accounts.findFirst({
-        columns: { kind: true },
-        where: (a, { eq }) => eq(a.id, body.accountId),
-      });
-      if (!account) throw notFound();
-      if (account.kind !== "savings") {
-        throw conflict(CONFLICT_MESSAGES.potNeedsSavingsAccount);
-      }
-      const sortOrder =
-        body.sortOrder ??
-        (await nextSortOrder(
-          tx,
-          pots,
-          sql`${pots.accountId} = ${body.accountId}`,
-        ));
-      const [row] = await tx
-        .insert(pots)
-        .values({ ...body, id: body.id ?? newId(), sortOrder })
-        .returning();
-      if (!row) throw new Error("Insert returned no row");
-      return row;
-    });
-  } catch (error) {
-    if (isForeignKeyViolation(error)) throw notFound();
-    throw error;
-  }
+  return (await createPotOnce(db, input)).row;
 }
 
 export async function patchPot(

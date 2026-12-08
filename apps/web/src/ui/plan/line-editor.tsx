@@ -25,7 +25,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { api, useApiErrorHandler } from "@/lib/api";
+import { api, apiErrorMessage } from "@/lib/api";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { IconButton } from "@/ui/system/icon-button";
@@ -131,7 +131,6 @@ export function LineEditor({
   const fieldId = (field: LineField) => `${uid}-${field}`;
   const formRef = useRef<HTMLFormElement>(null);
   const formId = `${uid}-form`;
-  const handleError = useApiErrorHandler();
   const [start, setStart] = useState(initial);
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState<LineErrors>({});
@@ -245,8 +244,7 @@ export function LineEditor({
       setStart(form);
       onSaved(line, again);
     } catch (error) {
-      const message = handleError(error);
-      if (message) setFormError(message);
+      setFormError(apiErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -546,7 +544,7 @@ export function LineEditor({
         </Button>
         {saveAndAdd ? (
           <Button
-            variant="outlined"
+            variant="secondary"
             writes
             loading={saving && lastAgain}
             onClick={() => void save(true)}

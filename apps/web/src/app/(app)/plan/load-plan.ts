@@ -1,5 +1,5 @@
 // Everything Plan and setup read, through the services (the only database
-// code). Server only; callers check the session first.
+// code). Server only.
 import "server-only";
 import {
   addMonths,
@@ -11,6 +11,7 @@ import {
   POCKET_TIME_ZONE,
   todayIn,
 } from "@pocket/shared";
+import { io } from "next/cache";
 import { getDb } from "@/server/db";
 import { listAccounts } from "@/server/services/accounts";
 import { listGroups } from "@/server/services/groups";
@@ -26,6 +27,8 @@ export type PlanData = Awaited<ReturnType<typeof loadPlanData>>;
  * overrides, accounts and pots; today and the budget month it falls in.
  */
 export async function loadPlanData() {
+  // Request-time only: today and the stored world, never the build's.
+  await io();
   const db = getDb();
   // Read once per request (phase plan, Decisions: start day).
   const today: IsoDate = todayIn(POCKET_TIME_ZONE, new Date());

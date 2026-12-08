@@ -6,8 +6,10 @@ import { addMonths, type MonthKey, type MonthStartRule } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
+import { TitleSwipe } from "../pocket/TitleSwipe";
+import { Button } from "../system/Button";
+import { IconButton } from "../system/IconButton";
 import { useTheme } from "../theme";
-import { IconButton, TextButton } from "./buttons";
 import { PLAN_COPY } from "./copy";
 import { monthDates, monthLabel, monthTitle } from "./labels";
 import type { MonthBounds } from "./plan-data";
@@ -30,7 +32,7 @@ export function MonthSwitcher({
       <IconButton
         icon="chevron_left"
         label={PLAN_COPY.previousMonth}
-        enabled={month > bounds.first}
+        disabled={month <= bounds.first}
         onPress={() => onChange(addMonths(month, -1))}
       />
       <View
@@ -40,12 +42,24 @@ export function MonthSwitcher({
         style={styles.title}
       >
         <View style={styles.nameRow}>
-          <Text
-            numberOfLines={1}
-            style={[textStyle("titleLarge"), { color: theme.colors.onSurface }]}
-          >
-            {monthTitle(month, bounds.current)}
-          </Text>
+          {month === bounds.current ? (
+            // The current month carries the highlighter (rebrand spec § Surligneur).
+            <TitleSwipe
+              title={monthTitle(month, bounds.current)}
+              textStyle={textStyle("titleLarge")}
+              color={theme.colors.onSurface}
+            />
+          ) : (
+            <Text
+              numberOfLines={1}
+              style={[
+                textStyle("titleLarge"),
+                { color: theme.colors.onSurface },
+              ]}
+            >
+              {monthTitle(month, bounds.current)}
+            </Text>
+          )}
           {/* Open month: outline only (closed months, filled ink, come with Phase 5). */}
           <View
             style={[styles.dot, { borderColor: theme.pocket.pencilLine }]}
@@ -65,14 +79,16 @@ export function MonthSwitcher({
       <IconButton
         icon="chevron_right"
         label={PLAN_COPY.nextMonth}
-        enabled={month < bounds.last}
+        disabled={month >= bounds.last}
         onPress={() => onChange(addMonths(month, 1))}
       />
       <View style={styles.spacer} />
       {month !== bounds.current ? (
-        <TextButton
+        <Button
+          variant="text"
           label={PLAN_COPY.thisMonth}
           onPress={() => onChange(bounds.current)}
+          style={styles.thisMonth}
         />
       ) : null}
     </View>
@@ -96,4 +112,5 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   spacer: { flex: 1 },
+  thisMonth: { alignSelf: "center" },
 });

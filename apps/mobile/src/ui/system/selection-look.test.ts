@@ -1,0 +1,118 @@
+import { colors, motion, pocket } from "@pocket/tokens";
+import { describe, expect, it } from "vitest";
+import { themeFor, withOpacity } from "../theme-map";
+import {
+  checkLook,
+  chipLook,
+  segmentLook,
+  switchHaptic,
+  switchLook,
+  switchThumb,
+} from "./selection-look";
+
+const light = themeFor("light");
+const faded = withOpacity(
+  colors.light.onSurface,
+  motion.stateLayer.disabledContent,
+);
+const fadedLine = withOpacity(
+  colors.light.onSurface,
+  motion.stateLayer.disabledContainer,
+);
+
+describe("chipLook", () => {
+  it("rests white with a 1.5dp outlineVariant border", () => {
+    expect(chipLook(false, false, light)).toEqual({
+      fill: pocket.light.field,
+      border: colors.light.outlineVariant,
+      content: colors.light.onSurfaceVariant,
+    });
+  });
+
+  it("selects on primaryContainer (a selection, not a brand surface)", () => {
+    expect(chipLook(true, false, light)).toEqual({
+      fill: colors.light.primaryContainer,
+      border: null,
+      content: colors.light.onPrimaryContainer,
+    });
+  });
+
+  it("fades when disabled", () => {
+    expect(chipLook(true, true, light)).toEqual({
+      fill: null,
+      border: fadedLine,
+      content: faded,
+    });
+  });
+});
+
+describe("segmentLook", () => {
+  it("keeps the shared outline on the selected segment", () => {
+    expect(segmentLook(true, false, light)).toEqual({
+      fill: colors.light.primaryContainer,
+      border: colors.light.outlineVariant,
+      content: colors.light.onPrimaryContainer,
+    });
+    expect(segmentLook(false, false, light)).toEqual({
+      fill: pocket.light.field,
+      border: colors.light.outlineVariant,
+      content: colors.light.onSurface,
+    });
+  });
+});
+
+describe("checkLook (checkbox and radio)", () => {
+  it("fills Encre with a white mark when checked", () => {
+    expect(checkLook(true, false, light)).toEqual({
+      mark: colors.light.primary,
+      onMark: colors.light.onPrimary,
+    });
+  });
+
+  it("outlines in onSurfaceVariant when not", () => {
+    expect(checkLook(false, false, light).mark).toBe(
+      colors.light.onSurfaceVariant,
+    );
+  });
+
+  it("fades when disabled", () => {
+    expect(checkLook(true, true, light)).toEqual({
+      mark: faded,
+      onMark: colors.light.surface,
+    });
+  });
+});
+
+describe("switchLook", () => {
+  it("is an Encre track with a white thumb when on", () => {
+    expect(switchLook(true, false, light)).toEqual({
+      track: colors.light.primary,
+      trackBorder: null,
+      thumb: colors.light.onPrimary,
+    });
+  });
+
+  it("is an outlined track with an outline thumb when off", () => {
+    expect(switchLook(false, false, light)).toEqual({
+      track: colors.light.surfaceContainerHighest,
+      trackBorder: colors.light.outline,
+      thumb: colors.light.outline,
+    });
+  });
+});
+
+describe("switchThumb", () => {
+  it("is 24dp at the end when on, 16dp at the start when off, 28dp while pressed", () => {
+    expect(switchThumb(true, false)).toEqual({ size: 24, left: 24, top: 4 });
+    expect(switchThumb(false, false)).toEqual({ size: 16, left: 8, top: 8 });
+    expect(switchThumb(true, true)).toEqual({ size: 28, left: 22, top: 2 });
+    expect(switchThumb(false, true)).toEqual({ size: 28, left: 2, top: 2 });
+  });
+});
+
+describe("switchHaptic", () => {
+  it("names the toggle haptic by the new state", () => {
+    expect(switchHaptic(true)).toBe("toggleOn");
+    expect(switchHaptic(false)).toBe("toggleOff");
+  });
+});

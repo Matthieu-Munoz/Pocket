@@ -1,5 +1,6 @@
 // The service-error and request-parsing helpers every Phase 1 route uses.
 import { lineCreateSchema, linesListQuerySchema, newId } from "@pocket/shared";
+import { connection } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import {
   conflict,
@@ -12,29 +13,12 @@ import {
   serviceRoute,
 } from "./api";
 
-// A fake session store: the token "good" is a live session, anything else is not.
-vi.mock("@/server/auth/sessions", () => ({
-  readSession: async (_db: unknown, token: string) =>
-    token === "good"
-      ? {
-          id: "s",
-          client: "mobile",
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          expiresAt: new Date(Date.now() + 60_000),
-          lastSeenAt: new Date(),
-        }
-      : null,
-}));
-vi.mock("@/server/db", () => ({ getDb: () => ({}) }));
-
 const URL_BASE = "http://localhost:3000/api/lines";
-const authed = { Authorization: "Bearer good" };
 
 function post(body: string | object) {
   return new Request(URL_BASE, {
     method: "POST",
-    headers: { ...authed, "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 }
@@ -113,23 +97,41 @@ describe("parseQuery", () => {
 });
 
 describe("serviceRoute", () => {
-  it("no session: 401 unauthorized, the handler never runs", async () => {
-    const handler = vi.fn(async () => Response.json({}));
+  it("runs the handler with no credentials at all", async () => {
+    const handler = vi.fn(async () => Response.json({ ok: true }));
     const res = await serviceRoute(handler)(new Request(URL_BASE));
-    expect(res.status).toBe(401);
-    expect(await res.json()).toEqual({
-      error: {
-        code: "unauthorized",
-        message: "Ta session a expiré. Reconnecte-toi.",
-      },
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(handler).toHaveBeenCalledOnce();
+  });
+
+  it("always runs at request time: connection() before the handler, so next build never prerenders a GET", async () => {
+    vi.mocked(connection).mockClear();
+    const order: string[] = [];
+    vi.mocked(connection).mockImplementationOnce(async () => {
+      order.push("connection");
     });
-    expect(handler).not.toHaveBeenCalled();
+    await serviceRoute(async () => {
+      order.push("handler");
+      return Response.json({ ok: true });
+    })(new Request(URL_BASE));
+    expect(order).toEqual(["connection", "handler"]);
+  });
+
+  it("a write from another origin is not refused", async () => {
+    const res = await serviceRoute(async () => Response.json({ ok: true }))(
+      new Request(URL_BASE, {
+        method: "POST",
+        headers: { Origin: "https://elsewhere.example" },
+      }),
+    );
+    expect(res.status).toBe(200);
   });
 
   it("notFound(): 404 not_found, Cet élément n’existe plus", async () => {
     const res = await serviceRoute(async () => {
       throw notFound();
-    })(new Request(URL_BASE, { headers: authed }));
+    })(new Request(URL_BASE));
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({
       error: { code: "not_found", message: "Cet élément n’existe plus" },
@@ -139,14 +141,14 @@ describe("serviceRoute", () => {
   it("conflict(message): 409 conflict; invalid(message): 400 invalid", async () => {
     const c = await serviceRoute(async () => {
       throw conflict("Ce groupe a encore des lignes");
-    })(new Request(URL_BASE, { headers: authed }));
+    })(new Request(URL_BASE));
     expect(c.status).toBe(409);
     expect(await c.json()).toEqual({
       error: { code: "conflict", message: "Ce groupe a encore des lignes" },
     });
     const i = await serviceRoute(async () => {
       throw invalid("Choisis la poche");
-    })(new Request(URL_BASE, { headers: authed }));
+    })(new Request(URL_BASE));
     expect(i.status).toBe(400);
     expect((await i.json()).error).toEqual({
       code: "invalid",
@@ -158,17 +160,15 @@ describe("serviceRoute", () => {
     const route = serviceRoute(async () => {
       throw new Error("boom");
     });
-    await expect(
-      route(new Request(URL_BASE, { headers: authed })),
-    ).rejects.toThrow("boom");
+    await expect(route(new Request(URL_BASE))).rejects.toThrow("boom");
   });
 
   it("passes the route context through", async () => {
     const route = serviceRoute(
-      async (_request, _session, ctx: { params: Promise<{ id: string }> }) =>
+      async (_request, ctx: { params: Promise<{ id: string }> }) =>
         Response.json(await ctx.params),
     );
-    const res = await route(new Request(URL_BASE, { headers: authed }), {
+    const res = await route(new Request(URL_BASE), {
       params: Promise.resolve({ id: "x" }),
     });
     expect(await res.json()).toEqual({ id: "x" });
