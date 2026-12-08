@@ -174,7 +174,7 @@ function Sidebar({
             <p
               role="img"
               aria-label={SYNC_LABEL}
-              className="flex h-web-sidebar-item items-center gap-2 ps-2 text-label-large text-on-surface"
+              className="flex h-web-sidebar-item items-center gap-2 ps-3 text-label-large text-on-surface"
             >
               <Icon
                 name="cloud_off"

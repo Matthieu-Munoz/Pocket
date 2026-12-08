@@ -207,11 +207,11 @@ Every step shares a frame: the top app bar (`arrow_back` to the previous step, f
 
 ## Web layout
 
-Reading page, 720px, same steps and frame, on the plain `surface`: no card around the content. [Setup progress](../components/pocket-components.md#setup-progress) is the same component as on Android, at the top of the page (label above the bar); there is no vertical list of steps. The buttons sit at the bottom of the content, not sticky.
+Reading page, 720px, same steps and frame, on the plain `surface`: no card around the content. The header carries the same lockup as the web sidebar (the pocket mark with its _Surligneur_ bar, then the wordmark in _Encre_, both 20px, [Web sidebar](../components/system-components.md#web-sidebar)) and _Terminer plus tard_. [Setup progress](../components/pocket-components.md#setup-progress) is the same component as on Android, at the top of the page (label above the bar); there is no vertical list of steps. The buttons sit at the bottom of the content, not sticky.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│  pocket                                            Terminer plus tard    │ no sidebar during setup
+│  ⌓ pocket                                          Terminer plus tard    │ no sidebar during setup
 │                                                                          │
 │  Étape 5 sur 6                                                           │ Setup progress
 │  ━━━━━━━━━  ━━━━━━━━━  ━━━━━━━━━  ━━━━━━━━━  ░░░░░░░░░  ─────────        │
