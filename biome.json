@@ -16,7 +16,10 @@
       "!**/dist",
       "!**/build",
       "!packages/db/drizzle/meta",
-      "!apps/mobile/assets"
+      "!apps/mobile/assets",
+      "!.claude/workflows",
+      "!.claude/agents",
+      "!.claude/worktrees"
     ]
   },
   "formatter": {
