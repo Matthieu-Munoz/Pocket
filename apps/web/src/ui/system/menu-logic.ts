@@ -18,3 +18,28 @@ export function nextMenuIndex(
       return null;
   }
 }
+
+const fold = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
+/**
+ * Type-ahead: the next item after `current` whose label starts with the
+ * typed letter (accents and case ignored), wrapping; null when the key is
+ * not a single letter or digit, or nothing matches.
+ */
+export function typeAheadIndex(
+  key: string,
+  current: number,
+  labels: readonly string[],
+): number | null {
+  if (!/^[\p{L}\p{N}]$/u.test(key)) return null;
+  const letter = fold(key);
+  for (let step = 1; step <= labels.length; step++) {
+    const i = (current + step + labels.length) % labels.length;
+    if (fold(labels[i] ?? "").startsWith(letter)) return i;
+  }
+  return null;
+}

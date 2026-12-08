@@ -1,8 +1,10 @@
 "use client";
 
+import { motion } from "@pocket/tokens";
 import {
   createContext,
   type ReactNode,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -33,9 +35,18 @@ export function useSnackbar(): SnackbarApi {
 
 export function SnackbarProvider({ children }: { children: ReactNode }) {
   const [queue] = useState(() => new SnackbarQueue());
+  const subscribe = useCallback(
+    (listener: () => void) => queue.subscribe(listener),
+    [queue],
+  );
   const current = useSyncExternalStore(
-    useCallback((listener: () => void) => queue.subscribe(listener), [queue]),
+    subscribe,
     () => queue.current,
+    () => null,
+  );
+  const leaving = useSyncExternalStore(
+    subscribe,
+    () => queue.leaving,
     () => null,
   );
   const api = useMemo<SnackbarApi>(
@@ -45,12 +56,22 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   return (
     <SnackbarContext value={api}>
       {children}
-      {/* After the main content in DOM order, so Tab reaches the action from the end of the page. */}
+      {/* After the main content in DOM order, so Tab reaches the action from
+          the end of the page. The leaving snackbar and the new one share one
+          grid cell: the new one replaces it while it fades out. */}
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--spacing-navigation-bar)+0.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center medium:start-[calc(var(--spacing-navigation-rail)+1.5rem)] medium:bottom-6 medium:justify-start expanded:start-[calc(var(--spacing-web-sidebar)+1.5rem)]"
+        className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--spacing-navigation-bar)+0.5rem+env(safe-area-inset-bottom))] z-40 grid justify-items-center medium:start-[calc(var(--spacing-navigation-rail)+1.5rem)] medium:bottom-6 medium:justify-items-start expanded:start-[calc(var(--spacing-web-sidebar)+1.5rem)] [&>*]:col-start-1 [&>*]:row-start-1"
       >
+        {leaving ? (
+          <Snackbar
+            key={leaving.id}
+            item={leaving}
+            leaving
+            onDone={() => queue.finishLeaving(leaving.id)}
+          />
+        ) : null}
         {current ? (
           <Snackbar
             key={current.id}
@@ -63,37 +84,72 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * While a snackbar shows on a compact window, the floating Add button rises
+ * by its height + space.2 (pocket-controls § Add button, Behaviour): the
+ * height goes to `--snackbar-lift` on <html>.
+ */
+function useSnackbarLift(ref: RefObject<HTMLDivElement | null>, on: boolean) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty(
+        "--snackbar-lift",
+        `calc(${el.offsetHeight}px + 0.5rem)`,
+      );
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--snackbar-lift");
+    };
+  }, [ref, on]);
+}
+
 function Snackbar({
   item,
+  leaving = false,
   onDone,
 }: {
   item: SnackbarItem;
+  leaving?: boolean;
   onDone: () => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
-  const remaining = useRef(snackbarDuration(item));
+  const remaining = useRef(
+    leaving ? motion.web.exit.duration : snackbarDuration(item),
+  );
   const startedAt = useRef(0);
+  useSnackbarLift(ref, !leaving);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused && !leaving) return;
     startedAt.current = Date.now();
     const timer = setTimeout(onDone, remaining.current);
     return () => {
       clearTimeout(timer);
       remaining.current -= Date.now() - startedAt.current;
     };
-  }, [paused, onDone]);
+  }, [paused, leaving, onDone]);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: pausing the timer on hover is not an interaction (WCAG 2.2.1)
     <div
+      ref={ref}
+      data-leaving={leaving || undefined}
+      inert={leaving}
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="pointer-events-auto flex min-h-snackbar-one-line w-full max-w-snackbar-max-width items-center gap-2 rounded-small bg-inverse-surface ps-4 pe-2 py-1 text-body-medium text-inverse-on-surface shadow-level3 medium:w-auto"
+      className="pocket-snackbar pointer-events-auto flex min-h-snackbar-one-line w-full max-w-snackbar-max-width items-center gap-2 rounded-small bg-inverse-surface ps-4 pe-2 py-1 text-body-medium text-inverse-on-surface shadow-level3 medium:w-auto data-leaving:pointer-events-none"
     >
-      <p className="line-clamp-2 flex-1 py-2">{item.message}</p>
+      {/* Two lines and 60 characters are a copy limit (09-content), not a
+          clamp: text spacing overrides must not cut it (WCAG 1.4.12). */}
+      <p className="flex-1 py-2">{item.message}</p>
       {item.action ? (
         <button
           type="button"

@@ -1,5 +1,7 @@
-// One snackbar on screen at a time; new ones queue behind it so an earlier
-// undo is never lost (system-components § Snackbars).
+// One snackbar at a time, and a new one replaces the current one
+// (system-components § Snackbars, R2). A replaced snackbar that offered
+// _Annuler_ simply goes: its change stands (patterns § Undo). The replaced or
+// dismissed snackbar stays as `leaving` until its exit fade is over.
 
 export type SnackbarAction = { label: string; onAction: () => void };
 export type SnackbarInput = { message: string; action?: SnackbarAction };
@@ -11,25 +13,32 @@ export function snackbarDuration(item: SnackbarInput): number {
 }
 
 export class SnackbarQueue {
-  private items: SnackbarItem[] = [];
+  current: SnackbarItem | null = null;
+  leaving: SnackbarItem | null = null;
   private nextId = 1;
   private listeners = new Set<() => void>();
 
-  get current(): SnackbarItem | null {
-    return this.items[0] ?? null;
-  }
-
   push(input: SnackbarInput): number {
     const id = this.nextId++;
-    this.items = [...this.items, { ...input, id }];
+    if (this.current) this.leaving = this.current;
+    this.current = { ...input, id };
     this.emit();
     return id;
   }
 
+  /** The snackbar timed out, or its action was used. */
   dismiss(id: number): void {
-    const before = this.items.length;
-    this.items = this.items.filter((item) => item.id !== id);
-    if (this.items.length !== before) this.emit();
+    if (this.current?.id !== id) return;
+    this.leaving = this.current;
+    this.current = null;
+    this.emit();
+  }
+
+  /** The leaving snackbar's exit is over. */
+  finishLeaving(id: number): void {
+    if (this.leaving?.id !== id) return;
+    this.leaving = null;
+    this.emit();
   }
 
   subscribe(listener: () => void): () => void {

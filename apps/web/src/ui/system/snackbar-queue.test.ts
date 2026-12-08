@@ -13,23 +13,44 @@ describe("snackbar timing", () => {
   });
 });
 
-describe("SnackbarQueue", () => {
-  it("shows one at a time and queues the rest, so an earlier undo is never lost", () => {
+describe("SnackbarQueue (R2: one at a time, a new one replaces it)", () => {
+  it("replaces the current snackbar; the replaced one leaves", () => {
     const q = new SnackbarQueue();
+    const undo = { label: "Annuler", onAction() {} };
+    q.push({ message: "Dépense supprimée", action: undo });
     q.push({ message: "Ligne archivée" });
-    q.push({ message: "Dépense supprimée" });
     expect(q.current?.message).toBe("Ligne archivée");
-    q.dismiss(q.current?.id ?? -1);
-    expect(q.current?.message).toBe("Dépense supprimée");
-    q.dismiss(q.current?.id ?? -1);
-    expect(q.current).toBeNull();
+    expect(q.leaving?.message).toBe("Dépense supprimée");
   });
 
-  it("ignores a stale dismiss for a snackbar already gone", () => {
+  it("never runs the replaced snackbar's action: the first change stands", () => {
+    const q = new SnackbarQueue();
+    let undone = false;
+    q.push({
+      message: "Dépense supprimée",
+      action: { label: "Annuler", onAction: () => (undone = true) },
+    });
+    q.push({ message: "Dépense supprimée" });
+    q.finishLeaving(q.leaving?.id ?? -1);
+    expect(undone).toBe(false);
+    expect(q.leaving).toBeNull();
+  });
+
+  it("lets a dismissed snackbar leave, then clears it", () => {
+    const q = new SnackbarQueue();
+    q.push({ message: "A" });
+    const id = q.current?.id ?? -1;
+    q.dismiss(id);
+    expect(q.current).toBeNull();
+    expect(q.leaving?.id).toBe(id);
+    q.finishLeaving(id);
+    expect(q.leaving).toBeNull();
+  });
+
+  it("ignores a stale dismiss for a snackbar already replaced", () => {
     const q = new SnackbarQueue();
     q.push({ message: "A" });
     const first = q.current?.id ?? -1;
-    q.dismiss(first);
     q.push({ message: "B" });
     q.dismiss(first);
     expect(q.current?.message).toBe("B");

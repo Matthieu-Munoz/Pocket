@@ -142,10 +142,87 @@ describe("globals.css", () => {
     );
   });
 
+  it("builds the container motion classes the motion book names (06 § Containers, R31)", () => {
+    for (const name of [
+      ".pocket-dialog",
+      ".pocket-snackbar",
+      ".pocket-tooltip",
+      ".pocket-arrive",
+      ".pocket-menu",
+    ])
+      expect(css, name).toMatch(new RegExp(`\\${name}\\b`));
+  });
+
+  it("fades containers under reduced motion and moves them only without it", () => {
+    const [reduced, moving] = motionSplit();
+    // reduced form: opacity only, with the Pocket curves
+    for (const name of ["dialog", "snackbar", "tooltip", "menu"])
+      expect(reduced, name).toMatch(
+        new RegExp(`\\.pocket-${name}[^{]*\\{[^}]*opacity`),
+      );
+    expect(reduced).toMatch(/\.pocket-arrive \{\s*animation: pocket-fade-in /);
+    expect(reduced).not.toMatch(
+      /\.pocket-(dialog|snackbar|tooltip|menu|arrive)[^{]*\{[^}]*(scale|translate):\s*(?!none|1\b)/,
+    );
+    // movement: the choreography tokens
+    expect(moving).toContain("var(--scale-dialog-enter)");
+    expect(moving).toContain("var(--offset-snackbar)");
+    expect(moving).toContain("var(--scale-tooltip-enter)");
+    expect(moving).toContain("1 var(--scale-menu-enter)");
+    expect(moving).toContain(
+      "pocket-rise var(--duration-standard-spatial-default)",
+    );
+    expect(css).toMatch(
+      /@keyframes pocket-rise \{\s*from \{\s*translate: 0 var\(--offset-arrive\);/,
+    );
+    expect(moving).toContain("var(--stagger-menu)");
+    expect(moving).toContain("var(--stagger-list)");
+    expect(moving).toContain("var(--stagger-cap)");
+  });
+
+  it("leaves containers on the exit curve", () => {
+    for (const name of ["dialog", "snackbar", "menu"])
+      expect(css, name).toMatch(
+        new RegExp(
+          `\\.pocket-${name}[^{]*\\{[^}]*var\\(--duration-exit\\) var\\(--easing-exit\\)`,
+        ),
+      );
+  });
+
+  it("grows the focus ring on spatial-fast, only without reduced motion (06 § Focus ring)", () => {
+    const [, moving] = motionSplit();
+    expect(moving).toMatch(
+      /:focus-visible\s*\{[^}]*animation: focus-ring-grow var\(--duration-spatial-fast\)\s+var\(--easing-spatial-fast\)/,
+    );
+    expect(css).toMatch(
+      /@keyframes focus-ring-grow \{\s*from \{\s*outline-width: 0;/,
+    );
+  });
+
   it("swipes titles with the highlighter", () => {
     expect(block("@utility title-swipe {")).toContain("var(--color-highlight)");
   });
 });
+
+/** globals.css cut at its motion opt-ins: what runs everywhere, what only moves without reduced motion. */
+function motionSplit(): [string, string] {
+  const parts = css.split("@media (prefers-reduced-motion: no-preference)");
+  const moving = parts
+    .slice(1)
+    .map((p) => {
+      let depth = 0;
+      for (let i = 0; i < p.length; i++) {
+        if (p[i] === "{") depth++;
+        if (p[i] === "}" && --depth === 0) return p.slice(0, i);
+      }
+      return p;
+    })
+    .join("\n");
+  const reduced = parts
+    .map((p, i) => (i === 0 ? p : p.slice(p.indexOf("}\n}") + 3)))
+    .join("\n");
+  return [reduced, moving];
+}
 
 /** The text of a top-level block, from its opening line to its closing brace. */
 function block(opening: string): string {

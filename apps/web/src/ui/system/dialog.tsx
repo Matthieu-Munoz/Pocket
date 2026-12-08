@@ -53,7 +53,7 @@ export function Dialog({
       aria-describedby={children ? bodyId : undefined}
       onClose={onClose}
       className={cx(
-        "m-auto w-[calc(100%-2rem)] max-w-dialog-max-width min-w-dialog-min-width rounded-extra-large p-6 text-on-surface shadow-level3",
+        "pocket-dialog m-auto w-[calc(100%-2rem)] max-w-dialog-max-width min-w-dialog-min-width rounded-extra-large p-6 text-on-surface shadow-level3",
         form ? "bg-object" : "bg-surface-container-high",
         className,
       )}

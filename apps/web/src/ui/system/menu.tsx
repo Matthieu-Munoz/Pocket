@@ -9,11 +9,13 @@ import {
   useRef,
   useState,
 } from "react";
+import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import { iconButtonClasses } from "./icon-button";
 import type { IconName } from "./icon-names";
-import { nextMenuIndex } from "./menu-logic";
+import { nextMenuIndex, typeAheadIndex } from "./menu-logic";
+import { PlainTooltip } from "./tooltip";
 
 export type MenuItem = {
   label: string;
@@ -22,6 +24,12 @@ export type MenuItem = {
   href?: string;
   /** _Supprimer_: label and icon in `error`, always last, after a divider. */
   destructive?: boolean;
+  /**
+   * The action writes: disabled while offline (patterns § Web: online only),
+   * with the offline banner as the explanation. Otherwise a menu hides an
+   * action that can't be used instead of disabling it.
+   */
+  writes?: boolean;
 };
 
 export type MenuProps = {
@@ -34,8 +42,9 @@ export type MenuProps = {
 
 /**
  * Overflow actions in a popover menu anchored to an icon button
- * (system-components § Menus and selects). Arrow keys, Home/End move;
- * Escape and outside clicks close (popover="auto").
+ * (system-components § Menus and selects). Arrow keys, Home/End and the
+ * first letter (type-ahead) move; Escape and outside clicks close
+ * (popover="auto"). Items fade in `stagger-menu` apart (`.pocket-menu`).
  */
 export function Menu({
   items,
@@ -51,6 +60,7 @@ export function Menu({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const enterOnOpen = useRef(false);
   const [open, setOpen] = useState(false);
+  const online = useOnline();
 
   const regular = items.filter((i) => !i.destructive);
   const destructive = items.filter((i) => i.destructive);
@@ -93,7 +103,15 @@ export function Menu({
   const onMenuKeyDown = (event: KeyboardEvent) => {
     const all = menuItems();
     const current = all.indexOf(document.activeElement as HTMLElement);
-    const next = nextMenuIndex(event.key, current, all.length);
+    const next =
+      nextMenuIndex(event.key, current, all.length) ??
+      (event.ctrlKey || event.metaKey || event.altKey
+        ? null
+        : typeAheadIndex(
+            event.key,
+            current,
+            all.map((el) => el.textContent ?? ""),
+          ));
     if (next !== null) {
       event.preventDefault();
       all[next]?.focus();
@@ -102,11 +120,19 @@ export function Menu({
     }
   };
 
+  const ordered = [...regular, ...destructive];
+
   const renderItem = (item: MenuItem) => {
+    const blocked = Boolean(item.writes) && !online;
     const classes = cx(
       "state-layer flex h-menu-item-dense w-full items-center gap-3 rounded-small px-3 text-start text-label-large outline-none focus-visible:outline-none focus-visible:before:opacity-(--state-layer-focus) pointer-coarse:h-touch-target",
-      item.destructive ? "text-error" : "text-on-surface",
+      blocked
+        ? "text-on-surface/38"
+        : item.destructive
+          ? "text-error"
+          : "text-on-surface",
     );
+    const style = { "--i": ordered.indexOf(item) } as CSSProperties;
     const content = (
       <>
         {item.icon ? (
@@ -114,7 +140,11 @@ export function Menu({
             name={item.icon}
             size={20}
             className={
-              item.destructive ? "text-error" : "text-on-surface-variant"
+              blocked
+                ? undefined
+                : item.destructive
+                  ? "text-error"
+                  : "text-on-surface-variant"
             }
           />
         ) : null}
@@ -128,6 +158,7 @@ export function Menu({
         role="menuitem"
         tabIndex={-1}
         className={classes}
+        style={style}
         onClick={() => menuRef.current?.hidePopover()}
         onPointerMove={(e) => e.currentTarget.focus()}
       >
@@ -139,8 +170,11 @@ export function Menu({
         type="button"
         role="menuitem"
         tabIndex={-1}
+        aria-disabled={blocked || undefined}
         className={classes}
+        style={style}
         onClick={() => {
+          if (blocked) return;
           close();
           item.onSelect?.();
         }}
@@ -166,6 +200,7 @@ export function Menu({
         style={{ anchorName: anchor } as CSSProperties}
       >
         <Icon name={icon} />
+        <PlainTooltip label={label} />
       </button>
       <div
         ref={menuRef}

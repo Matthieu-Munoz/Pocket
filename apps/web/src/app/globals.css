@@ -22,10 +22,20 @@
     hyphens: none;
   }
 
-  /* 10-accessibility § Keyboard: 2px primary ring, 2px outside, following the corners. */
+  /* 10-accessibility § Keyboard: 2px primary ring, 2px outside, following
+     the corners. It grows from the edge and settles on spatial-fast (inset
+     rings grow inward to their −2px offset); reduced: it appears at once
+     (06-motion § Touch reactions, Focus ring). */
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :focus-visible {
+      animation: focus-ring-grow var(--duration-spatial-fast)
+        var(--easing-spatial-fast);
+    }
   }
 
   dialog::backdrop {
@@ -192,6 +202,13 @@
   &:disabled::before,
   &[aria-disabled="true"]::before {
     opacity: 0;
+  }
+}
+
+@keyframes focus-ring-grow {
+  from {
+    outline-width: 0;
+    outline-offset: 0;
   }
 }
 
@@ -403,20 +420,169 @@ dialog::backdrop {
   }
 }
 
+/*
+ * Container motion (06-motion § Containers). Reduced motion is the default:
+ * each container fades; movement (scale, rise, stagger) opts in under
+ * no-preference. Leaving is always a fade on the exit curve.
+ */
+
+/* Menu: height scales from scale-menu-enter with a fade, items fading in
+   stagger-menu apart (set --i on each item). Reduced: the menu fades in,
+   items together. */
+.pocket-menu {
+  opacity: 0;
+  transition:
+    opacity var(--duration-exit) var(--easing-exit),
+    display var(--duration-exit) allow-discrete,
+    overlay var(--duration-exit) allow-discrete;
+
+  &:popover-open {
+    opacity: 1;
+    transition:
+      opacity var(--duration-effects-default) var(--easing-effects-default),
+      display var(--duration-spatial-default) allow-discrete,
+      overlay var(--duration-spatial-default) allow-discrete;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+/* Dialog: fades in and scales from scale-dialog-enter, the scrim fades with
+   it; closing fades on the exit curve. Reduced: a cross-fade. */
+.pocket-dialog {
+  opacity: 0;
+  transition:
+    opacity var(--duration-exit) var(--easing-exit),
+    display var(--duration-exit) allow-discrete,
+    overlay var(--duration-exit) allow-discrete;
+
+  &::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--duration-exit) var(--easing-exit),
+      display var(--duration-exit) allow-discrete,
+      overlay var(--duration-exit) allow-discrete;
+  }
+
+  &[open] {
+    opacity: 1;
+    transition:
+      opacity var(--duration-effects-default) var(--easing-effects-default),
+      display var(--duration-spatial-default) allow-discrete,
+      overlay var(--duration-spatial-default) allow-discrete;
+
+    &::backdrop {
+      opacity: 1;
+      transition:
+        opacity var(--duration-effects-default) var(--easing-effects-default),
+        display var(--duration-spatial-default) allow-discrete,
+        overlay var(--duration-spatial-default) allow-discrete;
+    }
+
+    @starting-style {
+      opacity: 0;
+
+      &::backdrop {
+        opacity: 0;
+      }
+    }
+  }
+}
+
+/* Snackbar: rises offset-snackbar and fades in; leaves by fading. The host
+   keeps a leaving snackbar mounted (data-leaving) for the exit. */
+.pocket-snackbar {
+  transition: opacity var(--duration-effects-default)
+    var(--easing-effects-default);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.pocket-snackbar[data-leaving] {
+  opacity: 0;
+  transition: opacity var(--duration-exit) var(--easing-exit);
+}
+
+/* Plain tooltip: fades in and scales from scale-tooltip-enter, on the
+   trigger's (group/tooltip) hover after 500ms (system-components § Tooltips;
+   no token yet) and at once on keyboard focus. Reduced: a fade. */
+.pocket-tooltip {
+  opacity: 0;
+  transition: opacity var(--duration-effects-fast) var(--easing-effects-fast);
+}
+
+:where(.group\/tooltip):hover .pocket-tooltip {
+  opacity: 1;
+  transition-delay: 500ms;
+}
+
+:where(.group\/tooltip):focus-visible .pocket-tooltip {
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+/* Screen arrival (06-motion § Screen arrival): each row rises offset-arrive
+   and fades in, stagger-list apart (set --i to its index), rows after the
+   eighth with the eighth. Reduced: one 150ms fade, all together. */
+.pocket-arrive {
+  animation: pocket-fade-in var(--duration-exit) var(--easing-effects-default)
+    both;
+}
+
+@keyframes pocket-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pocket-rise {
+  from {
+    translate: 0 var(--offset-arrive);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .pocket-menu {
-    opacity: 0;
-    scale: var(--scale-menu-enter);
-    transform-origin: top right;
+    scale: 1 var(--scale-menu-enter);
+    transform-origin: top;
     transition:
       opacity var(--duration-exit) var(--easing-exit),
       scale var(--duration-exit) var(--easing-exit),
       display var(--duration-exit) allow-discrete,
       overlay var(--duration-exit) allow-discrete;
+
+    &:popover-open {
+      scale: 1;
+      transition:
+        opacity var(--duration-effects-default) var(--easing-effects-default),
+        scale var(--duration-spatial-default) var(--easing-spatial-default),
+        display var(--duration-spatial-default) allow-discrete,
+        overlay var(--duration-spatial-default) allow-discrete;
+
+      @starting-style {
+        scale: 1 var(--scale-menu-enter);
+      }
+
+      & [role="menuitem"] {
+        transition: opacity var(--duration-effects-default)
+          var(--easing-effects-default);
+        transition-delay: calc(
+          min(var(--i, 0), var(--stagger-cap) - 1) *
+          var(--stagger-menu)
+        );
+
+        @starting-style {
+          opacity: 0;
+        }
+      }
+    }
   }
 
-  .pocket-menu:popover-open {
-    opacity: 1;
+  .pocket-dialog[open] {
     scale: 1;
     transition:
       opacity var(--duration-effects-default) var(--easing-effects-default),
@@ -425,9 +591,42 @@ dialog::backdrop {
       overlay var(--duration-spatial-default) allow-discrete;
 
     @starting-style {
-      opacity: 0;
-      scale: var(--scale-menu-enter);
+      scale: var(--scale-dialog-enter);
     }
+  }
+
+  .pocket-snackbar:not([data-leaving]) {
+    transition:
+      opacity var(--duration-effects-default) var(--easing-effects-default),
+      translate var(--duration-spatial-default) var(--easing-spatial-default);
+
+    @starting-style {
+      translate: 0 var(--offset-snackbar);
+    }
+  }
+
+  .pocket-tooltip {
+    scale: var(--scale-tooltip-enter);
+    transition:
+      opacity var(--duration-effects-fast) var(--easing-effects-fast),
+      scale var(--duration-spatial-fast) var(--easing-spatial-fast);
+  }
+
+  :where(.group\/tooltip):hover .pocket-tooltip,
+  :where(.group\/tooltip):focus-visible .pocket-tooltip {
+    scale: 1;
+  }
+
+  .pocket-arrive {
+    animation:
+      pocket-rise var(--duration-standard-spatial-default)
+      var(--easing-standard-spatial-default) both,
+      pocket-fade-in var(--duration-effects-default)
+      var(--easing-effects-default) both;
+    animation-delay: calc(
+      min(var(--i, 0), var(--stagger-cap) - 1) *
+      var(--stagger-list)
+    );
   }
 }
 
