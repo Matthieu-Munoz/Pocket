@@ -192,14 +192,15 @@ On Home, saving an expense shows **no snackbar**: the number settling is the con
 
 ### Overspend and calm states
 
-| State                     | Copy                                                                          |
-| ------------------------- | ----------------------------------------------------------------------------- |
-| Line over plan            | _20 € de plus que prévu_                                                      |
-| Weekly line over its week | _8 € de plus cette semaine_                                                   |
-| Left to spend at zero     | _Plus rien à dépenser jusqu’au 4 janvier._                                    |
-| Left to spend negative    | _48 € de plus que le plan ce mois-ci._ + action _Prendre sur une autre ligne_ |
-| Line exactly on plan      | _Tout est dépensé_                                                            |
-| Line unused               | _Rien dépensé_                                                                |
+| State                            | Copy                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| Line over plan                   | _20 € de plus que prévu_                                                      |
+| Weekly line over its week        | _8 € de plus cette semaine_                                                   |
+| Left to spend at zero            | _Plus rien à dépenser jusqu’au 4 janvier._                                    |
+| Left to spend negative           | _48 € de plus que le plan ce mois-ci._ + action _Prendre sur une autre ligne_ |
+| Past month, not closed, negative | _48 € de plus que le plan en novembre._ + action _Clôturer novembre_          |
+| Line exactly on plan             | _Tout est dépensé_                                                            |
+| Line unused                      | _Rien dépensé_                                                                |
 
 ### Home banners
 

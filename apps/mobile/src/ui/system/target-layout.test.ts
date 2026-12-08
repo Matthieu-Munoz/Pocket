@@ -124,6 +124,33 @@ describe("chip target", () => {
   });
 });
 
+describe("chip target width (10-accessibility: 48 × 48dp)", () => {
+  /** How many dp wide the target of `id` is along the horizontal line at y. */
+  function targetWidth(screen: HitBox, y: number, id: string): number {
+    let cols = 0;
+    for (let x = 0; x < 360; x++) if (hitTest(screen, x, y) === id) cols++;
+    return cols;
+  }
+
+  it("gives a short label and its close button 48dp wide targets", () => {
+    const short = chipHitBoxes({ mainWidth: 30, removable: true });
+    const screen = onScreen(short);
+    const { top } = edges(short);
+    expect(targetWidth(screen, top + 16, "chip")).toBeGreaterThanOrEqual(
+      size.touchTarget,
+    );
+    expect(targetWidth(screen, top + 16, "remove")).toBeGreaterThanOrEqual(
+      size.touchTarget,
+    );
+  });
+
+  it("draws the close part only as wide as its padding and icon", () => {
+    const input = chipHitBoxes({ mainWidth: 96, removable: true });
+    expect(input.closeFace).toBe(CHIP_CLOSE_WIDTH);
+    expect(CHIP_CLOSE_WIDTH).toBeLessThan(size.touchTarget);
+  });
+});
+
 describe("segmented buttons target", () => {
   const layout = segmentedHitBoxes({ width: 328, count: 3 });
   const middle = ROW_LEFT + 328 / 2;

@@ -21,9 +21,18 @@ export const SEGMENT_INSET = targetInset(size.button);
 export const CHIP_CLOSE_PADDING = { left: space[3], right: space[2] };
 export const CHIP_CLOSE_WIDTH =
   CHIP_CLOSE_PADDING.left + size.iconInline + CHIP_CLOSE_PADDING.right;
+/**
+ * The close's target: 48dp wide, its 38dp face drawn at the start and the
+ * rest an invisible strip past the chip's end (Material's input chip).
+ */
+export const CHIP_CLOSE_TARGET = Math.max(CHIP_CLOSE_WIDTH, size.touchTarget);
+/** The label's target, and so its visible part, is never narrower than 48dp. */
+export const CHIP_MIN_WIDTH = size.touchTarget;
 
 export type TargetLayout = {
   box: HitBox;
+  /** An input chip's visible close part (dp), narrower than its target. */
+  closeFace?: number;
   /** Where the visible control sits in `box`. */
   visual: { top: number; height: number };
 };
@@ -42,15 +51,14 @@ export function chipHitBoxes({
   removable: boolean;
 }): TargetLayout {
   const height = size.chip + 2 * CHIP_INSET;
-  const children: HitBox[] = [
-    { id: "chip", x: 0, y: 0, width: mainWidth, height },
-  ];
+  const main = Math.max(mainWidth, CHIP_MIN_WIDTH);
+  const children: HitBox[] = [{ id: "chip", x: 0, y: 0, width: main, height }];
   if (removable) {
     children.push({
       id: "remove",
-      x: mainWidth,
+      x: main,
       y: 0,
-      width: CHIP_CLOSE_WIDTH,
+      width: CHIP_CLOSE_TARGET,
       height,
     });
   }
@@ -58,11 +66,12 @@ export function chipHitBoxes({
     box: {
       x: 0,
       y: 0,
-      width: mainWidth + (removable ? CHIP_CLOSE_WIDTH : 0),
+      width: main + (removable ? CHIP_CLOSE_TARGET : 0),
       height,
       children,
     },
     visual: { top: CHIP_INSET, height: size.chip },
+    ...(removable ? { closeFace: CHIP_CLOSE_WIDTH } : null),
   };
 }
 

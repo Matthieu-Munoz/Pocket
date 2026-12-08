@@ -17,7 +17,13 @@ import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
 import { Icon } from "./Icon";
 import { chipLook } from "./selection-look";
-import { CHIP_CLOSE_PADDING, CHIP_INSET } from "./target-layout";
+import {
+  CHIP_CLOSE_PADDING,
+  CHIP_CLOSE_TARGET,
+  CHIP_CLOSE_WIDTH,
+  CHIP_INSET,
+  CHIP_MIN_WIDTH,
+} from "./target-layout";
 
 export type ChipProps = {
   label: string;
@@ -77,7 +83,7 @@ export function Chip({
           ...(selected !== undefined ? { selected } : null),
         }}
         testID={testID}
-        style={styles.target}
+        style={[styles.target, styles.mainTarget]}
       >
         {({ pressed }) => (
           <View
@@ -107,7 +113,7 @@ export function Chip({
           disabled={disabled}
           accessibilityRole="button"
           accessibilityLabel={removeLabel}
-          style={styles.target}
+          style={[styles.target, styles.closeTarget]}
         >
           {({ pressed }) => (
             <View
@@ -135,6 +141,9 @@ const styles = StyleSheet.create({
   // A row that doesn't clip: its two pressables stretch to the same height.
   chip: { flexDirection: "row", alignSelf: "flex-start" },
   target: { paddingVertical: CHIP_INSET },
+  mainTarget: { minWidth: CHIP_MIN_WIDTH },
+  // 48dp wide; the face keeps its own width and the rest is invisible target.
+  closeTarget: { width: CHIP_CLOSE_TARGET, alignItems: "flex-start" },
   face: {
     flexGrow: 1,
     flexDirection: "row",
@@ -154,6 +163,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 0,
     borderBottomLeftRadius: 0,
     borderLeftWidth: 0,
+    flexGrow: 0,
+    width: CHIP_CLOSE_WIDTH,
     paddingLeft: CHIP_CLOSE_PADDING.left,
     paddingRight: CHIP_CLOSE_PADDING.right,
   },
