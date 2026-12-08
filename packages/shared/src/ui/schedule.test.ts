@@ -372,18 +372,29 @@ describe("fitMeta", () => {
       text: "Tous les mois, prélevé le 10, automatique",
       icons: ["bolt"],
     });
-    expect(fitMeta(loyer, 1)).toEqual({
-      text: "Tous les mois, prélevé le 5",
-      icons: [],
-    });
   });
 
-  it("drops the mode's icon with its words, keeps the flags", () => {
+  it("keeps the mode's icon when its words drop to fit (Line row § Meta icons)", () => {
+    expect(fitMeta(loyer, 1)).toEqual({
+      text: "Tous les mois, prélevé le 5",
+      icons: ["bolt"],
+    });
+    expect(fitMeta(loyer, maxDrop(loyer))).toEqual({
+      text: "Tous les mois",
+      icons: ["bolt"],
+    });
     const netflix = lineMeta(row(byId(X.lines.netflix)), at);
     expect(fitMeta(netflix, 1)).toEqual({
       text: "Tous les mois, prélevé le 15",
-      icons: ["autorenew"],
+      icons: ["bolt", "autorenew"],
     });
+  });
+
+  it("shows no mode icon for a schedule with no mode segment", () => {
+    const sorties = lineMeta(row(byId(X.lines.sorties)), at);
+    expect(sorties.icons).not.toContain("bolt");
+    expect(sorties.icons).not.toContain("schedule");
+    expect(fitMeta(sorties, 0).icons).toEqual(sorties.icons);
   });
 
   it("knows how far a meta can shrink", () => {

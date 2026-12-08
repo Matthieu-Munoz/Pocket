@@ -313,20 +313,21 @@ export function lineMeta(row: PlanLineText, ctx: ScheduleContext): LineMeta {
   return { text: joinSegments(segments), segments, icons: [...mode, ...flags] };
 }
 
-const MODE_ICONS: ReadonlySet<LineMetaIcon> = new Set(["bolt", "schedule"]);
-
-/** The meta with `drop` schedule segments dropped; the mode's icon goes with its words. */
+/**
+ * The meta with `drop` schedule segments dropped. The icons stay: the mode's
+ * icon is the one left without its words once the mode segment drops
+ * (pocket-components § Line row, Meta icons). `lineMeta` gives no mode icon
+ * when the schedule has no mode segment at all.
+ */
 export function fitMeta(
   meta: LineMeta,
   drop: number,
 ): { text: string; icons: LineMetaIcon[] } {
   if (!meta.segments || drop === 0)
     return { text: meta.text, icons: meta.icons };
-  const kept = fitSegments(meta.segments, drop);
-  const hasMode = kept.some((s) => s.kind === "mode");
   return {
-    text: joinSegments(kept),
-    icons: meta.icons.filter((i) => hasMode || !MODE_ICONS.has(i)),
+    text: joinSegments(fitSegments(meta.segments, drop)),
+    icons: meta.icons,
   };
 }
 
