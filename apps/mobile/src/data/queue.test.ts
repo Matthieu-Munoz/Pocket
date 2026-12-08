@@ -1,4 +1,4 @@
-import type { Id } from "@pocket/shared";
+import { ERROR_MESSAGES, type Id } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   applyResults,
@@ -470,5 +470,16 @@ describe("results and failures", () => {
     markAttempted(q, [tid("a1")]);
     applyResults(q, [{ opId: tid("a1"), status: "ok" }]);
     expect(q).toEqual(frozen);
+  });
+});
+
+describe("applyResults without a reason", () => {
+  it("keeps the French invalid-request message, never an English word", () => {
+    const ctx = context();
+    let q = markAttempted(enqueueUpsert(emptyQueue(), NEW, upsertBody(), ctx), [
+      tid("a1"),
+    ]);
+    q = applyResults(q, [{ opId: tid("a1"), status: "rejected" }]);
+    expect(q.pending[0]?.failure).toBe(ERROR_MESSAGES.invalid);
   });
 });
