@@ -6,8 +6,9 @@
  * Import after Tailwind: @import "tailwindcss"; @import "@pocket/tokens/css";
  * Light values live in @theme (emitted on :root); dark and high contrast
  * override the same custom properties. The theme follows the device.
- * Tailwind inlines shadow values into shadow-* utilities: for the dark
- * (half-opacity) shadows use shadow-(--shadow-level2) or var(--shadow-level2).
+ * Shadows: use shadow-level1..4 (or var(--elevation-shadow-level2)); both
+ * switch to the half-opacity values in dark. Tailwind's default shadow-sm,
+ * shadow-md… are removed.
  * Text utilities set size, line height, tracking and weight; apply the
  * --text-*--font-variation-settings and --font-feature-settings yourself.
  */
@@ -290,10 +291,10 @@
   --text-amount-entry--font-feature-settings: "tnum", "lnum";
   --pencil-font-variation-settings: "slnt" -10;
   --pencil-font-weight-delta: -50;
-  --shadow-level1: 0 1px 2px rgb(0 0 0 / 0.06), 0 1px 3px 1px rgb(0 0 0 / 0.04);
-  --shadow-level2: 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 6px 2px rgb(0 0 0 / 0.05);
-  --shadow-level3: 0 1px 3px rgb(0 0 0 / 0.10), 0 4px 8px 3px rgb(0 0 0 / 0.06);
-  --shadow-level4: 0 2px 3px rgb(0 0 0 / 0.10), 0 6px 10px 4px rgb(0 0 0 / 0.06);
+  --elevation-shadow-level1: 0 1px 2px rgb(0 0 0 / 0.06), 0 1px 3px 1px rgb(0 0 0 / 0.04);
+  --elevation-shadow-level2: 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 6px 2px rgb(0 0 0 / 0.05);
+  --elevation-shadow-level3: 0 1px 3px rgb(0 0 0 / 0.10), 0 4px 8px 3px rgb(0 0 0 / 0.06);
+  --elevation-shadow-level4: 0 2px 3px rgb(0 0 0 / 0.10), 0 6px 10px 4px rgb(0 0 0 / 0.06);
   --scrim-opacity: 0.32;
   --duration-spatial-fast: 221ms;
   --easing-spatial-fast: linear(0, 0.023, 0.083, 0.168, 0.27, 0.38, 0.491, 0.598, 0.697, 0.786, 0.864, 0.929, 0.982, 1.023, 1.054, 1.075, 1.088, 1.094, 1.094, 1.091, 1.084, 1.075, 1.065, 1.054, 1.044, 1.034, 1.025, 1.017, 1);
@@ -344,6 +345,26 @@
   --state-layer-disabled-content: 0.38;
   --state-layer-disabled-container: 0.12;
   --state-layer-disabled-field-container: 0.04;
+}
+
+@utility shadow-level1 {
+  --tw-shadow: var(--elevation-shadow-level1);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+@utility shadow-level2 {
+  --tw-shadow: var(--elevation-shadow-level2);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+@utility shadow-level3 {
+  --tw-shadow: var(--elevation-shadow-level3);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+@utility shadow-level4 {
+  --tw-shadow: var(--elevation-shadow-level4);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
 :root {
@@ -444,10 +465,10 @@
     --color-group-lilas-container: #3B2F4C;
     --color-group-lilas-on-container: #E8D5FF;
     --color-group-lilas-accent: #BFA5E4;
-    --shadow-level1: 0 1px 2px rgb(0 0 0 / 0.03), 0 1px 3px 1px rgb(0 0 0 / 0.02);
-    --shadow-level2: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 6px 2px rgb(0 0 0 / 0.025);
-    --shadow-level3: 0 1px 3px rgb(0 0 0 / 0.05), 0 4px 8px 3px rgb(0 0 0 / 0.03);
-    --shadow-level4: 0 2px 3px rgb(0 0 0 / 0.05), 0 6px 10px 4px rgb(0 0 0 / 0.03);
+    --elevation-shadow-level1: 0 1px 2px rgb(0 0 0 / 0.03), 0 1px 3px 1px rgb(0 0 0 / 0.02);
+    --elevation-shadow-level2: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 6px 2px rgb(0 0 0 / 0.025);
+    --elevation-shadow-level3: 0 1px 3px rgb(0 0 0 / 0.05), 0 4px 8px 3px rgb(0 0 0 / 0.03);
+    --elevation-shadow-level4: 0 2px 3px rgb(0 0 0 / 0.05), 0 6px 10px 4px rgb(0 0 0 / 0.03);
   }
 }
 

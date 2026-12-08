@@ -146,7 +146,9 @@ describe("web CSS", () => {
     // −0.96sp at 64sp: tracking −1.5 % (03-typography.md), whatever the size
     expect(theme.get("--text-amount-hero--letter-spacing")).toBe("-0.015em");
     expect(theme.get("--text-amount-hero-cents")).toBe("2.75rem");
-    expect(theme.get("--shadow-level1")).toContain("rgb(0 0 0 / 0.06)");
+    expect(theme.get("--elevation-shadow-level1")).toContain(
+      "rgb(0 0 0 / 0.06)",
+    );
     expect(theme.get("--radius-medium")).toBe("0.75rem");
     expect(theme.get("--spacing-button")).toBe("2.5rem");
     expect(theme.get("--duration-spatial-fast")).toBe("221ms");
@@ -166,14 +168,26 @@ describe("web CSS", () => {
     expect(hcLight.get("--color-primary")).toBe("#000A99");
     expect(hcDark.get("--color-primary")).toBe("#F0EEFF");
     // dark shadows: the light values at half opacity (05-shape-elevation.md)
-    expect(dark.get("--shadow-level1")).toBe(
+    expect(dark.get("--elevation-shadow-level1")).toBe(
       "0 1px 2px rgb(0 0 0 / 0.03), 0 1px 3px 1px rgb(0 0 0 / 0.02)",
     );
   });
 
-  it("has no var() inside values", () => {
-    for (const m of css.matchAll(/--[\w-]+\s*:\s*([^;]+);/g)) {
+  it("has no var() inside token values", () => {
+    // @utility blocks read the tokens through var(); token values never do
+    const tokens = css.replace(/@utility [\w-]+ \{[^}]*\}/g, "");
+    expect(tokens).not.toContain("@utility");
+    for (const m of tokens.matchAll(/--[\w-]+\s*:\s*([^;]+);/g)) {
       expect(m[1]).not.toContain("var(");
     }
+  });
+
+  it("keeps shadows out of Tailwind's --shadow-* namespace", () => {
+    // Tailwind would inline a --shadow-* value into its utility, so the dark
+    // override would never reach it; only the reset lives in that namespace
+    expect(block("@theme")).toContain("--shadow-*: initial;");
+    expect([...theme.keys()].filter((n) => n.startsWith("--shadow-"))).toEqual(
+      [],
+    );
   });
 });

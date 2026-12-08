@@ -611,6 +611,19 @@ const halfOpacity = (shadow: string) =>
     (_, a: string) => `/ ${Number((Number(a) / 2).toFixed(3))})`,
   );
 
+const shadowVar = (level: string) => `--elevation-shadow-${kebab(level)}`;
+
+/** Tailwind 4's box-shadow stack, with fallbacks for when no ring utility registers the --tw-* properties. */
+const SHADOW_STACK = [
+  "--tw-inset-shadow",
+  "--tw-inset-ring-shadow",
+  "--tw-ring-offset-shadow",
+  "--tw-ring-shadow",
+]
+  .map((n) => `var(${n}, 0 0 #0000)`)
+  .concat("var(--tw-shadow)")
+  .join(", ");
+
 function rules(
   selector: string,
   decls: [string, string][],
@@ -654,8 +667,10 @@ function tokensCss(m: Model): string {
     }
     theme.push(...textDecls(`--text-amount-${kebab(k)}`, v.web));
   }
+  // Outside Tailwind's --shadow-* namespace: Tailwind would inline the light
+  // value into shadow-* utilities and the dark override would never apply.
   for (const [k, v] of Object.entries(m.webShadow))
-    theme.push([`--shadow-${kebab(k)}`, v]);
+    theme.push([shadowVar(k), v]);
   theme.push(["--scrim-opacity", String(m.elevation.scrimOpacity)]);
   const motionDecls = (
     prefix: string,
@@ -690,8 +705,18 @@ function tokensCss(m: Model): string {
   }
 
   const darkShadows = Object.entries(m.webShadow).map(
-    ([k, v]): [string, string] => [`--shadow-${kebab(k)}`, halfOpacity(v)],
+    ([k, v]): [string, string] => [shadowVar(k), halfOpacity(v)],
   );
+  // shadow-levelN reads the custom property, so it follows the scheme, and
+  // composes with ring-* like Tailwind's own shadow utilities.
+  const shadowUtilities = Object.keys(m.webShadow)
+    .map(
+      (k) => `@utility shadow-${kebab(k)} {
+  --tw-shadow: var(${shadowVar(k)});
+  box-shadow: ${SHADOW_STACK};
+}`,
+    )
+    .join("\n\n");
 
   // Biome's CSS formatter would lowercase the hex values and wrap long ones:
   // the file stays exactly as generated (lint still runs on it).
@@ -702,13 +727,16 @@ function tokensCss(m: Model): string {
  * Import after Tailwind: @import "tailwindcss"; @import "@pocket/tokens/css";
  * Light values live in @theme (emitted on :root); dark and high contrast
  * override the same custom properties. The theme follows the device.
- * Tailwind inlines shadow values into shadow-* utilities: for the dark
- * (half-opacity) shadows use shadow-(--shadow-level2) or var(--shadow-level2).
+ * Shadows: use shadow-level1..4 (or var(--elevation-shadow-level2)); both
+ * switch to the half-opacity values in dark. Tailwind's default shadow-sm,
+ * shadow-md… are removed.
  * Text utilities set size, line height, tracking and weight; apply the
  * --text-*--font-variation-settings and --font-feature-settings yourself.
  */
 
 ${rules("@theme static", theme)}
+
+${shadowUtilities}
 
 :root {
   color-scheme: light dark;
