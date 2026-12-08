@@ -13,7 +13,7 @@ const SIZES = {
   chip: { box: "size-avatar-chip", icon: 18 },
 } as const;
 
-/** A group's (or its line's) avatar: the group icon on its color (pocket-components § Avatars). Decorative. */
+/** A group's (or its line's) avatar: the group icon on its fill (pocket-components § Avatars; rebrand § Color). Decorative. */
 export function GroupAvatar({
   color,
   icon,
@@ -33,8 +33,8 @@ export function GroupAvatar({
       className={cx(
         "inline-flex shrink-0 items-center justify-center rounded-full",
         box,
-        colors.container,
-        colors.onContainer,
+        colors.fill,
+        colors.onFill,
         className,
       )}
     >

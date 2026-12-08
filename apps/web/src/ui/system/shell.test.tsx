@@ -1,0 +1,128 @@
+import type { MonthKey } from "@pocket/shared";
+import { POCKET_GLYPH } from "@pocket/shared";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { GroupAvatar } from "@/ui/plan/group-avatar";
+import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
+import { EmptyState } from "@/ui/pocket/empty-state";
+import { MonthSwitcher } from "@/ui/pocket/month-switcher";
+import { NavigationShell } from "./navigation-shell";
+import { splitFirstWord, TopAppBar } from "./top-app-bar";
+import { glyphParts, PocketGlyph, Wordmark } from "./wordmark";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/plan" }));
+
+describe("NavigationShell", () => {
+  const html = renderToStaticMarkup(
+    <NavigationShell>
+      <p>Contenu</p>
+    </NavigationShell>,
+  );
+
+  it("marks the current destination with the yellow indicator", () => {
+    expect(html).toMatch(
+      /aria-current="page"[^>]*class="[^"]*bg-nav-indicator text-on-nav-indicator/,
+    );
+    expect(html).not.toContain("bg-secondary-container text-on-secondary");
+  });
+
+  it("puts the wordmark in Encre in the sidebar header", () => {
+    expect(html).toContain("fill-primary");
+  });
+
+  it("has the pocket Add button: Ajouter in the sidebar, the FAB elsewhere", () => {
+    expect(html).toMatch(/<button[^>]*>.*?Ajouter<\/button>/);
+    expect(html).toContain('aria-label="Ajouter une dépense"');
+  });
+});
+
+describe("TopAppBar", () => {
+  it("splits the first word off a title", () => {
+    expect(splitFirstWord("Plan")).toEqual(["Plan", ""]);
+    expect(splitFirstWord("Lignes archivées")).toEqual([
+      "Lignes",
+      " archivées",
+    ]);
+  });
+
+  it("swipes the first word on top-level screens only", () => {
+    const top = renderToStaticMarkup(<TopAppBar title="Plan" topLevel />);
+    expect(top).toContain('<span class="title-swipe">Plan</span>');
+    const inner = renderToStaticMarkup(<TopAppBar title="Lignes archivées" />);
+    expect(inner).not.toContain("title-swipe");
+  });
+});
+
+describe("brand marks", () => {
+  it("splits the glyph into the bar and the pocket", () => {
+    const [bar, body] = glyphParts();
+    expect(bar).toMatch(/^M.*Z$/);
+    expect(body).toMatch(/^M.*Z$/);
+    expect(`${bar}${body}`).toBe(POCKET_GLYPH.d);
+  });
+
+  it("draws the bar in Surligneur on a brand surface", () => {
+    const html = renderToStaticMarkup(<PocketGlyph tone="onBrand" bar />);
+    expect(html).toContain("fill-tertiary-fixed");
+    expect(html).toContain("fill-on-brand");
+  });
+
+  it("colors the wordmark per surface", () => {
+    expect(renderToStaticMarkup(<Wordmark tone="onBrand" />)).toContain(
+      "fill-on-brand",
+    );
+    expect(renderToStaticMarkup(<Wordmark />)).toContain("fill-on-surface");
+  });
+});
+
+describe("Pocket components", () => {
+  it("draws the empty state as a pocket holding its icon", () => {
+    const html = renderToStaticMarkup(
+      <EmptyState icon="edit_note" title="Ton plan est vide" />,
+    );
+    expect(html).toContain("bg-brand");
+    expect(html).toContain(">edit_note<");
+    const group = renderToStaticMarkup(
+      <EmptyState icon="savings" tone="mimosa" title="La poche est vide" />,
+    );
+    expect(group).toContain("bg-group-mimosa-fill");
+  });
+
+  it("highlights the current month", () => {
+    const at = {
+      current: "2026-12" as MonthKey,
+      min: "2026-07" as MonthKey,
+      max: "2027-12" as MonthKey,
+      onChange: () => {},
+    };
+    expect(
+      renderToStaticMarkup(
+        <MonthSwitcher {...at} month={"2026-12" as MonthKey} />,
+      ),
+    ).toContain("bg-highlight");
+    expect(
+      renderToStaticMarkup(
+        <MonthSwitcher {...at} month={"2027-01" as MonthKey} />,
+      ),
+    ).not.toContain("bg-highlight");
+  });
+
+  it("fills group avatars with the group's fill", () => {
+    const html = renderToStaticMarkup(
+      <GroupAvatar color="menthe" icon="shopping_cart" />,
+    );
+    expect(html).toContain("bg-group-menthe-fill");
+    expect(html).toContain("text-group-menthe-on-fill");
+  });
+
+  it("sets the plan summary on a white object", () => {
+    const html = renderToStaticMarkup(
+      <PlanSummaryFigures
+        summary={{ income: 240000, expenses: 181765, margin: 58235 }}
+        month={"2026-12" as MonthKey}
+        current={"2026-12" as MonthKey}
+      />,
+    );
+    expect(html).toContain("bg-object");
+  });
+});

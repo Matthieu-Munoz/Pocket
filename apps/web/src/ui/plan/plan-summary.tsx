@@ -19,7 +19,8 @@ export function monthInText(month: MonthKey, current: MonthKey): string {
 /**
  * Plan's three figures for the month (plan.md § Content hierarchy), all in
  * pencil: _Revenus prévus_, _Dépenses prévues_, _Marge prévue_; a negative
- * margin keeps the real minus and adds a sentence, no color.
+ * margin keeps the real minus and adds a sentence, no color. A white object
+ * on the tinted page (rebrand § Components).
  */
 export function PlanSummaryFigures({
   summary,
@@ -40,7 +41,10 @@ export function PlanSummaryFigures({
   return (
     <section
       aria-label={`Plan de ${monthInText(month, current)}`}
-      className={cx("flex flex-col gap-2", className)}
+      className={cx(
+        "flex flex-col gap-2 rounded-extra-large bg-object px-5 py-4",
+        className,
+      )}
     >
       <dl className="flex flex-wrap gap-x-6 gap-y-2">
         {figures.map((f) => (

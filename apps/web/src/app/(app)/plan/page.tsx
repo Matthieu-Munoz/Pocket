@@ -120,7 +120,7 @@ async function PlanContent({
 function PlanSkeleton() {
   return (
     <div className="mx-auto w-full max-w-[45rem] px-4 min-[600px]:px-6 min-[840px]:px-8">
-      <TopAppBar title="Plan" />
+      <TopAppBar title="Plan" topLevel />
       <div aria-hidden className="flex flex-col gap-6">
         <div className="flex gap-6">
           {[0, 1, 2].map((i) => (
