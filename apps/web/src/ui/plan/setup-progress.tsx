@@ -3,16 +3,21 @@ import { cx } from "@/ui/system/cx";
 /**
  * Where the owner is in _Premiers pas_ (pocket-components § Setup progress):
  * the label above equal segments; done ones in ink, the current one on the
- * highlighter, the rest to come. Not a focus stop: the step title carries it.
+ * highlighter, skipped ones (_Passer_) a well with a dashed pencil outline
+ * (they can still be done later), the rest to come. Not a focus stop: the
+ * step title carries it.
  */
 export function SetupProgress({
   current,
   total,
+  skipped = [],
   className,
 }: {
   /** 1-based. */
   current: number;
   total: number;
+  /** 1-based steps passed with _Passer_. */
+  skipped?: readonly number[];
   className?: string;
 }) {
   return (
@@ -29,11 +34,13 @@ export function SetupProgress({
               key={i}
               className={cx(
                 "h-1.5 flex-1 rounded-full transition-colors",
-                step < current
-                  ? "bg-ink"
-                  : step === current
-                    ? "bg-highlight"
-                    : "bg-surface-container-high",
+                step === current
+                  ? "bg-highlight"
+                  : skipped.includes(step)
+                    ? "border-[1.5px] border-dashed border-pencil-line bg-surface-container-high"
+                    : step < current
+                      ? "bg-ink"
+                      : "bg-surface-container-high",
               )}
             />
           );
