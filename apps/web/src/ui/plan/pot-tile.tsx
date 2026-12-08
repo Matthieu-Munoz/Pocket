@@ -72,7 +72,7 @@ export function PotTile({
           <span className="flex min-w-0 flex-1 flex-col gap-2">
             <span className="flex items-baseline gap-3">
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-title-medium text-on-surface">
+                <span className="line-clamp-2 text-title-medium text-on-surface">
                   {pot.name}
                 </span>
                 <span className="text-body-small text-on-surface-variant">

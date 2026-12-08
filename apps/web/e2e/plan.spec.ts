@@ -9,9 +9,9 @@
 // gives the fixture's months when run in décembre 2026 and valid ones later.
 import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, expectAccessible, test } from "./fixtures";
 
-const SHOTS = "/private/tmp/pocket-shots/web-plan";
+const SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/web-plan";
 const MONTH = "2026-12";
 
 type LineSpec = {
@@ -121,16 +121,28 @@ const LINES: LineSpec[] = [
   { group: "Revenus", name: "Titres-restaurant", amount: "180", dueDay: "5" },
 ];
 
+/** A line row: an option of Plan's listbox. */
 const rowOf = (page: Page, name: string) =>
-  page.getByRole("link", { name: new RegExp(`^${name},`) });
+  page.getByRole("option", { name: new RegExp(`^${name},`) });
+
+/** A line row in setup step 5: a button opening the line's sheet. */
+const setupRowOf = (page: Page, name: string) =>
+  page.getByRole("button", { name: new RegExp(`^${name},`) });
 
 async function shoot(page: Page, name: string) {
   mkdirSync(SHOTS, { recursive: true });
+  // Next's dev badge is not part of the app; arrival motion at its end state.
+  await page.addStyleTag({
+    content: "nextjs-portal { display: none !important; }",
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const size = page.viewportSize();
-  for (const width of [390, 1440]) {
+  // Compact and expanded (and large, where Plan is list-detail).
+  for (const width of [390, 1000, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
+      await page.waitForTimeout(300);
       await page.screenshot({
         path: `${SHOTS}/${name}-${width}-${scheme}.png`,
         fullPage: true,
@@ -199,7 +211,7 @@ async function addPot(
   },
 ): Promise<string | null> {
   await page.getByRole("button", { name: "Créer une poche" }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog", { name: "Créer une poche" });
   await dialog.getByLabel("Nom").fill(fields.name);
   await dialog.getByLabel("Solde aujourd’hui").fill(fields.balance);
   let month: string | null = null;
@@ -212,8 +224,9 @@ async function addPot(
   }
   await dialog.getByRole("button", { name: "Enregistrer" }).click();
   await expect(dialog).toBeHidden();
+  // The Pot tile: one button, named from its content.
   await expect(
-    page.getByRole("button", { name: `Modifier le solde de ${fields.name}` }),
+    page.getByRole("button", { name: new RegExp(`^${fields.name} `) }),
   ).toBeVisible();
   return month;
 }
@@ -249,7 +262,7 @@ async function addLine(page: Page, line: LineSpec) {
       .selectOption(line.yearMonth);
   }
   if (line.dueDay) {
-    await dialog.getByLabel(/^(Prélevé|Reçu|Viré) le$/).fill(line.dueDay);
+    await dialog.getByLabel(/^(Prélevé|Reçu|Versé) le$/).fill(line.dueDay);
   }
   if (line.pot) {
     await dialog.getByLabel("Vers la poche").selectOption({ label: line.pot });
@@ -272,7 +285,7 @@ async function addLine(page: Page, line: LineSpec) {
     .getByRole("button", { name: "Enregistrer", exact: true })
     .click();
   await expect(dialog).toBeHidden();
-  await expect(rowOf(page, line.name)).toBeVisible();
+  await expect(setupRowOf(page, line.name)).toBeVisible();
 }
 
 test.describe
@@ -311,6 +324,18 @@ test.describe
         .click();
       await expect(page).toHaveURL("/setup/start-day");
 
+      await expectAccessible(page, "Plan, empty");
+      // Unbuilt destinations say so in French (R5).
+      await page.goto("/reports");
+      await expect(
+        page.getByRole("heading", { name: "Cet écran arrive bientôt." }),
+      ).toBeVisible();
+      await page.goto("/nulle-part");
+      await expect(
+        page.getByRole("heading", { name: "Cette page n’existe pas." }),
+      ).toBeVisible();
+      await page.goto("/setup/start-day");
+
       // Step 1 keeps the 5th.
       await expect(
         page.getByRole("heading", {
@@ -319,6 +344,7 @@ test.describe
         }),
       ).toBeVisible();
       await expect(page.getByRole("radio", { name: "Le 5" })).toBeChecked();
+      await expectAccessible(page, "setup step 1");
       await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/accounts");
 
@@ -328,6 +354,26 @@ test.describe
       ).toBeDisabled();
       await addAccount(page, "Compte courant", { balance: "1482,35" });
       await expect(page.getByText("Compte courant, par défaut")).toBeVisible();
+
+      // A missing name says so under the field and keeps focus there (R14).
+      await page.getByRole("button", { name: "Espèces", exact: true }).click();
+      const sheet = page.getByRole("dialog");
+      await sheet.getByLabel("Nom").fill("");
+      await sheet.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(sheet.getByLabel("Nom")).toBeFocused();
+      await expect(sheet.getByLabel("Nom")).toHaveAccessibleDescription(
+        "Donne un nom à ce compte",
+      );
+      await expectAccessible(page, "setup step 2, account sheet with errors");
+      // Annuler with changes asks first (patterns § Leaving unsaved changes).
+      await sheet.getByLabel("Solde aujourd’hui").fill("12");
+      await sheet.getByRole("button", { name: "Annuler" }).click();
+      await page
+        .getByRole("alertdialog", { name: "Abandonner les modifications ?" })
+        .getByRole("button", { name: "Abandonner" })
+        .click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+
       await addAccount(page, "Compte épargne", {
         name: "Livret A",
         balance: "6200",
@@ -378,8 +424,12 @@ test.describe
         page.getByText("Livret A : 6 200,00 €, dont 203,32 € non attribués"),
       ).toBeVisible();
       await expect(
-        page.getByText(`Objectif 3 000 € en ${voyageMonth}`),
+        page.getByText(
+          `1 800,00 € sur 3 000 € (objectif ${(voyageMonth ?? "").split(" ")[0]}`,
+        ),
       ).toBeVisible();
+      await expectAccessible(page, "setup step 3");
+      await shoot(page, "setup-step-3");
       await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/groups");
 
@@ -387,11 +437,20 @@ test.describe
       const groups = page.getByRole("checkbox");
       await expect(groups).toHaveCount(11);
       for (const box of await groups.all()) await expect(box).toBeChecked();
+      // The name opens the editor; only the box toggles.
+      await page.getByRole("button", { name: "Logement", exact: true }).click();
+      await expect(
+        page.getByRole("dialog", { name: "Modifier le groupe" }),
+      ).toBeVisible();
+      await expectAccessible(page, "setup step 4, group editor");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expectAccessible(page, "setup step 4");
       await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/lines");
 
       // Step 5: every line but Ordinateur; the loans are already there.
-      await expect(rowOf(page, "Prêt auto")).toBeVisible();
+      await expect(setupRowOf(page, "Prêt auto")).toBeVisible();
       await expect(
         page.getByText("Sans revenu prévu, le reste à dépenser sera négatif."),
       ).toBeVisible();
@@ -400,6 +459,7 @@ test.describe
         page.getByText("Sans revenu prévu, le reste à dépenser sera négatif."),
       ).toBeHidden();
       await expect(page.getByText(/^Marge prévue en /)).toBeVisible();
+      await expectAccessible(page, "setup step 5");
       await shoot(page, "setup-step-5");
 
       await page.getByRole("button", { name: "Continuer" }).click();
@@ -417,6 +477,7 @@ test.describe
       ] as const) {
         await rowOf(page, name).click();
         const editor = page.getByRole("region", { name: "Détail" });
+        await editor.getByRole("button", { name: "Plus d’options" }).click();
         await editor.getByLabel("À partir de").selectOption(MONTH);
         await editor.getByLabel("Jusqu’à").selectOption(until);
         await editor.getByRole("button", { name: "Enregistrer" }).click();
@@ -437,13 +498,43 @@ test.describe
       await page.goto(`/plan?month=${MONTH}`);
       await expect(figures).toBeVisible();
       await expect(rowOf(page, "Loyer")).toBeVisible();
+      await expectAccessible(page, "Plan");
+
+      // The list is a listbox (R32): ↑/↓ move between rows, Enter opens the
+      // editor with focus in it; from large, Escape comes back to the row.
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await rowOf(page, "Loyer").focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(rowOf(page, "Électricité")).toBeFocused();
+      await expect(page).toHaveURL(/line=/);
+      await page.keyboard.press("Enter");
+      const detail = page.getByRole("region", { name: "Détail" });
+      await expect(detail.getByLabel("Nom", { exact: true })).toBeFocused();
+      await expectAccessible(page, "Plan, line selected");
+      await page.keyboard.press("Escape");
+      await expect(rowOf(page, "Électricité")).toBeFocused();
+      await expect(rowOf(page, "Électricité")).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await page.goto(`/plan?month=${MONTH}`);
+      await expect(rowOf(page, "Loyer")).toBeVisible();
       await shoot(page, "plan");
+
+      // A line open in the detail pane (list-detail from large).
+      await rowOf(page, "Loyer").click();
+      await expect(
+        page.getByRole("region", { name: "Détail" }).getByLabel("Nom", {
+          exact: true,
+        }),
+      ).toHaveValue("Loyer");
+      await shoot(page, "plan-detail");
     });
 
     test("a weekly bill can't be saved", async ({ app: page }) => {
       await page.goto(`/plan?month=${MONTH}`);
       await page
-        .getByRole("link", { name: "Ajouter une ligne dans Logement" })
+        .getByRole("button", { name: "Ajouter une ligne dans Logement" })
         .click();
       const editor = page.getByRole("region", { name: "Détail" });
       await editor.getByRole("radio", { name: "Charge", exact: true }).check();

@@ -42,9 +42,13 @@ describe("LineRow, Plan web dense variant (R11)", () => {
     const out = html({ selected: true });
     expect(out).toMatch(/role="option"/);
     expect(out).toMatch(/aria-selected="true"/);
-    expect(out.replace(/[  ]/g, " ")).toContain(
-      'aria-label="Loyer, 780 euros prévus, tous les mois, prélevé le 5, automatique."',
+    // Named from content, so the name holds what is seen (WCAG 2.5.3): the
+    // visible parts are hidden from the tree, the sentence is sr-only.
+    expect(out).not.toContain("aria-label=");
+    expect(out.replace(/[\u00a0\u202f]/g, " ")).toContain(
+      '<span class="sr-only">Loyer, 780 euros prévus, tous les mois, prélevé le 5, automatique.</span>',
     );
+    expect(out).toMatch(/<span aria-hidden="true" class="contents">/);
   });
 
   it("puts the mode icon right after the mode words", () => {

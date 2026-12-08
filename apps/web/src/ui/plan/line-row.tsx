@@ -62,50 +62,56 @@ export function LineRow({
   const filled = selected || marked;
   const onFill = filled && "text-on-secondary-container!";
 
+  // Named from its content (WCAG 2.5.3, label in name): what is seen is
+  // hidden from the tree and the spoken sentence, starting with the name,
+  // is read instead.
   const content = (
     <>
-      <GroupAvatar color={group.color} icon={group.icon} size="dense" />
-      <span
-        className={cx(
-          "max-w-1/2 shrink-0 truncate text-body-large",
-          filled
-            ? "text-on-secondary-container"
-            : row.archived
-              ? "text-on-surface-variant"
-              : "text-on-surface",
-        )}
-      >
-        {line.name}
+      <span aria-hidden="true" className="contents">
+        <GroupAvatar color={group.color} icon={group.icon} size="dense" />
+        <span
+          className={cx(
+            "max-w-1/2 shrink-0 truncate text-body-large",
+            filled
+              ? "text-on-secondary-container"
+              : row.archived
+                ? "text-on-surface-variant"
+                : "text-on-surface",
+          )}
+        >
+          {line.name}
+        </span>
+        <span
+          ref={metaRef}
+          className={cx(
+            "flex min-w-0 flex-1 items-center gap-1 overflow-hidden whitespace-nowrap text-body-medium",
+            filled ? "text-on-secondary-container" : "text-pencil",
+          )}
+        >
+          {metaPieces(meta, drop).map((piece, i) =>
+            piece.kind === "text" ? (
+              // biome-ignore lint/suspicious/noArrayIndexKey: pieces keep their order
+              <span key={i} className="shrink-0 whitespace-pre">
+                {piece.text}
+              </span>
+            ) : (
+              <Icon
+                key={piece.icon}
+                name={piece.icon}
+                size={18}
+                className="shrink-0"
+              />
+            ),
+          )}
+        </span>
+        <MoneyText
+          cents={row.amount}
+          style="pencil"
+          inRow
+          className={cx("shrink-0", onFill)}
+        />
       </span>
-      <span
-        ref={metaRef}
-        className={cx(
-          "flex min-w-0 flex-1 items-center gap-1 overflow-hidden whitespace-nowrap text-body-medium",
-          filled ? "text-on-secondary-container" : "text-pencil",
-        )}
-      >
-        {metaPieces(meta, drop).map((piece, i) =>
-          piece.kind === "text" ? (
-            // biome-ignore lint/suspicious/noArrayIndexKey: pieces keep their order
-            <span key={i} className="shrink-0 whitespace-pre">
-              {piece.text}
-            </span>
-          ) : (
-            <Icon
-              key={piece.icon}
-              name={piece.icon}
-              size={18}
-              className="shrink-0"
-            />
-          ),
-        )}
-      </span>
-      <MoneyText
-        cents={row.amount}
-        style="pencil"
-        inRow
-        className={cx("shrink-0", onFill)}
-      />
+      <span className="sr-only">{label}</span>
     </>
   );
 
@@ -124,7 +130,6 @@ export function LineRow({
         id={id}
         role="option"
         aria-selected={selected}
-        aria-label={label}
         tabIndex={tabIndex ?? -1}
         onClick={onClick}
         onKeyDown={onKeyDown}
@@ -140,7 +145,6 @@ export function LineRow({
         ref={ref as Ref<HTMLButtonElement>}
         id={id}
         type="button"
-        aria-label={label}
         onClick={onClick}
         onKeyDown={onKeyDown}
         className={classes}

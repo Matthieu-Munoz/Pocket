@@ -120,6 +120,7 @@ export function PlanScreen(props: PlanScreenProps) {
   const [, startTransition] = useTransition();
   const dirty = useRef(false);
   const rowRefs = useRef(new Map<string, HTMLElement>());
+  const detailRef = useRef<HTMLElement>(null);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [marked, setMarked] = useState<Id | null>(null);
   const [active, setActive] = useState<Id | null>(null);
@@ -222,7 +223,12 @@ export function PlanScreen(props: PlanScreenProps) {
   const openRow = (id: Id, focusEditor: boolean) => {
     setActive(id);
     if (id === selectedId) {
-      if (focusEditor) setFocusDetail(id);
+      // Already in the pane: focus its first field.
+      if (focusEditor) {
+        detailRef.current
+          ?.querySelector<HTMLElement>("form input, form select")
+          ?.focus();
+      }
       return;
     }
     if (navigate(href({ line: id })) && focusEditor) setFocusDetail(id);
@@ -842,6 +848,7 @@ export function PlanScreen(props: PlanScreenProps) {
           {list}
         </section>
         <section
+          ref={detailRef}
           aria-label="Détail"
           className={cx(
             "min-w-0 flex-1 large:min-w-100 large:border-s large:border-divider large:ps-8",
