@@ -202,7 +202,9 @@ describe("DateField", () => {
     const html = renderToStaticMarkup(
       <DateField label="Date" value={null} disabled onChange={() => {}} />,
     );
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Choisir une date"|<button[^>]*aria-label="Choisir une date"[^>]*disabled=""/);
+    expect(html).toMatch(
+      /<button[^>]*disabled=""[^>]*aria-label="Choisir une date"|<button[^>]*aria-label="Choisir une date"[^>]*disabled=""/,
+    );
   });
 });
 

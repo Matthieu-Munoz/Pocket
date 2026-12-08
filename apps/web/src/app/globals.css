@@ -350,20 +350,22 @@
   transition: opacity var(--duration-effects-default)
     var(--easing-effects-default);
 
-  :checked ~ & {
-    opacity: 1;
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     stroke-dashoffset: 1;
     transition:
       opacity var(--duration-effects-default) var(--easing-effects-default),
       stroke-dashoffset var(--duration-effects-default)
-        var(--easing-effects-default);
+      var(--easing-effects-default);
 
     :checked ~ & {
       stroke-dashoffset: 0;
     }
+  }
+
+  /* After the motion rules, so specificity only grows within the rule. */
+  /* biome-ignore lint/style/noDescendingSpecificity: Biome compares this `&` with the press utility's, a different class */
+  :checked ~ & {
+    opacity: 1;
   }
 }
 
@@ -376,17 +378,13 @@
   opacity: 0;
   transition: opacity var(--duration-effects-fast) var(--easing-effects-fast);
 
-  :checked ~ & {
-    opacity: 1;
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     /* Leaving, it shrinks without the bounce, which would flip it through 0. */
     scale: 0;
     transition:
       opacity var(--duration-effects-fast) var(--easing-effects-fast),
       scale var(--duration-standard-spatial-fast)
-        var(--easing-standard-spatial-fast);
+      var(--easing-standard-spatial-fast);
 
     :checked ~ & {
       scale: 1;
@@ -394,6 +392,12 @@
         opacity var(--duration-effects-fast) var(--easing-effects-fast),
         scale var(--duration-spatial-fast) var(--easing-spatial-fast);
     }
+  }
+
+  /* After the motion rules, so specificity only grows within the rule. */
+  /* biome-ignore lint/style/noDescendingSpecificity: Biome compares this `&` with the press utility's, a different class */
+  :checked ~ & {
+    opacity: 1;
   }
 }
 

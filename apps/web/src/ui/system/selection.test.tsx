@@ -1,12 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Checkbox } from "./checkbox";
-import { RadioGroup } from "./radio-group";
 import { Chip } from "./chip";
-import {
-  SegmentedButtons,
-  type SegmentedOptions,
-} from "./segmented-buttons";
+import { RadioGroup } from "./radio-group";
+import { SegmentedButtons, type SegmentedOptions } from "./segmented-buttons";
 import { nextIndex } from "./segmented-logic";
 import { Switch } from "./switch";
 

@@ -96,7 +96,9 @@ describe("globals.css", () => {
     // Other amount fields: amount.title (22/28, 600).
     const field = block("@utility amount-field {");
     expect(field).toContain("font-size: var(--text-amount-title);");
-    expect(field).toContain("font-weight: var(--text-amount-title--font-weight);");
+    expect(field).toContain(
+      "font-weight: var(--text-amount-title--font-weight);",
+    );
     // A form's main amount: amount.display's weight at headlineSmall size.
     const main = block("@utility amount-field-main {");
     expect(main).toContain("font-size: var(--text-headline-small);");

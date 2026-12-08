@@ -101,7 +101,9 @@ export function checkMark(box: number): { d: string; length: number } {
   const [a, b, c] = p as [[number, number], [number, number], [number, number]];
   return {
     d: `M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${c[0]} ${c[1]}`,
-    length: Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1]),
+    length:
+      Math.hypot(b[0] - a[0], b[1] - a[1]) +
+      Math.hypot(c[0] - b[0], c[1] - b[1]),
   };
 }
 
