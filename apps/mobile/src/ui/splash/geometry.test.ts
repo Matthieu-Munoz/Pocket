@@ -21,9 +21,8 @@ describe("splash geometry", () => {
     const ours = numbers(barPath(0, 1));
     const theirs = numbers(SPLASH_MARK.bar);
     expect(ours).toHaveLength(theirs.length);
-    ours.forEach((v, i) =>
-      expect(v, `number ${i}`).toBeCloseTo(theirs[i] as number, 2),
-    );
+    for (const [i, v] of ours.entries())
+      expect(v, `number ${i}`).toBeCloseTo(theirs[i] as number, 2);
   });
 
   it("draws nothing for an empty bar and stays inside the bar when cut", () => {

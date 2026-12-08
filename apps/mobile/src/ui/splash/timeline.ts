@@ -49,7 +49,7 @@ function easeInOut(p: number): number {
 
 function clamp01(p: number): number {
   "worklet";
-  return p < 0 ? 0 : p > 1 ? 1 : p;
+  return Math.max(0, Math.min(p, 1));
 }
 
 /** The frame `t` ms into the loop (any t ≥ 0; it repeats every LOOP_MS). */

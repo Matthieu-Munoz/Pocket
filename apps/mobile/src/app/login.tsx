@@ -22,6 +22,7 @@ import { COPY } from "@/ui/copy";
 import { textStyle } from "@/ui/fonts";
 import { IDLE, type LoginFeedback, loginFeedback } from "@/ui/login-form";
 import { PocketMark } from "@/ui/pocket/PocketMark";
+import { useSplashTarget, type ViewInstance } from "@/ui/splash/target";
 import { Button } from "@/ui/system/Button";
 import { PocketShape } from "@/ui/system/PocketShape";
 import { TextField } from "@/ui/system/TextField";
@@ -46,6 +47,9 @@ export default function Login() {
   const [locked, setLocked] = useState(false);
   /** Bumped on a wrong password: the field takes focus once it's editable again. */
   const [refocus, setRefocus] = useState(0);
+  // The animated splash shrinks into the brand surface on a cold start.
+  const brand = useRef<ViewInstance>(null);
+  useSplashTarget(brand, pocket.brand);
 
   // Too many attempts: the button stays disabled until the server's window ends.
   useEffect(() => {
@@ -109,28 +113,30 @@ export default function Login() {
           {COPY.login.heading}
         </Text>
         {/* The top half is the screen's one brand surface. */}
-        <PocketShape
-          tone="brand"
-          topRadius={0}
-          depth={BRAND_CURVE}
-          style={[styles.brand, { paddingTop: insets.top }]}
-        >
-          <PocketMark
-            size={MARK_SIZE}
-            body={pocket.onBrand}
-            bar={pocket.heroSwipe}
-          />
-          <Image
-            source={WORDMARK}
-            tintColor={pocket.onBrand}
-            style={{
-              height: WORDMARK_HEIGHT,
-              width: WORDMARK_HEIGHT * WORDMARK_RATIO,
-            }}
-            accessible
-            accessibilityLabel={COPY.login.wordmark}
-          />
-        </PocketShape>
+        <View ref={brand} collapsable={false} style={styles.brandTarget}>
+          <PocketShape
+            tone="brand"
+            topRadius={0}
+            depth={BRAND_CURVE}
+            style={[styles.brand, { paddingTop: insets.top }]}
+          >
+            <PocketMark
+              size={MARK_SIZE}
+              body={pocket.onBrand}
+              bar={pocket.heroSwipe}
+            />
+            <Image
+              source={WORDMARK}
+              tintColor={pocket.onBrand}
+              style={{
+                height: WORDMARK_HEIGHT,
+                width: WORDMARK_HEIGHT * WORDMARK_RATIO,
+              }}
+              accessible
+              accessibilityLabel={COPY.login.wordmark}
+            />
+          </PocketShape>
+        </View>
 
         <View
           style={[styles.form, { paddingBottom: insets.bottom + space[6] }]}
@@ -183,6 +189,7 @@ export default function Login() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { flexGrow: 1 },
+  brandTarget: { flex: 1 },
   brand: {
     flex: 1,
     minHeight: 240,
