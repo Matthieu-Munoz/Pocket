@@ -160,6 +160,19 @@ export function switchLook(
       };
 }
 
+/**
+ * The thumb's check: the look's colour at full opacity when on; off, it
+ * fades to 0 in the last colour it had (06-motion § Touch reactions, Switch).
+ */
+export function switchIcon(
+  look: SwitchLook,
+  lastTint: string,
+): { tint: string; opacity: 0 | 1 } {
+  return look.icon
+    ? { tint: look.icon, opacity: 1 }
+    : { tint: lastTint, opacity: 0 };
+}
+
 /** The check in the on thumb (pocket-controls § Switch). */
 export const SWITCH_ICON = 16;
 

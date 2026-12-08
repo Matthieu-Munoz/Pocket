@@ -1,11 +1,14 @@
 // Pocket's switch (pocket-controls § Switch): a 52 × 32 track, Encre with a
-// white thumb and a 16dp Encre check when on, outlined when off; the thumb grows while
-// pressed and slides with the fast spatial spring (it jumps under reduced
-// motion). TOGGLE_ON / TOGGLE_OFF haptics. The whole row toggles.
+// white thumb and a 16dp Encre check when on, outlined when off. The thumb
+// grows while pressed and slides with the fast spatial spring (it jumps
+// under reduced motion); its check cross-fades with effects.fast, Remove
+// animations included (an opacity change, like the field halo).
+// TOGGLE_ON / TOGGLE_OFF haptics. The whole row toggles.
 import { corner, motion, size, space } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -20,12 +23,18 @@ import {
   SWITCH_ICON,
   SWITCH_TRACK_HEIGHT,
   switchHaptic,
+  switchIcon,
   switchLook,
   switchThumb,
 } from "./selection-look";
 import { useReducedMotion } from "./useReducedMotion";
 
 const THUMB_SPRING = springFor(motion.expressive.spatialFast);
+/** An opacity fade, which reduced motion keeps (06-motion § Reduced motion). */
+const ICON_FADE = {
+  ...springFor(motion.expressive.effectsFast),
+  reduceMotion: ReduceMotion.Never,
+};
 
 export type SwitchProps = {
   label: string;
@@ -49,6 +58,15 @@ export function Switch({
   const [pressed, setPressed] = useState(false);
   const look = switchLook(checked, disabled, theme);
   const thumb = switchThumb(checked, pressed && !disabled);
+  // The check keeps its last colour while it fades out.
+  const [lastTint, setLastTint] = useState(look.icon ?? look.thumb);
+  const icon = switchIcon(look, lastTint);
+  if (icon.tint !== lastTint) setLastTint(icon.tint);
+  const iconOpacity = useSharedValue(icon.opacity);
+  useEffect(() => {
+    iconOpacity.value = withSpring(icon.opacity, ICON_FADE);
+  }, [icon.opacity, iconOpacity]);
+  const iconStyle = useAnimatedStyle(() => ({ opacity: iconOpacity.value }));
 
   const left = useSharedValue(thumb.left);
   const top = useSharedValue(thumb.top);
@@ -114,9 +132,9 @@ export function Switch({
         <Animated.View
           style={[styles.thumb, { backgroundColor: look.thumb }, thumbStyle]}
         >
-          {look.icon ? (
-            <Icon name="check" size={SWITCH_ICON} color={look.icon} />
-          ) : null}
+          <Animated.View style={iconStyle}>
+            <Icon name="check" size={SWITCH_ICON} color={icon.tint} />
+          </Animated.View>
         </Animated.View>
       </View>
     </Pressable>

@@ -9,6 +9,7 @@ import {
   chipLook,
   segmentLook,
   switchHaptic,
+  switchIcon,
   switchLook,
   switchThumb,
 } from "./selection-look";
@@ -135,6 +136,21 @@ describe("switchLook", () => {
   it("fades the check with the rest when disabled", () => {
     expect(switchLook(true, true, light).icon).toBe(faded);
     expect(switchLook(false, true, light).icon).toBeNull();
+  });
+});
+
+describe("switchIcon (the check cross-fades, 06-motion § Switch)", () => {
+  it("shows the look's check at full opacity when on", () => {
+    expect(switchIcon(switchLook(true, false, light), "#000000")).toEqual({
+      tint: colors.light.primary,
+      opacity: 1,
+    });
+  });
+
+  it("fades out to 0 when off, keeping the last tint while it fades", () => {
+    expect(
+      switchIcon(switchLook(false, false, light), colors.light.primary),
+    ).toEqual({ tint: colors.light.primary, opacity: 0 });
   });
 });
 
