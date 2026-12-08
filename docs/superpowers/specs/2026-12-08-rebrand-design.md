@@ -60,7 +60,7 @@ The four words stay (**calm, exact, warm, light**) and a fifth is added: **bold*
 - **Pencil and ink become hard to tell apart.** On every new surface (tinted page, _Encre_ card, white field, dark ink), planned amounts must still read as pencil (slanted, lighter) and real amounts as ink (upright, full strength).
 - **A trend look.** Thick black outlines everywhere, hard shadows on cards, rotated stickers: that is B in full, and it was declined. The hard edge lives only under things you press.
 - **Slower entry.** The press-down must never delay input. A tap acts on release, as [10-accessibility.md](../../design/10-accessibility.md) requires (cancel by sliding off), and never waits for the animation to finish.
-- **Contrast regressions.** Every text and control pair still meets [10-accessibility.md](../../design/10-accessibility.md), in light, dark and both high-contrast schemes, enforced by the existing contrast tests.
+- **Contrast regressions.** Every text and control pair still meets [10-accessibility.md](../../design/10-accessibility.md), in light, dark and both high-contrast schemes, enforced by a contrast test the rebrand adds (see Accessibility).
 - **The two apps drift.** A control that looks one way on Android and another on web is a defect.
 
 ## Approaches considered
@@ -233,7 +233,7 @@ The **keypad** stays with the Add lanes (it is a Pocket component of one screen)
 
 ### Accessibility
 
-Every new pair is added to the contrast tests in `apps/mobile/src/ui/contrast.test.ts` and `packages/tokens` (light, dark, both high-contrast schemes): text on the tinted page, `onBrand` and `brandPencil` on `pocket.brand`, field border against field and page (≥ 3:1), focus halo plus border against page (the border alone carries the 3:1), ink and pencil amounts on every surface they appear on, the yellow active indicator's label and icon. In high contrast, brand surfaces fall back to the high-contrast `primary` and the halo is removed (the 2dp border carries focus). The Pocket controls built on Android expose the same accessibility roles, states and labels as the native ones they replace, and keep autofill hints on login.
+No color-contrast test exists yet (`apps/mobile/src/ui/contrast.test.ts` tests high-contrast detection, not ratios). The rebrand adds one in `packages/tokens`, over the four schemes, covering at least: text on the tinted page, `onBrand` and `brandPencil` on `pocket.brand`, field border against field and page (≥ 3:1), focus halo plus border against page (the border alone carries the 3:1), ink and pencil amounts on every surface they appear on, the yellow active indicator's label and icon. In high contrast, brand surfaces fall back to the high-contrast `primary` and the halo is removed (the 2dp border carries focus). The Pocket controls built on Android expose the same accessibility roles, states and labels as the native ones they replace, and keep autofill hints on login.
 
 ## What changes, by area
 
