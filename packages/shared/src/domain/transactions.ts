@@ -75,7 +75,7 @@ export function checkTransactionRules(
   } else if (t.type !== undefined && (t.toAccountId || t.toPotId)) {
     issue(
       t.toAccountId ? "toAccountId" : "toPotId",
-      "Only a transfer has a destination",
+      "Seul un virement a un compte de destination",
     );
   }
 }

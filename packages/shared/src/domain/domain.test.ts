@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { accountSchema } from "./accounts";
+import { centsSchema, MAX_CENTS, positiveCentsSchema } from "./common";
 import { groupSchema } from "./groups";
 import { lineCreateSchema, lineOverrideSchema, lineSchema } from "./lines";
 import { carriedEntrySchema, monthCloseSchema } from "./months";
@@ -270,5 +271,19 @@ describe("month start rules", () => {
       monthStartRuleSchema.safeParse({ fromMonth: "2026-13", startDay: 5 })
         .success,
     ).toBe(false);
+  });
+});
+
+describe("amount messages (09-content, Errors)", () => {
+  it("a missing amount says Indique un montant", () => {
+    const r = positiveCentsSchema.safeParse(undefined);
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toBe("Indique un montant");
+  });
+  it("an amount over 99 999 999,99 € is too large", () => {
+    expect(positiveCentsSchema.safeParse(MAX_CENTS).success).toBe(true);
+    const r = positiveCentsSchema.safeParse(MAX_CENTS + 1);
+    expect(r.error?.issues[0]?.message).toBe("Montant trop élevé");
+    expect(centsSchema.safeParse(-MAX_CENTS - 1).success).toBe(false);
   });
 });

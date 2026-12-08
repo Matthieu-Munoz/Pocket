@@ -45,14 +45,14 @@ export const instalmentRequestSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["count"],
-        message: "Give either count or payments",
+        message: "Indique le nombre de mois ou chaque paiement",
       });
     }
     if (r.payments && r.payments.reduce((s, p) => s + p, 0) !== r.total) {
       ctx.addIssue({
         code: "custom",
         path: ["payments"],
-        message: "Payments must add up to the total",
+        message: "Les paiements doivent faire le montant total",
       });
     }
   });

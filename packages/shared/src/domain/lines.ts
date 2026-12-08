@@ -85,7 +85,10 @@ export function checkLineRules(
   const issue = (path: string, message: string) =>
     ctx.addIssue({ code: "custom", path: [path], message });
   if (line.frequency === "weekly" && line.kind !== "spending") {
-    issue("frequency", "Weekly is only for spending lines");
+    issue(
+      "frequency",
+      "Seule une dépense courante peut se prévoir par semaine",
+    );
   }
   if (
     line.kind &&
@@ -95,13 +98,13 @@ export function checkLineRules(
     issue("dueDay", "Choisis un jour entre 1 et 31");
   }
   if (line.frequency === "once" && !line.anchorMonth) {
-    issue("anchorMonth", "A one-off line needs its month");
+    issue("anchorMonth", "Choisis le mois");
   }
   if (line.startMonth && line.endMonth && line.endMonth < line.startMonth) {
     issue("endMonth", "La fin doit être après le début");
   }
   if (line.kind === "savings" && !line.potId) {
-    issue("potId", "A savings line needs its pot");
+    issue("potId", "Choisis la poche");
   }
   const hasTotal =
     line.instalmentTotal !== null && line.instalmentTotal !== undefined;
@@ -110,7 +113,7 @@ export function checkLineRules(
   if (hasTotal !== hasCount) {
     issue(
       hasTotal ? "instalmentCount" : "instalmentTotal",
-      "Instalment total and count go together",
+      "Indique le montant total et le nombre de mois",
     );
   }
 }

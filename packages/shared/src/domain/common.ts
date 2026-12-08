@@ -2,12 +2,23 @@
 import { z } from "zod";
 import { idSchema } from "./primitives";
 
+/** The largest amount Pocket accepts: 99 999 999,99 €. */
+export const MAX_CENTS = 9_999_999_999;
+
+// Copy from docs/design/09-content.md, Errors.
+const AMOUNT_MISSING = "Indique un montant";
+const AMOUNT_TOO_LARGE = "Montant trop élevé";
+
 /** Integer cents, any sign. */
-export const centsSchema = z.int();
+export const centsSchema = z
+  .int({ error: AMOUNT_MISSING })
+  .min(-MAX_CENTS, { message: AMOUNT_TOO_LARGE })
+  .max(MAX_CENTS, { message: AMOUNT_TOO_LARGE });
 /** Integer cents, more than 0. */
 export const positiveCentsSchema = z
-  .int()
-  .positive({ message: "Le montant doit être supérieur à 0" });
+  .int({ error: AMOUNT_MISSING })
+  .positive({ message: "Le montant doit être supérieur à 0" })
+  .max(MAX_CENTS, { message: AMOUNT_TOO_LARGE });
 
 /** A server timestamp, ISO 8601 with a zone (`2026-12-08T20:14:00.000Z`). */
 export const timestampSchema = z.iso.datetime({ offset: true });

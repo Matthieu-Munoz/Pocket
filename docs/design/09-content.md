@@ -233,6 +233,14 @@ The sync-failure headline keeps its period: it's the same sentence as the error,
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Amount missing on save                                | Field state + _Indique un montant_                                                                                                   |
 | Amount zero                                           | _Le montant doit être supérieur à 0_                                                                                                 |
+| Amount over 99 999 999,99 €                           | _Montant trop élevé_                                                                                                                 |
+| Weekly frequency on a line that isn't spending        | _Seule une dépense courante peut se prévoir par semaine_                                                                             |
+| One-off line without its month                        | _Choisis le mois_                                                                                                                    |
+| Savings line without its pot                          | _Choisis la poche_                                                                                                                   |
+| Instalment with a total but no count, or the reverse  | _Indique le montant total et le nombre de mois_                                                                                      |
+| Instalment with neither a count nor the payments      | _Indique le nombre de mois ou chaque paiement_                                                                                       |
+| Instalment payments that don't add up to the total    | _Les paiements doivent faire le montant total_                                                                                       |
+| A destination on anything but a transfer (API only)   | _Seul un virement a un compte de destination_                                                                                        |
 | Name missing                                          | _Donne un nom à cette ligne_                                                                                                         |
 | Day out of range                                      | _Choisis un jour entre 1 et 31_                                                                                                      |
 | End before start                                      | _La fin doit être après le début_                                                                                                    |
