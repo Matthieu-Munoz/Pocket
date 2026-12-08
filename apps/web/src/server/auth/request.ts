@@ -1,6 +1,12 @@
 // Reading the session off a request, and the auth responses the route
-// handlers share. Every /api route except auth/login and health starts with
-// `const session = await requireSession(request)` (roadmap §2.4).
+// handlers share. Every /api route except auth/login and health is wrapped in
+// withSession (roadmap §2.4):
+//
+//   export const GET = withSession(async (request, session, ctx: RouteContext<"/api/lines/[id]">) => { … });
+//
+// Never let requireSession's thrown 401 escape a route handler: Next 16 only
+// turns redirect() / notFound()-style errors into responses and answers any
+// other throw, a Response included, with an empty 500.
 import "server-only";
 import {
   type ApiErrorBody,
@@ -45,12 +51,43 @@ export function readToken(request: Request): string | null {
   return null;
 }
 
-/** The request's live session. Throws a 401 `Response` when there is none: route handlers let it propagate or `return` it. */
+/**
+ * The request's live session. Throws a 401 `Response` when there is none.
+ * Route handlers use withSession rather than calling this directly; a caller
+ * that does must catch the Response and return it (Next answers a thrown one with a 500).
+ */
 export async function requireSession(request: Request): Promise<Session> {
   const token = readToken(request);
   const session = token ? await readSession(getDb(), token) : null;
   if (!session) throw unauthorized();
   return session;
+}
+
+/** The route context argument: optional when the handler doesn't use it (handy in tests). */
+type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
+
+/**
+ * Wraps a route handler so it only runs with a live session. Without one the
+ * wrapped handler returns the 401; it also returns any `Response` the handler
+ * throws, and rethrows everything else (so Next still sees its own
+ * redirect / notFound / prerender errors).
+ */
+export function withSession<Req extends Request = Request, Ctx = unknown>(
+  handler: (
+    request: Req,
+    session: Session,
+    context: Ctx,
+  ) => Response | Promise<Response>,
+): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
+  return async (request, ...context) => {
+    try {
+      const session = await requireSession(request);
+      return await handler(request, session, context[0] as Ctx);
+    } catch (error) {
+      if (error instanceof Response) return error;
+      throw error;
+    }
+  };
 }
 
 /**

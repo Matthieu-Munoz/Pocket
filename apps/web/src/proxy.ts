@@ -1,6 +1,6 @@
 // Page requests without a session cookie go to /login?next=<path>
 // (docs/design/screens/login.md). Only the cookie's presence is checked here;
-// pages validate the session itself, and /api/* is left to requireSession.
+// pages validate the session itself, and /api/* is left to withSession.
 import { SESSION_COOKIE } from "@pocket/shared";
 import { type NextRequest, NextResponse } from "next/server";
 
