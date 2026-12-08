@@ -1,0 +1,287 @@
+// Activity's query string (activity.md § Search and filters; patterns §
+// Filters): the month, the search, the filter chips (tags by id) and the
+// selection, so a filtered view can be reloaded, linked and undone with Back.
+// Also the words around results: the summary row and the no-results state.
+// Pure.
+import {
+  type ActivitySummary,
+  addMonths,
+  budgetMonthRange,
+  formatMoney,
+  type Id,
+  type IsoDate,
+  idSchema,
+  isoDateSchema,
+  type MonthKey,
+  type MonthStartRule,
+  monthKeySchema,
+  NARROW_NBSP,
+  NBSP,
+  parseIsoDate,
+  TRANSACTION_TYPE_FILTERS,
+  type TransactionsListQuery,
+  type TransactionTypeFilter,
+} from "@pocket/shared";
+
+/** _Période_'s quick choices (09-content § Search), or two dates. */
+export const PERIODS = ["month", "lastMonth", "year", "all"] as const;
+export type PeriodChoice = (typeof PERIODS)[number] | "custom";
+
+export const PERIOD_LABELS: Record<(typeof PERIODS)[number], string> = {
+  month: "Ce mois-ci",
+  lastMonth: "Mois dernier",
+  year: "Cette année",
+  all: "Tout",
+};
+
+/** _Type_'s choices, in the chip's order (activity.md § Search and filters). */
+export const TYPE_LABELS: Record<TransactionTypeFilter, string> = {
+  expense: "Dépense",
+  income: "Revenu",
+  refund: "Remboursement",
+  transfer: "Virement",
+  adjustment: "Ajustement",
+  beforePocket: "Avant Pocket",
+};
+
+export type ActivityQuery = {
+  /** The month shown by the switcher; null: the current budget month. */
+  month: MonthKey | null;
+  /** The search, trimmed; "" when none. */
+  q: string;
+  period: PeriodChoice | null;
+  /** A custom period's days. */
+  from: IsoDate | null;
+  to: IsoDate | null;
+  /** _Ligne_: these lines… */
+  lines: Id[];
+  /** …or _Hors plan_. */
+  unplanned: boolean;
+  /** _Étiquette_, by id. */
+  tags: Id[];
+  /** _Compte_: accounts… */
+  accounts: Id[];
+  /** …and pots. */
+  pots: Id[];
+  types: TransactionTypeFilter[];
+  /** The selected transaction (the detail). */
+  tx: Id | null;
+};
+
+export const EMPTY_QUERY: ActivityQuery = {
+  month: null,
+  q: "",
+  period: null,
+  from: null,
+  to: null,
+  lines: [],
+  unplanned: false,
+  tags: [],
+  accounts: [],
+  pots: [],
+  types: [],
+  tx: null,
+};
+
+type Params = Record<string, string | string[] | undefined>;
+
+const all = (value: string | string[] | undefined): string[] =>
+  value === undefined ? [] : Array.isArray(value) ? value : [value];
+const first = (value: string | string[] | undefined) => all(value)[0];
+
+const ids = (value: string | string[] | undefined): Id[] => [
+  ...new Set(
+    all(value).flatMap((v) => {
+      const id = idSchema.safeParse(v);
+      return id.success ? [id.data] : [];
+    }),
+  ),
+];
+
+function oneOf<T extends string>(
+  list: readonly T[],
+  value: string | undefined,
+): T | null {
+  return list.includes(value as T) ? (value as T) : null;
+}
+
+function isoDate(value: string | undefined): IsoDate | null {
+  const parsed = isoDateSchema.safeParse(value);
+  if (!parsed.success) return null;
+  // The schema reads the shape; a month or day out of range is dropped too.
+  const [, month, day] = parseIsoDate(parsed.data);
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31
+    ? parsed.data
+    : null;
+}
+
+/** The page's `searchParams` (or the URL's) as Activity's query; what can't be read is dropped. */
+export function parseActivityQuery(params: Params): ActivityQuery {
+  const month = monthKeySchema.safeParse(first(params.month));
+  const tx = idSchema.safeParse(first(params.tx));
+  const from = isoDate(first(params.from));
+  const to = isoDate(first(params.to));
+  const period: PeriodChoice | null =
+    oneOf(PERIODS, first(params.period)) ?? (from || to ? "custom" : null);
+  return {
+    month: month.success ? month.data : null,
+    q: (first(params.q) ?? "").trim(),
+    period,
+    from: period === "custom" ? from : null,
+    to: period === "custom" ? to : null,
+    lines: ids(params.line),
+    unplanned: first(params.unplanned) === "1",
+    tags: ids(params.tag),
+    accounts: ids(params.account),
+    pots: ids(params.pot),
+    types: [
+      ...new Set(
+        all(params.type).flatMap((t) => {
+          const type = oneOf(TRANSACTION_TYPE_FILTERS, t);
+          return type ? [type] : [];
+        }),
+      ),
+    ],
+    tx: tx.success ? tx.data : null,
+  };
+}
+
+/** The URL of `query` with `patch` applied, keys in one stable order. */
+export function activityHref(
+  query: ActivityQuery,
+  patch: Partial<ActivityQuery> = {},
+): string {
+  const q = { ...query, ...patch };
+  const search = new URLSearchParams();
+  if (q.month) search.set("month", q.month);
+  if (q.q) search.set("q", q.q);
+  if (q.period && q.period !== "custom") search.set("period", q.period);
+  if (q.period === "custom") {
+    if (q.from) search.set("from", q.from);
+    if (q.to) search.set("to", q.to);
+  }
+  for (const id of q.lines) search.append("line", id);
+  if (q.unplanned) search.set("unplanned", "1");
+  for (const id of q.tags) search.append("tag", id);
+  for (const id of q.accounts) search.append("account", id);
+  for (const id of q.pots) search.append("pot", id);
+  for (const type of q.types) search.append("type", type);
+  if (q.tx) search.set("tx", q.tx);
+  const text = search.toString();
+  return text ? `/activity?${text}` : "/activity";
+}
+
+/** How many chips are set (_Effacer les filtres_ shows from two). */
+export function filterCount(q: ActivityQuery): number {
+  return [
+    q.period !== null,
+    q.lines.length > 0 || q.unplanned,
+    q.tags.length > 0,
+    q.accounts.length > 0 || q.pots.length > 0,
+    q.types.length > 0,
+  ].filter(Boolean).length;
+}
+
+/** A query or any filter: results cover every month and the switcher hides (patterns § Filters). */
+export function isSearching(q: ActivityQuery): boolean {
+  return q.q !== "" || filterCount(q) > 0;
+}
+
+/** The same view with no filter (the search and the month stay). */
+export function withoutFilters(q: ActivityQuery): ActivityQuery {
+  return { ...EMPTY_QUERY, month: q.month, q: q.q };
+}
+
+/** _Période_'s days; null for _Tout_ (or none). */
+export function periodRange(
+  q: Pick<ActivityQuery, "period" | "from" | "to">,
+  ctx: { today: IsoDate; rules: MonthStartRule[]; current: MonthKey },
+): { from: IsoDate | null; to: IsoDate | null } | null {
+  switch (q.period) {
+    case "month": {
+      const r = budgetMonthRange(ctx.current, ctx.rules);
+      return { from: r.start, to: r.end };
+    }
+    case "lastMonth": {
+      const r = budgetMonthRange(addMonths(ctx.current, -1), ctx.rules);
+      return { from: r.start, to: r.end };
+    }
+    case "year": {
+      const year = parseIsoDate(ctx.today)[0];
+      return {
+        from: `${year}-01-01` as IsoDate,
+        to: `${year}-12-31` as IsoDate,
+      };
+    }
+    case "custom":
+      return { from: q.from, to: q.to };
+    default:
+      return null;
+  }
+}
+
+/** GET transactions' query for the view: the month alone, or the search over every month. */
+export function listQuery(
+  q: ActivityQuery,
+  ctx: { today: IsoDate; rules: MonthStartRule[]; current: MonthKey },
+): TransactionsListQuery {
+  if (!isSearching(q)) return { month: q.month ?? ctx.current };
+  const out: TransactionsListQuery = {};
+  if (q.q) out.q = q.q;
+  if (q.lines.length > 0) out.lineId = q.lines;
+  if (q.unplanned) out.unplanned = "true";
+  if (q.tags.length > 0) out.tagId = q.tags;
+  if (q.accounts.length > 0) out.accountId = q.accounts;
+  if (q.pots.length > 0) out.potId = q.pots;
+  if (q.types.length > 0) out.type = q.types;
+  const range = periodRange(q, ctx);
+  if (range?.from) out.from = range.from;
+  if (range?.to) out.to = range.to;
+  return out;
+}
+
+/** _Ligne_, or once set _Ligne : Courses_ (09-content § Screen copy: _[Filtre] : [valeur]_). */
+export function chipLabel(name: string, values: readonly string[]): string {
+  return values.length === 0 ? name : `${name}${NBSP}: ${values.join(", ")}`;
+}
+
+const operations = (n: number) => `${n} opération${n > 1 ? "s" : ""}`;
+
+/**
+ * The filter summary row (activity.md § Data): _12 opérations, 486,30 € au
+ * total_; _de dépenses_ when income or transfers are mixed in; the sum of
+ * income (with +) or of transfers when the set holds only those.
+ */
+export function summaryText(s: ActivitySummary): string {
+  const money = (cents: number, sign: "spending" | "none") =>
+    formatMoney(cents, { sign, centsMode: "always" });
+  switch (s.form) {
+    case "income":
+      return `${operations(s.count)}, ${money(s.amount, "spending")} au total`;
+    case "transfers":
+      return `${operations(s.count)}, ${money(s.amount, "none")} au total`;
+    case "spending":
+      return `${operations(s.count)}, ${money(-s.amount, "spending")} de dépenses`;
+    default:
+      return `${operations(s.count)}, ${money(-s.amount, "spending")} au total`;
+  }
+}
+
+/** The no-results state (patterns § No results): its headline and the one action. */
+export function noResults(q: ActivityQuery): {
+  title: string;
+  action: "Effacer la recherche" | "Effacer les filtres";
+} {
+  const filtered = filterCount(q) > 0;
+  if (q.q === "") {
+    return {
+      title: "Aucune opération avec ces filtres",
+      action: "Effacer les filtres",
+    };
+  }
+  return {
+    title: `Aucune opération pour «${NARROW_NBSP}${q.q}${NARROW_NBSP}»`,
+    // Filters are the likelier cause: they go first.
+    action: filtered ? "Effacer les filtres" : "Effacer la recherche",
+  };
+}
