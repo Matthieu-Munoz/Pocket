@@ -98,7 +98,8 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 | Expand / collapse                                             | `expand_more` / `expand_less` (group headers rotate `expand_more` 180° instead) |
 | Previous / next month                                         | `chevron_left` / `chevron_right`                                                |
 | Back to the current month (Android Home, another month shown) | `today` (only here: dates use `calendar_today`)                                 |
-| Offline                                                       | `cloud_off`                                                                     |
+| Offline, and the web's unexpected-error page                  | `cloud_off`                                                                     |
+| Web page not found                                            | `search_off`                                                                    |
 | Syncing                                                       | `sync`                                                                          |
 | Sync failed                                                   | `sync_problem`                                                                  |
 | Export                                                        | `download`                                                                      |

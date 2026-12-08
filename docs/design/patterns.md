@@ -371,13 +371,13 @@ Thresholds from [06-motion-haptics.md](06-motion-haptics.md#loading):
 
 Use the [Empty state](components/pocket-components.md#empty-state) component: the pocket composition (a 96dp pocket in the context's color with one 40dp Material Symbol), a `headlineSmall` sentence, and at most one action. Copy from [09-content.md](09-content.md#empty-states). Placement: `space.12` from the top of the region, centered, inside the region that is empty (a section of Home, not the whole screen).
 
-| Kind                   | Example                                                    | Rule                                                                                                 |
-| ---------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Nothing exists yet     | Home before setup, Accounts with no pots                   | Invite the one action that fills it (_Commencer_, _Créer une poche_)                                 |
-| Nothing in this period | Activity for a month with no operations                    | Action to add (_Ajouter une dépense_); only in the current month. Past months say the headline only. |
-| Filtered to nothing    | Search with no results                                     | Offer to clear (_Effacer la recherche_)                                                              |
-| Done, nothing left     | _Tout est passé ce mois-ci_                                | No action; it's a good state, said plainly                                                           |
-| Not available yet      | _Les rapports apparaissent après ton premier mois clôturé_ | No action                                                                                            |
+| Kind                   | Example                                                                                                              | Rule                                                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Nothing exists yet     | Home before setup, Accounts with no pots                                                                             | Invite the one action that fills it (_Commencer_, _Créer une poche_)                                 |
+| Nothing in this period | Activity for a month with no operations                                                                              | Action to add (_Ajouter une dépense_); only in the current month. Past months say the headline only. |
+| Filtered to nothing    | Search with no results                                                                                               | Offer to clear (_Effacer la recherche_)                                                              |
+| Done, nothing left     | _Tout est passé ce mois-ci_                                                                                          | No action; it's a good state, said plainly                                                           |
+| Not available yet      | _Les rapports apparaissent après ton premier mois clôturé_; a destination not built yet: _Cet écran arrive bientôt._ | No action                                                                                            |
 
 Every screen-level empty state shows the pocket composition: a 96dp pocket in the context's color with one symbol inside ([Empty state](components/pocket-components.md#empty-state)).
 
