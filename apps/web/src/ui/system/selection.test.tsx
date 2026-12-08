@@ -2,7 +2,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Checkbox } from "./checkbox";
 import { Chip } from "./chip";
-import { SegmentedButtons } from "./segmented-buttons";
+import {
+  SegmentedButtons,
+  type SegmentedOptions,
+} from "./segmented-buttons";
 import { nextIndex } from "./segmented-logic";
 import { Switch } from "./switch";
 
@@ -79,6 +82,28 @@ describe("SegmentedButtons", () => {
     expect(html).toMatch(/role="radio" aria-checked="false" tabindex="-1"/);
     expect(html).toMatch(/role="radio" aria-checked="true" tabindex="0"/);
     expect(html).toContain("bg-primary-container");
+  });
+});
+
+describe("SegmentedButtons options (pocket-controls § Segmented buttons)", () => {
+  it("takes two or three segments, never four (the type refuses it)", () => {
+    const two: SegmentedOptions<"a" | "b"> = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B" },
+    ];
+    const three: SegmentedOptions<"a" | "b" | "c"> = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B" },
+      { value: "c", label: "C" },
+    ];
+    // @ts-expect-error four or more options use radio buttons or a select
+    const four: SegmentedOptions<"a" | "b" | "c" | "d"> = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B" },
+      { value: "c", label: "C" },
+      { value: "d", label: "D" },
+    ];
+    expect([two.length, three.length, four.length]).toEqual([2, 3, 4]);
   });
 });
 

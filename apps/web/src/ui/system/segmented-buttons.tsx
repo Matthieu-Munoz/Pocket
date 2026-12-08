@@ -12,18 +12,26 @@ export type SegmentedOption<V extends string> = {
   icon?: IconName;
 };
 
+/**
+ * Two or three segments (pocket-controls § Segmented buttons). Four or more
+ * options use radio buttons or a select, never a 4-segment row.
+ */
+export type SegmentedOptions<V extends string> =
+  | readonly [SegmentedOption<V>, SegmentedOption<V>]
+  | readonly [SegmentedOption<V>, SegmentedOption<V>, SegmentedOption<V>];
+
 export type SegmentedButtonsProps<V extends string> = {
   /** The group's accessible name. */
   label: string;
-  options: readonly SegmentedOption<V>[];
+  options: SegmentedOptions<V>;
   value: V;
   onChange: (value: V) => void;
   className?: string;
 };
 
 /**
- * One choice among two to five short options, side by side (rebrand
- * § Chips and segmented buttons): a white pill split in segments, the
+ * One choice among two or three short options, side by side
+ * (pocket-controls § Segmented buttons): a white pill split in segments, the
  * selected one `primaryContainer` with a check. Radio-group semantics: one
  * tab stop, arrow keys move the selection. No base.
  */

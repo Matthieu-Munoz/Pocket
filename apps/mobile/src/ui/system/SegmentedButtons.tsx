@@ -1,7 +1,8 @@
-// Pocket's segmented buttons (rebrand spec § Chips and segmented buttons):
-// one choice among 2–5, a pill row with a 1.5dp outlineVariant border; the
-// selected segment on primaryContainer with a check. TalkBack hears a radio
-// group named by `label`. No base: segments select, they don't press.
+// Pocket's segmented buttons (pocket-controls § Segmented buttons): one
+// choice among 2 or 3 (4 or more use radio buttons or a select), a pill row
+// with a 1.5dp outlineVariant border; the selected segment on
+// primaryContainer with a check. TalkBack hears a radio group named by
+// `label`. No base: segments select, they don't press.
 //
 // The 48dp target is layout, not hitSlop: Android drops a touch outside a
 // parent's box (and outside any `overflow: "hidden"` one) before it reads a
@@ -24,10 +25,15 @@ export type SegmentOption<V extends string> = {
   icon?: SymbolName;
 };
 
+/** Two or three segments; four or more options use radio buttons or a select. */
+export type SegmentOptions<V extends string> =
+  | readonly [SegmentOption<V>, SegmentOption<V>]
+  | readonly [SegmentOption<V>, SegmentOption<V>, SegmentOption<V>];
+
 export type SegmentedButtonsProps<V extends string> = {
-  /** The group's name for TalkBack (_Genre_). */
+  /** The group's name for TalkBack (_Type_). */
   label: string;
-  options: readonly SegmentOption<V>[];
+  options: SegmentOptions<V>;
   value: V;
   onChange: (value: V) => void;
   disabled?: boolean;

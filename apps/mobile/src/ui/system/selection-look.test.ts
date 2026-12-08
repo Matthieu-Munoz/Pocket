@@ -1,6 +1,7 @@
 import { colors, motion, pocket } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { themeFor, withOpacity } from "../theme-map";
+import type { SegmentOptions } from "./SegmentedButtons";
 import {
   checkLook,
   chipLook,
@@ -121,5 +122,27 @@ describe("switchHaptic", () => {
   it("names the toggle haptic by the new state", () => {
     expect(switchHaptic(true)).toBe("toggleOn");
     expect(switchHaptic(false)).toBe("toggleOff");
+  });
+});
+
+describe("SegmentOptions (pocket-controls § Segmented buttons)", () => {
+  it("takes two or three segments, never four (the type refuses it)", () => {
+    const two: SegmentOptions<"a" | "b"> = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B" },
+    ];
+    const three: SegmentOptions<"a" | "b" | "c"> = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B" },
+      { value: "c", label: "C" },
+    ];
+    // @ts-expect-error four or more options use radio buttons or a select
+    const four: SegmentOptions<"a" | "b" | "c" | "d"> = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B" },
+      { value: "c", label: "C" },
+      { value: "d", label: "D" },
+    ];
+    expect([two.length, three.length, four.length]).toEqual([2, 3, 4]);
   });
 });
