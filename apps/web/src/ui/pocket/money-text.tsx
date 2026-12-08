@@ -1,5 +1,6 @@
 import {
   type Cents,
+  type CentsMode,
   formatMoney,
   type SignMode,
   spokenMoney,
@@ -36,8 +37,12 @@ export type MoneyTextProps = {
    * + in. `spending`: out unsigned, in with +. `none`: never signed.
    */
   sign?: SignMode;
-  /** Default: real amounts always show cents, planned ones hide `,00`. */
-  decimals?: "auto" | "always";
+  /**
+   * pocket-components § Money, Cents modes. Default: `always` for real
+   * amounts, `hideZero` for planned ones; `euro` (rounded, no `€`) in the
+   * year grid and charts only.
+   */
+  centsMode?: CentsMode;
   /** Inside a row whose own label already speaks the amount: no separate spoken text. */
   inRow?: boolean;
   className?: string;
@@ -53,14 +58,15 @@ export function MoneyText({
   style = "plain",
   size = "body",
   sign = "negativeOnly",
-  decimals,
+  centsMode,
   inRow = false,
   className,
 }: MoneyTextProps) {
   const pencil = style === "pencil";
+  const mode = centsMode ?? (pencil ? "hideZero" : "always");
   const text = formatMoney(cents, {
     sign,
-    decimals: decimals ?? (pencil ? "auto" : "always"),
+    centsMode: mode,
   });
   const classes = cx(
     SIZE[size],
@@ -74,7 +80,7 @@ export function MoneyText({
     <span className={classes}>
       <span aria-hidden>{text}</span>
       <span className="sr-only">
-        {spokenMoney(cents, { planned: pencil, sign })}
+        {spokenMoney(cents, { planned: pencil, sign, centsMode: mode })}
       </span>
     </span>
   );

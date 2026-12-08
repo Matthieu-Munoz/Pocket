@@ -42,3 +42,22 @@ describe("MoneyText sign modes", () => {
     ).toBe(`155${NBSP}€`);
   });
 });
+
+describe("MoneyText cents modes", () => {
+  it("keeps ,00 on real amounts and drops it on planned ones by default", () => {
+    expect(shown(renderToStaticMarkup(<MoneyText cents={3500} />))).toBe(
+      `35,00${NBSP}€`,
+    );
+    expect(
+      shown(renderToStaticMarkup(<MoneyText cents={3500} style="pencil" />)),
+    ).toBe(`35${NBSP}€`);
+  });
+
+  it("rounds to the euro without € in euro mode, and says so", () => {
+    const html = renderToStaticMarkup(
+      <MoneyText cents={123456} centsMode="euro" />,
+    );
+    expect(shown(html)).toBe("1\u202F235");
+    expect(html).toContain(">1235 euros<");
+  });
+});

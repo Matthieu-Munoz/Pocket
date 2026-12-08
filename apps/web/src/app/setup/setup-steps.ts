@@ -133,7 +133,7 @@ export function potsCheck(
     };
   }
   return {
-    text: `${account.name} : ${formatMoney(account.balance, { decimals: "always" })}, dont ${formatMoney(rest, { decimals: "always" })} non attribués`,
+    text: `${account.name} : ${formatMoney(account.balance, { centsMode: "always" })}, dont ${formatMoney(rest, { centsMode: "always" })} non attribués`,
     over: false,
   };
 }

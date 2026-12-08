@@ -123,7 +123,7 @@ The minus is U+2212. A zero is never signed. The amount reaches the formatter si
 | `hideZero` | default for planned amounts                               | `35 €`, `116,67 €`, `0 €` |
 | `euro`     | rounded to the euro, no `€` (the column or axis says _€_) | `1 235`                   |
 
-`euro` is only allowed in the [Year grid](#year-grid) and charts, where the exact value is one tap or hover away.
+`euro` is only allowed in the [Year grid](#year-grid) and charts, where the exact value is one tap or hover away. In code these are the `centsMode` option of `formatMoney` and `spokenMoney` (default `hideZero`) and the `centsMode` prop of `MoneyText` on both platforms (default by kind); an amount shown in `euro` is spoken as the rounded euros it shows.
 
 **States.**
 

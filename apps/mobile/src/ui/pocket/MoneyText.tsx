@@ -1,6 +1,11 @@
 // One amount of money from integer cents (pocket-components § Money): ink for
 // real amounts, pencil for planned ones, tabular figures, a spoken label.
-import { type Cents, formatMoney, type SignMode } from "@pocket/shared";
+import {
+  type Cents,
+  type CentsMode,
+  formatMoney,
+  type SignMode,
+} from "@pocket/shared";
 import { Text, type TextProps } from "react-native";
 import { type AmountKind, amountTextStyle, type MoneyStyle } from "../fonts";
 import { useTheme } from "../theme";
@@ -18,6 +23,12 @@ export type MoneyTextProps = Omit<TextProps, "children"> & {
    * + in. `spending`: out unsigned, in with +. `none`: never signed.
    */
   sign?: SignMode;
+  /**
+   * pocket-components § Money, Cents modes. Default: `always` for real
+   * amounts, `hideZero` for planned ones; `euro` (rounded, no `€`) in the
+   * year grid and charts only.
+   */
+  centsMode?: CentsMode;
 };
 
 export function MoneyText({
@@ -25,13 +36,15 @@ export function MoneyText({
   kind,
   amountStyle = "body",
   sign = "negativeOnly",
+  centsMode,
   style,
   ...rest
 }: MoneyTextProps) {
   const theme = useTheme();
+  const mode = centsMode ?? (kind === "planned" ? "hideZero" : "always");
   return (
     <Text
-      accessibilityLabel={spokenAmount(cents, kind, { sign })}
+      accessibilityLabel={spokenAmount(cents, kind, { sign, centsMode: mode })}
       {...rest}
       style={[
         amountTextStyle(amountStyle, kind),
@@ -39,11 +52,7 @@ export function MoneyText({
         style,
       ]}
     >
-      {formatMoney(cents, {
-        sign,
-        // Cents modes: real amounts always show them, planned ones drop `,00`.
-        decimals: kind === "planned" ? "auto" : "always",
-      })}
+      {formatMoney(cents, { sign, centsMode: mode })}
     </Text>
   );
 }

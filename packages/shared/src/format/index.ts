@@ -7,6 +7,7 @@ export {
   spokenRange,
 } from "./dates";
 export {
+  type CentsMode,
   formatMoney,
   hasTooManyDecimals,
   MINUS,

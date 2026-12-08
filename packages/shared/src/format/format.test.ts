@@ -26,14 +26,32 @@ describe("formatMoney", () => {
     expect(formatMoney(123456)).toBe(`1${NNBSP}234,56${NBSP}€`);
   });
 
-  it("drops ,00 by default and keeps it with decimals: always", () => {
+  it("drops ,00 by default (hideZero) and keeps it with centsMode: always", () => {
     expect(formatMoney(-1200)).toBe("\u221212\u00A0€");
     expect(formatMoney(-1200)).toBe(`${MINUS}12${NBSP}€`);
-    expect(formatMoney(-1200, { decimals: "always" })).toBe(
+    expect(formatMoney(-1200, { centsMode: "always" })).toBe(
       "\u221212,00\u00A0€",
     );
-    expect(formatMoney(3500, { decimals: "always" })).toBe("35,00\u00A0€");
+    expect(formatMoney(3500, { centsMode: "always" })).toBe("35,00\u00A0€");
     expect(formatMoney(11667)).toBe("116,67\u00A0€");
+  });
+
+  it("hides only zero cents in hideZero mode, per value", () => {
+    expect(formatMoney(3500, { centsMode: "hideZero" })).toBe("35\u00A0€");
+    expect(formatMoney(11667, { centsMode: "hideZero" })).toBe("116,67\u00A0€");
+    expect(formatMoney(0, { centsMode: "hideZero" })).toBe("0\u00A0€");
+  });
+
+  it("rounds to the euro with no € in euro mode", () => {
+    expect(formatMoney(123456, { centsMode: "euro" })).toBe(`1${NNBSP}235`);
+    expect(formatMoney(123449, { centsMode: "euro" })).toBe(`1${NNBSP}234`);
+    expect(formatMoney(150, { centsMode: "euro" })).toBe("2");
+    expect(formatMoney(-123456, { centsMode: "euro" })).toBe(
+      `${MINUS}1${NNBSP}235`,
+    );
+    expect(formatMoney(150, { centsMode: "euro", sign: "ledger" })).toBe("+2");
+    // Rounded to zero: never signed.
+    expect(formatMoney(-40, { centsMode: "euro", sign: "ledger" })).toBe("0");
   });
 
   it("signs with the four sign modes, and never signs zero", () => {
@@ -53,7 +71,7 @@ describe("formatMoney", () => {
     expect(formatMoney(1800, { sign: "none" })).toBe("18\u00A0€");
     for (const sign of ["spending", "ledger", "negativeOnly", "none"] as const)
       expect(formatMoney(0, { sign })).toBe("0\u00A0€");
-    expect(formatMoney(0, { decimals: "always" })).toBe("0,00\u00A0€");
+    expect(formatMoney(0, { centsMode: "always" })).toBe("0,00\u00A0€");
   });
 
   it("formats cents under one euro and large amounts", () => {
@@ -116,7 +134,7 @@ describe("parseMoney", () => {
   it("round-trips what formatMoney prints", () => {
     for (const cents of [0, 5, 50, 1250, 123456, -1240, 9_999_999_999]) {
       expect(parseMoney(formatMoney(cents))).toBe(cents);
-      expect(parseMoney(formatMoney(cents, { decimals: "always" }))).toBe(
+      expect(parseMoney(formatMoney(cents, { centsMode: "always" }))).toBe(
         cents,
       );
     }
@@ -146,6 +164,14 @@ describe("spokenMoney", () => {
     expect(spokenMoney(240000, { sign: "spending" })).toBe("plus 2400 euros");
     expect(spokenMoney(-4800, { sign: "none" })).toBe("48 euros");
     expect(spokenMoney(0, { sign: "ledger" })).toBe("0 euro");
+  });
+
+  it("says the rounded euros in euro mode", () => {
+    expect(spokenMoney(123456, { centsMode: "euro" })).toBe("1235 euros");
+    expect(spokenMoney(-40, { centsMode: "euro" })).toBe("0 euro");
+    expect(spokenMoney(11667, { centsMode: "euro", planned: true })).toBe(
+      "117 euros prévus",
+    );
   });
 
   it("adds prévus after a planned amount", () => {

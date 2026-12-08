@@ -22,10 +22,19 @@ export const MINUS = "−";
  */
 export type SignMode = "spending" | "ledger" | "negativeOnly" | "none";
 
+/**
+ * How cents show (pocket-components § Money, Cents modes):
+ * - `always`: the default for real amounts (`35,00 €`);
+ * - `hideZero` (the formatter's default): drops `,00` only, the default for
+ *   planned amounts (`35 €`, `116,67 €`);
+ * - `euro`: rounded to the euro, no `€` (`1 235`); the year grid and charts
+ *   only, where the column or axis says _€_.
+ */
+export type CentsMode = "always" | "hideZero" | "euro";
+
 export type MoneyFormatOptions = {
   sign?: SignMode;
-  /** `auto`: drop `,00` (planned amounts). `always`: keep it (real amounts). */
-  decimals?: "auto" | "always";
+  centsMode?: CentsMode;
 };
 
 function groupThousands(digits: string): string {
@@ -49,12 +58,16 @@ export function formatMoney(
   cents: Cents,
   opts: MoneyFormatOptions = {},
 ): string {
-  const { sign = "negativeOnly", decimals = "auto" } = opts;
+  const { sign = "negativeOnly", centsMode = "hideZero" } = opts;
+  if (centsMode === "euro") {
+    const euros = Math.round(Math.abs(cents) / 100);
+    return `${signPrefix(euros === 0 ? 0 : cents, sign)}${groupThousands(String(euros))}`;
+  }
   const abs = Math.abs(cents);
   const euros = Math.floor(abs / 100);
   const rest = abs % 100;
   const fraction =
-    rest === 0 && decimals === "auto"
+    rest === 0 && centsMode === "hideZero"
       ? ""
       : `,${String(rest).padStart(2, "0")}`;
   return `${signPrefix(cents, sign)}${groupThousands(String(euros))}${fraction}${NBSP}€`;
@@ -106,6 +119,8 @@ export type SpokenMoneyOptions = {
   planned?: boolean;
   /** Says _moins_ and _plus_ where the sign mode shows − and +. */
   sign?: SignMode;
+  /** `euro` says the rounded euros, as shown. Other modes speak the exact value. */
+  centsMode?: CentsMode;
 };
 
 /**
@@ -117,7 +132,14 @@ export function spokenMoney(
   cents: Cents,
   opts: SpokenMoneyOptions = {},
 ): string {
-  const { planned = false, sign = "negativeOnly" } = opts;
+  const { planned = false, sign = "negativeOnly", centsMode } = opts;
+  if (centsMode === "euro") {
+    const rounded = Math.round(Math.abs(cents) / 100);
+    return spokenMoney((cents < 0 ? -rounded : rounded) * 100, {
+      planned,
+      sign,
+    });
+  }
   const abs = Math.abs(cents);
   const euros = Math.floor(abs / 100);
   const rest = abs % 100;

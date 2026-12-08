@@ -39,4 +39,10 @@ describe("spokenAmount", () => {
       "155 euros prévus",
     );
   });
+
+  it("says the rounded euros in euro mode, as shown", () => {
+    expect(spokenAmount(123456, "real", { centsMode: "euro" })).toBe(
+      "1235 euros",
+    );
+  });
 });

@@ -14,7 +14,7 @@ export function splitTitle(title: string): [string, string] {
 
 /** The hero's figure as euros (hero size) and `,65 €` (the smaller cents style). */
 export function heroParts(cents: Cents): { euros: string; rest: string } {
-  const text = formatMoney(cents, { decimals: "always" });
+  const text = formatMoney(cents, { centsMode: "always" });
   const comma = text.lastIndexOf(",");
   return { euros: text.slice(0, comma), rest: text.slice(comma) };
 }
