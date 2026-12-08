@@ -8,6 +8,7 @@ import {
   bootstrapResponseSchema,
   type Id,
   type IsoDate,
+  type MonthKey,
   newId,
   type TransactionUpsert,
   transactionUpsertSchema,
@@ -205,7 +206,7 @@ describe("getBootstrap", () => {
     await t.db.insert(schema.lineOverrides).values({
       id: newId(),
       lineId: L.sorties,
-      month: "2026-12",
+      month: "2026-12" as MonthKey,
       amount: 9000,
     });
     const b = await bootstrap();

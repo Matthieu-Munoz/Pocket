@@ -30,6 +30,7 @@ type Handler = (
 const ROUTES = {
   sync: () => import("./route"),
   bootstrap: () => import("../bootstrap/route"),
+  accountsCorrect: () => import("../accounts/[id]/correct/route"),
 } satisfies Partial<Record<ApiRouteName, () => Promise<unknown>>>;
 type Key = keyof typeof ROUTES;
 
@@ -141,5 +142,52 @@ describe("GET bootstrap", () => {
     expect(b.accounts.find((a) => a.id === A.compteCourant)?.balance).toEqual(
       expect.any(Number),
     );
+  });
+});
+
+describe("POST accounts/:id/correct", () => {
+  it("answers the adjustment and the account's new balance; the same balance answers null", async () => {
+    const before = await call("bootstrap");
+    const balance = (
+      before.json.accounts as { id: string; balance: number }[]
+    ).find((a) => a.id === A.especes)?.balance as number;
+
+    const res = await call("accountsCorrect", {
+      id: A.especes,
+      body: { balance: balance - 500 },
+    });
+    expect(res.status).toBe(200);
+    const parsed = apiRoutes.accountsCorrect.response.parse(res.json);
+    expect(parsed).toEqual(res.json);
+    expect(parsed.transaction).toMatchObject({
+      type: "adjustment",
+      amount: -500,
+      date: today(),
+      accountId: A.especes,
+    });
+    expect(parsed.account.balance).toBe(balance - 500);
+
+    const same = await call("accountsCorrect", {
+      id: A.especes,
+      body: { balance: balance - 500 },
+    });
+    expect(same.status).toBe(200);
+    expect(same.json.transaction).toBeNull();
+  });
+
+  it("an unknown account is a 404, a bad body a 400", async () => {
+    const unknown = await call("accountsCorrect", {
+      id: newId(),
+      body: { balance: 100 },
+    });
+    expect(unknown.status).toBe(404);
+    expect(unknown.json).toEqual({
+      error: { code: "not_found", message: ERROR_MESSAGES.not_found },
+    });
+    const bad = await call("accountsCorrect", {
+      id: A.especes,
+      body: { balance: "cent" },
+    });
+    expect(bad.status).toBe(400);
   });
 });
