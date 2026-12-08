@@ -1,22 +1,41 @@
-// Pocket's chip (rebrand spec § Chips and segmented buttons): 32dp in a 48dp
-// target, `corner.small`, white with a 1.5dp outlineVariant border; selected
-// on primaryContainer with a check in place of the leading icon. No base.
-// A removable chip ends with its own `close` button.
+// Pocket's chip (pocket-controls § Chips): 32dp in a 48dp target,
+// `corner.small`, white with a 1.5dp outlineVariant border; selected on
+// primaryContainer with a check in place of the leading icon (a line chip's
+// group avatar stays: its own icon becomes the check). The label is one
+// line, cut after 24 characters. No base. A removable chip ends with its own
+// `close` button, _Retirer « … »_ unless told otherwise.
 //
 // The 48dp target is layout, not hitSlop: Android drops a touch outside a
 // parent's box (and outside any `overflow: "hidden"` one) before it reads a
 // child's hitSlop. So each pressable is 48dp tall and draws its part of the
-// chip 8dp in; the pressed state layer replaces the ripple, which would fill
-// the whole target (`target-layout.ts`).
+// chip 8dp in; pressed is a 10% layer on that visible face, no ripple, which
+// would fill the whole target (R20, `target-layout.ts`).
+//
+// Selecting fills the chip and cross-fades its leading icon to the check on
+// `effects.fast` (06-motion § Chip select); colour and opacity only, so
+// Remove animations keeps it. Haptic `SEGMENT_TICK`.
 import { corner, motion, size, space } from "@pocket/tokens";
-import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { type ReactNode, useEffect } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import Animated, {
+  interpolateColor,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { textStyle } from "../fonts";
+import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
 import { Icon } from "./Icon";
-import { chipLook } from "./selection-look";
+import {
+  chipLabel,
+  chipLeading,
+  chipLook,
+  chipRemoveLabel,
+} from "./selection-look";
 import {
   CHIP_CLOSE_PADDING,
   CHIP_CLOSE_TARGET,
@@ -25,16 +44,26 @@ import {
   CHIP_MIN_WIDTH,
 } from "./target-layout";
 
+const SELECT_SPRING = {
+  ...springFor(motion.expressive.effectsFast),
+  reduceMotion: ReduceMotion.Never,
+};
+
 export type ChipProps = {
   label: string;
   /** A filter chip: selected or not. Omit for an action or input chip. */
   selected?: boolean;
-  /** An icon or a 24dp avatar before the label (replaced by the check when selected). */
+  /** An 18dp icon before the label (the check replaces it when selected). */
   leading?: ReactNode;
+  /**
+   * A line chip's 24dp group avatar, drawn for the selected state: it stays
+   * when selected, its icon becoming `check`.
+   */
+  avatar?: (selected: boolean) => ReactNode;
   onPress?: () => void;
   /** An input chip: its trailing `close` removes it. */
   onRemove?: () => void;
-  /** The `close` button's content description (09-content § Controls). */
+  /** The `close` button's label; _Retirer « label »_ by default (09-content § Controls). */
   removeLabel?: string;
   disabled?: boolean;
   testID?: string;
@@ -44,6 +73,7 @@ export function Chip({
   label,
   selected,
   leading,
+  avatar,
   onPress,
   onRemove,
   removeLabel,
@@ -51,16 +81,64 @@ export function Chip({
   testID,
 }: ChipProps) {
   const theme = useTheme();
-  const look = chipLook(selected === true, disabled, theme);
-  const start = selected ? (
-    <Icon name="check" size={size.iconInline} color={look.content} />
-  ) : (
-    leading
-  );
+  const on = selected === true;
+  const look = chipLook(on, disabled, theme);
+  const rest = chipLook(false, disabled, theme);
+  const chosen = chipLook(true, disabled, theme);
+  const kind = avatar ? "avatar" : leading ? "icon" : "none";
+  const start = chipLeading(kind, on);
   const removable = onRemove !== undefined;
-  const border = look.border ?? undefined;
-  const borderWidth = look.border ? size.fieldBorder : 0;
   const layer = withOpacity(look.content, motion.stateLayer.pressed);
+
+  const progress = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    progress.value = withSpring(on ? 1 : 0, SELECT_SPRING);
+  }, [on, progress]);
+  // Selected chips have no border: it takes the fill's colour, so the face
+  // keeps its size.
+  const restBorder = rest.border ?? rest.fill ?? theme.pocket.field;
+  const chosenBorder = chosen.border ?? chosen.fill ?? theme.pocket.field;
+  const faceColors = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [rest.fill ?? "transparent", chosen.fill ?? "transparent"],
+    ),
+    borderColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [restBorder, chosenBorder],
+    ),
+  }));
+  const labelColor = useAnimatedStyle(() => ({
+    color: interpolateColor(
+      progress.value,
+      [0, 1],
+      [rest.content, chosen.content],
+    ),
+  }));
+  const fadeOut = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
+  const fadeIn = useAnimatedStyle(() => ({ opacity: progress.value }));
+
+  const check = (
+    <Icon name="check" size={size.iconInline} color={chosen.content} />
+  );
+  const startContent =
+    kind === "avatar" ? (
+      avatar?.(on)
+    ) : kind === "icon" ? (
+      <View style={styles.slot}>
+        <Animated.View style={[StyleSheet.absoluteFill, fadeOut]}>
+          {leading}
+        </Animated.View>
+        <Animated.View style={[StyleSheet.absoluteFill, fadeIn]}>
+          {check}
+        </Animated.View>
+      </View>
+    ) : start === "check" ? (
+      <Animated.View style={[styles.slot, fadeIn]}>{check}</Animated.View>
+    ) : null;
+
   const pressedLayer = (pressed: boolean) =>
     pressed && !disabled ? (
       <View
@@ -86,25 +164,28 @@ export function Chip({
         style={[styles.target, styles.mainTarget]}
       >
         {({ pressed }) => (
-          <View
+          <Animated.View
             style={[
               styles.face,
               {
-                backgroundColor: look.fill ?? undefined,
-                borderColor: border,
-                borderWidth,
-                paddingLeft: start ? space[2] : space[4],
+                borderWidth: size.fieldBorder,
+                paddingLeft: start === "none" ? space[4] : space[2],
                 paddingRight: removable ? 0 : space[4],
               },
+              faceColors,
               removable ? styles.faceStart : null,
             ]}
           >
-            {start}
-            <Text style={[textStyle("labelLarge"), { color: look.content }]}>
-              {label}
-            </Text>
+            {startContent}
+            <Animated.Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={[textStyle("labelLarge"), styles.label, labelColor]}
+            >
+              {chipLabel(label)}
+            </Animated.Text>
             {pressedLayer(pressed)}
-          </View>
+          </Animated.View>
         )}
       </Pressable>
       {removable ? (
@@ -112,7 +193,7 @@ export function Chip({
           onPress={onRemove}
           disabled={disabled}
           accessibilityRole="button"
-          accessibilityLabel={removeLabel}
+          accessibilityLabel={removeLabel ?? chipRemoveLabel(label)}
           style={[styles.target, styles.closeTarget]}
         >
           {({ pressed }) => (
@@ -122,8 +203,8 @@ export function Chip({
                 styles.faceEnd,
                 {
                   backgroundColor: look.fill ?? undefined,
-                  borderColor: border,
-                  borderWidth,
+                  borderColor: look.border ?? undefined,
+                  borderWidth: look.border ? size.fieldBorder : 0,
                 },
               ]}
             >
@@ -139,20 +220,22 @@ export function Chip({
 
 const styles = StyleSheet.create({
   // A row that doesn't clip: its two pressables stretch to the same height.
-  chip: { flexDirection: "row", alignSelf: "flex-start" },
+  chip: { flexDirection: "row", alignSelf: "flex-start", maxWidth: "100%" },
   target: { paddingVertical: CHIP_INSET },
-  mainTarget: { minWidth: CHIP_MIN_WIDTH },
+  mainTarget: { minWidth: CHIP_MIN_WIDTH, flexShrink: 1 },
   // 48dp wide; the face keeps its own width and the rest is invisible target.
   closeTarget: { width: CHIP_CLOSE_TARGET, alignItems: "flex-start" },
   face: {
     flexGrow: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: space[2],
+    gap: space[1],
     minHeight: size.chip,
     borderRadius: corner.small,
     overflow: "hidden",
   },
+  slot: { width: size.iconInline, height: size.iconInline },
+  label: { flexShrink: 1 },
   // The label's part of an input chip: square, open end towards the close.
   faceStart: {
     borderTopRightRadius: 0,
