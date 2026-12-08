@@ -12,6 +12,7 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   buildSave,
+  countsForChoices,
   type Draft,
   type DraftContext,
   dateChoice,
@@ -21,6 +22,7 @@ import {
   effectiveCountsFor,
   isDirty,
   keyPress,
+  monthRules,
   newDraft,
   selectLine,
   setAccount,
@@ -475,5 +477,22 @@ describe("edit mode (add.md § Edit mode, R29)", () => {
       description: "Avant",
       countsFor: t.countsFor,
     });
+  });
+});
+
+describe("before setup sets a start day (no month start rule)", () => {
+  it("months start on the 1st, so Add opens instead of throwing", () => {
+    expect(monthRules([], TODAY)).toEqual([
+      { fromMonth: m("2026-12"), startDay: 1 },
+    ]);
+    expect(monthRules(W.rules, TODAY)).toBe(W.rules);
+    const bare: DraftContext = {
+      ...ctx,
+      lines: [],
+      rules: monthRules([], TODAY),
+    };
+    const draft = newDraft({ today: TODAY, ctx: bare });
+    expect(showCountsForChip(draft, bare)).toBe(false);
+    expect(countsForChoices(draft, bare)).toEqual([m("2026-12"), m("2027-01")]);
   });
 });

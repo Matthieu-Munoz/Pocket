@@ -10,6 +10,7 @@ import {
   addDays,
   budgetMonthOf,
   type Id,
+  type IsoDate,
   type LikelyLine,
   newId,
   POCKET_TIME_ZONE,
@@ -48,6 +49,7 @@ import {
   effectiveCountsFor,
   isDirty,
   keyPress,
+  monthRules,
   newDraft,
   selectLine,
   setAccount,
@@ -102,12 +104,12 @@ type Sheet =
   | "options"
   | null;
 
-function contextOf(data: LocalData | null): DraftContext {
+function contextOf(data: LocalData | null, today: IsoDate): DraftContext {
   return {
     lines: data?.lines ?? [],
     accounts: data?.accounts ?? [],
     pots: data?.pots ?? [],
-    rules: data?.rules ?? [],
+    rules: monthRules(data?.rules ?? [], today),
     defaultAccountId: data?.settings.defaultAccountId ?? null,
   };
 }
@@ -123,9 +125,15 @@ export function AddScreen({ params }: { params: AddParams }) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const snackbar = useSnackbar();
-  const { data } = useLocalData();
-  const ctx = useMemo(() => contextOf(data), [data]);
   const [today] = useState(() => todayIn(POCKET_TIME_ZONE, new Date()));
+  const { data: stored } = useLocalData();
+  // Setup may not have set a start day yet: months then start on the 1st.
+  const data = useMemo(
+    () =>
+      stored ? { ...stored, rules: monthRules(stored.rules, today) } : null,
+    [stored, today],
+  );
+  const ctx = useMemo(() => contextOf(data, today), [data, today]);
   const editing = params.edit !== undefined;
   const original: Transaction | undefined = useMemo(
     () =>

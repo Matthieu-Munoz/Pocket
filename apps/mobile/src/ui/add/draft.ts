@@ -14,6 +14,7 @@ import {
   type Line,
   type MonthKey,
   type MonthStartRule,
+  monthOf,
   type Pot,
   SCHEMA_MESSAGES,
   type Transaction,
@@ -266,6 +267,19 @@ function asTransaction(draft: Draft, countsFor: MonthKey | null): Transaction {
     deletedAt: null,
     clientOpId: null,
   } as Transaction;
+}
+
+/**
+ * The rules, or months starting on the 1st while setup hasn't set a start
+ * day (and before the local data has loaded): Add opens either way.
+ */
+export function monthRules(
+  rules: MonthStartRule[],
+  today: IsoDate,
+): MonthStartRule[] {
+  return rules.length > 0
+    ? rules
+    : [{ fromMonth: monthOf(today), startDay: 1 }];
 }
 
 /** The month it counts for: the hand-picked one, else the counts-for rule. */
