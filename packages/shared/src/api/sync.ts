@@ -17,6 +17,7 @@ import {
   pendingTransferSchema,
 } from "../domain/transfers";
 import { accountWithBalanceSchema } from "./accounts";
+import { errorCodeSchema } from "./errors";
 import { dueSkipRequestSchema, dueValidateRequestSchema } from "./months";
 import { potWithBalanceSchema } from "./pots";
 
@@ -88,7 +89,9 @@ export const SYNC_RESULT_STATUSES = ["ok", "rejected"] as const;
 export const syncResultSchema = z.object({
   opId: idSchema,
   status: z.enum(SYNC_RESULT_STATUSES),
-  /** Rejected: an error code from `ERROR_CODES`, or why in French. */
+  /** Rejected: what went wrong, for the phone to act on (`not_found`: the id isn't on the server). */
+  code: errorCodeSchema.optional(),
+  /** Rejected: why, in French, for the failed row (_Pas envoyée_). */
   reason: z.string().optional(),
 });
 export type SyncResult = z.infer<typeof syncResultSchema>;

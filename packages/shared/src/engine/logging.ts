@@ -1,0 +1,248 @@
+// The logging rules both apps share: likely lines in Add, day totals and the
+// filter summary in Activity, and when a line is settled
+// (docs/design/components/pocket-components.md#line-picker,
+// docs/design/patterns.md#likely-lines, docs/design/screens/activity.md#data,
+// docs/spec/02-concepts.md#the-numbers). Implemented in Phase 2
+// (engine-logging).
+import type { Line, LineKind } from "../domain/lines";
+import {
+  type Cents,
+  diffDays,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+} from "../domain/primitives";
+import type { Transaction } from "../domain/transactions";
+import { budgetMonthOf, type MonthStartRule } from "./calendar";
+import { planFor } from "./schedule";
+import type { PlanContext } from "./types";
+
+/** Add's mode: the type switch, with _Remboursement_ as its own mode. */
+export type LikelyMode = "expense" | "refund" | "income" | "transfer";
+
+/** A line offered in Add's line picker. */
+export type LikelyLine = {
+  line: Line;
+  /** Due for one tap: shown first, with its planned amount in pencil. */
+  due: boolean;
+  /** `plannedAmount` for the month (overrides included, rollover carry not). */
+  planned: Cents;
+};
+
+/** Days of use the ranking looks back over, today included. */
+const RECENCY_DAYS = 30;
+
+/** The kind whose lines can be due in each mode (refunds settle nothing). */
+const DUE_KIND: Record<LikelyMode, LineKind | null> = {
+  expense: "bill",
+  refund: null,
+  income: "income",
+  transfer: "savings",
+};
+
+/**
+ * All candidate lines in chip order (the UI shows the first five).
+ *
+ * Offered: expense mode, spending lines plus the bills that are due; refund
+ * mode, spending lines; income mode, income lines; transfer mode, savings
+ * lines not yet settled this month. Never archived lines or lines that don't
+ * occur in the month; a line planned at zero this month is still offered.
+ *
+ * Due (first, by due date, then plan order): a line of the mode's dated kind
+ * (bill, income, savings), automatic off, planned > 0, its due date this
+ * month on or before `today`, not settled.
+ *
+ * Then by use: each live operation on the line over the last 30 days (today
+ * included) weighs `1 ÷ (1 + daysAgo ÷ 7)`; before-Pocket entries don't count.
+ * Ties, unused lines included, in plan order.
+ */
+export function likelyLines(input: {
+  mode: LikelyMode;
+  month: MonthKey;
+  today: IsoDate;
+  ctx: PlanContext;
+  /**
+   * Transfer mode: the destination pot; only its savings lines are offered
+   * (`null`, a destination with no pot: none). Left out: every pot's.
+   */
+  toPotId?: Id | null;
+}): LikelyLine[] {
+  const { mode, month, today, ctx, toPotId } = input;
+  const settled = settledLineIds(month, ctx);
+  const use = recentUse(ctx.transactions, today);
+  const dueKind = DUE_KIND[mode];
+
+  const candidates = planFor(month, ctx).flatMap((p, rank) => {
+    const { line } = p;
+    if (line.archivedAt !== null) return [];
+    const due =
+      line.kind === dueKind &&
+      !line.automatic &&
+      p.planned > 0 &&
+      p.dueDate !== null &&
+      p.dueDate <= today &&
+      !settled.has(line.id);
+    if (!offered(line, mode, due, settled, toPotId)) return [];
+    return [
+      {
+        likely: { line, due, planned: p.planned },
+        rank,
+        dueDate: p.dueDate,
+        weight: use.get(line.id) ?? 0,
+      },
+    ];
+  });
+
+  candidates.sort((a, b) => {
+    if (a.likely.due !== b.likely.due) return a.likely.due ? -1 : 1;
+    if (a.likely.due) {
+      if (a.dueDate !== b.dueDate) {
+        return (a.dueDate ?? "") < (b.dueDate ?? "") ? -1 : 1;
+      }
+      return a.rank - b.rank;
+    }
+    if (a.weight !== b.weight) return b.weight - a.weight;
+    return a.rank - b.rank;
+  });
+  return candidates.map((c) => c.likely);
+}
+
+function offered(
+  line: Line,
+  mode: LikelyMode,
+  due: boolean,
+  settled: Set<string>,
+  toPotId: Id | null | undefined,
+): boolean {
+  switch (mode) {
+    case "expense":
+      return line.kind === "spending" || (line.kind === "bill" && due);
+    case "refund":
+      return line.kind === "spending";
+    case "income":
+      return line.kind === "income";
+    case "transfer":
+      return (
+        line.kind === "savings" &&
+        !settled.has(line.id) &&
+        (toPotId === undefined || line.potId === toPotId)
+      );
+  }
+}
+
+/**
+ * Recency-weighted use per line id: Σ 1 ÷ (1 + daysAgo ÷ 7) over the last 30
+ * days. Counted per day first, then summed in day order, so the weight doesn't
+ * depend on the transactions' order (the server's and the phone's differ) and
+ * equal use gives exactly equal weights.
+ */
+function recentUse(txs: Transaction[], today: IsoDate): Map<string, number> {
+  const perDay = new Map<string, number[]>();
+  for (const tx of txs) {
+    if (tx.deletedAt !== null || tx.beforePocket || tx.lineId === null) {
+      continue;
+    }
+    const daysAgo = diffDays(tx.date, today);
+    if (daysAgo < 0 || daysAgo >= RECENCY_DAYS) continue;
+    const counts =
+      perDay.get(tx.lineId) ?? new Array<number>(RECENCY_DAYS).fill(0);
+    counts[daysAgo] = (counts[daysAgo] ?? 0) + 1;
+    perDay.set(tx.lineId, counts);
+  }
+  const use = new Map<string, number>();
+  for (const [lineId, counts] of perDay) {
+    let weight = 0;
+    counts.forEach((n, daysAgo) => {
+      weight += n / (1 + daysAgo / 7);
+    });
+    use.set(lineId, weight);
+  }
+  return use;
+}
+
+/**
+ * The month a stored transaction counts for. Rows are stored resolved
+ * (`countsFor` set on every write); an older row without one counts for the
+ * budget month of its date.
+ */
+function storedMonth(tx: Transaction, rules: MonthStartRule[]): MonthKey {
+  return tx.countsFor ?? budgetMonthOf(tx.date, rules);
+}
+
+/** Ids of the lines with a live transaction counting for `month`. */
+function settledLineIds(month: MonthKey, ctx: PlanContext): Set<string> {
+  const ids = new Set<string>();
+  for (const tx of ctx.transactions) {
+    if (tx.deletedAt !== null || tx.lineId === null) continue;
+    if (storedMonth(tx, ctx.rules) === month) ids.add(tx.lineId);
+  }
+  return ids;
+}
+
+/**
+ * Live transactions on line L that count for `month` (settles a due line).
+ * Any type counts, before-Pocket entries included (setup step 6 records what
+ * already happened). The month is the stored `countsFor`, else the budget
+ * month of the date.
+ */
+export function isSettled(
+  line: Line,
+  month: MonthKey,
+  ctx: PlanContext,
+): boolean {
+  return settledLineIds(month, ctx).has(line.id);
+}
+
+/** Spending that left: expenses − refunds, any line, not pot-paid. Skips deleted rows. */
+function spentOf(txs: Transaction[]): Cents {
+  let spent = 0;
+  for (const tx of txs) {
+    if (tx.deletedAt !== null || tx.paidFromPotId !== null) continue;
+    if (tx.type === "expense") spent += tx.amount;
+    else if (tx.type === "refund") spent -= tx.amount;
+  }
+  return spent;
+}
+
+/**
+ * Money that left that day (expenses − refunds, any line; not pot-paid,
+ * transfers, income, adjustments) and income. Deleted rows count for nothing.
+ */
+export function dayTotals(txs: Transaction[]): { spent: Cents; income: Cents } {
+  let income = 0;
+  for (const tx of txs) {
+    if (tx.deletedAt === null && tx.type === "income") income += tx.amount;
+  }
+  return { spent: spentOf(txs), income };
+}
+
+export type ActivitySummary = {
+  count: number;
+  amount: Cents;
+  /** total: only expenses/refunds; spending: others mixed in (_de dépenses_); income / transfers: only those. */
+  form: "total" | "spending" | "income" | "transfers";
+};
+
+/**
+ * Activity's filter summary (activity.md § Data): the count of live
+ * operations and, by `form`, expenses − refunds (pot-paid ones left out, as
+ * in a day total), or the sum of income or of transfers when the set holds
+ * only those. No operations: 0 in total.
+ */
+export function activitySummary(txs: Transaction[]): ActivitySummary {
+  const live = txs.filter((tx) => tx.deletedAt === null);
+  const count = live.length;
+  const only = (type: Transaction["type"]) =>
+    count > 0 && live.every((tx) => tx.type === type);
+  const sum = () => live.reduce((s, tx) => s + tx.amount, 0);
+  if (only("income")) return { count, amount: sum(), form: "income" };
+  if (only("transfer")) return { count, amount: sum(), form: "transfers" };
+  const spendingOnly = live.every(
+    (tx) => tx.type === "expense" || tx.type === "refund",
+  );
+  return {
+    count,
+    amount: spentOf(live),
+    form: spendingOnly ? "total" : "spending",
+  };
+}

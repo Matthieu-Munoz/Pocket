@@ -17,3 +17,4 @@ export {
   type SpokenMoneyOptions,
   spokenMoney,
 } from "./money";
+export { amountQuery, SEARCH_FOLD, searchKey } from "./search";

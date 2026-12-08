@@ -21,6 +21,7 @@ import {
   validate,
 } from "@/server/api";
 import { withAccountBalances } from "./balances";
+import { type Created, createOnce } from "./create-once";
 import { claimDefaultAccount } from "./settings";
 
 const { accounts } = schema;
@@ -49,21 +50,37 @@ export async function getAccount(db: Db, id: Id): Promise<Account> {
  * Creates an account, last in the list unless `sortOrder` is given. The first
  * non-loan account becomes `settings.defaultAccountId` (roadmap §2.5).
  */
+export async function createAccountOnce(
+  db: Db,
+  input: z.input<typeof accountCreateSchema>,
+): Promise<Created<Account>> {
+  const body = validate(accountCreateSchema, input);
+  return createOnce({
+    id: body.id,
+    table: "accounts",
+    find: (id) =>
+      db.query.accounts.findFirst({ where: (r, { eq }) => eq(r.id, id) }),
+    create: async () => {
+      return db.transaction(async (tx) => {
+        const sortOrder = body.sortOrder ?? (await nextSortOrder(tx, accounts));
+        const [row] = await tx
+          .insert(accounts)
+          .values({ ...body, id: body.id ?? newId(), sortOrder })
+          .returning();
+        if (!row) throw new Error("Insert returned no row");
+        if (row.kind !== "loan") await claimDefaultAccount(tx, row.id);
+        return row;
+      });
+    },
+  });
+}
+
+/** createAccountOnce without the created flag. */
 export async function createAccount(
   db: Db,
   input: z.input<typeof accountCreateSchema>,
 ): Promise<Account> {
-  const body = validate(accountCreateSchema, input);
-  return db.transaction(async (tx) => {
-    const sortOrder = body.sortOrder ?? (await nextSortOrder(tx, accounts));
-    const [row] = await tx
-      .insert(accounts)
-      .values({ ...body, id: body.id ?? newId(), sortOrder })
-      .returning();
-    if (!row) throw new Error("Insert returned no row");
-    if (row.kind !== "loan") await claimDefaultAccount(tx, row.id);
-    return row;
-  });
+  return (await createAccountOnce(db, input)).row;
 }
 
 /** A savings account that holds pots can't become another kind (a pot lives in a savings account). */
