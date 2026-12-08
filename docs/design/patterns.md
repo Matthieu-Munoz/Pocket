@@ -250,9 +250,9 @@ Saving keeps nothing on Add. The next open starts empty with fresh defaults; no 
 
 - **Android**: tap a [Transaction row](components/pocket-components.md#transaction-row) anywhere (Activity, line detail, account history, search results) to push the transaction screen. It's a full screen, not a sheet: it has up to nine fields and the keyboard needs the room. Top app bar: `close`, the type as title (_Dépense_) and `more_vert` holding _Supprimer_; the filled _Enregistrer_ is pinned at the bottom and stays enabled ([Forms and validation](#the-save-button)).
 - **Web**: the transaction opens in the detail pane at expanded width and up, or as its own page below that. See [List-detail on web](#list-detail-on-web).
-- There is no read-only view mode: the screen is the form.
+- The transaction screen shows the operation as read-only rows ([activity.md § Transaction detail](screens/activity.md#transaction-detail)); _Modifier_ (or tapping a field) opens Add in [edit mode](screens/add.md#edit-mode), which is the form. Inline editing in the web's expanded detail pane may come later.
 
-Fields, in order: _Montant_, type (segmented button _Dépense_ / _Revenu_, plus the _Remboursement_ switch on an expense; a _Virement_ or _Ajustement_ shows its type as the title only), _Ligne_, _Date_, _Compte_ (or _De_ / _Vers_), _Description (facultatif)_, _Étiquettes_, _Compte pour_, _Payé avec la poche…_. Fields that don't apply to the type are absent, not disabled.
+Fields of the edit form, in order: _Montant_, type (segmented button _Dépense_ / _Revenu_, plus the _Remboursement_ switch on an expense; a _Virement_ or _Ajustement_ shows its type as the title only), _Ligne_, _Date_, _Compte_ (or _De_ / _Vers_), _Description (facultatif)_, _Étiquettes_, _Compte pour_, _Payé avec la poche…_. Fields that don't apply to the type are absent, not disabled.
 
 Rules:
 

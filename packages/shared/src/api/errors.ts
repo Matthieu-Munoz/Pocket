@@ -14,6 +14,8 @@ export const ERROR_CODES = [
   "not_found",
   /** The request conflicts with the stored state, e.g. a closed month (409). */
   "conflict",
+  /** A cookie-authenticated write from another origin (403). Developer-only, no French message. */
+  "forbidden",
   "server",
   /** Client only: the server could not be reached. */
   "network",
@@ -44,6 +46,8 @@ export const ERROR_MESSAGES = {
 export const VALIDATION_MESSAGES = {
   /** A month override below 0 on a line that isn't weekly (only a weekly extra can be negative). */
   negativeOverride: "Le montant ne peut pas être négatif",
+  /** A transaction dated after today (Europe/Paris): a future expense is a plan. */
+  futureDate: "La date ne peut pas être dans le futur",
 } as const;
 
 /** 409 `conflict` messages (09-content § Errors, the API-only rows). */

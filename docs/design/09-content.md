@@ -242,6 +242,7 @@ The sync-failure headline keeps its period: it's the same sentence as the error,
 | Instalment payments that don't add up to the total    | _Les paiements doivent faire le montant total_                                                                                       |
 | A destination on anything but a transfer (API only)   | _Seul un virement a un compte de destination_                                                                                        |
 | A negative month override on a line that isn't weekly | _Le montant ne peut pas être négatif_                                                                                                |
+| A transaction dated after today                       | _La date ne peut pas être dans le futur_                                                                                             |
 | Deleting a group that still has lines (API only)      | _Ce groupe a encore des lignes_                                                                                                      |
 | A pot in an account that isn't savings (API only)     | _Une poche doit être dans un compte épargne_                                                                                         |
 | Something deleted meanwhile (API only)                | _Cet élément n’existe plus_                                                                                                          |
