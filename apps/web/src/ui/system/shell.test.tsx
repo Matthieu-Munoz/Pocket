@@ -35,6 +35,17 @@ describe("NavigationShell", () => {
     expect(html).toContain('aria-label="Ajouter une dépense"');
   });
 
+  it("offers the Android APK above Réglages in the sidebar and the rail", () => {
+    // A plain download link (not a client route), once in each, not in the bottom bar.
+    const links = html.match(/<a [^>]*href="\/pocket\.apk"[^>]*>/g) ?? [];
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link).toContain('download=""');
+    expect(html).toContain("App Android");
+    expect(html.indexOf('href="/pocket.apk"')).toBeLessThan(
+      html.indexOf('href="/settings"'),
+    );
+  });
+
   it("floats the compact FAB only once Add has somewhere to go", () => {
     const fabs = (h: string) =>
       h.split('aria-label="Ajouter une dépense"').length - 1;

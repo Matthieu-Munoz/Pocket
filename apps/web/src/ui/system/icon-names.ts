@@ -12,6 +12,7 @@ export const ICON_NAMES = [
   "bar_chart",
   "autorenew",
   "settings",
+  "android", // App Android: the APK download, sidebar and rail
   "add",
   // Transaction types and line kinds
   "north_east",

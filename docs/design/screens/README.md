@@ -76,7 +76,8 @@ Detail screens push on the stack with predictive back; Add is a modal route that
 │ Rapports         │ ► two reports, stacked
 │ Abonnements      │ ► reading page
 │                  │
-│ Synchronisation  │   only while offline, above Réglages
+│ Synchronisation  │   only while offline, above App Android
+│ App Android      │ ► downloads the APK (/pocket.apk)
 │ Réglages         │ ► reading page (pinned to the bottom)
 └──────────────────┘
 Month close and weekly check-in open from Home banners and from links; they keep the sidebar.

@@ -160,7 +160,8 @@ Rapports
 Abonnements
 
 (push to bottom)
-Synchronisation             ← only while offline, above Réglages
+Synchronisation             ← only while offline, above App Android
+App Android                 ← downloads the APK
 Réglages
 ```
 

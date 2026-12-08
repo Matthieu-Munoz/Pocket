@@ -99,13 +99,13 @@ The French UI term for every concept in [../spec/02-concepts.md](../spec/02-conc
 
 ### Navigation and titles
 
-| Where            | French                                                                                                                 |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Navigation       | _Accueil_, _Activité_, _Plan_, _Comptes_ (Android); plus _À venir_, _Rapports_, _Abonnements_, _Réglages_ (web)        |
-| Add button       | _Dépense_ (icon `add`; sidebar _Ajouter_). Always the content description _Ajouter une dépense_, extended or collapsed |
-| Home hero label  | _Reste à dépenser_                                                                                                     |
-| Home sections    | _Dépenses courantes_, _À venir ce mois-ci_, _Hors plan_                                                                |
-| Add screen title | none visible; content description _Nouvelle dépense_ (or _Nouveau revenu_, _Nouveau virement_)                         |
+| Where            | French                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Navigation       | _Accueil_, _Activité_, _Plan_, _Comptes_ (Android); plus _À venir_, _Rapports_, _Abonnements_, _Réglages_, _App Android_ (web) |
+| Add button       | _Dépense_ (icon `add`; sidebar _Ajouter_). Always the content description _Ajouter une dépense_, extended or collapsed         |
+| Home hero label  | _Reste à dépenser_                                                                                                             |
+| Home sections    | _Dépenses courantes_, _À venir ce mois-ci_, _Hors plan_                                                                        |
+| Add screen title | none visible; content description _Nouvelle dépense_ (or _Nouveau revenu_, _Nouveau virement_)                                 |
 
 ### Buttons and actions
 

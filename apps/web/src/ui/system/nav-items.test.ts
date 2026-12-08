@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { activeNavHref, NAV_ITEMS, PRIMARY_NAV_HREFS } from "./nav-items";
+import {
+  APP_DOWNLOAD,
+  activeNavHref,
+  NAV_ITEMS,
+  PRIMARY_NAV_HREFS,
+} from "./nav-items";
 
 describe("navigation items", () => {
   it("lists the web destinations in the sidebar's order, Réglages last", () => {
@@ -23,6 +28,17 @@ describe("navigation items", () => {
       "/subscriptions",
       "/settings",
     ]);
+  });
+
+  it("keeps the APK download out of the destinations", () => {
+    expect(APP_DOWNLOAD).toMatchObject({
+      href: "/pocket.apk",
+      label: "App Android",
+      icon: "android",
+      download: true,
+    });
+    expect(NAV_ITEMS.some((i) => i.href === APP_DOWNLOAD.href)).toBe(false);
+    expect(activeNavHref("/pocket.apk")).toBeNull();
   });
 
   it("keeps four destinations in the compact bottom bar", () => {

@@ -281,11 +281,12 @@ Web at **medium** width (600 to 839px). Not used on Android: the app is portrait
 │          │
 │ (bottom) │
 │   ☁      │  sync status, icon only, only while offline
+│   ○      │  App Android (downloads the APK)
 │   ○      │  Réglages
 └──────────┘
 ```
 
-Seven destinations in the main group (_Accueil_, _Activité_, _Plan_, _À venir_, _Comptes_, _Rapports_, _Abonnements_), _Réglages_ pushed to the bottom, the sync status icon above it when offline. The _Comptes_ count badge sits at the top-end of its 24px icon, as on the navigation bar. Same icons as the sidebar ([../07-iconography.md](../07-iconography.md#navigation)).
+Seven destinations in the main group (_Accueil_, _Activité_, _Plan_, _À venir_, _Comptes_, _Rapports_, _Abonnements_), _Réglages_ pushed to the bottom, _App Android_ above it, the sync status icon above both when offline. The _Comptes_ count badge sits at the top-end of its 24px icon, as on the navigation bar. Same icons as the sidebar ([../07-iconography.md](../07-iconography.md#navigation)).
 
 ### Tokens
 
@@ -340,11 +341,12 @@ Web navigation at **expanded and up** (≥ 840px). Notion-like: quiet, part of t
 │                            │
 │          (flex)            │
 │ ☁  Synchronisation         │  only while offline, above Réglages
+│ ◆  App Android             │  downloads the APK (/pocket.apk)
 │ ⚙  Réglages                │
 └────────────────────────────┘
 ```
 
-Icons per item: `home`, `receipt_long`, `edit_note`, `calendar_view_month`, `account_balance_wallet`, `bar_chart`, `autorenew`, `settings`; the sync item uses `cloud_off`. The web has no queue, so its only sync state is offline (including an API silent for more than 10 s): no count, no sending or failed state ([Decisions](#decisions), 15; [../patterns.md](../patterns.md#web-online-only)).
+Icons per item: `home`, `receipt_long`, `edit_note`, `calendar_view_month`, `account_balance_wallet`, `bar_chart`, `autorenew`, `settings`; the sync item uses `cloud_off`, _App Android_ uses `android`. The web has no queue, so its only sync state is offline (including an API silent for more than 10 s): no count, no sending or failed state ([Decisions](#decisions), 15; [../patterns.md](../patterns.md#web-online-only)).
 
 ### Tokens
 
@@ -358,7 +360,8 @@ Icons per item: `home`, `receipt_long`, `edit_note`, `calendar_view_month`, `acc
 | Item             | 32px tall (`size.webSidebarItem`), 224px wide (248 − 2 × `space.3`), `corner.small` (8), `space.2` start padding, icon 20px + `space.2` gap + `labelLarge`; a count [badge](#badges) sits trailing in the row, `space.2` from the end, never on the 20px icon |
 | Item colors      | Unselected: icon `onSurfaceVariant` `FILL 0`, label `onSurface`. Selected: the yellow `pocket.navIndicator` pill over the whole item, icon and label `pocket.onNavIndicator`, icon `FILL 1`.                                                                  |
 | Item gap         | `space.half`                                                                                                                                                                                                                                                  |
-| Sync item        | Label _Synchronisation_, icon `cloud_off` `onSurfaceVariant`, no count; directly above _Réglages_; accessible name _Synchronisation, pas de connexion_                                                                                                        |
+| Sync item        | Label _Synchronisation_, icon `cloud_off` `onSurfaceVariant`, no count; directly above _App Android_; accessible name _Synchronisation, pas de connexion_                                                                                                     |
+| _App Android_    | An unselected item (icon `android`) directly above _Réglages_ in the sidebar and rail, never selected, not in the compact bottom bar. A plain `<a href="/pocket.apk" download>`, not a page: it downloads the APK (`deploy/publish-apk.sh`)                   |
 
 ### States
 
