@@ -69,10 +69,10 @@ export function ArrivalScope({
 
   const opacity = useSharedValue(reduced ? 0 : 1);
   useEffect(() => {
-    if (!reduced) return;
+    if (!reduced || !pass.active) return;
     opacity.value = 0;
     opacity.value = withSpring(1, REDUCED_FADE);
-  }, [reduced, pass.id, opacity]);
+  }, [reduced, pass, opacity]);
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
@@ -100,7 +100,7 @@ export function Arrive({
     opacity.value = 0;
     offset.value = withDelay(delay, withSpring(0, RISE));
     opacity.value = withDelay(delay, withSpring(1, FADE));
-  }, [pass.id, pass.active, index, offset, opacity]);
+  }, [pass, index, offset, opacity]);
   const style = useAnimatedStyle(() => ({
     opacity: opacity.value,
     transform: [{ translateY: offset.value }],
