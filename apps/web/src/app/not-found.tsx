@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
 
-export const metadata: Metadata = { title: "Pocket" };
+export const metadata: Metadata = { title: { absolute: "Pocket" } };
 
 /**
  * A web page that doesn't exist (R6, 09-content § Empty states): the empty
