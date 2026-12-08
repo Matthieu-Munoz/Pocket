@@ -10,7 +10,7 @@ import { Icon } from "../system/Icon";
 import { PressBase } from "../system/PressBase";
 import { useTheme } from "../theme";
 import { ADD_COPY } from "./copy";
-import type { KeypadKey } from "./keypad";
+import type { KeypadKey } from "./keypad-input";
 
 const ROWS: readonly (readonly KeypadKey[])[] = [
   ["1", "2", "3"],

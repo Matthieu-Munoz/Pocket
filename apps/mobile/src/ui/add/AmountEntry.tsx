@@ -18,7 +18,7 @@ import {
 import { textStyle } from "../fonts";
 import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
-import { amountLabel, typedAmountText } from "./keypad";
+import { amountLabel, typedAmountText } from "./keypad-input";
 
 /** The smallest the figure shrinks to (pocket-components § Amount entry, Tokens). */
 const MIN_ENTRY_SIZE = 40;

@@ -27,7 +27,7 @@ import {
   type KeypadKey,
   keypadCents,
   pressKey,
-} from "./keypad";
+} from "./keypad-input";
 
 /** The type switch's segments (_Remboursement_ is a switch on the expense). */
 export type AddType = "expense" | "income" | "transfer";

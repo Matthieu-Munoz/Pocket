@@ -65,7 +65,7 @@ import {
   showCountsForChip,
 } from "./draft";
 import { Keypad } from "./Keypad";
-import { type KeypadKey, MAX_HELPER_MS, maxHelperOnce } from "./keypad";
+import { type KeypadKey, MAX_HELPER_MS, maxHelperOnce } from "./keypad-input";
 import { LineChips } from "./LineChips";
 import {
   accountOptions,

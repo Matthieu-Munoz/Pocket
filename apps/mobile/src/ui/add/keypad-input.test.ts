@@ -8,7 +8,7 @@ import {
   maxHelperOnce,
   pressKey,
   typedAmountText,
-} from "./keypad";
+} from "./keypad-input";
 
 /** Types keys from empty, failing the test if one is refused. */
 function typed(...keys: KeypadKey[]): string {
