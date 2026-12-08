@@ -2,7 +2,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { NavigationShell } from "./navigation-shell";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/activity" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/activity",
+  useRouter: () => ({ push() {} }),
+}));
 vi.mock("@/ui/pocket/use-online", () => ({ useOnline: () => false }));
 
 describe("NavigationShell offline (web: online only)", () => {

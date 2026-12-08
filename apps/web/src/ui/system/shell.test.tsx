@@ -11,7 +11,10 @@ import { TopAppBar } from "./top-app-bar";
 import { glyphParts, PocketGlyph, Wordmark } from "./wordmark";
 
 const route = vi.hoisted(() => ({ pathname: "/plan" }));
-vi.mock("next/navigation", () => ({ usePathname: () => route.pathname }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => route.pathname,
+  useRouter: () => ({ push() {} }),
+}));
 
 describe("NavigationShell", () => {
   const html = renderToStaticMarkup(

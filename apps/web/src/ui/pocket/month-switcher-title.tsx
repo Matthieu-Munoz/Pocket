@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { type CSSProperties, useId, useState } from "react";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
+import { useConfirmLeave } from "./leave-guard";
 import { MonthList } from "./month-list";
 import type { MonthListRow } from "./month-list-logic";
 import { HIGHLIGHTED, StatusDot } from "./month-parts";
@@ -39,13 +40,16 @@ export function MonthSwitcherTitle({
 }: MonthSwitcherTitleProps) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+  const confirmLeave = useConfirmLeave();
   const anchor = `--month${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
-  const go = (month: MonthKey) => {
-    const href = hrefs?.[month];
-    if (href) router.push(href);
-    else onChange?.(month);
-  };
+  // Unsaved changes on the page ask first (patterns § Leaving unsaved changes).
+  const go = (month: MonthKey) =>
+    confirmLeave(() => {
+      const href = hrefs?.[month];
+      if (href) router.push(href);
+      else onChange?.(month);
+    });
 
   return (
     <>

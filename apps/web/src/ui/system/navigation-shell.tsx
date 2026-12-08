@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { LeaveGuardProvider } from "@/ui/pocket/leave-guard";
 import { useOnline } from "@/ui/pocket/use-online";
 import { AddButton } from "./add-button";
 import { useCollapseOnScroll } from "./collapse-on-scroll";
@@ -74,75 +75,77 @@ export function NavigationShell({
   };
 
   return (
-    <div className="min-h-dvh medium:flex">
-      <a
-        href="#contenu"
-        className="sr-only z-50 rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
-      >
-        Aller au contenu
-      </a>
+    <LeaveGuardProvider>
+      <div className="min-h-dvh medium:flex">
+        <a
+          href="#contenu"
+          className="sr-only z-50 rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
+        >
+          Aller au contenu
+        </a>
 
-      <Sidebar
-        active={active}
-        online={online}
-        collapsed={collapsed}
-        onCollapse={() => toggle(true)}
-        collapseRef={closeRef}
-        add={{ addHref, onAdd }}
-      />
-      <Rail active={active} online={online} add={{ addHref, onAdd }} />
+        <Sidebar
+          active={active}
+          online={online}
+          collapsed={collapsed}
+          onCollapse={() => toggle(true)}
+          collapseRef={closeRef}
+          add={{ addHref, onAdd }}
+        />
+        <Rail active={active} online={online} add={{ addHref, onAdd }} />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        {collapsed ? (
-          <div className="hidden px-8 pt-4 expanded:block">
-            <IconButton
-              ref={openRef}
-              icon="left_panel_open"
-              label="Afficher la barre latérale"
-              aria-expanded={false}
-              aria-controls="barre-laterale"
-              onClick={() => toggle(false)}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {collapsed ? (
+            <div className="hidden px-8 pt-4 expanded:block">
+              <IconButton
+                ref={openRef}
+                icon="left_panel_open"
+                label="Afficher la barre latérale"
+                aria-expanded={false}
+                aria-controls="barre-laterale"
+                onClick={() => toggle(false)}
+              />
+            </div>
+          ) : null}
+          {banner}
+          <main
+            id="contenu"
+            tabIndex={-1}
+            className="flex-1 pb-[calc(var(--spacing-navigation-bar)+env(safe-area-inset-bottom))] outline-none medium:pb-0"
+          >
+            {children}
+            {/* Below 600px there is no sidebar or rail, so the APK link closes
+              every page: the phone's browser is where it gets installed. */}
+            <p className="px-4 pt-8 pb-6 text-center medium:hidden">
+              <a
+                href={APP_DOWNLOAD.href}
+                download
+                className="text-body-medium text-on-surface-variant underline underline-offset-4"
+              >
+                Télécharger l’app Android
+              </a>
+            </p>
+          </main>
+        </div>
+
+        {/* The compact FAB floats over content, after it in the focus order
+          (R19): Home and Activity only, once Add exists. It rises by a
+          snackbar's height + space.2 while one shows (--snackbar-lift). */}
+        {showFab ? (
+          <div className="fixed end-4 bottom-[calc(var(--spacing-navigation-bar)+1rem+env(safe-area-inset-bottom))] z-30 translate-y-[calc(-1*var(--snackbar-lift,0px))] motion-safe:transition-[translate] motion-safe:duration-(--duration-spatial-default) motion-safe:ease-(--easing-spatial-default) medium:hidden">
+            <AddButton
+              placement="fab"
+              extended
+              collapsed={fabFolded}
+              tooltip="aboveEnd"
+              href={addHref}
+              onClick={onAdd}
             />
           </div>
         ) : null}
-        {banner}
-        <main
-          id="contenu"
-          tabIndex={-1}
-          className="flex-1 pb-[calc(var(--spacing-navigation-bar)+env(safe-area-inset-bottom))] outline-none medium:pb-0"
-        >
-          {children}
-          {/* Below 600px there is no sidebar or rail, so the APK link closes
-              every page: the phone's browser is where it gets installed. */}
-          <p className="px-4 pt-8 pb-6 text-center medium:hidden">
-            <a
-              href={APP_DOWNLOAD.href}
-              download
-              className="text-body-medium text-on-surface-variant underline underline-offset-4"
-            >
-              Télécharger l’app Android
-            </a>
-          </p>
-        </main>
+        <BottomBar active={active} />
       </div>
-
-      {/* The compact FAB floats over content, after it in the focus order
-          (R19): Home and Activity only, once Add exists. It rises by a
-          snackbar's height + space.2 while one shows (--snackbar-lift). */}
-      {showFab ? (
-        <div className="fixed end-4 bottom-[calc(var(--spacing-navigation-bar)+1rem+env(safe-area-inset-bottom))] z-30 translate-y-[calc(-1*var(--snackbar-lift,0px))] motion-safe:transition-[translate] motion-safe:duration-(--duration-spatial-default) motion-safe:ease-(--easing-spatial-default) medium:hidden">
-          <AddButton
-            placement="fab"
-            extended
-            collapsed={fabFolded}
-            tooltip="aboveEnd"
-            href={addHref}
-            onClick={onAdd}
-          />
-        </div>
-      ) : null}
-      <BottomBar active={active} />
-    </div>
+    </LeaveGuardProvider>
   );
 }
 
