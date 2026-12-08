@@ -65,7 +65,7 @@ A centered column, 360px wide, on the `surface` page; no sidebar. Same content: 
 └──────────────────────────────────────────────────────────────┘
 ```
 
-The field is the same filled text field as on Android (Pocket uses filled fields everywhere; [Text fields](../components/system-components.md#text-fields)). It uses `autocomplete="current-password"` so browsers and password managers fill it. Same layout at every window class.
+The field is the same filled text field as on Android (Pocket uses filled fields everywhere; [Text fields](../components/pocket-controls.md#text-field-family)). It uses `autocomplete="current-password"` so browsers and password managers fill it. Same layout at every window class.
 
 ## Content hierarchy
 
@@ -73,7 +73,7 @@ The wordmark tells you where you are; the field is the only thing to do. The but
 
 ## Components
 
-[Text fields](../components/system-components.md#text-fields) (password, with the visibility toggle as an [icon button](../components/system-components.md#icon-buttons)), [Buttons](../components/system-components.md#buttons) (filled), [Progress and loading](../components/system-components.md#progress-and-loading). Wordmark and glyph per [07-iconography.md](../07-iconography.md#wordmark).
+[Text fields](../components/pocket-controls.md#text-field-family) (password, with the visibility toggle as an [icon button](../components/pocket-controls.md#icon-buttons)), [Buttons](../components/pocket-controls.md#buttons) (filled), [Progress and loading](../components/system-components.md#progress-and-loading). Wordmark and glyph per [07-iconography.md](../07-iconography.md#wordmark).
 
 ## States
 

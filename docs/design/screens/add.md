@@ -144,19 +144,19 @@ The segmented button at the top is small on purpose: 90% of uses are _Dépense_,
 
 ## Components
 
-| Part                  | Component                                                                                                                                            |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Close                 | [Icon buttons](../components/system-components.md#icon-buttons)                                                                                      |
-| Type switch           | [Segmented buttons](../components/system-components.md#segmented-buttons)                                                                            |
-| Amount display        | [Amount entry](../components/pocket-components.md#amount-entry)                                                                                      |
-| Likely lines          | [Line picker](../components/pocket-components.md#line-picker) (chip row + full picker sheet) using [Chips](../components/system-components.md#chips) |
-| Options               | [Entry options](../components/pocket-components.md#entry-options)                                                                                    |
-| Keypad and save key   | [Keypad](../components/pocket-components.md#keypad)                                                                                                  |
-| Account, pot, from/to | [Menus and selects](../components/system-components.md#menus-and-selects), [Pickers](../patterns.md#pickers)                                         |
-| Date                  | [Date and time pickers](../components/system-components.md#date-and-time-pickers)                                                                    |
-| Description, tags     | [Text fields](../components/system-components.md#text-fields)                                                                                        |
-| Web container         | [Dialogs](../components/system-components.md#dialogs)                                                                                                |
-| Confirmation          | [Snackbars](../components/system-components.md#snackbars)                                                                                            |
+| Part                  | Component                                                                                                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Close                 | [Icon buttons](../components/pocket-controls.md#icon-buttons)                                                                                      |
+| Type switch           | [Segmented buttons](../components/pocket-controls.md#segmented-buttons)                                                                            |
+| Amount display        | [Amount entry](../components/pocket-components.md#amount-entry)                                                                                    |
+| Likely lines          | [Line picker](../components/pocket-components.md#line-picker) (chip row + full picker sheet) using [Chips](../components/pocket-controls.md#chips) |
+| Options               | [Entry options](../components/pocket-components.md#entry-options)                                                                                  |
+| Keypad and save key   | [Keypad](../components/pocket-components.md#keypad)                                                                                                |
+| Account, pot, from/to | [Menus and selects](../components/system-components.md#menus-and-selects), [Pickers](../patterns.md#pickers)                                       |
+| Date                  | [Date and time pickers](../components/system-components.md#date-and-time-pickers)                                                                  |
+| Description, tags     | [Text fields](../components/pocket-controls.md#text-field-family)                                                                                  |
+| Web container         | [Dialogs](../components/system-components.md#dialogs)                                                                                              |
+| Confirmation          | [Snackbars](../components/system-components.md#snackbars)                                                                                          |
 
 ## Data
 

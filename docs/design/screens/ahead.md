@@ -163,7 +163,7 @@ Coming months: the margin per month is the figure; totals and projections are th
 
 ## Components
 
-[Segmented buttons](../components/system-components.md#segmented-buttons), [Coming month row](../components/pocket-components.md#coming-month-row), [Year grid](../components/pocket-components.md#year-grid), [Money](../components/pocket-components.md#money), [Avatars](../components/pocket-components.md#avatars), [Lists](../components/system-components.md#lists), [Tooltips](../components/system-components.md#tooltips), [Bottom sheets](../components/system-components.md#bottom-sheets) (override sheet), [Empty state](../components/pocket-components.md#empty-state).
+[Segmented buttons](../components/pocket-controls.md#segmented-buttons), [Coming month row](../components/pocket-components.md#coming-month-row), [Year grid](../components/pocket-components.md#year-grid), [Money](../components/pocket-components.md#money), [Avatars](../components/pocket-components.md#avatars), [Lists](../components/system-components.md#lists), [Tooltips](../components/system-components.md#tooltips), [Bottom sheets](../components/system-components.md#bottom-sheets) (override sheet), [Empty state](../components/pocket-components.md#empty-state).
 
 ## Data
 

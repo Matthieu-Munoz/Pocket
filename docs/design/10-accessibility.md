@@ -89,7 +89,7 @@ The visual slant of planned figures is invisible to a screen reader, so the word
 
 - Each screen has one level-1 heading; sections (_Dépenses courantes_, _À venir ce mois-ci_) are level-2 headings so TalkBack users can jump between them.
 - Rows are single focusable items with one combined description, not a stop for each text fragment. Actions inside a row (e.g. _Valider_ on a due bill) are exposed as TalkBack custom actions and as separate tab stops on web.
-- Reading order follows visual order. The FAB comes after the main content in focus order but is reachable directly (it's a landmark-level control).
+- Reading order follows visual order. The Add button comes after the main content in focus order but is reachable directly (it's a landmark-level control).
 - Decorative icons (next to a labelled text) are hidden from screen readers. Icon-only buttons have labels (_Mois précédent_, _Réglages_, _Supprimer_).
 - Progress bars expose value and range in euros (_50 sur 80_) and their row's description; the bar itself isn't a separate stop.
 - Charts: see [08-data-viz.md](08-data-viz.md#accessibility).

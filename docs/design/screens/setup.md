@@ -237,7 +237,7 @@ One step, one question, one title. The live preview at the bottom of steps 1, 5 
 
 ## Components
 
-[Setup progress](../components/pocket-components.md#setup-progress), [Selection controls](../components/system-components.md#selection-controls), [Chips](../components/system-components.md#chips), [Text fields](../components/system-components.md#text-fields), [Menus and selects](../components/system-components.md#menus-and-selects), [Bottom sheets](../components/system-components.md#bottom-sheets), [Account row](../components/pocket-components.md#account-row), [Pot tile](../components/pocket-components.md#pot-tile), [Line row](../components/pocket-components.md#line-row), [Group header](../components/pocket-components.md#group-header), [Avatars](../components/pocket-components.md#avatars), [Summary figures](../components/pocket-components.md#summary-figures), [Buttons](../components/system-components.md#buttons).
+[Setup progress](../components/pocket-components.md#setup-progress), [Selection controls](../components/pocket-controls.md#selection-controls), [Chips](../components/pocket-controls.md#chips), [Text fields](../components/pocket-controls.md#text-field-family), [Menus and selects](../components/system-components.md#menus-and-selects), [Bottom sheets](../components/system-components.md#bottom-sheets), [Account row](../components/pocket-components.md#account-row), [Pot tile](../components/pocket-components.md#pot-tile), [Line row](../components/pocket-components.md#line-row), [Group header](../components/pocket-components.md#group-header), [Avatars](../components/pocket-components.md#avatars), [Summary figures](../components/pocket-components.md#summary-figures), [Buttons](../components/pocket-controls.md#buttons).
 
 ## Data
 

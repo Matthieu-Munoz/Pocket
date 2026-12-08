@@ -216,7 +216,7 @@ Reading page, 720px, all steps as sections of one scrolling page at medium and u
 
 ## Components
 
-[Top app bars](../components/system-components.md#top-app-bars), [Close line row](../components/pocket-components.md#close-line-row), [Group header](../components/pocket-components.md#group-header) (used as kind headers here), [Money](../components/pocket-components.md#money), [Leftover choice](../components/pocket-components.md#leftover-choice), [Upcoming row](../components/pocket-components.md#upcoming-row) (step 0), [Menus and selects](../components/system-components.md#menus-and-selects), [Buttons](../components/system-components.md#buttons), [Progress and loading](../components/system-components.md#progress-and-loading) (step indicator), [Snackbars](../components/system-components.md#snackbars), [Dialogs](../components/system-components.md#dialogs) (reopen).
+[Top app bars](../components/system-components.md#top-app-bars), [Close line row](../components/pocket-components.md#close-line-row), [Group header](../components/pocket-components.md#group-header) (used as kind headers here), [Money](../components/pocket-components.md#money), [Leftover choice](../components/pocket-components.md#leftover-choice), [Upcoming row](../components/pocket-components.md#upcoming-row) (step 0), [Menus and selects](../components/system-components.md#menus-and-selects), [Buttons](../components/pocket-controls.md#buttons), [Progress and loading](../components/system-components.md#progress-and-loading) (step indicator), [Snackbars](../components/system-components.md#snackbars), [Dialogs](../components/system-components.md#dialogs) (reopen).
 
 ## Data
 

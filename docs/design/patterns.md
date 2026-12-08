@@ -27,7 +27,7 @@ Validation is client-side first, using the same zod schemas from `packages/share
 
 ### Inline errors
 
-- Errors use the M3 text field's error state: `error` color on the outline or indicator and the supporting text, plus the `error` icon as trailing icon. See [components/system-components.md#text-fields](components/system-components.md#text-fields).
+- Errors use the M3 text field's error state: `error` color on the outline or indicator and the supporting text, plus the `error` icon as trailing icon. See [components/system-components.md#text-fields](components/pocket-controls.md#text-field-family).
 - The error text replaces the helper text in the same place; the field doesn't grow or jump. If the field had no helper text, the supporting-text line is reserved only once an error appears, and the layout shift is animated with `spring.standard.spatial.default` (or instant with reduced motion).
 - Error text says what to do, in the copy from [09-content.md](09-content.md#errors): _Indique un montant_, _Le montant doit être supérieur à 0_, _Donne un nom à cette ligne_, _Choisis un jour entre 1 et 31_, _La fin doit être après le début_.
 - Error color is only for the form error. An amount is never colored red, even an invalid one: the field's outline and message carry the state.
@@ -65,7 +65,7 @@ Validation is client-side first, using the same zod schemas from `packages/share
 
 Everywhere except the Add screen (transaction edit, line amounts, overrides, balances, targets, the _Valider_ sheet, setup), an amount is an M3 text field:
 
-- outlined on web, filled on Android (per [components/system-components.md#text-fields](components/system-components.md#text-fields));
+- outlined on web, filled on Android (per [components/system-components.md#text-fields](components/pocket-controls.md#text-field-family));
 - label is what the amount is (_Montant_, _Montant prévu_, _Solde affiché par ta banque_, _Objectif_), suffix `€` inside the field;
 - typed with tabular figures in `amount.body`; left aligned like any field value;
 - on blur, the value is reformatted to French display (`1234.5` becomes `1 234,50`); the cursor position is not touched while typing;
@@ -148,7 +148,7 @@ The chip **selects**, it doesn't save. A mistaken chip is fixed by tapping anoth
 ### Likely lines
 
 - For type _Dépense_: due lines first (automatic off, due today or earlier this budget month, not settled), then spending and bill lines by a recency-weighted count of the last 30 days, as the [Line picker](components/pocket-components.md#line-picker) specifies. Weekly lines rank the same way.
-- Up to five chips in two rows, then _Autre…_ as the last chip. Each chip: the group's 24dp avatar and the line name, truncated after one line ([components/system-components.md#chips](components/system-components.md#chips)).
+- Up to five chips in two rows, then _Autre…_ as the last chip. Each chip: the group's 24dp avatar and the line name, truncated after one line ([components/system-components.md#chips](components/pocket-controls.md#chips)).
 - The order is **computed when Add opens** and frozen while it's open, so chips don't move under the thumb.
 - A line's own default account doesn't affect ranking.
 - In the first weeks, before there's history, chips are the spending lines in Plan order.
@@ -168,7 +168,7 @@ The chip **selects**, it doesn't save. A mistaken chip is fixed by tapping anoth
 
 ### Switching type
 
-The type is a native segmented button at the top of Add with three segments, _Dépense_, _Revenu_, _Virement_ ([components/system-components.md#segmented-buttons](components/system-components.md#segmented-buttons), [components/pocket-components.md#entry-options](components/pocket-components.md#entry-options)). _Remboursement_ is not a fourth segment: four French labels don't fit a 328dp row, and a refund is an expense in reverse on the same line, so it is a switch (`undo`) in the expense's options. When it's on, it shows as an extra chip in the options row, so it's never set silently.
+The type is a native segmented button at the top of Add with three segments, _Dépense_, _Revenu_, _Virement_ ([components/system-components.md#segmented-buttons](components/pocket-controls.md#segmented-buttons), [components/pocket-components.md#entry-options](components/pocket-components.md#entry-options)). _Remboursement_ is not a fourth segment: four French labels don't fit a 328dp row, and a refund is an expense in reverse on the same line, so it is a switch (`undo`) in the expense's options. When it's on, it shows as an extra chip in the options row, so it's never set silently.
 
 Switching type keeps the amount and date; it resets the line if the line doesn't fit the new type.
 
@@ -518,7 +518,7 @@ Sync status changes are announced politely on three transitions, as in [Sync sta
 
 ## Search and filter
 
-Applies to Activity. Uses [Search](components/system-components.md#search), [Chips](components/system-components.md#chips), [Day header](components/pocket-components.md#day-header) and [Transaction row](components/pocket-components.md#transaction-row).
+Applies to Activity. Uses [Search](components/pocket-controls.md#text-field-family), [Chips](components/pocket-controls.md#chips), [Day header](components/pocket-components.md#day-header) and [Transaction row](components/pocket-components.md#transaction-row).
 
 ### Entry
 

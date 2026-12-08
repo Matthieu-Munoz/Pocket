@@ -22,9 +22,9 @@ How space is measured, how screens adapt from a phone to a wide browser, and the
 | `space.6`    | 24    | Page margin on tablet and web, dialog padding, between form groups                                                                                  |
 | `space.8`    | 32    | Between page sections                                                                                                                               |
 | `space.10`   | 40    | Above the hero, between major blocks on web                                                                                                         |
-| `space.12`   | 48    | Top of empty states, bottom padding above the FAB                                                                                                   |
+| `space.12`   | 48    | Top of empty states, bottom padding above the Add button                                                                                            |
 | `space.16`   | 64    | Web page top margin                                                                                                                                 |
-| `space.20`   | 80    | Scroll padding at the bottom of lists so the FAB never covers the last row                                                                          |
+| `space.20`   | 80    | Scroll padding at the bottom of lists so the Add button never covers the last row                                                                   |
 
 Rules:
 
@@ -90,7 +90,7 @@ Pocket on Android is portrait only (`app.json`), one compact layout.
 - **Edge-to-edge** (mandatory from Android 15): the app draws behind the status bar and the navigation bar; content is padded by the system insets. Top app bars extend their color behind the status bar. Lists scroll under the navigation bar and end with `space.20` padding.
 - **Keyboard**: the Add screen uses Pocket's keypad, so the system keyboard only appears for description and tag fields. Forms resize with the IME inset (`imePadding`) so the focused field and the primary button stay visible.
 - **One column**. Nothing sits side by side except a label and its amount, or two short figures (_par jour_ | _cette semaine_).
-- **Bottom-heavy actions**: primary actions on Android sit within thumb reach: the FAB, sheet buttons at the bottom of the sheet, the keypad's save button bottom right.
+- **Bottom-heavy actions**: primary actions on Android sit within thumb reach: the Add button, sheet buttons at the bottom of the sheet, the keypad's save button bottom right.
 
 ## Web (adaptive)
 

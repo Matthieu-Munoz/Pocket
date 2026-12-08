@@ -1,6 +1,6 @@
 # Pocket components
 
-The components Pocket builds itself because Material 3 has no equivalent. Everything else (buttons, chips, fields, sheets, dialogs, snackbars, navigation) is native Material 3 Expressive, themed, and specified in [system-components.md](system-components.md). Rule from [01-direction.md](../01-direction.md#visual-principles): a custom component needs a reason, and the reason is written here, one line per component.
+The components Pocket builds itself for money and months: Material 3 has no equivalent. The controls you type into or press (buttons, the Add button, fields, chips, segmented buttons, selection controls) are Pocket's too and are specified in [pocket-controls.md](pocket-controls.md); the native containers around them (sheets, dialogs, menus, pickers, snackbars, app bars, navigation) are in [system-components.md](system-components.md). Rule from [01-direction.md](../01-direction.md#visual-principles): a custom component needs a reason, and the reason is written here, one line per component.
 
 How to read a section:
 
@@ -9,7 +9,7 @@ How to read a section:
 - **Screen reader** examples are the exact French a screen reader should hear. The spoken money format is defined once, in [Money](#money), and every other component builds on it.
 - French strings come from [09-content.md](../09-content.md). Component-specific strings are under [Component copy](../09-content.md#component-copy). The UI renders the no-break spaces described in [03-typography.md](../03-typography.md#french-typography-details).
 
-Where they're built ([11-platforms.md](../11-platforms.md#what-renders-natively-vs-in-react-native)): on Android every component here is React Native (Reanimated 4 for springs, `react-native-svg` for hatches and stripes, to be added with `npx expo install`), hosting native Expo UI children where noted (a `Switch` in a row, a `ModalBottomSheet` around a list). On web they are React components styled with Tailwind 4 utilities generated from the tokens. Formatting (money, dates, schedule summaries, spoken labels) lives once in `packages/shared` and is used by both apps, so Android and web say exactly the same thing.
+Where they're built ([11-platforms.md](../11-platforms.md#what-renders-natively-vs-in-react-native)): on Android every component here is React Native (Reanimated 4 for springs, `react-native-svg` for pocket shapes, hatches and stripes, installed with the rebrand), built from the [Pocket controls](pocket-controls.md) (a `Switch` in a row, the press base under keypad keys) and sitting inside native containers where noted (a `ModalBottomSheet` around a list). On web they are React components styled with Tailwind 4 utilities generated from the tokens. Formatting (money, dates, schedule summaries, spoken labels) lives once in `packages/shared` and is used by both apps, so Android and web say exactly the same thing.
 
 ## Example data
 
@@ -40,39 +40,39 @@ All examples use the same data as the screen specs: **Thursday 10 December 2026*
 
 ## Index
 
-| Component                                     | Used on                                                                                                                                        |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Money](#money)                               | Everywhere an amount appears                                                                                                                   |
-| [Hero amount](#hero-amount)                   | Home                                                                                                                                           |
-| [Summary figures](#summary-figures)           | Home                                                                                                                                           |
-| [Line progress](#line-progress)               | Home, Activity (line filter header), weekly check-in, Plan (line detail)                                                                       |
-| [Line row](#line-row)                         | Home, Plan, weekly check-in                                                                                                                    |
-| [Group header](#group-header)                 | Plan, weekly check-in, line picker sheet, year grid (as subtotal row)                                                                          |
-| [Avatars](#avatars)                           | Every row; line picker chips                                                                                                                   |
-| [Transaction row](#transaction-row)           | Activity, line and account detail, search results, weekly check-in                                                                             |
-| [Day header](#day-header)                     | Activity, account detail                                                                                                                       |
-| [Upcoming row](#upcoming-row)                 | Home (À venir ce mois-ci), weekly check-in (next week)                                                                                         |
-| [Keypad](#keypad)                             | Add (Android, compact web), _Valider_ sheet, balance correction (Android)                                                                      |
-| [Amount entry](#amount-entry)                 | Add, _Valider_ sheet, balance correction (the move money sheet uses the [text field](system-components.md#text-fields) amount variant instead) |
-| [Line picker](#line-picker)                   | Add, transaction edit, weekly check-in (giving a line to hors plan expenses)                                                                   |
-| [Entry options](#entry-options)               | Add                                                                                                                                            |
-| [Pot tile](#pot-tile)                         | Comptes, pot picker, month close (pot choice)                                                                                                  |
-| [Account row](#account-row)                   | Comptes, account picker and form dropdowns, setup                                                                                              |
-| [Loan row](#loan-row)                         | Comptes                                                                                                                                        |
-| [Pending transfer row](#pending-transfer-row) | Comptes, pot detail, transaction detail, month close                                                                                           |
-| [Month switcher](#month-switcher)             | Home, Activity, Plan, Rapports (web)                                                                                                           |
-| [Sync status](#sync-status)                   | Android top app bars (Home, Activity); web sidebar, rail or banner (offline only)                                                              |
-| [Home banner](#home-banner)                   | Home                                                                                                                                           |
-| [Coming month row](#coming-month-row)         | À venir (Les mois à venir)                                                                                                                     |
-| [Year grid](#year-grid)                       | À venir, Vue année (web)                                                                                                                       |
-| [Close line row](#close-line-row)             | Month close                                                                                                                                    |
-| [Leftover choice](#leftover-choice)           | Month close                                                                                                                                    |
-| [Move money sheet](#move-money-sheet)         | Home, line detail, weekly check-in                                                                                                             |
-| [Schedule summary](#schedule-summary)         | Plan, line detail, Abonnements, upcoming rows (accessibility label)                                                                            |
-| [Subscription totals](#subscription-totals)   | Abonnements                                                                                                                                    |
-| [Instalment progress](#instalment-progress)   | Plan (line detail), Comptes (in the loans section)                                                                                             |
-| [Setup progress](#setup-progress)             | Premiers pas                                                                                                                                   |
-| [Empty state](#empty-state)                   | Every list and screen that can be empty                                                                                                        |
+| Component                                     | Used on                                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [Money](#money)                               | Everywhere an amount appears                                                                                                          |
+| [Hero amount](#hero-amount)                   | Home                                                                                                                                  |
+| [Summary figures](#summary-figures)           | Home                                                                                                                                  |
+| [Line progress](#line-progress)               | Home, Activity (line filter header), weekly check-in, Plan (line detail)                                                              |
+| [Line row](#line-row)                         | Home, Plan, weekly check-in                                                                                                           |
+| [Group header](#group-header)                 | Plan, weekly check-in, line picker sheet, year grid (as subtotal row)                                                                 |
+| [Avatars](#avatars)                           | Every row; line picker chips                                                                                                          |
+| [Transaction row](#transaction-row)           | Activity, line and account detail, search results, weekly check-in                                                                    |
+| [Day header](#day-header)                     | Activity, account detail                                                                                                              |
+| [Upcoming row](#upcoming-row)                 | Home (À venir ce mois-ci), weekly check-in (next week)                                                                                |
+| [Keypad](#keypad)                             | Add (Android, compact web), _Valider_ sheet, balance correction (Android)                                                             |
+| [Amount entry](#amount-entry)                 | Add, _Valider_ sheet, balance correction (the move money sheet uses the [amount field](pocket-controls.md#text-field-family) instead) |
+| [Line picker](#line-picker)                   | Add, transaction edit, weekly check-in (giving a line to hors plan expenses)                                                          |
+| [Entry options](#entry-options)               | Add                                                                                                                                   |
+| [Pot tile](#pot-tile)                         | Comptes, pot picker, month close (pot choice)                                                                                         |
+| [Account row](#account-row)                   | Comptes, account picker and form dropdowns, setup                                                                                     |
+| [Loan row](#loan-row)                         | Comptes                                                                                                                               |
+| [Pending transfer row](#pending-transfer-row) | Comptes, pot detail, transaction detail, month close                                                                                  |
+| [Month switcher](#month-switcher)             | Home, Activity, Plan, Rapports (web)                                                                                                  |
+| [Sync status](#sync-status)                   | Android top app bars (Home, Activity); web sidebar, rail or banner (offline only)                                                     |
+| [Home banner](#home-banner)                   | Home                                                                                                                                  |
+| [Coming month row](#coming-month-row)         | À venir (Les mois à venir)                                                                                                            |
+| [Year grid](#year-grid)                       | À venir, Vue année (web)                                                                                                              |
+| [Close line row](#close-line-row)             | Month close                                                                                                                           |
+| [Leftover choice](#leftover-choice)           | Month close                                                                                                                           |
+| [Move money sheet](#move-money-sheet)         | Home, line detail, weekly check-in                                                                                                    |
+| [Schedule summary](#schedule-summary)         | Plan, line detail, Abonnements, upcoming rows (accessibility label)                                                                   |
+| [Subscription totals](#subscription-totals)   | Abonnements                                                                                                                           |
+| [Instalment progress](#instalment-progress)   | Plan (line detail), Comptes (in the loans section)                                                                                    |
+| [Setup progress](#setup-progress)             | Premiers pas                                                                                                                          |
+| [Empty state](#empty-state)                   | Every list and screen that can be empty                                                                                               |
 
 ---
 
@@ -159,87 +159,90 @@ Rules: digits without a group separator (a narrow no-break space makes TalkBack 
 
 ## Hero amount
 
-**Purpose.** _Reste à dépenser_ on Home: the one number the app exists to answer, with the highlighter swipe behind it.
+**Purpose.** _Reste à dépenser_ on Home: the one number the app exists to answer, in ink on a yellow swipe inside the blue pocket.
 
-**Why custom.** It's the app's signature image: oversized variable-axis numerals, a drawn highlight with exact geometry, an odometer roll and shrink-to-fit; no M3 component does any of this.
+**Why custom.** It's the app's signature image, the app icon restated with the number in it (blue pocket, yellow mark, ink figure): a pocket-shaped brand card, oversized variable-axis numerals on a hand-drawn swipe, an odometer roll and shrink-to-fit; no M3 component does any of this.
 
 **Anatomy.**
 
 ```
-                 Reste à dépenser                 ← label, labelLarge, onSurfaceVariant
-           ┌──────────────────────────────┐
-           │  785,65 €                    │       ← amount.hero (euros) + amount.heroCents (,65 €)
-      ╭────┴──────────────────────────────┴──╮
-      │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│   ← highlight: behind the lower half of the digits
-      ╰──────────────────────────────────────╯
-           ↑ baseline
+ ╭──────────────────────────────────────────────╮   the hero card: an Encre pocket (pocket.brand),
+ │               Reste à dépenser               │   label: labelLarge, pocket.onBrand
+ │      ╱▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔╲       │   the swipe: pocket.heroSwipe behind the whole number,
+ │     ▕      785,65 €                   ▏      │   tilted about −2°, irregular corners
+ │      ╲▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁╱       │   digits: amount.hero + amount.heroCents, pocket.onHeroSwipe
+ │      30,21 €            120,86 €             │   summary figures: pocket.onBrand
+ │      par jour           cette semaine        │   labels: pocket.brandPencil
+  ╲                                            ╱
+    ╲________________________________________╱      the pocket's shallow bottom arc
 ```
 
-Parts, top to bottom: label, figure (euros in `amount.hero`, the `,65 €` part in `amount.heroCents`, baseline-aligned, `onSurfaceVariant`), highlight (behind the figure), then [Summary figures](#summary-figures) or the state sentence.
+Parts, top to bottom, all inside the card: label, figure on its swipe (euros in `amount.hero`, the `,65 €` part in `amount.heroCents`, baseline-aligned, both `pocket.onHeroSwipe`), then [Summary figures](#summary-figures) or the state sentence. Nothing sits in the arc's corners.
 
-**The highlight, exactly.** Measured from the rendered digits, not from the text box, so it stays right at any size and font scale. `H` is the cap height of the hero digits (lining figures share the cap height): at 64sp on Android, about 46dp; at 88px on web, about 63px. Read the real value from the font at build time (Android `onTextLayout` line metrics; web the CSS `cap` unit).
+**The card.** The _Encre_ pocket (`pocket.brand`), the screen's one brand surface ([../02-color.md](../02-color.md#brand-surfaces)): never a pill, never on a press base, no shadow. Drawn with `pocketPath` in the pocket card proportion ([../05-shape-elevation.md](../05-shape-elevation.md#drawing-it)): `topRadius` `corner.large` (16dp), straight sides, a shallow bottom arc about a quarter of the card's height that leaves room for the three lines of content above it; the exact curve is the builder's, from these rules. Full content width (Android `space.4` margins; web the hero column's width), height from its content: `space.6` inside the top, `space.4` at the sides, and the arc's depth under the last line.
 
-| Property           | Value                                                                                                                                                           | At 64sp (Android)             | At 88px (web)                 |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------- |
-| Height             | 0.45 H, rounded to 2dp                                                                                                                                          | 20dp                          | 28px                          |
-| Vertical position  | bottom edge 0.08 H below the baseline; top edge 0.37 H above it, so it sits on the lower half of the digits                                                     | bottom 4dp under the baseline | bottom 5px under the baseline |
-| Horizontal extent  | from the left ink edge of the first digit to the right ink edge of `€`, plus **6dp past each side**                                                             | figure width + 12dp           | figure width + 12px           |
-| Start (left) end   | `corner.extraSmall` (4dp) on both corners                                                                                                                       | 4dp                           | 4px                           |
-| Finish (right) end | `corner.medium` (12dp), clamped to half the height                                                                                                              | 10dp                          | 12px                          |
-| Rotation           | **−1°** around its center (the right end rises slightly)                                                                                                        |                               |                               |
-| Skew               | horizontal skew of −6°, so both ends lean like the chisel tip of a highlighter                                                                                  |                               |                               |
-| Color              | `pocket.highlight`                                                                                                                                              |                               |                               |
-| Layer              | behind the figure; the digits keep `pocket.ink` (they're only half on the highlight, and ink passes contrast on both the page and the highlight in both themes) |                               |                               |
+**The swipe, exactly.** A full highlighter block behind the whole number, measured from the rendered digits (not the text box) so it stays right at any size and font scale.
 
-On a wrapped hero (see shrink-to-fit) the highlight covers the euros line only.
+| Property     | Value                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Extent       | From the left ink edge of the first digit to the right ink edge of `€`, plus `space.3` (12dp) past each side; from the top of the digits (cap height) to the baseline, plus `space.2` (8dp) above and below |
+| Rotation     | About **−2°** around its center (the right end rises slightly)                                                                                                                                              |
+| Corners      | Slightly irregular, so it reads as drawn by hand: about `corner.small` (8dp) on the start corners and `corner.medium` (12dp) on the end corners, the two ends cut at slightly different angles              |
+| Color        | `pocket.heroSwipe` (`tertiaryFixed`): the same _Surligneur_ yellow in light and dark, never the dark scheme's olive `tertiaryContainer`                                                                     |
+| Digits on it | `pocket.onHeroSwipe` (`onTertiaryFixed`), 13.3:1; upright, the hero type style                                                                                                                              |
+| Rule         | No part of a digit ever sits on the blue: the swipe is always wider and taller than the number, at the largest text size and for the longest amount in the example world                                    |
+
+On a wrapped hero (see shrink-to-fit) the swipe covers both lines as one block.
+
+**High contrast.** The same layout, from the high-contrast fixed roles: an olive swipe with white digits in light (9.0:1), the yellow swipe with black digits in dark (16.3:1). The card falls back to the high-contrast `primary` with `onPrimary` text ([../02-color.md](../02-color.md#the-pocket-layer)).
 
 **Variants (states of the figure).**
 
-| State             | Figure                                                                                                 | Highlight | Below the figure                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Positive          | ink, `785,65 €`                                                                                        | yes       | [Summary figures](#summary-figures)                                                                                                                      |
-| Zero              | ink, `0,00 €`                                                                                          | none      | _Plus rien à dépenser jusqu’au 4 janvier._ then summary figures at `0,00 €`                                                                              |
-| Negative          | ink, `−48,00 €` (real minus)                                                                           | none      | _48 € de plus que le plan ce mois-ci._ and the text button _Prendre sur une autre ligne_ ([Move money sheet](#move-money-sheet)); summary figures hidden |
-| Closed past month | label _Reste du mois_, the snapshot leftover in ink                                                    | none      | status line _Clôturé, envoyé à la poche Voyage_                                                                                                          |
-| Future month      | label _Marge prévue_, figure in **pencil** (slanted, `pocket.pencil`, weight −50 on the hero instance) | none      | nothing                                                                                                                                                  |
-| Loading, no cache | a `surfaceContainerHigh` block the size of the figure, `corner.small`                                  | none      | skeleton                                                                                                                                                 |
+| State             | Figure                                                                                                                  | Swipe | Below the figure                                                                                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Positive          | `785,65 €` in `pocket.onHeroSwipe`                                                                                      | yes   | [Summary figures](#summary-figures)                                                                                                                                               |
+| Zero              | `0,00 €` in `pocket.onBrand`, on the card                                                                               | none  | _Plus rien à dépenser jusqu’au 4 janvier._ then summary figures at `0,00 €`                                                                                                       |
+| Negative          | `−48,00 €` (real minus) in `pocket.onBrand`, on the card                                                                | none  | _48 € de plus que le plan ce mois-ci._ and the text button _Prendre sur une autre ligne_ (`pocket.onBrand` label) ([Move money sheet](#move-money-sheet)); summary figures hidden |
+| Closed past month | label _Reste du mois_, the snapshot leftover in `pocket.onBrand`                                                        | none  | status line _Clôturé, envoyé à la poche Voyage_                                                                                                                                   |
+| Future month      | label _Marge prévue_, figure in **pencil** on the card (slanted, `pocket.brandPencil`, weight −50 on the hero instance) | none  | nothing                                                                                                                                                                           |
+| Loading, no cache | the card, with a skeleton block the size of the figure in `pocket.onBrand` at 12%, `corner.small`                       | none  | skeleton                                                                                                                                                                          |
 
-Removing the highlight is the whole overspend signal on the hero. No stripes, no color, no icon ([02-color.md](../02-color.md#the-highlighter-where-its-allowed)).
+Removing the swipe is the whole overspend signal on the hero: the figure then sits in `pocket.onBrand` directly on the blue card. No stripes, no red, no icon ([../02-color.md](../02-color.md#the-highlighter-where-its-allowed)).
 
-**Tokens.** Label `labelLarge`, `onSurfaceVariant`. Figure `amount.hero` (Android 64/68, web 88/92, wght 600, `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5%), cents `amount.heroCents` (50%, wght 500). Space: `space.10` above the block (measured from the [Home banner](#home-banner)'s bottom when one shows), `space.2` label to figure, `space.5` figure to summary figures or to the state sentence. State sentences (zero, negative) and the closed-month status line: `bodyLarge`, `onSurfaceVariant`, centered on Android, left aligned on web. Android uses `PocketHero-SemiBold` and `PocketHero-Medium`.
+**Tokens.** Card `pocket.brand`. Label `labelLarge`, `pocket.onBrand`. Figure `amount.hero` (Android 64/68, web 88/92, wght 600, `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5%), cents `amount.heroCents` (50%, wght 500). Space: `space.10` above the card (measured from the [Home banner](#home-banner)'s bottom when one shows), `space.2` label to swipe, `space.5` swipe to summary figures or to the state sentence. State sentences (zero, negative) and the closed-month status line: `bodyLarge`, `pocket.brandPencil`, centered on Android, left aligned on web. Android uses `PocketHero-SemiBold` and `PocketHero-Medium`.
 
-**Shrink-to-fit.** Measure at full size. If the figure plus the 12dp of highlight overhang is wider than the available width, step the size down 2sp at a time to the floor (44sp Android, 56px web). If it still doesn't fit, the `,cents €` part moves to a second line, right-aligned under the euros, keeping its half size. Never truncate, never ellipsize. Font scaling applies first (nonlinear, the hero is already large), then shrink-to-fit.
+**Shrink-to-fit.** Measure at full size. If the figure plus the swipe's overhang is wider than the card's content width, step the size down 2sp at a time to the floor (44sp Android, 56px web). If it still doesn't fit, the `,cents €` part moves to a second line, right-aligned under the euros, keeping its half size. Never truncate, never ellipsize. Font scaling applies first (nonlinear, the hero is already large), then shrink-to-fit; the card grows taller rather than letting a digit leave the swipe.
 
-**Alignment.** Centered on Android (label, figure and summary figures share the center axis). Left aligned on web: the label, the figure's left ink edge and the summary figures share the page's left edge; the highlight's 6px overhang goes into the margin, like a real highlighter stroke starting just before the word.
+**Alignment.** Centered on Android (label, swipe and summary figures share the card's center axis). Left aligned on web: the label, the swipe's start and the summary figures share the card's content start edge, like a page title.
 
 **Behavior and motion.**
 
-- **The number settles** after you log, edit, delete or validate something: digit columns roll like an odometer, rightmost first, `stagger-digit` apart, on `spring.spatial.default` (the one number allowed a small overshoot); the highlight redraws left to right (`spring.effects.slow`) starting when the digits are 70% through. A sync that changes the figure cross-fades it instead. Full choreography in [06-motion-haptics.md](../06-motion-haptics.md#the-signature-moment-the-number-settles). The redraw is a clip that grows from the left edge, never a horizontal scale (scaling would squash the rounded ends).
-- Crossing to zero or below: the highlight fades out (`spring.effects.slow`) instead of redrawing; the sentence fades in. Crossing back above zero: the highlight draws in.
-- Changing month: the figure cross-fades, it does not roll. The highlight appears only on the current month.
-- Opening Home with cached data: the screen [arrives](../06-motion-haptics.md#screen-arrival) with the highlighter swipe, the digits don't roll; values refreshed afterwards cross-fade in place.
-- Tap: opens the breakdown sheet _D’où vient ce chiffre_ (web: a popover anchored to the figure). The hero is a button for that reason, with a 48dp minimum target covering label and figure.
-- Reduced motion: the roll becomes a cross-fade, the highlight appears without the swipe.
+- **The number settles** after you log, edit, delete or validate something: digit columns roll like an odometer inside the swipe, rightmost first, `stagger-digit` apart, on `spring.spatial.default` (the one number allowed a small overshoot); the swipe follows the number's width with `spring.standard.spatial.fast` (no overshoot) and is never redrawn. A sync that changes the figure cross-fades it instead. Full choreography in [06-motion-haptics.md](../06-motion-haptics.md#the-signature-moment-the-number-settles).
+- Crossing to zero or below: the swipe fades out (`spring.effects.slow`) and the digits turn `pocket.onBrand`; the sentence fades in. Crossing back above zero: the swipe draws in left to right.
+- Changing month: the figure cross-fades, it does not roll. The swipe appears only on the current month.
+- Arrival (opening Home): the swipe draws in left to right once, as a clip growing from its start edge, never a horizontal scale ([Screen arrival](../06-motion-haptics.md#screen-arrival)); the digits don't roll; values refreshed afterwards cross-fade in place.
+- Tap: opens the breakdown sheet _D’où vient ce chiffre_ (web: a popover anchored to the figure). The label and figure are a button for that reason, with a 48dp minimum target. The card itself doesn't press down: it is a surface, not a button.
+- Reduced motion: the roll becomes a cross-fade, the swipe appears without drawing in.
 
-**Platform notes.** Android: React Native. The highlight is a `View` positioned from `onTextLayout` metrics, per-corner radii, transforms for rotation and skew; the roll is one Reanimated column per digit. Web: the highlight is an absolutely positioned element sized in `cap` units; the roll uses per-digit columns with `translateY` and the web spring approximations.
+**Platform notes.** Android: React Native; the card is a `PocketShape` (`tone: "brand"`, `react-native-svg`); the swipe is a `View` or an SVG path positioned from `onTextLayout` metrics, with its rotation; the roll is one Reanimated column per digit. Web: `PocketShape` behind the card's content; the swipe is an absolutely positioned element sized in `cap` units; the roll uses per-digit columns with `translateY` and the web spring approximations.
 
 **Accessibility.**
 
 - One focusable element with role _button_ and the heading level from the screen spec. Label: _Reste à dépenser : 785 euros 65, jusqu’au 4 janvier._ Hint: _Voir le détail_.
 - Negative: _Reste à dépenser : moins 48 euros. 48 euros de plus que le plan ce mois-ci._ Zero: _Reste à dépenser : 0 euro. Plus rien à dépenser jusqu’au 4 janvier._ Future: _Marge prévue pour janvier : 582 euros 35, prévu._
 - A polite live region announces the new value once after a change, not each digit of the roll.
-- The highlight is decorative: hidden from accessibility services. Its meaning (positive) is also in the number and the absence of the overspend sentence.
-- Contrast: ink digits on the page 16.3:1 / 14.3:1; on the highlight 13.2:1 light, 7.2:1 dark.
+- The card and the swipe are decorative: hidden from accessibility services. The swipe's meaning (positive) is also in the number and the absence of the overspend sentence.
+- Contrast: digits on the swipe 13.3:1 in light and dark; `pocket.onBrand` on the card 6.5:1 / 7.2:1; `pocket.brandPencil` 5.0:1 / 5.5:1 ([../10-accessibility.md](../10-accessibility.md#color-and-contrast)).
 
-**Do.** Keep exactly one hero in the app. Keep the cents visible even at `,00` so the width doesn't jump as you spend.
+**Do.** Keep exactly one hero in the app, and the card the screen's only brand surface. Keep the cents visible even at `,00` so the width doesn't jump as you spend.
 
-**Don't.** Add a ring, chart, or trend arrow around the hero ([08-data-viz.md](../08-data-viz.md#inventory) rules out a ring). Use the highlighter anywhere else on Home. Animate the hero when nothing changed.
+**Don't.** Add a ring, chart, or trend arrow around the hero ([08-data-viz.md](../08-data-viz.md#inventory) rules out a ring). Let a digit touch the blue. Use the dark olive highlighter for the swipe. Put the card on a base or give it a shadow. Animate the hero when nothing changed.
 
 ---
 
 ## Summary figures
 
-**Purpose.** _par jour_ and _cette semaine_ under the hero: "can I afford this today, this week?"
+**Purpose.** _par jour_ and _cette semaine_ under the hero, inside the hero card: "can I afford this today, this week?"
 
 **Why custom.** A pair of derived figures tied to the hero's states and motion; a list item or card would make them heavier than they are.
 
@@ -252,7 +255,7 @@ Android (centered, two columns, space.6 between)     Web (left aligned, one line
       par jour         cette semaine
 ```
 
-**Tokens.** Figures `amount.title`, ink (they're computed from real data, not planned). Labels `bodyMedium`, `onSurfaceVariant`. Android: two equal columns, figure above label, `space.1` between them, `space.6` between columns, no divider. Web: inline, label after figure with `space.1`, `space.6` between the two pairs.
+**Tokens.** Figures `amount.title` in `pocket.onBrand`, the ink of a brand surface (they're computed from real data, not planned). Labels `bodyMedium`, `pocket.brandPencil`. Android: two equal columns, figure above label, `space.1` between them, `space.6` between columns, no divider. Web: inline, label after figure with `space.1`, `space.6` between the two pairs.
 
 **Rules.**
 
@@ -266,7 +269,7 @@ Android (centered, two columns, space.6 between)     Web (left aligned, one line
 
 **Accessibility.** One focus stop for the pair, read after the hero: _30 euros 21 par jour, 120 euros 86 cette semaine._ Button role, hint _Voir le détail_. Touch target covers both columns, min 48dp tall.
 
-**Don't.** Highlight them, slant them, or add a third figure.
+**Don't.** Highlight them (the card's one yellow is the hero swipe), slant them, move them out of the card, or add a third figure.
 
 ---
 
@@ -448,7 +451,7 @@ The progress example reads _780,00 € sur 848 €_: Loyer is paid, Électricit�
 
 **Purpose.** The 40dp mark at the start of every row: which group, pot, account, or kind of operation this is.
 
-**Why custom.** M3 has no avatar component; Pocket's avatars carry the group palette, the pocket shape, and the planned (dashed) state.
+**Why custom.** M3 has no avatar component; Pocket's avatars carry the group palette (on its strong `fill`), the pocket shape, and the planned (dashed) state.
 
 **Anatomy and variants.**
 
@@ -462,15 +465,15 @@ The progress example reads _780,00 € sur 848 €_: Loyer is paid, Électricit�
 
 (`◎` stands for the icon; real icons are Material Symbols Rounded.)
 
-| Variant       | Shape                                                           | Container                               | Icon                                                                                                                                                                                                                                                             |
-| ------------- | --------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Group / line  | circle (`corner.full`)                                          | group `container`                       | the group's icon (lines have no icon of their own), group `onContainer`                                                                                                                                                                                          |
-| Pot           | pocket shape (M3 Expressive _Arch_ rotated 180°)                | the pot's group `container`             | pot icon, group `onContainer`. Pots only, provisions included where they appear as pots (Comptes, pot picker); a provision's monthly savings line on Home is an [Upcoming row](#upcoming-row) with the group circle (Mimosa, `savings`), like any bill-like line |
-| Account       | circle                                                          | `secondaryContainer`                    | account type icon (`account_balance`, `savings`, `restaurant`, `payments`, `request_quote`), `onSecondaryContainer`                                                                                                                                              |
-| Unplanned     | circle, 1.5dp dashed `pocket.pencilLine` border (dash 4, gap 3) | `surface` (`pocket.unplannedContainer`) | `more_horiz`, `onSurfaceVariant`                                                                                                                                                                                                                                 |
-| Transfer      | circle                                                          | `surfaceContainerHigh`                  | `swap_horiz`, `onSurfaceVariant`                                                                                                                                                                                                                                 |
-| Adjustment    | circle                                                          | `surfaceContainerHigh`                  | `tune`, `onSurfaceVariant`                                                                                                                                                                                                                                       |
-| Before Pocket | circle                                                          | `surfaceContainerHigh`                  | `history`, `onSurfaceVariant`; only the before-Pocket day-to-day total, which has no line (a before-Pocket entry on a line uses its group avatar)                                                                                                                |
+| Variant       | Shape                                                           | Container                               | Icon                                                                                                                                                                                                                                                        |
+| ------------- | --------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Group / line  | circle (`corner.full`)                                          | group `fill`                            | the group's icon (lines have no icon of their own), group `onFill`                                                                                                                                                                                          |
+| Pot           | the brand pocket proportion of the pocket shape (`pocketPath`)  | the pot's group `fill`                  | pot icon, group `onFill`. Pots only, provisions included where they appear as pots (Comptes, pot picker); a provision's monthly savings line on Home is an [Upcoming row](#upcoming-row) with the group circle (Mimosa, `savings`), like any bill-like line |
+| Account       | circle                                                          | `secondaryContainer`                    | account type icon (`account_balance`, `savings`, `restaurant`, `payments`, `request_quote`), `onSecondaryContainer`                                                                                                                                         |
+| Unplanned     | circle, 1.5dp dashed `pocket.pencilLine` border (dash 4, gap 3) | `surface` (`pocket.unplannedContainer`) | `more_horiz`, `onSurfaceVariant`                                                                                                                                                                                                                            |
+| Transfer      | circle                                                          | `surfaceContainerHigh`                  | `swap_horiz`, `onSurfaceVariant`                                                                                                                                                                                                                            |
+| Adjustment    | circle                                                          | `surfaceContainerHigh`                  | `tune`, `onSurfaceVariant`                                                                                                                                                                                                                                  |
+| Before Pocket | circle                                                          | `surfaceContainerHigh`                  | `history`, `onSurfaceVariant`; only the before-Pocket day-to-day total, which has no line (a before-Pocket entry on a line uses its group avatar)                                                                                                           |
 
 **Sizes.** 40dp with a 24dp icon (rows, `size.avatar`); 32dp with a 20dp icon (dense web lists, year grid first column, `size.avatarDense`); 24dp with an 18dp icon (chips, group headers, `size.avatarChip`). Pot avatars keep the pocket shape at all three sizes.
 
@@ -486,11 +489,11 @@ The progress example reads _780,00 € sur 848 €_: Loyer is paid, Électricit�
 
 Group colors never change with state: an over line keeps its color.
 
-**Platform notes.** The pocket shape is drawn once as a vector path and shared (Android `react-native-svg`, web inline SVG or CSS `clip-path` with the same path). It appears in exactly three places ([05-shape-elevation.md](../05-shape-elevation.md#the-pocket-shape)); this component is one of them.
+**Platform notes.** The pocket shape is drawn by `pocketPath` from `@pocket/shared` (Android `react-native-svg`, web inline SVG), the brand pocket proportion at every avatar size ([05-shape-elevation.md](../05-shape-elevation.md#drawing-it)). Group `fill` / `onFill` are the strong group colors added with the rebrand ([../02-color.md](../02-color.md#group-colors)); the lighter `container` stays for tinted backgrounds, not avatars.
 
 **Accessibility.** Avatars are decorative: the row's label names the line, pot or account. Group color is never the only cue: the icon and the name come with it.
 
-**Don't.** Use a pocket shape for a line or an account. Put a letter or emoji in an avatar. Use `primary` as a container.
+**Don't.** Use a pocket shape for a line or an account. Put a letter or emoji in an avatar. Use `primary` or `pocket.brand` as a container.
 
 ---
 
@@ -645,20 +648,20 @@ A passed due date isn't late in Pocket's voice: no warning icon, no color. The i
 
 **Purpose.** The numeric keypad on Add: the fastest path from "I paid" to "saved".
 
-**Why custom.** The system keyboard animates in, changes with the phone and the language, hides the comma on some layouts and has small keys; Pocket needs a fixed French layout with 64dp keys, a save key in thumb reach and Expressive shape morphing ([01-direction.md](../01-direction.md#design-decisions-log), D8).
+**Why custom.** The system keyboard animates in, changes with the phone and the language, hides the comma on some layouts and has small keys; Pocket needs a fixed French layout with 64dp keys, a save key in thumb reach and keys that press down onto a base ([01-direction.md](../01-direction.md#design-decisions-log), D8, D29).
 
 **Anatomy (360dp phone).**
 
 ```
 ╭────────────────────────────────────────────╮  panel: surfaceContainerLow,
 │                                            │  top corners corner.extraLarge
-│   ( 1 )     ( 2 )     ( 3 )     ( ⌫ )      │
-│                                 ╭─────╮    │
-│   ( 4 )     ( 5 )     ( 6 )     │     │    │
-│                                 │  ✓  │    │  save key spans three rows
-│   ( 7 )     ( 8 )     ( 9 )     │     │    │
+│   [ 1 ]     [ 2 ]     [ 3 ]     [ ⌫ ]      │  white keys, corner.large (16dp),
+│   ▔▔▔▔▔     ▔▔▔▔▔     ▔▔▔▔▔     ╭─────╮    │  each on its 3dp base
+│   [ 4 ]     [ 5 ]     [ 6 ]     │     │    │
+│                                 │  ✓  │    │  save key spans three rows, Encre
+│   [ 7 ]     [ 8 ]     [ 9 ]     │     │    │
 │                                 │     │    │
-│   ( , )     ( 0 )     ( 00 )    ╰─────╯    │
+│   [ , ]     [ 0 ]     [ 00 ]    ╰─────╯    │
 │                                            │
 ╰────────────────────────────────────────────╯
 ```
@@ -669,19 +672,19 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 
 - Panel padding `space.4`, gaps `space.2` between keys.
 - Columns share the width equally: (360 − 32 − 24) ÷ 4 = 76dp on a 360dp phone, 66dp on a 320dp phone.
-- Rows: 64dp minimum (`size.keypadKeyMinHeight`), growing to 72dp (`size.keypadKeyHeight`) when the window is at least 800dp tall. Total height on a 360 × 800 phone: 4 × 72 + 3 × 8 + 2 × 16 = 344dp plus the bottom inset.
+- Rows: 64dp minimum (`size.keypadKeyMinHeight`), growing to 72dp (`size.keypadKeyHeight`) when the window is at least 800dp tall. Each key's 3dp base (`size.pressDepth`) sits inside the `space.2` gap under it, so the grid doesn't grow. Total height on a 360 × 800 phone: 4 × 72 + 3 × 8 + 2 × 16 = 344dp plus the bottom inset.
 - Each key fills its cell, which is its touch target. No gaps in the touch area: a press between keys goes to the nearest key.
 
 **Key colors.**
 
-| Key                 | Container                                                 | Content                                       |
-| ------------------- | --------------------------------------------------------- | --------------------------------------------- |
-| Digits, comma, _00_ | `surfaceContainerHigh`; pressed `surfaceContainerHighest` | `onSurface`, `amount.key` (28/32, `ROND 100`) |
-| Backspace           | `secondaryContainer`                                      | `backspace` 24dp, `onSecondaryContainer`      |
-| Save                | `primary`                                                 | `check` 24dp, `onPrimary`                     |
-| Save, while saving  | `primary`                                                 | `check` with FILL 1, key morphed              |
+| Key                 | Key (`pressLook` variant) | Container      | Content                                       | Base                      |
+| ------------------- | ------------------------- | -------------- | --------------------------------------------- | ------------------------- |
+| Digits, comma, _00_ | `key`                     | `pocket.field` | `onSurface`, `amount.key` (28/32, `ROND 100`) | `pocket.pressBaseKey`     |
+| Backspace           | `key`                     | `pocket.field` | `backspace` 24dp, `onSurfaceVariant`          | `pocket.pressBaseKey`     |
+| Save                | `keySave`                 | `primary`      | `check` 24dp, `onPrimary`                     | `pocket.pressBasePrimary` |
+| Save, while saving  | `keySave`                 | `primary`      | `check` with FILL 1, key held down            | `pocket.pressBasePrimary` |
 
-**Shape morph.** At rest every key has `corner.full` (a circle when the cell is square, a stadium when wider). While pressed it morphs to `corner.medium` (12dp); the save key, being large, morphs to `corner.largeIncreased` (20dp). Spring `spring.spatial.fast` both ways; the press state layer is 10% of each key's content color (`onSurface` on digits, `onSecondaryContainer` on backspace, `onPrimary` on save), as M3 does for tonal and filled buttons. Reduced motion keeps the morph without overshoot ([06-motion-haptics.md](../06-motion-haptics.md#reduced-motion)).
+**Shape and press.** Every key is a `corner.large` (16dp) rounded square or rectangle filling its cell; the save key too. Keys never morph. On press a key moves down 3dp onto its base and springs back on release with `spring.standard.spatial.fast` (no overshoot), the [Press base](pocket-controls.md#press-base) behaviour, plus a 10% state layer of the key's content color (`onSurface` on digits, `onSurfaceVariant` on backspace, `onPrimary` on save). Reduced motion: the pressed position shows at once, no travel ([06-motion-haptics.md](../06-motion-haptics.md#reduced-motion)).
 
 **Input rules.**
 
@@ -694,7 +697,7 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 
 **Haptics.** Digits, comma, _00_, backspace: `KEYBOARD_TAP`. Long-press clear: `LONG_PRESS`. Save: `CONFIRM`. Refused key or empty save: `REJECT`. Haptics fire on press (feedback), input is committed on release, and a press cancelled by sliding off the key does nothing ([10-accessibility.md](../10-accessibility.md#touch-and-pointer)).
 
-**Save motion.** The key morphs, its icon fills, then the Add screen collapses back into the FAB (container transform, `spring.spatial.slow`) and Home's number settles.
+**Save motion.** The key presses down and its icon fills, then the Add screen collapses back into the [Add button](pocket-controls.md#add-button) (container transform, `spring.spatial.slow`) and Home's number settles.
 
 **Variants.**
 
@@ -705,13 +708,13 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 | Balance correction (Android) | same layout; the save key's content description is _Corriger le solde_. An overdrawn balance is entered with the _Solde négatif_ switch above the keypad; a loan's _reste à payer_ is entered as a positive amount |
 | Edit                         | save content description _Enregistrer les modifications_                                                                                                                                                           |
 
-**Platform notes.** Android: React Native `Pressable` keys inside a fixed panel; Reanimated drives the corner radius. The system keyboard never opens with it; when a text field (description, tag) takes focus, the panel slides down and comes back when the keyboard closes. Web compact on a touch device (`pointer: coarse`): the same keypad. Web with a physical keyboard: no keypad; the amount is a real input ([Amount entry](#amount-entry)).
+**Platform notes.** Android: keys are `PressBase` (`variant: "key"` / `"keySave"`) inside a fixed panel; Reanimated drives the 3dp travel. The system keyboard never opens with it; when a text field (description, tag) takes focus, the panel slides down and comes back when the keyboard closes. Web compact on a touch device (`pointer: coarse`): the same keypad. Web with a physical keyboard: no keypad; the amount is a real input ([Amount entry](#amount-entry)).
 
 **Accessibility.** Keys are buttons labelled _1_ to _9_, _0_, _Virgule_, _Double zéro_, _Effacer_ (custom action _Tout effacer_ for the long-press), _Enregistrer_. Focus order: digits row by row, then backspace and save. Keys are at least 64dp tall. The panel isn't a live region; [Amount entry](#amount-entry) announces the value.
 
 **Do.** Keep the layout identical everywhere the keypad appears. Keep the comma: French amounts need it.
 
-**Don't.** Add a currency or operator key. Animate keys other than the one pressed. Disable the save key.
+**Don't.** Add a currency or operator key. Animate keys other than the one pressed. Disable the save key. Round the keys into circles or morph them on press.
 
 ---
 
@@ -768,7 +771,7 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 Hors plan si aucune ligne n’est choisie   caption, bodySmall, pencil color
 ```
 
-**Chips.** Native M3 filter chips ([system-components.md](system-components.md#chips)), 32dp tall rendered (`size.chip`), 48dp touch target, laid out in a wrapping row (`FlowRow`, at most two rows; never a horizontal scroll). Leading: the line's group avatar at 24dp ([Avatars](#avatars)). Label `labelLarge`. A due chip adds its planned amount after the name in pencil (`amount.small` slant). Selected: `secondaryContainer` fill, the avatar's icon becomes `check`, `SEGMENT_TICK`. Single choice; tapping the selected chip deselects it. The last chip is _Autre…_ (web: _Autre ligne…_) with `expand_more`.
+**Chips.** Pocket filter chips ([pocket-controls.md](pocket-controls.md#chips)), 32dp tall rendered (`size.chip`), 48dp touch target, laid out in a wrapping row (at most two rows; never a horizontal scroll). Leading: the line's group avatar at 24dp ([Avatars](#avatars)). Label `labelLarge`. A due chip adds its planned amount after the name in pencil (`amount.small` slant). Selected: `primaryContainer` fill, the avatar's icon becomes `check`, `SEGMENT_TICK`. Single choice; tapping the selected chip deselects it. The last chip is _Autre…_ (web: _Autre ligne…_) with `expand_more`.
 
 **Which lines, in which order.** Computed once when the screen opens and frozen while it's open (chips never jump under a thumb).
 
@@ -811,7 +814,7 @@ Toutes les lignes
     (◎) Cadeaux                 sur 150 €
 ```
 
-The search field is always there, whatever the number of lines: an M3 search bar 56dp tall (`size.textField`, the M3 search bar height in sheets), `surfaceContainerHigh`, `corner.full`, `space.4` side margins, placeholder _Rechercher une ligne_. Lines are grouped under [Group headers](#group-header) in plan order, each row showing its planned amount for the month in pencil. Typing filters across groups, matches highlighted. Selecting closes the sheet and puts that line's chip in place of the fifth chip, selected, so the choice is visible. Empty search: _Aucune ligne pour « pharmacie »_. Web: the same list in a popover combobox anchored to _Autre ligne…_.
+The search field is always there, whatever the number of lines: the Pocket search field ([Text field family](pocket-controls.md#text-field-family): a 52dp pill, `pocket.field`, 1.5dp `pocket.fieldBorder`), `space.4` side margins, placeholder _Rechercher une ligne_. Lines are grouped under [Group headers](#group-header) in plan order, each row showing its planned amount for the month in pencil. Typing filters across groups, matches highlighted. Selecting closes the sheet and puts that line's chip in place of the fifth chip, selected, so the choice is visible. Empty search: _Aucune ligne pour « pharmacie »_. Web: the same list in a popover combobox anchored to _Autre ligne…_.
 
 **Accessibility.** The chips form a single-select group labelled _Ligne_. Chip labels include state and plan: _Courses, sélectionnée_; _Électricité, à valider aujourd’hui, 68 euros prévus_. The caption is read after the group. In the sheet, search results count is announced (_3 lignes_).
 
@@ -839,7 +842,7 @@ Options row, between the line picker and the keypad (native assist chips, one ro
                                                            Étiquettes icon-only until set, last
 ```
 
-**The type switch.** A native M3 segmented button with three segments: _Dépense_, _Revenu_, _Virement_ ([system-components.md](system-components.md#segmented-buttons)). _Remboursement_ is not a fourth segment: four labels don't fit a 328dp row at `labelLarge` without truncating _Remboursement_, and a refund is an expense in reverse on the same line, so it is a switch inside the expense's options. Switching mode keeps the amount and clears the line.
+**The type switch.** Pocket segmented buttons with three segments: _Dépense_, _Revenu_, _Virement_ ([pocket-controls.md](pocket-controls.md#segmented-buttons)). _Remboursement_ is not a fourth segment: four labels don't fit a 328dp row at `labelLarge` without truncating _Remboursement_, and a refund is an expense in reverse on the same line, so it is a switch inside the expense's options. Switching mode keeps the amount and clears the line.
 
 **The row.**
 
@@ -882,22 +885,23 @@ _Compte pour_ is set automatically when the operation is on a dated line and fal
 
 **Purpose.** A savings pot as an object: what's in it, the target, whether the plan gets there, and money owed back.
 
-**Why custom.** Pots are the one place Pocket uses a container (they're objects you act on as a whole), with the pocket-shaped avatar, target progress and a pending part; an M3 card has none of that structure.
+**Why custom.** Pots are the one place Pocket uses a card (they're objects you act on as a whole), and the card is itself a pocket, holding the pocket-shaped avatar, target progress and a pending part; an M3 card has none of that structure.
 
 **Anatomy.**
 
 ```
-┌────────────────────────────────────────────────┐  pocket.object container
-│ ⌓  Voyage                           1 800,00 € │  (surfaceContainerLowest / surfaceContainer), corner.large
+╭────────────────────────────────────────────────╮  a white pocket card (pocket.object),
+│ ⌓  Voyage                           1 800,00 € │  topRadius 16dp, shallow bottom arc
 │    Livret A                                     │
 │    ███████████████▒▒░░░░░░░░░░░░░░░░            │  ▒ = owed back (dashed segment)
 │    1 800,00 € sur 3 000 € (objectif juin)       │
 │    200 € par mois, à ce rythme 2 820 € en juin  │  pencil
 │    ◌ 180 € à reprendre                          │  pending icon; plain text, no chevron
-└────────────────────────────────────────────────┘
+ ╲                                              ╱
+   ╲__________________________________________╱
 ```
 
-**Parts.** Pocket avatar 40dp ([Avatars](#avatars)); name `titleMedium`; account `bodySmall`, `onSurfaceVariant`; balance `amount.title`, ink; target bar (the [Line progress](#line-progress) geometry, group accent fill, no plan mark: the end of the track is the target); target line `bodyMedium`; projection line `bodyMedium` in pencil color with pencil amounts; pending line with `pending` icon, plain text (no chevron: rows and tiles never get one). Text lines may wrap to two lines and the tile grows; money is never ellipsized.
+**Parts.** Pocket avatar 40dp on the group `fill` ([Avatars](#avatars)); name `titleMedium`; account `bodySmall`, `onSurfaceVariant`; balance `amount.title`, ink; target bar (the [Line progress](#line-progress) geometry, group accent fill, no plan mark: the end of the track is the target); target line `bodyMedium`; projection line `bodyMedium` in pencil color with pencil amounts; pending line with `pending` icon, plain text (no chevron: rows and tiles never get one). Text lines may wrap to two lines and the tile grows; money is never ellipsized.
 
 **Variants.**
 
@@ -914,9 +918,9 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 
 **Owed back (_à reprendre_).** When a pending transfer pot → account exists (an expense paid with the pot), the balance stays what is in the pot at the bank (1 800,00 €), the bar's fill ends at the available part, and the owed part is drawn as a dashed `pocket.pencilLine` segment after it (dashed = pending). The dashed treatment is this bar segment only; the pending line _180 € à reprendre_ is plain text, not a link or a nested button. The transfer is reached through actions, never through the line itself: the tile's TalkBack custom action _Voir le virement à faire_ and, on web, where the tile stays one link with nothing nested, the link _Voir le virement à faire_ among the pot detail's actions; both open the [Pending transfer row](#pending-transfer-row) in Comptes.
 
-**States.** Default; pressed / hovered / focused (state layer over the tile, `corner.large`; web focus ring follows the corner); empty (no pots: [Empty state](#empty-state) _Pas encore de poche_); archived account (its pots disappear with it); loading (skeleton tile).
+**States.** Default; pressed / hovered / focused (state layer clipped to the pocket; web focus ring follows the pocket; no press base: a tile opens, it doesn't press down); empty (no pots: [Empty state](#empty-state) _Pas encore de poche_); archived account (its pots disappear with it); loading (skeleton tile).
 
-**Tokens.** Container `pocket.object` (light `surfaceContainerLowest`, dark `surfaceContainer`), `corner.large`; padding `space.4`; `space.2` between lines; tiles stacked in one column with `space.3` between them on every width, web Comptes included (no grid of cards). Only the web list-detail left pane (expanded and up) shows pots as 72px two-line rows instead of tiles: pocket avatar, name and balance on the first line, the target bar under the name (no bar without a target). No shadow, no border: the surface step separates the tile from the page.
+**Tokens.** Container `pocket.object` (light `surfaceContainerLowest`, dark `surfaceContainer`), drawn with `pocketPath` in the pocket card proportion (`topRadius` 16dp, `depth` about a quarter of the tile's height; [../05-shape-elevation.md](../05-shape-elevation.md#drawing-it)); padding `space.4`, plus the arc's depth under the last line; `space.2` between lines; tiles stacked in one column with `space.3` between them on every width, web Comptes included (no grid of cards). Only the web list-detail left pane (expanded and up) shows pots as 72px two-line rows instead of tiles: pocket avatar, name and balance on the first line, the target bar under the name (no bar without a target). No shadow, no border: the white pocket on the tinted page separates the tile.
 
 **Behavior.** Tap: pot detail (balance in `amount.display`, history, _Payer avec cette poche_). Bar changes use the standard spring.
 
@@ -1041,6 +1045,8 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 - Title button: month name `titleLarge` (Android small top app bar) or `headlineLarge` context on web page headers; year added when it isn't the current year (_Janvier 2027_); status dot; `expand_more`.
 - Dates `bodySmall`, `onSurfaceVariant`, as a range with the arrow glyph ([03-typography.md](../03-typography.md#dates-and-time)).
 
+**The current month.** When the switcher shows the current month, its name carries the highlighter as a text-box fill (`pocket.highlight`, `pocket.onHighlight` text, `corner.extraSmall`, no tilt), the "now" mark ([../02-color.md](../02-color.md#the-highlighter-where-its-allowed)). Other months have none. It is a state, not a swipe: it doesn't draw in on arrival, and it moves with the month change.
+
 **The status dot.** 8dp (`size.statusDot`), `space.2` (8dp) after the name, vertically centered on the x-height.
 
 | Month                                          | Dot                                     |
@@ -1065,7 +1071,7 @@ Closing a month fills the dot (`spring.spatial.default`): the only celebration m
 
 **Accessibility.** Chevrons: _Mois précédent_, _Mois suivant_. Title button: _Décembre, du 5 décembre au 4 janvier, en cours. Choisir un mois._ Closed: _Novembre, du 5 novembre au 4 décembre, clôturé, modifié après clôture : moins 12 euros. Choisir un mois._ The dot is not the only signal: the month list and the spoken label say _clôturé_.
 
-**Don't.** Show calendar dates for a month that starts on the 1st (_Décembre_ alone is enough, dates appear only when they differ from the calendar month). Use color for the state.
+**Don't.** Show calendar dates for a month that starts on the 1st (_Décembre_ alone is enough, dates appear only when they differ from the calendar month). Use color for the state. Highlight a month that isn't the current one.
 
 ---
 
@@ -1101,7 +1107,7 @@ Web's only state is offline, which includes the API not answering for more than 
 
 **Purpose.** One short, time-bound prompt above the hero on Home: something needs doing (a sync failure, a month to close, the weekly check-in, pending transfers). Which banner wins and its copy are in [../screens/home.md](../screens/home.md#banners).
 
-**Why custom.** Material 3 has no banner component in Compose or Expo UI. It's a quiet list row on a tinted page: an M3 [list item](system-components.md#lists) with a leading icon, two lines of text, a [text button](system-components.md#buttons) and a close button, set on `surfaceContainerLow`.
+**Why custom.** Material 3 has no banner component in Compose or Expo UI. It's a quiet list row on a tinted page: a [list row](system-components.md#lists) with a leading icon, two lines of text, a [text button](pocket-controls.md#buttons) and a close button, set on `surfaceContainerLow`.
 
 **Anatomy.**
 
@@ -1325,7 +1331,7 @@ Que faire des 126,40 € ?                         titleMedium
 │    126,40 € de plus à dépenser en décembre. │
 └────────────────────────────────────────────┘
 
-                          [ Clôturer novembre ]   filled button (Android: Medium, full width)
+                          [ Clôturer novembre ]   primary button (Android: Medium, full width)
 ```
 
 **Options.**
@@ -1378,7 +1384,7 @@ Ne change pas le reste à dépenser.                  bodySmall, onSurfaceVarian
 Augmente le reste à dépenser d’autant.              bodySmall
  ○ (◎) Provision assurance auto  29,17 € prévus      savings line: group circle
 
-                       [ Prendre 20 € sur Cadeaux ]  filled button, full width
+                       [ Prendre 20 € sur Cadeaux ]  primary button, full width
 ```
 
 **Content rules.**
@@ -1392,7 +1398,7 @@ Augmente le reste à dépenser d’autant.              bodySmall
 
 **Result.** One tap creates two month overrides for this budget month: the over line's plan goes up by the amount (Sorties 60 € → 80 €), the source's goes down (Cadeaux 150 € → 130 €). Nothing else changes: no transaction, no account. Snackbar _20 € pris sur Cadeaux pour Sorties_ with _Annuler_. The Sorties row then reads _Tout est dépensé_; its stripes slide back into the plan mark (standard spring).
 
-**Tokens.** M3 modal bottom sheet ([system-components.md](system-components.md#bottom-sheets)); rows are one-line list rows (56dp, padding `space.2` vertical) with a native radio, the 40dp avatar and the room right-aligned in `amount.small` pencil. Sections `space.6` apart. Button pinned at the bottom of the sheet, above the inset.
+**Tokens.** M3 modal bottom sheet ([system-components.md](system-components.md#bottom-sheets)); rows are one-line list rows (56dp, padding `space.2` vertical) with a Pocket radio ([Selection controls](pocket-controls.md#selection-controls)), the 40dp avatar and the room right-aligned in `amount.small` pencil. Sections `space.6` apart. Button pinned at the bottom of the sheet, above the inset.
 
 **States.** Default (first source pre-selected: the one with the most room); no sources at all (_Aucune ligne n’a de reste ce mois-ci._ and only the savings section or the closing sentence); amount invalid (field error _Indique un montant_); offline web (button disabled).
 
@@ -1520,7 +1526,7 @@ Dernier paiement en février                        bodySmall
 
 **Purpose.** Where the owner is in _Premiers pas_ and how much is left, so ten minutes feel like ten minutes.
 
-**Why custom.** M3 has no stepper; the steps also use the highlighter for the current step (one of its allowed uses) and pencil for skipped ones.
+**Why custom.** M3 has no stepper; the steps also use the highlighter for the current step (one of its allowed uses, the "now" mark) and pencil for skipped ones.
 
 **Anatomy.**
 
@@ -1537,7 +1543,7 @@ Tes poches                                            headlineMedium (step title
 | Segment            | Look                                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------- |
 | Done               | `pocket.ink` fill                                                                                  |
-| Current            | `pocket.highlight` fill (the screen's one highlight)                                               |
+| Current            | `pocket.highlight` fill (the "now" mark)                                                           |
 | Skipped (_Passer_) | `surfaceContainerHigh` with a 1.5dp dashed `pocket.pencilLine` outline: it can still be done later |
 | To come            | `surfaceContainerHigh`                                                                             |
 
@@ -1547,52 +1553,65 @@ Tes poches                                            headlineMedium (step title
 
 **Accessibility.** Not a separate focus stop: the step title is the screen's heading and its label carries the progress: _Étape 3 sur 6, Tes poches._ Skipped steps are announced on the last step: _Étape passée : Poches._
 
-**Don't.** Show a percentage or a time estimate. Use the highlighter elsewhere on setup screens.
+**Don't.** Show a percentage or a time estimate. Use a brand surface on setup steps (the steps are form screens).
 
 ---
 
 ## Empty state
 
-**Purpose.** What a screen or list shows when there's nothing to show: one icon, one sentence, at most one action.
+**Purpose.** What a screen or list shows when there's nothing to show: a pocket with one icon, one sentence, at most one action.
 
-**Why custom.** M3 has no empty-state component; Pocket's rule (no illustrations, one sentence, one action, the pocket shape only on Home) needs one shared implementation.
+**Why custom.** M3 has no empty-state component; Pocket's rule (no illustrations, a pocket with one symbol, one sentence, one action) needs one shared implementation, `EmptyState` in each app's `ui/system`.
 
 **Anatomy.**
 
 ```
-                    ( icon 40dp )                     size.emptyStateIcon, onSurfaceVariant
+                     ╭─────────╮                      the pocket composition: a 96dp brand pocket
+                     │   ◎     │                      (size.pocketOutline) in the context's color,
+                      ╲_______╱                       one 40dp symbol inside (size.emptyStateIcon)
                                                       space.4
         Rien ce mois-ci pour l’instant                headlineSmall, onSurface, centered
                                                       space.2
    Une poche met de l’argent de côté pour un projet.  bodyMedium, onSurfaceVariant (optional)
                                                       space.6
-               [ Ajouter une dépense ]                one button (filled tonal, or text button)
+               [ Ajouter une dépense ]                one button (tonal, or text button)
 ```
+
+**The pocket composition.** The brand pocket proportion of the pocket shape (`pocketPath`, [../05-shape-elevation.md](../05-shape-elevation.md#drawing-it)), 96dp, filled with the context's color, with one Material Symbol (40dp, `FILL 1`) centered in its upper part, above the arc:
+
+| Context                                                                    | Pocket fill      | Symbol           |
+| -------------------------------------------------------------------------- | ---------------- | ---------------- |
+| A group's or pot's list (e.g. Comptes, no pots: Épargne)                   | the group `fill` | group `onFill`   |
+| Anything else (Activity, Abonnements, Rapports, Home before setup, search) | `pocket.brand`   | `pocket.onBrand` |
+
+The composition is not a brand surface (it's an illustration-sized mark, not a surface with content) and it never has a base or a shadow. In high contrast it takes the high-contrast mappings of its tokens.
 
 **Variants.**
 
-| Variant           | Look                                                                                                               | Used for                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Screen            | top padding `space.12`, centered, max width 320dp                                                                  | an empty screen or list                                                                       |
-| Home before setup | the pocket shape at 96dp (`size.pocketOutline`), 2dp `outline` stroke, no fill, instead of the icon; filled button | _Prépare ton premier mois_, _Commencer_ (or _Reprendre les premiers pas_)                     |
-| Section (inline)  | sentence only, `bodyMedium`, `onSurfaceVariant`, left aligned, no icon; optional text button                       | _Tout est passé ce mois-ci_, _Aucune dépense courante prévue._, _Aucune ligne dans ce groupe_ |
-| Error             | `cloud_off` icon, error sentence, _Réessayer_                                                                      | _Le serveur ne répond pas. Réessaie dans un moment._                                          |
+| Variant           | Look                                                                                           | Used for                                                                                      |
+| ----------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Screen            | top padding `space.12`, centered, max width 320dp; the pocket composition                      | an empty screen or list                                                                       |
+| Home before setup | the composition in `pocket.brand` with `add`; primary button                                   | _Prépare ton premier mois_, _Commencer_ (or _Reprendre les premiers pas_)                     |
+| Section (inline)  | sentence only, `bodyMedium`, `onSurfaceVariant`, left aligned, no pocket; optional text button | _Tout est passé ce mois-ci_, _Aucune dépense courante prévue._, _Aucune ligne dans ce groupe_ |
+| Error             | the composition in `pocket.brand` with `cloud_off`, error sentence, _Réessayer_                | _Le serveur ne répond pas. Réessaie dans un moment._                                          |
 
 **Content** (all from [09-content.md](../09-content.md#empty-states)):
 
-| Where                        | Icon           | Headline                                                   | Body / action                                                           |
-| ---------------------------- | -------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Activity, nothing this month | `receipt_long` | _Rien ce mois-ci pour l’instant_                           | _Ajouter une dépense_                                                   |
-| Activity, search             | `search`       | _Aucune opération pour « vétérinaire »_                    | text button _Effacer la recherche_                                      |
-| Comptes, no pots             | `savings`      | _Pas encore de poche_                                      | _Une poche met de l’argent de côté pour un projet._ + _Créer une poche_ |
-| Abonnements                  | `autorenew`    | _Aucun abonnement_                                         | _Coche « Abonnement » sur une charge pour la voir ici._                 |
-| Rapports, first month        | `bar_chart`    | _Les rapports apparaissent après ton premier mois clôturé_ | none                                                                    |
+| Where                        | Pocket and symbol              | Headline                                                   | Body / action                                                           |
+| ---------------------------- | ------------------------------ | ---------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Activity, nothing this month | `pocket.brand`, `receipt_long` | _Rien ce mois-ci pour l’instant_                           | _Ajouter une dépense_                                                   |
+| Activity, search             | `pocket.brand`, `search`       | _Aucune opération pour « vétérinaire »_                    | text button _Effacer la recherche_                                      |
+| Comptes, no pots             | Épargne `fill`, `savings`      | _Pas encore de poche_                                      | _Une poche met de l’argent de côté pour un projet._ + _Créer une poche_ |
+| Abonnements                  | `pocket.brand`, `autorenew`    | _Aucun abonnement_                                         | _Coche « Abonnement » sur une charge pour la voir ici._                 |
+| Rapports, first month        | `pocket.brand`, `bar_chart`    | _Les rapports apparaissent après ton premier mois clôturé_ | none                                                                    |
+
+On Home, the empty state replaces the hero card, so the composition is the screen's only blue; on screens with no brand surface it is the only blue mark too.
 
 **Behavior.** No animation on appear beyond the screen's own transition. The action is the one obvious next step; when there isn't one, there's no button.
 
-**Accessibility.** Headline is a heading; icon and pocket shape are decorative; the body is read after the headline; the button is a normal focus stop.
+**Accessibility.** Headline is a heading; the pocket and its symbol are decorative; the body is read after the headline; the button is a normal focus stop. Color is never the only cue: the headline says what's empty.
 
-**Don't.** Add an illustration, a mascot, a joke or a second button. Use the highlighter. Show an empty state for a section that can simply be hidden (_Hors plan_ with nothing in it disappears instead).
+**Don't.** Add an illustration, a mascot, a joke or a second button. Use the highlighter. Put a lone icon without its pocket. Show an empty state for a section that can simply be hidden (_Hors plan_ with nothing in it disappears instead).
 
 ---
 
@@ -1608,12 +1627,12 @@ Resolved while reconciling the docs:
 - Year grid rows: 48px (`size.yearGridRow`), real over planned: `amount.small` over `amount.caption` plus padding doesn't fit 40px. One continuous timeline, no year switcher; the current month opens as the fourth visible column.
 - The "progress ring" phrase is gone from 02-color.
 - Coming months: the bar follows 08 (length = margin); the label is _Dépenses prévues_ in both files.
-- Hero digits stay `pocket.ink`; the exception is written into 02-color.
+- ~~Hero digits stay `pocket.ink`; the exception is written into 02-color.~~ Superseded by the rebrand: the digits are `pocket.onHeroSwipe` on the full swipe inside the brand card.
 - Loan start months: the month picker allows a past _À partir de_ on bill lines with an end month ([../patterns.md](../patterns.md#pickers)).
 - Home banner: specified above ([Home banner](#home-banner)); headline without a final period, `space.2` below the top app bar, the hero's `space.10` measured from the banner's bottom. On Android the action sits under the text, end-aligned; on web it stays inline.
 - Month picking: one month list everywhere (bottom sheet on Android and web compact, popover listbox on web medium+), not an M3 menu or a 3×4 grid: it carries each month's dates, status dot and _Clôturé_, which a menu item can't hold. Used by the month switcher title and every month field.
 - Month switcher (Android): _Modifié après clôture_ is the first line of the content under the 64dp bar, not a third line inside it.
-- Account picking: from Add's account chip and transaction edit, a bottom sheet (Android, web compact) or popover listbox (medium+) of [Account row](#account-row) picker rows; in forms (line editor, transfer _De_ / _Vers_), an exposed dropdown with the same rows. The selected picker row is marked by `check` in the avatar, not a filled row (a `secondaryContainer` row would swallow the `secondaryContainer` avatar).
+- Account picking: from Add's account chip and transaction edit, a bottom sheet (Android, web compact) or popover listbox (medium+) of [Account row](#account-row) picker rows; in forms (line editor, transfer _De_ / _Vers_), the Pocket select trigger opening a menu with the same rows. The selected picker row is marked by `check` in the avatar, not a filled row (a `secondaryContainer` row would swallow the `secondaryContainer` avatar).
 - Default account: _par défaut_ is part of the meta line (_Compte courant, par défaut_), not a badge; a badge after the name doesn't fit a 360dp row.
 - Pot tiles: one column on every width, `space.3` apart, container `pocket.object`; no grid of cards on web. Pot tiles are the only cards.
 - Entry options: one horizontally scrolling chip row on Android (labelled chips are about 128dp, _Compte courant_ about 162dp, so no fixed set fits 328dp); unset _Description_ and _Étiquettes_ chips are icon-only to keep it short; date quick choices are _Aujourd’hui_, _Hier_, _Autre date…_ (no _Avant-hier_).
@@ -1648,3 +1667,11 @@ Settled by the owner, December 2026:
 2. **From a negative hero**, the move money sheet offers only unsettled savings lines, the only sources that raise _Reste à dépenser_.
 3. **A pot shows the bank's figure** (Voyage 1 800 €) with _180 € à reprendre_ under it; the bar fills to the available part and projections use it (_à ce rythme 2 820 € en juin_).
 4. **Day header totals** count spending only, bills included; income is added as _… entrés_.
+
+Settled with the rebrand, December 2026 ([spec](../../superpowers/specs/2026-12-08-rebrand-design.md)):
+
+5. **The hero is an _Encre_ pocket card** with the digits in ink on a full yellow swipe, the same in light and dark (owner's choice); summary figures sit inside the card in `pocket.onBrand`. Supersedes the lower-half stroke geometry.
+6. **Keypad keys are `corner.large` squares on a base**, white with `pocket.pressBaseKey`, the save key _Encre_ on `pocket.pressBasePrimary`; no morph.
+7. **Pot tiles are white pocket cards** and avatars sit on the group `fill` (`onFill` icon).
+8. **Empty states show a pocket** in the context's color with one symbol; the Home-before-setup outline pocket is gone.
+9. **The month switcher highlights the current month's name** (text-box fill), as the month list already did.
