@@ -269,21 +269,46 @@ describe("planView", () => {
     expect(names(m("2027-01"))).not.toContain("Sorties");
   });
 
-  it("counts the lines that haven't started yet, and the first month one starts", () => {
-    const later = {
-      ...ctx,
-      lines: ctx.lines.map((l) =>
-        l.id === X.lines.sorties
-          ? { ...l, startMonth: m("2027-03") }
-          : l.id === X.lines.coiffeur
-            ? { ...l, startMonth: m("2027-05") }
-            : l,
-      ),
-    };
+  const starting = (sorties: MonthKey, coiffeur: MonthKey) => ({
+    ...ctx,
+    lines: ctx.lines.map((l) =>
+      l.id === X.lines.sorties
+        ? { ...l, startMonth: sorties }
+        : l.id === X.lines.coiffeur
+          ? { ...l, startMonth: coiffeur }
+          : l,
+    ),
+  });
+
+  it("counts the lines that start in the first month one starts", () => {
+    const later = starting(m("2027-03"), m("2027-03"));
     const janvier = planView(m("2027-01"), later);
     expect(janvier.notStarted).toEqual({ count: 2, from: m("2027-03") });
     expect(janvier.sections.map((s) => s.group.name)).not.toContain("Sorties");
     expect(planView(m("2027-06"), later).notStarted).toBe(null);
+  });
+
+  it("counts only the lines starting that first month when others start later", () => {
+    // _2 lignes ne commencent qu’en mars_ would be false: Coiffeur starts in mai.
+    const later = starting(m("2027-03"), m("2027-05"));
+    expect(planView(m("2027-01"), later).notStarted).toEqual({
+      count: 1,
+      from: m("2027-03"),
+    });
+    expect(planView(m("2027-04"), later).notStarted).toEqual({
+      count: 1,
+      from: m("2027-05"),
+    });
+  });
+
+  it("still reveals every line not started yet, whatever month it starts", () => {
+    const later = starting(m("2027-03"), m("2027-05"));
+    const ids = planView(m("2027-01"), later, { reveal: true })
+      .sections.flatMap((s) => s.lines)
+      .map((p) => p.line.id);
+    expect(ids).toEqual(
+      expect.arrayContaining([X.lines.sorties, X.lines.coiffeur]),
+    );
   });
 
   it("reveals them in their groups, planning nothing yet", () => {

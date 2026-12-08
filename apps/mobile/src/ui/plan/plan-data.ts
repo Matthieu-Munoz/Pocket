@@ -118,9 +118,11 @@ export type PlanView = {
   /** No groups and no lines at all: _Ton plan est vide_. */
   empty: boolean;
   /**
-   * Active lines that start after this month (hidden unless revealed), and
-   * the first month one of them starts: the future month's footer
-   * _2 lignes ne commencent qu’en mars_ (plan.md § States). Null when none.
+   * The first month after this one in which a hidden active line starts, and
+   * how many lines start in exactly that month: the future month's footer
+   * _2 lignes ne commencent qu’en mars_ (plan.md § States). Lines starting
+   * later aren't counted, so the footer stays true; revealing still shows
+   * every line not started yet. Null when none.
    */
   notStarted: { count: number; from: MonthKey } | null;
 };
@@ -176,6 +178,12 @@ export function planView(
     summary: planSummary(planned),
     sections,
     empty,
-    notStarted: from === null ? null : { count: later.length, from },
+    notStarted:
+      from === null
+        ? null
+        : {
+            count: later.filter((l) => l.startMonth === from).length,
+            from,
+          },
   };
 }
