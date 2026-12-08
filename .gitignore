@@ -29,6 +29,8 @@ apps/mobile/ios/
 *.p12
 *.key
 *.apk
+# ...but not the route folder that serves the APK (GET /pocket.apk)
+!apps/web/src/app/pocket.apk/
 # APK served by the web container on the VPS (deploy/publish-apk.sh)
 /downloads/
 *.aab
