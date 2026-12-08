@@ -1,0 +1,84 @@
+// Add's words, from docs/design/09-content.md (§ Copy library, § Flow copy:
+// Add and transactions, § Screen copy: Add), written with French
+// typography (R1): U+00A0 before `:` and `€`, U+202F inside « » and before ?.
+import { type MonthKey, monthName, parseMonthKey } from "@pocket/shared";
+
+export const ADD_COPY = {
+  // § Navigation and titles / § Flow copy: content descriptions
+  title: {
+    expense: "Nouvelle dépense",
+    income: "Nouveau revenu",
+    transfer: "Nouveau virement",
+    refund: "Nouveau remboursement",
+  },
+  editTitle: {
+    expense: "Modifier la dépense",
+    income: "Modifier le revenu",
+    transfer: "Modifier le virement",
+    refund: "Modifier la dépense",
+  },
+  // § Controls: Add, type switch
+  typeGroup: "Type",
+  types: { expense: "Dépense", income: "Revenu", transfer: "Virement" },
+  close: "Fermer",
+  // § Buttons / § Screen copy
+  save: "Enregistrer",
+  saveEdit: "Enregistrer les modifications",
+  // keypad spoken labels
+  keys: {
+    comma: "Virgule",
+    doubleZero: "Double zéro",
+    back: "Effacer",
+    clear: "Tout effacer",
+  },
+  maxHelper: "Montant maximum : 99 999,99 €",
+  amountNone: "Montant : aucun",
+  amountSpoken: (spoken: string) => `Montant : ${spoken}`,
+  // Line picker
+  lineGroup: "Ligne",
+  unplanned: "Hors plan",
+  unplannedCaption: "Hors plan si aucune ligne n’est choisie",
+  noLines: "Aucune ligne pour l’instant. La dépense sera hors plan.",
+  other: "Autre…",
+  allLines: "Toutes les lignes",
+  searchLine: "Rechercher une ligne",
+  noLineFor: (q: string) => `Aucune ligne pour « ${q} »`,
+  lineCount: (n: number) => `${n} ligne${n > 1 ? "s" : ""}`,
+  selected: "sélectionnée",
+  dueToday: "à valider aujourd’hui",
+  // Entry options
+  account: "Compte",
+  date: "Date",
+  description: "Description",
+  descriptionPlaceholder: "Ajouter une description",
+  tags: "Étiquettes",
+  tagPlaceholder: "Ajouter une étiquette",
+  moreOptions: "Plus d’options",
+  refund: "Remboursement",
+  countsForLabel: "Compte pour",
+  // § Flow copy, Forms: _Terminé_ (finish a page) ends the options sheet (D31)
+  done: "Terminé",
+  countsFor: (month: MonthKey) =>
+    `Compte pour ${monthName(parseMonthKey(month)[1], "long")}`,
+  today: "Aujourd’hui",
+  yesterday: "Hier",
+  otherDate: "Autre date…",
+  from: "De",
+  to: "Vers",
+  // § Snackbars
+  saved: {
+    expense: "Dépense enregistrée",
+    income: "Revenu enregistré",
+    transfer: "Virement enregistré",
+    refund: "Remboursement enregistré",
+  },
+  savedOffline: "Enregistrée sur le téléphone. Envoi dès que possible.",
+  undo: "Annuler",
+  // § Confirmation dialogs
+  discardTitle: "Abandonner les modifications ?",
+  discard: "Abandonner",
+  keepEditing: "Continuer l’édition",
+  // field labels used as spoken prefixes (_Compte : carte titres-restaurant_)
+  spokenField: (field: string, value: string) => `${field} : ${value}`,
+  ok: "OK",
+} as const;

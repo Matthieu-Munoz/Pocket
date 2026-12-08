@@ -12,6 +12,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import { AnimatedSplash } from "@/ui/splash/AnimatedSplash";
 import { splashMode } from "@/ui/splash/mode";
 import { SplashTargetProvider } from "@/ui/splash/target";
+import { SnackbarHost } from "@/ui/system/snackbar";
 import { PocketThemeProvider, useTheme } from "@/ui/theme";
 
 SplashScreen.preventAutoHideAsync();
@@ -62,15 +63,18 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style={theme.dark ? "light" : "dark"} />
-      {/* Android's default stack transitions for pushed routes (11-platforms § Navigation). */}
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.colors.surface },
-        }}
-      >
-        <Stack.Screen name="(tabs)" />
-      </Stack>
+      {/* One snackbar host for every screen (system-components § Snackbars). */}
+      <SnackbarHost>
+        {/* Android's default stack transitions for pushed routes (11-platforms § Navigation). */}
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.colors.surface },
+          }}
+        >
+          <Stack.Screen name="(tabs)" />
+        </Stack>
+      </SnackbarHost>
       {splashDone ? null : (
         <AnimatedSplash
           mode={mode === "still" ? "still" : "animate"}

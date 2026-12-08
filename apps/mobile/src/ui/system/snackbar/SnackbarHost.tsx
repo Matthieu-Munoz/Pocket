@@ -1,0 +1,263 @@
+// The Android snackbar host (system-components § Snackbars, Decisions R2):
+// Expo UI's `SnackbarHost`, themed (`inverseSurface`, `inverseOnSurface`,
+// `inversePrimary`), at the bottom with `space.4` side margins and `space.2`
+// above the navigation bar (or the bottom inset off the tabs).
+//
+// Compose's host queues snackbars and has no dismiss, so Pocket drives it:
+// every snackbar is shown with `duration: 'indefinite'` on a freshly mounted
+// native host (a new key), and Pocket's own timer (8 s with an action, 4 s
+// without, the system's _Time to take action_ honoured) fades it out, then
+// remounts an empty host. A new snackbar replaces the current one the same
+// way; a replaced undo's action stands (it is simply never called). The
+// remounted host binds `showSnackbar` only after its first composition, so
+// the show is retried a frame apart until it lands (`showWhenReady`).
+// While TalkBack is on a snackbar with an action has no timer: it stays until
+// the action is used or the screen changes.
+//
+// `useSnackbar().height` is the shown snackbar plus its margin (0 when none),
+// so the Add button can move above it.
+//
+// Gaps (Expo UI 58): no swipe to dismiss and no shape (Compose's default
+// `corner.extraSmall` stays, as the book allows).
+import {
+  SnackbarHost as ComposeSnackbarHost,
+  Snackbar,
+  type SnackbarHostRef,
+} from "@expo/ui/jetpack-compose";
+import { motion, size, space } from "@pocket/tokens";
+import { usePathname, useSegments } from "expo-router";
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
+import { AccessibilityInfo, Platform, StyleSheet, View } from "react-native";
+import Animated, {
+  Easing,
+  ReduceMotion,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "../../theme";
+import { PocketHost } from "../PocketHost";
+import {
+  bezierPoints,
+  dismissOnScreenChange,
+  INITIAL_SNACKBAR,
+  SHORT_MS,
+  type SnackbarRequest,
+  showWhenReady,
+  snackbarBottom,
+  snackbarHeight,
+  snackbarReducer,
+  snackbarTimeout,
+  UNDO_MS,
+} from "./model";
+
+export type SnackbarApi = {
+  show(s: SnackbarRequest): void;
+  dismiss(): void;
+  /** The shown snackbar's height plus its margin; 0 when none. */
+  height: number;
+};
+
+const NOOP: SnackbarApi = { show() {}, dismiss() {}, height: 0 };
+const SnackbarContext = createContext<SnackbarApi>(NOOP);
+
+export function useSnackbar(): SnackbarApi {
+  return use(SnackbarContext);
+}
+
+const MARGIN = space[2];
+/** Exit: 150 ms (system-components § Snackbars, States). */
+const EXIT = {
+  duration: motion.web.exit.duration,
+  easing: Easing.bezier(...bezierPoints(motion.web.exit.easing)),
+  reduceMotion: ReduceMotion.Never,
+};
+
+function recommended(ms: number): Promise<number> {
+  if (Platform.OS !== "android") return Promise.resolve(ms);
+  return AccessibilityInfo.getRecommendedTimeoutMillis(ms).catch(() => ms);
+}
+
+function useScreenReader(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    AccessibilityInfo.isScreenReaderEnabled()
+      .then((v) => {
+        if (live) setOn(v);
+      })
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener(
+      "screenReaderChanged",
+      setOn,
+    );
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, []);
+  return on;
+}
+
+export function SnackbarHost({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const segments = useSegments();
+  const pathname = usePathname();
+  const screenReader = useScreenReader();
+  const [state, dispatch] = useReducer(snackbarReducer, INITIAL_SNACKBAR);
+  const [measured, setMeasured] = useState(0);
+  const hostRef = useRef<SnackbarHostRef>(null);
+  const shownAt = useRef(0);
+  const opacity = useSharedValue(1);
+  const { current } = state;
+
+  const finish = useCallback((id: number) => {
+    dispatch({ type: "dismiss", id });
+  }, []);
+  const fadeOut = useCallback(
+    (id: number) => {
+      opacity.value = withTiming(0, EXIT, (done) => {
+        if (done) runOnJS(finish)(id);
+      });
+    },
+    [finish, opacity],
+  );
+
+  // Show on the freshly mounted native host, then run Pocket's timer.
+  useEffect(() => {
+    setMeasured(0);
+    opacity.value = 1;
+    if (!current) return;
+    shownAt.current = Date.now();
+    let live = true;
+    void showWhenReady({
+      show: () =>
+        hostRef.current?.showSnackbar({
+          message: current.message,
+          actionLabel: current.action?.label,
+          withDismissAction: false,
+          duration: "indefinite",
+        }),
+      live: () => live,
+      wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    }).then((result) => {
+      if (!live || result !== "actionPerformed") return;
+      current.action?.onPress();
+      finish(current.id);
+    });
+    return () => {
+      live = false;
+    };
+  }, [current, finish, opacity]);
+
+  useEffect(() => {
+    if (!current) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let live = true;
+    const hasAction = current.action !== undefined;
+    // The recommended time comes back asynchronously; the timeout is pure.
+    void recommended(hasAction ? UNDO_MS : SHORT_MS).then((ms) => {
+      if (!live) return;
+      const wait = snackbarTimeout({
+        hasAction,
+        screenReader,
+        recommended: () => ms,
+      });
+      if (wait !== null) timer = setTimeout(() => fadeOut(current.id), wait);
+    });
+    return () => {
+      live = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [current, screenReader, fadeOut]);
+
+  // Under TalkBack, the screen changing takes the snackbar away.
+  const lastPath = useRef(pathname);
+  useEffect(() => {
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    if (
+      current &&
+      dismissOnScreenChange({
+        screenReader,
+        shownForMs: Date.now() - shownAt.current,
+      })
+    )
+      finish(current.id);
+  }, [pathname, current, screenReader, finish]);
+
+  const show = useCallback(
+    (request: SnackbarRequest) => dispatch({ type: "show", request }),
+    [],
+  );
+  const dismiss = useCallback(() => {
+    if (current) fadeOut(current.id);
+  }, [current, fadeOut]);
+  const height = snackbarHeight({
+    shown: current !== null,
+    measured,
+    margin: MARGIN,
+  });
+  const api = useMemo(
+    () => ({ show, dismiss, height }),
+    [show, dismiss, height],
+  );
+
+  const bottom = snackbarBottom({
+    inTabs: segments[0] === "(tabs)",
+    insetBottom: insets.bottom,
+    navigationBar: size.navigationBar,
+  });
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
+
+  return (
+    <SnackbarContext value={api}>
+      {children}
+      {Platform.OS === "android" ? (
+        <Animated.View
+          pointerEvents="box-none"
+          style={[styles.layer, { bottom: bottom + MARGIN }, fade]}
+        >
+          <PocketHost
+            key={state.hostKey}
+            matchContents={{ vertical: true }}
+            style={styles.host}
+            onLayoutContent={(e) => setMeasured(e.nativeEvent.height)}
+          >
+            <ComposeSnackbarHost ref={hostRef}>
+              <Snackbar
+                containerColor={theme.colors.inverseSurface}
+                contentColor={theme.colors.inverseOnSurface}
+                actionContentColor={theme.colors.inversePrimary}
+              />
+            </ComposeSnackbarHost>
+          </PocketHost>
+        </Animated.View>
+      ) : (
+        <View />
+      )}
+    </SnackbarContext>
+  );
+}
+
+const styles = StyleSheet.create({
+  layer: {
+    position: "absolute",
+    left: space[4],
+    right: space[4],
+  },
+  host: { width: "100%" },
+});

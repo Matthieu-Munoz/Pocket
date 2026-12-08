@@ -53,7 +53,8 @@
         }
       ],
       "expo-sqlite",
-      "./plugins/french-locale"
+      "./plugins/french-locale",
+      "./plugins/quick-add-shortcut"
     ],
     "experiments": {
       "typedRoutes": true,

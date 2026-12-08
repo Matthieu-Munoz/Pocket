@@ -1,0 +1,166 @@
+// The keypad panel (pocket-components § Keypad): four columns, digits 1 to 9
+// in phone order, then comma, 0 and 00; backspace top right and the save key
+// under it spanning rows 2 to 4. Keys are `PressBase` (`key`, `keySave`):
+// they press down onto their 3dp base, `KEYBOARD_TAP` on press, input on
+// release. Rows are 64dp, 72dp on a window at least 800dp tall. Each key
+// fills its cell; the cell is its touch target.
+import { corner, size, space, type } from "@pocket/tokens";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Icon } from "../system/Icon";
+import { PressBase } from "../system/PressBase";
+import { useTheme } from "../theme";
+import { ADD_COPY } from "./copy";
+import type { KeypadKey } from "./keypad";
+
+const ROWS: readonly (readonly KeypadKey[])[] = [
+  ["1", "2", "3"],
+  ["4", "5", "6"],
+  ["7", "8", "9"],
+  [",", "0", "00"],
+];
+
+/** Windows at least this tall get 72dp rows. */
+const TALL_WINDOW = 800;
+
+const SPOKEN: Partial<Record<KeypadKey, string>> = {
+  ",": ADD_COPY.keys.comma,
+  "00": ADD_COPY.keys.doubleZero,
+};
+
+export type KeypadProps = {
+  onKey: (key: KeypadKey) => void;
+  onSave: () => void;
+  /** _Enregistrer_, or _Enregistrer les modifications_ in edit mode. */
+  saveLabel: string;
+  /** While saving the save key holds down and its check fills. */
+  saving?: boolean;
+  bottomInset: number;
+};
+
+export function Keypad({
+  onKey,
+  onSave,
+  saveLabel,
+  saving = false,
+  bottomInset,
+}: KeypadProps) {
+  const theme = useTheme();
+  const { height } = useWindowDimensions();
+  const rowHeight =
+    height >= TALL_WINDOW ? size.keypadKeyHeight : size.keypadKeyMinHeight;
+  const keyText = {
+    fontFamily: "PocketKey-Medium",
+    fontSize: type.amount.key.fontSize,
+    lineHeight: type.amount.key.lineHeight,
+    color: theme.colors.onSurface,
+  };
+  const cell = { height: rowHeight };
+  const keyFace = [
+    styles.face,
+    {
+      height: rowHeight - size.pressDepth,
+      backgroundColor: theme.pocket.field,
+    },
+  ];
+
+  return (
+    <View
+      style={[
+        styles.panel,
+        {
+          backgroundColor: theme.colors.surfaceContainerLow,
+          paddingBottom: space[4] + bottomInset,
+        },
+      ]}
+    >
+      <View style={styles.grid}>
+        <View style={styles.digits}>
+          {ROWS.map((row) => (
+            <View key={row.join("")} style={styles.row}>
+              {row.map((key) => (
+                <PressBase
+                  key={key}
+                  variant="key"
+                  radius={corner.large}
+                  stateLayer={theme.colors.onSurface}
+                  accessibilityLabel={SPOKEN[key] ?? key}
+                  onPress={() => onKey(key)}
+                  style={[styles.cell, cell]}
+                  objectStyle={keyFace}
+                  testID={`key-${key}`}
+                >
+                  <Text style={keyText} allowFontScaling={false}>
+                    {key}
+                  </Text>
+                </PressBase>
+              ))}
+            </View>
+          ))}
+        </View>
+        <View style={styles.side}>
+          {/* One TalkBack node: _Effacer_, with the custom action _Tout effacer_. */}
+          <View
+            accessible
+            accessibilityRole="button"
+            accessibilityLabel={ADD_COPY.keys.back}
+            accessibilityActions={[
+              { name: "activate" },
+              { name: "clear", label: ADD_COPY.keys.clear },
+            ]}
+            onAccessibilityAction={(e) =>
+              onKey(e.nativeEvent.actionName === "clear" ? "clear" : "back")
+            }
+            style={cell}
+          >
+            <PressBase
+              variant="key"
+              radius={corner.large}
+              stateLayer={theme.colors.onSurfaceVariant}
+              onPress={() => onKey("back")}
+              onLongPress={() => onKey("clear")}
+              style={[styles.cell, cell]}
+              objectStyle={keyFace}
+              testID="key-back"
+            >
+              <Icon name="backspace" color={theme.colors.onSurfaceVariant} />
+            </PressBase>
+          </View>
+          <PressBase
+            variant="keySave"
+            radius={corner.large}
+            stateLayer={theme.colors.onPrimary}
+            accessibilityLabel={saveLabel}
+            accessibilityState={{ busy: saving }}
+            onPress={onSave}
+            style={[styles.cell, { height: rowHeight * 3 + space[2] * 2 }]}
+            objectStyle={[
+              styles.face,
+              {
+                height: rowHeight * 3 + space[2] * 2 - size.pressDepth,
+                backgroundColor: theme.colors.primary,
+              },
+            ]}
+            testID="key-save"
+          >
+            <Icon name="check" color={theme.colors.onPrimary} />
+          </PressBase>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  panel: {
+    borderTopLeftRadius: corner.extraLarge,
+    borderTopRightRadius: corner.extraLarge,
+    paddingTop: space[4],
+    paddingHorizontal: space[4],
+  },
+  grid: { flexDirection: "row", gap: space[2] },
+  digits: { flex: 3, gap: space[2] },
+  row: { flexDirection: "row", gap: space[2] },
+  side: { flex: 1, gap: space[2] },
+  cell: { flex: 1 },
+  face: { alignItems: "center", justifyContent: "center" },
+});
