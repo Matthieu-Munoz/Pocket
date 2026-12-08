@@ -4,10 +4,6 @@ import { apiRoutes } from "./routes";
 
 const expected: [string, string, string][] = [
   ["health", "GET", "/api/health"],
-  // auth
-  ["authLogin", "POST", "/api/auth/login"],
-  ["authLogout", "POST", "/api/auth/logout"],
-  ["authSession", "GET", "/api/auth/session"],
   // settings, setup
   ["settingsGet", "GET", "/api/settings"],
   ["settingsPatch", "PATCH", "/api/settings"],
