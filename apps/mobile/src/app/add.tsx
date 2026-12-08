@@ -1,0 +1,44 @@
+// Add (screens/add.md): a full-screen route over the current screen, opened
+// by the Add button, the launcher shortcut (`pocket://ajouter`) and, in edit
+// mode, a transaction's _Modifier_ (`/add?edit=<id>`). Query parameters
+// pre-fill it as on the web: `type`, `from`, `line`, `edit`.
+import type { Id } from "@pocket/shared";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { type AddParams, AddScreen } from "@/ui/add/AddScreen";
+import type { AddType } from "@/ui/add/draft";
+import { useReducedMotion } from "@/ui/system/useReducedMotion";
+
+const TYPES: readonly AddType[] = ["expense", "income", "transfer"];
+
+function one(v: string | string[] | undefined): string | undefined {
+  return Array.isArray(v) ? v[0] : v;
+}
+
+export default function AddRoute() {
+  const raw = useLocalSearchParams<{
+    type?: string;
+    from?: string;
+    line?: string;
+    edit?: string;
+  }>();
+  const reducedMotion = useReducedMotion();
+  const type = one(raw.type);
+  const params: AddParams = {
+    type: TYPES.includes(type as AddType) ? (type as AddType) : undefined,
+    from: one(raw.from) as Id | undefined,
+    line: one(raw.line) as Id | undefined,
+    edit: one(raw.edit) as Id | undefined,
+  };
+  return (
+    <>
+      {/* Swipe down does nothing (add.md § Interactions); reduced motion: a fade. */}
+      <Stack.Screen
+        options={{
+          gestureEnabled: false,
+          animation: reducedMotion ? "fade" : "fade_from_bottom",
+        }}
+      />
+      <AddScreen params={params} />
+    </>
+  );
+}

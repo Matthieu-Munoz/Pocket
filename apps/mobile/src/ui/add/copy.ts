@@ -55,6 +55,9 @@ export const ADD_COPY = {
   tagPlaceholder: "Ajouter une étiquette",
   moreOptions: "Plus d’options",
   refund: "Remboursement",
+  countsForLabel: "Compte pour",
+  // § Flow copy, Forms: _Terminé_ (finish a page) ends the options sheet (D31)
+  done: "Terminé",
   countsFor: (month: MonthKey) =>
     `Compte pour ${monthName(parseMonthKey(month)[1], "long")}`,
   today: "Aujourd’hui",

@@ -28,8 +28,11 @@ describe("splashMode", () => {
   it("skips when the Add shortcut opened the app", () => {
     expect(android("pocket://ajouter")).toBe("skip");
     expect(android("pocket:///ajouter?mode=expense")).toBe("skip");
-    expect(android("pocket://add")).toBe("skip");
     expect(android("pocket://ajouter/", true)).toBe("skip");
+  });
+
+  it("animates for the old pocket://add link (R25: the link is pocket://ajouter)", () => {
+    expect(android("pocket://add")).toBe("animate");
   });
 
   it("holds still with reduced motion", () => {
