@@ -56,7 +56,7 @@ export function EmptyState({
           {...brandPocket(size.pocketOutline)}
           className="mb-4 grid size-pocket-outline place-items-center"
         >
-          <Icon name={icon} size={40} className="-mt-2" />
+          <Icon name={icon} size={40} filled className="-mt-2" />
         </PocketShape>
       ) : null}
       <h2 className="text-headline-small text-on-surface">{title}</h2>

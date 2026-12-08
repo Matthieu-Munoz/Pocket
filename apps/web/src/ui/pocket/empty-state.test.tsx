@@ -20,3 +20,14 @@ describe("EmptyState", () => {
     expect(html).not.toContain("mb-6");
   });
 });
+
+describe("EmptyState symbol (pocket-components § Empty state)", () => {
+  it("draws the 40px symbol filled (FILL 1)", () => {
+    const html = renderToStaticMarkup(
+      <EmptyState icon="receipt_long" title="Rien ce mois-ci pour l’instant" />,
+    );
+    expect(html).toMatch(
+      /--icon-size:2\.5rem;--icon-fill:var\(--icon-fill-selected\)/,
+    );
+  });
+});
