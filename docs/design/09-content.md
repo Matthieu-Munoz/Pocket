@@ -2,6 +2,8 @@
 
 The UI is in French (spec). These docs are in English; every UI string below is given in French with its meaning. When a component or screen spec shows a label, it must come from this file. If a needed string isn't here, add it here first.
 
+Strings are shown here with plain spaces so the tables stay readable. The UI writes the typographic spaces of [03-typography.md](03-typography.md#french-typography-details): a no-break space (U+00A0) before `:` and `€`, a narrow no-break space (U+202F) before `;`, `!` and `?`, inside `« »` and as the thousands separator. Code writes the real characters, with `NBSP` and `NARROW_NBSP` from `@pocket/shared` or the literal characters, never a plain space in those places.
+
 ## Voice
 
 Pocket talks like a calm, precise friend who's good with money: short sentences, plain words, numbers first.
