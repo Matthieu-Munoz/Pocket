@@ -1,0 +1,59 @@
+// A past month the phone's cache doesn't hold (it keeps the current budget
+// month and the 12 before it): fetched from the API when Activity shows it.
+// A failure (offline included) is a section error with _Réessayer_
+// (patterns § Errors: one section failed to load).
+import type { MonthKey, Transaction } from "@pocket/shared";
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/data/api";
+
+export type OlderMonth =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "error"; retrying: boolean }
+  | { status: "ready"; transactions: Transaction[] };
+
+/** Every page of a month's live transactions (the API pages by 500 at most). */
+async function loadMonth(month: MonthKey): Promise<Transaction[]> {
+  const all: Transaction[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await api.transactionsList({
+      query: { month, limit: 500, ...(cursor ? { cursor } : {}) },
+    });
+    all.push(...page.transactions);
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor);
+  return all;
+}
+
+export function useOlderMonth(
+  month: MonthKey,
+  needed: boolean,
+): { state: OlderMonth; retry: () => void } {
+  const [state, setState] = useState<OlderMonth>({ status: "idle" });
+  const [attempt, setAttempt] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs the fetch on _Réessayer_
+  useEffect(() => {
+    if (!needed) {
+      setState({ status: "idle" });
+      return;
+    }
+    let live = true;
+    setState((s) =>
+      s.status === "error" ? { ...s, retrying: true } : { status: "loading" },
+    );
+    loadMonth(month).then(
+      (transactions) => {
+        if (live) setState({ status: "ready", transactions });
+      },
+      () => {
+        if (live) setState({ status: "error", retrying: false });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [month, needed, attempt]);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  return { state, retry };
+}

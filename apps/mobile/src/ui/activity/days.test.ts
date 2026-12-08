@@ -1,0 +1,342 @@
+import {
+  formatMoney,
+  type IsoDate,
+  type MonthKey,
+  type Transaction,
+} from "@pocket/shared";
+import { describe, expect, it } from "vitest";
+import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
+import {
+  dayHeader,
+  dayLabel,
+  groupByDay,
+  groupByMonth,
+  joinParts,
+  monthTransactions,
+  rowContext,
+  rowText,
+} from "./days";
+
+const b = bootstrapFixture();
+const ctx = rowContext(b);
+const T = ids.transactions;
+const byId = (id: string) => {
+  const tx = b.transactions.find((t) => t.id === id);
+  if (!tx) throw new Error(`no ${id}`);
+  return tx;
+};
+const d = (s: string) => s as IsoDate;
+const m = (s: string) => s as MonthKey;
+const money = (cents: number) => formatMoney(cents);
+
+/** A transaction like the croquettes one, changed. */
+function like(id: string, changes: Partial<Transaction>): Transaction {
+  return { ...byId(T.croquettes), id: tid(id), ...changes } as Transaction;
+}
+
+describe("dayLabel", () => {
+  it("says Aujourd’hui, Hier, then the weekday and date", () => {
+    expect(dayLabel(d("2026-12-10"), d("2026-12-10"))).toBe("Aujourd’hui");
+    expect(dayLabel(d("2026-12-09"), d("2026-12-10"))).toBe("Hier");
+    expect(dayLabel(d("2026-12-08"), d("2026-12-10"))).toBe("Mardi 8 décembre");
+    expect(dayLabel(d("2026-12-05"), d("2026-12-10"))).toBe(
+      "Samedi 5 décembre",
+    );
+  });
+  it("writes 1er and adds the year when it isn't the current one", () => {
+    expect(dayLabel(d("2026-12-01"), d("2026-12-10"))).toBe(
+      "Mardi 1er décembre",
+    );
+    expect(dayLabel(d("2025-12-07"), d("2026-12-10"))).toBe(
+      "Dimanche 7 décembre 2025",
+    );
+  });
+});
+
+describe("monthTransactions", () => {
+  it("keeps the live ones that count for the month", () => {
+    const dec = monthTransactions(b.transactions, m("2026-12"), b.rules);
+    const ids = dec.map((t) => t.id);
+    expect(ids).toContain(T.croquettes);
+    expect(ids).toContain(T.salaire);
+    // Dated 1 and 3 December: novembre's budget month (it starts on the 5th).
+    expect(ids).not.toContain(T.billetsDeTrain);
+    expect(ids).not.toContain(T.horsPlanApresCloture);
+  });
+  it("follows counts-for, and leaves deleted rows out", () => {
+    const early = like("1", {
+      date: d("2026-12-04"),
+      countsFor: m("2026-12"),
+    });
+    const gone = like("2", { deletedAt: "2026-12-10T09:00:00.000Z" });
+    const dec = monthTransactions([early, gone], m("2026-12"), b.rules);
+    expect(dec.map((t) => t.id)).toEqual([early.id]);
+  });
+});
+
+describe("groupByDay (décembre, today Thursday 10)", () => {
+  const dec = monthTransactions(b.transactions, m("2026-12"), b.rules);
+  const days = groupByDay(dec, b.today);
+
+  it("groups by day, newest first", () => {
+    expect(days.map((day) => day.label)).toEqual([
+      "Aujourd’hui",
+      "Hier",
+      "Mardi 8 décembre",
+      "Lundi 7 décembre",
+      "Dimanche 6 décembre",
+      "Samedi 5 décembre",
+    ]);
+  });
+
+  it("orders a day's rows newest first", () => {
+    expect(days[0]?.transactions.map((t) => t.id)).toEqual([
+      T.croquettes,
+      T.pretAuto,
+    ]);
+  });
+
+  it("totals the money that left, bills included, and the income", () => {
+    const header = days.map((day) => dayHeader(day));
+    expect(header[0]).toMatchObject({ total: money(22890), income: null });
+    expect(header[1]).toMatchObject({ total: money(9540), income: null });
+    expect(header[2]).toMatchObject({ total: money(6400) });
+    expect(header[4]).toMatchObject({ total: money(12240) });
+    expect(header[5]).toMatchObject({
+      total: money(78000),
+      income: `${money(258000)} entrés`,
+    });
+  });
+
+  it("shows no total on a day with only transfers", () => {
+    expect(dayHeader(days[3] as (typeof days)[number])).toMatchObject({
+      total: null,
+      income: null,
+    });
+  });
+
+  it("says the header as a sentence", () => {
+    expect(dayHeader(days[0] as (typeof days)[number]).spoken).toBe(
+      "Aujourd’hui, 228 euros 90 dépensés.",
+    );
+    expect(dayHeader(days[5] as (typeof days)[number]).spoken).toBe(
+      "Samedi 5 décembre, 780 euros dépensés, 2580 euros entrés.",
+    );
+    expect(dayHeader(days[3] as (typeof days)[number]).spoken).toBe(
+      "Lundi 7 décembre.",
+    );
+  });
+
+  it("shows a day with only income as … entrés alone", () => {
+    const [day] = groupByDay(
+      [like("3", { type: "income", lineId: ids.lines.salaire, amount: 5000 })],
+      b.today,
+    );
+    expect(dayHeader(day as NonNullable<typeof day>)).toMatchObject({
+      total: null,
+      income: `${money(5000)} entrés`,
+    });
+  });
+
+  it("lists before-Pocket entries under Avant Pocket, at the bottom", () => {
+    const before = like("4", {
+      beforePocket: true,
+      lineId: ids.lines.courses,
+      amount: 3000,
+      date: d("2026-12-10"),
+    });
+    const grouped = groupByDay([...dec, before], b.today);
+    const last = grouped[grouped.length - 1];
+    expect(last?.kind).toBe("beforePocket");
+    expect(last?.label).toBe("Avant Pocket");
+    expect(last?.transactions.map((t) => t.id)).toEqual([before.id]);
+    expect(dayHeader(last as NonNullable<typeof last>).total).toBe(money(3000));
+    // Not counted under today.
+    expect(grouped[0]?.transactions.map((t) => t.id)).not.toContain(before.id);
+  });
+});
+
+describe("groupByMonth (search results)", () => {
+  it("puts month headers above the days, newest first, with the year outside the current one", () => {
+    const old = like("5", { date: d("2025-12-07"), countsFor: m("2025-12") });
+    const months = groupByMonth(
+      [byId(T.croquettes), old, byId(T.carburant)],
+      b.today,
+      b.rules,
+    );
+    expect(months.map((g) => g.title)).toEqual(["Décembre", "Décembre 2025"]);
+    expect(months[0]?.days.map((day) => day.label)).toEqual([
+      "Aujourd’hui",
+      "Hier",
+    ]);
+    expect(months[1]?.days.map((day) => day.label)).toEqual([
+      "Dimanche 7 décembre 2025",
+    ]);
+  });
+});
+
+describe("rowText", () => {
+  const row = (id: string, delivery?: "sent" | "queued" | "failed") =>
+    rowText(byId(id), ctx, delivery);
+
+  it("names the line, with the description as second line", () => {
+    const r = row(T.croquettes);
+    expect(r.primary).toBe("Animaux");
+    expect(r.lines.map(joinParts)).toEqual(["Croquettes"]);
+    expect(r.avatar).toMatchObject({ kind: "group" });
+    expect(r.amount).toEqual({
+      cents: -1290,
+      sign: "spending",
+      neutral: false,
+    });
+  });
+
+  it("shows the account when there is no description", () => {
+    expect(row(T.carburant).lines.map(joinParts)).toEqual(["Compte courant"]);
+    expect(row(T.coursesMardi).lines.map(joinParts)).toEqual([
+      "Carte titres-restaurant",
+    ]);
+  });
+
+  it("puts the account on a third line when it isn't the line's default", () => {
+    const r = rowText(
+      like("6", {
+        lineId: ids.lines.courses,
+        description: "Bio",
+        accountId: ids.accounts.compteCourant,
+      }),
+      ctx,
+    );
+    expect(r.lines.map(joinParts)).toEqual(["Bio", "Compte courant"]);
+  });
+
+  it("marks automatic entries with their words, then bolt", () => {
+    const r = row(T.pretAuto);
+    expect(r.lines.map(joinParts)).toEqual(["Compte courant, automatique"]);
+    expect(r.lines[0]?.[1]).toMatchObject({ icon: "bolt", iconFirst: false });
+  });
+
+  it("puts sell before the first tag", () => {
+    const r = row(T.sortiesResto);
+    expect(r.lines.map(joinParts)).toEqual(["Resto, Anniversaire Léa"]);
+    expect(r.lines[0]?.[1]).toMatchObject({ icon: "sell", iconFirst: true });
+  });
+
+  it("writes Hors plan with the dashed avatar for an expense without a line", () => {
+    const r = row(T.pharmacie);
+    expect(r.primary).toBe("Hors plan");
+    expect(r.avatar).toEqual({ kind: "unplanned" });
+  });
+
+  it("signs income with +", () => {
+    const r = row(T.salaire);
+    expect(r.primary).toBe("Salaire");
+    expect(r.amount).toEqual({
+      cents: 240000,
+      sign: "spending",
+      neutral: false,
+    });
+  });
+
+  it("names a transfer by where it went, neutral and unsigned", () => {
+    const r = row(T.virementVoyage);
+    expect(r.primary).toBe("Virement vers Voyage");
+    expect(r.lines.map(joinParts)).toEqual(["Compte courant → Livret A"]);
+    expect(r.avatar).toEqual({ kind: "transfer" });
+    expect(r.amount).toEqual({ cents: 20000, sign: "none", neutral: true });
+  });
+
+  it("starts a refund's second line with Remboursement", () => {
+    const r = rowText(
+      like("7", { type: "refund", description: "Retour colis" }),
+      ctx,
+    );
+    expect(r.lines.map(joinParts)).toEqual(["Remboursement, Retour colis"]);
+    expect(r.amount.cents).toBe(1290);
+  });
+
+  it("signs an adjustment always", () => {
+    const r = rowText(
+      like("8", {
+        type: "adjustment",
+        lineId: null,
+        description: null,
+        amount: -1240,
+      }),
+      ctx,
+    );
+    expect(r.primary).toBe("Ajustement de solde");
+    expect(r.avatar).toEqual({ kind: "adjustment" });
+    expect(r.amount).toEqual({ cents: -1240, sign: "ledger", neutral: false });
+    expect(r.lines.map(joinParts)).toEqual(["Compte courant"]);
+  });
+
+  it("says when it was paid with a pot", () => {
+    const r = row(T.billetsDeTrain);
+    expect(r.lines.map(joinParts)).toEqual([
+      "Billets de train, payée avec la poche Voyage",
+    ]);
+    expect(r.lines[0]?.[1]).toMatchObject({ icon: "savings" });
+  });
+
+  it("says when it counts for another month", () => {
+    const r = rowText(
+      like("9", {
+        type: "income",
+        lineId: ids.lines.salaire,
+        description: null,
+        date: d("2026-12-04"),
+        countsFor: m("2026-12"),
+      }),
+      ctx,
+    );
+    expect(r.lines.map(joinParts)).toEqual([
+      "Compte courant, compte pour décembre",
+    ]);
+    expect(r.lines[0]?.[1]).toMatchObject({ icon: "event_repeat" });
+  });
+
+  it("marks before-Pocket entries, with no account", () => {
+    const r = rowText(
+      like("10", { beforePocket: true, description: null }),
+      ctx,
+    );
+    expect(r.lines.map(joinParts)).toEqual(["Avant Pocket"]);
+    expect(r.lines[0]?.[0]).toMatchObject({ icon: "history" });
+  });
+
+  it("marks rows waiting to be sent, and failed ones", () => {
+    const queued = row(T.croquettes, "queued");
+    expect(queued.lines.map(joinParts)).toEqual([
+      "Croquettes, pas encore envoyée",
+    ]);
+    expect(queued.lines[0]?.[1]).toMatchObject({
+      icon: "sync",
+      tone: "default",
+    });
+    const failed = row(T.croquettes, "failed");
+    expect(failed.lines.map(joinParts)).toEqual(["Croquettes, pas envoyée"]);
+    expect(failed.lines[0]?.[1]).toMatchObject({
+      icon: "sync_problem",
+      tone: "error",
+    });
+  });
+
+  it("speaks the row: line, amount, description, account, date, then meta", () => {
+    expect(row(T.sortiesCine).spoken).toBe(
+      "Sorties, 38 euros, Ciné avec Léa, compte courant, hier.",
+    );
+    expect(row(T.pretAuto).spoken).toBe(
+      "Prêt auto, 216 euros, compte courant, aujourd’hui, enregistrée automatiquement.",
+    );
+    expect(row(T.salaire).spoken).toBe(
+      "Salaire, plus 2400 euros, compte courant, samedi 5 décembre.",
+    );
+    expect(row(T.croquettes, "queued").spoken).toBe(
+      "Animaux, 12 euros 90, Croquettes, compte courant, aujourd’hui, pas encore envoyée.",
+    );
+    expect(row(T.billetsDeTrain).spoken).toBe(
+      "Hors plan, 180 euros, Billets de train, compte courant, mardi 1er décembre, payée avec la poche Voyage.",
+    );
+  });
+});

@@ -1,0 +1,422 @@
+// Activity's list, as text (activity.md § Android layout, Row anatomy, Data;
+// pocket-components § Transaction row, § Day header). Pure: the screen draws
+// what this returns, and the tests pin the book's examples.
+//
+// - A month's operations are the live ones that count for it (`countsFor`,
+//   else the budget month of the date).
+// - Days newest first, rows newest first within a day; before-Pocket entries
+//   sit under _Avant Pocket_, a day-level header at the bottom of the month.
+// - A day header's total is the money that left that day (`dayTotals`), its
+//   income _… entrés_.
+// - A row's primary text, its second (and third) line as parts, each meta
+//   with its words then its icon (the tag's `sell` comes first), the amount's
+//   sign mode, its avatar, and what TalkBack says.
+import {
+  type Account,
+  addDays,
+  type BootstrapResponse,
+  budgetMonthOf,
+  type Cents,
+  capitalize,
+  dayTotals,
+  formatMoney,
+  type Group,
+  type Id,
+  type IsoDate,
+  isoWeekday,
+  type Line,
+  type MonthKey,
+  type MonthStartRule,
+  monthName,
+  monthWords,
+  type Pot,
+  parseIsoDate,
+  type SignMode,
+  spokenMoney,
+  type Transaction,
+} from "@pocket/shared";
+import type { Delivery } from "@/data/local";
+import { ACTIVITY_COPY as C } from "./copy";
+
+const WEEKDAYS = [
+  "lundi",
+  "mardi",
+  "mercredi",
+  "jeudi",
+  "vendredi",
+  "samedi",
+  "dimanche",
+] as const;
+
+/** _1er décembre_, _8 décembre_ (lower case), with the year outside `today`'s. */
+function dayWords(date: IsoDate, today: IsoDate): string {
+  const [year, month, day] = parseIsoDate(date);
+  const [thisYear] = parseIsoDate(today);
+  const words = `${WEEKDAYS[isoWeekday(date) - 1]} ${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
+  return year === thisYear ? words : `${words} ${year}`;
+}
+
+/** _aujourd’hui_, _hier_, _mardi 8 décembre_: a date in running text. */
+export function spokenDay(date: IsoDate, today: IsoDate): string {
+  if (date === today) return C.today.toLowerCase();
+  if (date === addDays(today, -1)) return C.yesterday.toLowerCase();
+  return dayWords(date, today);
+}
+
+/** A day header's label: _Aujourd’hui_, _Hier_, _Mardi 8 décembre_ (_… 2025_ outside this year). */
+export function dayLabel(date: IsoDate, today: IsoDate): string {
+  return capitalize(spokenDay(date, today));
+}
+
+/** The budget month a stored transaction counts for. */
+export function countedMonth(
+  tx: Transaction,
+  rules: MonthStartRule[],
+): MonthKey {
+  return tx.countsFor ?? budgetMonthOf(tx.date, rules);
+}
+
+/** The live operations that count for `month`. */
+export function monthTransactions(
+  txs: Transaction[],
+  month: MonthKey,
+  rules: MonthStartRule[],
+): Transaction[] {
+  return txs.filter(
+    (tx) => tx.deletedAt === null && countedMonth(tx, rules) === month,
+  );
+}
+
+export type DaySection = {
+  /** The date, or `before-pocket`. */
+  key: string;
+  kind: "day" | "beforePocket";
+  label: string;
+  transactions: Transaction[];
+};
+
+const newestFirst = (a: Transaction, b: Transaction) =>
+  a.date !== b.date
+    ? b.date.localeCompare(a.date)
+    : b.createdAt.localeCompare(a.createdAt);
+
+/** Rows by day, newest first; before-Pocket entries last, under _Avant Pocket_. */
+export function groupByDay(txs: Transaction[], today: IsoDate): DaySection[] {
+  const sorted = [...txs].sort(newestFirst);
+  const days: DaySection[] = [];
+  const before: Transaction[] = [];
+  for (const tx of sorted) {
+    if (tx.beforePocket) {
+      before.push(tx);
+      continue;
+    }
+    const last = days[days.length - 1];
+    if (last?.key === tx.date) last.transactions.push(tx);
+    else
+      days.push({
+        key: tx.date,
+        kind: "day",
+        label: dayLabel(tx.date, today),
+        transactions: [tx],
+      });
+  }
+  if (before.length > 0)
+    days.push({
+      key: "before-pocket",
+      kind: "beforePocket",
+      label: C.beforePocket,
+      transactions: before,
+    });
+  return days;
+}
+
+export type MonthSection = {
+  month: MonthKey;
+  /** _Décembre_, _Décembre 2025_ outside the current year. */
+  title: string;
+  days: DaySection[];
+};
+
+/** Search results: month headers (newest first), then their days. */
+export function groupByMonth(
+  txs: Transaction[],
+  today: IsoDate,
+  rules: MonthStartRule[],
+): MonthSection[] {
+  const current = budgetMonthOf(today, rules);
+  const byMonth = new Map<MonthKey, Transaction[]>();
+  for (const tx of txs) {
+    const month = countedMonth(tx, rules);
+    const list = byMonth.get(month) ?? [];
+    list.push(tx);
+    byMonth.set(month, list);
+  }
+  return [...byMonth.keys()]
+    .sort((a, b) => b.localeCompare(a))
+    .map((month) => ({
+      month,
+      title: capitalize(monthWords(month, current)),
+      days: groupByDay(byMonth.get(month) ?? [], today),
+    }));
+}
+
+export type DayHeaderText = {
+  /** The money that left, or null when nothing was spent or refunded that day. */
+  total: string | null;
+  /** _2 580,00 € entrés_, or null. */
+  income: string | null;
+  spoken: string;
+};
+
+/** A day header's figures and spoken label (pocket-components § Day header). */
+export function dayHeader(day: DaySection): DayHeaderText {
+  const live = day.transactions.filter((tx) => tx.deletedAt === null);
+  const { spent, income } = dayTotals(live);
+  const spends = live.some(
+    (tx) =>
+      (tx.type === "expense" || tx.type === "refund") &&
+      tx.paidFromPotId === null,
+  );
+  const parts = [day.label];
+  if (spends) parts.push(`${spokenMoney(spent)} ${C.spentSpoken}`);
+  if (income > 0) parts.push(`${spokenMoney(income)} ${C.incomeWord}`);
+  return {
+    total: spends ? formatMoney(spent) : null,
+    income: income > 0 ? `${formatMoney(income)} ${C.incomeWord}` : null,
+    spoken: `${parts.join(", ")}.`,
+  };
+}
+
+// ---- rows ----
+
+/** What a row needs to name things. */
+export type RowContext = {
+  today: IsoDate;
+  rules: MonthStartRule[];
+  lines: Map<Id, Line>;
+  groups: Map<Id, Group>;
+  accounts: Map<Id, Account>;
+  pots: Map<Id, Pot>;
+  /** Settings' default account: a line without its own default uses it. */
+  defaultAccountId: Id | null;
+};
+
+type Named = { id: Id };
+const index = <T extends Named>(items: T[]) =>
+  new Map(items.map((item) => [item.id, item]));
+
+export function rowContext(
+  data: Pick<
+    BootstrapResponse,
+    "today" | "rules" | "lines" | "groups" | "accounts" | "pots" | "settings"
+  >,
+  today: IsoDate = data.today,
+): RowContext {
+  return {
+    today,
+    rules: data.rules,
+    lines: index(data.lines),
+    groups: index(data.groups),
+    accounts: index(data.accounts),
+    pots: index(data.pots),
+    defaultAccountId: data.settings.defaultAccountId,
+  };
+}
+
+/** The icons a row's meta uses (pocket-components § Transaction row, Meta icons). */
+export type RowIcon =
+  | "bolt"
+  | "savings"
+  | "event_repeat"
+  | "history"
+  | "sell"
+  | "sync"
+  | "sync_problem";
+
+export type MetaPart = {
+  text: string;
+  icon: RowIcon | null;
+  /** The tag's `sell` marks the token: it comes before the words. */
+  iconFirst: boolean;
+  /** `error` for the failed marker's icon only (the text stays on-surface-variant). */
+  tone: "default" | "error";
+};
+
+export type RowAvatar =
+  | { kind: "group"; group: Group }
+  | { kind: "unplanned" }
+  | { kind: "transfer" }
+  | { kind: "adjustment" }
+  | { kind: "beforePocket" };
+
+export type RowText = {
+  primary: string;
+  /** The second line's parts, and a third (the account) when it isn't the line's default. */
+  lines: MetaPart[][];
+  /** Signed as money moves; `sign` is the row's sign mode; `neutral` draws it in on-surface-variant. */
+  amount: { cents: Cents; sign: SignMode; neutral: boolean };
+  avatar: RowAvatar;
+  spoken: string;
+};
+
+const part = (
+  text: string,
+  icon: RowIcon | null = null,
+  extra: Partial<MetaPart> = {},
+): MetaPart => ({ text, icon, iconFirst: false, tone: "default", ...extra });
+
+/** A line's parts as shown, joined by commas (tests, labels). */
+export function joinParts(parts: MetaPart[]): string {
+  return parts.map((p) => p.text).join(", ");
+}
+
+/** Lower-case the first letter: meta words after a comma (_Compte courant, automatique_). */
+const lowerFirst = (text: string) =>
+  text.charAt(0).toLocaleLowerCase("fr-FR") + text.slice(1);
+
+function accountName(ctx: RowContext, id: Id | null): string | null {
+  return id === null ? null : (ctx.accounts.get(id)?.name ?? null);
+}
+
+function potName(ctx: RowContext, id: Id | null): string | null {
+  return id === null ? null : (ctx.pots.get(id)?.name ?? null);
+}
+
+function primaryText(tx: Transaction, line: Line | undefined, ctx: RowContext) {
+  if (tx.type === "transfer") {
+    const to =
+      potName(ctx, tx.toPotId) ?? accountName(ctx, tx.toAccountId) ?? "";
+    return `${C.transferTo} ${to}`;
+  }
+  if (tx.type === "adjustment") return C.adjustment;
+  return line?.name ?? C.unplanned;
+}
+
+function avatarOf(tx: Transaction, line: Line | undefined, ctx: RowContext) {
+  if (tx.type === "transfer") return { kind: "transfer" } as const;
+  if (tx.type === "adjustment") return { kind: "adjustment" } as const;
+  const group = line ? ctx.groups.get(line.groupId) : undefined;
+  if (group) return { kind: "group", group } as const;
+  return tx.beforePocket
+    ? ({ kind: "beforePocket" } as const)
+    : ({ kind: "unplanned" } as const);
+}
+
+function amountOf(tx: Transaction): RowText["amount"] {
+  switch (tx.type) {
+    case "expense":
+      return { cents: -tx.amount, sign: "spending", neutral: false };
+    case "income":
+    case "refund":
+      return { cents: tx.amount, sign: "spending", neutral: false };
+    case "transfer":
+      return { cents: tx.amount, sign: "none", neutral: true };
+    case "adjustment":
+      return { cents: tx.amount, sign: "ledger", neutral: false };
+  }
+}
+
+/** The row's meta, in words: what's unusual about it. */
+function metaOf(
+  tx: Transaction,
+  ctx: RowContext,
+  delivery: Delivery | undefined,
+): MetaPart[] {
+  const meta: MetaPart[] = [];
+  if (tx.source === "automatic") meta.push(part(C.automatic, "bolt"));
+  const pot = potName(ctx, tx.paidFromPotId);
+  if (pot) meta.push(part(`${C.paidWithPot} ${pot}`, "savings"));
+  const counted = countedMonth(tx, ctx.rules);
+  if (counted !== budgetMonthOf(tx.date, ctx.rules)) {
+    const current = budgetMonthOf(ctx.today, ctx.rules);
+    meta.push(
+      part(`${C.countsFor} ${monthWords(counted, current)}`, "event_repeat"),
+    );
+  }
+  if (tx.beforePocket) meta.push(part(C.beforePocket, "history"));
+  if (delivery === "queued") meta.push(part(C.notSentYet, "sync"));
+  if (delivery === "failed")
+    meta.push(part(C.notSent, "sync_problem", { tone: "error" }));
+  return meta;
+}
+
+/** Commas between parts; meta words after the first part start lower case. */
+function sentenceCase(parts: MetaPart[]): MetaPart[] {
+  return parts.map((p, i) =>
+    i > 0 && p.icon !== null && p.icon !== "sell"
+      ? { ...p, text: lowerFirst(p.text) }
+      : p,
+  );
+}
+
+/** A row's text (pocket-components § Transaction row). */
+export function rowText(
+  tx: Transaction,
+  ctx: RowContext,
+  delivery?: Delivery,
+): RowText {
+  const line = tx.lineId === null ? undefined : ctx.lines.get(tx.lineId);
+  const primary = primaryText(tx, line, ctx);
+  const account = accountName(ctx, tx.accountId);
+  const usual = line?.defaultAccountId ?? ctx.defaultAccountId;
+  const meta = metaOf(tx, ctx, delivery);
+
+  // The second line: what it was, then the account unless it's elsewhere.
+  const first: MetaPart[] = [];
+  const lines: MetaPart[][] = [];
+  if (tx.type === "transfer") {
+    const from = potName(ctx, tx.potId) ?? account ?? "";
+    const to = accountName(ctx, tx.toAccountId) ?? "";
+    first.push(part(`${from} → ${to}`));
+  } else {
+    if (tx.type === "refund") first.push(part(C.refund));
+    if (tx.description) first.push(part(tx.description));
+    const [tag] = tx.tags;
+    if (tag) first.push(part(tag, "sell", { iconFirst: true }));
+    // Before-Pocket entries have no account for the person.
+    if (!tx.description && !tx.beforePocket && account)
+      first.push(part(account));
+  }
+  const third =
+    tx.type !== "transfer" &&
+    tx.description &&
+    !tx.beforePocket &&
+    account &&
+    tx.accountId !== usual
+      ? [part(account)]
+      : null;
+  if (third) {
+    lines.push(sentenceCase(first), sentenceCase([...third, ...meta]));
+  } else {
+    lines.push(sentenceCase([...first, ...meta]));
+  }
+
+  // Spoken: line, amount, description, account, date, then the meta in words.
+  const amount = amountOf(tx);
+  const spokenParts = [
+    primary,
+    spokenMoney(amount.cents, { sign: amount.sign }),
+  ];
+  if (tx.type === "refund") spokenParts.push(lowerFirst(C.refund));
+  if (tx.description) spokenParts.push(tx.description);
+  if (tx.type === "transfer") {
+    const from = potName(ctx, tx.potId) ?? account ?? "";
+    const to = accountName(ctx, tx.toAccountId) ?? "";
+    spokenParts.push(`${lowerFirst(from)} ${C.towards} ${lowerFirst(to)}`);
+  } else if (!tx.beforePocket && account) {
+    spokenParts.push(lowerFirst(account));
+  }
+  spokenParts.push(spokenDay(tx.date, ctx.today));
+  for (const m of meta) {
+    spokenParts.push(
+      m.icon === "bolt" ? C.automaticSpoken : lowerFirst(m.text),
+    );
+  }
+  return {
+    primary,
+    lines,
+    amount,
+    avatar: avatarOf(tx, line, ctx),
+    spoken: `${spokenParts.join(", ")}.`,
+  };
+}

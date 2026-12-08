@@ -58,7 +58,7 @@ export async function loadPlanSource(
 }
 
 /** The rules, or months starting on the 1st while setup hasn't set a start day. */
-function rulesOrDefault(rules: MonthStartRule[], today: IsoDate) {
+export function rulesOrDefault(rules: MonthStartRule[], today: IsoDate) {
   return rules.length > 0
     ? rules
     : [{ fromMonth: monthOf(today), startDay: 1 }];
