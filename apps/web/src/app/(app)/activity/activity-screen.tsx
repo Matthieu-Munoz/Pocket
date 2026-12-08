@@ -15,6 +15,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useOptimistic,
   useRef,
   useState,
   useTransition,
@@ -65,16 +66,26 @@ const SEARCH_DELAY = 250;
 /** Automatic entries already seen on this device (pocket-components § Transaction row, States). */
 const SEEN_KEY = "pocket.activity.seen";
 const rowDomId = (id: string) => `operation-${id}`;
+/** `refocus` when the list is left empty: the search field takes the focus. */
+const SEARCH_FOCUS = "search";
 /** The CSS anchor a row's `more_vert` is placed against. */
 const rowAnchor = (id: string) => `--operation-${id}`;
 
 type Section = { key: string; title: string | null; days: DayGroup[] };
+/** No second page loaded: one array, so the memos that read it hold. */
+const NO_ROWS: readonly Transaction[] = [];
 
 export function ActivityScreen({ query, data }: ActivityScreenProps) {
   const router = useRouter();
   const snackbar = useSnackbar();
   const online = useOnline();
   const [, startTransition] = useTransition();
+  /**
+   * The query as last asked for: the URL's until a navigation lands, so a
+   * second filter change (or the search) builds on the first one instead of
+   * the stale prop (patterns § Pickers: multi-select applies live on web).
+   */
+  const [latest, setLatest] = useOptimistic(query);
   const headingId = useId();
   const searching = data.searching;
   const world: ActivityWorld = useMemo(
@@ -98,7 +109,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     cursor: string | null;
   } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const extra = more?.key === requestKey ? more.rows : [];
+  const extra = more?.key === requestKey ? more.rows : NO_ROWS;
   const cursor = more?.key === requestKey ? more.cursor : data.nextCursor;
 
   // ---- deletes in flight and undone ----
@@ -111,7 +122,13 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   /** Enter on a row: focus goes to the detail once it shows that row. */
   const [focusDetail, setFocusDetail] = useState<string | null>(null);
   const [lit, setLit] = useState<ReadonlySet<string>>(new Set());
+  /** Lit once on this page: never again, even when storage can't keep it. */
+  const litOnce = useRef(new Set<string>());
+  /** A row (or the search) to focus once it shows: a deleted row's neighbour. */
+  const [refocus, setRefocus] = useState<string | null>(null);
   const rowRefs = useRef(new Map<string, HTMLElement>());
+  const listRef = useRef<HTMLElement>(null);
+  const detailRef = useRef<HTMLElement>(null);
 
   const rows = useMemo(() => {
     const seen = new Set<string>();
@@ -156,27 +173,38 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     rowIds[0] ??
     null;
 
-  // The highlighter on automatic entries the first time they're seen here.
+  // The highlighter on automatic entries the first time they're seen here:
+  // held 2 s, then fades (pocket-components § Transaction row, States).
+  const automaticIds = rows
+    .filter((tx) => tx.source === "automatic")
+    .map((tx) => tx.id)
+    .join(" ");
   useEffect(() => {
+    if (automaticIds === "") return;
     let seen: string[] = [];
     try {
       const stored = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]");
       if (Array.isArray(stored)) seen = stored.map(String);
     } catch {}
-    const fresh = rows
-      .filter((tx) => tx.source === "automatic" && !seen.includes(tx.id))
-      .map((tx) => tx.id);
+    const fresh = automaticIds
+      .split(" ")
+      .filter((id) => !seen.includes(id) && !litOnce.current.has(id));
     if (fresh.length === 0) return;
+    for (const id of fresh) litOnce.current.add(id);
     try {
       localStorage.setItem(
         SEEN_KEY,
         JSON.stringify([...seen, ...fresh].slice(-500)),
       );
     } catch {}
-    setLit(new Set(fresh));
+    setLit((prev) => new Set([...prev, ...fresh]));
+  }, [automaticIds]);
+  // The fade has its own effect, so nothing that re-renders the list drops it.
+  useEffect(() => {
+    if (lit.size === 0) return;
     const timer = setTimeout(() => setLit(new Set()), 2000);
     return () => clearTimeout(timer);
-  }, [rows]);
+  }, [lit]);
 
   useEffect(() => {
     if (!marked) return;
@@ -189,11 +217,12 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     (next: ActivityQuery, opts: { replace?: boolean } = {}) => {
       const href = activityHref(next);
       startTransition(() => {
+        setLatest(next);
         if (opts.replace) router.replace(href, { scroll: false });
         else router.push(href, { scroll: false });
       });
     },
-    [router],
+    [router, setLatest],
   );
   const refresh = () => startTransition(() => router.refresh());
 
@@ -202,20 +231,20 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   const applied = useRef(query.q);
   useEffect(() => {
     // The URL changed elsewhere (Back, a chip, _Effacer_): follow it.
-    if (query.q !== applied.current) {
-      applied.current = query.q;
-      setTyped(query.q);
+    if (latest.q !== applied.current) {
+      applied.current = latest.q;
+      setTyped(latest.q);
     }
-  }, [query.q]);
+  }, [latest.q]);
   useEffect(() => {
     const next = typed.trim();
     if (next === applied.current) return;
     const timer = setTimeout(() => {
       applied.current = next;
-      go({ ...query, q: next, tx: null }, { replace: true });
+      go({ ...latest, q: next, tx: null }, { replace: true });
     }, SEARCH_DELAY);
     return () => clearTimeout(timer);
-  }, [typed, query, go]);
+  }, [typed, latest, go]);
 
   const focusRow = (id: string | null) => {
     if (id) rowRefs.current.get(id)?.focus();
@@ -225,7 +254,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   const openRow = (id: string, focusDetail: boolean) => {
     setActive(id);
     if (focusDetail) setFocusDetail(id);
-    if (id !== selectedId) go({ ...query, tx: id as Id });
+    if (id !== selectedId) go({ ...latest, tx: id as Id });
   };
   useEffect(() => {
     if (focusDetail === null || focusDetail !== selectedId) return;
@@ -244,7 +273,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       });
       setMarked(tx.id);
       // From large the restored operation is selected again.
-      if (isLarge() && selectedId !== tx.id) go({ ...query, tx: tx.id as Id });
+      if (isLarge() && selectedId !== tx.id) go({ ...latest, tx: tx.id as Id });
       refresh();
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
@@ -252,7 +281,18 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   };
 
   const remove = async (tx: Transaction) => {
-    const next = isLarge() ? neighbourAfterRemoval(rowIds, tx.id) : null;
+    const next = neighbourAfterRemoval(rowIds, tx.id);
+    // The deleted row goes inert and its `more_vert` away: focus held by
+    // either (or by its detail) moves to the next row, so the list keeps it
+    // (R32; patterns § List-detail).
+    const focused = document.activeElement;
+    const keepFocus =
+      !focused ||
+      focused === document.body ||
+      Boolean(listRef.current?.contains(focused)) ||
+      (selectedId === tx.id && Boolean(detailRef.current?.contains(focused)));
+    if (next && (keepFocus || activeId === tx.id)) setActive(next);
+    if (keepFocus) setRefocus(next ?? SEARCH_FOCUS);
     setRemoved((prev) => new Set(prev).add(tx.id));
     try {
       await api.transactionsDelete({ params: { id: tx.id } });
@@ -267,10 +307,8 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     }
     // Deleting the selected one selects the next row from large, the list below.
     if (selectedId === tx.id) {
-      go({ ...query, tx: (next as Id | null) ?? null });
-      if (next) setActive(next);
+      go({ ...latest, tx: isLarge() ? ((next as Id | null) ?? null) : null });
     }
-    if (activeId === tx.id && next) setActive(next);
     snackbar.show(
       tx.type === "expense" ? "Dépense supprimée" : "Opération supprimée",
       { label: "Annuler", onAction: () => void restore(tx) },
@@ -287,6 +325,19 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       onSelect: () => void remove(tx),
     },
   ];
+
+  // Focus waits for its row to show (below large, the list comes back first).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-checked as the list and the selection change
+  useEffect(() => {
+    if (refocus === null) return;
+    const target =
+      refocus === SEARCH_FOCUS
+        ? listRef.current?.querySelector<HTMLElement>('[role="searchbox"]')
+        : rowRefs.current.get(refocus);
+    if (!target?.checkVisibility()) return;
+    setRefocus(null);
+    target.focus();
+  }, [refocus, removed, selectedId]);
 
   // R32: a listbox with roving focus; ↑/↓ preview from large; Delete deletes.
   const onRowKeyDown =
@@ -307,7 +358,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       setActive(next);
       focusRow(next);
       if (isLarge() && next !== selectedId) {
-        go({ ...query, tx: next as Id }, { replace: true });
+        go({ ...latest, tx: next as Id }, { replace: true });
       }
     };
 
@@ -488,8 +539,8 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
             onClick={() =>
               go(
                 none.action === "Effacer les filtres"
-                  ? withoutFilters(query)
-                  : { ...query, q: "", tx: null },
+                  ? withoutFilters(latest)
+                  : { ...latest, q: "", tx: null },
               )
             }
           >
@@ -536,7 +587,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       setMarked(selected.id);
       setActive(selected.id);
     }
-    go({ ...query, tx: null });
+    go({ ...latest, tx: null });
   };
   // Below large the list comes back with the row you left focused.
   useEffect(() => {
@@ -577,6 +628,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
 
       <div className="large:flex large:gap-8">
         <section
+          ref={listRef}
           aria-label="Liste"
           className={cx(
             "large:w-120 large:shrink-0",
@@ -607,11 +659,11 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
             onClear={() => {
               setTyped("");
               applied.current = "";
-              go({ ...query, q: "", tx: null }, { replace: true });
+              go({ ...latest, q: "", tx: null }, { replace: true });
             }}
           />
           <FilterBar
-            query={query}
+            query={latest}
             lines={data.lines}
             groups={data.groups}
             accounts={data.accounts}
@@ -633,6 +685,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
         </section>
 
         <section
+          ref={detailRef}
           aria-label="Détail"
           className={cx(
             "min-w-0 flex-1 large:min-w-100 large:border-s large:border-divider large:ps-8",
