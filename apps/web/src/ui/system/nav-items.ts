@@ -9,6 +9,8 @@ export type NavItem = {
   primary: boolean;
   /** Pinned to the bottom of the sidebar and rail. */
   bottom?: boolean;
+  /** A file to download (a plain link), not a page of the app. */
+  download?: boolean;
 };
 
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -42,6 +44,19 @@ export const NAV_ITEMS: readonly NavItem[] = [
     bottom: true,
   },
 ];
+
+/**
+ * The Android APK (app/pocket.apk/route.ts), above Réglages in the sidebar
+ * and rail. Not a destination: never current, not in the bottom bar.
+ */
+export const APP_DOWNLOAD: NavItem = {
+  href: "/pocket.apk",
+  label: "App Android",
+  icon: "android",
+  primary: false,
+  bottom: true,
+  download: true,
+};
 
 export const PRIMARY_NAV_HREFS = NAV_ITEMS.filter((i) => i.primary).map(
   (i) => i.href,

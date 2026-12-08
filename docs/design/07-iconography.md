@@ -32,6 +32,7 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 | Rapports (Reports)                           | `bar_chart`                                            |
 | Abonnements (Subscriptions)                  | `autorenew`                                            |
 | Réglages (Settings)                          | `settings`                                             |
+| App Android (APK download, web sidebar/rail) | `android`                                              |
 | Ajouter (Add, FAB)                           | `add`                                                  |
 
 ### Transaction types

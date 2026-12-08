@@ -35,6 +35,20 @@ describe("NavigationShell", () => {
     expect(html).toContain('aria-label="Ajouter une dépense"');
   });
 
+  it("offers the Android APK: sidebar, rail, and a page footer below 600px", () => {
+    // Plain download links (not client routes); none in the bottom bar.
+    const links = html.match(/<a [^>]*href="\/pocket\.apk"[^>]*>/g) ?? [];
+    expect(links).toHaveLength(3);
+    for (const link of links) expect(link).toContain('download=""');
+    expect(html).toContain("App Android");
+    expect(html.indexOf('href="/pocket.apk"')).toBeLessThan(
+      html.indexOf('href="/settings"'),
+    );
+    expect(html).toMatch(
+      /<p class="[^"]*min-\[600px\]:hidden[^"]*"><a[^>]*href="\/pocket\.apk"[^>]*>Télécharger l’app Android<\/a>/,
+    );
+  });
+
   it("floats the compact FAB only once Add has somewhere to go", () => {
     const fabs = (h: string) =>
       h.split('aria-label="Ajouter une dépense"').length - 1;
@@ -45,19 +59,6 @@ describe("NavigationShell", () => {
       </NavigationShell>,
     );
     expect(fabs(withAdd)).toBe(2);
-  });
-
-  it("links to the Android app: a sidebar item, and a page footer below 840px", () => {
-    const links = html.match(/<a[^>]*href="\/pocket\.apk"[^>]*>.*?<\/a>/g);
-    expect(links).toHaveLength(2);
-    for (const link of links ?? []) {
-      expect(link).toContain("download");
-      expect(link).toMatch(/app Android/);
-    }
-    expect(links?.[0]).toContain('aria-label="Télécharger l’app Android"');
-    expect(html).toMatch(
-      /<p class="[^"]*min-\[840px\]:hidden[^"]*"><a[^>]*href="\/pocket\.apk"/,
-    );
   });
 });
 

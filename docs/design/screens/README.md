@@ -61,7 +61,7 @@ Detail screens push on the stack with predictive back; Add is a modal route that
 
 ### Web
 
-[Web sidebar](../components/system-components.md#web-sidebar) at expanded widths, [navigation rail](../components/system-components.md#navigation-rail) at medium, bottom navigation bar with the same four items as Android on compact ([Navigation bar](../components/system-components.md#navigation-bar)). On compact, the other pages are reached as on Android: _Réglages_ from Home's `settings` icon, _À venir_ from Plan's segmented button, _Abonnements_ from Plan's `autorenew` icon, and _Rapports_ from Plan's overflow menu (compact web only). The Android app downloads from the sidebar's _App Android_ item, or below 840px from the _Télécharger l’app Android_ link that ends every page ([Web sidebar](../components/system-components.md#web-sidebar)).
+[Web sidebar](../components/system-components.md#web-sidebar) at expanded widths, [navigation rail](../components/system-components.md#navigation-rail) at medium, bottom navigation bar with the same four items as Android on compact ([Navigation bar](../components/system-components.md#navigation-bar)). On compact, the other pages are reached as on Android: _Réglages_ from Home's `settings` icon, _À venir_ from Plan's segmented button, _Abonnements_ from Plan's `autorenew` icon, and _Rapports_ from Plan's overflow menu (compact web only). The Android app downloads from the sidebar's or rail's _App Android_ item, or below 600px from the _Télécharger l’app Android_ link that ends every page ([Web sidebar](../components/system-components.md#web-sidebar)).
 
 ```
 ┌──────────────────┐
@@ -76,7 +76,8 @@ Detail screens push on the stack with predictive back; Add is a modal route that
 │ Rapports         │ ► two reports, stacked
 │ Abonnements      │ ► reading page
 │                  │
-│ Synchronisation  │   only while offline, above Réglages
+│ Synchronisation  │   only while offline, above App Android
+│ App Android      │ ► downloads the APK (/pocket.apk)
 │ Réglages         │ ► reading page (pinned to the bottom)
 └──────────────────┘
 Month close and weekly check-in open from Home banners and from links; they keep the sidebar.

@@ -2,20 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { useOnline } from "@/ui/pocket/use-online";
 import { AddButton } from "./add-button";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
-import { activeNavHref, NAV_ITEMS, type NavItem } from "./nav-items";
+import {
+  APP_DOWNLOAD,
+  activeNavHref,
+  NAV_ITEMS,
+  type NavItem,
+} from "./nav-items";
 import { PocketGlyph, Wordmark } from "./wordmark";
 
 const NAV_LABEL = "Navigation principale";
 const SYNC_LABEL = "Synchronisation, pas de connexion";
-/** The Android app, served by app/pocket.apk/route.ts (public, no login). */
-const APK_HREF = "/pocket.apk";
-const APK_LABEL = "Télécharger l’app Android";
 
 /** Where the Add button goes; without either it is shown disabled (and flat). */
 type AddAction = { addHref?: string; onAdd?: () => void };
@@ -79,15 +81,15 @@ export function NavigationShell({
           className="flex-1 pb-[calc(var(--spacing-navigation-bar)+env(safe-area-inset-bottom))] outline-none min-[600px]:pb-0"
         >
           {children}
-          {/* Below 840px there is no sidebar, so the app's download link
-              closes every page instead. */}
-          <p className="px-4 pt-8 pb-6 text-center min-[840px]:hidden">
+          {/* Below 600px there is no sidebar or rail, so the APK link closes
+              every page: the phone's browser is where it gets installed. */}
+          <p className="px-4 pt-8 pb-6 text-center min-[600px]:hidden">
             <a
-              href={APK_HREF}
+              href={APP_DOWNLOAD.href}
               download
               className="text-body-medium text-on-surface-variant underline underline-offset-4"
             >
-              {APK_LABEL}
+              Télécharger l’app Android
             </a>
           </p>
         </main>
@@ -180,23 +182,7 @@ function Sidebar({
             </p>
           </li>
         )}
-        <li>
-          <a
-            href={APK_HREF}
-            download
-            aria-label={APK_LABEL}
-            className={cx(SIDEBAR_ITEM, "text-on-surface")}
-          >
-            <Icon
-              name="download"
-              size={20}
-              weight={500}
-              className="text-on-surface-variant"
-            />
-            App Android
-          </a>
-        </li>
-        {bottom.map((item) => (
+        {[APP_DOWNLOAD, ...bottom].map((item) => (
           <li key={item.href}>
             <SidebarLink item={item} selected={active === item.href} />
           </li>
@@ -206,16 +192,22 @@ function Sidebar({
   );
 }
 
-const SIDEBAR_ITEM =
-  "state-layer focus-inset flex h-web-sidebar-item items-center gap-2 rounded-full ps-3 text-label-large pointer-coarse:h-12";
+/** A page of the app goes through Link; a file (the APK) is a plain download. */
+function NavLink({
+  item,
+  ...props
+}: { item: NavItem } & Omit<ComponentProps<"a">, "href">) {
+  if (item.download) return <a href={item.href} download {...props} />;
+  return <Link href={item.href} {...props} />;
+}
 
 function SidebarLink({ item, selected }: { item: NavItem; selected: boolean }) {
   return (
-    <Link
-      href={item.href}
+    <NavLink
+      item={item}
       aria-current={selected ? "page" : undefined}
       className={cx(
-        SIDEBAR_ITEM,
+        "state-layer focus-inset flex h-web-sidebar-item items-center gap-2 rounded-full ps-3 text-label-large pointer-coarse:h-12",
         selected
           ? "bg-nav-indicator text-on-nav-indicator focus-visible:outline-on-nav-indicator"
           : "text-on-surface",
@@ -229,7 +221,7 @@ function SidebarLink({ item, selected }: { item: NavItem; selected: boolean }) {
         className={selected ? undefined : "text-on-surface-variant"}
       />
       {item.label}
-    </Link>
+    </NavLink>
   );
 }
 
@@ -273,7 +265,7 @@ function Rail({
             />
           </li>
         )}
-        {bottom.map((item) => (
+        {[APP_DOWNLOAD, ...bottom].map((item) => (
           <li key={item.href}>
             <IndicatorLink item={item} selected={active === item.href} />
           </li>
@@ -294,8 +286,8 @@ function IndicatorLink({
   className?: string;
 }) {
   return (
-    <Link
-      href={item.href}
+    <NavLink
+      item={item}
       aria-current={selected ? "page" : undefined}
       className={cx(
         "group/nav flex h-16 w-full flex-col items-center justify-center gap-1 outline-none",
@@ -320,7 +312,7 @@ function IndicatorLink({
       >
         {item.label}
       </span>
-    </Link>
+    </NavLink>
   );
 }
 

@@ -99,13 +99,13 @@ The French UI term for every concept in [../spec/02-concepts.md](../spec/02-conc
 
 ### Navigation and titles
 
-| Where            | French                                                                                                                 |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Navigation       | _Accueil_, _Activité_, _Plan_, _Comptes_ (Android); plus _À venir_, _Rapports_, _Abonnements_, _Réglages_ (web)        |
-| Add button       | _Dépense_ (icon `add`; sidebar _Ajouter_). Always the content description _Ajouter une dépense_, extended or collapsed |
-| Home hero label  | _Reste à dépenser_                                                                                                     |
-| Home sections    | _Dépenses courantes_, _À venir ce mois-ci_, _Hors plan_                                                                |
-| Add screen title | none visible; content description _Nouvelle dépense_ (or _Nouveau revenu_, _Nouveau virement_)                         |
+| Where            | French                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Navigation       | _Accueil_, _Activité_, _Plan_, _Comptes_ (Android); plus _À venir_, _Rapports_, _Abonnements_, _Réglages_, _App Android_ (web) |
+| Add button       | _Dépense_ (icon `add`; sidebar _Ajouter_). Always the content description _Ajouter une dépense_, extended or collapsed         |
+| Home hero label  | _Reste à dépenser_                                                                                                             |
+| Home sections    | _Dépenses courantes_, _À venir ce mois-ci_, _Hors plan_                                                                        |
+| Add screen title | none visible; content description _Nouvelle dépense_ (or _Nouveau revenu_, _Nouveau virement_)                                 |
 
 ### Buttons and actions
 
@@ -158,7 +158,7 @@ Icon-only controls always carry one of these as their content description (Andro
 | Settings switch                            | _Rappel du soir_; time picker title _Heure du rappel_                                                                                                                                                                                                                                     |
 | Loading indicator                          | _Chargement…_                                                                                                                                                                                                                                                                             |
 | Sync icon                                  | _Pas de connexion_ (offline), _Pas de connexion, 2 opérations pas encore envoyées_ (offline with queue), _Synchronisation…_ (sending), _3 opérations n’ont pas pu être envoyées._ (failed)                                                                                                |
-| Web Android app download                   | Sidebar item _App Android_ (accessible name _Télécharger l’app Android_); below 840px, the page footer link _Télécharger l’app Android_                                                                                                                                                   |
+| Web Android app download                   | Sidebar and rail item _App Android_; below 600px, the page footer link _Télécharger l’app Android_                                                                                                                                                                                        |
 | Web sidebar sync item                      | Label _Synchronisation_; accessible name _Synchronisation, pas de connexion_                                                                                                                                                                                                              |
 | Comptes badge                              | _2 virements à faire_, _1 virement à faire_                                                                                                                                                                                                                                               |
 | Add type switch group label                | _Type_                                                                                                                                                                                                                                                                                    |
