@@ -4,7 +4,7 @@ import type { Line } from "../domain/lines";
 import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
 import type { MonthStartRule } from "./calendar";
 import { notImplemented } from "./stub";
-import type { PlanContext, PlannedLine } from "./types";
+import type { PlanContext, PlannedLine, PlanSummary } from "./types";
 
 /** Whether the line's schedule (frequency, anchor, start, end) has an occurrence in this budget month. */
 export function occursIn(line: Line, month: MonthKey): boolean {
@@ -36,6 +36,14 @@ export function dueDate(
   rules: MonthStartRule[],
 ): IsoDate | null {
   return notImplemented("schedule.dueDate", line, month, rules);
+}
+
+/**
+ * Plan's summary figures from `planFor`'s result: _Revenus prévus_,
+ * _Dépenses prévues_ (bills paid from a pot left out), _Marge prévue_.
+ */
+export function planSummary(planned: PlannedLine[]): PlanSummary {
+  return notImplemented("schedule.planSummary", planned);
 }
 
 /** `ceil(total ÷ count)` each, the last payment takes the remainder. */

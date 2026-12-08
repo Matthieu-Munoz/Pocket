@@ -241,6 +241,9 @@ The sync-failure headline keeps its period: it's the same sentence as the error,
 | Instalment with neither a count nor the payments      | _Indique le nombre de mois ou chaque paiement_                                                                                       |
 | Instalment payments that don't add up to the total    | _Les paiements doivent faire le montant total_                                                                                       |
 | A destination on anything but a transfer (API only)   | _Seul un virement a un compte de destination_                                                                                        |
+| Deleting a group that still has lines (API only)      | _Ce groupe a encore des lignes_                                                                                                      |
+| A pot in an account that isn't savings (API only)     | _Une poche doit être dans un compte épargne_                                                                                         |
+| Something deleted meanwhile (API only)                | _Cet élément n’existe plus_                                                                                                          |
 | Name missing                                          | _Donne un nom à cette ligne_                                                                                                         |
 | Day out of range                                      | _Choisis un jour entre 1 et 31_                                                                                                      |
 | End before start                                      | _La fin doit être après le début_                                                                                                    |

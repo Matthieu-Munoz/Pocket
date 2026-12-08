@@ -9,6 +9,7 @@ import {
   occursIn,
   planFor,
   plannedAmount,
+  planSummary,
 } from "./schedule";
 import { NotImplementedError } from "./types";
 
@@ -26,6 +27,9 @@ describe("schedule (Phase 1)", () => {
   it.todo("weekly 40 € in a 31-day month plans 177,14 € (17714)");
   it.todo("an override of 0 on Loyer for 2027-01 plans 0");
   it.todo("instalmentSchedule(89999, 4) is [22500, 22500, 22500, 22499]");
+  it.todo(
+    "planSummary of décembre: income 258000, expenses 202765, margin 55235 (Cadeaux carry +30 € counts, Assurance auto paid from a pot does not)",
+  );
 
   it("is a stub until Phase 1", () => {
     const calls = [
@@ -34,6 +38,7 @@ describe("schedule (Phase 1)", () => {
       () => dueDate(loyer, DEC, W.rules),
       () => instalmentSchedule(89999, 4),
       () => planFor(DEC, ctx),
+      () => planSummary([]),
     ];
     for (const call of calls) expect(call).toThrow(NotImplementedError);
   });

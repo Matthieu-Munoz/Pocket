@@ -137,3 +137,16 @@ export type MonthTotals = {
 
 /** `spendingByGroup()`: spending lines of one group this month. */
 export type GroupTotal = { groupId: Id; amount: Cents };
+
+/**
+ * `planSummary()`: Plan's three figures for a month (docs/design/screens/plan.md#data).
+ * Rollover carries count; bills paid from a pot don't.
+ */
+export type PlanSummary = {
+  /** _Revenus prévus_: Σ income lines (planned + carried). */
+  income: Cents;
+  /** _Dépenses prévues_: Σ bills not paid from a pot + savings + spending (planned + carried). */
+  expenses: Cents;
+  /** _Marge prévue_: income − expenses (may be negative). */
+  margin: Cents;
+};

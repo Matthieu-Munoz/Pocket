@@ -13,12 +13,14 @@
   "dependencies": {
     "@pocket/db": "workspace:*",
     "@pocket/shared": "workspace:*",
+    "@pocket/tokens": "workspace:*",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^26",
     "@types/react": "^19",
