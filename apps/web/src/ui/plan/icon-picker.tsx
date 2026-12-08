@@ -1,27 +1,28 @@
 "use client";
 
-import type { GroupColor } from "@pocket/shared";
+import { GROUP_ICON_THEMES, groupIconLabel } from "@pocket/shared";
 import { useId } from "react";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
-import { GROUP_COLOR_CLASSES, GROUP_ICON_THEMES } from "./group-style";
 
 /**
- * The curated group icons as a grid of radio buttons, grouped by theme
- * (07-iconography § Group icons); 48px cells, the selected one on the
- * group's color.
+ * The curated group icons as a grid of radio buttons, a row per theme
+ * (07-iconography § Group icons), 48px cells named in French from
+ * @pocket/shared (R15). The selected cell is `secondaryContainer` with a
+ * check badge (patterns § Pickers, Icon).
  */
 export function IconPicker({
   legend,
   value,
   onChange,
-  color,
+  disabled = false,
 }: {
   legend: string;
   value: IconName;
   onChange: (icon: IconName) => void;
-  color: GroupColor;
+  /** Read-only while the form saves. */
+  disabled?: boolean;
 }) {
   const name = useId();
   return (
@@ -31,33 +32,41 @@ export function IconPicker({
       </legend>
       <div className="flex flex-col gap-2">
         {GROUP_ICON_THEMES.map((theme) => (
-          <div key={theme.icons[0]} className="flex flex-wrap">
+          <div key={theme.theme} className="flex flex-wrap">
             {theme.icons.map((icon) => {
               const selected = value === icon;
+              const label = groupIconLabel(icon);
               return (
                 <label
                   key={icon}
-                  title={icon}
+                  title={label}
                   className={cx(
-                    "state-layer inline-flex size-12 cursor-pointer items-center justify-center rounded-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary",
+                    "state-layer relative inline-flex size-12 cursor-pointer items-center justify-center rounded-full has-[:focus-visible]:outline-2",
                     selected
-                      ? cx(
-                          GROUP_COLOR_CLASSES[color].container,
-                          GROUP_COLOR_CLASSES[color].onContainer,
-                        )
-                      : "text-on-surface-variant",
+                      ? "bg-secondary-container text-on-secondary-container has-[:focus-visible]:outline-on-secondary-container"
+                      : "text-on-surface-variant has-[:focus-visible]:outline-primary",
                   )}
                 >
                   <input
                     type="radio"
                     name={name}
                     value={icon}
-                    aria-label={icon}
+                    aria-label={label}
                     checked={selected}
-                    onChange={() => onChange(icon)}
+                    onChange={() => {
+                      if (!disabled) onChange(icon);
+                    }}
                     className="sr-only"
                   />
                   <Icon name={icon} filled={selected} />
+                  {selected ? (
+                    <span
+                      aria-hidden
+                      className="absolute end-0 top-0 grid size-5 place-items-center rounded-full bg-on-secondary-container text-secondary-container"
+                    >
+                      <Icon name="check" size={16} />
+                    </span>
+                  ) : null}
                 </label>
               );
             })}

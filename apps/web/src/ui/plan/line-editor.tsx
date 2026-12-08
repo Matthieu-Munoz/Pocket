@@ -5,7 +5,9 @@ import {
   addMonths,
   capitalize,
   DATED_LINE_KINDS,
+  editorSummary,
   FREQUENCIES,
+  FREQUENCY_LABELS,
   type Group,
   type Id,
   type Line,
@@ -37,6 +39,8 @@ import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
 import { createOrPatch } from "./create-or-patch";
 import { DiscardDialog } from "./discard-dialog";
+import { invalidFields } from "./form-errors";
+import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import {
   defaultAutomatic,
   formChanged,
@@ -47,7 +51,6 @@ import {
   monthOptions,
   validateLineForm,
 } from "./line-form";
-import { editorSummary, FREQUENCY_LABELS } from "./schedule-summary";
 
 /** _Genre_ radio group, in the glossary's order. */
 const KIND_OPTIONS: { value: LineKind; label: string }[] = [
@@ -61,7 +64,7 @@ const KIND_OPTIONS: { value: LineKind; label: string }[] = [
 const DAY_LABELS: Partial<Record<LineKind, string>> = {
   income: "Reçu le",
   bill: "Prélevé le",
-  savings: "Viré le",
+  savings: "Versé le",
 };
 
 const FREQUENCY_OPTIONS: SelectOption[] = FREQUENCIES.map((f) => ({
@@ -90,8 +93,8 @@ export type LineEditorProps = {
   /** The month chosen in Plan (weekly lines convert to it). */
   month: MonthKey;
   current: MonthKey;
-  /** Setup's short form: the optional fields wait behind _Plus d’options_. */
-  compact?: boolean;
+  /** Focus _Nom_ when the editor opens (Enter on a row, a new line). */
+  autoFocus?: boolean;
   /** Shows _Enregistrer et ajouter_ (setup step 5). */
   saveAndAdd?: boolean;
   /** The `more_vert` menu (archive, delete, move). */
@@ -99,9 +102,30 @@ export type LineEditorProps = {
   /** After the fields, before the buttons: _Montants différents_. */
   children?: ReactNode;
   onClose: () => void;
+  /**
+   * Escape in the pane, after the unsaved-changes check. From large Plan
+   * keeps the selection and focuses the row (patterns § Keyboard); defaults
+   * to `onClose`.
+   */
+  onEscape?: () => void;
   onSaved: (line: Line, again: boolean) => void;
   onDirtyChange?: (dirty: boolean) => void;
 };
+
+/** The fields in the order the form shows them, for focus on an invalid submit. */
+const FIELD_ORDER: readonly LineField[] = [
+  "name",
+  "groupId",
+  "amount",
+  "frequency",
+  "anchorMonth",
+  "dueDay",
+  "potId",
+  "endMonth",
+];
+
+/** Behind _Plus d’options_ (plan.md § Line editor). */
+const MORE_FIELDS: readonly LineField[] = ["endMonth"];
 
 /**
  * The line editor (plan.md § Line editor): the live schedule summary, the
@@ -119,11 +143,12 @@ export function LineEditor({
   rules,
   month,
   current,
-  compact = false,
+  autoFocus = false,
   saveAndAdd = false,
   menu,
   children,
   onClose,
+  onEscape,
   onSaved,
   onDirtyChange,
 }: LineEditorProps) {
@@ -137,9 +162,14 @@ export function LineEditor({
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [announce, setAnnounce] = useState("");
-  const [moreOptions, setMoreOptions] = useState(!compact);
-  const [confirmLeave, setConfirmLeave] = useState(false);
+  const invalid = useInvalidSubmit();
+  // patterns § Required and optional fields: start and end month, the
+  // automatic flag, rollover and the default account wait behind it.
+  const [moreOptions, setMoreOptions] = useState(false);
+  /** What leaving does once _Abandonner_ is pressed: Escape or close. */
+  const [confirmLeave, setConfirmLeave] = useState<"close" | "escape" | null>(
+    null,
+  );
   const [lastAgain, setLastAgain] = useState(false);
   // A new line's id, chosen once per editor: pressing Enregistrer again after
   // a lost response patches the line the first press stored.
@@ -158,7 +188,17 @@ export function LineEditor({
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on open only
+  useEffect(() => {
+    if (autoFocus) document.getElementById(fieldId("name"))?.focus();
+  }, []);
+
+  // Escape on setup's dialog asks before dropping changes too.
+  useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave("close"));
+
+  // patterns § Saving states: the fields are read-only while saving.
   const update = (patch: Partial<LineForm>) => {
+    if (saving) return;
     const next = { ...form, ...patch };
     setForm(next);
     if (submitted) {
@@ -221,11 +261,9 @@ export function LineEditor({
     setSubmitted(true);
     if (!result.ok) {
       setErrors(result.errors);
-      const n = Object.keys(result.errors).length;
-      setAnnounce(`${n} champ${n > 1 ? "s" : ""} à corriger`);
-      const first = document.getElementById(fieldId(result.first));
-      first?.focus();
-      first?.scrollIntoView({ block: "center" });
+      const fields = invalidFields(FIELD_ORDER, result.errors);
+      if (fields.some((f) => MORE_FIELDS.includes(f))) setMoreOptions(true);
+      invalid.report(fields.map(fieldId));
       return;
     }
     setErrors({});
@@ -251,8 +289,12 @@ export function LineEditor({
   };
 
   const close = () => {
-    if (dirty) setConfirmLeave(true);
+    if (dirty) setConfirmLeave("close");
     else onClose();
+  };
+  const leaveByEscape = () => {
+    if (dirty) setConfirmLeave("escape");
+    else (onEscape ?? onClose)();
   };
 
   return (
@@ -279,7 +321,7 @@ export function LineEditor({
         onKeyDown={(event) => {
           if (event.key === "Escape" && title !== undefined) {
             event.preventDefault();
-            close();
+            leaveByEscape();
           }
         }}
       >
@@ -290,20 +332,8 @@ export function LineEditor({
           {summary}
         </p>
 
-        {formError ? (
-          <div
-            role="alert"
-            className="mb-2 flex flex-wrap items-center gap-2 rounded-medium bg-surface-container-high px-4 py-2 text-body-medium text-on-surface"
-          >
-            <span className="flex-1">{formError}</span>
-            <Button variant="text" onClick={() => void save(lastAgain)}>
-              Réessayer
-            </Button>
-          </div>
-        ) : null}
-        <p className="sr-only" aria-live="polite">
-          {announce}
-        </p>
+        <FormError message={formError} onRetry={() => void save(lastAgain)} />
+        {invalid.region}
 
         <TextField
           id={fieldId("name")}
@@ -322,7 +352,11 @@ export function LineEditor({
           onChange={(kind) =>
             update({
               kind,
-              automatic: defaultAutomatic(kind),
+              // Compatible values stay: between dated kinds, _Automatique_ too.
+              automatic:
+                DATED_LINE_KINDS.includes(kind) && dated
+                  ? form.automatic
+                  : defaultAutomatic(kind),
               potId:
                 kind === "savings"
                   ? (form.potId ?? usablePots[0]?.id ?? null)
@@ -431,21 +465,56 @@ export function LineEditor({
           />
         ) : null}
 
-        {compact ? (
-          <Button
-            variant="text"
-            icon={moreOptions ? "expand_less" : "expand_more"}
-            aria-expanded={moreOptions}
-            className="self-start"
-            onClick={() => setMoreOptions((open) => !open)}
-          >
-            Plus d’options
-          </Button>
+        {form.kind === "bill" ? (
+          <>
+            <Switch
+              label="Abonnement"
+              checked={form.subscription}
+              onChange={(subscription) => update({ subscription })}
+            />
+            <Switch
+              label="Payé avec une poche"
+              checked={form.paidFromPotId !== null}
+              disabled={usablePots.length === 0}
+              onChange={(on) =>
+                update({
+                  paidFromPotId: on ? (usablePots[0]?.id ?? null) : null,
+                })
+              }
+            />
+            {form.paidFromPotId !== null ? (
+              <Select
+                label="Poche"
+                options={usablePots.map((p) => ({
+                  value: p.id,
+                  label: p.name,
+                }))}
+                value={form.paidFromPotId}
+                onChange={(event) =>
+                  update({ paidFromPotId: event.target.value || null })
+                }
+              />
+            ) : null}
+          </>
         ) : null}
 
-        <div className={cx("flex flex-col gap-2", !moreOptions && "hidden")}>
+        <Button
+          variant="text"
+          icon={moreOptions ? "expand_less" : "expand_more"}
+          aria-expanded={moreOptions}
+          aria-controls={`${uid}-more`}
+          className="-ms-3 self-start"
+          onClick={() => setMoreOptions((open) => !open)}
+        >
+          Plus d’options
+        </Button>
+
+        <div
+          id={`${uid}-more`}
+          className={cx("flex flex-col gap-2", !moreOptions && "hidden")}
+        >
           {form.frequency !== "once" ? (
-            <div className="flex flex-col gap-x-4 min-[480px]:flex-row">
+            <div className="flex flex-col">
               <Select
                 label="À partir de"
                 options={months}
@@ -477,13 +546,6 @@ export function LineEditor({
               onChange={(automatic) => update({ automatic })}
             />
           ) : null}
-          {form.kind === "bill" ? (
-            <Switch
-              label="Abonnement"
-              checked={form.subscription}
-              onChange={(subscription) => update({ subscription })}
-            />
-          ) : null}
           {form.kind === "spending" ? (
             <Switch
               label="Reporter le reste au mois suivant"
@@ -503,33 +565,6 @@ export function LineEditor({
                 update({ defaultAccountId: event.target.value || null })
               }
             />
-          ) : null}
-          {form.kind === "bill" ? (
-            <>
-              <Switch
-                label="Payé avec une poche"
-                checked={form.paidFromPotId !== null}
-                disabled={usablePots.length === 0}
-                onChange={(on) =>
-                  update({
-                    paidFromPotId: on ? (usablePots[0]?.id ?? null) : null,
-                  })
-                }
-              />
-              {form.paidFromPotId !== null ? (
-                <Select
-                  label="Poche"
-                  options={usablePots.map((p) => ({
-                    value: p.id,
-                    label: p.name,
-                  }))}
-                  value={form.paidFromPotId}
-                  onChange={(event) =>
-                    update({ paidFromPotId: event.target.value || null })
-                  }
-                />
-              ) : null}
-            </>
           ) : null}
         </div>
       </form>
@@ -563,11 +598,18 @@ export function LineEditor({
       </div>
 
       <DiscardDialog
-        open={confirmLeave}
-        onContinue={() => setConfirmLeave(false)}
+        open={confirmLeave !== null}
+        onContinue={() => setConfirmLeave(null)}
         onDiscard={() => {
-          setConfirmLeave(false);
-          onClose();
+          const leave = confirmLeave;
+          setConfirmLeave(null);
+          if (leave === "escape" && onEscape) {
+            // The pane stays: back to the stored values, then the row.
+            setForm(start);
+            setErrors({});
+            setSubmitted(false);
+            onEscape();
+          } else onClose();
         }}
       />
     </div>

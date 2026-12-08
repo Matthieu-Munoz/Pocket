@@ -21,7 +21,7 @@ export function DiscardDialog({
       open={open}
       alert
       onClose={onContinue}
-      title="Abandonner les modifications ?"
+      title={"Abandonner les modifications\u202f?"}
       actions={
         <>
           <Button variant="text" onClick={onDiscard}>
