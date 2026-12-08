@@ -9,7 +9,7 @@ import { SPLASH_MARK } from "@pocket/shared";
 import { motion } from "@pocket/tokens";
 import { SplashScreen } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, useColorScheme, useWindowDimensions } from "react-native";
 import Animated, {
   interpolate,
@@ -44,6 +44,14 @@ const DP_PER_UNIT = NATIVE_IMAGE_DP / (MARK_SIZE as number);
 const SVG_DP = (VIEW_SIZE as number) * DP_PER_UNIT;
 /** The loop starts on the closed mark, where the native splash leaves it. */
 const START = 950;
+/**
+ * The native splash fades out over 400 ms on Android (expo-splash-screen's
+ * default exit animation) on top of this one: hold the closed mark until it
+ * is gone, so the two pictures never differ.
+ */
+const HANDOVER_MS = 450;
+/** A stalled UI thread slows the loop rather than making it jump. */
+const MAX_STEP_MS = 34;
 
 /** A spring token as Reanimated's stiffness and damping (mass 1). */
 function spring(token: { stiffness: number; dampingRatio: number }) {
@@ -81,6 +89,8 @@ export function AnimatedSplash({
   const settleS = useSharedValue(0);
   const exiting = useSharedValue(false);
   const [settled, setSettled] = useState(mode === "still");
+  const [handedOver, setHandedOver] = useState(false);
+  const hidden = useRef(false);
 
   const frame = useDerivedValue(() => {
     if (mode === "still") return CLOSED;
@@ -90,7 +100,7 @@ export function AnimatedSplash({
   });
 
   const clock = useFrameCallback((info) => {
-    const dt = info.timeSincePreviousFrame ?? 0;
+    const dt = Math.min(info.timeSincePreviousFrame ?? 0, MAX_STEP_MS);
     if (settleFrom.value < 0) {
       t.value = (t.value + dt) % LOOP_MS;
       if (isReady.value) {
@@ -104,7 +114,11 @@ export function AnimatedSplash({
       exiting.value = true;
       scheduleOnRN(setSettled, true);
     }
-  }, mode === "animate");
+  }, false);
+
+  useEffect(() => {
+    if (handedOver && mode === "animate") clock.setActive(true);
+  }, [handedOver, mode, clock]);
 
   useEffect(() => {
     isReady.value = ready;
@@ -115,7 +129,7 @@ export function AnimatedSplash({
   const fade = useSharedValue(1);
   const [to, setTo] = useState<(Rect & { color: string }) | null>(null);
   useEffect(() => {
-    if (!ready || !settled) return;
+    if (!ready || !settled || !handedOver) return;
     clock.setActive(false);
     const finish = (finished?: boolean) => {
       "worklet";
@@ -135,7 +149,17 @@ export function AnimatedSplash({
       setTo({ x, y, width, height, color: target.color });
       progress.value = withSpring(1, SHRINK, finish);
     });
-  }, [ready, settled, mode, targets, clock, fade, progress, onDone]);
+  }, [
+    ready,
+    settled,
+    handedOver,
+    mode,
+    targets,
+    clock,
+    fade,
+    progress,
+    onDone,
+  ]);
 
   const surface = useAnimatedStyle(() => {
     const p = progress.value;
@@ -176,7 +200,15 @@ export function AnimatedSplash({
       accessible
       accessibilityLabel="Pocket"
       accessibilityState={{ busy: !ready }}
-      onLayout={() => requestAnimationFrame(() => SplashScreen.hide())}
+      onLayout={() => {
+        if (hidden.current) return;
+        hidden.current = true;
+        // Once this frame is on screen, the native splash can go.
+        requestAnimationFrame(() => {
+          SplashScreen.hide();
+          setTimeout(() => setHandedOver(true), HANDOVER_MS);
+        });
+      }}
     >
       <StatusBar style="light" />
       <Animated.View style={[styles.mark, mark]}>
