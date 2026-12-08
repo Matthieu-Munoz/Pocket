@@ -1,7 +1,6 @@
-// Placeholder until its screen lands: the mobile-plan-read lane (wave 1b).
-import { COPY } from "@/ui/copy";
-import { PlaceholderScreen } from "@/ui/pocket/Placeholder";
+// The Plan tab, read-only in Phase 1 (plan.md § Android layout: lines).
+import { PlanScreen } from "@/ui/plan/PlanScreen";
 
 export default function PlanTab() {
-  return <PlaceholderScreen title={COPY.tabs.plan} icon="edit_note" />;
+  return <PlanScreen />;
 }
