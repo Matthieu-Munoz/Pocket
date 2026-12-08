@@ -7,6 +7,7 @@ import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { MonthSwitcher } from "@/ui/pocket/month-switcher";
 import { NavigationShell } from "./navigation-shell";
+import { TOOLTIPS_END } from "./tooltip";
 import { TopAppBar } from "./top-app-bar";
 import { glyphParts, PocketGlyph, Wordmark } from "./wordmark";
 
@@ -134,6 +135,14 @@ describe("TopAppBar", () => {
     const html = renderToStaticMarkup(<TopAppBar title="Plan" topLevel />);
     expect(html).toMatch(/class="app-bar-scrolled sticky/);
     expect(html).toContain("data-app-bar-flag");
+  });
+
+  it("end-aligns its actions' tooltips, so none spills past the window's edge", () => {
+    const html = renderToStaticMarkup(
+      <TopAppBar title="Plan" actions={<button type="button">a</button>} />,
+    );
+    expect(html).toContain(TOOLTIPS_END.replaceAll("&", "&amp;"));
+    expect(TOOLTIPS_END).toContain("[&_.pocket-tooltip]:end-0");
   });
 
   it("swipes the first word on top-level screens only", () => {

@@ -147,3 +147,19 @@ describe("Button saving state (patterns § Saving states)", () => {
     );
   });
 });
+
+describe("Trailing buttons' tooltips (no overflow at the window's edge)", () => {
+  it("opens them end-aligned inside the field", async () => {
+    const { TextField } = await import("./text-field");
+    const { IconButton } = await import("./icon-button");
+    const { TOOLTIPS_END } = await import("./tooltip");
+    const html = renderToStaticMarkup(
+      <TextField
+        label="Nom"
+        defaultValue=""
+        trailing={<IconButton icon="close" label="Effacer" />}
+      />,
+    );
+    expect(html).toContain(TOOLTIPS_END.replaceAll("&", "&amp;"));
+  });
+});

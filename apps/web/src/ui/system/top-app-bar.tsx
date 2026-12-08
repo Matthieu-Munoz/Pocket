@@ -2,6 +2,7 @@ import { splitTitleSwipe } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { AppBarFlag } from "./app-bar-flag";
 import { cx } from "./cx";
+import { TOOLTIPS_END } from "./tooltip";
 
 export type TopAppBarProps = {
   title?: string;
@@ -66,7 +67,9 @@ export function TopAppBar({
           )}
         </div>
         {actions ? (
-          <div className="flex shrink-0 items-center">{actions}</div>
+          <div className={cx("flex shrink-0 items-center", TOOLTIPS_END)}>
+            {actions}
+          </div>
         ) : null}
       </div>
       <div className="hidden items-center gap-2 pt-10 pb-6 medium:flex">
@@ -79,7 +82,9 @@ export function TopAppBar({
           )}
         </div>
         {actions ? (
-          <div className="flex shrink-0 items-center">{actions}</div>
+          <div className={cx("flex shrink-0 items-center", TOOLTIPS_END)}>
+            {actions}
+          </div>
         ) : null}
       </div>
     </header>

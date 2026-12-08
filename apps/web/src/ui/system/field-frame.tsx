@@ -11,6 +11,7 @@ import {
 } from "react";
 import { cx } from "./cx";
 import { Icon } from "./icon";
+import { TOOLTIPS_END } from "./tooltip";
 
 const BORDER: Record<FieldLook["border"], string> = {
   fieldBorder: "border-field-border",
@@ -204,7 +205,10 @@ export function FieldFrame({
           />
         ) : null}
         {trailing ? (
-          <span className="me-1 flex shrink-0">{trailing}</span>
+          // The trailing button's tooltip opens end-aligned, inside the field's width.
+          <span className={cx("me-1 flex shrink-0", TOOLTIPS_END)}>
+            {trailing}
+          </span>
         ) : null}
       </div>
       <div className="mt-1 flex min-h-4 gap-4 text-body-small">

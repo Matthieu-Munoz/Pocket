@@ -34,7 +34,13 @@ const titleButton = (html: string) =>
 describe("MonthSwitcher", () => {
   it("sets the month name in headlineLarge on web page headers, titleLarge in the compact bar", () => {
     expect(render()).toMatch(
-      /<p class="[^"]*text-title-large medium:text-headline-large/,
+      /<div class="[^"]*text-title-large medium:text-headline-large/,
+    );
+  });
+
+  it("never puts the month list's dialog inside a <p>", () => {
+    expect(render({ today: TODAY, rules: FIFTH })).not.toMatch(
+      /<p[^>]*>(?:(?!<\/p>)[\s\S])*<dialog/,
     );
   });
 

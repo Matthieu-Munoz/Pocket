@@ -16,6 +16,14 @@ const PLACEMENT = {
 export type TooltipPlacement = keyof typeof PLACEMENT;
 
 /**
+ * On a slot at the window's end edge (top app bar actions): its buttons'
+ * tooltips open under them end-aligned, so they never spill past the edge
+ * (which would also widen a phone's layout viewport).
+ */
+export const TOOLTIPS_END =
+  "[&_.pocket-tooltip]:start-auto [&_.pocket-tooltip]:end-0 [&_.pocket-tooltip]:origin-top-right";
+
+/**
  * The plain tooltip (system-components § Tooltips): `inverseSurface`,
  * `bodySmall`, `corner.extraSmall`, shown on the trigger's hover after
  * 500ms and at once on keyboard focus, fading and scaling in (globals.css

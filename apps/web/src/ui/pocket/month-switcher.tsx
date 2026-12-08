@@ -125,9 +125,10 @@ export function MonthSwitcher({
       />
       {/* titleLarge at compact, as in Android's bar; headlineLarge from medium,
           where the switcher heads the page (pocket-components § Month switcher). */}
-      <p className="flex items-center gap-2 px-1 text-title-large medium:text-headline-large text-on-surface">
+      {/* A div: the title button's month list (a dialog) can't sit in a <p>. */}
+      <div className="flex items-center gap-2 px-1 text-title-large medium:text-headline-large text-on-surface">
         {title}
-      </p>
+      </div>
       <IconButton
         icon="chevron_right"
         label="Mois suivant"

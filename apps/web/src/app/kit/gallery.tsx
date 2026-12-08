@@ -8,8 +8,10 @@ import {
   NARROW_NBSP,
 } from "@pocket/shared";
 import type { GroupColor } from "@pocket/tokens";
-import { type ReactNode, useState } from "react";
+import Link from "next/link";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { EmptyState } from "@/ui/pocket/empty-state";
+import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { MonthSwitcher } from "@/ui/pocket/month-switcher";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
@@ -20,6 +22,7 @@ import { Chip } from "@/ui/system/chip";
 import { cx } from "@/ui/system/cx";
 import { DateField } from "@/ui/system/date-field";
 import { Dialog } from "@/ui/system/dialog";
+import { FormError } from "@/ui/system/form-error";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu } from "@/ui/system/menu";
@@ -162,6 +165,11 @@ function HeroPreview() {
 
 function Sections() {
   const snackbar = useSnackbar();
+  const [folded, setFolded] = useState(false);
+  const [arrival, setArrival] = useState(0);
+  const [dirty, setDirty] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(true);
+  useLeaveGuard(dirty);
   const [month, setMonth] = useState("2026-12" as MonthKey);
   const [name, setName] = useState("Courses");
   const [amount, setAmount] = useState<Cents | null>(15500);
@@ -334,6 +342,20 @@ function Sections() {
           </State>
           <State name="disabled">
             <AddButton placement="fab" label="Ajouter une dépense" />
+          </State>
+          <State name="compact · extended">
+            <AddButton placement="fab" extended onClick={() => {}} />
+          </State>
+          <State name="compact · folded on scroll">
+            <AddButton placement="fab" extended collapsed onClick={() => {}} />
+          </State>
+          <State name="toggle">
+            <AddButton
+              placement="fab"
+              extended
+              collapsed={folded}
+              onClick={() => setFolded((f) => !f)}
+            />
           </State>
         </div>
         <div className="grid max-w-62 gap-4">
@@ -602,6 +624,41 @@ function Sections() {
             </>
           }
         />
+      </Section>
+
+      <Section title="FormError, leave guard">
+        {saveFailed ? <FormError onRetry={() => setSaveFailed(false)} /> : null}
+        <TextField label="Nom" defaultValue="Courses" readOnly />
+        <Switch
+          label="Modifications non enregistrées"
+          checked={dirty}
+          onChange={setDirty}
+        />
+        <Link
+          href="/kit?autre"
+          className="text-body-medium text-primary underline"
+        >
+          Voir les opérations
+        </Link>
+      </Section>
+
+      <Section title="Arrival (pocket-arrive)">
+        <Button variant="secondary" onClick={() => setArrival((n) => n + 1)}>
+          Réessayer
+        </Button>
+        <ul key={arrival} className="flex flex-col">
+          {["Loyer", "Courses", "Sorties", "Carburant", "Électricité"].map(
+            (name, i) => (
+              <li
+                key={name}
+                className="pocket-arrive flex min-h-list-one-line items-center border-b border-outline-variant px-4 text-body-large"
+                style={{ "--i": i } as CSSProperties}
+              >
+                {name}
+              </li>
+            ),
+          )}
+        </ul>
       </Section>
 
       <Section title="Icon">
