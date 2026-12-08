@@ -27,10 +27,26 @@ describe("french-locale config plugin (10-accessibility § Language)", () => {
 
   it("sets the app's locale to French at startup, before any screen", () => {
     const out = addFrenchLocale(MAIN_APPLICATION);
-    expect(out).toContain("import androidx.appcompat.app.AppCompatDelegate");
-    expect(out).toContain("import androidx.core.os.LocaleListCompat");
-    expect(out).toMatch(
-      /super\.onCreate\(\)\n\s+\/\/ Pocket.*\n\s+val french = LocaleListCompat\.forLanguageTags\("fr-FR"\)\n\s+if \(AppCompatDelegate\.getApplicationLocales\(\) != french\) \{\n\s+AppCompatDelegate\.setApplicationLocales\(french\)\n\s+\}/,
+    for (const name of [
+      "android.app.LocaleManager",
+      "android.os.Build",
+      "android.os.LocaleList",
+      "androidx.appcompat.app.AppCompatDelegate",
+      "androidx.core.os.LocaleListCompat",
+    ])
+      expect(out).toContain(`import ${name}\n`);
+    const setup = out.slice(out.indexOf("super.onCreate()"));
+    // Android 13+: the system's per-app language (AppCompat can't reach the
+    // LocaleManager before an activity exists).
+    expect(setup).toContain("Build.VERSION.SDK_INT >= 33");
+    expect(setup).toContain("getSystemService(LocaleManager::class.java)");
+    expect(setup).toContain('LocaleList.forLanguageTags("fr-FR")');
+    // Older versions: AppCompat applies it to every activity of the run.
+    expect(setup).toContain(
+      'AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("fr-FR"))',
+    );
+    expect(setup.indexOf("fr-FR")).toBeLessThan(
+      setup.indexOf("loadReactNative"),
     );
   });
 

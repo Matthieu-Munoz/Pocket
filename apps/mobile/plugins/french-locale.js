@@ -6,8 +6,9 @@
 // - declares French as the only locale (`res/xml/locales_config.xml`,
 //   `android:localeConfig`), which is what Android 13+ settings offer;
 // - sets the per-app locale to French in `MainApplication.onCreate`, before
-//   any screen, through AppCompat (Android 13+ stores it with LocaleManager;
-//   older versions apply it to every activity of the run).
+//   any screen: on Android 13+ through the system's LocaleManager (which
+//   stores it; AppCompat can't reach it before an activity exists), on older
+//   versions through AppCompat, which applies it to every activity of the run.
 const fs = require("node:fs");
 const path = require("node:path");
 const {
@@ -24,6 +25,9 @@ const LOCALES_CONFIG = `<?xml version="1.0" encoding="utf-8"?>
 
 const MARK = "// Pocket's UI is French whatever the device language.";
 const IMPORTS = [
+  "import android.app.LocaleManager",
+  "import android.os.Build",
+  "import android.os.LocaleList",
   "import androidx.appcompat.app.AppCompatDelegate",
   "import androidx.core.os.LocaleListCompat",
 ];
@@ -33,17 +37,20 @@ function addFrenchLocale(src) {
   if (src.includes(MARK)) return src;
   let out = src;
   for (const line of IMPORTS) {
-    if (!out.includes(line))
+    if (!out.includes(`${line}\n`))
       out = out.replace(/^(package [^\n]+\n)/, `$1\n${line}`);
   }
   return out.replace(
-    /^(\s*)super\.onCreate\(\)\n/m,
+    /^([ \t]*)super\.onCreate\(\)\n/m,
     (_all, indent) =>
       `${indent}super.onCreate()\n` +
       `${indent}${MARK}\n` +
-      `${indent}val french = LocaleListCompat.forLanguageTags("fr-FR")\n` +
-      `${indent}if (AppCompatDelegate.getApplicationLocales() != french) {\n` +
-      `${indent}  AppCompatDelegate.setApplicationLocales(french)\n` +
+      `${indent}if (Build.VERSION.SDK_INT >= 33) {\n` +
+      `${indent}  val locales = getSystemService(LocaleManager::class.java)\n` +
+      `${indent}  val french = LocaleList.forLanguageTags("fr-FR")\n` +
+      `${indent}  if (locales.applicationLocales != french) locales.applicationLocales = french\n` +
+      `${indent}} else {\n` +
+      `${indent}  AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("fr-FR"))\n` +
       `${indent}}\n`,
   );
 }
