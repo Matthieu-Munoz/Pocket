@@ -10,7 +10,7 @@ The example data used in every wireframe in this folder is listed in [README.md]
 
 ## Entry points
 
-- App launch (Android) and `/` (web), once logged in and set up.
+- App launch (Android) and `/` (web), once set up.
 - Navigation bar _Accueil_ (Android), sidebar _Accueil_ (web).
 - After saving an expense from Add opened on Home: Add collapses back into the Add button and the number settles.
 - After the quick-add shortcut saves (see [add.md](add.md#entry-points)).

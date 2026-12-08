@@ -8,7 +8,7 @@ Routes: Android `/setup/[step]`, web `/setup/[step]`, with steps `start-day`, `a
 
 ## Entry points
 
-- After the first successful login, when no setup exists.
+- On first launch, when no setup exists.
 - Home empty state _Commencer_ (before setup) or _Reprendre les premiers pas_ (setup left halfway).
 - Plan empty state _Reprendre les premiers pas_.
 - Never again once finished: everything it creates is edited from Plan, Comptes and Réglages afterwards.

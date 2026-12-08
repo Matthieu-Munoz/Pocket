@@ -136,15 +136,13 @@ Pocket has no custom keyboard shortcuts (spec: _Never_), but everything must wor
 ## Time limits
 
 - Undo snackbars last 8 seconds, and stay until dismissed when TalkBack is on. In v1 the snackbar is the only place to undo a delete, so its timing matters (see [patterns.md#editing-deleting-and-undo](patterns.md#editing-deleting-and-undo)).
-- Session expiry never loses typed data: the form is kept and re-submitted after login.
 
 ## Forms
 
 - Every field has a visible label above it (never floating inside it) and, when needed, supporting text below. Placeholders never replace labels.
 - Errors: the field's border turns 2dp `error`, an `error` icon sits at the end of the field, and the message sits below it in `error` with the icon, read by the screen reader (`aria-invalid`, `aria-describedby`, a live region; Android `accessibilityLiveRegion`). The label stays `onSurface`. Errors describe the fix (_Indique un montant_).
-- Pocket's own controls on Android ([components/pocket-controls.md](components/pocket-controls.md)) expose the same roles, states and labels as the native ones they replaced: a field's accessible label is its visible label, buttons are buttons, a switch is a switch (`accessibilityRole="switch"`, checked state), segments are radios in a radio group, chips report selection. Login keeps its autofill hints (`username`, `current-password`) and the keyboard's Go key submits.
+- Pocket's own controls on Android ([components/pocket-controls.md](components/pocket-controls.md)) expose the same roles, states and labels as the native ones they replaced: a field's accessible label is its visible label, buttons are buttons, a switch is a switch (`accessibilityRole="switch"`, checked state), segments are radios in a radio group, chips report selection.
 - Required fields are few; optional ones say _(facultatif)_ in the label rather than marking required ones with `*`.
-- Autocomplete: login fields use `username` / `current-password` so password managers work, on web and in the Android Pocket field.
 
 ## Testing checklist
 

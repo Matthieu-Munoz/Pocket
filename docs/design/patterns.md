@@ -13,7 +13,7 @@ Conventions in this file:
 
 ## Forms and validation
 
-Applies to every form that writes data: Add, transaction edit, line editor, account and pot editors, balance correction, the setup steps, settings, login.
+Applies to every form that writes data: Add, transaction edit, line editor, account and pot editors, balance correction, the setup steps, settings.
 
 ### When to validate
 
@@ -52,13 +52,13 @@ Validation is client-side first, using the same zod schemas from `packages/share
 
 - Forms pad themselves by the IME inset (`imePadding`) so the focused field and the primary action stay visible above the keyboard. The primary button of a sheet sits at the sheet's bottom and rides above the keyboard.
 - Each single-line field sets its IME action: _Suivant_ moves to the next field; the last field uses _Terminé_, which closes the keyboard and **does not submit**. Submitting is always an explicit tap, so a stray keyboard tap can't save a half-typed form.
-- Field types set the right keyboard: amounts `decimal-pad`, day of month `number-pad`, names `sentences` capitalization, descriptions `sentences` with autocorrect on, tags `none` capitalization with autocorrect off, password `visible-password` off with the platform's autofill hint.
+- Field types set the right keyboard: amounts `decimal-pad`, day of month `number-pad`, names `sentences` capitalization, descriptions `sentences` with autocorrect on, tags `none` capitalization with autocorrect off.
 - The Add screen doesn't use the system keyboard for the amount: it uses the [Keypad](components/pocket-components.md#keypad). The system keyboard appears only when Description or Étiquettes is focused, and the keypad slides away while it does.
 
 **Web**
 
 - Enter in a single-line field submits the form (native `<form>` behavior). Enter in a multi-line description inserts a line break.
-- `inputmode="decimal"` on amount fields, `inputmode="numeric"` on day fields, `autocomplete` set on login fields, `autocomplete="off"` elsewhere so the browser doesn't offer old amounts.
+- `inputmode="decimal"` on amount fields, `inputmode="numeric"` on day fields, `autocomplete="off"` on every field so the browser doesn't offer old amounts.
 - Tab order follows the visual order; the primary button is last.
 
 ### Amounts outside Add
@@ -104,7 +104,6 @@ Two families of save:
 2. If the save takes more than 300 ms, the button's icon (or the start of its label) is replaced by an 18dp circular progress indicator (`size.buttonProgress`), keeping the button's width ([components/system-components.md#progress-and-loading](components/system-components.md#progress-and-loading)).
 3. On success: the form closes (sheet dismisses, screen pops, web detail pane shows the saved item) with the confirmation snackbar named in the relevant pattern, if any. Plain edits have no snackbar: the changed row is the confirmation.
 4. On failure: the form stays open with every value intact, fields become editable again, and a message appears at the top of the form (Android: below the top app bar; web: above the first field): _Le serveur ne répond pas. Réessaie dans un moment._ with _Réessayer_. A validation error from the server goes on its field instead.
-5. On a 401 the session has expired: see [Authentication](#authentication). The form's values survive the re-login and the save is retried after it.
 
 **Accessibility.** Errors are announced when they appear (Android: the field's error semantics; web: `aria-invalid` plus `aria-describedby` on the supporting text, and on submit a polite live region reads _2 champs à corriger_ before focus moves). The saving state is announced once (_Enregistrement…_) via the button's state description; success is announced by the snackbar or by the screen change.
 
@@ -325,7 +324,7 @@ Applies to every form: Add, the transaction screen, line, group, account and pot
 - No changes: leaving is immediate, with the normal back animation. No dialog.
 - Changes: leaving asks once, with the dialog from [09-content.md](09-content.md#confirmation-dialogs): title _Abandonner les modifications ?_, no body, buttons _Abandonner_ and _Continuer l’édition_.
 - _Continuer l’édition_ is the default (focused) button and the result of dismissing the dialog (scrim tap, back).
-- The dialog never appears after a successful save, or when leaving is caused by the app (session expiry keeps the values; see [Authentication](#authentication)).
+- The dialog never appears after a successful save, or when leaving is caused by the app.
 - Setup and month close write nothing until their step's _Continuer_ or final button, so leaving them follows the same rule per step. Setup's finished steps are already saved and are never lost.
 
 ### Android: predictive back
@@ -365,7 +364,7 @@ Thresholds from [06-motion-haptics.md](06-motion-haptics.md#loading):
 - Skeletons are static `surfaceContainerHigh` blocks shaped like the real component: for a [Transaction row](components/pocket-components.md#transaction-row), a 40dp circle, two text bars (60% and 35% of the text width, `corner.full`) and a right-aligned amount bar. Never shimmer, never pulse.
 - Show as many skeleton rows as fit the viewport, at most eight.
 - **Never skeleton a number with a fake value.** The hero never shows `0,00 €` while loading: it shows a block the height of `amount.hero` and the label _Reste à dépenser_ above it. A wrong number for 400 ms is worse than no number.
-- On Android, if cached data exists, **show the cache, not a skeleton**, and refresh in place. Skeletons appear only on a first load with nothing cached (just after login).
+- On Android, if cached data exists, **show the cache, not a skeleton**, and refresh in place. Skeletons appear only on a first load with nothing cached (just after first launch).
 - Day headers, section titles and the top app bar are real from the first frame; only the data is skeleton.
 
 ### Empty states
@@ -392,7 +391,6 @@ Every screen-level empty state shows the pocket composition: a 96dp pocket in th
 | Whole screen failed, nothing cached         | Empty state with `cloud_off`                                                                                                    | _Le serveur ne répond pas. Réessaie dans un moment._ + _Réessayer_ |
 | Whole screen failed, cache exists (Android) | The cached screen, plus [Sync status](components/pocket-components.md#sync-status)                                              | none on the screen itself                                          |
 | Web offline                                 | Banner under the top of the page                                                                                                | _Pas de connexion. Les modifications ne sont pas enregistrées._    |
-| Session expired                             | See [Authentication](#authentication)                                                                                           | _Ta session a expiré. Reconnecte-toi._                             |
 
 Rules:
 
@@ -466,10 +464,6 @@ Pocket has one user and two devices, so conflicts are rare and **last write wins
 - The page keeps showing what it has. Every control that writes is disabled: _Ajouter_, _Enregistrer_, _Valider_, _C’est fait_, row menus' write actions. Forms already open keep their typed values so they can be saved when the connection returns.
 - Nothing is queued on the web. That's deliberate: two queues on two devices is how conflicts start.
 
-### Session expiry
-
-Covered in [Authentication](#authentication). The queue is never dropped by an expired session.
-
 ### Accessibility
 
 Sync status changes are announced politely on three transitions, as in [Sync status](components/pocket-components.md#sync-status): going offline (_Pas de connexion_), back online with the queue sent, and a failure. Nothing is announced while sending. The pending marker's content description is part of the row's description: _Animaux, 12 euros 90, Croquettes, compte courant, aujourd’hui, pas encore envoyée._
@@ -500,7 +494,6 @@ Sync status changes are announced politely on three transitions, as in [Sync sta
 | Change the month start day            | Dialog: the current month keeps its dates, the next one is the transition month                                                                  | _Changer le début du mois ?_ / _Décembre garde ses dates. Janvier ira du 5 au 31 janvier, puis chaque mois commencera le 1er._ / _Changer_, _Annuler_ |
 | Close a month                         | The flow's final button is the confirmation; no extra dialog                                                                                     | _Clôturer novembre_                                                                                                                                   |
 | Reopen a month                        | Dialog                                                                                                                                           | 09: _Rouvrir novembre ?_                                                                                                                              |
-| Log out                               | Immediate, unless operations are unsent: then the 09 dialog                                                                                      | _2 opérations ne sont pas encore envoyées_                                                                                                            |
 
 ### Archive versus delete
 
@@ -1066,7 +1059,7 @@ Android 13+ needs `POST_NOTIFICATIONS`. Pocket **doesn't ask at first launch**: 
 
 ### Tapping a notification
 
-Opens the app at the target (deep links `pocket://ajouter`, `pocket://point`, `pocket://cloture`): Add over Home, the weekly check-in, or the month close for the right month. If the session has expired, login comes first, then the target. If setup isn't finished, setup opens instead.
+Opens the app at the target (deep links `pocket://ajouter`, `pocket://point`, `pocket://cloture`): Add over Home, the weekly check-in, or the month close for the right month. If setup isn't finished, setup opens instead.
 
 ### Accessibility
 
@@ -1082,7 +1075,7 @@ The launcher long-press shortcut from [09-content.md](09-content.md#quick-add-sh
 - It opens `pocket://ajouter`: Add on top of Home, the keypad ready.
 - Cold start target: keypad accepting input within 1.5 s. Add must not wait for a sync: it renders from the cache (likely lines, accounts) and sync runs after.
 - Saving lands on Home with the settle; back without saving lands on Home.
-- Not logged in: login, then Add. Setup not finished: setup (an expense can't be logged without an account).
+- Setup not finished: setup (an expense can't be logged without an account).
 - Only one shortcut in v1. No dynamic shortcuts per line (_Courses_), which would be faster still but adds a second way to pick a line.
 - The web has no equivalent; _Ajouter_ is always in the sidebar, rail or Add button.
 
@@ -1090,42 +1083,7 @@ The launcher long-press shortcut from [09-content.md](09-content.md#quick-add-sh
 
 ## Authentication
 
-Single user, on the public internet ([../spec/04-v1-scope.md#left-to-the-builder](../spec/04-v1-scope.md#left-to-the-builder)). The login method is the builder's; these are the screens and behaviors.
-
-### Login
-
-- One screen on both apps: the brand surface top half with the white mark and wordmark, then _Mot de passe_ (label above) and _Se connecter_ (primary button, full width on Android). Reading page width on web. An _Identifiant_ field goes above the password only if the builder's login method needs one ([screens/login.md](screens/login.md)).
-- The password field carries autofill hints (`autocomplete="current-password"`; Android `password`) so password managers fill it.
-- Password field with a show/hide trailing icon button (`visibility` / `visibility_off`, labels _Afficher le mot de passe_ / _Masquer le mot de passe_).
-- Errors: _Mot de passe incorrect_ on the password field (also for an unknown identifier: don't say which was wrong); _Le serveur ne répond pas. Réessaie dans un moment._ at the top; after repeated failures, the server rate-limits and the form shows _Trop d’essais. Réessaie dans 5 minutes._ (the number is the server's wait)
-- Submitting shows the saving state on the button. Success goes to Home, or setup, or the deep-link target that required login.
-
-### Sessions
-
-- **Android**: a long-lived token, stored in the platform's secure storage (`expo-secure-store`), renewed silently while the app is used. The person should practically never see the login again on their phone.
-- **Web**: a session cookie (HTTP-only), renewed on activity. Its lifetime is the builder's call; expiry is expected now and then.
-
-### Session expiry
-
-**Android**
-
-1. A 401 from the API stops the sync. The queue is kept, untouched.
-2. The next time the person interacts, the login screen is shown over everything with _Ta session a expiré. Reconnecte-toi._ above the form. If they were in a form, its values are kept in memory.
-3. After login, the queue is sent and the person returns to where they were.
-4. Offline logging keeps working while the session is expired; operations simply wait.
-
-**Web**
-
-1. A 401 on a read redirects to login with the message and returns to the same URL after.
-2. A 401 on a save opens the login as a **dialog over the page**, so the form isn't lost. After login, the save is retried once automatically.
-
-### Log out
-
-In _Réglages_: _Se déconnecter_ (`logout`).
-
-- No unsent operations: logs out immediately, clears the cache and token, shows login. No confirmation.
-- Unsent operations (Android): the 09 dialog _2 opérations ne sont pas encore envoyées_ / _Si tu te déconnectes maintenant, elles seront perdues._ / _Se déconnecter quand même_, _Annuler_. If online, Pocket tries to send them first, while the dialog shows; if they all go, the dialog closes and logout proceeds.
-- Logging out cancels all scheduled notifications on that phone.
+No sign-in for now: the login, password, sessions and log out were removed on 8 December 2026, and both apps open straight into their screens ([screens/login.md](screens/login.md)). Google sign-in comes later ([Signing in](../superpowers/specs/2026-12-08-google-accounts-design.md#signing-in)).
 
 ---
 

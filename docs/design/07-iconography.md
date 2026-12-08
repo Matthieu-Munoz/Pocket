@@ -102,9 +102,7 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 | Sync failed                                                   | `sync_problem`                                                                  |
 | Export                                                        | `download`                                                                      |
 | Reminder / notification                                       | `notifications`                                                                 |
-| Log out                                                       | `logout`                                                                        |
 | Help text, more info                                          | `info`                                                                          |
-| Show / hide password                                          | `visibility` / `visibility_off`                                                 |
 | Collapse / expand the web sidebar                             | `left_panel_close` / `left_panel_open`                                          |
 
 `warning` and `error` icons appear only next to system errors (sync failed, invalid field). Never next to an amount.
@@ -163,13 +161,13 @@ Android 12+ splash screen API (configured through `expo-splash-screen`):
 
 ## Wordmark
 
-"pocket", lowercase, Google Sans Flex wght 650, `ROND 100`, `wdth 105`, tracking −1%. Used in the web sidebar header (20px tall, `size.wordmarkSidebar`), the login screen and the export file header. The drawing doesn't change; it is used more, and in color (D32):
+"pocket", lowercase, Google Sans Flex wght 650, `ROND 100`, `wdth 105`, tracking −1%. Used in the web sidebar header (20px tall, `size.wordmarkSidebar`) and the export file header. The drawing doesn't change; it is used more, and in color (D32):
 
-| Where                                            | Wordmark color           | Beside it                                              |
-| ------------------------------------------------ | ------------------------ | ------------------------------------------------------ |
-| On the page (web sidebar header, page headers)   | _Encre_ (`primary`)      | the pocket mark in _Encre_ with its _Surligneur_ bar   |
-| On a brand surface (the login screen's top half) | white (`pocket.onBrand`) | the pocket mark in white, keeping its _Surligneur_ bar |
-| Export file header (plain text)                  | none                     |                                                        |
+| Where                                          | Wordmark color           | Beside it                                              |
+| ---------------------------------------------- | ------------------------ | ------------------------------------------------------ |
+| On the page (web sidebar header, page headers) | _Encre_ (`primary`)      | the pocket mark in _Encre_ with its _Surligneur_ bar   |
+| On a brand surface                             | white (`pocket.onBrand`) | the pocket mark in white, keeping its _Surligneur_ bar |
+| Export file header (plain text)                | none                     |                                                        |
 
 ~~Color: `onSurface`; never in _Encre_ (blue means tappable).~~ Superseded by D32: blue no longer means only "tappable", and a wordmark is clearly not a button.
 
