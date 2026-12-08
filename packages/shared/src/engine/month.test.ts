@@ -1,7 +1,8 @@
 // engine-month lane (Phase 3) and the pot parts of engine-pots (Phase 4).
 // "Proven by", roadmap §4 Phases 3 and 4, and the golden test of roadmap §2.3.
-import { describe, expect, it } from "vitest";
-import type { IsoDate, MonthKey } from "../domain/primitives";
+import { describe, expect, expectTypeOf, it } from "vitest";
+import type { LineOverride } from "../domain/lines";
+import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
 import {
@@ -12,7 +13,7 @@ import {
   moveMoney,
   subscriptionTotals,
 } from "./month";
-import { NotImplementedError } from "./types";
+import { type AutomaticEntry, NotImplementedError } from "./types";
 
 const DEC = "2026-12" as MonthKey;
 const today = W.today as IsoDate;
@@ -73,6 +74,44 @@ describe("month (Phase 3)", () => {
   it.todo(
     "moving money into Courses writes an extra override for the month, the weekly amount (3500) unchanged",
   );
+});
+
+describe("month: automatic entries and moved money (types live now, figures in Phase 3)", () => {
+  // A line's default account is optional (lineCreateSchema defaults it to
+  // null) and the account-wide default lives in settings, outside MonthInput.
+  it("an automatic entry's account may be null: the caller then uses settings.defaultAccountId", () => {
+    expectTypeOf<AutomaticEntry["accountId"]>().toEqualTypeOf<Id | null>();
+  });
+
+  it.skip("an automatic bill with no default account is logged with accountId null", () => {
+    const noDefault = {
+      ...input,
+      lines: input.lines.map((l) =>
+        l.id === X.lines.loyer ? { ...l, defaultAccountId: null } : l,
+      ),
+      transactions: input.transactions.filter(
+        (t) => t.lineId !== X.lines.loyer,
+      ),
+    };
+    const loyer = automaticToLog(noDefault, today).find(
+      (e) => e.lineId === X.lines.loyer,
+    );
+    expect(loyer).toMatchObject({
+      lineId: X.lines.loyer,
+      type: "expense",
+      amount: 78000,
+      accountId: null,
+    });
+  });
+
+  // The engine never reads a clock or mints ids: moveMoney returns the
+  // overrides' content and the route stores them as LineOverride rows
+  // (roadmap §2.3 contract change requested: LineOverride[] → LineOverrideChange[]).
+  it("moveMoney returns override content without ids or timestamps", () => {
+    expectTypeOf(moveMoney).returns.toEqualTypeOf<
+      Pick<LineOverride, "lineId" | "month" | "amount">[]
+    >();
+  });
 });
 
 describe("month: pots and loans (Phase 4, engine-pots)", () => {

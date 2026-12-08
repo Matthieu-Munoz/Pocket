@@ -101,8 +101,12 @@ export type AutomaticEntry = {
   type: Extract<TransactionType, "expense" | "income" | "transfer">;
   /** The planned amount for the month (overrides included). */
   amount: Cents;
-  /** The line's default account. */
-  accountId: Id;
+  /**
+   * The line's default account. null: the line has none (`defaultAccountId`
+   * is optional) and the caller uses `settings.defaultAccountId`, which is
+   * not part of `MonthInput`.
+   */
+  accountId: Id | null;
   /** Savings: the pot's savings account. */
   toAccountId: Id | null;
   /** Savings: the line's pot. */
@@ -113,7 +117,8 @@ export type AutomaticEntry = {
 
 /**
  * A month override to write (`moveMoney`). Ids and timestamps are the
- * caller's: the engine never reads a clock.
+ * caller's: the engine never reads a clock. The route upserts each one as a
+ * `LineOverride` row (`POST plan/move` answers `{ overrides: LineOverride[] }`).
  */
 export type LineOverrideChange = Pick<
   LineOverride,
