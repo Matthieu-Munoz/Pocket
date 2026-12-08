@@ -394,3 +394,28 @@ After 2a merges into `phase-2`: run the full shared, web and mobile tests; turn 
 ### Task V4: sync status, Plan from the cache
 
 - [ ] The sync status icon in Activity's top app bar with its badge and the _Pas encore envoyées_ sheet per patterns.md § Sync status. The Plan tab reads `useLocalData` instead of fetching (offline readable). Emulator (lock): screenshots light and dark of Activity, a search, the transaction screen and the sync sheet with an op queued in airplane mode. Commit `feat(mobile): Activity with search, swipe to delete and sync status`.
+
+---
+
+## Outcome of wave 2b (orchestrator, 8 December)
+
+All five lanes merged into `phase-2`. `pnpm verify --docker` passed on `52de4b4` (tokens 44, shared 450, mobile 496, db 24, web 721, E2E 23).
+
+**Fixed by the orchestrator after the merge:**
+
+- Hermes has no Web Crypto, so `newId()` threw on a phone and nothing could be saved, deleted or undone. `apps/mobile/src/data/crypto.ts` installs expo-crypto's `getRandomValues` first thing in the root layout.
+- The queue and cache writes hung on Android: expo-sqlite's exclusive transaction opens a second connection per write. They now use a transaction on the one connection (the storage already runs writes one at a time).
+- `potBalance` now takes the account's `startingDate` (roadmap §2.3), so the phone's offline pot figures match the server's.
+- Web Activity: deleting the last row left now puts focus in the search field (E2E added).
+- `ui/add/keypad.ts` became `keypad-input.ts` (it differed from `Keypad.tsx` only in case).
+
+**Gate, on the emulator, against a local server:** airplane mode on, three expenses logged (the first shows _Enregistrée sur le téléphone. Envoi dès que possible._, the sync icon counts 3), airplane mode off: one `POST /api/sync`, the server goes from 19 to 22 transactions, no duplicates. Swipe to delete shows _Dépense supprimée_ with _Annuler_ above the Add button, and _Annuler_ restores the row on the phone and the server. The launcher shortcut's keypad is visible about 0.95 s after a cold start (screen recording). Web: Add saved from the sidebar dialog with _Dépense enregistrée_ / _Annuler_; Activity checked at 1280px and at compact width in dark mode.
+
+**Follow-ups (not blocking):**
+
+- Bootstrap caches only the transactions counting for the 13 cached months: one logged this month that counts for next month drops out of the phone's offline search after the next bootstrap (api-sync review).
+- Android Activity shares its month with Plan through `ui/activity/session.ts`; move it to a neutral module, and add the reset after 30 minutes in the background (patterns § Month navigation).
+- The sync sheet opens half-open; RN views in a Compose sheet can stop taking taps after a drag to full height (the filter sheets open full height).
+- Android Add: the selected chip swapped into the last slot isn't re-measured for the two-row fit; an edit whose original disappears while Add is open would save as a new transaction; the snackbar host's `.then` has no rejection handler.
+- Web Add: `/add` has the tab title _Pocket_ only; Escape during a save closes the dialog and loses the _Annuler_ snackbar (both predate the wave).
+- Web Activity: an undo after a later filter change restores the URL from before the change.
