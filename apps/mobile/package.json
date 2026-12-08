@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/material-symbols": "^0.4.56",
     "@expo/ui": "~58.1.0",
     "@pocket/shared": "workspace:*",
     "@pocket/tokens": "workspace:*",
