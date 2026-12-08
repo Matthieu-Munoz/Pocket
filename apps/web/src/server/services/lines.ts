@@ -33,6 +33,7 @@ import {
   nowIso,
   validate,
 } from "@/server/api";
+import { type Created, createOnce } from "./create-once";
 
 const { lines, lineOverrides, transactions } = schema;
 
@@ -125,28 +126,44 @@ export async function listLines(
  * it, the lines from there on move down one. The owner can still drag lines
  * anywhere afterwards.
  */
+export async function createLineOnce(
+  db: Db,
+  input: z.input<typeof lineCreateSchema>,
+): Promise<Created<Line>> {
+  const body = validate(lineCreateSchema, input);
+  return createOnce({
+    id: body.id,
+    table: "lines",
+    find: (id) =>
+      db.query.lines.findFirst({ where: (r, { eq }) => eq(r.id, id) }),
+    create: async () => {
+      return orNotFound(() =>
+        db.transaction(async (tx) => {
+          const group = await tx.query.groups.findFirst({
+            columns: { id: true },
+            where: (g, { eq }) => eq(g.id, body.groupId),
+          });
+          if (!group) throw notFound();
+          const sortOrder =
+            body.sortOrder ?? (await defaultPlace(tx, body.groupId, body));
+          const [row] = await tx
+            .insert(lines)
+            .values({ ...body, id: body.id ?? newId(), sortOrder })
+            .returning();
+          if (!row) throw new Error("Insert returned no row");
+          return row;
+        }),
+      );
+    },
+  });
+}
+
+/** createLineOnce without the created flag. */
 export async function createLine(
   db: Db,
   input: z.input<typeof lineCreateSchema>,
 ): Promise<Line> {
-  const body = validate(lineCreateSchema, input);
-  return orNotFound(() =>
-    db.transaction(async (tx) => {
-      const group = await tx.query.groups.findFirst({
-        columns: { id: true },
-        where: (g, { eq }) => eq(g.id, body.groupId),
-      });
-      if (!group) throw notFound();
-      const sortOrder =
-        body.sortOrder ?? (await defaultPlace(tx, body.groupId, body));
-      const [row] = await tx
-        .insert(lines)
-        .values({ ...body, id: body.id ?? newId(), sortOrder })
-        .returning();
-      if (!row) throw new Error("Insert returned no row");
-      return row;
-    }),
-  );
+  return (await createLineOnce(db, input)).row;
 }
 
 /**
