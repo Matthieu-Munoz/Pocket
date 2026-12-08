@@ -13,10 +13,10 @@ import type {
 } from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback, useRef, useState } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
+import { FormError } from "@/ui/plan/form-feedback";
 import { Button, buttonClasses } from "@/ui/system/button";
-import { useSnackbar } from "@/ui/system/snackbar";
 import { nextStep, previousStep, type SetupPhaseStep } from "../setup-steps";
 
 /** What every step after the first reads (server-loaded by the page). */
@@ -35,24 +35,26 @@ export type StepData = {
 /**
  * Moving between steps: _Continuer_ runs the step's save, then stores the
  * next step (`PATCH setup`) and opens it; the last step finishes setup and
- * opens Plan. A failed save keeps the step and its values.
+ * opens Plan. A failed save keeps the step and its values, and its message
+ * shows at the top of the step with _Réessayer_ (R13): render `errorBox`
+ * above the step's fields.
  */
 export function useSetupNav(step: SetupPhaseStep) {
   const router = useRouter();
-  const snackbar = useSnackbar();
   const [busy, setBusy] = useState<"continue" | "skip" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const last = useRef<() => void>(() => {});
 
-  const fail = useCallback(
-    (error: unknown) => {
-      snackbar.show(apiErrorMessage(error));
-    },
-    [snackbar],
-  );
+  const fail = useCallback((failure: unknown) => {
+    setError(apiErrorMessage(failure));
+  }, []);
 
   const advance = useCallback(
     async (kind: "continue" | "skip", save?: () => Promise<unknown>) => {
       if (busy) return;
+      last.current = () => void advance(kind, save);
       setBusy(kind);
+      setError(null);
       try {
         if (save && (await save()) === false) return;
         const next = nextStep(step);
@@ -73,7 +75,9 @@ export function useSetupNav(step: SetupPhaseStep) {
     [busy, step, router, fail],
   );
 
-  return { busy, advance, fail, router };
+  const errorBox = <FormError message={error} onRetry={() => last.current()} />;
+
+  return { busy, advance, fail, router, errorBox };
 }
 
 /**

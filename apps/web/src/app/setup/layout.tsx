@@ -11,21 +11,31 @@ export const metadata: Metadata = { title: "Premiers pas" };
  * Premiers pas on web (setup.md § Web layout): a 720px reading page on the
  * tinted surface, no sidebar; the sidebar's lockup (the pocket mark with its
  * Surligneur bar and the wordmark in Encre, 20px) and _Terminer plus tard_ on
- * top.
+ * top. _Aller au contenu_ comes first, as in the app shell.
  */
 export default function SetupLayout({ children }: { children: ReactNode }) {
   return (
     <SnackbarProvider>
       <div className="min-h-dvh bg-surface">
+        <a
+          href="#contenu"
+          className="sr-only z-50 rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
+        >
+          Aller au contenu
+        </a>
         <OfflineBanner />
-        <header className="mx-auto flex w-full max-w-180 items-center justify-between px-4 pt-4 min-[600px]:px-6">
+        <header className="mx-auto flex w-full max-w-180 items-center justify-between px-4 pt-4 medium:px-6 expanded:px-8">
           <span className="flex items-center gap-2">
             <PocketGlyph bar className="size-wordmark-sidebar" />
             <Wordmark tone="primary" />
           </span>
           <FinishLaterButton />
         </header>
-        <main className="mx-auto w-full max-w-180 px-4 pt-6 pb-16 min-[600px]:px-6">
+        <main
+          id="contenu"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-180 px-4 pt-6 pb-16 outline-none medium:px-6 expanded:px-8"
+        >
           {children}
         </main>
       </div>

@@ -2,11 +2,14 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { loadPlanData } from "@/app/(app)/plan/load-plan";
 import { SetupProgress } from "@/ui/plan/setup-progress";
+import { Announce } from "../announce";
 import {
   isPhaseStep,
   SETUP_PHASE_STEPS,
   type SetupPhaseStep,
   STEP_TITLES,
+  skippedAnnouncement,
+  skippedSteps,
   stepLabel,
 } from "../setup-steps";
 import { AccountsStep } from "../steps/accounts-step";
@@ -22,7 +25,7 @@ const STEP_HELP: Record<SetupPhaseStep, string> = {
     "Le solde affiché par ta banque maintenant. Pas besoin d’historique.",
   pots: "Une poche met de l’argent de côté pour un projet. Elle vit dans un compte épargne.",
   groups: "Coche ceux qui te servent. Tu pourras en ajouter d’autres.",
-  lines: "Ce que tu prévois chaque mois : paie, loyer, courses…",
+  lines: "Ce que tu prévois chaque mois\u00a0: paie, loyer, courses…",
 };
 
 /** `/setup/[step]`: one step of Premiers pas (steps 1 to 5 in Phase 1). */
@@ -46,6 +49,8 @@ async function SetupStepContent({
   if (data.settings.setupDoneAt !== null) redirect("/plan");
 
   const index = SETUP_PHASE_STEPS.indexOf(step) + 1;
+  const skipped = skippedSteps(step, data);
+  const last = index === SETUP_PHASE_STEPS.length;
   const common = {
     today: data.today,
     current: data.current,
@@ -60,7 +65,11 @@ async function SetupStepContent({
 
   return (
     <div className="flex flex-col">
-      <SetupProgress current={index} total={SETUP_PHASE_STEPS.length} />
+      <SetupProgress
+        current={index}
+        total={SETUP_PHASE_STEPS.length}
+        skipped={skipped.map((s) => SETUP_PHASE_STEPS.indexOf(s) + 1)}
+      />
       <h1 className="mt-8 text-headline-medium text-on-surface">
         <span className="sr-only">{`${stepLabel(step)}, `}</span>
         {STEP_TITLES[step]}
@@ -68,8 +77,11 @@ async function SetupStepContent({
       <p className="mt-2 text-body-medium text-on-surface-variant">
         {STEP_HELP[step]}
       </p>
-      {/* The step's work sits on a white object on the tinted page (rebrand § Components). */}
-      <div className="mt-6 rounded-extra-large bg-object px-4 py-5 min-[600px]:px-6 min-[600px]:py-6">
+      {last && skipped.length > 0 ? (
+        <Announce text={skippedAnnouncement(skipped)} />
+      ) : null}
+      {/* On the plain surface: a form page, no card (setup.md § Web layout). */}
+      <div className="mt-6 flex flex-col">
         {step === "start-day" ? (
           <StartDayStep
             today={data.today}

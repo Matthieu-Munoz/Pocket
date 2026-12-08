@@ -6,9 +6,17 @@ import {
   type Cents,
   type MonthKey,
   newId,
+  SCHEMA_MESSAGES,
 } from "@pocket/shared";
-import { useState } from "react";
-import { api } from "@/lib/api";
+import { useId, useRef, useState } from "react";
+import { api, apiErrorMessage } from "@/lib/api";
+import { DiscardDialog } from "@/ui/plan/discard-dialog";
+import { invalidFields } from "@/ui/plan/form-errors";
+import {
+  FormError,
+  useDialogGuard,
+  useInvalidSubmit,
+} from "@/ui/plan/form-feedback";
 import {
   emptyLineForm,
   monthOptions,
@@ -16,6 +24,7 @@ import {
 } from "@/ui/plan/line-form";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
+import { Chip } from "@/ui/system/chip";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
@@ -63,6 +72,9 @@ const DAY_OPTIONS = [
   })),
 ];
 
+/** The sheet's fields in order, for focus on an invalid submit. */
+const FIELD_ORDER = ["name", "balance", "dueDay", "endMonth"] as const;
+
 type Sheet =
   | { mode: "new"; kind: AccountKind }
   | { mode: "edit"; account: AccountWithBalance };
@@ -73,7 +85,7 @@ type Sheet =
  */
 export function AccountsStep(props: StepData) {
   const { accounts, defaultAccountId } = props;
-  const { busy, advance } = useSetupNav("accounts");
+  const { busy, advance, errorBox } = useSetupNav("accounts");
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const ordered = [...accounts].sort(
     (a, b) =>
@@ -83,6 +95,7 @@ export function AccountsStep(props: StepData) {
 
   return (
     <>
+      {errorBox}
       {ordered.length > 0 ? (
         <ul className="flex flex-col">
           {ordered.map((account) => {
@@ -98,8 +111,9 @@ export function AccountsStep(props: StepData) {
                 key={account.id}
                 className="flex min-h-list-two-line items-center gap-3 ps-4 pe-1"
               >
-                <span className="grid size-avatar shrink-0 place-items-center rounded-full bg-surface-container-high text-on-surface-variant">
-                  <Icon name={look.icon} size={20} />
+                {/* The Account avatar (pocket-components § Avatars). */}
+                <span className="grid size-avatar shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
+                  <Icon name={look.icon} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-body-large text-on-surface">
@@ -109,7 +123,7 @@ export function AccountsStep(props: StepData) {
                     {meta}
                   </span>
                 </span>
-                <MoneyText cents={account.balance} inRow />
+                <MoneyText cents={account.balance} />
                 <IconButton
                   icon="edit"
                   label={`Modifier le solde de ${account.name}`}
@@ -121,16 +135,17 @@ export function AccountsStep(props: StepData) {
         </ul>
       ) : null}
 
+      {/* Assist chips, one per account type (setup.md § Step 2). */}
       <div className="mt-4 flex flex-wrap gap-2">
         {KIND_ORDER.map((kind) => (
-          <Button
+          <Chip
             key={kind}
-            variant="secondary"
-            icon="add"
+            aria-haspopup="dialog"
+            leading={<Icon name="add" size={18} />}
             onClick={() => setSheet({ mode: "new", kind })}
           >
             {ACCOUNT_KIND_LOOK[kind].chip}
-          </Button>
+          </Chip>
         ))}
       </div>
 
@@ -184,7 +199,10 @@ function AccountForm({
   data: StepData;
   onDone: () => void;
 }) {
-  const { fail, router } = useSetupNav("accounts");
+  const { router } = useSetupNav("accounts");
+  const uid = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const invalid = useInvalidSubmit();
   const account = sheet.mode === "edit" ? sheet.account : null;
   const kind = account?.kind ?? (sheet.mode === "new" ? sheet.kind : "current");
   const loan = kind === "loan";
@@ -204,6 +222,17 @@ function AccountForm({
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const dirty =
+    name !== (account?.name ?? ACCOUNT_KIND_LOOK[kind].label) ||
+    balance !== (account?.balance ?? null) ||
+    monthly !== null ||
+    dueDay !== "" ||
+    endMonth !== "" ||
+    isDefault !== (account !== null && account.id === data.defaultAccountId);
+  const close = () => (dirty ? setConfirmLeave(true) : onDone());
+  useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
   // Chosen once per sheet, so a retry after a failure creates nothing twice.
   const [ids] = useState(() => ({
     account: newId(),
@@ -230,10 +259,13 @@ function AccountForm({
   };
 
   const save = async () => {
+    if (saving) return;
     setSubmitted(true);
+    setFormError(null);
     const next: Record<string, string> = {};
-    if (name.trim() === "") next.name = "";
-    if (balance === null) next.balance = balanceError ?? "Indique un montant";
+    if (name.trim() === "") next.name = SCHEMA_MESSAGES.accountName;
+    if (balance === null)
+      next.balance = balanceError ?? SCHEMA_MESSAGES.amountMissing;
     if (loan && monthly !== null) {
       const check = loanLine(data.groups[0]?.id ?? "");
       if (!check.ok) {
@@ -242,7 +274,12 @@ function AccountForm({
       }
     }
     setErrors(next);
-    if (Object.keys(next).length > 0 || balance === null) return;
+    if (Object.keys(next).length > 0 || balance === null) {
+      invalid.report(
+        invalidFields(FIELD_ORDER, next).map((f) => `${uid}-${f}`),
+      );
+      return;
+    }
     setSaving(true);
     try {
       await saveAccount(api, {
@@ -265,7 +302,7 @@ function AccountForm({
       onDone();
       router.refresh();
     } catch (error) {
-      fail(error);
+      setFormError(apiErrorMessage(error));
       // Part of it may be stored: show it behind the sheet. Another press
       // reuses `ids`, so it finishes the job without a second copy.
       router.refresh();
@@ -276,6 +313,7 @@ function AccountForm({
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="flex flex-col gap-4"
       onSubmit={(event) => {
@@ -283,13 +321,24 @@ function AccountForm({
         void save();
       }}
     >
+      <FormError message={formError} onRetry={() => void save()} />
+      {invalid.region}
       <TextField
+        id={`${uid}-name`}
         label="Nom"
         value={name}
-        onChange={(event) => setName(event.target.value)}
-        aria-invalid={submitted && name.trim() === "" ? true : undefined}
+        readOnly={saving}
+        errorText={errors.name ?? null}
+        onChange={(event) => {
+          setName(event.target.value);
+          if (submitted && errors.name && event.target.value.trim() !== "") {
+            setErrors(({ name: _, ...rest }) => rest);
+          }
+        }}
       />
       <MoneyField
+        id={`${uid}-balance`}
+        readOnly={saving}
         label={loan ? "Reste à payer" : "Solde aujourd’hui"}
         value={balance}
         allowZero
@@ -302,7 +351,7 @@ function AccountForm({
             setErrors((e) => {
               const { balance: _, ...rest } = e;
               return cents === null
-                ? { ...rest, balance: error ?? "Indique un montant" }
+                ? { ...rest, balance: error ?? SCHEMA_MESSAGES.amountMissing }
                 : rest;
             });
           }
@@ -313,24 +362,29 @@ function AccountForm({
           <MoneyField
             label="Mensualité"
             value={monthly}
+            readOnly={saving}
             onValueChange={(cents) => setMonthly(cents)}
           />
           <Select
+            id={`${uid}-dueDay`}
             label="Prélevé le"
             className="max-w-60"
             value={dueDay}
             options={DAY_OPTIONS}
             errorText={errors.dueDay ?? null}
-            onChange={(event) => setDueDay(event.target.value)}
+            onChange={(event) => {
+              if (!saving) setDueDay(event.target.value);
+            }}
           />
           <Select
+            id={`${uid}-endMonth`}
             label="Jusqu’à"
             value={endMonth}
             options={[{ value: "", label: "Sans fin" }, ...ends]}
             errorText={errors.endMonth ?? null}
-            onChange={(event) =>
-              setEndMonth(event.target.value as MonthKey | "")
-            }
+            onChange={(event) => {
+              if (!saving) setEndMonth(event.target.value as MonthKey | "");
+            }}
           />
         </>
       ) : null}
@@ -339,17 +393,27 @@ function AccountForm({
           label="Compte par défaut"
           checked={isDefault}
           disabled={account !== null && account.id === data.defaultAccountId}
-          onChange={setIsDefault}
+          onChange={(on) => {
+            if (!saving) setIsDefault(on);
+          }}
         />
       ) : null}
       <div className="mt-2 flex flex-wrap justify-end gap-2">
-        <Button variant="text" onClick={onDone}>
+        <Button variant="text" onClick={close}>
           Annuler
         </Button>
         <Button type="submit" writes loading={saving}>
           Enregistrer
         </Button>
       </div>
+      <DiscardDialog
+        open={confirmLeave}
+        onContinue={() => setConfirmLeave(false)}
+        onDiscard={() => {
+          setConfirmLeave(false);
+          onDone();
+        }}
+      />
     </form>
   );
 }
