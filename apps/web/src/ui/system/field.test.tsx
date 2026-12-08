@@ -1,7 +1,7 @@
 import { fieldLook, type IsoDate } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DateField, readDate } from "./date-field";
+import { DateField, readDate, stepDate } from "./date-field";
 import { fieldClasses, splitOptional } from "./field-frame";
 import { MoneyField } from "./money-field";
 import { NotesField } from "./notes-field";
@@ -240,6 +240,47 @@ describe("readDate", () => {
       kind: "day",
       day: "2030-01-01",
     });
+  });
+});
+
+describe("stepDate (what DateField does with each input and blur)", () => {
+  const max = "2026-12-10" as IsoDate;
+  const refused = "La date ne peut pas être dans le futur";
+
+  it("hands a valid day on, with no invalid report while nothing was refused", () => {
+    expect(stepDate(null, { type: "input", value: "2026-12-01" }, max)).toEqual(
+      { draft: null, day: "2026-12-01" },
+    );
+  });
+
+  it("reports a refused day once, keeps it in the field, and hands nothing on", () => {
+    expect(stepDate(null, { type: "input", value: "2026-12-25" }, max)).toEqual(
+      { draft: "2026-12-25", invalid: refused },
+    );
+    // Another future day while already refused: no second report.
+    expect(
+      stepDate("2026-12-25", { type: "input", value: "2026-12-26" }, max),
+    ).toEqual({ draft: "2026-12-26" });
+  });
+
+  it("clears the report when the refused day becomes valid", () => {
+    expect(
+      stepDate("2026-12-25", { type: "input", value: "2026-12-05" }, max),
+    ).toEqual({ draft: null, day: "2026-12-05", invalid: null });
+  });
+
+  it("clears the report when the refused day is erased", () => {
+    expect(stepDate("2026-12-25", { type: "input", value: "" }, max)).toEqual({
+      draft: "",
+      invalid: null,
+    });
+  });
+
+  it("keeps a refused day on blur, and drops a half-typed one", () => {
+    expect(stepDate("2026-12-25", { type: "blur" }, max)).toEqual({
+      draft: "2026-12-25",
+    });
+    expect(stepDate("2026-12", { type: "blur" }, max)).toEqual({ draft: null });
   });
 });
 
