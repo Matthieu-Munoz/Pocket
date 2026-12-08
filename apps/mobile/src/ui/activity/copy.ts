@@ -66,6 +66,19 @@ export const ACTIVITY_COPY = {
   remove: "Supprimer",
   retry: "Réessayer",
   moreActions: "Plus d’actions",
+  // Transaction detail (activity.md § Transaction detail; § Field labels)
+  from: "De",
+  to: "Vers",
+  description: "Description",
+  tags: "Étiquettes",
+  paidWith: "Payée avec",
+  pot: "Poche",
+  /** _Épargne : [ligne], [mois]_ (§ Operation details and meta). */
+  savings: "Épargne",
+  /** _Enregistrée toute seule le [date]_. */
+  loggedItself: "Enregistrée toute seule le",
+  /** _Ajoutée le [date] à [heure]_. */
+  addedOn: "Ajoutée le",
   // § Errors
   sectionFailed: "Impossible de charger cette partie.",
 } as const;

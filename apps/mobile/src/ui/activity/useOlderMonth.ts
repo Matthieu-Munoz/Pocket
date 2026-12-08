@@ -2,7 +2,7 @@
 // month and the 12 before it): fetched from the API when Activity shows it.
 // A failure (offline included) is a section error with _Réessayer_
 // (patterns § Errors: one section failed to load).
-import type { MonthKey, Transaction } from "@pocket/shared";
+import type { Id, MonthKey, Transaction } from "@pocket/shared";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/data/api";
 
@@ -11,6 +11,17 @@ export type OlderMonth =
   | { status: "loading" }
   | { status: "error"; retrying: boolean }
   | { status: "ready"; transactions: Transaction[] };
+
+/**
+ * The fetched months' transactions, for the transaction screen opened from
+ * one of their rows (the cache doesn't hold them). Kept for the session.
+ */
+const fetched = new Map<Id, Transaction>();
+
+/** A transaction from a fetched older month, if one was shown. */
+export function fetchedTransaction(id: Id): Transaction | undefined {
+  return fetched.get(id);
+}
 
 /** Every page of a month's live transactions (the API pages by 500 at most). */
 async function loadMonth(month: MonthKey): Promise<Transaction[]> {
@@ -23,6 +34,7 @@ async function loadMonth(month: MonthKey): Promise<Transaction[]> {
     all.push(...page.transactions);
     cursor = page.nextCursor ?? undefined;
   } while (cursor);
+  for (const tx of all) fetched.set(tx.id, tx);
   return all;
 }
 

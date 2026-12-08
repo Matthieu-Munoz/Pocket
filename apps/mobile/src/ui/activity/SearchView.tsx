@@ -38,6 +38,7 @@ import {
   setFilterCount,
 } from "./filters";
 import { pushMonths } from "./list-items";
+import { useDelete } from "./useDelete";
 
 /** 250 ms after the last keystroke (patterns § What a query matches). */
 const DEBOUNCE_MS = 250;
@@ -72,6 +73,7 @@ export function SearchView({
   const sync = useSyncStatus();
   const [typed, setTyped] = useState(filters.query);
   const [pages, setPages] = useState(1);
+  const remove = useDelete();
 
   // A query cleared from outside the field (_Effacer la recherche_).
   useEffect(() => setTyped(filters.query), [filters.query]);
@@ -140,6 +142,7 @@ export function SearchView({
     pushMonths(items, sticky, groupByMonth(shown, today, rules), {
       ctx,
       delivery: data.delivery,
+      onDelete: remove,
       query: filters.query,
       amountMatches: found.amountMatches,
     });

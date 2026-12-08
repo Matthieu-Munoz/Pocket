@@ -2,7 +2,7 @@
 // search results): each day header, sticky, then its rows. Sticky headers
 // must be the scroll view's direct children, so the list is built flat and
 // the headers' indices collected.
-import type { Id } from "@pocket/shared";
+import type { Id, Transaction } from "@pocket/shared";
 import type { ReactElement } from "react";
 import type { LocalData } from "@/data/local";
 import { DayHeader, MonthHeader } from "./DayHeader";
@@ -15,7 +15,7 @@ import {
 } from "./days";
 import { highlightRanges } from "./filters";
 import { openTransaction } from "./routes";
-import { TransactionRow } from "./TransactionRow";
+import { SwipeRow } from "./SwipeRow";
 
 export type ListOptions = {
   ctx: RowContext;
@@ -23,6 +23,8 @@ export type ListOptions = {
   /** Search: the words to highlight, and the rows found by their amount. */
   query?: string;
   amountMatches?: Set<Id>;
+  /** Swipe end to start, or TalkBack's _Supprimer_. */
+  onDelete: (tx: Transaction) => void;
 };
 
 /** Appends day headers (their indices to `sticky`) and rows to `items`. */
@@ -48,12 +50,13 @@ export function pushDays(
     );
     for (const tx of day.transactions) {
       items.push(
-        <TransactionRow
+        <SwipeRow
           key={tx.id}
           text={rowText(tx, o.ctx, o.delivery[tx.id])}
           onPress={() => openTransaction(tx.id)}
           highlight={highlight}
           amountMatch={o.amountMatches?.has(tx.id) ?? false}
+          onDelete={() => o.onDelete(tx)}
         />,
       );
     }

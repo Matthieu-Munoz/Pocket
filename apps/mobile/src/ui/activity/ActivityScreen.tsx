@@ -11,11 +11,13 @@ import { PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import {
   ERROR_MESSAGES,
+  type Id,
   type IsoDate,
   type MonthKey,
   monthSwitcherText,
   monthWords,
   POCKET_TIME_ZONE,
+  type Transaction,
   todayIn,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -59,6 +61,7 @@ import {
   useSessionMonth,
   useSessionSearchOpen,
 } from "./session";
+import { useDelete } from "./useDelete";
 import { useOlderMonth } from "./useOlderMonth";
 
 /** _Ajouter une dépense_ (09-content § Navigation and titles: the Add button's name). */
@@ -221,13 +224,33 @@ function MonthView({
   const future = month > bounds.current;
   const cached = data.months.includes(month);
   const older = useOlderMonth(month, !future && !cached);
+  // Rows of a fetched month that were deleted here (the cache's rows leave
+  // the list through the queue).
+  const [hidden, setHidden] = useState<ReadonlySet<Id>>(new Set());
+  const local = useMemo(
+    () => ({
+      hide: (tx: Transaction) => setHidden((h) => new Set(h).add(tx.id)),
+      show: (tx: Transaction) =>
+        setHidden((h) => {
+          const next = new Set(h);
+          next.delete(tx.id);
+          return next;
+        }),
+    }),
+    [],
+  );
+  const remove = useDelete(cached ? undefined : local);
   const txs = useMemo(() => {
     if (future) return [];
     if (cached) return monthTransactions(data.transactions, month, rules);
     return older.state.status === "ready"
-      ? monthTransactions(older.state.transactions, month, rules)
+      ? monthTransactions(
+          older.state.transactions.filter((t) => !hidden.has(t.id)),
+          month,
+          rules,
+        )
       : [];
-  }, [future, cached, data.transactions, month, rules, older.state]);
+  }, [future, cached, data.transactions, month, rules, older.state, hidden]);
   const days = useMemo(() => groupByDay(txs, today), [txs, today]);
   const text = monthSwitcherText(month, today, rules, { menu: false });
 
@@ -278,7 +301,11 @@ function MonthView({
       />,
     );
   } else {
-    pushDays(items, sticky, days, { ctx, delivery: data.delivery });
+    pushDays(items, sticky, days, {
+      ctx,
+      delivery: data.delivery,
+      onDelete: remove,
+    });
   }
 
   return (
