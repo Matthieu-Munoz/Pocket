@@ -1,5 +1,7 @@
 import {
   ApiError,
+  ERROR_MESSAGES,
+  type ErrorCode,
   type Id,
   type SyncOp,
   type SyncResult,
@@ -47,7 +49,9 @@ function fakeServer() {
   const batches: SyncOp[][] = [];
   let writes = 0;
   let mode: Mode = "ok";
-  let reject: (op: SyncOp) => string | null = () => null;
+  /** A French reason, or the code and reason the server answers. */
+  type Rejection = string | { code?: ErrorCode; reason?: string } | null;
+  let reject: (op: SyncOp) => Rejection = () => null;
   let bootstrapError: ApiError | null = null;
   let bootstraps = 0;
   let pause: Promise<void> | null = null;
@@ -56,8 +60,13 @@ function fakeServer() {
   const applyOp = (op: SyncOp): SyncResult => {
     const replay = ledger.get(op.opId);
     if (replay) return replay;
-    const reason = reject(op);
-    if (reason) return { opId: op.opId, status: "rejected", reason };
+    const rejection = reject(op);
+    if (rejection)
+      return {
+        opId: op.opId,
+        status: "rejected",
+        ...(typeof rejection === "string" ? { reason: rejection } : rejection),
+      };
     writes++;
     if (op.kind === "tx.upsert") {
       const { clientOpId: _, ...body } = op.body;
@@ -121,7 +130,7 @@ function fakeServer() {
     setMode(next: Mode) {
       mode = next;
     },
-    rejectWhen(fn: (op: SyncOp) => string | null) {
+    rejectWhen(fn: (op: SyncOp) => Rejection) {
       reject = fn;
     },
     failBootstrap(error: ApiError | null) {
@@ -271,7 +280,9 @@ describe("sending the queue", () => {
     const store = await cachedStore();
     store.setOnline(false);
     server.rejectWhen((op) =>
-      op.kind === "tx.upsert" && op.id === T1 ? "not_found" : null,
+      op.kind === "tx.upsert" && op.id === T1
+        ? { code: "not_found", reason: "Cet élément n’existe plus" }
+        : null,
     );
     await store.saveTransaction(T1, upsertBody());
     await store.saveTransaction(T2, upsertBody());
@@ -332,12 +343,56 @@ describe("sending the queue", () => {
     expect(store.getStatus().failed).toBe(1);
 
     // Deleting it must reach the server (the create may be there) and then settle.
-    server.rejectWhen((op) => (op.kind === "tx.delete" ? "not_found" : null));
+    server.rejectWhen((op) =>
+      op.kind === "tx.delete"
+        ? { code: "not_found", reason: "Cet élément n’existe plus" }
+        : null,
+    );
     await store.deleteTransaction(T1);
     await flush();
     expect(server.batches.at(-1)?.map((op) => op.kind)).toEqual(["tx.delete"]);
     expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
-    expect(tx(store, T1)).toBeUndefined();
+    expect(tx(store, T1)?.deletedAt).not.toBeNull();
+
+    // Undo brings the failed edit back and sends nothing: the server never had it.
+    const sentBefore = server.batches.length;
+    await store.undoDelete(T1);
+    await flush();
+    expect(server.batches).toHaveLength(sentBefore);
+    expect(tx(store, T1)).toMatchObject({ amount: 1390, deletedAt: null });
+    expect(store.getLocal().data?.delivery[T1]).toBe("failed");
+    expect(store.getLocal().data?.failures[T1]?.reason).toBe("Compte supprimé");
+  });
+
+  it("only the code says not_found: a delete rejected with that text alone stays failed", async () => {
+    const store = await cachedStore();
+    server.rejectWhen((op) =>
+      op.kind === "tx.delete" ? "Cet élément n’existe plus" : null,
+    );
+    await store.deleteTransaction(SALAIRE);
+    await flush();
+    expect(store.getStatus()).toEqual({
+      state: "failed",
+      queued: 0,
+      failed: 1,
+    });
+  });
+
+  it("a rejection without a reason reads from its code, else says the server failed", async () => {
+    const store = await cachedStore();
+    server.rejectWhen((op) =>
+      op.kind === "tx.upsert"
+        ? op.id === T1
+          ? { code: "not_found" }
+          : {}
+        : null,
+    );
+    await store.saveTransaction(T1, upsertBody());
+    await store.saveTransaction(T2, upsertBody());
+    await flush();
+    const failures = store.getLocal().data?.failures;
+    expect(failures?.[T1]?.reason).toBe(ERROR_MESSAGES.not_found);
+    expect(failures?.[T2]?.reason).toBe(ERROR_MESSAGES.server);
   });
 
   it("an invalid batch (400) fails only the ops that break the contract", async () => {

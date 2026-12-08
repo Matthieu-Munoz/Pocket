@@ -18,7 +18,6 @@ import {
   ERROR_MESSAGES,
   type Id,
   newId as makeId,
-  type SyncOp,
   type SyncResult,
   syncOpSchema,
   type TransactionUpsert,
@@ -130,28 +129,19 @@ function toApiError(error: unknown): ApiError {
     : new ApiError(0, "network", ERROR_MESSAGES.network);
 }
 
-/** The server's reason in French when it sent an error code. */
-function readableReason(reason: string | undefined): string {
-  if (!reason) return ERROR_MESSAGES.server;
-  return reason in ERROR_MESSAGES
-    ? ERROR_MESSAGES[reason as keyof typeof ERROR_MESSAGES]
-    : reason;
-}
-
 /**
- * The server's answer as the queue keeps it: reasons in French, and a
- * `tx.delete` answered `not_found` counted as done. That delete went out
- * because an earlier attempt may have created the transaction; the server
- * says it never did, so there is nothing left to delete.
+ * The server's answer as the queue keeps it: a rejection shows the server's
+ * French reason, else the message for its code, else the generic one. What a
+ * rejection means is read from `code` only (queue.ts: a `tx.delete` answered
+ * `not_found` is done), never from the reason's wording.
  */
-function settledResult(ops: SyncOp[]) {
-  const kinds = new Map(ops.map((op) => [op.opId, op.kind]));
-  return (r: SyncResult): SyncResult => {
-    if (r.status === "ok") return { ...r, reason: undefined };
-    if (r.reason === "not_found" && kinds.get(r.opId) === "tx.delete")
-      return { opId: r.opId, status: "ok" };
-    return { ...r, reason: readableReason(r.reason) };
-  };
+function settledResult(r: SyncResult): SyncResult {
+  if (r.status === "ok") return { opId: r.opId, status: "ok" };
+  const fromCode =
+    r.code && r.code in ERROR_MESSAGES
+      ? ERROR_MESSAGES[r.code as keyof typeof ERROR_MESSAGES]
+      : undefined;
+  return { ...r, reason: r.reason || fromCode || ERROR_MESSAGES.server };
 }
 
 export function createDataStore(deps: DataStoreDeps): DataStore {
@@ -286,7 +276,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       if (gen !== generation) return;
       const { results } = await api.sync({ body: { ops } });
       if (gen !== generation) return;
-      queue = applyResults(queue, results.map(settledResult(ops)));
+      queue = applyResults(queue, results.map(settledResult));
       unreachable = false;
       attempt = 0;
       cancelRetry();

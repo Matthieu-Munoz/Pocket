@@ -8,7 +8,9 @@
 // never reused for other content (the server would replay the old result).
 // A rejected op (`failure`) is known not to be on the server. An edit that
 // replaces an op which may be on the server carries `earlierAttempt`, so the
-// transaction still counts as possibly there.
+// transaction still counts as possibly there. A `tx.delete` answered
+// `not_found` is done, and proves nothing: it leaves the queue without going
+// to `sent`.
 import type { Id, SyncOp, SyncResult, TransactionUpsert } from "@pocket/shared";
 
 /** One operation the phone made, in the queue. */
@@ -33,7 +35,11 @@ export type QueueState = {
   pending: QueuedOp[];
   /** Acknowledged, but not yet in the cached bootstrap: still applied on top of it. */
   sent: QueuedOp[];
-  /** A create removed by the delete of a transaction that never reached the server, kept for undo. */
+  /**
+   * The ops the last delete took out of `pending`, kept for its undo: all of
+   * them for a transaction that never reached the server, else its failed ops
+   * (the queued `tx.delete` supersedes them).
+   */
   parked: { id: Id; at: string; ops: QueuedOp[] } | null;
 };
 
@@ -130,9 +136,10 @@ export function enqueueUpsert(
 /**
  * Delete a transaction. One that never reached the server leaves the queue
  * altogether (its ops are parked for undo); otherwise a `tx.delete` is queued
- * and its failed ops are dropped: the delete supersedes them, and a failed
- * upsert retried after it would bring the transaction back. Either way the
- * previous delete's undo is over (one snackbar at a time).
+ * and its failed ops leave `pending` for `parked`: the delete supersedes them
+ * (a failed upsert retried after it would bring the transaction back), and
+ * undo puts them back. Either way the previous delete's undo is over (one
+ * snackbar at a time).
  */
 export function enqueueDelete(
   q: QueueState,
@@ -148,34 +155,44 @@ export function enqueueDelete(
       parked: { id, at: ctx.now, ops },
     };
   }
-  const pending = q.pending.filter(
-    (o) => !(isFor(id)(o) && o.failure !== null),
-  );
-  return { ...q, pending: [...pending, deleteOp(id, ctx)], parked: null };
+  const failed = (o: QueuedOp) => isFor(id)(o) && o.failure !== null;
+  const dropped = q.pending.filter(failed);
+  const pending = q.pending.filter((o) => !failed(o));
+  return {
+    ...q,
+    pending: [...pending, deleteOp(id, ctx)],
+    parked: dropped.length > 0 ? { id, at: ctx.now, ops: dropped } : null,
+  };
 }
 
 /**
  * _Annuler_ after a delete (patterns.md § Undo across the offline queue):
  * created offline and unsent → the create comes back, nothing is ever sent;
  * the delete still queued → it is removed; the delete sent (or in flight) →
- * a `tx.restore` is queued.
+ * a `tx.restore` is queued. The ops the delete parked come back as they were
+ * (in the delete's place, or after the restore): the transaction is restored
+ * exactly, failed edits included.
  */
 export function undoDelete(
   q: QueueState,
   id: Id,
   ctx: QueueContext,
 ): QueueState {
-  if (q.parked?.id === id) {
-    return { ...q, pending: [...q.pending, ...q.parked.ops], parked: null };
-  }
-  const index = lastIndexFor(q, id);
-  const last = q.pending[index];
+  const back = q.parked?.id === id ? q.parked.ops : [];
+  const rest: QueueState = back.length > 0 ? { ...q, parked: null } : q;
+  const index = lastIndexFor(rest, id);
+  const last = rest.pending[index];
   if (last?.op.kind === "tx.delete" && (!last.attempted || last.failure)) {
-    return { ...q, pending: q.pending.filter((_, i) => i !== index) };
+    const pending = [...rest.pending];
+    pending.splice(index, 1, ...back);
+    return { ...rest, pending };
   }
-  if (!maybeOnServer(q, id, ctx)) return q;
+  if (!maybeOnServer(rest, id, ctx)) {
+    if (back.length === 0) return q;
+    return { ...rest, pending: [...rest.pending, ...back] };
+  }
   const op: SyncOp = { opId: ctx.newId(), kind: "tx.restore", id };
-  return { ...q, pending: [...q.pending, queued(op, ctx)] };
+  return { ...rest, pending: [...rest.pending, queued(op, ctx), ...back] };
 }
 
 /** These ops are about to be sent. */
@@ -189,7 +206,14 @@ export function markAttempted(q: QueueState, opIds: Id[]): QueueState {
   };
 }
 
-/** `POST sync` answered: `ok` ops move to `sent`, `rejected` ones keep their place with the reason. */
+/**
+ * `POST sync` answered: `ok` ops move to `sent`, `rejected` ones keep their
+ * place with the reason. A `tx.delete` rejected `not_found` is done: it went
+ * out because an earlier attempt may have created the transaction, and the
+ * server says it never did. It leaves the queue without going to `sent`, so
+ * it never counts as the transaction being on the server (an undo then
+ * queues no `tx.restore` the server would reject forever).
+ */
 export function applyResults(q: QueueState, results: SyncResult[]): QueueState {
   const byOpId = new Map(results.map((r) => [r.opId, r]));
   const pending: QueuedOp[] = [];
@@ -198,6 +222,7 @@ export function applyResults(q: QueueState, results: SyncResult[]): QueueState {
     const result = byOpId.get(o.op.opId);
     if (!result) pending.push(o);
     else if (result.status === "ok") sent.push({ ...o, failure: null });
+    else if (result.code === "not_found" && o.op.kind === "tx.delete") continue;
     else pending.push({ ...o, failure: result.reason ?? "rejected" });
   }
   return { ...q, pending, sent };

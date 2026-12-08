@@ -237,9 +237,108 @@ describe("enqueueDelete and undoDelete", () => {
       tid("a1"),
     ]);
     q = applyResults(q, [
-      { opId: tid("a1"), status: "rejected", reason: "not_found" },
+      {
+        opId: tid("a1"),
+        status: "rejected",
+        code: "conflict",
+        reason: "Ce mois est clôturé",
+      },
     ]);
     expect(undoDelete(q, ON_SERVER, ctx).pending).toEqual([]);
+  });
+
+  /** A create sent without an answer, then an edit the server rejected. */
+  function failedEditOfCreateInFlight(ctx: QueueContext): QueueState {
+    let q = enqueueUpsert(emptyQueue(), NEW, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = enqueueUpsert(q, NEW, upsertBody({ amount: 1390 }), ctx);
+    q = markAttempted(q, [tid("a2")]);
+    return applyResults(q, [
+      { opId: tid("a2"), status: "rejected", reason: "Compte supprimé" },
+    ]);
+  }
+
+  it("delete keeps the failed ops it drops with it; undo puts them back exactly", () => {
+    const ctx = context([]);
+    const before = failedEditOfCreateInFlight(ctx);
+    const deleted = enqueueDelete(before, NEW, ctx);
+    expect(kinds(deleted)).toEqual([`tx.delete:${NEW}`]);
+    expect(deleted.parked).toEqual({
+      id: NEW,
+      at: NOW,
+      ops: before.pending,
+    });
+    const undone = undoDelete(deleted, NEW, ctx);
+    expect(undone.pending).toEqual(before.pending);
+    expect(undone.parked).toBeNull();
+  });
+
+  it("undo after that delete was sent queues a restore, then the failed ops as they were", () => {
+    const ctx = context();
+    let q = enqueueUpsert(emptyQueue(), ON_SERVER, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = applyResults(q, [
+      { opId: tid("a1"), status: "rejected", reason: "Compte supprimé" },
+    ]);
+    const failed = q.pending;
+    q = ackAll(enqueueDelete(q, ON_SERVER, ctx));
+    q = undoDelete(q, ON_SERVER, ctx);
+    expect(kinds(q)).toEqual([
+      `tx.restore:${ON_SERVER}`,
+      `tx.upsert:${ON_SERVER}`,
+    ]);
+    expect(q.pending.slice(1)).toEqual(failed);
+  });
+
+  it("a tx.delete answered not_found is done, and not taken as the row being on the server", () => {
+    const ctx = context([]);
+    const before = failedEditOfCreateInFlight(ctx);
+    let q = enqueueDelete(before, NEW, ctx);
+    q = markAttempted(q, [tid("a3")]);
+    q = applyResults(q, [
+      {
+        opId: tid("a3"),
+        status: "rejected",
+        code: "not_found",
+        reason: "Cet élément n’existe plus",
+      },
+    ]);
+    expect(q.pending).toEqual([]);
+    expect(q.sent).toEqual([]);
+    // Undo brings the failed edit back and queues no restore: the server never had it.
+    const undone = undoDelete(q, NEW, ctx);
+    expect(undone.pending).toEqual(before.pending);
+    expect(sendable(undone)).toEqual([]);
+  });
+
+  it("a tx.delete answered not_found with nothing parked leaves nothing to undo", () => {
+    const ctx = context([]);
+    let q = enqueueUpsert(emptyQueue(), NEW, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = enqueueDelete(q, NEW, ctx);
+    q = markAttempted(q, [tid("a2")]);
+    q = applyResults(q, [
+      { opId: tid("a1"), status: "rejected", reason: "Compte supprimé" },
+      { opId: tid("a2"), status: "rejected", code: "not_found" },
+    ]);
+    expect(kinds(q)).toEqual([`tx.upsert:${NEW}`]);
+    expect(q.sent).toEqual([]);
+    expect(kinds(undoDelete(q, NEW, ctx))).toEqual([`tx.upsert:${NEW}`]);
+  });
+
+  it("not_found on any other op is a failure like the others", () => {
+    const ctx = context();
+    let q = enqueueUpsert(emptyQueue(), ON_SERVER, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = applyResults(q, [
+      {
+        opId: tid("a1"),
+        status: "rejected",
+        code: "not_found",
+        reason: "Cet élément n’existe plus",
+      },
+    ]);
+    expect(q.pending[0]?.failure).toBe("Cet élément n’existe plus");
   });
 
   it("a second delete ends the first one's undo: its parked create is gone", () => {
@@ -266,14 +365,14 @@ describe("results and failures", () => {
     q = markAttempted(q, [tid("a1"), tid("a2"), tid("a3")]);
     q = applyResults(q, [
       { opId: tid("a1"), status: "ok" },
-      { opId: tid("a2"), status: "rejected", reason: "not_found" },
+      { opId: tid("a2"), status: "rejected", reason: "Compte supprimé" },
       { opId: tid("a3"), status: "ok" },
     ]);
     expect(q.sent.map((o) => o.op.opId)).toEqual([tid("a1"), tid("a3")]);
     expect(q.pending).toHaveLength(1);
     expect(q.pending[0]).toMatchObject({
       op: { opId: tid("a2") },
-      failure: "not_found",
+      failure: "Compte supprimé",
     });
   });
 
