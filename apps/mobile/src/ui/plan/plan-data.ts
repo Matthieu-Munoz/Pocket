@@ -1,13 +1,10 @@
-// What the Plan tab reads and computes (plan.md § Data): the stored plan from
-// the API, the engine's PlanContext built from it, and the month's view
-// (summary figures, then groups with their totals and lines).
-//
-// Phase 1 reads the plan online only. Transactions, carried entries and
-// closes stay empty until Phase 2 brings the phone's cache, so a rollover
-// carry doesn't show yet and every month is computed, none from a snapshot.
+// What the Plan tab reads and computes (plan.md § Data): the stored plan and
+// its actuals from the phone's cache (`useLocalData`, readable offline), the
+// engine's PlanContext built from them, and the month's view (summary
+// figures, then groups with their totals and lines).
 import {
-  type ApiClient,
   addMonths,
+  type BootstrapResponse,
   budgetMonthOf,
   type Cents,
   type Group,
@@ -24,7 +21,7 @@ import {
   planSummary,
 } from "@pocket/shared";
 
-/** The stored plan: everything the Plan tab loads. */
+/** What the Plan tab plans with: the stored plan, and what happened. */
 export type PlanSource = {
   rules: MonthStartRule[];
   /** Active and archived: an archived line still plans the month it was archived in. */
@@ -32,28 +29,49 @@ export type PlanSource = {
   lines: Line[];
   overrides: LineOverride[];
   setupDone: boolean;
+  /** The cache's transactions (soft-deleted ones included), carry, closes and balances. */
+  actuals?: Pick<
+    PlanContext,
+    | "transactions"
+    | "carried"
+    | "pendingTransfers"
+    | "pots"
+    | "accounts"
+    | "closes"
+  >;
 };
 
-const ARCHIVED = { query: { archived: "true" as const } };
-
-/** Reads settings, groups and lines (active, then archived) in parallel. */
-export async function loadPlanSource(
-  client: Pick<ApiClient, "settingsGet" | "groupsList" | "linesList">,
-): Promise<PlanSource> {
-  const [settings, groups, archivedGroups, lines, archivedLines] =
-    await Promise.all([
-      client.settingsGet(),
-      client.groupsList(),
-      client.groupsList(ARCHIVED),
-      client.linesList(),
-      client.linesList(ARCHIVED),
-    ]);
+/** The Plan tab's source from the phone's cache (the bootstrap with the queue applied). */
+export function planSourceFrom(
+  data: Pick<
+    BootstrapResponse,
+    | "settings"
+    | "rules"
+    | "groups"
+    | "lines"
+    | "overrides"
+    | "transactions"
+    | "carried"
+    | "pendingTransfers"
+    | "pots"
+    | "accounts"
+    | "closes"
+  >,
+): PlanSource {
   return {
-    rules: settings.rules,
-    groups: [...groups.groups, ...archivedGroups.groups],
-    lines: [...lines.lines, ...archivedLines.lines],
-    overrides: [...lines.overrides, ...archivedLines.overrides],
-    setupDone: settings.settings.setupDoneAt !== null,
+    rules: data.rules,
+    groups: data.groups,
+    lines: data.lines,
+    overrides: data.overrides,
+    setupDone: data.settings.setupDoneAt !== null,
+    actuals: {
+      transactions: data.transactions,
+      carried: data.carried,
+      pendingTransfers: data.pendingTransfers,
+      pots: data.pots,
+      accounts: data.accounts,
+      closes: data.closes,
+    },
   };
 }
 
@@ -73,12 +91,12 @@ export function buildPlanContext(
     groups: source.groups,
     lines: source.lines,
     overrides: source.overrides,
-    transactions: [],
-    carried: [],
-    pendingTransfers: [],
-    pots: [],
-    accounts: [],
-    closes: [],
+    transactions: source.actuals?.transactions ?? [],
+    carried: source.actuals?.carried ?? [],
+    pendingTransfers: source.actuals?.pendingTransfers ?? [],
+    pots: source.actuals?.pots ?? [],
+    accounts: source.actuals?.accounts ?? [],
+    closes: source.actuals?.closes ?? [],
   };
 }
 

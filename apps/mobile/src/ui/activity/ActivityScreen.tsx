@@ -5,7 +5,9 @@
 // month has nothing yet, a past month outside the cache is fetched. Pull to
 // refresh sends the queue and refetches; a failed refetch is the snackbar
 // _Le serveur ne répond pas. Réessaie dans un moment._ (the cache stays).
-// The Add button sits at the bottom end, above the snackbar.
+// The Add button sits at the bottom end, above the snackbar. The top app
+// bar holds the sync status icon (when there is something to say), then
+// search.
 
 import { PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
@@ -36,6 +38,7 @@ import { COPY } from "../copy";
 import { MonthNote, MonthSwitcher } from "../plan/MonthSwitcher";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
+import { SyncStatusButton } from "../sync/SyncStatusButton";
 import { AddButton } from "../system/AddButton";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
@@ -101,11 +104,14 @@ export function ActivityScreen() {
           topLevel
           actions={
             data ? (
-              <IconButton
-                icon="search"
-                label={C.search}
-                onPress={() => setSearchOpen(true)}
-              />
+              <>
+                <SyncStatusButton data={data} />
+                <IconButton
+                  icon="search"
+                  label={C.search}
+                  onPress={() => setSearchOpen(true)}
+                />
+              </>
             ) : null
           }
         >

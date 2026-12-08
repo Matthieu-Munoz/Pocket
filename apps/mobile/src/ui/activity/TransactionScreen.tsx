@@ -26,7 +26,7 @@ import {
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { type LocalData, useLocalData } from "@/data/local";
 import { retryFailed } from "@/data/mutations";
@@ -55,16 +55,20 @@ function goBack() {
 export function TransactionScreen({ id }: { id: Id }) {
   const { data } = useLocalData();
   const remove = useDelete();
-  const tx =
+  // Deleted from here: keep showing it while the screen goes back.
+  const leaving = useRef<Transaction | null>(null);
+  const found =
     data?.transactions.find((t) => t.id === id) ?? fetchedTransaction(id);
+  const tx = leaving.current ?? found;
   if (!data) return <Screen onBack={goBack} />;
-  if (!tx || tx.deletedAt !== null)
+  if (!tx || (tx.deletedAt !== null && !leaving.current))
     return (
       <Screen onBack={goBack}>
         <EmptyState icon="search_off" title={ERROR_MESSAGES.not_found} />
       </Screen>
     );
   const del = () => {
+    leaving.current = tx;
     goBack();
     remove(tx);
   };

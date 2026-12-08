@@ -1,10 +1,7 @@
 import {
-  type ApiClient,
   type Group,
   type Id,
   type IsoDate,
-  type Line,
-  type LineOverride,
   type MonthKey,
   planFor,
 } from "@pocket/shared";
@@ -12,12 +9,13 @@ import {
   exampleIds,
   exampleWorld as W,
 } from "@pocket/shared/fixtures/example-world";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { bootstrapFixture } from "@/data/test-fixtures";
 import {
   buildPlanContext,
-  loadPlanSource,
   monthBounds,
   type PlanSource,
+  planSourceFrom,
   planView,
 } from "./plan-data";
 
@@ -35,71 +33,47 @@ const seeded: PlanSource = {
   setupDone: true,
 };
 
-const archived = <T extends { archivedAt: string | null }>(x: T): T => ({
-  ...x,
-  archivedAt: "2026-11-20T10:00:00.000Z",
-});
-
-describe("loadPlanSource", () => {
-  it("reads settings, active and archived groups and lines, in one go", async () => {
-    const group = W.groups[0] as Group;
-    const oldGroup = archived(W.groups[1] as Group);
-    const line = W.lines[0] as Line;
-    const oldLine = archived(W.lines[1] as Line);
-    const override: LineOverride = {
-      id: "01939a00-0000-7000-8000-000000000901" as Id,
-      lineId: oldLine.id,
-      month: m("2026-11"),
-      amount: 7000,
-      createdAt: "2026-11-01T10:00:00.000Z",
-      updatedAt: "2026-11-01T10:00:00.000Z",
-    };
-    const groupsList = vi.fn(
-      async (args?: { query?: { archived?: string } }) =>
-        args?.query?.archived === "true"
-          ? { groups: [oldGroup] }
-          : { groups: [group] },
-    );
-    const linesList = vi.fn(async (args?: { query?: { archived?: string } }) =>
-      args?.query?.archived === "true"
-        ? { lines: [oldLine], overrides: [override] }
-        : { lines: [line], overrides: [] },
-    );
-    const client = {
-      settingsGet: async () => ({ settings: W.settings, rules: W.rules }),
-      groupsList,
-      linesList,
-    } as unknown as ApiClient;
-
-    const source = await loadPlanSource(client);
-
+describe("planSourceFrom", () => {
+  it("reads the stored plan and its actuals from the phone's cache", () => {
+    const b = bootstrapFixture();
+    const source = planSourceFrom(b);
     expect(source).toEqual({
-      rules: W.rules,
-      groups: [group, oldGroup],
-      lines: [line, oldLine],
-      overrides: [override],
+      rules: b.rules,
+      groups: b.groups,
+      lines: b.lines,
+      overrides: b.overrides,
       setupDone: true,
+      actuals: {
+        transactions: b.transactions,
+        carried: b.carried,
+        pendingTransfers: b.pendingTransfers,
+        pots: b.pots,
+        accounts: b.accounts,
+        closes: b.closes,
+      },
     });
-    expect(groupsList).toHaveBeenCalledTimes(2);
-    expect(linesList).toHaveBeenCalledTimes(2);
   });
 
-  it("knows when setup isn't finished", async () => {
-    const client = {
-      settingsGet: async () => ({
-        settings: { ...W.settings, setupDoneAt: null, setupStep: "lines" },
-        rules: [],
-      }),
-      groupsList: async () => ({ groups: [] }),
-      linesList: async () => ({ lines: [], overrides: [] }),
-    } as unknown as ApiClient;
-    const source = await loadPlanSource(client);
+  it("knows when setup isn't finished", () => {
+    const b = bootstrapFixture();
+    const source = planSourceFrom({
+      ...b,
+      settings: { ...b.settings, setupDoneAt: null, setupStep: "lines" },
+    });
     expect(source.setupDone).toBe(false);
+  });
+
+  it("plans the month with its transactions", () => {
+    const b = bootstrapFixture();
+    const ctx = buildPlanContext(planSourceFrom(b), d("2026-12-10"));
+    expect(ctx.transactions).toBe(b.transactions);
+    expect(ctx.accounts).toBe(b.accounts);
+    expect(ctx.closes).toBe(b.closes);
   });
 });
 
 describe("buildPlanContext", () => {
-  it("carries the stored plan, with no transactions, carry or closes yet", () => {
+  it("without actuals, carries the stored plan alone", () => {
     const ctx = buildPlanContext(seeded, d("2026-12-10"));
     expect(ctx).toEqual({
       rules: W.rules,
