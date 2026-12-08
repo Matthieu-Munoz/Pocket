@@ -516,7 +516,7 @@ Applies to Activity. Uses [Search](components/pocket-controls.md#text-field-fami
 ### Entry
 
 - **Android**: the `search` icon button in Activité's top app bar (_Rechercher_) opens the full-screen search view (a Pocket screen on the page), with the Pocket search field at the top, placeholder _Rechercher une opération_ ([Text field family](components/pocket-controls.md#text-field-family)). The filter chips row sits beneath the field. Back closes it and restores the month view.
-- **Web** (every width): a search field always visible at the top of the list (the list pane at expanded). The filter chips row sits under it.
+- **Web** (every width): a search field always visible at the top of the list (the list pane from large). The filter chips row sits under it.
 - In the month view the filter chips are always visible under the Month switcher, in one row that scrolls sideways. There is no filter toggle ([Decisions](#decisions), 13).
 
 ### What a query matches
