@@ -114,7 +114,7 @@ export type DataStore = {
   syncNow(): Promise<void>;
   /** Sync, then fetch the bootstrap into the cache. Rejects with the `ApiError` if the fetch fails. */
   refresh(): Promise<void>;
-  /** App back in the foreground: refresh if the cache is old, else sync. */
+  /** App back in the foreground: refresh if the cache is old and the phone online, else sync. */
   onForeground(): Promise<void>;
   /** Logout: forget the cache and the queue. */
   clear(): Promise<void>;
@@ -273,7 +273,8 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
         queue,
         results.map((r) => ({
           ...r,
-          reason: r.reason && readableReason(r.reason),
+          reason:
+            r.status === "rejected" ? readableReason(r.reason) : undefined,
         })),
       );
       unreachable = false;
@@ -453,7 +454,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     onForeground() {
       const stale =
         now().getTime() - lastBootstrapAt > FOREGROUND_REFRESH_AFTER_MS;
-      return stale ? refresh().catch(noop) : syncNow();
+      return stale && online ? refresh().catch(noop) : syncNow();
     },
 
     async clear() {

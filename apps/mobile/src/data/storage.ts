@@ -20,22 +20,25 @@ export function emptyQueue(): QueueState {
   return { pending: [], sent: [], parked: null };
 }
 
+/** A deep copy (JSON data only). */
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
 /** For tests, and a fallback that keeps the app usable if SQLite won't open. */
 export function createMemoryStorage(): Storage {
   let cache: BootstrapResponse | null = null;
   let queue: QueueState = emptyQueue();
   return {
     async loadCache() {
-      return cache && structuredClone(cache);
+      return cache && copy(cache);
     },
     async saveCache(bootstrap) {
-      cache = structuredClone(bootstrap);
+      cache = copy(bootstrap);
     },
     async loadQueue() {
-      return structuredClone(queue);
+      return copy(queue);
     },
     async saveQueue(next) {
-      queue = structuredClone(next);
+      queue = copy(next);
     },
     async clear() {
       cache = null;
