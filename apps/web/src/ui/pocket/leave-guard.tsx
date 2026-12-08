@@ -15,7 +15,7 @@ import {
 } from "react";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
-import { leavingHref } from "./leave-guard-logic";
+import { leavingHref, TraversalGuard } from "./leave-guard-logic";
 
 /** 09-content § Confirmation dialogs: leave with unsaved changes. */
 export const LEAVE_TITLE = `Abandonner les modifications${NARROW_NBSP}?`;
@@ -30,7 +30,7 @@ const LeaveGuardContext = createContext<LeaveGuard | null>(null);
 /**
  * Leaving unsaved changes on the web (patterns § Leaving unsaved changes):
  * while a screen has registered changes (`useLeaveGuard`), every in-app link
- * click, browser back, and any navigation a screen routes through
+ * click, browser back and forward, and any navigation a screen routes through
  * `useConfirmLeave` asks _Abandonner les modifications ?_ first; reload and
  * closing the tab get the browser's own prompt. Mounted once, by the
  * navigation shell.
@@ -85,33 +85,32 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("click", onClick, true);
   }, [router]);
 
-  // Browser back: the history step is undone at once (Next never sees it),
-  // and taken again if the owner abandons.
+  // Browser back and forward: the history step is undone at once, the way it
+  // went (Next never sees it), and taken again if the owner abandons.
   // biome-ignore lint/correctness/useExhaustiveDependencies: isDirty reads a ref
   useEffect(() => {
-    let restoring = false;
-    let leaving = false;
-    const onPopState = (e: PopStateEvent) => {
-      if (leaving) {
-        leaving = false;
-        return;
-      }
-      if (restoring) {
-        restoring = false;
-        e.stopImmediatePropagation();
-        return;
-      }
-      if (!isDirty()) return;
-      e.stopImmediatePropagation();
-      restoring = true;
-      window.history.go(1);
-      setPending(() => () => {
-        leaving = true;
-        window.history.back();
-      });
+    const nav = "navigation" in window ? window.navigation : undefined;
+    const index = () => {
+      const i = nav?.currentEntry?.index ?? -1;
+      return i < 0 ? null : i;
     };
+    const traversal = new TraversalGuard(index(), window.history);
+    // Traversals are measured in popstate; pushes and replaces move the base.
+    const onEntryChange = (e: NavigationCurrentEntryChangeEvent) => {
+      if (e.navigationType !== "traverse") traversal.moved(index());
+    };
+    const onPopState = (e: PopStateEvent) => {
+      const result = traversal.popped(index(), isDirty());
+      if (result === "pass") return;
+      e.stopImmediatePropagation();
+      if (result !== "swallow") setPending(() => result.retake);
+    };
+    nav?.addEventListener("currententrychange", onEntryChange);
     window.addEventListener("popstate", onPopState, true);
-    return () => window.removeEventListener("popstate", onPopState, true);
+    return () => {
+      nav?.removeEventListener("currententrychange", onEntryChange);
+      window.removeEventListener("popstate", onPopState, true);
+    };
   }, []);
 
   // Reload and closing the tab: the browser's own prompt.

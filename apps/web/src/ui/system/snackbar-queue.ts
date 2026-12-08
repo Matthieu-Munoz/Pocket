@@ -50,3 +50,45 @@ export class SnackbarQueue {
     for (const listener of this.listeners) listener();
   }
 }
+
+/**
+ * A snackbar's time left in its phase: shown (snackbarDuration), then leaving
+ * (the exit fade). The same component instance goes from one phase to the
+ * other, so the clock restarts with the exit duration when `leaving` flips;
+ * within a phase, a pause (hover, focus, a re-render) keeps what was left.
+ */
+export class SnackbarClock {
+  private leaving: boolean;
+  private left: number;
+  private startedAt: number | null = null;
+
+  constructor(
+    private readonly item: SnackbarInput,
+    leaving: boolean,
+    private readonly exitDuration: number,
+  ) {
+    this.leaving = leaving;
+    this.left = this.full();
+  }
+
+  /** Starts counting at `now`; returns the ms until the phase ends. */
+  start(now: number, leaving: boolean): number {
+    if (leaving !== this.leaving) {
+      this.leaving = leaving;
+      this.left = this.full();
+    }
+    this.startedAt = now;
+    return Math.max(0, this.left);
+  }
+
+  /** Stops counting at `now`, keeping the time left. */
+  stop(now: number): void {
+    if (this.startedAt === null) return;
+    this.left -= now - this.startedAt;
+    this.startedAt = null;
+  }
+
+  private full(): number {
+    return this.leaving ? this.exitDuration : snackbarDuration(this.item);
+  }
+}

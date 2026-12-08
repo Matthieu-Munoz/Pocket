@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { SnackbarQueue, snackbarDuration } from "./snackbar-queue";
+import {
+  SnackbarClock,
+  SnackbarQueue,
+  snackbarDuration,
+} from "./snackbar-queue";
 
 describe("snackbar timing", () => {
   it("keeps an undo for 8 s and a plain message for 4 s", () => {
@@ -65,5 +69,42 @@ describe("SnackbarQueue (R2: one at a time, a new one replaces it)", () => {
     off();
     q.push({ message: "B" });
     expect(calls).toBe(2);
+  });
+});
+
+describe("SnackbarClock (each phase gets its full time; a pause keeps what is left)", () => {
+  const undo = {
+    message: "Ligne archivée",
+    action: { label: "Annuler", onAction() {} },
+  };
+  const exit = 150;
+
+  it("gives the exit fade its whole duration after the snackbar times out", () => {
+    const clock = new SnackbarClock(undo, false, exit);
+    expect(clock.start(0, false)).toBe(8000);
+    clock.stop(8000);
+    // dismiss(): the same instance re-renders as the leaving copy.
+    expect(clock.start(8000, true)).toBe(exit);
+  });
+
+  it("gives the exit fade its duration, not the show time left, after Annuler", () => {
+    const clock = new SnackbarClock(undo, false, exit);
+    clock.start(0, false);
+    clock.stop(1000);
+    expect(clock.start(1000, true)).toBe(exit);
+  });
+
+  it("resumes a paused snackbar with the time it had left", () => {
+    const clock = new SnackbarClock(undo, false, exit);
+    clock.start(0, false);
+    clock.stop(3000);
+    expect(clock.start(10_000, false)).toBe(5000);
+  });
+
+  it("starts a snackbar mounted as leaving with the exit duration", () => {
+    const clock = new SnackbarClock(undo, true, exit);
+    expect(clock.start(0, true)).toBe(exit);
+    clock.stop(100);
+    expect(clock.start(100, true)).toBe(50);
   });
 });

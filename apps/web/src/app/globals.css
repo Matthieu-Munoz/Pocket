@@ -632,7 +632,7 @@ dialog::backdrop {
   overflow: hidden;
   border-radius: var(--radius-extra-large) var(--radius-extra-large) 0 0;
   background-color: var(--color-surface-container-low);
-  box-shadow: var(--shadow-level1);
+  box-shadow: var(--elevation-shadow-level1);
   color: var(--color-on-surface);
   opacity: 0;
   transition:
@@ -682,7 +682,7 @@ dialog::backdrop {
     max-height: min(calc(var(--spacing-menu-item-dense) * 10), 80vh);
     border-radius: var(--radius-medium);
     background-color: var(--color-surface-container);
-    box-shadow: var(--shadow-level2);
+    box-shadow: var(--elevation-shadow-level2);
     transform-origin: top;
 
     &::backdrop {

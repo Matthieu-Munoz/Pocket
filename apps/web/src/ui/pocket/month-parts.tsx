@@ -6,14 +6,31 @@ import { cx } from "@/ui/system/cx";
 export const HIGHLIGHTED =
   "-mx-1 rounded-extra-small bg-highlight px-1 text-on-highlight";
 
-/** The 8px status dot: outline `pocket.pencilLine` open, filled `pocket.ink` closed. */
-export function StatusDot({ closed }: { closed: boolean }) {
+/**
+ * The 8px status dot: outline `pocket.pencilLine` open, filled `pocket.ink`
+ * closed. On a selected row's secondaryContainer fill both take
+ * onSecondaryContainer, which keeps 3:1 in every theme (contrast more too).
+ */
+export function StatusDot({
+  closed,
+  selected = false,
+}: {
+  closed: boolean;
+  selected?: boolean;
+}) {
   return (
     <span
       aria-hidden
       className={cx(
         "size-status-dot shrink-0 rounded-full",
-        closed ? "bg-ink" : "border-[1.5px] border-pencil-line",
+        closed
+          ? selected
+            ? "bg-on-secondary-container"
+            : "bg-ink"
+          : cx(
+              "border-[1.5px]",
+              selected ? "border-on-secondary-container" : "border-pencil-line",
+            ),
       )}
     />
   );

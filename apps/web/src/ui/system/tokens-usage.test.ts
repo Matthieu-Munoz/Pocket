@@ -92,3 +92,39 @@ describe("kit copy follows French spacing (03-typography § Punctuation, R1)", (
     expect(offending(/« | »/)).toEqual([]);
   });
 });
+
+describe("globals.css reads only variables that exist", () => {
+  // A var() naming nothing makes its declaration invalid at computed-value
+  // time: `box-shadow: var(--shadow-level1)` draws no shadow at all.
+  const globals = readFileSync(new URL("app/globals.css", src), "utf8");
+  const tokens = readFileSync(
+    new URL("../../../packages/tokens/css/tokens.css", src),
+    "utf8",
+  );
+  const declared = new Set(
+    [...`${globals}\n${tokens}`.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]),
+  );
+  /** Set at runtime: next/font's variable, and inline styles in kit components. */
+  const runtime = ["--font-google-sans-flex", "--i", "--icon-"];
+
+  it("declares every var() it reads in globals.css or tokens.css", () => {
+    const unknown = [...globals.matchAll(/var\(\s*(--[\w-]+)/g)]
+      .map((m) => m[1] ?? "")
+      .filter((name) => !declared.has(name))
+      .filter(
+        (name) =>
+          !runtime.some(
+            (r) => name === r || (r.endsWith("-") && name.startsWith(r)),
+          ),
+      );
+    expect([...new Set(unknown)]).toEqual([]);
+  });
+
+  it("sets the runtime variables somewhere in the app", () => {
+    const app = readdirSync(src, { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .map((f) => readFileSync(new URL(f, src), "utf8"))
+      .join("\n");
+    for (const name of runtime) expect(app).toContain(`"${name}`);
+  });
+});

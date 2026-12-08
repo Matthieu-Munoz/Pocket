@@ -4,6 +4,7 @@ import { buttonClasses } from "./button";
 import { Chip } from "./chip";
 import { iconButtonClasses } from "./icon-button";
 import { SegmentedButtons } from "./segmented-buttons";
+import { snackbarActionClasses } from "./snackbar";
 
 const has = (classes: string, name: string) =>
   classes.split(/\s+/).includes(name);
@@ -51,5 +52,10 @@ describe("48px targets on touch web (10-accessibility § Touch and pointer)", ()
     expect(group).not.toContain("overflow-hidden");
     for (const s of html.match(/<button[^>]*role="radio"[^>]*>/g) ?? [])
       expect(s).toMatch(/\btouch-target\b/);
+  });
+
+  it("extends the snackbar's action (Annuler, Ouvrir), whose pill is 40px", () => {
+    expect(has(snackbarActionClasses, "h-button")).toBe(true);
+    expect(has(snackbarActionClasses, "touch-target")).toBe(true);
   });
 });

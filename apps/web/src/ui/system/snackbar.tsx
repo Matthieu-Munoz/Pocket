@@ -15,9 +15,9 @@ import {
 } from "react";
 import {
   type SnackbarAction,
+  SnackbarClock,
   type SnackbarItem,
   SnackbarQueue,
-  snackbarDuration,
 } from "./snackbar-queue";
 
 type SnackbarApi = {
@@ -108,6 +108,10 @@ function useSnackbarLift(ref: RefObject<HTMLDivElement | null>, on: boolean) {
   }, [ref, on]);
 }
 
+/** The action's 40px pill; its target grows to 48px on touch (10-accessibility § Touch and pointer). */
+export const snackbarActionClasses =
+  "state-layer touch-target h-button shrink-0 rounded-full px-3 text-label-large text-inverse-primary focus-visible:outline-inverse-primary";
+
 function Snackbar({
   item,
   leaving = false,
@@ -119,21 +123,22 @@ function Snackbar({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
-  const remaining = useRef(
-    leaving ? motion.web.exit.duration : snackbarDuration(item),
+  // The current snackbar keeps its instance (same key) when it becomes the
+  // leaving one, so its fade can run: the clock then restarts at the exit
+  // duration.
+  const [clock] = useState(
+    () => new SnackbarClock(item, leaving, motion.web.exit.duration),
   );
-  const startedAt = useRef(0);
   useSnackbarLift(ref, !leaving);
 
   useEffect(() => {
     if (paused && !leaving) return;
-    startedAt.current = Date.now();
-    const timer = setTimeout(onDone, remaining.current);
+    const timer = setTimeout(onDone, clock.start(Date.now(), leaving));
     return () => {
       clearTimeout(timer);
-      remaining.current -= Date.now() - startedAt.current;
+      clock.stop(Date.now());
     };
-  }, [paused, leaving, onDone]);
+  }, [clock, paused, leaving, onDone]);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: pausing the timer on hover is not an interaction (WCAG 2.2.1)
@@ -153,7 +158,7 @@ function Snackbar({
       {item.action ? (
         <button
           type="button"
-          className="state-layer h-button shrink-0 rounded-full px-3 text-label-large text-inverse-primary focus-visible:outline-inverse-primary"
+          className={snackbarActionClasses}
           onClick={() => {
             item.action?.onAction();
             onDone();

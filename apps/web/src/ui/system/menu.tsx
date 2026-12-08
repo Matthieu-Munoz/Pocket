@@ -14,7 +14,7 @@ import { cx } from "./cx";
 import { Icon } from "./icon";
 import { iconButtonClasses } from "./icon-button";
 import type { IconName } from "./icon-names";
-import { nextMenuIndex, typeAheadIndex } from "./menu-logic";
+import { menuOrder, menuTypeAhead, nextMenuIndex } from "./menu-logic";
 import { PlainTooltip } from "./tooltip";
 
 export type MenuItem = {
@@ -62,8 +62,9 @@ export function Menu({
   const [open, setOpen] = useState(false);
   const online = useOnline();
 
-  const regular = items.filter((i) => !i.destructive);
-  const destructive = items.filter((i) => i.destructive);
+  const ordered = menuOrder(items);
+  const regular = ordered.filter((i) => !i.destructive);
+  const destructive = ordered.filter((i) => i.destructive);
 
   const menuItems = () =>
     Array.from(
@@ -107,11 +108,7 @@ export function Menu({
       nextMenuIndex(event.key, current, all.length) ??
       (event.ctrlKey || event.metaKey || event.altKey
         ? null
-        : typeAheadIndex(
-            event.key,
-            current,
-            all.map((el) => el.textContent ?? ""),
-          ));
+        : menuTypeAhead(event.key, current, items));
     if (next !== null) {
       event.preventDefault();
       all[next]?.focus();
@@ -119,8 +116,6 @@ export function Menu({
       menuRef.current?.hidePopover();
     }
   };
-
-  const ordered = [...regular, ...destructive];
 
   const renderItem = (item: MenuItem) => {
     const blocked = Boolean(item.writes) && !online;

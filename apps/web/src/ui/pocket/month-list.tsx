@@ -188,7 +188,7 @@ export function MonthList({
                   <span className={cx(row.isCurrent && HIGHLIGHTED)}>
                     {row.title}
                   </span>
-                  <StatusDot closed={row.closed} />
+                  <StatusDot closed={row.closed} selected={row.selected} />
                 </span>
                 {row.range ? (
                   <span
@@ -196,7 +196,9 @@ export function MonthList({
                       "text-body-small",
                       row.disabled
                         ? "text-on-surface/38"
-                        : "text-on-surface-variant",
+                        : row.selected
+                          ? "text-on-secondary-container"
+                          : "text-on-surface-variant",
                     )}
                   >
                     {row.range}
@@ -204,7 +206,16 @@ export function MonthList({
                 ) : null}
               </span>
               {row.closed ? (
-                <span className="text-label-medium text-on-surface-variant">
+                <span
+                  className={cx(
+                    "text-label-medium",
+                    row.disabled
+                      ? "text-on-surface/38"
+                      : row.selected
+                        ? "text-on-secondary-container"
+                        : "text-on-surface-variant",
+                  )}
+                >
                   Clôturé
                 </span>
               ) : null}
