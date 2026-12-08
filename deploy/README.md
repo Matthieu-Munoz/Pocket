@@ -51,6 +51,36 @@ Clones the repo to `/opt/pocket`, generates `/opt/pocket/.env.production`
 (random Postgres password) and installs a daily `pg_dump` cron job for
 `pocket-deploy` (`/opt/pocket-backups`, 14 days).
 
+## 2b. Owner password (once, and to reset it)
+
+Pocket has one user and one password. The server keeps only its scrypt hash,
+in `POCKET_PASSWORD_HASH` in `/opt/pocket/.env.production`, which
+`compose.prod.yml` passes to the web container. Set it from your Mac (Node
+and the repo needed; the VPS needs neither):
+
+```bash
+pnpm auth:set-password --print | ssh pocket-vps \
+  'f=/opt/pocket/.env.production; { grep -v "^POCKET_PASSWORD_HASH=" "$f"; cat; } > "$f.new" && chmod 600 "$f.new" && mv "$f.new" "$f"'
+ssh pocket-vps 'cd /opt/pocket && docker compose -f compose.prod.yml --env-file .env.production up -d --wait web'
+```
+
+The command asks for the password twice (nothing is echoed), prints only the
+`POCKET_PASSWORD_HASH="…"` line on stdout, and the remote side replaces the
+old line. The second command recreates the web container with the new value.
+Keep the line exactly as printed: the double quotes and `\$` escapes are what
+make Docker Compose (and Next.js locally) read the `$`s literally.
+
+Forgotten password: run the same two commands with a new one. Existing
+sessions stay valid; to sign every device out, also run
+`docker compose -f compose.prod.yml --env-file .env.production exec -T db psql -U pocket -d pocket -c 'delete from sessions'`
+in `/opt/pocket`.
+
+Locally, `pnpm auth:set-password` writes the line into `apps/web/.env.local`
+(`--file <path>` for another env file); restart `pnpm dev` afterwards.
+
+Login is rate-limited: after 5 wrong passwords within 15 minutes, logins are
+refused for 5 minutes (HTTP 429 with `Retry-After`).
+
 ## 3. Public hostname (Cloudflare Tunnel)
 
 The VPS publishes its apps through the Cloudflare Tunnel `vps-main`
