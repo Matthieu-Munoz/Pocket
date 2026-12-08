@@ -1,5 +1,5 @@
 {
-  "id": "4595921b-368e-4a81-99c6-ec8543735e1c",
+  "id": "26ba9ac0-b22e-4faa-99c8-f7a401579ded",
   "prevId": "c6bb7a0b-1a68-4a11-9dc7-d4093d25f86f",
   "version": "7",
   "dialect": "postgresql",
@@ -882,7 +882,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "pending_transfers_to_account_id_accounts_id_fk": {
@@ -908,7 +908,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "pending_transfers_source_transaction_id_transactions_id_fk": {
@@ -921,7 +921,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "pending_transfers_transfer_transaction_id_transactions_id_fk": {
@@ -934,7 +934,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -1629,7 +1629,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "transactions_to_account_id_accounts_id_fk": {
@@ -1655,7 +1655,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "transactions_line_id_lines_id_fk": {
@@ -1681,7 +1681,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

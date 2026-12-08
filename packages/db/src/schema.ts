@@ -6,10 +6,16 @@
 // (`2026-12-08T20:14:00.000Z`). The server-only tables (`sessions`,
 // `login_attempts`, `sync_ops`) have no domain schema and use `Date` timestamps.
 //
-// Foreign keys are `on delete restrict`, except where a line or a transaction
-// goes away: `transaction_tags` and `line_overrides` cascade (they belong to
-// their row), `transactions.line_id` and `carried_entries.line_id` set null
-// (the money stays, hors plan). A line with history stays deletable.
+// Foreign keys are `on delete restrict` (accounts, groups, and lines that feed
+// or draw on a pot), except where history must outlive what it points at:
+// - `transaction_tags` and `line_overrides` cascade: they belong to their row;
+// - `transactions.line_id` and `carried_entries.line_id` set null: the money
+//   stays, hors plan, so a line with history stays deletable;
+// - every reference to a pot from `transactions` and `pending_transfers` sets
+//   null: an empty pot can be deleted and its money history stays on the
+//   accounts (patterns.md, Confirmations);
+// - `pending_transfers.source_transaction_id` and `transfer_transaction_id`
+//   set null, so purging soft-deleted transactions is never blocked.
 import {
   ACCOUNT_KINDS,
   CARRIED_REASONS,
@@ -269,17 +275,17 @@ export const transactions = pgTable(
     accountId: ref("account_id")
       .notNull()
       .references(() => accounts.id, { onDelete: "restrict" }),
-    potId: ref("pot_id").references(() => pots.id, { onDelete: "restrict" }),
+    potId: ref("pot_id").references(() => pots.id, { onDelete: "set null" }),
     toAccountId: ref("to_account_id").references(() => accounts.id, {
       onDelete: "restrict",
     }),
     toPotId: ref("to_pot_id").references(() => pots.id, {
-      onDelete: "restrict",
+      onDelete: "set null",
     }),
     lineId: ref("line_id").references(() => lines.id, { onDelete: "set null" }),
     description: text("description"),
     paidFromPotId: ref("paid_from_pot_id").references(() => pots.id, {
-      onDelete: "restrict",
+      onDelete: "set null",
     }),
     /** Before-Pocket entry: counts in the budget, never in a balance. */
     beforePocket: boolean("before_pocket").notNull().default(false),
@@ -346,24 +352,24 @@ export const pendingTransfers = pgTable(
       .notNull()
       .references(() => accounts.id, { onDelete: "restrict" }),
     fromPotId: ref("from_pot_id").references(() => pots.id, {
-      onDelete: "restrict",
+      onDelete: "set null",
     }),
     toAccountId: ref("to_account_id")
       .notNull()
       .references(() => accounts.id, { onDelete: "restrict" }),
     toPotId: ref("to_pot_id").references(() => pots.id, {
-      onDelete: "restrict",
+      onDelete: "set null",
     }),
     amount: cents("amount").notNull(),
     sourceTransactionId: ref("source_transaction_id").references(
       () => transactions.id,
-      { onDelete: "restrict" },
+      { onDelete: "set null" },
     ),
     sourceMonth: monthKey("source_month"),
     doneAt: isoTimestamp("done_at"),
     transferTransactionId: ref("transfer_transaction_id").references(
       () => transactions.id,
-      { onDelete: "restrict" },
+      { onDelete: "set null" },
     ),
   },
   (t) => [check("pending_transfers_amount_check", sql`${t.amount} > 0`)],

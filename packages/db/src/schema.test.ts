@@ -416,3 +416,84 @@ describe("constraints", () => {
     });
   });
 });
+
+// patterns.md, Confirmations: a pot can be deleted once it is empty and
+// nothing is à reprendre. Its money history stays on the accounts; only the
+// link to the pot goes. Lines that feed or draw on it are plan settings and
+// must be moved or archived first.
+describe("deleting a pot", () => {
+  const voyage = W.pots.find((p) => p.name === "Voyage") as Pot;
+
+  beforeAll(async () => {
+    await seedExampleWorld(t.db);
+  });
+
+  it("is refused while a line still feeds it", async () => {
+    expect(
+      await pgErrorCode(t.db.delete(s.pots).where(eq(s.pots.id, voyage.id))),
+    ).toBe(RESTRICT_VIOLATION);
+  });
+
+  it("keeps its transactions and pending transfers, unlinked", async () => {
+    const mentions = (rows: { id: Id }[]) => rows.map((r) => r.id).sort();
+    const txIds = mentions(
+      W.transactions.filter(
+        (x) =>
+          x.potId === voyage.id ||
+          x.toPotId === voyage.id ||
+          x.paidFromPotId === voyage.id,
+      ),
+    );
+    const ptIds = mentions(
+      W.pendingTransfers.filter(
+        (p) => p.fromPotId === voyage.id || p.toPotId === voyage.id,
+      ),
+    );
+    expect(txIds.length).toBeGreaterThan(0);
+    expect(ptIds.length).toBeGreaterThan(0);
+
+    await t.db.delete(s.lines).where(eq(s.lines.potId, voyage.id));
+    await t.db.delete(s.lines).where(eq(s.lines.paidFromPotId, voyage.id));
+    await t.db.delete(s.pots).where(eq(s.pots.id, voyage.id));
+
+    const txs = await t.db.select().from(s.transactions);
+    for (const id of txIds) {
+      const row = txs.find((x) => x.id === id);
+      expect(row).toBeDefined();
+      expect([row?.potId, row?.toPotId, row?.paidFromPotId]).toEqual([
+        null,
+        null,
+        null,
+      ]);
+    }
+    const pts = await t.db.select().from(s.pendingTransfers);
+    for (const id of ptIds) {
+      const row = pts.find((p) => p.id === id);
+      expect(row).toBeDefined();
+      expect([row?.fromPotId, row?.toPotId]).toEqual([null, null]);
+    }
+  });
+});
+
+// roadmap §2.2: soft-deleted transactions are purged after 30 days. A pending
+// transfer pointing at one must not block the purge.
+describe("purging a transaction", () => {
+  beforeAll(async () => {
+    await seedExampleWorld(t.db);
+  });
+
+  it("unlinks the pending transfer that points at it", async () => {
+    const pt = W.pendingTransfers.find(
+      (p) => p.sourceTransactionId !== null,
+    ) as PendingTransfer;
+    expect(pt).toBeDefined();
+    await t.db
+      .delete(s.transactions)
+      .where(eq(s.transactions.id, pt.sourceTransactionId as Id));
+    const [row] = await t.db
+      .select({ source: s.pendingTransfers.sourceTransactionId })
+      .from(s.pendingTransfers)
+      .where(eq(s.pendingTransfers.id, pt.id));
+    expect(row).toEqual({ source: null });
+  });
+});
