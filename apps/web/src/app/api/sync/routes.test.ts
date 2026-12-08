@@ -1,0 +1,130 @@
+// The api-sync routes (phase 2 plan, Tasks S2 to S4), called through their
+// route modules: statuses and bodies that parse with the contract.
+import type { Db } from "@pocket/db";
+import { createTestDb, type TestDb } from "@pocket/db/testing";
+import {
+  type ApiRouteName,
+  apiRoutes,
+  ERROR_MESSAGES,
+  newId,
+  POCKET_TIME_ZONE,
+  todayIn,
+} from "@pocket/shared";
+import { exampleIds } from "@pocket/shared/fixtures/example-world";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { insertBaselineWorld } from "@/server/services/baseline.fixture";
+
+const state = vi.hoisted(() => ({ db: undefined as Db | undefined }));
+vi.mock("@/server/db", () => ({
+  getDb: () => {
+    if (!state.db) throw new Error("test database not ready");
+    return state.db;
+  },
+}));
+
+type Handler = (
+  request: Request,
+  context: { params: Promise<Record<string, string>> },
+) => Promise<Response>;
+
+const ROUTES = {
+  sync: () => import("./route"),
+} satisfies Partial<Record<ApiRouteName, () => Promise<unknown>>>;
+type Key = keyof typeof ROUTES;
+
+async function call(
+  key: Key,
+  opts: { id?: string; body?: unknown; rawBody?: string } = {},
+): Promise<{ status: number; json: Record<string, unknown> }> {
+  const route = apiRoutes[key];
+  const mod = (await ROUTES[key]()) as Record<string, Handler | undefined>;
+  const handler = mod[route.method];
+  if (!handler) throw new Error(`${key}: no ${route.method}`);
+  const path = route.path.replace(":id", opts.id ?? "");
+  const body =
+    opts.rawBody ??
+    (opts.body === undefined ? undefined : JSON.stringify(opts.body));
+  const res = await handler(
+    new Request(`http://localhost:3000${path}`, {
+      method: route.method,
+      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      body,
+    }),
+    {
+      params: Promise.resolve<Record<string, string>>(
+        opts.id ? { id: opts.id } : {},
+      ),
+    },
+  );
+  return { status: res.status, json: await res.json() };
+}
+
+const A = exampleIds.accounts;
+const L = exampleIds.lines;
+
+let t: TestDb;
+
+beforeAll(async () => {
+  t = await createTestDb();
+  state.db = t.db;
+  await insertBaselineWorld(t.db);
+});
+afterAll(async () => {
+  await t?.drop();
+});
+
+const today = () => todayIn(POCKET_TIME_ZONE, new Date());
+
+describe("POST sync", () => {
+  it("applies the ops and answers one result each, the same when resent", async () => {
+    const id = newId();
+    const ops = [
+      {
+        opId: newId(),
+        kind: "tx.upsert",
+        id,
+        body: {
+          type: "expense",
+          amount: 1290,
+          date: today(),
+          accountId: A.compteCourant,
+          lineId: L.animaux,
+        },
+      },
+      { opId: newId(), kind: "tx.delete", id: newId() },
+      { opId: newId(), kind: "due.skip", body: { lineId: L.loyer } },
+    ];
+    const first = await call("sync", { body: { ops } });
+    expect(first.status).toBe(200);
+    expect(apiRoutes.sync.response.parse(first.json)).toEqual(first.json);
+    expect(first.json.results).toEqual([
+      { opId: ops[0]?.opId, status: "ok" },
+      {
+        opId: ops[1]?.opId,
+        status: "rejected",
+        code: "not_found",
+        reason: ERROR_MESSAGES.not_found,
+      },
+      {
+        opId: ops[2]?.opId,
+        status: "rejected",
+        code: "invalid",
+        reason: "unsupported",
+      },
+    ]);
+    const again = await call("sync", { body: { ops } });
+    expect(again).toEqual(first);
+  });
+
+  it("a body that isn't a batch, or an op without an id, is a 400", async () => {
+    const malformed = await call("sync", { rawBody: "{" });
+    expect(malformed.status).toBe(400);
+    const noOpId = await call("sync", {
+      body: { ops: [{ kind: "tx.delete", id: newId() }] },
+    });
+    expect(noOpId.status).toBe(400);
+    expect(noOpId.json).toMatchObject({ error: { code: "invalid" } });
+    const noOps = await call("sync", { body: {} });
+    expect(noOps.status).toBe(400);
+  });
+});
