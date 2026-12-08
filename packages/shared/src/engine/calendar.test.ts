@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest";
+import type { IsoDate, MonthKey } from "../domain/primitives";
+import {
+  addMonths,
+  budgetMonthOf,
+  budgetMonthRange,
+  changeStartDay,
+  daysLeft,
+  type MonthStartRule,
+  monthsBetween,
+  weekOf,
+} from "./calendar";
+
+const d = (s: string) => s as IsoDate;
+const m = (s: string) => s as MonthKey;
+const rule = (fromMonth: string, startDay: number): MonthStartRule => ({
+  fromMonth: m(fromMonth),
+  startDay,
+});
+
+const R5 = [rule("2025-01", 5)];
+
+describe("budget months", () => {
+  it("runs from the start day to the day before the next start", () => {
+    expect(budgetMonthRange(m("2026-12"), R5)).toEqual({
+      start: "2026-12-05",
+      end: "2027-01-04",
+      days: 31,
+    });
+  });
+
+  it("finds the budget month a date belongs to", () => {
+    expect(budgetMonthOf(d("2026-12-04"), R5)).toBe("2026-11");
+    expect(budgetMonthOf(d("2026-12-05"), R5)).toBe("2026-12");
+    expect(budgetMonthOf(d("2027-01-04"), R5)).toBe("2026-12");
+    expect(budgetMonthOf(d("2027-01-05"), R5)).toBe("2027-01");
+  });
+
+  it("counts days left with today included", () => {
+    const dec = budgetMonthRange(m("2026-12"), R5);
+    expect(daysLeft(dec, d("2026-12-10"))).toBe(26);
+    expect(daysLeft(dec, d("2027-01-04"))).toBe(1);
+  });
+
+  it("starts a month on its last day when the start day doesn't exist (29–31 rule)", () => {
+    const R31 = [rule("2025-01", 31)];
+    expect(budgetMonthRange(m("2027-02"), R31).start).toBe("2027-02-28");
+    expect(budgetMonthRange(m("2027-01"), R31)).toEqual({
+      start: "2027-01-31",
+      end: "2027-02-27",
+      days: 28,
+    });
+    expect(budgetMonthRange(m("2028-02"), R31).start).toBe("2028-02-29"); // leap year
+    expect(budgetMonthOf(d("2027-02-27"), R31)).toBe("2027-01");
+    expect(budgetMonthOf(d("2027-02-28"), R31)).toBe("2027-02");
+  });
+
+  it("works with calendar months (start day 1)", () => {
+    expect(budgetMonthRange(m("2027-02"), [rule("2025-01", 1)])).toEqual({
+      start: "2027-02-01",
+      end: "2027-02-28",
+      days: 28,
+    });
+  });
+});
+
+describe("changing the start day", () => {
+  it("5 → 1 on 10 Dec 2026: December keeps its dates, January is the transition month", () => {
+    const R51 = changeStartDay(R5, d("2026-12-10"), 1);
+    expect(R51).toContainEqual(rule("2027-02", 1));
+    expect(budgetMonthRange(m("2026-12"), R51)).toEqual({
+      start: "2026-12-05",
+      end: "2027-01-04",
+      days: 31,
+    });
+    expect(budgetMonthRange(m("2027-01"), R51)).toEqual({
+      start: "2027-01-05",
+      end: "2027-01-31",
+      days: 27,
+    });
+    expect(budgetMonthRange(m("2027-02"), R51).start).toBe("2027-02-01");
+  });
+
+  it("1 → 5 makes a long transition month", () => {
+    const R15 = changeStartDay([rule("2025-01", 1)], d("2026-12-10"), 5);
+    expect(budgetMonthRange(m("2027-01"), R15)).toEqual({
+      start: "2027-01-01",
+      end: "2027-02-04",
+      days: 35,
+    });
+  });
+
+  it("a second change before it takes effect replaces the pending one", () => {
+    const R51 = changeStartDay(R5, d("2026-12-10"), 1);
+    const again = changeStartDay(R51, d("2026-12-11"), 3);
+    expect(again.filter((r) => r.fromMonth === "2027-02")).toEqual([
+      rule("2027-02", 3),
+    ]);
+    expect(again).toHaveLength(2);
+  });
+
+  it("the budget month is decided by the rules, not the calendar month", () => {
+    // On 3 Jan 2027 we are still in budget month December 2026.
+    const next = changeStartDay(R5, d("2027-01-03"), 1);
+    expect(next).toContainEqual(rule("2027-02", 1));
+  });
+
+  it("rejects a start day outside 1–31", () => {
+    expect(() => changeStartDay(R5, d("2026-12-10"), 0)).toThrow();
+    expect(() => changeStartDay(R5, d("2026-12-10"), 32)).toThrow();
+  });
+});
+
+describe("weeks and months", () => {
+  it("weeks run Monday to Sunday", () => {
+    expect(weekOf(d("2026-12-10"))).toEqual({
+      start: "2026-12-07",
+      end: "2026-12-13",
+    });
+    expect(weekOf(d("2026-12-07"))).toEqual({
+      start: "2026-12-07",
+      end: "2026-12-13",
+    });
+    expect(weekOf(d("2026-12-13"))).toEqual({
+      start: "2026-12-07",
+      end: "2026-12-13",
+    });
+    expect(weekOf(d("2027-01-01"))).toEqual({
+      start: "2026-12-28",
+      end: "2027-01-03",
+    });
+  });
+
+  it("adds and counts months across years", () => {
+    expect(addMonths(m("2026-12"), 2)).toBe("2027-02");
+    expect(addMonths(m("2026-01"), -1)).toBe("2025-12");
+    expect(monthsBetween(m("2026-11"), m("2027-02"))).toBe(3);
+    expect(monthsBetween(m("2027-02"), m("2026-11"))).toBe(-3);
+  });
+});

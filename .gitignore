@@ -42,3 +42,6 @@ next-env.d.ts
 # brand asset build (scripts/brand)
 scripts/brand/.venv/
 scripts/brand/.cache/
+
+# Swarm lane worktrees (scripts/swarm/lane.sh)
+.claude/worktrees/

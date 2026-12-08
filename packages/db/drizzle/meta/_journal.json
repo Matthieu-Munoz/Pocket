@@ -15,6 +15,13 @@
       "when": 1796724090243,
       "tag": "0001_drop_bootstrap_placeholder",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796727402887,
+      "tag": "0002_v1_data_model",
+      "breakpoints": true
     }
   ]
 }

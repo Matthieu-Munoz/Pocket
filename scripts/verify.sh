@@ -12,13 +12,24 @@ step() { printf '\n\033[1;34m▶ %s\033[0m\n' "$*"; }
 step "Install (frozen lockfile)"
 pnpm install --frozen-lockfile
 
+step "Design tokens match docs/design/tokens.json"
+pnpm tokens
+if ! git diff --exit-code -- packages/tokens ||
+  [[ -n "$(git ls-files --others --exclude-standard -- packages/tokens)" ]]; then
+  echo "packages/tokens is stale: run pnpm tokens and commit the result" >&2
+  exit 1
+fi
+
 step "Lint and format check (Biome)"
 pnpm lint
 
 step "Typecheck"
 pnpm typecheck
 
-step "Unit tests"
+step "Test database (Docker container pocket-test-pg)"
+scripts/swarm/test-db.sh up
+
+step "Unit and integration tests"
 pnpm test
 
 step "Build web"
