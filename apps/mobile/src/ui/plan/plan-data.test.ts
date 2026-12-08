@@ -269,6 +269,47 @@ describe("planView", () => {
     expect(names(m("2027-01"))).not.toContain("Sorties");
   });
 
+  it("counts the lines that haven't started yet, and the first month one starts", () => {
+    const later = {
+      ...ctx,
+      lines: ctx.lines.map((l) =>
+        l.id === X.lines.sorties
+          ? { ...l, startMonth: m("2027-03") }
+          : l.id === X.lines.coiffeur
+            ? { ...l, startMonth: m("2027-05") }
+            : l,
+      ),
+    };
+    const janvier = planView(m("2027-01"), later);
+    expect(janvier.notStarted).toEqual({ count: 2, from: m("2027-03") });
+    expect(janvier.sections.map((s) => s.group.name)).not.toContain("Sorties");
+    expect(planView(m("2027-06"), later).notStarted).toBe(null);
+  });
+
+  it("reveals them in their groups, planning nothing yet", () => {
+    const later = {
+      ...ctx,
+      lines: ctx.lines.map((l) =>
+        l.id === X.lines.sorties ? { ...l, startMonth: m("2027-03") } : l,
+      ),
+    };
+    const view = planView(m("2027-01"), later, { reveal: true });
+    const sorties = view.sections.find((s) => s.group.name === "Sorties");
+    expect(sorties).toMatchObject({ total: 0 });
+    expect(sorties?.lines).toEqual([
+      {
+        line: later.lines.find((l) => l.id === X.lines.sorties),
+        month: m("2027-01"),
+        planned: 0,
+        override: null,
+        carried: 0,
+        dueDate: null,
+      },
+    ]);
+    // The figures are the month's plan: a line not started adds nothing.
+    expect(view.summary).toEqual(planView(m("2027-01"), later).summary);
+  });
+
   it("is empty with no groups and no lines", () => {
     const nothing = buildPlanContext(
       {
@@ -284,6 +325,7 @@ describe("planView", () => {
       summary: { income: 0, expenses: 0, margin: 0 },
       sections: [],
       empty: true,
+      notStarted: null,
     });
   });
 

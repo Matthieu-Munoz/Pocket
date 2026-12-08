@@ -682,7 +682,10 @@ describe("shownSyncStatus (Sync status: Sending over 300 ms)", () => {
 
   it("waits 300 ms before showing sending", () => {
     expect(SENDING_SHOWN_AFTER_MS).toBe(300);
-    expect(shownSyncStatus(sending, idle, 0)).toEqual({ ...sending, state: "idle" });
+    expect(shownSyncStatus(sending, idle, 0)).toEqual({
+      ...sending,
+      state: "idle",
+    });
     expect(shownSyncStatus(sending, idle, 299)).toEqual({
       ...sending,
       state: "idle",
