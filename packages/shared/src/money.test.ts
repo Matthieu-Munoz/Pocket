@@ -11,7 +11,7 @@ describe("money", () => {
     expect(fromCents(toCents(42.5))).toBe(42.5);
   });
 
-  it("formats in euros by default", () => {
-    expect(formatMoney(123456)).toMatch(/1\s?234,56\s?€/);
+  it("formats in euros with French typography", () => {
+    expect(formatMoney(123456)).toBe("1\u202F234,56\u00A0€");
   });
 });
