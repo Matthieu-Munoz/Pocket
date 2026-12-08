@@ -268,7 +268,7 @@ Hover 8% (web, mouse), focus 10% + focus ring (2px `primary`, 2px offset, follow
 
 - The accessible name is always _Ajouter une dépense_ (09-content), extended, collapsed, rail or sidebar: _Dépense_ and _Ajouter_ alone are too short out of context, and the name starts with the visible label's meaning.
 - Collapsed and rail: tooltip _Ajouter une dépense_ on long-press (Android) and hover/focus (web), above the compact FAB and after the rail's button. The sidebar button has its visible label and no tooltip, except offline on the web (_Disponible en ligne_, see States).
-- Web keyboard: the floating button is in the tab order after the main content's first control; in the rail and sidebar, before the destinations.
+- Focus order: the floating button (Android, web compact) comes after the main content; in the web rail and sidebar it is first in the navigation landmark, before the destinations ([Structure](../10-accessibility.md#structure)).
 - Target 56dp (48px in the sidebar), at or above the 48dp minimum.
 
 ### Do / don't
@@ -334,7 +334,7 @@ The label never moves and never sits inside the field. Placeholder text is only 
 Member differences:
 
 - **Amount:** numeric keyboard with decimal comma (`inputmode="decimal"`), value upright even when the amount is planned (slanted text under a caret is hard to edit; the saved value is shown in pencil everywhere else).
-- **Select and date triggers:** read-only fields that open a native container on tap or `Enter`/`Space`; the value is the chosen option, empty until one is chosen (the label says what to choose). On web the select is a native `<select>` styled with this anatomy (`appearance: base-select` where supported), and the date is a native `<input type="date">` with `max`, whose browser picker is the container.
+- **Select and date triggers:** read-only fields that open a native container on tap or `Enter`/`Space`; the value is the chosen option, empty until one is chosen (the label says what to choose). A date shows as dd/mm/yyyy (_07/12/2026_) on both platforms; the long form (_lundi 7 décembre_) appears only in the picker's headline ([Dates and time](../03-typography.md#dates-and-time)). On web the select is a native `<select>` styled with this anatomy (`appearance: base-select` where supported), and the date is a native `<input type="date">` with `max`, whose browser picker is the container.
 - **Search:** a pill (`corner.full`), 52dp, `search` 24dp leading in `onSurfaceVariant`, placeholder _Rechercher une opération_ (or _Rechercher une ligne_) in `onSurfaceVariant` with the same words as its accessible name, no visible label. On Android, Activity's `search` icon button opens a full-screen search view (a React Native screen) with this field at the top, `arrow_back` before it, the filter chips under it and results grouped by day below. On web it sits at the top of Activity's list at every width. Matches in results are highlighted with `pocket.highlight` / `pocket.onHighlight` on the matched characters only, `corner.extraSmall` ([../02-color.md](../02-color.md#the-highlighter-where-its-allowed)).
 - **Notes:** multi-line, grows to 4 lines then scrolls; same border, halo and label.
 - **Dense:** the 40px field (`size.textFieldDense`) only where [../04-layout.md](../04-layout.md#fixed-sizes) allows it (a field inline in a web row on mouse-first web, today only the weekly check-in's balance). Its label sits inline before the value, on the same line, in `bodyMedium` `onSurfaceVariant`.
@@ -358,11 +358,11 @@ Error messages come from [../09-content.md](../09-content.md#errors) (_Indique u
 
 ### Accessibility
 
-- The label is the accessible name (`accessibilityLabel` equal to the label on Android, `<label for>` on web); supporting and error text are linked (`aria-describedby` on web, read after the label on Android). Errors are announced: `aria-invalid="true"` + the message in a polite live region on web, `accessibilityLiveRegion` on Android (assertive on login, as before the rebrand).
+- The label is the accessible name (`accessibilityLabel` equal to the label on Android, `<label for>` on web); supporting and error text are linked (`aria-describedby` on web, read after the label on Android). Errors are announced: `aria-invalid="true"` + the message in a polite live region on web, `accessibilityLiveRegion` on Android ; all field errors are polite.
 - Labels are always visible above the field; never placeholder-only, search excepted (placeholder + `aria-label` with the same words).
 - Android: `returnKeyType` _next_ between fields and _done_ on the last; the IME inset keeps the field and the primary button visible.
 - Web: `inputmode="decimal"` on amounts, `inputmode="numeric"` on days; search is `<input type="search">` in a `role="search"` landmark, the result count in a polite live region (_12 opérations_); `Escape` clears, then blurs. Android: TalkBack announces the result count after typing stops.
-- Select and date triggers announce as buttons that open a list or a picker (_Fréquence, Mensuelle, menu déroulant_), with their current value.
+- Select and date triggers announce as buttons that open a list or a picker (_Fréquence, Tous les mois, menu déroulant_), with their current value.
 
 ### Do / don't
 
@@ -401,7 +401,7 @@ Layout: Add's line picker wraps (at most two rows, never scrolled: [Line picker]
 | Gap between chips | `space.2` horizontal, `space.2` vertical (wrap)                                                                                                                                                              |
 | Unselected        | `pocket.field` fill, 1.5dp `outlineVariant` border, label `onSurfaceVariant`, icon `primary` (option chips) or `onSurfaceVariant`                                                                            |
 | Selected          | `primaryContainer` fill, no border, label `onPrimaryContainer`, leading `check` (`FILL 1`) replaces the icon; on a line chip the avatar stays and its icon becomes `check`, so the group color stays visible |
-| Input chip        | Unselected look, trailing `close` 18dp                                                                                                                                                                       |
+| Input chip        | Unselected look, trailing `close` 18dp. Targets on Android: the label part is at least 48dp wide; the `close` face is 38dp, centered in its own 48dp target                                                  |
 | Base, elevation   | None: chips select, they don't press down                                                                                                                                                                    |
 
 Group colors appear only inside the 24dp avatar, never as the chip's fill ([../02-color.md](../02-color.md#group-colors)). The highlighter never appears on a chip.
@@ -414,7 +414,7 @@ Activity filter chips open a picker and carry a trailing `expand_more` while uns
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hover (web) | 8% state layer                                                                                                                                      |
 | Focus       | 10% + focus ring (2px `primary`, 2px offset outside, `corner.small`)                                                                                |
-| Pressed     | 10% (+ ripple on Android)                                                                                                                           |
+| Pressed     | 10% on the visible face, on both platforms; no ripple on Android (the ripple would fill the 48dp layout target, not the 32dp chip)                  |
 | Selected    | Fill `spring.effects.fast`, the leading icon cross-fades to `check` ([Chip select](../06-motion-haptics.md#touch-reactions)); haptic `SEGMENT_TICK` |
 | Disabled    | Label `onSurface` 38%, border `onSurface` 12%. Not used in v1.                                                                                      |
 
@@ -465,7 +465,7 @@ Four or more options use radio buttons ([Selection controls](#selection-controls
 
 ### States
 
-Hover 8%, focus 10% + web focus ring (inset 2px, following the segment's shape: `primary`, or `onPrimaryContainer` on the selected segment), pressed 10%. Selection change: the fill with `spring.effects.fast`; the check enters by widening the segment (`spring.spatial.fast`, [Selected segment](../06-motion-haptics.md#touch-reactions)). Haptic `SEGMENT_TICK`. Disabled segments are not used.
+Hover 8%, focus 10% + web focus ring (inset 2px, following the segment's shape: `primary`, or `onPrimaryContainer` on the selected segment), pressed 10%. Selection change: the fill with `spring.effects.fast`; on Android, where segments are equal, the check fades and scales in and the label shifts inside the segment; on web, where segments are as wide as their content, the check enters by widening the segment (`spring.spatial.fast`, [Selected segment](../06-motion-haptics.md#touch-reactions)). Pressed is a 10% layer on the visible face, no ripple on Android, as for chips. Haptic `SEGMENT_TICK`. Disabled segments are not used.
 
 ### Accessibility
 

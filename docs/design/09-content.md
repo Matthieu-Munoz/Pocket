@@ -2,6 +2,8 @@
 
 The UI is in French (spec). These docs are in English; every UI string below is given in French with its meaning. When a component or screen spec shows a label, it must come from this file. If a needed string isn't here, add it here first.
 
+Strings are shown here with plain spaces so the tables stay readable. The UI writes the typographic spaces of [03-typography.md](03-typography.md#french-typography-details): a no-break space (U+00A0) before `:` and `€`, a narrow no-break space (U+202F) before `;`, `!` and `?`, inside `« »` and as the thousands separator. Code writes the real characters, with `NBSP` and `NARROW_NBSP` from `@pocket/shared` or the literal characters, never a plain space in those places.
+
 ## Voice
 
 Pocket talks like a calm, precise friend who's good with money: short sentences, plain words, numbers first.
@@ -44,6 +46,7 @@ The French UI term for every concept in [../spec/02-concepts.md](../spec/02-conc
 | Schedule / frequency              | **Fréquence**                                                                              | Options: _Tous les mois_, _Chaque semaine_, _Tous les 2 mois_, _Tous les 3 mois_, _Tous les 6 mois_, _Tous les ans_, _Une seule fois_ |
 | Due day (bill)                    | **Prélevé le**                                                                             | _Prélevé le 5_                                                                                                                        |
 | Due day (income)                  | **Reçu le**                                                                                | _Reçu le 5_                                                                                                                           |
+| Due day (savings)                 | **Versé le**                                                                               | _Versé le 5_; the schedule summary and the settled meta use the same verb (_versé le 5_, _Versé le 5 déc._)                           |
 | Start / end month                 | **À partir de** / **Jusqu’à**                                                              |                                                                                                                                       |
 | Month override                    | **Montant différent pour [mois]**                                                          | Action: _Changer pour ce mois seulement_                                                                                              |
 | Automatic flag                    | **Automatique**                                                                            | Helper: _Enregistré tout seul le jour prévu._                                                                                         |
@@ -109,26 +112,27 @@ The French UI term for every concept in [../spec/02-concepts.md](../spec/02-conc
 
 ### Buttons and actions
 
-| Action                        | Label                                                                       |
-| ----------------------------- | --------------------------------------------------------------------------- |
-| Save a new expense            | _Enregistrer_ (keypad save key shows `check` with this content description) |
-| Save edits                    | _Enregistrer_                                                               |
-| Cancel a form                 | _Annuler_                                                                   |
-| Delete                        | _Supprimer_                                                                 |
-| Undo                          | _Annuler_                                                                   |
-| Confirm a due item            | _Valider_                                                                   |
-| Confirm a pending transfer    | _C’est fait_                                                                |
-| Correct a balance             | _Corriger le solde_                                                         |
-| Move money from another line  | _Prendre sur une autre ligne_                                               |
-| Close a month                 | _Clôturer juillet_                                                          |
-| Start the weekly check-in     | _Faire le point_                                                            |
-| Continue in setup             | _Continuer_                                                                 |
-| Skip in setup                 | _Passer_                                                                    |
-| Finish setup                  | _Commencer_                                                                 |
-| Export                        | _Exporter en CSV_, _Exporter en JSON_                                       |
-| Retry after an error          | _Réessayer_                                                                 |
-| Open Add from the web sidebar | _Ajouter_                                                                   |
-| Confirm a date or time picker | _OK_                                                                        |
+| Action                              | Label                                                                       |
+| ----------------------------------- | --------------------------------------------------------------------------- |
+| Save a new expense                  | _Enregistrer_ (keypad save key shows `check` with this content description) |
+| Save edits                          | _Enregistrer_                                                               |
+| Cancel a form                       | _Annuler_                                                                   |
+| Delete                              | _Supprimer_                                                                 |
+| Undo                                | _Annuler_                                                                   |
+| Confirm a due item                  | _Valider_                                                                   |
+| Confirm a pending transfer          | _C’est fait_                                                                |
+| Correct a balance                   | _Corriger le solde_                                                         |
+| Move money from another line        | _Prendre sur une autre ligne_                                               |
+| Close a month                       | _Clôturer juillet_                                                          |
+| Start the weekly check-in           | _Faire le point_                                                            |
+| Continue in setup                   | _Continuer_                                                                 |
+| Skip in setup                       | _Passer_                                                                    |
+| Finish setup                        | _Commencer_                                                                 |
+| Export                              | _Exporter en CSV_, _Exporter en JSON_                                       |
+| Retry after an error                | _Réessayer_                                                                 |
+| Open Add from the web sidebar       | _Ajouter_                                                                   |
+| Confirm a date or time picker       | _OK_                                                                        |
+| Leave a web page that doesn't exist | _Aller au plan_                                                             |
 
 ### Controls, fields and spoken labels
 
@@ -139,6 +143,7 @@ Icon-only controls always carry one of these as their content description (Andro
 | Icon buttons                               | _Retour_, _Fermer_, _Effacer_, _Rechercher_, _Plus d’actions_, _Mois précédent_, _Mois suivant_                                                                                                                                                                                           |
 | Icon buttons by icon                       | `edit` _Modifier_, `delete` _Supprimer_, `autorenew` _Abonnements_, `settings` _Réglages_, `check` on a dense web due row _Valider_, `today` on Home when another month is shown _Revenir à ce mois-ci_ (also its tooltip), `edit` on a setup account row _Modifier le solde de [compte]_ |
 | Date field calendar button                 | `calendar_today` _Choisir une date_                                                                                                                                                                                                                                                       |
+| Group icon picker                          | Theme titles and icon names from [07-iconography § Group icons](07-iconography.md#group-icons) (_Alimentation_, _Courses_…); a selected cell: _[nom], sélectionnée_                                                                                                                       |
 | Date picker input-mode toggle              | _Saisir la date_ / _Afficher le calendrier_                                                                                                                                                                                                                                               |
 | Time picker input-mode toggle              | _Saisir l’heure_ / _Afficher le cadran_                                                                                                                                                                                                                                                   |
 | `info` next to a computed figure           | _D’où vient ce chiffre_                                                                                                                                                                                                                                                                   |
@@ -216,45 +221,68 @@ The sync-failure headline keeps its period: it's the same sentence as the error,
 
 ### Empty states
 
-| Where                              | Headline                                                   | Body / action                                                                |
-| ---------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Home before setup                  | _Prépare ton premier mois_                                 | Button _Commencer_                                                           |
-| Activity, no operations this month | _Rien ce mois-ci pour l’instant_                           | Button _Ajouter une dépense_                                                 |
-| Activity search, no results        | _Aucune opération pour « vétérinaire »_                    | Text button _Effacer la recherche_                                           |
-| Plan, no lines in a group          | _Aucune ligne dans ce groupe_                              | The group's own text button _Ajouter une ligne_                              |
-| Accounts, no pots                  | _Pas encore de poche_                                      | Text _Une poche met de l’argent de côté pour un projet._ + _Créer une poche_ |
-| Upcoming, nothing left due         | _Tout est passé ce mois-ci_                                | none                                                                         |
-| Subscriptions, none                | _Aucun abonnement_                                         | Text _Coche « Abonnement » sur une charge pour la voir ici._                 |
-| Reports, first month               | _Les rapports apparaissent après ton premier mois clôturé_ | none                                                                         |
+| Where                                     | Headline                                                   | Body / action                                                                                                            |
+| ----------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Home before setup                         | _Prépare ton premier mois_                                 | Button _Commencer_                                                                                                       |
+| Activity, no operations this month        | _Rien ce mois-ci pour l’instant_                           | Button _Ajouter une dépense_                                                                                             |
+| Activity search, no results               | _Aucune opération pour « vétérinaire »_                    | Text button _Effacer la recherche_                                                                                       |
+| Plan, no lines in a group                 | _Aucune ligne dans ce groupe_                              | The group's own text button _Ajouter une ligne_                                                                          |
+| Accounts, no pots                         | _Pas encore de poche_                                      | Text _Une poche met de l’argent de côté pour un projet._ + _Créer une poche_                                             |
+| Upcoming, nothing left due                | _Tout est passé ce mois-ci_                                | none                                                                                                                     |
+| Subscriptions, none                       | _Aucun abonnement_                                         | Text _Coche « Abonnement » sur une charge pour la voir ici._                                                             |
+| Reports, first month                      | _Les rapports apparaissent après ton premier mois clôturé_ | none                                                                                                                     |
+| Plan, archived lines, none                | _Aucune ligne archivée._                                   | none (section variant)                                                                                                   |
+| A destination not built yet (placeholder) | _Cet écran arrive bientôt._                                | none; the destination's icon in the pocket; the top app bar keeps the destination's title, the headline is this sentence |
+| Web, page not found                       | _Cette page n’existe pas._                                 | Button _Aller au plan_                                                                                                   |
+| Web, unexpected error                     | _Le serveur ne répond pas. Réessaie dans un moment._       | Button _Réessayer_ (error variant)                                                                                       |
 
 ### Errors
 
-| Situation                                             | Copy                                                                                                                                 |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Amount missing on save                                | Field state + _Indique un montant_                                                                                                   |
-| Amount zero                                           | _Le montant doit être supérieur à 0_                                                                                                 |
-| Amount over 99 999 999,99 €                           | _Montant trop élevé_                                                                                                                 |
-| Weekly frequency on a line that isn't spending        | _Seule une dépense courante peut se prévoir par semaine_                                                                             |
-| One-off line without its month                        | _Choisis le mois_                                                                                                                    |
-| Savings line without its pot                          | _Choisis la poche_                                                                                                                   |
-| Instalment with a total but no count, or the reverse  | _Indique le montant total et le nombre de mois_                                                                                      |
-| Instalment with neither a count nor the payments      | _Indique le nombre de mois ou chaque paiement_                                                                                       |
-| Instalment payments that don't add up to the total    | _Les paiements doivent faire le montant total_                                                                                       |
-| A destination on anything but a transfer (API only)   | _Seul un virement a un compte de destination_                                                                                        |
-| A negative month override on a line that isn't weekly | _Le montant ne peut pas être négatif_                                                                                                |
-| A transaction dated after today                       | _La date ne peut pas être dans le futur_                                                                                             |
-| Deleting a group that still has lines (API only)      | _Ce groupe a encore des lignes_                                                                                                      |
-| A pot in an account that isn't savings (API only)     | _Une poche doit être dans un compte épargne_                                                                                         |
-| Something deleted meanwhile (API only)                | _Cet élément n’existe plus_                                                                                                          |
-| Name missing                                          | _Donne un nom à cette ligne_                                                                                                         |
-| Day out of range                                      | _Choisis un jour entre 1 et 31_                                                                                                      |
-| End before start                                      | _La fin doit être après le début_                                                                                                    |
-| Offline (web)                                         | Banner _Pas de connexion. Les modifications ne sont pas enregistrées._                                                               |
-| Offline (Android, logging)                            | No error: queued, see snackbar above                                                                                                 |
-| Sync failed after retries                             | _3 opérations n’ont pas pu être envoyées._ Action _Réessayer_                                                                        |
-| Server unreachable                                    | _Le serveur ne répond pas. Réessaie dans un moment._                                                                                 |
-| Pot doesn't hold enough (paying with a pot on Add)    | _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants comptent dans ce mois._ (information, not an error)       |
-| Pot holds less than a negative leftover (month close) | _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants seront gardés pour décembre._ (information, not an error) |
+| Situation                                                                                                                                                                  | Copy                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Amount missing on save                                                                                                                                                     | Field state + _Indique un montant_                                                                                                                         |
+| Amount zero                                                                                                                                                                | _Le montant doit être supérieur à 0_                                                                                                                       |
+| Adjustment of 0 (an adjustment can be negative)                                                                                                                            | _Le montant ne peut pas être 0_                                                                                                                            |
+| Amount over 99 999 999,99 € (the server's bound, for balances and plans); a transaction amount over 99 999,99 € (the keypad and the web parser's cap, narrower on purpose) | _Montant trop élevé_                                                                                                                                       |
+| Weekly frequency on a line that isn't spending                                                                                                                             | _Seule une dépense courante peut se prévoir par semaine_                                                                                                   |
+| One-off line without its month                                                                                                                                             | _Choisis le mois_                                                                                                                                          |
+| Savings line without its pot                                                                                                                                               | _Choisis la poche_                                                                                                                                         |
+| Instalment with a total but no count, or the reverse                                                                                                                       | _Indique le montant total et le nombre de mois_                                                                                                            |
+| Instalment with neither a count nor the payments                                                                                                                           | _Indique le nombre de mois ou chaque paiement_                                                                                                             |
+| Instalment payments that don't add up to the total                                                                                                                         | _Les paiements doivent faire le montant total_                                                                                                             |
+| Transfer without a destination (on _Vers_)                                                                                                                                 | _Choisis le compte de destination_                                                                                                                         |
+| A destination on anything but a transfer (API only)                                                                                                                        | _Seul un virement a un compte de destination_                                                                                                              |
+| A negative month override on a line that isn't weekly                                                                                                                      | _Le montant ne peut pas être négatif_                                                                                                                      |
+| A transaction dated after today                                                                                                                                            | _La date ne peut pas être dans le futur_                                                                                                                   |
+| Deleting a group that still has lines (API only)                                                                                                                           | _Ce groupe a encore des lignes_                                                                                                                            |
+| A pot in an account that isn't savings (API only)                                                                                                                          | _Une poche doit être dans un compte épargne_                                                                                                               |
+| Something deleted meanwhile (API only)                                                                                                                                     | _Cet élément n’existe plus_                                                                                                                                |
+| Name missing (line)                                                                                                                                                        | _Donne un nom à cette ligne_                                                                                                                               |
+| Name missing (group)                                                                                                                                                       | _Donne un nom à ce groupe_                                                                                                                                 |
+| Name missing (account)                                                                                                                                                     | _Donne un nom à ce compte_                                                                                                                                 |
+| Name missing (pot)                                                                                                                                                         | _Donne un nom à cette poche_                                                                                                                               |
+| Description longer than 200 characters                                                                                                                                     | _200 caractères au maximum_ (pattern: _{n} caractères au maximum_)                                                                                         |
+| Tag longer than 60 characters                                                                                                                                              | _60 caractères au maximum_                                                                                                                                 |
+| Day out of range                                                                                                                                                           | _Choisis un jour entre 1 et 31_                                                                                                                            |
+| End before start                                                                                                                                                           | _La fin doit être après le début_                                                                                                                          |
+| Offline (web)                                                                                                                                                              | Banner _Pas de connexion. Les modifications ne sont pas enregistrées._                                                                                     |
+| Offline (Android, logging)                                                                                                                                                 | No error: queued, see snackbar above                                                                                                                       |
+| Sync failed after retries                                                                                                                                                  | _3 opérations n’ont pas pu être envoyées._ Action _Réessayer_                                                                                              |
+| Server unreachable                                                                                                                                                         | _Le serveur ne répond pas. Réessaie dans un moment._                                                                                                       |
+| A server save failed (any form: setup, sheets, Plan editors)                                                                                                               | At the top of the form: _Le serveur ne répond pas. Réessaie dans un moment._ with _Réessayer_; values kept, see [Saving states](patterns.md#saving-states) |
+| Pot doesn't hold enough (paying with a pot on Add)                                                                                                                         | _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants comptent dans ce mois._ (information, not an error)                             |
+| Pot holds less than a negative leftover (month close)                                                                                                                      | _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants seront gardés pour décembre._ (information, not an error)                       |
+
+#### Checks the API also makes
+
+Every check in the shared schemas has a French message, so a request that slips past the client never shows English. A check a person can trip has its own message, and the client shows it on the field when the API names it ([Forms and validation](patterns.md#forms-and-validation)). The rest guard values a picker or the app sets, so only a broken client sends them: they share _La requête est invalide._, which never shows on a field (a save that fails this way shows the form's save failure at the top).
+
+| Check                                                                                                                                                                                                                                                                                                                                                  | Copy                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| A date that isn't a real date (typed in the web date field, as 30/02/2026)                                                                                                                                                                                                                                                                             | _Date invalide_                                  |
+| Due day missing (income, a bill, savings) or out of range                                                                                                                                                                                                                                                                                              | _Choisis un jour entre 1 et 31_ (as above)       |
+| A pot's starting balance below 0                                                                                                                                                                                                                                                                                                                       | _Le montant ne peut pas être négatif_ (as above) |
+| A month, time or weekday that isn't real; an instalment count under 1; a group or pot without an icon; a group color that isn't one of the ten; a value outside its list (line kind, frequency, type, account type); a missing or malformed id (account, line, group, pot); anything else, or a body that isn't the expected shape (malformed request) | _La requête est invalide._                       |
 
 ### Confirmation dialogs
 
@@ -426,25 +454,27 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 
 #### Setup
 
-| Step | Title                                | Help and other strings                                                                                                                                            |
-| ---- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | _Quand commence ton mois ?_          | _Le jour où ta paie arrive, en général._, _Ton mois de [mois] ira du [date] au [date]._                                                                           |
-| 2    | _Tes comptes aujourd’hui_            | _Le solde affiché par ta banque maintenant. Pas besoin d’historique._, _Ajouter un compte_, _Solde aujourd’hui_                                                   |
-| 3    | _Tes poches_                         | _Elle vit dans un compte épargne._, _Non attribué : [montant]_                                                                                                    |
-| 4    | _Tes groupes_                        | _Coche ceux qui te servent. Tu pourras en ajouter d’autres._, _Ajouter un groupe_                                                                                 |
-| 5    | _Ton plan_                           | _Ce que tu prévois chaque mois : paie, loyer, courses…_, _Ajouter la mensualité : [prêt]_, _Ajoute au moins un revenu_                                            |
-| 6    | _Ce qui s’est déjà passé ce mois-ci_ | _Tes soldes d’aujourd’hui en tiennent déjà compte._, _Coche ce qui est passé depuis le [date]._, _Déjà passé_, _Déjà dépensé au quotidien_, _Détailler par ligne_ |
+| Step | Title                                | Help and other strings                                                                                                                                                                                                                                                                                      |
+| ---- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | _Quand commence ton mois ?_          | _Le jour où ta paie arrive, en général._, _Le 1er du mois_, _Le [jour]_, _Un autre jour_, _Ton mois de [mois] ira du [date] au [date]._, _En février, ton mois commencera le 28._                                                                                                                           |
+| 2    | _Tes comptes aujourd’hui_            | _Le solde affiché par ta banque maintenant. Pas besoin d’historique._, add chips by type _Compte courant_, _Compte épargne_, _Titres-restaurant_, _Espèces_, _Prêt_; sheet fields _Nom_, _Solde aujourd’hui_ (a loan: _Reste à payer_, _Mensualité_, _Prélevé le_, _Jusqu’à_); _Compte courant, par défaut_ |
+| 3    | _Tes poches_                         | _Une poche met de l’argent de côté pour un projet. Elle vit dans un compte épargne._, _[compte] : [montant], dont [montant] non attribués_, _Créer une poche_, _Ajoute d’abord un compte épargne pour créer une poche._                                                                                     |
+| 4    | _Tes groupes_                        | _Coche ceux qui te servent. Tu pourras en ajouter d’autres._, text button _Nouveau groupe_                                                                                                                                                                                                                  |
+| 5    | _Ton plan_                           | _Ce que tu prévois chaque mois : paie, loyer, courses…_, _Ajouter une ligne_, _Enregistrer et ajouter_, _Marge prévue en [mois]_; with no income line, the note _Sans revenu prévu, le reste à dépenser sera négatif._ (_Continuer_ still works)                                                            |
+| 6    | _Ce qui s’est déjà passé ce mois-ci_ | _Tes soldes d’aujourd’hui en tiennent déjà compte._, _Coche ce qui est passé depuis le [date]._, _Revenus et charges_, _Déjà dépensé au quotidien_, _Détailler par ligne_, _Reste à dépenser aujourd’hui_                                                                                                   |
 
 #### Notifications, export, web
 
-| Where                               | French                                                                                                                                                                              |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Permission explanation              | _Des rappels ?_ / _Un rappel le soir si tu n’as rien noté, le point du dimanche et la clôture du mois. Tu peux les régler dans Réglages._ / _Activer les rappels_, _Pas maintenant_ |
-| Permission denied                   | _Les notifications sont désactivées pour Pocket._ / _Ouvrir les réglages_                                                                                                           |
-| Settings section                    | _Mes données_                                                                                                                                                                       |
-| Export progress                     | _Préparation de l’export…_                                                                                                                                                          |
-| Export missing queued operations    | _[n] opérations pas encore envoyées ne sont pas dans l’export._                                                                                                                     |
-| List-detail regions (screen reader) | _Liste_, _Détail_                                                                                                                                                                   |
+| Where                                                             | French                                                                                                                                                                              |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Permission explanation                                            | _Des rappels ?_ / _Un rappel le soir si tu n’as rien noté, le point du dimanche et la clôture du mois. Tu peux les régler dans Réglages._ / _Activer les rappels_, _Pas maintenant_ |
+| Permission denied                                                 | _Les notifications sont désactivées pour Pocket._ / _Ouvrir les réglages_                                                                                                           |
+| Settings section                                                  | _Mes données_                                                                                                                                                                       |
+| Export progress                                                   | _Préparation de l’export…_                                                                                                                                                          |
+| Export missing queued operations                                  | _[n] opérations pas encore envoyées ne sont pas dans l’export._                                                                                                                     |
+| List-detail regions (screen reader)                               | _Liste_, _Détail_                                                                                                                                                                   |
+| Web page description (meta)                                       | _Ton budget personnel_                                                                                                                                                              |
+| Android app download not available yet (the APK link answers 404) | _L’app Android n’est pas encore disponible._                                                                                                                                        |
 
 Login, password, session and log-out strings were removed with the login on 8 December 2026. Sign-in copy returns with Google sign-in ([Signing in](../superpowers/specs/2026-12-08-google-accounts-design.md#signing-in)).
 
@@ -549,7 +579,7 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 | _{n} abonnements_                                                                                                                                                       | subscription totals                |
 | _({montant} par mois)_                                                                                                                                                  | non-monthly subscription           |
 | _Calculé sur les 12 prochains mois_; at phone width with ending subscriptions: _Calculé sur les 12 prochains mois ([ligne] jusqu’à [mois])_, several joined with commas | subscription totals note           |
-| _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Déjà passé_                                                                                                 | setup step names (six)             |
+| _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Avant Pocket_                                                                                               | setup step names (six)             |
 | _Étape passée : {nom}_                                                                                                                                                  | setup spoken summary               |
 | _Reprendre les premiers pas_                                                                                                                                            | Home empty state (also in home.md) |
 
@@ -559,15 +589,15 @@ Strings used by the [screen specs](screens/README.md), by kind. Bracketed parts 
 
 #### Navigation, titles and section headings
 
-_Lignes_, _Poches_, _Prêts_, _Virements à faire_, _Comptes archivés_, _Lignes archivées_, _Historique_, _Paiements_, _Dans ce compte_, _Alimentée par_, _Sert à payer_, _Montants différents_, _Novembre en chiffres_, _Clôture de [mois]_, _À régler avant de clôturer_, _Où va ce reste ?_, _Hors plan à ranger_, _La semaine prochaine_, _Solde du compte courant_, _Cette semaine_, _Ce mois-ci_, _Dépenses par groupe_, _Entrées, dépenses et épargne par mois_, _Tous les mois_, _Budget_, _Rappels_, _Données_, _Compte_, _Revenus et charges_, _Déjà dépensé au quotidien_, _D’où vient ce chiffre_, _Plan de [mois]_, _Les mois à venir_ (title), _Début du mois_, _Déjà passé_.
+_Lignes_, _Poches_, _Prêts_, _Virements à faire_, _Comptes archivés_, _Lignes archivées_, _Historique_, _Paiements_, _Dans ce compte_, _Alimentée par_, _Sert à payer_, _Montants différents_, _Novembre en chiffres_, _Clôture de [mois]_, _À régler avant de clôturer_, _Où va ce reste ?_, _Hors plan à ranger_, _La semaine prochaine_, _Solde du compte courant_, _Cette semaine_, _Ce mois-ci_, _Dépenses par groupe_, _Entrées, dépenses et épargne par mois_, _Tous les mois_, _Budget_, _Rappels_, _Données_, _Compte_, _Revenus et charges_, _Déjà dépensé au quotidien_, _D’où vient ce chiffre_, _Plan de [mois]_, _Les mois à venir_ (title), _Début du mois_.
 
 #### Buttons and actions
 
-_Clôturer_, _Voir_, _Ajouter_, _Ajouter une ligne_, _Créer une poche_, _Corriger_, _Changer_, _Autoriser_, _Terminer_, _Fermer_, _Modifier_, _Déplacer_, _Monter_, _Descendre_, _Nouvelle ligne_, _Nouveau groupe_, _Ajouter un compte_, _Ajouter un prêt_, _Modifier la ligne_, _Modifier le groupe_, _Archiver la ligne_, _Supprimer la ligne_, _Archiver le groupe_, _Changer pour un mois_, _Mettre de côté chaque mois_, _Payer avec cette poche_, _Changer l’épargne_, _Corriger le reste à payer_, _Modifier la mensualité_, _C’est le même solde_, _Pas ce mois-ci_, _Enregistrer et ajouter_, _Enregistrer les modifications_, _Reprendre les premiers pas_, _Terminer plus tard_, _Passer_ (exists), _Effacer les filtres_, _Revenir à ce mois-ci_, _Voir le détail_, _Voir la clôture_, _Voir les mois à venir_, _Voir le plan de [mois]_, _Voir la projection_, _Voir la vue année_, _Voir les opérations_, _Voir les rapports_, _Voir dans les rapports_, _Voir tous les abonnements_, _Détailler par ligne_, _Plus d’options_, _Autre…_, _Autre ligne…_, _Ajouter une étiquette_, _Exporter toutes tes données_, _Réorganiser les groupes_.
+_Clôturer_, _Voir_, _Ajouter_, _Ajouter une ligne_, _Créer une poche_, _Corriger_, _Changer_, _Autoriser_, _Terminer_, _Fermer_, _Modifier_, _Déplacer_, _Monter_, _Descendre_, _Nouvelle ligne_, _Nouveau groupe_, _Ajouter un compte_, _Ajouter un prêt_, _Modifier la ligne_, _Modifier le groupe_, _Modifier la poche_, _Archiver la ligne_, _Supprimer la ligne_, _Archiver le groupe_, _Changer pour un mois_, _Mettre de côté chaque mois_, _Payer avec cette poche_, _Changer l’épargne_, _Corriger le reste à payer_, _Modifier la mensualité_, _C’est le même solde_, _Pas ce mois-ci_, _Enregistrer et ajouter_, _Enregistrer les modifications_, _Reprendre les premiers pas_, _Terminer plus tard_, _Passer_ (exists), _Effacer les filtres_, _Revenir à ce mois-ci_, _Voir le détail_, _Voir la clôture_, _Voir les mois à venir_, _Voir le plan de [mois]_, _Voir la projection_, _Voir la vue année_, _Voir les opérations_, _Voir les rapports_, _Voir dans les rapports_, _Voir tous les abonnements_, _Détailler par ligne_, _Plus d’options_, _Autre…_, _Autre ligne…_, _Ajouter une étiquette_, _Exporter toutes tes données_, _Réorganiser les groupes_.
 
 #### Field labels and options
 
-_Nom_, _Genre_, _Montant_, _Montant total_, _Icône_, _Couleur_, _Ligne_, _Compte_, _Type_, _De_, _Vers_, _Vers la poche_, _Dans le compte_, _Poche_, _Solde aujourd’hui_, _Solde dans Pocket_, _Mensualité_, _Fin_, _Restants_, _Viré le_, _du mois_, _Sans fin_, _Premier mois_, _Mois_, _Premier paiement_, _Nombre de mois_, _Chaque paiement_, _Payé avec une poche_, _Pour quelle charge ?_, _À mettre de côté_, _depuis_, _Reste à payer affiché par ta banque_, _Le 1er du mois_, _Le [jour]_, _Un autre jour_, _Rappel du soir_, _Point de la semaine_ (setting row), _Clôture du mois_ (setting row), _Aujourd’hui_, _Hier_, _Autre date…_, _6 mois_, _12 mois_, _Rechercher une opération_, _[Filtre] : [valeur]_.
+_Nom_, _Genre_, _Montant_, _Montant total_, _Icône_, _Couleur_, _Ligne_, _Compte_, _Type_, _De_, _Vers_, _Vers la poche_, _Dans le compte_, _Poche_, _Solde aujourd’hui_, _Solde dans Pocket_, _Mensualité_, _Fin_, _Restants_, _Versé le_, _du mois_, _Sans fin_, _Premier mois_, _Mois_, _Premier paiement_, _Nombre de mois_, _Chaque paiement_, _Payé avec une poche_, _Pour quelle charge ?_, _À mettre de côté_, _depuis_, _Reste à payer affiché par ta banque_, _Le 1er du mois_, _Le [jour]_, _Un autre jour_, _Rappel du soir_, _Point de la semaine_ (setting row), _Clôture du mois_ (setting row), _Aujourd’hui_, _Hier_, _Autre date…_, _6 mois_, _12 mois_, _Rechercher une opération_, _[Filtre] : [valeur]_.
 
 #### Figures and summaries
 
@@ -591,7 +621,7 @@ _Archiver « [groupe] » et ses [n] lignes ?_ (one line: _Archiver « [groupe] �
 
 #### Snackbars
 
-_Virement enregistré_, _Revenu enregistré_, _Opération modifiée_ (all with _Annuler_), _Compte archivé_ (with _Annuler_).
+_Virement enregistré_, _Revenu enregistré_ (both with _Annuler_), _Compte archivé_ (with _Annuler_). A plain edit has no snackbar and no undo ([Undo](patterns.md#undo)).
 
 #### Screen titles and content descriptions
 

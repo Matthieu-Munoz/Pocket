@@ -22,7 +22,7 @@ The full flow, including the order of decisions, is in [Adding an expense](../pa
 | Account detail _Virement_                          | Transfer, _De_ pre-filled                        | Back to the account, snackbar _Virement enregistré_                                                  |
 | Pot detail _Payer avec cette poche_                | Expense, _Payé avec la poche Voyage_ on          | Back to the pot                                                                                      |
 | Line row in Activity (filtered by line) _Ajouter_  | Expense, line pre-selected                       | Back to the filtered list                                                                            |
-| Transaction detail _Modifier_                      | Edit mode (see [Editing](#edit-mode))            | Back to the detail, snackbar _Opération modifiée_ with _Annuler_                                     |
+| Transaction detail _Modifier_                      | Edit mode (see [Editing](#edit-mode))            | Back to the detail, no snackbar: the changed detail is the confirmation (edits have no undo)         |
 
 ## Android layout
 
@@ -191,7 +191,7 @@ Opened from a transaction's detail. Same screen, pre-filled, with:
 - the save key content description _Enregistrer les modifications_;
 - back with changes asks once: _Abandonner les modifications ?_ ([Leaving unsaved changes](../patterns.md#leaving-unsaved-changes)).
 
-Adjustments and before-Pocket entries are not edited here; they open their own small sheets from the detail (see [activity.md](activity.md#transaction-detail)).
+Before-Pocket entries are edited here too, with only the amount and the line editable (no account, date or type). Adjustments are not edited here; they open the [Correct balance](accounts.md#correct-balance) sheet from the detail (see [activity.md](activity.md#transaction-detail)).
 
 ## Interactions
 
@@ -232,4 +232,4 @@ Adjustments and before-Pocket entries are not edited here; they open their own s
 
 From [09-content.md](../09-content.md): _Dépense_, _Revenu_, _Virement_, _Remboursement_, _Nouvelle dépense_, _Nouveau revenu_, _Nouveau virement_, _Enregistrer_, _Ajouter une description_, _Étiquettes_, _Payé avec la poche…_, _Compte pour novembre_, _Hors plan_, _Indique un montant_, _Le montant doit être supérieur à 0_, _Dépense enregistrée_, _Annuler_, _Enregistrée sur le téléphone. Envoi dès que possible._, _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants comptent dans ce mois._, _Électricité validée : 71,20 €_, _Abandonner les modifications ?_, _Abandonner_, _Continuer l’édition_, _Pas de connexion. Les modifications ne sont pas enregistrées._
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Hors plan si aucune ligne n’est choisie_, _Autre…_, _Autre ligne…_, _De_, _Vers_, _Aujourd’hui_ (chip), _Hier_, _Autre date…_, _Ajouter une étiquette_, _Plus d’options_, _Aucune ligne pour l’instant. La dépense sera hors plan._, _Novembre est clôturé. La différence sera reportée sur décembre._, _Virement enregistré_, _Revenu enregistré_, _Opération modifiée_, _Modifier la dépense_, _Modifier le revenu_, _Modifier le virement_, _Enregistrer les modifications_, _Payer avec cette poche_, _Montant_, keypad labels _Virgule_, _Double zéro_, _Effacer_, _Tout effacer_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Hors plan si aucune ligne n’est choisie_, _Autre…_, _Autre ligne…_, _De_, _Vers_, _Aujourd’hui_ (chip), _Hier_, _Autre date…_, _Ajouter une étiquette_, _Plus d’options_, _Aucune ligne pour l’instant. La dépense sera hors plan._, _Novembre est clôturé. La différence sera reportée sur décembre._, _Virement enregistré_, _Revenu enregistré_, _Modifier la dépense_, _Modifier le revenu_, _Modifier le virement_, _Enregistrer les modifications_, _Payer avec cette poche_, _Montant_, keypad labels _Virgule_, _Double zéro_, _Effacer_, _Tout effacer_.

@@ -8,15 +8,15 @@ The plan for any month is computed from the lines, never copied ([Plan](../../sp
 
 Routes:
 
-| Screen              | Android                                                                 | Web                              |
-| ------------------- | ----------------------------------------------------------------------- | -------------------------------- |
-| Plan, lines         | `/(tabs)/plan` (segment _Lignes_)                                       | `/plan`                          |
-| Coming months       | `/(tabs)/plan?view=ahead` (segment _À venir_, see [ahead.md](ahead.md)) | `/ahead` (own sidebar item)      |
-| Line editor         | `/plan/line/[id]`, `/plan/line/new?group=<id>&kind=bill`                | `/plan/lines/[id]` (detail pane) |
-| Group editor        | `/plan/group/[id]` (sheet)                                              | dialog over `/plan`              |
-| Instalment purchase | `/plan/instalment/new`                                                  | dialog over `/plan`              |
-| Set-aside           | `/plan/set-aside/new`                                                   | dialog over `/plan`              |
-| Archived lines      | `/plan/archived`                                                        | `/plan?archived=1`               |
+| Screen              | Android                                                                 | Web                                                                                   |
+| ------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Plan, lines         | `/(tabs)/plan` (segment _Lignes_)                                       | `/plan`                                                                               |
+| Coming months       | `/(tabs)/plan?view=ahead` (segment _À venir_, see [ahead.md](ahead.md)) | `/ahead` (own sidebar item)                                                           |
+| Line editor         | `/plan/line/[id]`, `/plan/line/new?group=<id>&kind=bill`                | `/plan?line=<id>`, `/plan?line=new&group=<id>` (detail pane from large, a page below) |
+| Group editor        | `/plan/group/[id]` (sheet)                                              | dialog over `/plan`                                                                   |
+| Instalment purchase | `/plan/instalment/new`                                                  | dialog over `/plan`                                                                   |
+| Set-aside           | `/plan/set-aside/new`                                                   | dialog over `/plan`                                                                   |
+| Archived lines      | `/plan/archived`                                                        | `/plan?archived=1`                                                                    |
 
 ## Entry points
 
@@ -88,7 +88,7 @@ Notes:
 
 ## Line editor
 
-A full screen on Android (pushed), the detail pane on web. The form adapts to the kind. Pattern: [Forms and validation](../patterns.md#forms-and-validation).
+A full screen on Android (pushed); on web the detail pane from large width, a page with `close` below it. The form adapts to the kind. Pattern: [Forms and validation](../patterns.md#forms-and-validation).
 
 Like every full-screen form, the top app bar has `close`, the title and no save action; the primary _Enregistrer_ is pinned at the bottom ([Top app bars](../components/system-components.md#top-app-bars), [Buttons](../components/pocket-controls.md#buttons)). The `more_vert` menu holds _Archiver la ligne_, then after a divider _Supprimer la ligne_ (last, `error`). _Genre_ is a radio group ([Radio button](../components/pocket-controls.md#radio-button)), not a select: four options, all visible.
 
@@ -125,15 +125,11 @@ Like every full-screen form, the top app bar has `close`, the title and no save 
 │  ┌──────┐                                │
 │  │  5   │  du mois                       │ day 1 to 31
 │  └──────┘                                │
-│  À partir de          Jusqu’à            │
-│  [Janvier 2026 ▾]     [Sans fin ▾]       │ month pickers
-│                                          │
-│  Automatique                      [●]    │ switch
-│  Enregistré tout seul le jour prévu.     │ helper
 │  Abonnement                       [ ]    │ bills only
-│  Compte par défaut                       │
-│  [Compte courant                    ▾]   │
 │  Payé avec une poche              [ ]    │ bills only (set-asides)
+│  Plus d’options                       ⌄  │ text button; expands in place:
+│                                          │ À partir de, Jusqu’à, Report,
+│                                          │ Compte par défaut, Automatique
 │                                          │
 │  Montants différents                     │ section, titleMedium
 │  Juillet 2027               820 €    ✕   │ override row (illustration only:
@@ -157,7 +153,7 @@ Like every full-screen form, the top app bar has `close`, the title and no save 
 | Fréquence                         | all but weekly | all but weekly | all, incl. _Chaque semaine_ | all but weekly           | _Tous les mois_, _Chaque semaine_, _Tous les 2 mois_, _Tous les 3 mois_, _Tous les 6 mois_, _Tous les ans_, _Une seule fois_                    |
 | Mois (for every N months, yearly) | yes            | yes            | yes                         | yes                      | _Premier mois_ for every N months; _Mois_ for yearly (_Juillet_)                                                                                |
 | Mois (once)                       | yes            | yes            | yes                         | yes                      | _Mois_ picker, replaces start/end                                                                                                               |
-| Day                               | _Reçu le_      | _Prélevé le_   | no                          | _Viré le_                | 1 to 31; _Choisis un jour entre 1 et 31_. Days past a month's end fall on its last day ([Budget month](../../spec/02-concepts.md#budget-month)) |
+| Day                               | _Reçu le_      | _Prélevé le_   | no                          | _Versé le_               | 1 to 31; _Choisis un jour entre 1 et 31_. Days past a month's end fall on its last day ([Budget month](../../spec/02-concepts.md#budget-month)) |
 | À partir de / Jusqu’à             | yes            | yes            | yes                         | yes                      | Months; _Jusqu’à_ defaults to _Sans fin_; _La fin doit être après le début_                                                                     |
 | Automatique                       | default off    | default on     | no                          | default off              | Helper _Enregistré tout seul le jour prévu._                                                                                                    |
 | Abonnement                        | no             | yes            | no                          | no                       | Lists the line in Subscriptions                                                                                                                 |
@@ -165,6 +161,8 @@ Like every full-screen form, the top app bar has `close`, the title and no save 
 | Compte par défaut                 | yes            | yes            | yes                         | yes (the _from_ account) | Defaults to the global default                                                                                                                  |
 | Vers la poche                     | no             | no             | no                          | yes, required            | Which pot the transfer feeds                                                                                                                    |
 | Payé avec une poche               | no             | yes            | no                          | no                       | Bill paid from a set-aside pot                                                                                                                  |
+
+_À partir de_ / _Jusqu’à_, _Automatique_, _Report_ and _Compte par défaut_ sit behind _Plus d’options_, which expands them in place ([Required and optional fields](../patterns.md#required-and-optional-fields)); setup's quick line form uses the same split.
 
 The [Schedule summary](../components/pocket-components.md#schedule-summary) at the top restates the schedule in one sentence and updates as fields change: _35 € chaque semaine, soit 155 € en décembre_ (weekly: shows the month conversion for the month selected in Plan), _350 € tous les ans en juillet, payé par la provision_, _2 400 € tous les mois, reçu le 5_.
 
@@ -176,15 +174,16 @@ From anywhere else (Home, Activity, year grid) the action is labelled _Changer p
 
 ### Archive and delete
 
-- _Archiver la ligne_ (`more_vert` menu): no dialog; the line leaves future months, snackbar _Ligne archivée_ with _Annuler_. Archived lines are listed under _Lignes archivées_, each with _Désarchiver_.
+- _Archiver la ligne_ (`more_vert` menu): no dialog; the line leaves future months, snackbar _Ligne archivée_ with _Annuler_. Archived lines are listed under _Lignes archivées_, each with _Désarchiver_; with none, the list shows the section empty state _Aucune ligne archivée._
 - _Supprimer la ligne_ (`more_vert` menu, last): if it has operations, the dialog from [Confirmation dialogs](../09-content.md#confirmation-dialogs): _Supprimer « Courses » ?_, _Ses 46 opérations passeront hors plan. Pour garder l’historique, archive-la plutôt._, buttons _Archiver_, _Supprimer_, _Annuler_. With no operations: deleted directly with undo. See [Confirmations and destructive actions](../patterns.md#confirmations-and-destructive-actions).
 
 ## Group editor
 
-A bottom sheet on Android, a dialog on web. As in every Android sheet, the action is a full-width primary _Enregistrer_ with no _Annuler_ (drag, back or the scrim dismiss it); the web dialog ends with _Annuler_ (text) and the primary _Enregistrer_ ([Bottom sheets](../components/system-components.md#bottom-sheets)). _Archiver le groupe_ is in the group header's overflow menu, not in the sheet.
+A bottom sheet on Android, a dialog on web, titled with its trigger's label: _Nouveau groupe_ or _Modifier le groupe_ ([Bottom sheets](../components/system-components.md#bottom-sheets)). As in every Android sheet, the action is a full-width primary _Enregistrer_ with no _Annuler_ (drag, back or the scrim dismiss it); the web dialog ends with _Annuler_ (text) and the primary _Enregistrer_ ([Bottom sheets](../components/system-components.md#bottom-sheets)). _Archiver le groupe_ is in the group header's overflow menu, not in the sheet.
 
 ```
-│  Groupe                                  │ headlineSmall
+│  Nouveau groupe                          │ headlineSmall: the trigger's label
+│                                          │ (Modifier le groupe when editing)
 │  Nom                                     │
 │  [ Logement                          ]   │
 │  Icône                                   │
@@ -264,7 +263,7 @@ _Provision_, from the _Ajouter_ menu or from a yearly bill's editor (_Mettre de 
 
 ## Web layout
 
-Expanded: list-detail. Plan is the web's main planning place, so the list is denser and the detail is always an editor.
+Large and up (1200px): list-detail ([List-detail on web](../04-layout.md#list-detail-on-web)). Plan is the web's main planning place, so the list is denser and the detail is always an editor.
 
 ```
 ┌────────────┬────────────────────────────────────────────┬────────────────────────────────────┐
@@ -272,30 +271,30 @@ Expanded: list-detail. Plan is the web's main planning place, so the list is den
 │            │ Revenus prévus 2 580 €   Dépenses prévues 2 027,65 €  Marge prévue 552,35 €     │
 │            │                                            │                                    │
 │            │ ⌂ Logement                         848 €   │  Loyer                     ⋮       │
-│            │   Loyer       Prélevé le 5  ↯      780 €   │  780 € tous les mois, prélevé le 5,│
-│            │ ▌ Électricité Prélevé le 10 ◷       68 € ◀ │  automatique, à partir de janvier  │
+│            │ ▌ Loyer       Prélevé le 5  ↯      780 € ◀ │  780 € tous les mois, prélevé le 5,│
+│            │   Électricité Prélevé le 10 ◷       68 €   │  automatique, à partir de janvier  │
 │            │   + Ajouter une ligne                      │                                    │
-│            │ ⊕ Courses                          155 €   │                                    │
-│            │   Courses     35 € par semaine ▥   155 €   │  Nom          [Loyer           ]   │
-│            │   + Ajouter une ligne                      │                                    │
-│            │ ⌘ Cadeaux                          150 €   │  Genre        ◉ Charge  ○ Revenu … │
-│            │   Cadeaux     Tous les mois ↷      150 €   │  Groupe       [Logement       ▾]   │
-│            │ ◎ Transport                         80 €   │  Montant      [780,00 €]           │
-│            │   Carburant   Tous les mois         80 €   │  Fréquence    [Tous les mois  ▾]   │
-│            │   ...                                      │  Prélevé le   [5]                  │
+│            │ ⊕ Courses                          155 €   │  Nom                               │
+│            │   Courses     35 € par semaine ▥   155 €   │  [Loyer                       ]    │
+│            │   + Ajouter une ligne                      │  Genre                             │
+│            │ ⌘ Cadeaux                          150 €   │  ◉ Charge  ○ Revenu  …             │
+│            │   Cadeaux     Tous les mois ↷      150 €   │  Groupe                            │
+│            │ ◎ Transport                         80 €   │  [Logement                   ▾]    │
+│            │   Carburant   Tous les mois         80 €   │  Montant                           │
+│            │   ...                                      │  [780,00 €]                        │
 │            │ ▤ Prêts                            311 €   │  ...                               │
+│            │                                            │  Plus d’options               ⌄    │
 │            │                                            │  Montants différents               │
-│            │                                            │  Juillet 2027   820 €   ✕  (illus.)│
-│            │                                            │        Annuler   [Enregistrer]     │
+│            │                                            │  Annuler   [Enregistrer]           │
 └────────────┴────────────────────────────────────────────┴────────────────────────────────────┘
 ```
 
-- List pane 480px; each line is one 40px row (name, schedule summary, amount). Group headers are sticky.
-- The detail pane editor uses a two-column field layout at ≥ 1200px (label left, field right), single column otherwise.
+- List pane 480px; each line is one 56px row, the [Line row](../components/pocket-components.md#line-row) _Plan, web_ dense variant: 32px avatar, name, schedule summary inline, amount, a 48px target. Group headers are sticky.
+- The editor is one column with labels above the fields at every width, as on Android ([Alignment](../04-layout.md#alignment)).
 - The page header ends with the same `more_vert` menu as Android (_Nouvelle ligne_ adds to the selected line's group). No split button ([Not used in v1](../components/system-components.md#not-used-in-v1)).
 - Each expanded group ends with the same _Ajouter une ligne_ text button as on Android (icon on the line names' edge); it opens an empty editor in the detail pane with that group pre-selected.
 - Drag handles appear on hover to reorder groups and lines.
-- Medium and compact: list only; selecting a line opens the editor as a page.
+- Below large (expanded, medium, compact): list only; selecting a line opens the editor as a page with `close`, at the same URL.
 - No _Lignes | À venir_ segmented button on web: _À venir_ is its own sidebar item.
 
 ## Content hierarchy
@@ -324,18 +323,20 @@ For the current month these are plan figures, not _Reste à dépenser_: Plan nev
 
 ## States
 
-| State                        | What shows                                                                                                                                                                    |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loading**                  | Summary figures as blocks; two skeleton groups.                                                                                                                               |
-| **No groups or lines**       | Empty state: `edit_note`, _Ton plan est vide_, button _Ajouter une ligne_; text button _Reprendre les premiers pas_ if setup wasn't finished.                                 |
-| **Group with no lines**      | Under its header: _Aucune ligne dans ce groupe_, then the group's usual _Ajouter une ligne_ text button, both on the group name's edge.                                       |
-| **Closed month selected**    | Lines show the snapshot's planned amounts; editing a line still edits future months, so the editor opens with a note _Novembre est clôturé : ses montants ne changeront pas._ |
-| **Future month**             | Normal; lines not yet started or already ended that month are hidden, with a footer _2 lignes ne commencent qu’en mars_ (text button reveals them).                           |
-| **Negative margin**          | _Marge prévue −120 €_ in pencil with the real minus sign; a sentence under the figures: _Le plan dépasse les revenus de 120 €._ No color.                                     |
-| **Validation errors**        | Inline under fields; save key `REJECT`; first invalid field focused.                                                                                                          |
-| **Offline (Android)**        | Plan is readable; editing is disabled with the snackbar _Pas de connexion. Le plan se modifie en ligne._ (only operations are queued offline).                                |
-| **Offline (web)**            | App-level banner; editors disabled.                                                                                                                                           |
-| **Unsaved changes on leave** | _Abandonner les modifications ?_ ([Leaving unsaved changes](../patterns.md#leaving-unsaved-changes)).                                                                         |
+| State                        | What shows                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Loading**                  | Summary figures as blocks; two skeleton groups.                                                                                                                                                                                                                                                                                      |
+| **No groups or lines**       | Empty state: `edit_note`, _Ton plan est vide_, one action: _Reprendre les premiers pas_ (tonal) while setup is unfinished, otherwise _Ajouter une ligne_ (tonal), which opens the line editor. Android, while Plan is read-only (until Phase 3): _Ton plan est vide_ with no button.                                                 |
+| **Setup unfinished**         | Web, until Phase 3 builds Home: whenever setup is unfinished, not only when the plan is empty, a [Section empty state](../components/pocket-components.md#empty-state) with the text button _Reprendre les premiers pas_ sits above the groups, so a setup left after step 4 can always be resumed. Home takes this over in Phase 3. |
+| **Group with no lines**      | Under its header: _Aucune ligne dans ce groupe_, then the group's usual _Ajouter une ligne_ text button, both on the group name's edge.                                                                                                                                                                                              |
+| **Closed month selected**    | Lines show the snapshot's planned amounts; editing a line still edits future months, so the editor opens with a note _Novembre est clôturé : ses montants ne changeront pas._                                                                                                                                                        |
+| **Future month**             | Normal; lines not yet started or already ended that month are hidden, with a footer _2 lignes ne commencent qu’en mars_ (text button reveals them).                                                                                                                                                                                  |
+| **Negative margin**          | _Marge prévue −120 €_ in pencil with the real minus sign; a sentence under the figures: _Le plan dépasse les revenus de 120 €._ No color.                                                                                                                                                                                            |
+| **Validation errors**        | Inline under fields (_Donne un nom à cette ligne_, _Donne un nom à ce groupe_); save key `REJECT`; first invalid field focused, and _[n] champs à corriger_ announced when more than one.                                                                                                                                            |
+| **Offline (Android)**        | Plan is readable; editing is disabled with the snackbar _Pas de connexion. Le plan se modifie en ligne._ (only operations are queued offline).                                                                                                                                                                                       |
+| **Save failed**              | The editor or sheet stays open with its values; the message _Le serveur ne répond pas. Réessaie dans un moment._ with _Réessayer_ at the top of the form ([Saving states](../patterns.md#saving-states)). Fields are read-only while saving.                                                                                         |
+| **Offline (web)**            | App-level banner; editors disabled.                                                                                                                                                                                                                                                                                                  |
+| **Unsaved changes on leave** | _Abandonner les modifications ?_ ([Leaving unsaved changes](../patterns.md#leaving-unsaved-changes)).                                                                                                                                                                                                                                |
 
 ## Interactions
 
@@ -362,15 +363,16 @@ Group expand/collapse: height spring and the `expand_more` chevron turning 180°
 
 - Headings: _Plan_ (h1), summary region labelled _Plan de décembre_, group names as h2 (groups are this screen's sections; [Group header](../components/pocket-components.md#group-header)).
 - Group header label: _Logement, 2 lignes, 848 euros prévus._ (the expanded state is the control's own, not part of the label)
-- Line row label: _Loyer, 780 euros prévus, tous les mois, prélevé le 5, automatique._ Rollover: _Cadeaux, 150 euros prévus en décembre, dont 30 reportés de novembre._ Override: _[ligne], [montant] prévus en [mois], [montant] d’habitude._ Instalment: _Ordinateur, 300 euros prévus, 2 paiements sur 4._
+- Line row label: _Loyer, 780 euros prévus, tous les mois, prélevé le 5, automatique._ Weekly: _Courses, 155 euros prévus, 35 euros par semaine._ Rollover: _Cadeaux, 150 euros prévus en décembre, dont 30 reportés de novembre._ Override: _[ligne], [montant] prévus en [mois], [montant] d’habitude._ Instalment: _Ordinateur, 300 euros prévus, 2 paiements sur 4._ Both apps build these labels, the archived and rollover forms included, with the same function from `@pocket/shared`, so web and Android say the same thing.
 - Every planned figure is announced with _prévu(s)_.
 - Each group's _Ajouter une ligne_ button is named with its group so the buttons differ in a list of controls: _Ajouter une ligne dans Logement_ (`aria-label` on web, content description on Android). It comes after the group's last line in focus order.
 - Reordering has _Monter_ / _Descendre_ accessibility actions.
 - The schedule summary is a polite live region in the editor.
 - Color swatches have their French names as labels (_Ardoise, sélectionnée_).
+- Icon cells in the group editor have their French names as labels (_Maison, sélectionnée_), from [Group icons](../07-iconography.md#group-icons).
 
 ## Copy
 
 From [09-content.md](../09-content.md): _Plan_, _Ligne_, _Groupe_, _Revenu_, _Charge_, _Dépense courante_, _Épargne_, _Revenus_, _Charges_, _Dépenses courantes_, _Fréquence_ and its options, _Prélevé le_, _Reçu le_, _À partir de_, _Jusqu’à_, _Montant différent pour [mois]_, _Changer pour ce mois seulement_, _Automatique_, _Enregistré tout seul le jour prévu._, _Abonnement_, _Report_, _Reporter le reste au mois suivant_, _Archivée_, _Archiver_, _Désarchiver_, _Paiement en plusieurs fois_, _Ordinateur : 2 paiements sur 4_, _Provision_, _Compte par défaut_, _Marge prévue_, _Donne un nom à cette ligne_, _Choisis un jour entre 1 et 31_, _La fin doit être après le début_, _Aucune ligne dans ce groupe_, _Ajouter une ligne_, _Ajouter une ligne dans [groupe]_, _Ligne archivée_, _Supprimer « Courses » ?_ dialog.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Lignes_, _À venir_, _Revenus prévus_, _Dépenses prévues_, _[montant] d’habitude_, _dont 30 € reportés de novembre_, _Ajouter_, _Nouvelle ligne_, _Nouveau groupe_, _Lignes archivées_, _Réorganiser les groupes_, _Nom_, _Genre_, _Montant_, _du mois_, _Sans fin_, _Viré le_, _Vers la poche_, _Payé avec une poche_, _Premier mois_, _Mois_, _Montants différents_, _Changer pour un mois_, _40 € par semaine en décembre_, _Archiver la ligne_, _Supprimer la ligne_, _35 € chaque semaine, soit 155 € en décembre_, _350 € tous les ans en juillet, payé par la provision_, _Icône_, _Couleur_, _Archiver le groupe_, _Modifier le groupe_, _Déplacer_, _Archiver « Sorties » et ses 2 lignes ?_, _Montant total_, _Nombre de mois_, _Chaque paiement_, _Premier paiement_, _4 paiements de 300 €, de novembre 2026 à février 2027_, _4 paiements : 3 de 225 € puis 224,99 €, de janvier à avril 2027_, _2 paiements sur 4_, _Déjà payé 600,00 €_, _Reste à payer 600 €_, _Dernier paiement en février_, _Pour quelle charge ?_, _Poche_, _Nouvelle poche dans Livret A_, _À mettre de côté_, _29,17 € par mois_, _depuis_, _Pocket crée :_, _Mettre de côté chaque mois_, _Pour être prêt en juillet : 50 € par mois pendant 7 mois_, _Ton plan est vide_, _Novembre est clôturé : ses montants ne changeront pas._, _2 lignes ne commencent qu’en mars_, _Le plan dépasse les revenus de 120 €._, _Pas de connexion. Le plan se modifie en ligne._, _Plan de décembre_, _Monter_, _Descendre_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Lignes_, _À venir_, _Revenus prévus_, _Dépenses prévues_, _[montant] d’habitude_, _dont 30 € reportés de novembre_, _Ajouter_, _Nouvelle ligne_, _Nouveau groupe_, _Lignes archivées_, _Réorganiser les groupes_, _Nom_, _Genre_, _Montant_, _du mois_, _Sans fin_, _Versé le_, _Vers la poche_, _Payé avec une poche_, _Premier mois_, _Mois_, _Montants différents_, _Changer pour un mois_, _40 € par semaine en décembre_, _Archiver la ligne_, _Supprimer la ligne_, _35 € chaque semaine, soit 155 € en décembre_, _350 € tous les ans en juillet, payé par la provision_, _Icône_, _Couleur_, _Archiver le groupe_, _Modifier le groupe_, _Déplacer_, _Archiver « Sorties » et ses 2 lignes ?_, _Montant total_, _Nombre de mois_, _Chaque paiement_, _Premier paiement_, _4 paiements de 300 €, de novembre 2026 à février 2027_, _4 paiements : 3 de 225 € puis 224,99 €, de janvier à avril 2027_, _2 paiements sur 4_, _Déjà payé 600,00 €_, _Reste à payer 600 €_, _Dernier paiement en février_, _Pour quelle charge ?_, _Poche_, _Nouvelle poche dans Livret A_, _À mettre de côté_, _29,17 € par mois_, _depuis_, _Pocket crée :_, _Mettre de côté chaque mois_, _Pour être prêt en juillet : 50 € par mois pendant 7 mois_, _Ton plan est vide_, _Novembre est clôturé : ses montants ne changeront pas._, _2 lignes ne commencent qu’en mars_, _Le plan dépasse les revenus de 120 €._, _Pas de connexion. Le plan se modifie en ligne._, _Plan de décembre_, _Monter_, _Descendre_.

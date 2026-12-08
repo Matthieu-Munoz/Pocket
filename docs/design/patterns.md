@@ -88,7 +88,7 @@ One parser in `packages/shared` (next to the money helpers), used by every amoun
 | `−48` / `-48`           | −4 800  | Only where the field allows a sign; both minus characters accepted                                                                   |
 | `0` / `0,00`            | error   | _Le montant doit être supérieur à 0_ (except balances, where zero is valid)                                                          |
 | `abc`, `12,4,5`         | error   | _Indique un montant_                                                                                                                 |
-| above 999 999,99        | error   | _Montant trop élevé_                                                                                                                 |
+| above 99 999,99         | error   | _Montant trop élevé_ for a transaction amount; balances, plan amounts and targets go up to 99 999 999,99 (the server's bound)        |
 
 Why refuse `1.234` instead of guessing: Pocket is _exact_ ([01-direction.md](01-direction.md#personality)); a silent misreading by a factor of 1 000 is worse than one extra keystroke.
 
@@ -146,7 +146,7 @@ The chip **selects**, it doesn't save. A mistaken chip is fixed by tapping anoth
 
 ### Likely lines
 
-- For type _Dépense_: due lines first (automatic off, due today or earlier this budget month, not settled), then spending and bill lines by a recency-weighted count of the last 30 days, as the [Line picker](components/pocket-components.md#line-picker) specifies. Weekly lines rank the same way.
+- For type _Dépense_: due lines first (automatic off, due today or earlier this budget month, not settled), then spending lines by a recency-weighted count of the last 30 days; bills appear only when due (step 1), as the [Line picker](components/pocket-components.md#line-picker) specifies. Weekly lines rank the same way.
 - Up to five chips in two rows, then _Autre…_ as the last chip. Each chip: the group's 24dp avatar and the line name, truncated after one line ([components/pocket-controls.md#chips](components/pocket-controls.md#chips)).
 - The order is **computed when Add opens** and frozen while it's open, so chips don't move under the thumb.
 - A line's own default account doesn't affect ranking.
@@ -226,7 +226,7 @@ Saving keeps nothing on Add. The next open starts empty with fresh defaults; no 
 
 - Save with no amount or `0`: `REJECT` haptic, the amount area shows the error state and _Indique un montant_ below it, TalkBack announces it. Nothing else is required.
 - _Virement_ with the same account on both sides: _Choisis deux comptes différents_ on _Vers_.
-- Too many digits are prevented by the keypad rather than reported (six digits before the comma; the seventh is refused with `REJECT`).
+- Too many digits are prevented by the keypad rather than reported (five digits before the comma, so at most 99 999,99 €; the sixth is refused with `REJECT`). This cap on a transaction is narrower than the server's bound (99 999 999,99 €, which balances and plans need) on purpose: no single expense is that large, and a stray extra digit is caught at once.
 - Leaving Add with an amount typed or an option changed asks first: see [Leaving unsaved changes](#leaving-unsaved-changes).
 
 ### Web differences
@@ -247,9 +247,9 @@ Saving keeps nothing on Add. The next open starts empty with fresh defaults; no 
 
 ### Opening a transaction
 
-- **Android**: tap a [Transaction row](components/pocket-components.md#transaction-row) anywhere (Activity, line detail, account history, search results) to push the transaction screen. It's a full screen, not a sheet: it has up to nine fields and the keyboard needs the room. Top app bar: `close`, the type as title (_Dépense_) and `more_vert` holding _Supprimer_; the filled _Enregistrer_ is pinned at the bottom and stays enabled ([Forms and validation](#the-save-button)).
-- **Web**: the transaction opens in the detail pane at expanded width and up, or as its own page below that. See [List-detail on web](#list-detail-on-web).
-- The transaction screen shows the operation as read-only rows ([activity.md § Transaction detail](screens/activity.md#transaction-detail)); _Modifier_ (or tapping a field) opens Add in [edit mode](screens/add.md#edit-mode), which is the form. Inline editing in the web's expanded detail pane may come later.
+- **Android**: tap a [Transaction row](components/pocket-components.md#transaction-row) anywhere (Activity, line detail, account history, search results) to push the transaction screen, a full screen of read-only rows. Top app bar: `arrow_back`, the `edit` icon button _Modifier_ and `more_vert` holding _Supprimer_. It is not a form, so it has no _Enregistrer_.
+- **Web**: the transaction opens in the detail pane from large width (1200px), or as its own page below that, with the same read-only rows and _Modifier_. See [List-detail on web](#list-detail-on-web).
+- The transaction screen shows the operation as read-only rows ([activity.md § Transaction detail](screens/activity.md#transaction-detail)); _Modifier_ (or tapping a field) opens Add in [edit mode](screens/add.md#edit-mode), which is the form, on both apps and at every width. Inline editing in the web's detail pane is not in v1.
 
 Fields of the edit form, in order: _Montant_, type (segmented button _Dépense_ / _Revenu_, plus the _Remboursement_ switch on an expense; a _Virement_ or _Ajustement_ shows its type as the title only), _Ligne_, _Date_, _Compte_ (or _De_ / _Vers_), _Description (facultatif)_, _Étiquettes_, _Compte pour_, _Payé avec la poche…_. Fields that don't apply to the type are absent, not disabled.
 
@@ -263,11 +263,11 @@ Rules:
 
 Three ways in, one result:
 
-| Where                          | How                                                                                            |
-| ------------------------------ | ---------------------------------------------------------------------------------------------- |
-| Transaction screen (both apps) | _Supprimer_ in the top app bar's `more_vert` menu (Android) or the detail pane's toolbar (web) |
-| Activity row, Android          | Swipe from the end edge towards the start (right to left)                                      |
-| Activity row, web              | `more_vert` on the row (visible on hover and focus) → _Supprimer_                              |
+| Where                          | How                                                                                           |
+| ------------------------------ | --------------------------------------------------------------------------------------------- |
+| Transaction screen (both apps) | _Supprimer_ in the top app bar's `more_vert` menu (Android) or the detail's `more_vert` (web) |
+| Activity row, Android          | Swipe from the end edge towards the start (right to left)                                     |
+| Activity row, web              | `more_vert` on the row (visible on hover and focus) → _Supprimer_                             |
 
 No confirmation dialog. The row fades, then collapses ([Delete with undo](06-motion-haptics.md#other-changes)), and the snackbar shows _Dépense supprimée_ with _Annuler_. For other types: _Opération supprimée_.
 
@@ -361,7 +361,7 @@ Thresholds from [06-motion-haptics.md](06-motion-haptics.md#loading):
 
 ### Skeleton rules
 
-- Skeletons are static `surfaceContainerHigh` blocks shaped like the real component: for a [Transaction row](components/pocket-components.md#transaction-row), a 40dp circle, two text bars (60% and 35% of the text width, `corner.full`) and a right-aligned amount bar. Never shimmer, never pulse.
+- Skeletons are static `surfaceContainerHigh` blocks shaped like the real component: for a [Transaction row](components/pocket-components.md#transaction-row), a 40dp circle, two text bars (60% and 35% of the text width, `corner.small`) and a right-aligned amount bar. Never shimmer, never pulse.
 - Show as many skeleton rows as fit the viewport, at most eight.
 - **Never skeleton a number with a fake value.** The hero never shows `0,00 €` while loading: it shows a block the height of `amount.hero` and the label _Reste à dépenser_ above it. A wrong number for 400 ms is worse than no number.
 - On Android, if cached data exists, **show the cache, not a skeleton**, and refresh in place. Skeletons appear only on a first load with nothing cached (just after first launch).
@@ -371,13 +371,13 @@ Thresholds from [06-motion-haptics.md](06-motion-haptics.md#loading):
 
 Use the [Empty state](components/pocket-components.md#empty-state) component: the pocket composition (a 96dp pocket in the context's color with one 40dp Material Symbol), a `headlineSmall` sentence, and at most one action. Copy from [09-content.md](09-content.md#empty-states). Placement: `space.12` from the top of the region, centered, inside the region that is empty (a section of Home, not the whole screen).
 
-| Kind                   | Example                                                    | Rule                                                                                                 |
-| ---------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Nothing exists yet     | Home before setup, Accounts with no pots                   | Invite the one action that fills it (_Commencer_, _Créer une poche_)                                 |
-| Nothing in this period | Activity for a month with no operations                    | Action to add (_Ajouter une dépense_); only in the current month. Past months say the headline only. |
-| Filtered to nothing    | Search with no results                                     | Offer to clear (_Effacer la recherche_)                                                              |
-| Done, nothing left     | _Tout est passé ce mois-ci_                                | No action; it's a good state, said plainly                                                           |
-| Not available yet      | _Les rapports apparaissent après ton premier mois clôturé_ | No action                                                                                            |
+| Kind                   | Example                                                                                                              | Rule                                                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Nothing exists yet     | Home before setup, Accounts with no pots                                                                             | Invite the one action that fills it (_Commencer_, _Créer une poche_)                                 |
+| Nothing in this period | Activity for a month with no operations                                                                              | Action to add (_Ajouter une dépense_); only in the current month. Past months say the headline only. |
+| Filtered to nothing    | Search with no results                                                                                               | Offer to clear (_Effacer la recherche_)                                                              |
+| Done, nothing left     | _Tout est passé ce mois-ci_                                                                                          | No action; it's a good state, said plainly                                                           |
+| Not available yet      | _Les rapports apparaissent après ton premier mois clôturé_; a destination not built yet: _Cet écran arrive bientôt._ | No action                                                                                            |
 
 Every screen-level empty state shows the pocket composition: a 96dp pocket in the context's color with one symbol inside ([Empty state](components/pocket-components.md#empty-state)).
 
@@ -516,7 +516,7 @@ Applies to Activity. Uses [Search](components/pocket-controls.md#text-field-fami
 ### Entry
 
 - **Android**: the `search` icon button in Activité's top app bar (_Rechercher_) opens the full-screen search view (a Pocket screen on the page), with the Pocket search field at the top, placeholder _Rechercher une opération_ ([Text field family](components/pocket-controls.md#text-field-family)). The filter chips row sits beneath the field. Back closes it and restores the month view.
-- **Web** (every width): a search field always visible at the top of the list (the list pane at expanded). The filter chips row sits under it.
+- **Web** (every width): a search field always visible at the top of the list (the list pane from large). The filter chips row sits under it.
 - In the month view the filter chips are always visible under the Month switcher, in one row that scrolls sideways. There is no filter toggle ([Decisions](#decisions), 13).
 
 ### What a query matches
@@ -959,28 +959,22 @@ _Premiers pas_: from nothing to a working month in about ten minutes ([../spec/0
                                  Passer                             Passer / auto-skip
 ```
 
-- Android: one step per screen, large top app bar with the step title in `headlineMedium`, Setup progress under it with the current step on the highlighter, _Continuer_ at the bottom. Web: reading page (720px), progress at the top, the same steps.
-- Every step **saves on _Continuer_**. Setup is **resumable**: leave at any time, come back to the step where you were, on either app. Home before setup ([Empty state](components/pocket-components.md#empty-state), _Prépare ton premier mois_) shows _Commencer_ the first time and _Continuer_ once a step is saved.
-- _Passer_ (text button, top app bar on Android, beside _Continuer_ on web) only on steps that can be empty.
+[setup.md](screens/setup.md) is the source for each step: its layout, fields, strings and states. This pattern keeps the flow.
+
+- Android: one step per screen, Setup progress under the top app bar with the current step on the highlighter, the step title in `headlineMedium`, the buttons at the bottom. Web: reading page (720px), progress at the top, the same steps.
+- Every step **saves on _Continuer_**. Setup is **resumable**: leave at any time, come back to the step where you were, on either app. Home before setup ([Empty state](components/pocket-components.md#empty-state), _Prépare ton premier mois_) shows _Commencer_ the first time and _Reprendre les premiers pas_ once a step is saved.
+- _Passer_ (text button beside _Continuer_) only on steps that can be empty.
 - Back goes to the previous step with its saved values; nothing is lost.
+- A failed save shows the message at the top of the step with _Réessayer_, as every server save does ([Saving states](#saving-states)); the fields are read-only while saving.
 
 ### Steps
 
-**1. Début du mois**. _Quand commence ton mois ?_ with the day-of-month picker, default 5. Helper: _Le jour où ta paie arrive, en général._ Below, live: the current budget month's range (_Décembre : 5 déc. → 4 janv._). No _Passer_: the default is a valid answer.
-
-**2. Comptes.** _Tes comptes aujourd’hui_. Starts with one row prefilled: _Compte courant_, type _Compte courant_, empty balance. _Ajouter un compte_ adds a row (type menu with the five account types, name, _Solde aujourd’hui_; balance can be negative). A _Prêt_'s amount is labelled _Reste à payer_. The first current account is the _Compte par défaut_, changeable with a radio on each row. At least one account with a balance is required; there's no _Passer_.
-
-**3. Poches.** _Tes poches_. Only if a _Compte épargne_ exists; otherwise the step is skipped silently. Each pot: name, savings account, current balance, optional _Objectif_ and date. The account's balance minus its pots shows as _Non attribué : 203,32 €_ so the split is visible. _Passer_ allowed.
-
-**4. Groupes.** _Tes groupes_. The starter groups with their fixed colors and icons ([02-color.md](02-color.md#group-colors)), all checked; untick to drop, tap a name to rename. _Ajouter un groupe_. At least one group is needed; there's no _Passer_.
-
-**5. Lignes.** _Ton plan_. Groups listed with _Ajouter une ligne_ in each. Adding opens the line editor in its short form: kind, name, amount, frequency, due day (bills, income, savings); the rest under _Plus d’options_. Loans from step 2 appear as prompts at the top: _Ajouter la mensualité : Prêt auto_, which opens a bill line linked to the loan. At the bottom, a running _Marge prévue_ for the current month in pencil, so the plan's balance is visible while it's built. Required: at least one income line, because _Reste à dépenser_ needs expected income; with none, _Continuer_ shows _Ajoute au moins un revenu_ under the _Revenus_ group. Typical: 15 to 25 lines in about 5 minutes.
-
-**6. Avant Pocket.** _Ce qui s’est déjà passé ce mois-ci_. Skipped automatically when setup is done on the first day of the budget month.
-
-- _Déjà passé_: checkboxes for income and dated lines due before today this month, each with its planned amount editable (pencil until checked, ink once checked).
-- _Déjà dépensé au quotidien_: one amount field for day-to-day spending so far, with _Détailler par ligne_ to split it.
-- These become _Avant Pocket_ entries: they count in the budget, not in balances (the balances from step 2 already include them). _Passer_ allowed.
+1. **Début du mois**: the start day ([setup.md § Step 1](screens/setup.md#step-1-start-day)).
+2. **Comptes**: accounts and loans with today's balances ([§ Step 2](screens/setup.md#step-2-accounts)).
+3. **Poches**: pots in savings accounts ([§ Step 3](screens/setup.md#step-3-pots)).
+4. **Groupes**: the starter groups ([§ Step 4](screens/setup.md#step-4-groups)).
+5. **Lignes**: the plan, with a running _Marge prévue_ ([§ Step 5](screens/setup.md#step-5-lines)).
+6. **Avant Pocket**: what already happened this month; these become _Avant Pocket_ entries, which count in the budget, not in balances ([§ Step 6](screens/setup.md#step-6-already-happened-this-month)).
 
 **Finish: _Commencer_.** Home opens with its [screen arrival](06-motion-haptics.md#screen-arrival), which swipes the hero's highlighter in for the first time (no roll). On Android, the notification explanation follows (see [Notifications](#permission)).
 
@@ -992,23 +986,23 @@ _Premiers pas_: from nothing to a working month in about ten minutes ([../spec/0
 
 ### Accessibility
 
-Setup progress announces _Étape 2 sur 6 : Comptes_. Each step title is a heading. Rows added dynamically move focus to their first field.
+Each step title is a heading and carries the progress (_Étape 5 sur 6, Ton plan._, [setup.md § Accessibility](screens/setup.md#accessibility)). Rows added dynamically move focus to their first field.
 
 ---
 
 ## List-detail on web
 
-Activity, Plan and Comptes at expanded width and up ([04-layout.md](04-layout.md#list-detail-on-web)).
+Activity, Plan and Comptes from large width (1200px) up ([04-layout.md](04-layout.md#list-detail-on-web)).
 
 ### Rules
 
-- **Selection** opens the item in the detail pane and marks the row with `secondaryContainer`. The URL holds the selected id (`/activite/[id]`, `/plan/lignes/[id]`) so reload and browser back work.
+- **Selection** opens the item in the detail pane and marks the row with `secondaryContainer`. The URL holds the selected id in the query string (`/activity?tx=<id>`, `/plan?line=<id>`; a new line is `/plan?line=new&group=<id>`) so reload and browser back work. Paths are English, like every web route.
 - **No selection**: the detail pane shows the page's context instead of an empty frame: Activity shows the month's summary (total spent, by group); Plan shows the month's _Marge prévue_ and group totals; Comptes shows the totals. Never a "select an item" placeholder alone.
 - **Creating** (_Ajouter une ligne_, _Ajouter un compte_) opens an empty editor in the detail pane; saving selects the new row. Add (transactions) stays a dialog, as everywhere.
 - **Editing** happens in the pane. Selecting another row with unsaved changes triggers [Leaving unsaved changes](#leaving-unsaved-changes).
 - **Deleting** the selected item selects the next row (or the previous at the end) and shows the undo snackbar. _Annuler_ restores and reselects it.
 - **Scroll** positions are independent: the list keeps its scroll when the detail changes.
-- **Below expanded** (medium, compact): the detail replaces the list as its own page with `arrow_back`; back returns to the list at the same scroll with the row briefly marked (`secondaryContainer`, fades with `spring.effects.slow`; [row you come back to](06-motion-haptics.md#other-changes)).
+- **Below large** (expanded, medium, compact): the detail replaces the list as its own page at the same URL, with `close` for an editor (Plan's line editor) and `arrow_back` for a read-only detail (a transaction); either returns to the list at the same scroll with the row briefly marked (`secondaryContainer`, fades with `spring.effects.slow`; [row you come back to](06-motion-haptics.md#other-changes)).
 
 ### Keyboard
 

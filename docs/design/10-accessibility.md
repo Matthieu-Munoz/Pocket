@@ -53,7 +53,7 @@ The halo is not tested: it is decorative, and the border inside it carries the 3
 
 - Touch targets ≥ 48 × 48dp on Android and touch web; ≥ 24 × 24px with spacing on mouse-first web controls (WCAG 2.5.8), Pocket uses 40px.
 - Keypad keys ≥ 64dp tall (`size.keypadKeyMinHeight`; 72dp `size.keypadKeyHeight` when the screen has room).
-- No action requires a gesture only: swipe-to-delete on a transaction row always has the same action in the row's detail and its long-press menu. Drag to reorder (groups, lines) always has _Monter_ / _Descendre_ menu actions.
+- No action requires a gesture only: swipe-to-delete on a transaction row always has the same action in the transaction's `more_vert` menu and as a TalkBack custom action (_Supprimer_). Long-press does nothing in v1. Drag to reorder (groups, lines) always has _Monter_ / _Descendre_ menu actions.
 - No action depends on long-press only; long-press is a shortcut.
 - Nothing is triggered on pointer down; actions fire on release and can be cancelled by moving away. The rebrand's press-down doesn't change this: the object moves down while held, the action fires on release with no delay (never after the animation), and sliding off cancels and lifts it back ([06-motion-haptics.md](06-motion-haptics.md#touch-reactions)). A disabled button has no base and doesn't move.
 
@@ -89,7 +89,7 @@ The visual slant of planned figures is invisible to a screen reader, so the word
 
 - Each screen has one level-1 heading; sections (_Dépenses courantes_, _À venir ce mois-ci_) are level-2 headings so TalkBack users can jump between them.
 - Rows are single focusable items with one combined description, not a stop for each text fragment. Actions inside a row (e.g. _Valider_ on a due bill) are exposed as TalkBack custom actions and as separate tab stops on web.
-- Reading order follows visual order. The Add button comes after the main content in focus order but is reachable directly (it's a landmark-level control).
+- Reading order follows visual order. The floating Add button (Android, and the web's compact FAB) comes after the main content in focus order but is reachable directly (it's a landmark-level control). The web sidebar's and rail's Add button is first in the navigation landmark, before the destinations, as drawn; the skip link _Aller au contenu_ jumps past it.
 - Decorative icons (next to a labelled text) are hidden from screen readers. Icon-only buttons have labels (_Mois précédent_, _Réglages_, _Supprimer_).
 - Progress bars expose value and range in euros (_50 sur 80_) and their row's description; the bar itself isn't a separate stop.
 - Charts: see [08-data-viz.md](08-data-viz.md#accessibility).
@@ -112,10 +112,10 @@ Pocket has no custom keyboard shortcuts (spec: _Never_), but everything must wor
 - **Visible focus ring** on every focusable element: 2px `primary` outline, 2px offset outside the element, following its corners. Never removed; `:focus-visible` only (not on mouse click).
   - Fields (text, amount, select, date, search, notes) are the exception: their focus indicator is their own 2dp `primary` border plus the 4dp `pocket.focusHalo` outside it, shown on any focus (keyboard or pointer), with no extra ring. The border alone passes 3:1 against the field and the page; the halo makes it obvious. In high contrast the halo is removed. A field focused while in error keeps its 2dp `error` border and its halo turns `errorContainer`.
   - On `inverseSurface` (snackbars, plain tooltips) the ring is `inversePrimary`: `primary` disappears there in light high contrast.
-  - Elements that touch their container's edges (full-bleed list rows, web sidebar items) take an **inset** ring (−2px offset) so it isn't clipped. Inset rings use `primary`, except on a selected row (`secondaryContainer` or `primaryContainer` fill), where they use `onSecondaryContainer`: `primary` on those fills drops to 1.5:1 in high contrast.
-  - Outside rings stay `primary` even around a selected element (a selected chip, a selected segment): they sit on the page, not on the selected fill. Only an inset ring on a selected container uses `onSecondaryContainer`.
+  - Elements that touch their container's edges (full-bleed list rows, web sidebar items, segments inside their row) take an **inset** ring (−2px offset) so it isn't clipped. Inset rings use `primary`, except on a selected fill, where they take that fill's content color: `onPrimaryContainer` on `primaryContainer` (a selected segment), `onSecondaryContainer` on `secondaryContainer` (a selected line or list row). `primary` on those fills drops to 1.5:1 in high contrast.
+  - Outside rings stay `primary` even around a selected element (a selected chip): they sit on the page, not on the selected fill. Only an inset ring on a selected fill takes the fill's content color.
 - A _Aller au contenu_ skip link as the first tab stop: visually hidden until focused, then shown at the top start as a tonal button (`primaryContainer` pill, [components/pocket-controls.md](components/pocket-controls.md#buttons)), `space.2` from the edges, with the focus ring.
-- Lists of rows: each row is one tab stop; `Enter` opens it; actions inside are reachable with `Tab`.
+- Lists of rows: each row is one tab stop; `Enter` opens it; actions inside are reachable with `Tab`. One exception: the list of a list-detail screen (Plan, Activity) is a listbox with roving focus, one tab stop for the whole list, `↑`/`↓` between rows and `Enter` to open the row in the detail ([List-detail on web](patterns.md#keyboard)).
 - Year grid: a real `<table>` with `<th scope>`; arrow keys move between cells once the grid has focus (roving tabindex); `Enter` opens the cell's detail.
 - Dialogs: native `<dialog>` (focus trapped, `Escape` closes, focus returns to the trigger).
 - Menus and selects: arrow keys, `Enter`, `Escape`, type-ahead.
@@ -146,13 +146,13 @@ Pocket has no custom keyboard shortcuts (spec: _Never_), but everything must wor
 
 ## Testing checklist
 
-Before a screen is considered done:
+This checklist is part of every screen lane's definition of done, in every phase, not a pass saved for the end. The web E2E runs `@axe-core/playwright` on every page it visits and fails on any violation. Before a screen is considered done:
 
 1. TalkBack: every element reachable, every amount spoken with its meaning, headings navigable, custom actions present; Pocket controls announced like the native ones (role, state, label).
 2. Android Accessibility Scanner: no contrast or target-size warnings.
 3. Font size 200% on Android: no clipped or overlapping text, no truncated amount.
 4. Dark mode and high contrast both checked.
-5. Web: axe (or equivalent) with zero violations; keyboard-only pass through the whole flow; 200% zoom; 320px width.
+5. Web: axe with zero violations (the E2E's `@axe-core/playwright` check); keyboard-only pass through the whole flow; 200% zoom; 320px width.
 6. Reduced motion on: nothing slides or rolls.
 7. Greyscale screenshot: planned vs real and overspend still distinguishable, on the page, in a field and on the brand card.
 8. Press and slide off every button with a base: nothing fires, the button rises back.

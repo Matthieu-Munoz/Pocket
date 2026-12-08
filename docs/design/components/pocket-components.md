@@ -149,7 +149,7 @@ The minus is U+2212. A zero is never signed. The amount reaches the formatter si
 
 Rules: digits without a group separator (a narrow no-break space makes TalkBack read the groups as separate numbers); _euro_ singular for 1; zero cents are not spoken; _prévus_ follows every planned amount unless the sentence already says it once for a pair (_sur 155 prévus_). Composite components (rows) combine these into one sentence; the amount itself is then not a separate focus stop.
 
-**Platform notes.** Android: one `Text` with `fontVariant: ['tabular-nums']` and the static instance for the kind. Web: a `<span>` with `aria-label` only when it stands alone; inside a row the row's label carries it. Both call the same formatter in `packages/shared` (`Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })` plus Pocket's rules).
+**Platform notes.** Android: one `Text` with `fontVariant: ['tabular-nums']` and the static instance for the kind. Web: a `<span>` with `aria-label` only when it stands alone; inside a row the row's label carries it. Both call the same formatter in `@pocket/shared` (`formatMoney`, `spokenMoney`), which builds the string itself rather than through `Intl`, so Node, the browsers and Hermes give the same characters ([03-typography.md](../03-typography.md#money)).
 
 **Do.** Right-align amounts in lists so the commas line up. Put real before planned in a pair (_64,30 € sur 155 €_).
 
@@ -371,13 +371,14 @@ Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligne
 
 **Variants.**
 
-| Variant                       | Where              | Trailing                                                                                                     | Below the name                                                                                                                      |
-| ----------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Spending, monthly             | Home, check-in     | real `amount.body` ink + _sur 60 €_ `amount.small` pencil                                                    | bar, state sentence                                                                                                                 |
-| Spending, weekly              | Home, check-in     | this week's real + _sur 35 €_                                                                                | _Cette semaine_, weekly bar, month line                                                                                             |
-| Dated (bill, income, savings) | Plan, line detail  | planned, pencil, until settled; then real, ink                                                               | [Schedule summary](#schedule-summary) or settled date                                                                               |
-| Plan                          | Plan list          | planned for the month shown, pencil: a weekly line shows its monthly total (_155 €_ for Courses in December) | [Schedule summary](#schedule-summary); a weekly line shows _35 € par semaine_ with `view_week` instead, which carries the frequency |
-| Unplanned                     | Home (_Hors plan_) | total real, ink                                                                                              | _3 dépenses_                                                                                                                        |
+| Variant                       | Where                    | Trailing                                                                                                     | Below the name                                                                                                                                                                               |
+| ----------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spending, monthly             | Home, check-in           | real `amount.body` ink + _sur 60 €_ `amount.small` pencil                                                    | bar, state sentence                                                                                                                                                                          |
+| Spending, weekly              | Home, check-in           | this week's real + _sur 35 €_                                                                                | _Cette semaine_, weekly bar, month line                                                                                                                                                      |
+| Dated (bill, income, savings) | Plan, line detail        | planned, pencil, until settled; then real, ink                                                               | [Schedule summary](#schedule-summary) or settled date                                                                                                                                        |
+| Plan                          | Plan list                | planned for the month shown, pencil: a weekly line shows its monthly total (_155 €_ for Courses in December) | [Schedule summary](#schedule-summary); a weekly line shows _35 € par semaine_ with `view_week` instead, which carries the frequency                                                          |
+| Plan, web                     | Plan list on web (dense) | as Plan: planned for the month shown, pencil                                                                 | nothing: one 56px line, 32px avatar, the name then the [Schedule summary](#schedule-summary) inline in `bodyMedium` pencil, the amount trailing; the whole row is the target (at least 48px) |
+| Unplanned                     | Home (_Hors plan_)       | total real, ink                                                                                              | _3 dépenses_                                                                                                                                                                                 |
 
 **States.**
 
@@ -395,7 +396,7 @@ Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligne
 | Selected (web list-detail)                       | `secondaryContainer` row background, `onSecondaryContainer` text; its inset focus ring is `onSecondaryContainer`                                                                                     |
 | Loading                                          | skeleton: 40dp circle and two `surfaceContainerHigh` bars, `corner.small`, static                                                                                                                    |
 
-**Tokens.** Row padding `space.4` horizontal, `space.3` vertical; avatar 40dp, `space.4` to the text; bar starts at the text's left edge; `space.2` between text and bar, `space.2` bar to sentence. Min height 72dp (two-line), 88dp with a bar or an over-plan action; these are minimums and the row grows to fit its sentence, action and font scale. Hairline dividers: none on Home (whitespace between rows is `space.2`); 1dp `pocket.divider` inset 72dp in Plan's long lists.
+**Tokens.** Row padding `space.4` horizontal, `space.3` vertical; avatar 40dp, `space.4` to the text; bar starts at the text's left edge; `space.2` between text and bar, `space.2` bar to sentence. Min height 72dp (two-line), 88dp with a bar or an over-plan action (the _Plan, web_ variant is a one-line 56px row with a 32px avatar); these are minimums and the row grows to fit its sentence, action and font scale. Hairline dividers: none on Home (whitespace between rows is `space.2`); 1dp `pocket.divider` inset 72dp in Plan's long lists.
 
 **Behavior.** Tap: Activity filtered to the line for the month (Home), or the line editor (Plan). The action button is its own target. Plan rows on web support drag to reorder with _Monter_ / _Descendre_ menu equivalents ([10-accessibility.md](../10-accessibility.md#touch-and-pointer)). Order is plan order, never by how full a line is, so the eye finds _Courses_ in the same place every time.
 
@@ -784,12 +785,12 @@ Hors plan si aucune ligne n’est choisie   caption, bodySmall, pencil color
 
 Never: archived lines, lines not active this month (start or end month), lines of another mode. Five chips at most; if five don't fit in two rows at the current width and font scale, chips drop from the end (_Autre…_ always stays).
 
-| Mode                      | Lines offered                                                                                                                     |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Dépense                   | spending lines, plus bill lines that are due (step 1)                                                                             |
-| Dépense + _Remboursement_ | spending lines                                                                                                                    |
-| Revenu                    | income lines, due first                                                                                                           |
-| Virement                  | no chips; one chip for the destination pot's savings line when it's due, pre-selected ([add.md](../screens/add.md#virement-mode)) |
+| Mode                      | Lines offered                                                                                                                                            |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dépense                   | spending lines, plus bill lines that are due (step 1)                                                                                                    |
+| Dépense + _Remboursement_ | spending lines                                                                                                                                           |
+| Revenu                    | income lines, due first                                                                                                                                  |
+| Virement                  | no chips; one chip for the destination pot's savings line when it isn't settled yet this month, pre-selected ([add.md](../screens/add.md#virement-mode)) |
 
 **Hors plan.** No chip selected means _Hors plan_, and the caption says so until a chip is selected. A _Hors plan_ chip (unplanned avatar) appears as the first chip only when editing an operation that has a line, to remove it. The sheet always lists _Hors plan_ first.
 
@@ -799,7 +800,7 @@ Never: archived lines, lines not active this month (start or end month), lines o
 
 ```
 Toutes les lignes
-[ ⌕ Rechercher une ligne             ]     search field, 56dp (system component)
+[ ⌕ Rechercher une ligne             ]     search field, the 52dp Pocket pill
 ┊⋯┊ Hors plan
 (◉) Logement                                Group header, picker variant; plan order
     (◎) Électricité              sur 68 €   due bill (expense mode offers due bills)
@@ -1035,7 +1036,7 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 
 **Why custom.** Budget months have custom start days, an open/closed state and a post-close note; a top app bar title or a date picker carries none of that.
 
-**Anatomy (Android, as the top app bar title).**
+**Anatomy (Android, as Home's top app bar title; on Activity and Plan the same parts sit in a row under the title).**
 
 ```
   ‹    Novembre ● ▾    ›                       64dp top app bar
@@ -1063,7 +1064,7 @@ Closing a month fills the dot (`spring.spatial.default`): the only celebration m
 
 **Mois à venir.** A future month gets the same treatment: `labelSmall`, `onSurfaceVariant`, _Mois à venir : seulement le plan._ as the first line of the content (Android) or under the dates (web); no icon. The bar itself never shows a _Clôturé_ or _Mois à venir_ line: the dot carries closed, the content line carries future.
 
-**Variants.** Android top app bar title (Home, Activity, Plan); web page header (inline: `‹ Décembre ›  5 déc. → 4 janv.`, left aligned); static (no chevrons, no menu) inside the month close flow.
+**Variants.** Android top app bar title on Home only; on Activity and Plan a row under the title, with _Ce mois-ci_ at its end when away from the current month; web page header (inline: `‹ Décembre ›  5 déc. → 4 janv.`, left aligned); static (no chevrons, no menu) inside the month close flow.
 
 **Behavior.**
 
@@ -1539,9 +1540,9 @@ Dernier paiement en février                        bodySmall
 Tes poches                                            headlineMedium (step title)
 ```
 
-**Steps** (order from [04-v1-scope.md](../../spec/04-v1-scope.md#screens); names from [09-content.md](../09-content.md#schedules-subscriptions-setup)): _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Déjà passé_. Each screen keeps its own title (_Tes poches_, _Ce qui s’est déjà passé ce mois-ci_). The spoken progress uses the screen title (_Étape 3 sur 6, Tes poches._); the skip announcement uses the step name (_Étape passée : Poches._).
+**Steps** (order from [04-v1-scope.md](../../spec/04-v1-scope.md#screens); names from [09-content.md](../09-content.md#schedules-subscriptions-setup)): _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Avant Pocket_. Each screen keeps its own title (_Tes poches_, _Ce qui s’est déjà passé ce mois-ci_). The spoken progress uses the screen title (_Étape 3 sur 6, Tes poches._); the skip announcement uses the step name (_Étape passée : Poches._).
 
-**Segments.** Six equal segments, one per step; five when setup runs on the first day of the budget month, since step 6 (_Déjà passé_) has nothing to record and drops (the label reads _Étape 3 sur 5_). 6dp tall, `corner.full`, `space.1` gaps, full content width.
+**Segments.** Six equal segments, one per step; five when setup runs on the first day of the budget month, since step 6 (_Avant Pocket_) has nothing to record and drops (the label reads _Étape 3 sur 5_). 6dp tall, `corner.full`, `space.1` gaps, full content width.
 
 | Segment            | Look                                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------- |
@@ -1591,22 +1592,26 @@ The composition is not a brand surface (it's an illustration-sized mark, not a s
 
 **Variants.**
 
-| Variant           | Look                                                                                           | Used for                                                                                      |
-| ----------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Screen            | top padding `space.12`, centered, max width 320dp; the pocket composition                      | an empty screen or list                                                                       |
-| Home before setup | the composition in `pocket.brand` with `add`; primary button                                   | _Prépare ton premier mois_, _Commencer_ (or _Reprendre les premiers pas_)                     |
-| Section (inline)  | sentence only, `bodyMedium`, `onSurfaceVariant`, left aligned, no pocket; optional text button | _Tout est passé ce mois-ci_, _Aucune dépense courante prévue._, _Aucune ligne dans ce groupe_ |
-| Error             | the composition in `pocket.brand` with `cloud_off`, error sentence, _Réessayer_                | _Le serveur ne répond pas. Réessaie dans un moment._                                          |
+| Variant           | Look                                                                                           | Used for                                                                                                                |
+| ----------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Screen            | top padding `space.12`, centered, max width 320dp; the pocket composition                      | an empty screen or list                                                                                                 |
+| Home before setup | the composition in `pocket.brand` with `add`; primary button                                   | _Prépare ton premier mois_, _Commencer_ (or _Reprendre les premiers pas_)                                               |
+| Section (inline)  | sentence only, `bodyMedium`, `onSurfaceVariant`, left aligned, no pocket; optional text button | _Tout est passé ce mois-ci_, _Aucune dépense courante prévue._, _Aucune ligne dans ce groupe_, _Aucune ligne archivée._ |
+| Error             | the composition in `pocket.brand` with `cloud_off`, error sentence, _Réessayer_                | _Le serveur ne répond pas. Réessaie dans un moment._                                                                    |
 
 **Content** (all from [09-content.md](../09-content.md#empty-states)):
 
-| Where                        | Pocket and symbol              | Headline                                                   | Body / action                                                           |
-| ---------------------------- | ------------------------------ | ---------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Activity, nothing this month | `pocket.brand`, `receipt_long` | _Rien ce mois-ci pour l’instant_                           | _Ajouter une dépense_                                                   |
-| Activity, search             | `pocket.brand`, `search`       | _Aucune opération pour « vétérinaire »_                    | text button _Effacer la recherche_                                      |
-| Comptes, no pots             | Épargne `fill`, `savings`      | _Pas encore de poche_                                      | _Une poche met de l’argent de côté pour un projet._ + _Créer une poche_ |
-| Abonnements                  | `pocket.brand`, `autorenew`    | _Aucun abonnement_                                         | _Coche « Abonnement » sur une charge pour la voir ici._                 |
-| Rapports, first month        | `pocket.brand`, `bar_chart`    | _Les rapports apparaissent après ton premier mois clôturé_ | none                                                                    |
+| Where                                                                                          | Pocket and symbol                                 | Headline                                                   | Body / action                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Activity, nothing this month                                                                   | `pocket.brand`, `receipt_long`                    | _Rien ce mois-ci pour l’instant_                           | _Ajouter une dépense_                                                                                                                                                                               |
+| Activity, search                                                                               | `pocket.brand`, `search`                          | _Aucune opération pour « vétérinaire »_                    | text button _Effacer la recherche_                                                                                                                                                                  |
+| Comptes, no pots                                                                               | Épargne `fill`, `savings`                         | _Pas encore de poche_                                      | _Une poche met de l’argent de côté pour un projet._ + _Créer une poche_                                                                                                                             |
+| Abonnements                                                                                    | `pocket.brand`, `autorenew`                       | _Aucun abonnement_                                         | _Coche « Abonnement » sur une charge pour la voir ici._                                                                                                                                             |
+| Rapports, first month                                                                          | `pocket.brand`, `bar_chart`                       | _Les rapports apparaissent après ton premier mois clôturé_ | none                                                                                                                                                                                                |
+| Plan, no lines yet                                                                             | `pocket.brand`, `edit_note`                       | _Ton plan est vide_                                        | one button: _Reprendre les premiers pas_ while setup is unfinished, else _Ajouter une ligne_; none on Android while Plan is read-only ([plan.md](../screens/plan.md#states))                        |
+| A destination not built yet (placeholder: Android Activité, Comptes; web sidebar destinations) | `pocket.brand`, the destination's navigation icon | _Cet écran arrive bientôt._                                | none. The top app bar keeps the destination's title; the headline is the sentence, never the title again. Android Home's placeholder has no title and no title swipe (Home's bar has no title text) |
+| Web, page not found (`not-found`)                                                              | `pocket.brand`, `search_off`                      | _Cette page n’existe pas._                                 | _Aller au plan_                                                                                                                                                                                     |
+| Web, unexpected error (`error`)                                                                | error variant, `cloud_off`                        | _Le serveur ne répond pas. Réessaie dans un moment._       | _Réessayer_                                                                                                                                                                                         |
 
 On Home, the empty state replaces the hero card, so the composition is the screen's only blue; on screens with no brand surface it is the only blue mark too.
 

@@ -71,7 +71,7 @@ Reading page, 720px.
 └────────────┴────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Clicking a row opens the line in Plan (`/plan/lines/<id>`). Medium and compact: as Android.
+Clicking a row opens the line in Plan (`/plan?line=<id>`). Medium and compact: as Android.
 
 ## Content hierarchy
 

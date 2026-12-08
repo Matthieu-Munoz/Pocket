@@ -98,7 +98,8 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 | Expand / collapse                                             | `expand_more` / `expand_less` (group headers rotate `expand_more` 180° instead) |
 | Previous / next month                                         | `chevron_left` / `chevron_right`                                                |
 | Back to the current month (Android Home, another month shown) | `today` (only here: dates use `calendar_today`)                                 |
-| Offline                                                       | `cloud_off`                                                                     |
+| Offline, and the web's unexpected-error page                  | `cloud_off`                                                                     |
+| Web page not found                                            | `search_off`                                                                    |
 | Syncing                                                       | `sync`                                                                          |
 | Sync failed                                                   | `sync_problem`                                                                  |
 | Export                                                        | `download`                                                                      |
@@ -112,16 +113,64 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 
 Groups pick an icon from this curated list (shown in the group editor as a grid, grouped by theme). A short list makes the picker fast and keeps the app's look consistent.
 
-| Theme                  | Icons                                                                                                                  |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Home                   | `cottage`, `bolt` (energy), `water_drop`, `wifi`, `chair`, `cleaning_services`, `home_repair_service`                  |
-| Food                   | `shopping_cart`, `local_grocery_store`, `restaurant`, `local_cafe`, `local_bar`, `bakery_dining`                       |
-| Transport              | `directions_car`, `local_gas_station`, `train`, `directions_bus`, `pedal_bike`, `local_parking`, `flight`              |
-| Health and care        | `medical_services`, `medication`, `spa`, `content_cut`, `fitness_center`                                               |
-| Life                   | `pets`, `child_care`, `school`, `checkroom`, `redeem` (gifts), `celebration`, `favorite`                               |
-| Leisure                | `movie`, `sports_esports`, `menu_book`, `music_note`, `beach_access`, `park`, `local_activity`                         |
-| Money                  | `payments`, `savings`, `account_balance`, `credit_card`, `request_quote`, `receipt_long`, `work`, `volunteer_activism` |
-| Tech and subscriptions | `smartphone`, `subscriptions`, `cloud`, `computer`, `headphones`                                                       |
+Each theme has a French title (_Titre_), shown above its icons in the picker (`titleSmall`). Each icon has a short French name (_Nom_): the picker uses it as the icon's visible name and accessible label (_Maison, sélectionnée_). Both apps read the titles and the names from `@pocket/shared` (`GROUP_ICON_THEMES` and `groupIconLabel(icon)`), never from the ligature, and this table is the source for both.
+
+Only _Maison_ is both a title and a name, on purpose: `cottage` is the Home theme's own icon. No other name repeats its theme's title (`payments` is _Paiements_, not _Argent_).
+
+| Theme                  | Titre                 | Icon                  | Nom              |
+| ---------------------- | --------------------- | --------------------- | ---------------- |
+| Home                   | _Maison_              | `cottage`             | _Maison_         |
+|                        |                       | `bolt`                | _Énergie_        |
+|                        |                       | `water_drop`          | _Eau_            |
+|                        |                       | `wifi`                | _Internet_       |
+|                        |                       | `chair`               | _Meubles_        |
+|                        |                       | `cleaning_services`   | _Ménage_         |
+|                        |                       | `home_repair_service` | _Travaux_        |
+| Food                   | _Alimentation_        | `shopping_cart`       | _Courses_        |
+|                        |                       | `local_grocery_store` | _Épicerie_       |
+|                        |                       | `restaurant`          | _Restaurant_     |
+|                        |                       | `local_cafe`          | _Café_           |
+|                        |                       | `local_bar`           | _Bar_            |
+|                        |                       | `bakery_dining`       | _Boulangerie_    |
+| Transport              | _Transport_           | `directions_car`      | _Voiture_        |
+|                        |                       | `local_gas_station`   | _Carburant_      |
+|                        |                       | `train`               | _Train_          |
+|                        |                       | `directions_bus`      | _Bus_            |
+|                        |                       | `pedal_bike`          | _Vélo_           |
+|                        |                       | `local_parking`       | _Parking_        |
+|                        |                       | `flight`              | _Avion_          |
+| Health and care        | _Santé et soins_      | `medical_services`    | _Santé_          |
+|                        |                       | `medication`          | _Médicaments_    |
+|                        |                       | `spa`                 | _Bien-être_      |
+|                        |                       | `content_cut`         | _Coiffeur_       |
+|                        |                       | `fitness_center`      | _Sport_          |
+| Life                   | _Vie_                 | `pets`                | _Animaux_        |
+|                        |                       | `child_care`          | _Enfants_        |
+|                        |                       | `school`              | _École_          |
+|                        |                       | `checkroom`           | _Vêtements_      |
+|                        |                       | `redeem`              | _Cadeaux_        |
+|                        |                       | `celebration`         | _Fête_           |
+|                        |                       | `favorite`            | _Cœur_           |
+| Leisure                | _Loisirs_             | `movie`               | _Cinéma_         |
+|                        |                       | `sports_esports`      | _Jeux vidéo_     |
+|                        |                       | `menu_book`           | _Livres_         |
+|                        |                       | `music_note`          | _Musique_        |
+|                        |                       | `beach_access`        | _Vacances_       |
+|                        |                       | `park`                | _Nature_         |
+|                        |                       | `local_activity`      | _Billets_        |
+| Money                  | _Argent_              | `payments`            | _Paiements_      |
+|                        |                       | `savings`             | _Épargne_        |
+|                        |                       | `account_balance`     | _Banque_         |
+|                        |                       | `credit_card`         | _Carte bancaire_ |
+|                        |                       | `request_quote`       | _Prêts_          |
+|                        |                       | `receipt_long`        | _Factures_       |
+|                        |                       | `work`                | _Travail_        |
+|                        |                       | `volunteer_activism`  | _Dons_           |
+| Tech and subscriptions | _Tech et abonnements_ | `smartphone`          | _Téléphone_      |
+|                        |                       | `subscriptions`       | _Abonnements_    |
+|                        |                       | `cloud`               | _Cloud_          |
+|                        |                       | `computer`            | _Ordinateur_     |
+|                        |                       | `headphones`          | _Casque_         |
 
 The Home theme uses `cottage`, not `home`: `home` is the Accueil destination, and a group avatar with the same glyph would read as a link back to it.
 
