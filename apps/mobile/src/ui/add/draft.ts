@@ -1,0 +1,473 @@
+// Add's draft (patterns.md § Adding an expense: Defaults, Switching type,
+// Counts-for suggestion, Validation; add.md § Edit mode): what the person
+// has entered, the rules that move it, and the body it saves as. Pure.
+import {
+  type Account,
+  addDays,
+  addMonths,
+  budgetMonthOf,
+  type Cents,
+  countsForMonth,
+  formatDayMonth,
+  type Id,
+  type IsoDate,
+  type Line,
+  type MonthKey,
+  type MonthStartRule,
+  type Pot,
+  SCHEMA_MESSAGES,
+  type Transaction,
+  type TransactionUpsert,
+  VALIDATION_MESSAGES,
+} from "@pocket/shared";
+import { ADD_COPY } from "./copy";
+import {
+  type KeyOutcome,
+  type KeypadKey,
+  keypadCents,
+  pressKey,
+} from "./keypad";
+
+/** The type switch's segments (_Remboursement_ is a switch on the expense). */
+export type AddType = "expense" | "income" | "transfer";
+
+export type Draft = {
+  type: AddType;
+  /** Expense mode only: the expense in reverse (`refund`). */
+  refund: boolean;
+  /** The keypad's text (`12,4`), empty when nothing is typed. */
+  amount: string;
+  /** A planned amount shown in pencil until a key is pressed; saving confirms it. */
+  prefill: Cents | null;
+  lineId: Id | null;
+  /** Expense and income: the account; transfer: _De_. */
+  accountId: Id | null;
+  /** The person picked the account: a line no longer moves it. */
+  accountByHand: boolean;
+  /** Transfer: out of this pot (in `accountId`). */
+  fromPotId: Id | null;
+  /** Transfer: _Vers_. */
+  toAccountId: Id | null;
+  toPotId: Id | null;
+  date: IsoDate;
+  /** A month chosen by hand; null follows the counts-for rule. */
+  countsFor: MonthKey | null;
+  description: string;
+  tags: string[];
+};
+
+export type DraftContext = {
+  lines: Line[];
+  accounts: Account[];
+  pots: Pot[];
+  rules: MonthStartRule[];
+  /** Settings' _Compte par défaut_. */
+  defaultAccountId: Id | null;
+};
+
+/** What the chip said about the line chosen: due, and its planned amount. */
+export type LinePick = { due: boolean; planned: Cents };
+
+function lineById(ctx: DraftContext, id: Id | null): Line | undefined {
+  return id === null ? undefined : ctx.lines.find((l) => l.id === id);
+}
+
+/** Whether a line can carry an operation of this type. */
+export function lineFits(line: Line, type: AddType): boolean {
+  switch (type) {
+    case "expense":
+      return line.kind === "spending" || line.kind === "bill";
+    case "income":
+      return line.kind === "income";
+    case "transfer":
+      return line.kind === "savings";
+  }
+}
+
+function followLine(
+  draft: Draft,
+  ctx: DraftContext,
+  line: Line | undefined,
+): Id | null {
+  if (draft.accountByHand || draft.type === "transfer") return draft.accountId;
+  return line?.defaultAccountId ?? ctx.defaultAccountId;
+}
+
+/** A fresh Add (query parameters as on the web: `type`, `from`, `line`). */
+export function newDraft(i: {
+  today: IsoDate;
+  ctx: DraftContext;
+  type?: AddType;
+  /** `from`: a transfer's _De_ account. */
+  from?: Id | null;
+  lineId?: Id | null;
+}): Draft {
+  const type = i.type ?? "expense";
+  const base: Draft = {
+    type,
+    refund: false,
+    amount: "",
+    prefill: null,
+    lineId: null,
+    accountId: i.ctx.defaultAccountId,
+    accountByHand: false,
+    fromPotId: null,
+    toAccountId: null,
+    toPotId: null,
+    date: i.today,
+    countsFor: null,
+    description: "",
+    tags: [],
+  };
+  if (type === "transfer" && i.from) base.accountId = i.from;
+  const line = lineById(i.ctx, i.lineId ?? null);
+  if (line && lineFits(line, type)) {
+    return {
+      ...base,
+      lineId: line.id,
+      accountId: followLine(base, i.ctx, line),
+    };
+  }
+  return base;
+}
+
+/** Keeps the amount and the date; a line that doesn't fit the new type goes. */
+export function setType(draft: Draft, type: AddType, ctx: DraftContext): Draft {
+  if (type === draft.type) return draft;
+  const line = lineById(ctx, draft.lineId);
+  const keep = line !== undefined && lineFits(line, type);
+  const next: Draft = {
+    ...draft,
+    type,
+    refund: type === "expense" ? draft.refund : false,
+    lineId: keep ? draft.lineId : null,
+    prefill: keep ? draft.prefill : null,
+    toAccountId: type === "transfer" ? draft.toAccountId : null,
+    toPotId: type === "transfer" ? draft.toPotId : null,
+    fromPotId: type === "transfer" ? draft.fromPotId : null,
+  };
+  return {
+    ...next,
+    accountId: followLine(next, ctx, keep ? line : undefined),
+  };
+}
+
+export function setRefund(draft: Draft, on: boolean): Draft {
+  return draft.type === "expense" ? { ...draft, refund: on } : draft;
+}
+
+/**
+ * Selects a line (null: _Hors plan_). The account follows the line unless
+ * picked by hand; a due or income line with no amount typed prefills its
+ * planned amount in pencil.
+ */
+export function selectLine(
+  draft: Draft,
+  lineId: Id | null,
+  ctx: DraftContext,
+  pick: LinePick,
+): Draft {
+  const line = lineById(ctx, lineId);
+  const prefill =
+    line && draft.amount === "" && (pick.due || draft.type === "income")
+      ? pick.planned
+      : null;
+  return {
+    ...draft,
+    lineId: line ? line.id : null,
+    prefill,
+    accountId: followLine(draft, ctx, line),
+  };
+}
+
+export function setAccount(draft: Draft, accountId: Id): Draft {
+  return { ...draft, accountId, accountByHand: true };
+}
+
+/** A transfer's end: _De_ (`from`) or _Vers_ (`to`), an account or a pot in it. */
+export function setTransferEnd(
+  draft: Draft,
+  end: "from" | "to",
+  value: { accountId: Id; potId: Id | null },
+): Draft {
+  return end === "from"
+    ? {
+        ...draft,
+        accountId: value.accountId,
+        fromPotId: value.potId,
+        accountByHand: true,
+      }
+    : { ...draft, toAccountId: value.accountId, toPotId: value.potId };
+}
+
+/** A future date is refused (_La date ne peut pas être dans le futur_). */
+export function setDate(
+  draft: Draft,
+  date: IsoDate,
+  today: IsoDate,
+): { draft: Draft; error: string | null } {
+  if (date > today) return { draft, error: VALIDATION_MESSAGES.futureDate };
+  return { draft: { ...draft, date }, error: null };
+}
+
+export function setCountsFor(draft: Draft, month: MonthKey): Draft {
+  return { ...draft, countsFor: month };
+}
+
+export function setDescription(draft: Draft, description: string): Draft {
+  return { ...draft, description };
+}
+
+export function setTags(draft: Draft, tags: string[]): Draft {
+  return { ...draft, tags };
+}
+
+/** A keypad key on the draft: the first key replaces a pencil prefill. */
+export function keyPress(
+  draft: Draft,
+  key: KeypadKey,
+): { draft: Draft; outcome: KeyOutcome } {
+  if (draft.prefill !== null && draft.amount === "") {
+    const cleared = { ...draft, prefill: null };
+    if (key === "back" || key === "clear")
+      return { draft: cleared, outcome: "ok" };
+    const r = pressKey("", key);
+    return { draft: { ...cleared, amount: r.text }, outcome: r.outcome };
+  }
+  const r = pressKey(draft.amount, key);
+  return { draft: { ...draft, amount: r.text }, outcome: r.outcome };
+}
+
+/** What saving would record: the typed amount, else the prefill. */
+export function draftCents(draft: Draft): Cents | null {
+  return keypadCents(draft.amount) ?? draft.prefill;
+}
+
+function asTransaction(draft: Draft, countsFor: MonthKey | null): Transaction {
+  return {
+    id: "" as Id,
+    createdAt: "",
+    updatedAt: "",
+    type: draft.type === "expense" && draft.refund ? "refund" : draft.type,
+    amount: draftCents(draft) ?? 0,
+    date: draft.date,
+    countsFor,
+    accountId: draft.accountId ?? ("" as Id),
+    potId: null,
+    toAccountId: null,
+    toPotId: null,
+    lineId: draft.lineId,
+    description: null,
+    paidFromPotId: null,
+    tags: [],
+    beforePocket: false,
+    source: "manual",
+    occurrenceMonth: null,
+    deletedAt: null,
+    clientOpId: null,
+  } as Transaction;
+}
+
+/** The month it counts for: the hand-picked one, else the counts-for rule. */
+export function effectiveCountsFor(draft: Draft, ctx: DraftContext): MonthKey {
+  return countsForMonth(
+    asTransaction(draft, draft.countsFor),
+    ctx.lines,
+    ctx.rules,
+  );
+}
+
+/** _Compte pour décembre_ shows only when the month isn't the date's own. */
+export function showCountsForChip(draft: Draft, ctx: DraftContext): boolean {
+  return (
+    effectiveCountsFor(draft, ctx) !== budgetMonthOf(draft.date, ctx.rules)
+  );
+}
+
+/** The two months Add offers: the date's own and the next one. */
+export function countsForChoices(draft: Draft, ctx: DraftContext): MonthKey[] {
+  const own = budgetMonthOf(draft.date, ctx.rules);
+  return [own, addMonths(own, 1)];
+}
+
+/** The date chip: _Aujourd’hui_, _Hier_, else _8 déc._; spoken lowercase. */
+export function dateChoice(
+  date: IsoDate,
+  today: IsoDate,
+): { label: string; spoken: string } {
+  if (date === today) return { label: ADD_COPY.today, spoken: "aujourd’hui" };
+  if (date === addDays(today, -1))
+    return { label: ADD_COPY.yesterday, spoken: "hier" };
+  const label = formatDayMonth(date);
+  return { label, spoken: label };
+}
+
+export type SaveResult =
+  | { ok: true; body: TransactionUpsert }
+  | { ok: false; field: "amount" | "to" | "account"; message: string };
+
+/**
+ * The body Add sends, or the first thing to fix. `original` is the
+ * transaction being edited: what Add can't change stays as stored (a
+ * before-Pocket entry changes only its amount and line, R29).
+ */
+export function buildSave(
+  draft: Draft,
+  ctx: DraftContext,
+  original?: Transaction,
+): SaveResult {
+  const cents = draftCents(draft);
+  if (cents === null)
+    return {
+      ok: false,
+      field: "amount",
+      message: SCHEMA_MESSAGES.amountMissing,
+    };
+  if (cents <= 0)
+    return {
+      ok: false,
+      field: "amount",
+      message: SCHEMA_MESSAGES.amountNotPositive,
+    };
+  if (original?.beforePocket) {
+    return {
+      ok: true,
+      body: {
+        type: original.type,
+        amount: cents,
+        date: original.date,
+        countsFor: original.countsFor,
+        accountId: original.accountId,
+        potId: original.potId,
+        toAccountId: original.toAccountId,
+        toPotId: original.toPotId,
+        lineId: draft.lineId,
+        description: original.description,
+        paidFromPotId: original.paidFromPotId,
+        tags: original.tags,
+      },
+    };
+  }
+  if (draft.accountId === null)
+    return {
+      ok: false,
+      field: "account",
+      message: SCHEMA_MESSAGES.invalidRequest,
+    };
+  const transfer = draft.type === "transfer";
+  if (transfer) {
+    if (draft.toAccountId === null)
+      return {
+        ok: false,
+        field: "to",
+        message: SCHEMA_MESSAGES.transferWithoutDestination,
+      };
+    if (
+      draft.toAccountId === draft.accountId &&
+      draft.toPotId === draft.fromPotId
+    )
+      return {
+        ok: false,
+        field: "to",
+        message: SCHEMA_MESSAGES.transferSameAccount,
+      };
+  }
+  const description = draft.description.trim();
+  return {
+    ok: true,
+    body: {
+      type: draft.type === "expense" && draft.refund ? "refund" : draft.type,
+      amount: cents,
+      date: draft.date,
+      countsFor: effectiveCountsFor(draft, ctx),
+      accountId: draft.accountId,
+      potId: transfer ? draft.fromPotId : null,
+      toAccountId: transfer ? draft.toAccountId : null,
+      toPotId: transfer ? draft.toPotId : null,
+      lineId: draft.lineId,
+      description: description === "" ? null : description,
+      paidFromPotId: original?.paidFromPotId ?? null,
+      tags: draft.tags,
+    },
+  };
+}
+
+/** Typing then erasing back is no change; a pencil prefill isn't one either. */
+export function isDirty(draft: Draft, start: Draft): boolean {
+  return (
+    draft.type !== start.type ||
+    draft.refund !== start.refund ||
+    keypadCents(draft.amount) !== keypadCents(start.amount) ||
+    draft.lineId !== start.lineId ||
+    draft.accountId !== start.accountId ||
+    draft.fromPotId !== start.fromPotId ||
+    draft.toAccountId !== start.toAccountId ||
+    draft.toPotId !== start.toPotId ||
+    draft.date !== start.date ||
+    draft.countsFor !== start.countsFor ||
+    draft.description.trim() !== start.description.trim() ||
+    draft.tags.join("\n") !== start.tags.join("\n")
+  );
+}
+
+/** `1240` → `12,40`, `1200` → `12`: the keypad text of a stored amount. */
+function amountText(cents: Cents): string {
+  const euros = Math.floor(cents / 100);
+  const rest = cents % 100;
+  return rest === 0
+    ? String(euros)
+    : `${euros},${String(rest).padStart(2, "0")}`;
+}
+
+/** Add in edit mode, pre-filled from the transaction (queued ones too). */
+export function draftFromTransaction(
+  tx: Transaction,
+  ctx: DraftContext,
+): Draft {
+  const type: AddType =
+    tx.type === "income"
+      ? "income"
+      : tx.type === "transfer"
+        ? "transfer"
+        : "expense";
+  const automatic = countsForMonth(
+    { ...tx, countsFor: null },
+    ctx.lines,
+    ctx.rules,
+  );
+  return {
+    type,
+    refund: tx.type === "refund",
+    amount: amountText(Math.abs(tx.amount)),
+    prefill: null,
+    lineId: tx.lineId,
+    accountId: tx.accountId,
+    accountByHand: true,
+    fromPotId: tx.type === "transfer" ? tx.potId : null,
+    toAccountId: tx.toAccountId,
+    toPotId: tx.toPotId,
+    date: tx.date,
+    countsFor:
+      tx.countsFor !== null && tx.countsFor !== automatic ? tx.countsFor : null,
+    description: tx.description ?? "",
+    tags: tx.tags,
+  };
+}
+
+/**
+ * The segments an edit may switch to: _Dépense_ and _Revenu_ (refund being
+ * the expense's switch); a transfer or a before-Pocket entry keeps its type;
+ * an adjustment isn't edited in Add (Correct balance).
+ */
+export function editTypes(tx: Transaction): AddType[] {
+  if (tx.type === "adjustment") return [];
+  if (tx.type === "transfer") return ["transfer"];
+  if (tx.beforePocket) return [tx.type === "income" ? "income" : "expense"];
+  return ["expense", "income"];
+}
+
+/** The screen's content description (_Nouvelle dépense_, _Modifier le revenu_…). */
+export function addTitle(draft: Draft, editing: boolean): string {
+  const key = draft.type === "expense" && draft.refund ? "refund" : draft.type;
+  return editing ? ADD_COPY.editTitle[key] : ADD_COPY.title[key];
+}
