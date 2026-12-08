@@ -1,6 +1,12 @@
 "use client";
 
-import type { KeyboardEvent, MouseEvent, ReactNode, Ref } from "react";
+import type {
+  CSSProperties,
+  KeyboardEvent,
+  MouseEvent,
+  ReactNode,
+  Ref,
+} from "react";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -48,6 +54,9 @@ export type TransactionRowProps = {
   onClick?: (event: MouseEvent<HTMLDivElement>) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   onFocus?: () => void;
+  onBlur?: () => void;
+  /** Its anchor name, for the `more_vert` placed beside the listbox. */
+  style?: CSSProperties;
 };
 
 /**
@@ -69,6 +78,8 @@ export function TransactionRow({
   onClick,
   onKeyDown,
   onFocus,
+  onBlur,
+  style,
 }: TransactionRowProps) {
   const filled = selected || marked;
   const lit = highlighted && !filled;
@@ -89,6 +100,8 @@ export function TransactionRow({
       onClick={onClick}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
+      onBlur={onBlur}
+      style={style}
       className={cx(
         "state-layer flex h-touch-target w-full cursor-pointer items-center gap-3 rounded-small ps-4 pe-12 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2",
         "transition-[background-color] duration-(--duration-effects-slow) ease-effects-slow",

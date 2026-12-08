@@ -8,6 +8,7 @@ import {
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import {
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
   useCallback,
@@ -64,6 +65,8 @@ const SEARCH_DELAY = 250;
 /** Automatic entries already seen on this device (pocket-components § Transaction row, States). */
 const SEEN_KEY = "pocket.activity.seen";
 const rowDomId = (id: string) => `operation-${id}`;
+/** The CSS anchor a row's `more_vert` is placed against. */
+const rowAnchor = (id: string) => `--operation-${id}`;
 
 type Section = { key: string; title: string | null; days: DayGroup[] };
 
@@ -104,6 +107,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   const [marked, setMarked] = useState<string | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const [focusedRow, setFocusedRow] = useState<string | null>(null);
   /** Enter on a row: focus goes to the detail once it shows that row. */
   const [focusDetail, setFocusDetail] = useState<string | null>(null);
   const [lit, setLit] = useState<ReadonlySet<string>>(new Set());
@@ -351,64 +355,96 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     return (
       <section key={day.key} aria-labelledby={dayId}>
         <DayHeader day={liveDay(day)} id={dayId} />
-        <div role="listbox" aria-labelledby={dayId} className="flex flex-col">
-          {day.transactions.map((tx) => {
-            const gone = removed.has(tx.id);
-            const view = rowView(tx, world);
-            return (
-              // A row and its menu: the menu can't sit inside the option
-              // (no nested controls), and a listbox only owns options and
-              // groups.
-              // biome-ignore lint/a11y/useSemanticElements: a listbox owns options and groups; a fieldset is neither
-              <div
-                key={tx.id}
-                role="group"
-                inert={gone}
-                onPointerEnter={() => setHovered(tx.id)}
-                onPointerLeave={() =>
-                  setHovered((h) => (h === tx.id ? null : h))
-                }
-                className={cx(
-                  "group/row relative grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-(--duration-exit) motion-safe:ease-exit",
-                  gone ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
-                  // Undo: the row expands back in place.
-                  !gone &&
-                    tx.id === marked &&
-                    "starting:grid-rows-[0fr] starting:opacity-0",
-                )}
-              >
-                <div className="min-h-0 overflow-hidden">
-                  <TransactionRow
-                    id={rowDomId(tx.id)}
-                    ref={(el) => {
-                      if (el) rowRefs.current.set(tx.id, el);
-                      else rowRefs.current.delete(tx.id);
-                    }}
-                    view={view}
-                    query={query.q}
-                    selected={tx.id === selectedId}
-                    marked={tx.id === marked}
-                    highlighted={lit.has(tx.id)}
-                    tabIndex={tx.id === activeId ? 0 : -1}
-                    onClick={() => openRow(tx.id, false)}
-                    onKeyDown={onRowKeyDown(tx)}
-                    onFocus={() => setActive(tx.id)}
-                  />
-                </div>
-                {/* `more_vert` on hover and focus (patterns § Deleting): only
-                    the active row's (and the hovered one's) is rendered, so
-                    the listbox stays one tab stop. */}
-                {gone || (tx.id !== activeId && tx.id !== hovered) ? null : (
-                  <div className="absolute end-1 top-1 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100">
-                    <Menu
-                      items={rowMenu(tx)}
-                      label={`Plus d’actions pour ${view.primary}`}
+        {/* A listbox owns only options, and an option holds no control: each
+            row's `more_vert` sits beside the listbox, anchored to its row.
+            Hover is read from either, so the pointer can move onto it. */}
+        <div
+          className="relative"
+          onPointerOver={(event) =>
+            setHovered(
+              (event.target as HTMLElement).closest<HTMLElement>("[data-row]")
+                ?.dataset.row ?? null,
+            )
+          }
+          onPointerLeave={() => setHovered(null)}
+        >
+          <div role="listbox" aria-labelledby={dayId} className="flex flex-col">
+            {day.transactions.map((tx) => {
+              const gone = removed.has(tx.id);
+              return (
+                <div
+                  key={tx.id}
+                  role="none"
+                  data-row={tx.id}
+                  inert={gone}
+                  className={cx(
+                    "grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-(--duration-exit) motion-safe:ease-exit",
+                    gone ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
+                    // Undo: the row expands back in place.
+                    !gone &&
+                      tx.id === marked &&
+                      "starting:grid-rows-[0fr] starting:opacity-0",
+                  )}
+                >
+                  <div className="min-h-0 overflow-hidden">
+                    <TransactionRow
+                      id={rowDomId(tx.id)}
+                      ref={(el) => {
+                        if (el) rowRefs.current.set(tx.id, el);
+                        else rowRefs.current.delete(tx.id);
+                      }}
+                      view={rowView(tx, world)}
+                      query={query.q}
+                      selected={tx.id === selectedId}
+                      marked={tx.id === marked}
+                      highlighted={lit.has(tx.id)}
+                      tabIndex={tx.id === activeId ? 0 : -1}
+                      style={{ anchorName: rowAnchor(tx.id) } as CSSProperties}
+                      onClick={() => openRow(tx.id, false)}
+                      onKeyDown={onRowKeyDown(tx)}
+                      onFocus={() => {
+                        setActive(tx.id);
+                        setFocusedRow(tx.id);
+                      }}
+                      onBlur={() =>
+                        setFocusedRow((f) => (f === tx.id ? null : f))
+                      }
                     />
                   </div>
+                </div>
+              );
+            })}
+          </div>
+          {/* `more_vert` on hover and focus (patterns § Deleting): only the
+              active row's (and the hovered one's) is rendered, so the list
+              adds one tab stop, right after the active row. */}
+          {day.transactions.map((tx) =>
+            removed.has(tx.id) ||
+            (tx.id !== activeId && tx.id !== hovered) ? null : (
+              <div
+                key={tx.id}
+                data-row={tx.id}
+                className={cx(
+                  "absolute me-1 mt-1 pointer-coarse:opacity-100",
+                  tx.id === hovered || tx.id === focusedRow
+                    ? "opacity-100"
+                    : "opacity-0 focus-within:opacity-100",
                 )}
+                style={
+                  {
+                    positionAnchor: rowAnchor(tx.id),
+                    top: "anchor(top)",
+                    right: "anchor(right)",
+                  } as CSSProperties
+                }
+              >
+                <Menu
+                  items={rowMenu(tx)}
+                  label={`Plus d’actions pour ${rowView(tx, world).primary}`}
+                />
               </div>
-            );
-          })}
+            ),
+          )}
         </div>
       </section>
     );
