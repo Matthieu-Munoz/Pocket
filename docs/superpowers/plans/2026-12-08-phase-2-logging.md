@@ -33,10 +33,13 @@ Everything in [roadmap § Global Constraints](2026-12-08-v1-roadmap.md#global-co
 
 ## Waves
 
-| Wave | Lanes (parallel)                                             | Starts after                                         |
-| ---- | ------------------------------------------------------------ | ---------------------------------------------------- |
-| 2a   | engine-logging, api-transactions, mobile-data                | this plan is committed                               |
-| 2b   | api-sync, web-add, web-activity, mobile-add, mobile-activity | wave 2a merged, and the orchestrator's 2a follow-ups |
+| Wave | Lanes (parallel)                                                   | Starts after                                                                              |
+| ---- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| 2a   | engine-logging, api-transactions, mobile-data                      | this plan is committed                                                                    |
+| R    | rb-docs, rb-web, rb-mobile ([rebrand plan](2026-12-08-rebrand.md)) | its foundations O1–O3 committed                                                           |
+| 2b   | api-sync, web-add, web-activity, mobile-add, mobile-activity       | wave 2a merged, the orchestrator's 2a follow-ups, and wave R merged and seen by the owner |
+
+**Wave 2b builds on the rebrand** ([plan](2026-12-08-rebrand.md), [spec](../specs/2026-12-08-rebrand-design.md)). Every 2b UI lane also reads [components/pocket-controls.md](../../design/components/pocket-controls.md) and uses the controls in its app's `ui/system` (buttons with `variant: "primary" | "secondary" | "tonal" | "text"`, `AddButton`, `TextField`, `MoneyField`/`AmountField`, `SelectField`/`Select`, `DateField` with `max` = today, `SearchField`, `NotesField`, `Chip`, `SegmentedButtons`, `Checkbox`, `RadioGroup`, `Switch`, `PocketShape`, `EmptyState`). No lane builds its own chip, field or button, and no mobile lane uses Expo UI's chips, segmented buttons, text fields or buttons: Expo UI stays for bottom sheets, dialogs, menus and the date picker dialog. The keypad keys use `PressBase` (`variant: "key"`, save key `"keySave"`) on Android and the `press` classes (`pressClasses(pressLook(...))`) on web.
 
 Gate: `pnpm verify` green in a clean worktree (the E2E includes logging an expense and deleting with undo); web screenshots of Add and Activity, compact and expanded, light and dark; emulator: airplane mode on, log 3 expenses, airplane mode off, they sync once (no duplicate on the server); the launcher shortcut opens a keypad that takes input within 1.5 s of a cold start.
 
@@ -334,7 +337,7 @@ After 2a merges into `phase-2`: run the full shared, web and mobile tests; turn 
 
 **Owns:** `apps/mobile/src/app/add.tsx`, `apps/mobile/src/app/ajouter.tsx` (or `+native-intent.tsx`) for the shortcut deep link, `apps/mobile/src/ui/add/**`, `apps/mobile/plugins/**` and the `plugins`/shortcut entries of `apps/mobile/app.json`.
 
-**Reads:** add.md (all), patterns.md § Adding an expense, § Leaving unsaved changes, § Android: predictive back; pocket-components § Keypad, Amount entry, Line picker, Entry options; 06-motion-haptics § Touch reactions, haptics table; `apps/mobile/AGENTS.md`; Expo UI docs for chips, segmented buttons, bottom sheets and the date picker; Android static shortcuts.
+**Reads:** add.md (all), patterns.md § Adding an expense, § Leaving unsaved changes, § Android: predictive back; pocket-components § Keypad, Amount entry, Line picker, Entry options; 06-motion-haptics § Touch reactions, haptics table; `apps/mobile/AGENTS.md`; components/pocket-controls.md; Expo UI docs for bottom sheets and the date picker dialog; Android static shortcuts.
 
 **Interfaces:** consumes `useLocalData`, `saveTransaction`, `deleteTransaction` (undo of a new expense), `likelyLines`, `countsForMonth`, the mobile kit. Produces `/add` (modal, query parameters as on the web, `edit=<id>`), the launcher shortcut _Dépense_ → `pocket://ajouter`.
 
