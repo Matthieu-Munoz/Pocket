@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
+import { OpenSetup } from "@/app/setup/open-setup";
 import { firstLoginRedirect } from "@/app/setup/setup-steps";
 import { getPageSession } from "@/server/auth/page";
 import { getDb } from "@/server/db";
@@ -32,8 +32,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 async function SessionGate({ children }: { children: ReactNode }) {
   const session = await getPageSession();
   if (!session) return <RedirectToLogin />;
-  // Setup not begun (nor left for later): open Premiers pas at step 1.
+  // Setup not begun (nor left for later): open Premiers pas at step 1. The
+  // page still renders, hidden, so `next dev` can validate it (a layout that
+  // drops or throws past `children` can't be checked for instant navigation).
   const setup = firstLoginRedirect(await getSetupState(getDb()));
-  if (setup) redirect(setup);
+  if (setup) {
+    return (
+      <>
+        <OpenSetup href={setup} />
+        <div hidden>{children}</div>
+      </>
+    );
+  }
   return children;
 }
