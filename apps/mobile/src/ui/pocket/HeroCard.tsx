@@ -1,9 +1,15 @@
-// The hero (rebrand spec § The hero): the Encre pocket card, the screen's one
-// brand surface, holding _Reste à dépenser_ and the number as ink digits on a
-// full Surligneur swipe (fixed roles, the same image light and dark), the
-// subline in brandPencil. The swipe is always wider and taller than the
-// number: it wraps the digits with padding and overhang, at any text size.
-import { type Cents, spokenMoney } from "@pocket/shared";
+// A preview of the hero (pocket-components § Hero amount) for the kit: the
+// Encre pocket card, the screen's one brand surface, holding _Reste à
+// dépenser_ (`labelLarge`) and the number as ink digits on a full Surligneur
+// swipe (fixed roles, the same image light and dark), the subline in
+// brandPencil. It takes the spec's spacing and swipe geometry from tokens:
+// `space.6` above and `space.4` at the sides, `space.2` label to swipe,
+// `space.5` swipe to subline; the swipe `space.3` past each side of the
+// figure and `space.2` above and below, `corner.small` start and
+// `corner.medium` end corners, tilted −2°. Home's hero (Phase 3) measures the
+// swipe from the digits (`onTextLayout`), shrinks 2sp at a time then wraps
+// the cents, and is a button with its spoken label and hint.
+import { type Cents, NBSP, spokenMoney } from "@pocket/shared";
 import { corner, space, type } from "@pocket/tokens";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
@@ -27,10 +33,10 @@ export function HeroCard({ label, cents, subline }: HeroCardProps) {
     <PocketShape tone="brand" topRadius={corner.large} style={styles.card}>
       <View
         accessible
-        accessibilityLabel={`${label}, ${spokenMoney(cents)}`}
+        accessibilityLabel={`${label}${NBSP}: ${spokenMoney(cents)}`}
         style={styles.content}
       >
-        <Text style={[textStyle("titleMedium"), { color: pocket.onBrand }]}>
+        <Text style={[textStyle("labelLarge"), { color: pocket.onBrand }]}>
           {label}
         </Text>
         <View style={styles.figure}>
@@ -61,24 +67,27 @@ const styles = StyleSheet.create({
   card: { alignSelf: "stretch" },
   content: {
     alignItems: "center",
-    gap: space[3],
     paddingTop: space[6],
     paddingBottom: space[12],
-    paddingHorizontal: space[6],
+    paddingHorizontal: space[4],
   },
-  figure: { alignSelf: "center", paddingHorizontal: space[4] },
+  // The swipe overhangs the figure by space.3 at each side and space.2
+  // above and below: the figure's padding is the swipe's room.
+  figure: {
+    alignSelf: "center",
+    marginTop: space[2],
+    marginBottom: space[5],
+    paddingHorizontal: space[3],
+    paddingVertical: space[2],
+  },
   // Tilted about −2°, irregular corners: drawn by hand, around the whole number.
   swipe: {
-    position: "absolute",
-    top: -space[1],
-    bottom: -space[1],
-    left: 0,
-    right: -space[1],
+    ...StyleSheet.absoluteFill,
     transform: [{ rotate: "-2deg" }],
-    borderTopLeftRadius: corner.extraSmall,
-    borderTopRightRadius: corner.small,
+    borderTopLeftRadius: corner.small,
     borderBottomLeftRadius: corner.small,
-    borderBottomRightRadius: corner.extraSmall,
+    borderTopRightRadius: corner.medium,
+    borderBottomRightRadius: corner.medium,
   },
   number: {
     fontFamily: "PocketHero-SemiBold",
