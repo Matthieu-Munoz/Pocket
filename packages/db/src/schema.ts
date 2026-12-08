@@ -6,8 +6,10 @@
 // (`2026-12-08T20:14:00.000Z`). The server-only tables (`sessions`,
 // `login_attempts`, `sync_ops`) have no domain schema and use `Date` timestamps.
 //
-// Foreign keys are `on delete restrict`, except `transaction_tags` (cascade)
-// and `transactions.line_id` (set null).
+// Foreign keys are `on delete restrict`, except where a line or a transaction
+// goes away: `transaction_tags` and `line_overrides` cascade (they belong to
+// their row), `transactions.line_id` and `carried_entries.line_id` set null
+// (the money stays, hors plan). A line with history stays deletable.
 import {
   ACCOUNT_KINDS,
   CARRIED_REASONS,
@@ -246,7 +248,7 @@ export const lineOverrides = pgTable(
     ...row(),
     lineId: ref("line_id")
       .notNull()
-      .references(() => lines.id, { onDelete: "restrict" }),
+      .references(() => lines.id, { onDelete: "cascade" }),
     month: monthKey("month").notNull(),
     amount: cents("amount").notNull(),
   },
@@ -379,7 +381,8 @@ export const carriedEntries = pgTable(
     amount: cents("amount").notNull(),
     reason: carriedReason("reason").notNull(),
     fromMonth: monthKey("from_month").notNull(),
-    lineId: ref("line_id").references(() => lines.id, { onDelete: "restrict" }),
+    /** Set null when the line is deleted: the carried amount stays in the budget. */
+    lineId: ref("line_id").references(() => lines.id, { onDelete: "set null" }),
   },
   (t) => [index("carried_entries_into_month_idx").on(t.intoMonth)],
 );

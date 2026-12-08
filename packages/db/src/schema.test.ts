@@ -344,6 +344,39 @@ describe("constraints", () => {
     expect(row?.lineId).toBeNull();
   });
 
+  // plan.md: « Supprimer « Courses » ? Ses opérations passeront hors plan ».
+  // A line with history must stay deletable.
+  it("drops a line's overrides with it", async () => {
+    const line = W.lines.find((l) => l.name === "Animaux") as Line;
+    // « Pas ce mois-ci »: a skip is an override of 0.
+    const id = newId();
+    await t.db
+      .insert(s.lineOverrides)
+      .values({ id, lineId: line.id, month: "2027-01" as never, amount: 0 });
+    await t.db.delete(s.lines).where(eq(s.lines.id, line.id));
+    expect(await t.db.$count(s.lineOverrides, eq(s.lineOverrides.id, id))).toBe(
+      0,
+    );
+  });
+
+  it("keeps a carried entry, unlinked, when its line is deleted", async () => {
+    // The seeded +30 € Cadeaux rollover into décembre stays in the budget.
+    const cadeaux = W.lines.find((l) => l.name === "Cadeaux") as Line;
+    const rollover = W.carried.find(
+      (c) => c.lineId === cadeaux.id,
+    ) as CarriedEntry;
+    expect(rollover).toBeDefined();
+    await t.db.delete(s.lines).where(eq(s.lines.id, cadeaux.id));
+    const [row] = await t.db
+      .select({
+        lineId: s.carriedEntries.lineId,
+        amount: s.carriedEntries.amount,
+      })
+      .from(s.carriedEntries)
+      .where(eq(s.carriedEntries.id, rollover.id));
+    expect(row).toEqual({ lineId: null, amount: 3000 });
+  });
+
   it("drops a transaction's tag links with it", async () => {
     const [link] = await t.db
       .select()
