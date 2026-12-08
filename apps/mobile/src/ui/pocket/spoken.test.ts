@@ -23,6 +23,12 @@ describe("spokenAmount", () => {
     expect(spokenAmount(100, "real")).toBe("1 euro");
   });
 
+  it("agrees prévu with a single euro or centime", () => {
+    expect(spokenAmount(100, "planned")).toBe("1 euro prévu");
+    expect(spokenAmount(1, "planned")).toBe("1 centime prévu");
+    expect(spokenAmount(150, "planned")).toBe("1 euro 50 prévus");
+  });
+
   it("says moins and plus for signed amounts", () => {
     expect(spokenAmount(-4800, "real")).toBe("moins 48 euros");
     expect(spokenAmount(240000, "real", { plus: true })).toBe(

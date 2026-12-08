@@ -31,7 +31,8 @@ export function GroupHeader({
   total: Cents;
   expanded: boolean;
   onToggle: () => void;
-  menu: MenuItem[];
+  /** None for an archived group, shown only in its archive month. */
+  menu?: MenuItem[];
 }) {
   return (
     <div className="mt-8 flex items-center gap-1 first:mt-2">
@@ -57,7 +58,9 @@ export function GroupHeader({
           />
         </button>
       </h2>
-      <Menu items={menu} label={`Plus d’actions pour ${group.name}`} />
+      {menu ? (
+        <Menu items={menu} label={`Plus d’actions pour ${group.name}`} />
+      ) : null}
     </div>
   );
 }

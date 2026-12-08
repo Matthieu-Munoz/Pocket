@@ -1,4 +1,9 @@
-import type { Line, MonthKey, PlanContext } from "@pocket/shared";
+import {
+  type Line,
+  type MonthKey,
+  type PlanContext,
+  planFor,
+} from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
@@ -133,6 +138,38 @@ describe("buildPlanView", () => {
         (g) => g.group.name,
       ),
     ).not.toContain("Sorties");
+  });
+
+  it("an archived group shows in its archive month, so the totals add up", () => {
+    const at = "2026-12-08T10:00:00.000Z";
+    const sorties = exampleWorld.groups.find((g) => g.name === "Sorties");
+    const archived = planContext({
+      rules: exampleWorld.rules,
+      groups: exampleWorld.groups.map((g) =>
+        g.id === sorties?.id ? { ...g, archivedAt: at } : g,
+      ),
+      lines: exampleWorld.lines.map((l) =>
+        l.groupId === sorties?.id ? { ...l, archivedAt: at } : l,
+      ),
+      overrides: [],
+    });
+    const dec = buildPlanView({ month: DEC, current: DEC, ctx: archived });
+    const group = dec.groups.find((g) => g.group.id === sorties?.id);
+    expect(group?.rows.length).toBeGreaterThan(0);
+    expect(group?.rows.every((r) => r.archived)).toBe(true);
+    const shown = dec.groups.reduce((sum, g) => sum + g.total, 0);
+    const planned = planFor(DEC, archived).reduce(
+      (sum, p) => sum + p.planned + p.carried,
+      0,
+    );
+    expect(shown).toBe(planned);
+
+    const jan = buildPlanView({
+      month: "2027-01" as MonthKey,
+      current: DEC,
+      ctx: archived,
+    });
+    expect(jan.groups.map((g) => g.group.id)).not.toContain(sorties?.id);
   });
 
   it("an override shows the month's amount and the usual one", () => {

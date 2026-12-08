@@ -589,7 +589,7 @@ _Indique ton mot de passe_, _Trop d’essais. Réessaie dans [n] minutes._ (the 
 
 #### Dialogs
 
-_Archiver « [groupe] » et ses [n] lignes ?_; _Changer le début du mois ?_ (copy under Flow copy, Confirmations).
+_Archiver « [groupe] » et ses [n] lignes ?_ (one line: _Archiver « [groupe] » et sa ligne ?_); _Changer le début du mois ?_ (copy under Flow copy, Confirmations).
 
 #### Snackbars
 

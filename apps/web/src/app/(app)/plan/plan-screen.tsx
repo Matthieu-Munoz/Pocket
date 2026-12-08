@@ -533,7 +533,9 @@ export function PlanScreen(props: PlanScreenProps) {
                 total={total}
                 expanded={expanded}
                 onToggle={() => toggle(group.id)}
-                menu={groupMenu(group, activeLines)}
+                menu={
+                  group.archivedAt ? undefined : groupMenu(group, activeLines)
+                }
               />
               {expanded ? (
                 <>
@@ -561,19 +563,21 @@ export function PlanScreen(props: PlanScreenProps) {
                       Aucune ligne dans ce groupe
                     </p>
                   )}
-                  <Link
-                    href={addHref}
-                    scroll={false}
-                    aria-label={`Ajouter une ligne dans ${group.name}`}
-                    onClick={guard(addHref)}
-                    className={buttonClasses({
-                      variant: "text",
-                      className: "ms-1 self-start",
-                    })}
-                  >
-                    <Icon name="add" size={18} />
-                    Ajouter une ligne
-                  </Link>
+                  {group.archivedAt ? null : (
+                    <Link
+                      href={addHref}
+                      scroll={false}
+                      aria-label={`Ajouter une ligne dans ${group.name}`}
+                      onClick={guard(addHref)}
+                      className={buttonClasses({
+                        variant: "text",
+                        className: "ms-1 self-start",
+                      })}
+                    >
+                      <Icon name="add" size={18} />
+                      Ajouter une ligne
+                    </Link>
+                  )}
                 </>
               ) : null}
             </section>

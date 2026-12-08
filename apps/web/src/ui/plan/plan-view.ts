@@ -59,7 +59,7 @@ export type PlanView = {
 };
 
 /**
- * Active groups in order; in each, the active lines planned in the month (a
+ * Groups in order (an archived one only in a month it still plans); in each, the active lines planned in the month (a
  * month skipped by an override still shows, at 0), and archived lines still planned
  * in their archive month. Lines that start later are hidden unless
  * `showNotStarted`; lines that already ended are hidden.
@@ -84,8 +84,11 @@ export function buildPlanView({
   let notStartedCount = 0;
   let firstStart: MonthKey | null = null;
 
+  // An archived group still shows in a month it plans something (its archive
+  // month), like its lines, so the group totals add up to the summary.
+  const plannedGroups = new Set(planned.map((p) => p.line.groupId));
   const groups = [...ctx.groups]
-    .filter((g) => g.archivedAt === null)
+    .filter((g) => g.archivedAt === null || plannedGroups.has(g.id))
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((group): PlanGroupView => {
       const rows: PlanRow[] = [];
@@ -136,7 +139,8 @@ export function buildPlanView({
       }
       const total = rows.reduce((sum, r) => sum + r.amount, 0);
       return { group, total, rows };
-    });
+    })
+    .filter((g) => g.group.archivedAt === null || g.rows.length > 0);
 
   return {
     summary,
