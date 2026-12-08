@@ -75,6 +75,6 @@ Pocket is a French school notebook made modern, and drawn boldly (_Cahier à fon
 
 Version 2, December 2026: rebrand (_Cahier à fond_, [spec](../superpowers/specs/2026-12-08-rebrand-design.md), decisions D22 to D34 in [01-direction.md](01-direction.md#design-decisions-log)). Complete for the v1 scope in [../spec/04-v1-scope.md](../spec/04-v1-scope.md). Tokens are regenerated (`pnpm tokens`) and brand assets rebuilt (icons, splash, favicons, fonts, wordmark: [07-iconography.md](07-iconography.md#asset-files), `pnpm brand`).
 
-Version 1, December 2026: the first complete book; Plan, login and setup were built from it in Phase 1.
+Version 1, December 2026: the first complete book; Plan, login (retired on 8 December 2026) and setup were built from it in Phase 1.
 
 Changing the system: edit the relevant file and, for anything in the decisions log, say why in the commit. Token changes go through [tokens.json](tokens.json) and the regeneration inputs in [02-color.md](02-color.md#regenerating) (`pnpm tokens`), never a one-off hex in a component.

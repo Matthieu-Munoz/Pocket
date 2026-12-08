@@ -2,7 +2,7 @@ import type { Group, IsoDate } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   finishLaterPatch,
-  firstLoginRedirect,
+  firstRunRedirect,
   initialGroupItems,
   nextStep,
   potsCheck,
@@ -135,15 +135,15 @@ describe("entering and leaving setup (setup.md § Entry points)", () => {
   const done = "2026-12-08T10:00:00.000Z";
 
   it("a fresh account (settings start at step 1) opens Premiers pas", () => {
-    expect(firstLoginRedirect({ step: "start-day", doneAt: null })).toBe(
+    expect(firstRunRedirect({ step: "start-day", doneAt: null })).toBe(
       "/setup/start-day",
     );
   });
 
   it("not once step 1 is done, setup was left for later, or finished", () => {
-    expect(firstLoginRedirect({ step: "accounts", doneAt: null })).toBeNull();
-    expect(firstLoginRedirect({ step: null, doneAt: null })).toBeNull();
-    expect(firstLoginRedirect({ step: null, doneAt: done })).toBeNull();
+    expect(firstRunRedirect({ step: "accounts", doneAt: null })).toBeNull();
+    expect(firstRunRedirect({ step: null, doneAt: null })).toBeNull();
+    expect(firstRunRedirect({ step: null, doneAt: done })).toBeNull();
   });
 
   it("_Terminer plus tard_ on step 1 marks setup as left for later", () => {

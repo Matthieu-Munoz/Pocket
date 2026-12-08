@@ -126,12 +126,5 @@ export function createSqliteStorage(db: SqlDb): Storage {
         );
       });
     },
-
-    clear() {
-      return write(async (txn) => {
-        await txn.runAsync("DELETE FROM ops");
-        await txn.runAsync("DELETE FROM cache");
-      });
-    },
   };
 }

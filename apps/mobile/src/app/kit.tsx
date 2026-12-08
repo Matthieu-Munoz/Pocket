@@ -10,7 +10,6 @@ import { corner, size, space, type } from "@pocket/tokens";
 import { Redirect } from "expo-router";
 import { type ReactNode, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSession } from "@/data/auth";
 import { textStyle } from "@/ui/fonts";
 import { EmptyState } from "@/ui/pocket/EmptyState";
 import { HeroCard } from "@/ui/pocket/HeroCard";
@@ -36,12 +35,8 @@ import { TextField } from "@/ui/system/TextField";
 import { useTheme } from "@/ui/theme";
 
 export default function Kit() {
-  const { status } = useSession();
-  // The root stack doesn't declare this route, so whenever the tabs are
-  // guarded off it can win the initial route (it sorts before login): signed
-  // in only, and never outside dev builds.
-  if (!__DEV__ || status !== "signedIn")
-    return <Redirect href={status === "signedIn" ? "/" : "/login"} />;
+  // Dev builds only.
+  if (!__DEV__) return <Redirect href="/" />;
   return (
     <Screen title="Kit">
       <ScrollView contentContainerStyle={styles.page}>
@@ -216,12 +211,11 @@ function Gallery() {
           errorText="Donne un nom à cette ligne"
         />
         <Frozen
-          label="Mot de passe"
-          text="••••••••"
+          label="Nom"
+          text=""
           focused
-          errorText="Mot de passe incorrect"
+          errorText="Donne un nom à cette ligne"
         />
-        <TextField label="Mot de passe" password defaultValue="mot-de-passe" />
         <TextField
           label="Description"
           optional

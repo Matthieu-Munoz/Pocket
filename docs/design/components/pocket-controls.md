@@ -90,7 +90,7 @@ Text-labelled actions. One primary button per view, the rest quieter.
 
 | Variant   | Pocket uses it for                                                                                                                                                                                                                                                                                                                                                                    |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Primary   | The one primary action of a form or flow: _Enregistrer_ (edit forms), _Continuer_ and _Commencer_ (Setup), _Clôturer juillet_ (Month close), _Faire le point_ (Weekly check-in entry), _Corriger le solde_ (sheet), _Se connecter_ (Login)                                                                                                                                            |
+| Primary   | The one primary action of a form or flow: _Enregistrer_ (edit forms), _Continuer_ and _Commencer_ (Setup), _Clôturer juillet_ (Month close), _Faire le point_ (Weekly check-in entry), _Corriger le solde_ (sheet)                                                                                                                                                                    |
 | Secondary | Two equal alternatives side by side: _Exporter en CSV_ / _Exporter en JSON_ (Settings)                                                                                                                                                                                                                                                                                                |
 | Tonal     | Secondary emphasis next to content: _Créer une poche_ (Accounts empty state), _Corriger le solde_ (account detail's first action); the web skip link _Aller au contenu_                                                                                                                                                                                                               |
 | Text      | Dismissive and low-emphasis actions: _Annuler_, _Passer_, _Effacer la recherche_, _Ajouter une ligne_ (end of each group in Plan), _Prendre sur une autre ligne_, _Réessayer_; inline row actions: _Valider_ on a due row ([Upcoming row](pocket-components.md#upcoming-row)), _C’est fait_ on a pending transfer ([Pending transfer row](pocket-components.md#pending-transfer-row)) |
@@ -128,7 +128,7 @@ Layout:
 
 ### On a brand surface
 
-A brand surface (`pocket.brand`: the Home hero card, the login screen's top half) holds only **text buttons**, recoloured for it: label, icon and state layer in `pocket.onBrand` (6.5:1 light, 7.2:1 dark), web focus ring 2px `pocket.onBrand` (a `primary` ring would vanish on the blue). Never a primary, secondary or tonal button there: the primary's _Encre_ pill and the default text label (`primary`) match `pocket.brand` in light (1:1), and a pill on the brand surface is the "blue everywhere" the rebrand rules out (D24, [../02-color.md](../02-color.md#brand-surfaces)). Used by the hero states: _Prendre sur une autre ligne_, _Voir la clôture_, _Clôturer novembre_, _Voir les mois à venir_ ([Hero amount](pocket-components.md#hero-amount)). In code it is the text variant with an on-brand tone option, not a fifth variant; `pressLook` is unchanged (`text`: no base).
+A brand surface (`pocket.brand`: the Home hero card) holds only **text buttons**, recoloured for it: label, icon and state layer in `pocket.onBrand` (6.5:1 light, 7.2:1 dark), web focus ring 2px `pocket.onBrand` (a `primary` ring would vanish on the blue). Never a primary, secondary or tonal button there: the primary's _Encre_ pill and the default text label (`primary`) match `pocket.brand` in light (1:1), and a pill on the brand surface is the "blue everywhere" the rebrand rules out (D24, [../02-color.md](../02-color.md#brand-surfaces)). Used by the hero states: _Prendre sur une autre ligne_, _Voir la clôture_, _Clôturer novembre_, _Voir les mois à venir_ ([Hero amount](pocket-components.md#hero-amount)). In code it is the text variant with an on-brand tone option, not a fifth variant; `pressLook` is unchanged (`text`: no base).
 
 ### States
 
@@ -188,24 +188,23 @@ Hover 8%, focus 10% + web focus ring (2px `primary`, 2px offset, circular; [../1
 
 Every icon button has a content description (Android `accessibilityLabel`) / `aria-label` (web), in French:
 
-| Icon                                       | Label                                                      |
-| ------------------------------------------ | ---------------------------------------------------------- |
-| `arrow_back`                               | _Retour_                                                   |
-| `close` (screen)                           | _Fermer_                                                   |
-| `close` (clear a field)                    | _Effacer_                                                  |
-| `search`                                   | _Rechercher_                                               |
-| `settings`                                 | _Réglages_                                                 |
-| `more_vert`                                | _Plus d’actions_                                           |
-| `chevron_left` / `chevron_right`           | _Mois précédent_ / _Mois suivant_                          |
-| `today` (Home top app bar, another month)  | _Revenir à ce mois-ci_                                     |
-| `check` (due bill)                         | _Valider_                                                  |
-| `edit`                                     | _Modifier_                                                 |
-| `delete`                                   | _Supprimer_                                                |
-| `autorenew` (Plan)                         | _Abonnements_                                              |
-| `calendar_today` (date field)              | _Choisir une date_                                         |
-| `info` (next to a computed figure)         | _D’où vient ce chiffre_                                    |
-| `visibility` / `visibility_off` (password) | _Afficher le mot de passe_ / _Masquer le mot de passe_     |
-| `left_panel_close` / `left_panel_open`     | _Masquer la barre latérale_ / _Afficher la barre latérale_ |
+| Icon                                      | Label                                                      |
+| ----------------------------------------- | ---------------------------------------------------------- |
+| `arrow_back`                              | _Retour_                                                   |
+| `close` (screen)                          | _Fermer_                                                   |
+| `close` (clear a field)                   | _Effacer_                                                  |
+| `search`                                  | _Rechercher_                                               |
+| `settings`                                | _Réglages_                                                 |
+| `more_vert`                               | _Plus d’actions_                                           |
+| `chevron_left` / `chevron_right`          | _Mois précédent_ / _Mois suivant_                          |
+| `today` (Home top app bar, another month) | _Revenir à ce mois-ci_                                     |
+| `check` (due bill)                        | _Valider_                                                  |
+| `edit`                                    | _Modifier_                                                 |
+| `delete`                                  | _Supprimer_                                                |
+| `autorenew` (Plan)                        | _Abonnements_                                              |
+| `calendar_today` (date field)             | _Choisir une date_                                         |
+| `info` (next to a computed figure)        | _D’où vient ce chiffre_                                    |
+| `left_panel_close` / `left_panel_open`    | _Masquer la barre latérale_ / _Afficher la barre latérale_ |
 
 Web: a plain tooltip on hover and focus repeats the label ([Tooltips](system-components.md#tooltips)). Android: long-press shows the same tooltip. The date and time pickers' own input-mode toggles are native and keep their labels ([Date and time pickers](system-components.md#date-and-time-pickers)).
 
@@ -289,7 +288,7 @@ Every typed input except the Add amount (Pocket's keypad, [Keypad](pocket-compon
 
 | Member         | Android               | Web                                 | Use                                                                                                                                                                              |
 | -------------- | --------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Text           | `TextField`           | `TextField`                         | Names (line, pot, account), tags, _Solde affiché par ta banque_ label-led fields, password (Login)                                                                               |
+| Text           | `TextField`           | `TextField`                         | Names (line, pot, account), tags, _Solde affiché par ta banque_ label-led fields                                                                                                 |
 | Amount         | `AmountField`         | `MoneyField`                        | Amounts in forms: line amount, pot target, starting balances, _Solde affiché par ta banque_                                                                                      |
 | Day            | `TextField` (numeric) | `TextField` (`inputmode="numeric"`) | _Prélevé le_ / _Reçu le_, 1 to 31                                                                                                                                                |
 | Select trigger | `SelectField`         | `Select`                            | _Fréquence_, start day, group in the line editor; _Compte par défaut_, transfer _De_ / _Vers_. Opens a native menu ([Menus and selects](system-components.md#menus-and-selects)) |
@@ -328,7 +327,7 @@ The label never moves and never sits inside the field. Placeholder text is only 
 | Value           | `bodyLarge` `onSurface`; amounts in the amount style: a form's main amount at `headlineSmall` size, other amounts at `titleLarge` size ([../03-typography.md](../03-typography.md#amount-styles)), right aligned, tabular, `€` suffix in `onSurfaceVariant` |
 | Supporting text | `bodySmall` `onSurfaceVariant`, `space.1` below                                                                                                                                                                                                             |
 | Caret           | `primary`                                                                                                                                                                                                                                                   |
-| Trailing        | Clear (`close`, _Effacer_) in search; `expand_more` on select triggers (turns 180° when open, `spring.spatial.fast`); `calendar_today` on date triggers; `visibility` / `visibility_off` on password; the `error` icon in error                             |
+| Trailing        | Clear (`close`, _Effacer_) in search; `expand_more` on select triggers (turns 180° when open, `spring.spatial.fast`); `calendar_today` on date triggers; the `error` icon in error                                                                          |
 | Spacing         | Fields stacked `space.4` apart within a group (label to previous field's supporting text), `space.6` between groups ([../04-layout.md](../04-layout.md#spacing-scale))                                                                                      |
 | Width           | Full width on Android; on web, max `68ch` and 360px for short fields (amount, day)                                                                                                                                                                          |
 
@@ -355,14 +354,13 @@ Member differences:
 
 In high contrast the halo is removed (`pocket.focusHalo` maps to `surface`): the 2dp border carries focus alone. The 2dp `primary` border is the focus indicator on web too; no extra focus ring.
 
-Error messages come from [../09-content.md](../09-content.md#errors) (_Indique un montant_, _Donne un nom à cette ligne_, _Choisis un jour entre 1 et 31_, _La fin doit être après le début_, _Mot de passe incorrect_). Haptic `REJECT` on the save attempt that triggers it. Validation runs on save and on leaving a field that was already in error, never on every keystroke of a fresh field. The first field in error receives focus.
+Error messages come from [../09-content.md](../09-content.md#errors) (_Indique un montant_, _Donne un nom à cette ligne_, _Choisis un jour entre 1 et 31_, _La fin doit être après le début_). Haptic `REJECT` on the save attempt that triggers it. Validation runs on save and on leaving a field that was already in error, never on every keystroke of a fresh field. The first field in error receives focus.
 
 ### Accessibility
 
 - The label is the accessible name (`accessibilityLabel` equal to the label on Android, `<label for>` on web); supporting and error text are linked (`aria-describedby` on web, read after the label on Android). Errors are announced: `aria-invalid="true"` + the message in a polite live region on web, `accessibilityLiveRegion` on Android (assertive on login, as before the rebrand).
 - Labels are always visible above the field; never placeholder-only, search excepted (placeholder + `aria-label` with the same words).
-- Android: `returnKeyType` _next_ between fields and _done_ (or _go_ on login) on the last; the IME inset keeps the field and the primary button visible.
-- Autofill: `autoComplete="current-password"` and `textContentType="password"` on the login password (Android), `autocomplete="current-password"` on web; the show/hide toggle keeps the text and the caret.
+- Android: `returnKeyType` _next_ between fields and _done_ on the last; the IME inset keeps the field and the primary button visible.
 - Web: `inputmode="decimal"` on amounts, `inputmode="numeric"` on days; search is `<input type="search">` in a `role="search"` landmark, the result count in a polite live region (_12 opérations_); `Escape` clears, then blurs. Android: TalkBack announces the result count after typing stops.
 - Select and date triggers announce as buttons that open a list or a picker (_Fréquence, Mensuelle, menu déroulant_), with their current value.
 

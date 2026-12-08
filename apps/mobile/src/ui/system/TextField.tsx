@@ -1,9 +1,7 @@
 // Pocket's text field (rebrand spec § Text fields) in React Native: a
 // `TextInput` in the shared field anatomy (FieldFrame). The input is named by
 // the label, says its error or supporting text as its hint, and the error is
-// announced when it appears. A password field masks its text, keeps the
-// autofill hints (`current-password`), and its show/hide toggle keeps the
-// text and the caret.
+// announced when it appears.
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import {
   type KeyboardTypeOptions,
@@ -15,12 +13,9 @@ import {
   type TextInputProps,
   type TextStyle,
 } from "react-native";
-import { COPY } from "../copy";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { FieldFrame } from "./FieldFrame";
-import { IconButton } from "./IconButton";
-import { passwordInputProps } from "./password";
 
 export type TextFieldProps = {
   label: string;
@@ -35,10 +30,8 @@ export type TextFieldProps = {
   supportingText?: string | null;
   /** Error text under the field; puts the field in its error state. */
   errorText?: string | null;
-  /** `assertive` on login (as before the rebrand); `polite` elsewhere. */
+  /** `polite` by default; `assertive` only where an error must interrupt. */
   errorLiveRegion?: "polite" | "assertive";
-  /** A password field: masked, with the show/hide toggle and the autofill hints. */
-  password?: boolean;
   keyboardType?: KeyboardTypeOptions;
   /** The IME action key (_Terminé_, _OK_…). Default `done`. */
   returnKeyType?: ReturnKeyTypeOptions;
@@ -82,7 +75,6 @@ export function TextField({
   supportingText,
   errorText,
   errorLiveRegion,
-  password = false,
   keyboardType,
   returnKeyType = "done",
   onSubmit,
@@ -107,9 +99,6 @@ export function TextField({
   const input = useRef<TextInputInstance>(null);
   useImperativeHandle(ref, () => input.current as TextInputInstance, []);
   const [focused, setFocused] = useState(false);
-  const [visible, setVisible] = useState(false);
-  // Where the caret was, so showing or hiding the password keeps it.
-  const selection = useRef({ start: 0, end: 0 });
   const error = Boolean(errorText);
   const body = textStyle("bodyLarge");
 
@@ -128,38 +117,15 @@ export function TextField({
       focused={focused}
       error={error}
       disabled={disabled}
-      trailing={
-        password ? (
-          <IconButton
-            icon={visible ? "visibility_off" : "visibility"}
-            label={visible ? COPY.login.hidePassword : COPY.login.showPassword}
-            onPress={() => {
-              const { start, end } = selection.current;
-              setVisible((v) => !v);
-              // The mask change resets the caret: put it back once applied.
-              requestAnimationFrame(() =>
-                input.current?.setSelection(start, end),
-              );
-            }}
-            disabled={disabled}
-          />
-        ) : (
-          trailing
-        )
-      }
+      trailing={trailing}
     >
       {(c) => (
         <TextInput
           ref={input}
           {...inputProps}
-          {...(password ? passwordInputProps(visible) : null)}
           value={value}
           defaultValue={defaultValue}
           onChangeText={onChangeText}
-          onSelectionChange={(e) => {
-            selection.current = e.nativeEvent.selection;
-            inputProps?.onSelectionChange?.(e);
-          }}
           onFocus={() => setFocused(true)}
           onBlur={() => {
             setFocused(false);
@@ -167,7 +133,7 @@ export function TextField({
           }}
           onSubmitEditing={(e) => onSubmit?.(e.nativeEvent.text)}
           submitBehavior={multiline ? "newline" : "blurAndSubmit"}
-          keyboardType={password ? undefined : keyboardType}
+          keyboardType={keyboardType}
           returnKeyType={multiline ? undefined : returnKeyType}
           editable={!readOnly && !disabled}
           autoFocus={autoFocus}

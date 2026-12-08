@@ -100,7 +100,7 @@ export type FieldFrameProps = {
   disabled?: boolean;
   /** The error message, or the supporting text. */
   below?: ReactNode;
-  /** `assertive` for the login field (screens/login.md § Accessibility). */
+  /** How the message below is announced: `polite` by default; `assertive` only where an error must interrupt. */
   live?: "polite" | "assertive";
   /** Short fields (amount, day) stop at 360px. */
   short?: boolean;

@@ -1,4 +1,4 @@
-// Rebrand gate screenshots (rebrand plan, Task W6): /kit, /login and /plan at
+// Rebrand gate screenshots (rebrand plan, Task W6): /kit and /plan at
 // 390 and 1440 px, light and dark, and /kit at 200% zoom. Runs after
 // plan.spec.ts, so Plan shows the example world for décembre 2026.
 import { mkdirSync } from "node:fs";
@@ -34,15 +34,7 @@ async function shoot(page: Page, name: string) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
-test("login", async ({ page }) => {
-  await page.goto("/login");
-  await expect(
-    page.getByRole("button", { name: "Se connecter" }),
-  ).toBeVisible();
-  await shoot(page, "login");
-});
-
-test("plan and kit", async ({ loggedIn: page }) => {
+test("plan and kit", async ({ app: page }) => {
   await page.goto("/plan?month=2026-12");
   await expect(page.getByRole("heading", { name: "Plan" })).toBeVisible();
   await shoot(page, "plan");
@@ -51,8 +43,7 @@ test("plan and kit", async ({ loggedIn: page }) => {
   await shoot(page, "kit");
 });
 
-test("kit at 200% zoom", async ({ browser, baseURL, loggedIn }) => {
-  const cookies = await loggedIn.context().cookies();
+test("kit at 200% zoom", async ({ browser, baseURL }) => {
   // A 1440 px window at 200% zoom lays out 720 CSS px at 2 device pixels each.
   const zoomed = await browser.newContext({
     baseURL,
@@ -60,7 +51,6 @@ test("kit at 200% zoom", async ({ browser, baseURL, loggedIn }) => {
     deviceScaleFactor: 2,
     locale: "fr-FR",
   });
-  await zoomed.addCookies(cookies);
   const page = await zoomed.newPage();
   await page.goto("/kit");
   await expect(page.getByText("Reste à dépenser")).toBeVisible();

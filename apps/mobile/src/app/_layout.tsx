@@ -1,14 +1,14 @@
-// Root: the theme, then the session gate. Signed out (or expired), only the
-// login screen exists; signed in, the tabs. A 401 anywhere flips the session,
-// so the login screen covers everything and the tabs' history is dropped.
+// Root: the theme, then the tabs. There is no login: the app opens straight
+// into its screens. On Android the animated splash (rebrand spec § The
+// animated splash) covers the first screen until the app is ready; elsewhere,
+// and for the Add shortcut, the native splash hides once the first screen
+// has rendered.
 import { getLinkingURL } from "expo-linking";
 import { SplashScreen, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
-import { useSessionCheck } from "@/data/api";
-import { useSession } from "@/data/auth";
 import { AnimatedSplash } from "@/ui/splash/AnimatedSplash";
 import { splashMode } from "@/ui/splash/mode";
 import { SplashTargetProvider } from "@/ui/splash/target";
@@ -32,11 +32,10 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { status } = useSession();
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
-  // Decided once, on the first render: the animated splash (rebrand spec
-  // § The animated splash), or none when the Add shortcut opened the app.
+  // Decided once, on the first render: the animated splash, the still mark
+  // (reduced motion), or none when the Add shortcut opened the app.
   const [mode] = useState(() =>
     splashMode({
       platform: Platform.OS,
@@ -51,12 +50,15 @@ function RootNavigator() {
     const timer = setTimeout(() => setHeld(false), DEV_HOLD_MS);
     return () => clearTimeout(timer);
   }, [held]);
-  const ready = status !== "loading" && !held;
-  // Without the animated splash, the native one stays until the stored token
-  // has been read; with it, AnimatedSplash hides the native one itself.
-  if (mode === "skip" && ready) SplashScreen.hide();
-  const signedIn = status === "signedIn";
-  useSessionCheck(signedIn);
+  // Nothing is read before the first screen today, so the app is ready at
+  // once and the splash leaves without looping (startup is never held back).
+  // Home's first data will gate this in Phase 3.
+  const ready = !held;
+  // Without the animated splash, the native one goes as soon as the first
+  // screen renders; with it, AnimatedSplash hides the native one itself.
+  useEffect(() => {
+    if (mode === "skip") SplashScreen.hide();
+  }, [mode]);
   return (
     <>
       <StatusBar style={theme.dark ? "light" : "dark"} />
@@ -67,19 +69,15 @@ function RootNavigator() {
           contentStyle: { backgroundColor: theme.colors.surface },
         }}
       >
-        <Stack.Protected guard={signedIn}>
-          <Stack.Screen name="(tabs)" />
-        </Stack.Protected>
-        <Stack.Protected guard={!signedIn}>
-          <Stack.Screen name="login" />
-        </Stack.Protected>
+        <Stack.Screen name="(tabs)" />
       </Stack>
-      {splashDone || mode === "skip" ? null : (
+      {splashDone ? null : (
         <AnimatedSplash
-          mode={mode}
+          mode={mode === "still" ? "still" : "animate"}
           ready={ready}
-          // Login registers a brand surface (Home's hero will, in Phase 3).
-          awaitTarget={ready && !signedIn}
+          // No first screen has a brand surface yet: Home's hero registers
+          // one in Phase 3. Until then the splash cross-fades out.
+          awaitTarget={false}
           onDone={() => setSplashDone(true)}
         />
       )}

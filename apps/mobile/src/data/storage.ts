@@ -1,19 +1,16 @@
 // Where the phone keeps what it knows between launches (patterns.md § Offline
 // and sync): the last `GET bootstrap` (the cache) and the operations not yet
-// on the server (the queue). The session token is not here: it stays in
-// secure-store (auth.ts).
+// on the server (the queue).
 import type { BootstrapResponse } from "@pocket/shared";
 import type { QueueState } from "./queue";
 
 export interface Storage {
-  /** The last bootstrap saved, or null (first launch, logged out, older app version). */
+  /** The last bootstrap saved, or null (first launch, older app version). */
   loadCache(): Promise<BootstrapResponse | null>;
   saveCache(bootstrap: BootstrapResponse): Promise<void>;
   loadQueue(): Promise<QueueState>;
   /** Replaces the whole stored queue with this one. */
   saveQueue(queue: QueueState): Promise<void>;
-  /** Logout: forget the cache and the queue. */
-  clear(): Promise<void>;
 }
 
 export function emptyQueue(): QueueState {
@@ -39,10 +36,6 @@ export function createMemoryStorage(): Storage {
     },
     async saveQueue(next) {
       queue = copy(next);
-    },
-    async clear() {
-      cache = null;
-      queue = emptyQueue();
     },
   };
 }

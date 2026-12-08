@@ -1,12 +1,11 @@
 // Every Phase 1 route of the api-plan lane, called through its route module:
 // it lives at the file its `apiRoutes` path names, exports exactly the
-// contract's methods, answers 401 without a session, and with a session a
-// happy-path call answers a body that parses with the contract's response.
+// contract's methods, and a happy-path call, with no credentials, answers a
+// body that parses with the contract's response.
 import type { Db } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import { type ApiRouteName, apiRoutes } from "@pocket/shared";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createSession } from "@/server/auth/sessions";
 
 declare global {
   interface ImportMeta {
@@ -145,19 +144,14 @@ const CASES: Case[] = [
   { key: "groupsDelete", params: () => ({ id: ids.group }) },
 ];
 
-const DUMMY_ID = "01900000-0000-7000-8000-000000000000";
-
-function request(c: Case, headers: Record<string, string>): Request {
+function request(c: Case): Request {
   const route = apiRoutes[c.key];
   const params = c.params?.() ?? {};
   const path = route.path.replace(/:(\w+)/g, (_, k: string) => params[k] ?? "");
   const body = c.body?.();
   return new Request(`http://localhost:3000${path}${c.query ?? ""}`, {
     method: route.method,
-    headers:
-      body === undefined
-        ? headers
-        : { ...headers, "Content-Type": "application/json" },
+    headers: body === undefined ? {} : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
@@ -172,13 +166,10 @@ async function handlerFor(key: ApiRouteName): Promise<Handler> {
 }
 
 let t: TestDb;
-let auth: Record<string, string>;
 
 beforeAll(async () => {
   t = await createTestDb();
   state.db = t.db;
-  const { token } = await createSession(t.db, "mobile");
-  auth = { Authorization: `Bearer ${token}` };
 });
 afterAll(async () => {
   await t?.drop();
@@ -209,42 +200,13 @@ describe("route files", () => {
   });
 });
 
-describe("without a session", () => {
-  it.each(CASES.map((c) => [c.key, c] as const))(
-    "%s answers 401 unauthorized",
-    async (_key, c) => {
-      const handler = await handlerFor(c.key);
-      const params = Object.fromEntries(
-        [...apiRoutes[c.key].path.matchAll(/:(\w+)/g)].map((m) => [
-          m[1],
-          m[1] === "month" ? "2027-01" : DUMMY_ID,
-        ]),
-      );
-      const res = await handler(
-        request(
-          { ...c, params: () => params, body: c.body && (() => ({})) },
-          {},
-        ),
-        { params: Promise.resolve(params) },
-      );
-      expect(res.status).toBe(401);
-      expect(await res.json()).toEqual({
-        error: {
-          code: "unauthorized",
-          message: "Ta session a expiré. Reconnecte-toi.",
-        },
-      });
-    },
-  );
-});
-
-describe("with a session, the happy path matches the contract", () => {
+describe("with no credentials, the happy path matches the contract", () => {
   // Sequential on purpose: each case may use ids an earlier one kept.
   for (const c of CASES) {
     it(`${c.key}`, async () => {
       const handler = await handlerFor(c.key);
       const params = c.params?.() ?? {};
-      const res = await handler(request(c, auth), {
+      const res = await handler(request(c), {
         params: Promise.resolve(params),
       });
       const json = await res.json();

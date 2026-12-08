@@ -1,6 +1,5 @@
 // `pnpm db:seed`: loads the example world (@pocket/shared fixture) into the
-// database at DATABASE_URL. Idempotent: it empties the domain tables first and
-// keeps `sessions` and `login_attempts`, so a reseed doesn't log anyone out.
+// database at DATABASE_URL. Idempotent: it empties the domain tables first.
 //
 // The lines in `exampleWorld.baselineExcludes` (Ordinateur) and everything that
 // points at them are left out, so the dev database reproduces the golden
@@ -14,7 +13,7 @@ import {
 import { createDb, type Db, sql } from "./index";
 import * as s from "./schema";
 
-/** Every domain table (all but sessions and login_attempts), emptied before a seed. */
+/** Every domain table, emptied before a seed. */
 const DOMAIN_TABLES = [
   "settings",
   "month_start_rules",

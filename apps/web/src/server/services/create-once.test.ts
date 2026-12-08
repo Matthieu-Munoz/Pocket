@@ -5,7 +5,6 @@ import { type Db, schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import { type ApiRouteName, apiRoutes, newId } from "@pocket/shared";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createSession } from "@/server/auth/sessions";
 
 const state = vi.hoisted(() => ({ db: undefined as Db | undefined }));
 vi.mock("@/server/db", () => ({
@@ -26,13 +25,10 @@ const ROUTES = {
 type Key = keyof typeof ROUTES;
 
 let t: TestDb;
-let auth: Record<string, string>;
 
 beforeAll(async () => {
   t = await createTestDb();
   state.db = t.db;
-  const { token } = await createSession(t.db, "mobile");
-  auth = { Authorization: `Bearer ${token}` };
 });
 afterAll(async () => {
   await t?.drop();
@@ -46,7 +42,7 @@ async function post(
   const res = await POST(
     new Request(`http://localhost:3000${apiRoutes[key].path}`, {
       method: "POST",
-      headers: { ...auth, "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
   );

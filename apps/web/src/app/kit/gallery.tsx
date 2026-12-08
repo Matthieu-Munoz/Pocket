@@ -167,7 +167,6 @@ function Sections() {
   const [subscription, setSubscription] = useState(false);
   const [kept, setKept] = useState(true);
   const [dialog, setDialog] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [date, setDate] = useState<IsoDate | null>("2026-12-10" as IsoDate);
   const [search, setSearch] = useState("vétérinaire");
   const [notes, setNotes] = useState("Cadeau");
@@ -383,23 +382,10 @@ function Sections() {
           }
         />
         <TextField
-          label="Mot de passe"
-          type={showPassword ? "text" : "password"}
-          autoComplete="current-password"
-          defaultValue="mot-de-passe"
-          errorText="Mot de passe incorrect"
-          trailing={
-            <IconButton
-              icon={showPassword ? "visibility_off" : "visibility"}
-              label={
-                showPassword
-                  ? "Masquer le mot de passe"
-                  : "Afficher le mot de passe"
-              }
-              noTooltip
-              onClick={() => setShowPassword((v) => !v)}
-            />
-          }
+          label="Nom"
+          defaultValue=""
+          errorText="Donne un nom à cette ligne"
+          trailing={<IconButton icon="close" label="Effacer" noTooltip />}
         />
         <TextField
           label="Description (facultatif)"
@@ -429,10 +415,9 @@ function Sections() {
             errorText="Donne un nom à cette ligne"
           />
           <TextField
-            label="Mot de passe"
-            type="password"
+            label="Nom"
             defaultValue=""
-            errorText="Indique ton mot de passe"
+            errorText="Donne un nom à cette ligne"
             demoState={{ focused: true }}
           />
           <TextField label="Nom" defaultValue="Courses" disabled />

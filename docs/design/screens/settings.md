@@ -2,7 +2,7 @@
 
 **Answers:** how is Pocket set up, and how do I get my data out?
 
-The v1 settings and nothing more ([Settings (v1)](../../spec/02-concepts.md#settings-v1)): budget month start day, default account, reminders (Android), export, log out. Theme follows the phone, so there is no theme setting (D10). Groups, lines, accounts and pots are managed where they live (Plan, Comptes), not here.
+The v1 settings and nothing more ([Settings (v1)](../../spec/02-concepts.md#settings-v1)): budget month start day, default account, reminders (Android), export. Theme follows the phone, so there is no theme setting (D10). Groups, lines, accounts and pots are managed where they live (Plan, Comptes), not here.
 
 Routes: Android `/settings`, web `/settings`.
 
@@ -44,11 +44,6 @@ Routes: Android `/settings`, web `/settings`.
 │  │ ⤓ Exporter en CSV                    ││
 │  │──────────────────────────────────────││
 │  │ ⤓ Exporter en JSON                   ││
-│  └──────────────────────────────────────┘│
-│                                          │
-│  Compte                                  │
-│  ┌──────────────────────────────────────┐│
-│  │ ⇥ Se déconnecter                     ││
 │  └──────────────────────────────────────┘│
 │                                          │
 │  Pocket 1.0.0                            │ bodySmall, pencil
@@ -110,9 +105,6 @@ Reading page, 720px. At expanded width, a two-column form is allowed ([Alignment
 │            │  Exporter toutes tes données     [Exporter en CSV]         │
 │            │                                  [Exporter en JSON]        │
 │            │                                                            │
-│            │  Compte                                                    │
-│            │  [ Se déconnecter ]                                        │
-│            │                                                            │
 │            │  Pocket 1.0.0, synchronisé à 14:32                         │
 └────────────┴────────────────────────────────────────────────────────────┘
 ```
@@ -121,7 +113,7 @@ Web has no notifications in v1 ([What runs where](../../spec/04-v1-scope.md#what
 
 ## Content hierarchy
 
-Sections in the order they're needed: budget behavior first (rare but important), reminders (set once), data (occasional), account (rare). No section is bigger than another.
+Sections in the order they're needed: budget behavior first (rare but important), reminders (set once), data (occasional). No section is bigger than another.
 
 ## Components
 
@@ -136,9 +128,7 @@ Sections in the order they're needed: budget behavior first (rare but important)
 | **Exporting**                                                 | The row shows a `LoadingIndicator` and _Préparation de l’export…_; other rows stay usable.                                                                                                                                             |
 | **Export failed**                                             | Snackbar _L’export n’a pas abouti._ with _Réessayer_.                                                                                                                                                                                  |
 | **Offline (Android)**                                         | Start day and default account need the server: rows disabled with _Disponible en ligne_. Reminders work (local). Export disabled.                                                                                                      |
-| **Offline (web)**                                             | App-level banner; everything disabled except _Se déconnecter_.                                                                                                                                                                         |
-| **Log out with unsent operations**                            | Dialog _2 opérations ne sont pas encore envoyées_ / _Si tu te déconnectes maintenant, elles seront perdues._ / _Se déconnecter quand même_, _Annuler_ ([Confirmation dialogs](../09-content.md#confirmation-dialogs)).                 |
-| **Log out, nothing pending**                                  | No dialog: logs out and opens [Login](login.md).                                                                                                                                                                                       |
+| **Offline (web)**                                             | App-level banner; everything disabled.                                                                                                                                                                                                 |
 
 ## Interactions
 
@@ -149,7 +139,6 @@ Sections in the order they're needed: budget behavior first (rare but important)
 | Reminder switch     | Tap           | On / off (`TOGGLE_ON` / `TOGGLE_OFF`); schedules or cancels the local notification. |
 | Reminder row        | Tap           | Time picker (and day select for the check-in).                                      |
 | Export row          | Tap           | Starts the export.                                                                  |
-| _Se déconnecter_    | Tap           | Logs out (with the dialog when operations are pending).                             |
 | Back                | Tap / gesture | Home.                                                                               |
 
 **Web keyboard:** standard form order; selects open with `Space`/`Enter`.
@@ -166,6 +155,6 @@ Switch thumb (spatial.fast). Sheets and dialogs per the system components. Nothi
 
 ## Copy
 
-From [09-content.md](../09-content.md): _Réglages_, _Compte par défaut_, _Exporter en CSV_, _Exporter en JSON_, _Export prêt_, _Ouvrir_, _Réessayer_, the log-out dialog, notification channel names _Rappels_ and _Clôture du mois_.
+From [09-content.md](../09-content.md): _Réglages_, _Compte par défaut_, _Exporter en CSV_, _Exporter en JSON_, _Export prêt_, _Ouvrir_, _Réessayer_, notification channel names _Rappels_ and _Clôture du mois_.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Budget_, _Début du mois_, _Le 5 (5 déc. → 4 janv.)_, _Le 1er du mois_, _Un autre jour_, _Rappels_ (as section title), _Rappel du soir_, _À 20:30, si rien n’est noté_, _Point de la semaine_ (row), _Dimanche à 19:00_, _Clôture du mois_ (row), _Le lendemain de la fin du mois_, _Données_, _Exporter toutes tes données_, _Compte_ (section), _Se déconnecter_, _Serveur : …_, _Synchronisé à 14:32_, _Décembre ira du 5 décembre au 4 janvier._, _Décembre : 5 déc. → 4 janv._, _Changer le début du mois ?_, _Décembre garde ses dates. Janvier ira du 5 au 31 janvier, puis chaque mois commencera le 1er._, _Changer_, _Les rappels se règlent dans l’appli Android._, _Les notifications sont désactivées pour Pocket._, _Autoriser_, _Préparation de l’export…_, _L’export n’a pas abouti._, _Disponible en ligne_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Budget_, _Début du mois_, _Le 5 (5 déc. → 4 janv.)_, _Le 1er du mois_, _Un autre jour_, _Rappels_ (as section title), _Rappel du soir_, _À 20:30, si rien n’est noté_, _Point de la semaine_ (row), _Dimanche à 19:00_, _Clôture du mois_ (row), _Le lendemain de la fin du mois_, _Données_, _Exporter toutes tes données_, _Serveur : …_, _Synchronisé à 14:32_, _Décembre ira du 5 décembre au 4 janvier._, _Décembre : 5 déc. → 4 janv._, _Changer le début du mois ?_, _Décembre garde ses dates. Janvier ira du 5 au 31 janvier, puis chaque mois commencera le 1er._, _Changer_, _Les rappels se règlent dans l’appli Android._, _Les notifications sont désactivées pour Pocket._, _Autoriser_, _Préparation de l’export…_, _L’export n’a pas abouti._, _Disponible en ligne_.

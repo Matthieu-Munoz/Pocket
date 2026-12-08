@@ -2,12 +2,7 @@
 // one function per route in `apiRoutes`, request bodies checked before
 // sending, responses parsed with the route's schema.
 import type { z } from "zod";
-import {
-  ApiError,
-  apiErrorBodySchema,
-  ERROR_MESSAGES,
-  rateLimitedMessage,
-} from "./errors";
+import { ApiError, apiErrorBodySchema, ERROR_MESSAGES } from "./errors";
 import { type ApiRoute, type ApiRoutes, apiRoutes } from "./routes";
 
 export { ApiError } from "./errors";
@@ -29,12 +24,6 @@ export type FetchLike = (
 export type ApiClientOptions = {
   /** `https://pocket.example.fr`, or `""` for same-origin calls from the web. */
   baseUrl: string;
-  /** Mobile: the session token from secure storage. Web: omit (cookie). */
-  getToken?: () =>
-    | string
-    | null
-    | undefined
-    | Promise<string | null | undefined>;
   fetch?: FetchLike;
 };
 
@@ -106,16 +95,11 @@ function buildUrl(baseUrl: string, path: string, args: AnyArgs): string {
 
 const STATUS_CODES: Record<number, string> = {
   400: "invalid",
-  401: "unauthorized",
   404: "not_found",
   409: "conflict",
-  429: "rate_limited",
 };
 
 async function errorFrom(res: ResponseLike): Promise<ApiError> {
-  const retryHeader = res.headers.get("retry-after");
-  const retryAfter =
-    retryHeader && /^\d+$/.test(retryHeader) ? Number(retryHeader) : undefined;
   let body: unknown;
   try {
     body = JSON.parse(await res.text());
@@ -125,16 +109,13 @@ async function errorFrom(res: ResponseLike): Promise<ApiError> {
   const parsed = apiErrorBodySchema.safeParse(body);
   if (parsed.success) {
     const { code, message } = parsed.data.error;
-    return new ApiError(res.status, code, message, retryAfter);
+    return new ApiError(res.status, code, message);
   }
-  const code = STATUS_CODES[res.status] ?? "server";
-  const message =
-    code === "rate_limited"
-      ? rateLimitedMessage(retryAfter ?? 300)
-      : code === "unauthorized"
-        ? ERROR_MESSAGES.unauthorized
-        : SERVER_DOWN;
-  return new ApiError(res.status, code, message, retryAfter);
+  return new ApiError(
+    res.status,
+    STATUS_CODES[res.status] ?? "server",
+    SERVER_DOWN,
+  );
 }
 
 async function call(
@@ -160,8 +141,6 @@ async function call(
 
   const url = buildUrl(options.baseUrl, route.path, args);
   const headers: Record<string, string> = { Accept: "application/json" };
-  const token = await options.getToken?.();
-  if (token) headers.Authorization = `Bearer ${token}`;
   let body: string | undefined;
   if (route.request) {
     headers["Content-Type"] = "application/json";

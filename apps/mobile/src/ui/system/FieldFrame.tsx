@@ -43,7 +43,7 @@ export type FieldFrameProps = FieldState & {
   hideLabel?: boolean;
   supportingText?: string | null;
   errorText?: string | null;
-  /** `assertive` where an error must interrupt (login); `polite` elsewhere. */
+  /** `polite` by default; `assertive` only where an error must interrupt. */
   errorLiveRegion?: "polite" | "assertive";
   shape?: "field" | "pill";
   leading?: ReactNode;

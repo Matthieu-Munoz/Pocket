@@ -116,7 +116,7 @@ The old `pocket.object` token (D13) is replaced by `pocket.field` for fields and
 **Brand surfaces (_Encre_ filled areas).** At most **one per screen**, never pill-shaped, never with a press base:
 
 - the Home hero card (pocket-shaped, see Shape);
-- the login screen's top half (wordmark and pocket mark on _Encre_);
+- the login screen's top half (wordmark and pocket mark on _Encre_; retired with login on 8 December 2026);
 - the splash screen background (replaces the page color).
 
 The web sidebar is **not** a brand surface: it would sit on every page, next to the Home hero card and above the _Encre_ Add button. Its header shows the wordmark in _Encre_ with the pocket mark, on the sidebar's tinted surface. (Call made after review.)
@@ -248,9 +248,9 @@ The splash is also the loader. Its first frame is the static splash exactly (sam
 
 The drawing area leaves room under the pocket for the dip and the spring, so the pocket's bottom is never cut, at any moment and on any screen size.
 
-**Ready.** When the app is ready (the stored session has been read), the loop fast-forwards to "coin in, bar closed" within 200 ms from wherever it is (a coin in flight finishes its fall faster; a bar mid-wipe draws back in). Startup is never held back to finish a loop.
+**Ready.** When the app is ready (its first screen has what it needs; since login was retired on 8 December 2026 nothing is read first, so today the splash leaves at once, and Home's first data will gate it in Phase 3), the loop fast-forwards to "coin in, bar closed" within 200 ms from wherever it is (a coin in flight finishes its fall faster; a bar mid-wipe draws back in). Startup is never held back to finish a loop.
 
-**Exit.** The background then shrinks into the next screen's brand surface (`expressive.spatialDefault`): the Encre top half on login, and Home's hero card once Home exists. Until a screen has a brand surface the splash cross-fades out (`standard.effectsDefault`). The mark moves and scales with the surface it shrinks into, or fades with it.
+**Exit.** The background then shrinks into the next screen's brand surface (`expressive.spatialDefault`): Home's hero card once Home exists (it was the login screen's Encre top half until login was retired). Until a screen has a brand surface the splash cross-fades out (`standard.effectsDefault`). The mark moves and scales with the surface it shrinks into, or fades with it.
 
 **Skipped.** Opened from the Add shortcut (`pocket://ajouter`), there is no animated splash: the native splash hides as soon as the app is ready and the keypad keeps its 1.5 s budget.
 

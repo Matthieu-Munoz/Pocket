@@ -19,11 +19,9 @@ export type TextFieldProps = Omit<
   supportingText?: ReactNode;
   /** Error message from 09-content; puts the field in its error state. */
   errorText?: string | null;
-  /** `assertive` for the login field (screens/login.md § Accessibility). */
-  errorLive?: "polite" | "assertive";
   /** Text after the value, e.g. `€` on amounts (in pencil). */
   suffix?: string;
-  /** An icon button at the end (the password visibility toggle). */
+  /** An icon button at the end (e.g. _Effacer_). */
   trailing?: ReactNode;
   /**
    * Right-aligned amount in the amount style: `titleLarge` size, or
@@ -45,7 +43,6 @@ export function TextField({
   label,
   supportingText,
   errorText,
-  errorLive = "polite",
   suffix,
   trailing,
   amount = false,
@@ -71,7 +68,6 @@ export function TextField({
       error={hasError}
       disabled={disabled}
       below={below}
-      live={errorLive}
       short={short}
       className={className}
       demoState={demoState}

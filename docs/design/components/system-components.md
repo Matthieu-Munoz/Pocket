@@ -586,7 +586,7 @@ Standard (non-modal) bottom sheets and side sheets are not used.
 
 ### What and where
 
-**Confirmations**, with the exact copy from the [confirmation table](../09-content.md#confirmation-dialogs): delete a line with history, delete an account, reopen a closed month, leave with unsaved changes, log out with unsent operations. On web medium+, dialogs also host Add (Pocket's keypad, [pocket-components.md](pocket-components.md)) and the forms that are sheets on Android.
+**Confirmations**, with the exact copy from the [confirmation table](../09-content.md#confirmation-dialogs): delete a line with history, delete an account, reopen a closed month, leave with unsaved changes. On web medium+, dialogs also host Add (Pocket's keypad, [pocket-components.md](pocket-components.md)) and the forms that are sheets on Android.
 
 ### Native mapping
 
@@ -605,7 +605,7 @@ Button layout:
 | Three buttons (delete a line)            | Compact width (Android, web compact): stacked full-width text buttons, end-aligned labels, recommended first and destructive last: _Archiver_, _Annuler_, _Supprimer_ (M3 behavior). Medium and up: side by side, the destructive alternative at the start edge, then end-aligned dismissive and recommended: _Supprimer_ … _Annuler_ / _Archiver_ |
 | Two buttons don't fit (large font scale) | Stacked full width, end-aligned text, confirming on top, dismissive last                                                                                                                                                                                                                                                                           |
 
-Confirmation buttons are the dialog's own text buttons (D31). The destructive one (_Supprimer_, _Se déconnecter quand même_, _Abandonner_) uses `error` for its label; it is never a red pill.
+Confirmation buttons are the dialog's own text buttons (D31). The destructive one (_Supprimer_, _Abandonner_) uses `error` for its label; it is never a red pill.
 
 **Form dialogs** (web medium+: Add and the forms that are sheets on Android) end with _Annuler_ as a text button, then the confirming action as a primary button on its base, both end-aligned ([Decisions](#decisions), 16). They are web dialogs, so they hold Pocket controls; Android's native `AlertDialog` never does (D31).
 

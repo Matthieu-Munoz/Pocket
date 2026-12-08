@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { api, apiErrorOutcome } from "@/lib/api";
+import { api, apiErrorMessage } from "@/lib/api";
 import { Button } from "@/ui/system/button";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { finishLaterPatch } from "./setup-steps";
@@ -25,9 +25,7 @@ export function FinishLaterButton() {
       if (patch) await api.setupPatch({ body: patch });
       router.push("/plan");
     } catch (error) {
-      const outcome = apiErrorOutcome(error, "/plan");
-      if ("redirect" in outcome) router.replace(outcome.redirect);
-      else snackbar.show(outcome.message);
+      snackbar.show(apiErrorMessage(error));
     } finally {
       setBusy(false);
     }

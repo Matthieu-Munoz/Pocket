@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { loadPlanData } from "@/app/(app)/plan/load-plan";
-import { requirePageSession } from "@/server/auth/page";
 import { SetupProgress } from "@/ui/plan/setup-progress";
 import {
   isPhaseStep,
@@ -42,7 +41,6 @@ async function SetupStepContent({
 }) {
   const { step } = await params;
   if (!isPhaseStep(step)) notFound();
-  await requirePageSession(`/setup/${step}`);
   const data = await loadPlanData();
   // Never again once finished (setup.md § Entry points).
   if (data.settings.setupDoneAt !== null) redirect("/plan");

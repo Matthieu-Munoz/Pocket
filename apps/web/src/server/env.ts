@@ -11,9 +11,5 @@ export const env = {
   get DATABASE_URL() {
     return required("DATABASE_URL");
   },
-  /** scrypt hash of the owner's password, set with `pnpm auth:set-password`. */
-  get POCKET_PASSWORD_HASH() {
-    return required("POCKET_PASSWORD_HASH");
-  },
   APP_VERSION: process.env.APP_VERSION ?? "dev",
 };

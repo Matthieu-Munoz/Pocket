@@ -8,8 +8,7 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "e2e": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/e2e.ts",
-    "auth:set-password": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/set-password.ts"
+    "e2e": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/e2e.ts"
   },
   "dependencies": {
     "@pocket/db": "workspace:*",

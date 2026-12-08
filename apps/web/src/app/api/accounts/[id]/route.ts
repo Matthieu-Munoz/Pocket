@@ -6,7 +6,7 @@ import { patchAccount } from "@/server/services/accounts";
 const { accountsPatch } = apiRoutes;
 
 export const PATCH = serviceRoute(
-  async (request, _session, ctx: RouteContext<"/api/accounts/[id]">) => {
+  async (request, ctx: RouteContext<"/api/accounts/[id]">) => {
     const id = idParam((await ctx.params).id);
     const patch = await parseJson(request, accountsPatch.request);
     return json(await patchAccount(getDb(), id, patch), accountsPatch.response);

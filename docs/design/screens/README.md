@@ -6,7 +6,7 @@ One file per screen: what it answers, how it's laid out on Android and web, what
 
 | Screen                                                                                | File                                      | Android route                                                                                        | Web route                                                                    | Android              | Web                |
 | ------------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------- | ------------------ |
-| Login                                                                                 | [login.md](login.md)                      | `/login`                                                                                             | `/login`                                                                     | yes                  | yes                |
+| Login (retired 8 December 2026; Google sign-in later)                                 | [login.md](login.md)                      | none                                                                                                 | none                                                                         | no                   | no                 |
 | Setup (_Premiers pas_)                                                                | [setup.md](setup.md)                      | `/setup/[step]`                                                                                      | `/setup/[step]`                                                              | yes                  | yes                |
 | Home (_Accueil_)                                                                      | [home.md](home.md)                        | `/(tabs)/index`                                                                                      | `/`                                                                          | yes                  | yes                |
 | Add (_Nouvelle dépense_), edit                                                        | [add.md](add.md)                          | `/add` (modal)                                                                                       | `/add` (dialog; page on compact)                                             | main place           | yes                |
@@ -19,7 +19,7 @@ One file per screen: what it answers, how it's laid out on Android and web, what
 | Ahead: year grid (_Vue année_)                                                        | [ahead.md](ahead.md#web-layout-year-grid) | none                                                                                                 | `/ahead/year`                                                                | no                   | yes                |
 | Reports (_Rapports_)                                                                  | [reports.md](reports.md)                  | none                                                                                                 | `/reports`                                                                   | no                   | yes                |
 | Subscriptions (_Abonnements_)                                                         | [subscriptions.md](subscriptions.md)      | `/subscriptions`                                                                                     | `/subscriptions`                                                             | yes                  | yes                |
-| Settings (_Réglages_), export, log out                                                | [settings.md](settings.md)                | `/settings`                                                                                          | `/settings`                                                                  | yes (with reminders) | yes (no reminders) |
+| Settings (_Réglages_), export                                                         | [settings.md](settings.md)                | `/settings`                                                                                          | `/settings`                                                                  | yes (with reminders) | yes (no reminders) |
 
 Every screen that shows a month accepts `?month=YYYY-MM` (the month a budget month _starts_ in). Web list-detail selections are in the URL so a reload keeps them ([List-detail on web](../patterns.md#list-detail-on-web)).
 
@@ -32,7 +32,7 @@ This follows [What runs where](../../spec/04-v1-scope.md#what-runs-where): offli
 Four destinations in the [navigation bar](../components/system-components.md#navigation-bar) (D9); the extended [Add button](../components/pocket-controls.md#add-button) _Dépense_ on Home and Activity.
 
 ```
-Login ──► Setup (first run, resumable) ──► Home
+Launch ─► Setup (first run, resumable) ──► Home
                                             │
  ┌──────────────┬───────────────────────────┼──────────────────────────┬───────────────────────┐
  Accueil         Activité                    Plan                       Comptes
@@ -80,7 +80,7 @@ Detail screens push on the stack with predictive back; Add is a modal route that
 │ Réglages         │ ► reading page (pinned to the bottom)
 └──────────────────┘
 Month close and weekly check-in open from Home banners and from links; they keep the sidebar.
-Setup and login hide it.
+Setup hides it.
 ```
 
 ## Home banners
@@ -159,8 +159,8 @@ Negative leftover: Garder pour décembre (lowers it) │ Couvrir avec une poche
 ### First run
 
 ```
-Login ─► 1. Début du mois ─► 2. Comptes ─► 3. Poches ─► 4. Groupes
-      ─► 5. Lignes (margin preview) ─► 6. Déjà passé (hero preview) ─► Commencer ─► Home
+Launch ─► 1. Début du mois ─► 2. Comptes ─► 3. Poches ─► 4. Groupes
+       ─► 5. Lignes (margin preview) ─► 6. Déjà passé (hero preview) ─► Commencer ─► Home
 Each step saves; leaving resumes at the first unfinished step (« Reprendre les premiers pas »).
 ```
 
@@ -220,7 +220,7 @@ Settled by the owner in December 2026; the screen files follow them.
 4. **Pot balance while money is owed back:** the pot shows the bank's figure with _à reprendre_ under it; the savings account shows what the bank shows.
 5. **Changing the start day** takes effect from the next budget month; the current month keeps its dates ([settings.md](settings.md#start-day)).
 6. **_Épargné_ in reports:** savings-line transfers plus leftovers sent to a pot at close. A leftover kept for next month doesn't count.
-7. **Password recovery:** none in v1; the owner resets it on the server with a documented command.
+7. **Password recovery:** not needed: the password and login were removed on 8 December 2026 ([login.md](login.md)).
 8. **Plan offline on Android:** read-only; only operations, _Valider_ and _C’est fait_ queue.
 9. **Before-Pocket day-to-day total:** one amount is enough (it counts as hors plan in the first month); _Détailler par ligne_ stays optional.
 10. **Activity day totals:** spending only, bills included (expenses − refunds that day), income added as _… entrés_, transfers excluded.

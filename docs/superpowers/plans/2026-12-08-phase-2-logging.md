@@ -18,7 +18,7 @@ Everything in [roadmap § Global Constraints](2026-12-08-v1-roadmap.md#global-co
 - No future-dated transaction: a date after today (Europe/Paris) is refused with _La date ne peut pas être dans le futur_ (`VALIDATION_MESSAGES.futureDate`); the date pickers don't offer future days.
 - UI copy only from [09-content.md](../../design/09-content.md). A string you need that isn't there is a contract change request in your report, never an invented string.
 - Colors, type, spacing, corners, motion only from `@pocket/tokens`. No red near money: unsent and failed markers use the sync icons, never `error` on an amount.
-- Every `/api` route except `auth/login`, `auth/logout` and `health` is `withSession(...)`.
+- No auth for now: every `/api` route answers without credentials and is written with `serviceRoute(async (request, ctx) => …)`. Google sign-in is planned in the [Google accounts design](../specs/2026-12-08-google-accounts-design.md).
 - Do not edit `package.json` or `pnpm-lock.yaml`. The dependencies above are installed. If you need another one, say so in your report; don't add it.
 - Lane ends green: `pnpm lint`, `pnpm typecheck`, your package's tests (`scripts/swarm/test-db.sh up` first for integration tests).
 - Mobile lanes: the emulator is shared. Install on it only inside the lock: `mkdir /private/tmp/pocket-emulator.lock` (fails if taken: retry every 30 s, up to 20 minutes), work, `rmdir /private/tmp/pocket-emulator.lock`. Screenshots with `adb exec-out screencap -p > <scratchpad>/<name>.png`, dark with `adb shell cmd uimode night yes`. No emulator: say so and skip; never install one.
@@ -53,7 +53,7 @@ Gate: `pnpm verify` green in a clean worktree (the E2E includes logging an expen
 - **Transaction detail.** Both apps follow activity.md's detail layout (read-only rows, _Modifier_ opens Add in edit mode, delete in the bar) at every width; patterns.md § Opening a transaction is updated to match. Inline editing in the web's expanded detail pane is left for later.
 - **Sync kinds not implemented yet** (`due.validate`, `due.skip`, `transfer.done`) answer `{status: "rejected", reason: "unsupported"}`; the phone doesn't send them in Phase 2.
 - **Creating with an id that already exists** (accounts, pots, groups, lines: the Phase 1 review's 500) answers the stored row with 200: a retried create is idempotent. Done in api-transactions (Task T6).
-- **Origin check.** Cookie-authenticated non-GET requests whose `Origin` (or, without one, `Referer`) isn't the request's own origin get 403 `{code: "forbidden"}`; Bearer requests are not checked. `forbidden` joins `ERROR_CODES` (developer-only, no French message). Task T7.
+- ~~**Origin check.**~~ Removed with login: there is no session cookie to protect, so no 403 `forbidden` either.
 - **Tags.** Names are unique case-insensitively; the stored spelling is the first one used. `GET tags` answers them by last use (newest first), then name.
 - **Purge.** Soft-deleted transactions older than 30 days are deleted for good when `GET bootstrap` runs (api-sync).
 
@@ -62,7 +62,7 @@ Gate: `pnpm verify` green in a clean worktree (the E2E includes logging an expen
 - **Sync results carry a code.** `syncResultSchema` gains `code?: ErrorCode` beside `reason` (French). A rejected op answers both, e.g. `{status: "rejected", code: "not_found", reason: "Cet élément n’existe plus"}`. `tx.delete` of an id the server doesn't have answers `code: "not_found"`; the phone treats that delete as done and does not count it as evidence that the row was ever on the server. Unsupported kinds answer `code: "invalid", reason: "unsupported"`.
 - **Undo brings back exactly what was there.** Deleting a transaction drops its failed ops from the queue, but keeps them with the delete, so _Annuler_ puts them back (patterns.md § Undo: _restores the transaction exactly_).
 - **Balances and the starting date.** A transaction dated before its account's `startingDate` doesn't change the account's (or its pot's, or a loan's) balance: the starting balance already includes it, as with before-Pocket entries. The same day counts.
-- **Origin check behind the tunnel.** Next 16 builds `request.url` from the bind address, so the check compares with the public origin from `X-Forwarded-Host` (else `Host`) and `X-Forwarded-Proto`. Check that cloudflared passes the public host before deploying.
+- ~~**Origin check behind the tunnel.**~~ Removed with the Origin check.
 - **Line suggestions.** Expense mode offers bills only when due (pocket-components § Line picker wins over patterns.md § Likely lines). Due lines tie by plan order; recency weights compare as exact fractions so the web and the phone give the same order.
 - **New copy** (added to 09-content § Errors and `@pocket/shared`): `VALIDATION_MESSAGES.futureDate` _La date ne peut pas être dans le futur_.
 
@@ -174,9 +174,9 @@ amountQuery(q: string): { min: Cents; max: Cents } | null // "12,90"|"12.90" →
 
 - [ ] Tests: `POST accounts|pots|groups|lines` twice with the same `id` → 201 then 200 with the stored row (not a 500). Implement by catching the primary-key violation (`23505` on `<table>_pkey`) and returning the stored row. Commit.
 
-### Task T7: Origin check
+### Task T7: Origin check (removed)
 
-- [ ] Tests on `withSession`: a cookie-authenticated POST with `Origin: https://evil.example` → 403 `forbidden`; with the app's own origin → passes; no `Origin` and no `Referer` → passes (same-origin fetches from old browsers, curl); GET is never checked; Bearer requests are never checked. Compare with the public origin (Decisions after wave 2a), not `request.url`. Commit `feat(web): idempotent creates and an Origin check on cookie writes`.
+Built in wave 2a, then removed with login: it only guarded the session cookie.
 
 ---
 
@@ -223,7 +223,7 @@ function useSyncStatus(): {
 
 ### Task D1: storage
 
-- [ ] **Step 1:** a `Storage` interface (`loadCache`, `saveCache(bootstrap)`, `loadQueue`, `saveQueue`) with an in-memory implementation for tests and an expo-sqlite one (`pocket.db`: a `cache` table holding the bootstrap JSON by key, an `ops` table in queue order). Keep the SQLite file free of the session token (that stays in secure-store).
+- [ ] **Step 1:** a `Storage` interface (`loadCache`, `saveCache(bootstrap)`, `loadQueue`, `saveQueue`) with an in-memory implementation for tests and an expo-sqlite one (`pocket.db`: a `cache` table holding the bootstrap JSON by key, an `ops` table in queue order).
 
 ### Task D2: queue reducer (pure)
 
@@ -236,7 +236,7 @@ function useSyncStatus(): {
 
 ### Task D4: sync runner
 
-- [ ] **Step 1:** pure `nextRetryDelay(attempt)` = 5 s, 30 s, 2 min, then none (wait for a trigger), tested. The runner sends the whole queue in order as one `POST sync`; `ok` removes the op; `rejected` marks it failed with the reason and continues; a network error keeps everything and schedules the retry; a 401 hands over to auth (session expired). Triggers: after each mutation if online, network back (expo-network), app foreground (`AppState`), `refresh()`.
+- [ ] **Step 1:** pure `nextRetryDelay(attempt)` = 5 s, 30 s, 2 min, then none (wait for a trigger), tested. The runner sends the whole queue in order as one `POST sync`; `ok` removes the op; `rejected` marks it failed with the reason and continues; a network error keeps everything and schedules the retry; Triggers: after each mutation if online, network back (expo-network), app foreground (`AppState`), `refresh()`.
 - [ ] **Step 2:** `useSyncStatus` per patterns.md § Sync status. Tests with a fake API and the in-memory storage, including "the same batch resent after a timeout" (results replayed by the server: ops removed once).
 
 ### Task D5: wiring
@@ -298,7 +298,7 @@ After 2a merges into `phase-2`: run the full shared, web and mobile tests; turn 
 
 ### Task W3: setup step 6
 
-- [ ] `/setup/already` per setup.md § Step 6 without the _Reste à dépenser aujourd’hui_ line (Decisions): lines due before today pre-checked, due today unchecked, later ones absent; editable amounts; the day-to-day total with _Détailler par ligne_; _Passer_; _Continuer_ sends `setupBeforePocket` then finishes setup. The progress becomes _Étape N sur 6_; the step list and `firstLoginRedirect` follow. `/setup/<unknown>` answers a real 404 (call `notFound()` before anything streams). Tests on the step's pure logic.
+- [ ] `/setup/already` per setup.md § Step 6 without the _Reste à dépenser aujourd’hui_ line (Decisions): lines due before today pre-checked, due today unchecked, later ones absent; editable amounts; the day-to-day total with _Détailler par ligne_; _Passer_; _Continuer_ sends `setupBeforePocket` then finishes setup. The progress becomes _Étape N sur 6_; the step list and `firstRunRedirect` follow. `/setup/<unknown>` answers a real 404 (call `notFound()` before anything streams). Tests on the step's pure logic.
 
 ### Task W4: E2E
 

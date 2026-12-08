@@ -32,7 +32,7 @@ Pocket's signature shape: an **arch turned upside down**, flat at the top with r
 2. **Pot tiles and pot avatars**: the tile is a white pocket card (`pocket.object`); the avatar is a brand pocket in the group's `fill` at every size (40dp, 32dp `size.avatarDense`, 24dp `size.avatarChip`).
 3. **The Add button**: the FAB on Android and web compact, the rail's button at web medium, the sidebar button at expanded: an _Encre_ pocket with the _Surligneur_ bar across its top, the app icon as a button ([Add button](components/pocket-controls.md#add-button)).
 4. **Empty states**: a large pocket in the context's color (a group `fill`, or `pocket.brand`) with one Material Symbol inside ([Empty state](components/pocket-components.md#empty-state)).
-5. **The mark**: the app icon, the splash and the login screen's brand half ([07-iconography.md](07-iconography.md#app-icon)).
+5. **The mark**: the app icon and the splash ([07-iconography.md](07-iconography.md#app-icon)).
 
 **Never on line or account avatars.** They stay circles, so a pocket always means a pot or money going in ([Avatars](components/pocket-components.md#avatars)).
 

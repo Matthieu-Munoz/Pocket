@@ -36,11 +36,6 @@ import {
   aheadYearQuerySchema,
   aheadYearResponseSchema,
 } from "./ahead";
-import {
-  loginRequestSchema,
-  loginResponseSchema,
-  sessionResponseSchema,
-} from "./auth";
 import { checkInQuerySchema, weekReviewSchema } from "./checkin";
 import {
   closePreviewSchema,
@@ -123,24 +118,6 @@ const route = <const R extends ApiRoute>(r: R): R => r;
 
 export const apiRoutes = {
   health: route({ method: "GET", path: "/api/health", response: healthSchema }),
-
-  // auth (Phase 0)
-  authLogin: route({
-    method: "POST",
-    path: "/api/auth/login",
-    request: loginRequestSchema,
-    response: loginResponseSchema,
-  }),
-  authLogout: route({
-    method: "POST",
-    path: "/api/auth/logout",
-    response: okSchema,
-  }),
-  authSession: route({
-    method: "GET",
-    path: "/api/auth/session",
-    response: sessionResponseSchema,
-  }),
 
   // settings, setup (Phase 1; before-pocket: 2)
   settingsGet: route({

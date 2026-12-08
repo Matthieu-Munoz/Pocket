@@ -20,6 +20,15 @@ if ! git diff --exit-code -- packages/tokens ||
   exit 1
 fi
 
+step "No source file is gitignored"
+# A .gitignore pattern can catch source by accident (*.apk once hid the
+# app/pocket.apk/ route): it builds here but never reaches the VPS.
+if ignored="$(git ls-files --others --ignored --exclude-standard --directory -- apps packages | grep '/src/')"; then
+  echo "Ignored by .gitignore, so never committed or deployed:" >&2
+  echo "$ignored" >&2
+  exit 1
+fi
+
 step "Lint and format check (Biome)"
 pnpm lint
 

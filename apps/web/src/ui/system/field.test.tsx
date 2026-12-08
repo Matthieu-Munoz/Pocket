@@ -106,18 +106,6 @@ describe("TextField", () => {
     expect(html).toContain("border-error");
   });
 
-  it("announces assertively on login", () => {
-    const html = renderToStaticMarkup(
-      <TextField
-        id="mdp"
-        label="Mot de passe"
-        errorText="Mot de passe incorrect"
-        errorLive="assertive"
-      />,
-    );
-    expect(html).toMatch(/id="mdp-support"[^>]*aria-live="assertive"/);
-  });
-
   it("describes by the supporting text, without aria-invalid", () => {
     const html = renderToStaticMarkup(
       <TextField id="d" label="Description" supportingText="Visible ici" />,
