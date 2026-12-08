@@ -165,6 +165,24 @@ describe("Switch (pocket-controls § Switch)", () => {
   });
 });
 
+describe("unchecked boxes and rings (pocket-controls § Selection controls)", () => {
+  it("sit on pocket.field", () => {
+    const box = renderToStaticMarkup(
+      <Checkbox label="Sorties" checked={false} onChange={() => {}} />,
+    );
+    const ring = renderToStaticMarkup(
+      <RadioGroup
+        legend="Genre"
+        value={null}
+        onChange={() => {}}
+        options={[{ value: "income", label: "Revenu" }]}
+      />,
+    );
+    expect(box).toMatch(/<input[^>]*class="[^"]*\bbg-field\b/);
+    expect(ring).toMatch(/<input[^>]*class="[^"]*\bbg-field\b/);
+  });
+});
+
 describe("selection motion (06-motion § Touch reactions)", () => {
   it("draws the checkbox's check as an SVG stroke", () => {
     const html = renderToStaticMarkup(

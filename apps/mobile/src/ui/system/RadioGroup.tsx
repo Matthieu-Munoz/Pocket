@@ -144,7 +144,12 @@ function Radio<V extends string>({
       style={styles.row}
     >
       <View style={styles.target}>
-        <View style={[styles.ring, { borderColor: look.mark }]}>
+        <View
+          style={[
+            styles.ring,
+            { borderColor: look.mark, backgroundColor: theme.pocket.field },
+          ]}
+        >
           <Animated.View
             style={[styles.dot, { backgroundColor: look.mark }, dot]}
           />

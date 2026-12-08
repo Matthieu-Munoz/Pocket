@@ -63,7 +63,7 @@ export function RadioGroup<V extends string>({
               checked={value === option.value}
               disabled={option.disabled}
               onChange={() => onChange(option.value)}
-              className="peer absolute inset-0 size-full cursor-[inherit] appearance-none rounded-full border-2 border-on-surface-variant outline-none transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast) checked:border-primary disabled:border-on-surface/38"
+              className="peer absolute inset-0 size-full cursor-[inherit] appearance-none rounded-full border-2 border-on-surface-variant bg-field outline-none transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast) checked:border-primary disabled:border-on-surface/38"
             />
             <span
               aria-hidden

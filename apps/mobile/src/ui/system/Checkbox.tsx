@@ -83,7 +83,7 @@ export function Checkbox({
               styles.box,
               {
                 borderColor: look.mark,
-                backgroundColor: checked ? look.mark : "transparent",
+                backgroundColor: checked ? look.mark : theme.pocket.field,
               },
             ]}
           >
