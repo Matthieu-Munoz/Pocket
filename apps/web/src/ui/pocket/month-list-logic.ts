@@ -79,34 +79,3 @@ export function monthListRows(input: MonthListInput): MonthListRow[] {
   }
   return rows;
 }
-
-const PAGE = 10;
-
-/**
- * The listbox's next active row for `key` (arrows, Home, End, PageUp,
- * PageDown; no wrapping), or null when the key isn't a move.
- */
-export function listboxMove(
-  key: string,
-  index: number,
-  count: number,
-): number | null {
-  const last = count - 1;
-  const clamp = (i: number) => Math.max(0, Math.min(last, i));
-  switch (key) {
-    case "ArrowDown":
-      return clamp(index + 1);
-    case "ArrowUp":
-      return clamp(index - 1);
-    case "Home":
-      return 0;
-    case "End":
-      return last;
-    case "PageDown":
-      return clamp(index + PAGE);
-    case "PageUp":
-      return clamp(index - PAGE);
-    default:
-      return null;
-  }
-}

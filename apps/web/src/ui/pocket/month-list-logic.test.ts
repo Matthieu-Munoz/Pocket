@@ -1,6 +1,6 @@
 import type { IsoDate, MonthKey, MonthStartRule } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { listboxMove, monthListRows } from "./month-list-logic";
+import { monthListRows } from "./month-list-logic";
 
 const m = (s: string) => s as MonthKey;
 const d = (s: string) => s as IsoDate;
@@ -87,26 +87,5 @@ describe("monthListRows (system-components § Date and time pickers, Month list)
       ["Décembre", null, "Décembre, en cours"],
       ["Novembre", null, "Novembre, clôturé"],
     ]);
-  });
-});
-
-describe("listboxMove (aria-activedescendant listbox keys)", () => {
-  it("moves one row with the arrows, without wrapping", () => {
-    expect(listboxMove("ArrowDown", 0, 4)).toBe(1);
-    expect(listboxMove("ArrowDown", 3, 4)).toBe(3);
-    expect(listboxMove("ArrowUp", 0, 4)).toBe(0);
-    expect(listboxMove("ArrowUp", 2, 4)).toBe(1);
-  });
-
-  it("jumps to the ends with Home and End, and a page with PageUp / PageDown", () => {
-    expect(listboxMove("Home", 2, 30)).toBe(0);
-    expect(listboxMove("End", 2, 30)).toBe(29);
-    expect(listboxMove("PageDown", 2, 30)).toBe(12);
-    expect(listboxMove("PageUp", 5, 30)).toBe(0);
-  });
-
-  it("leaves other keys alone", () => {
-    expect(listboxMove("Tab", 2, 4)).toBeNull();
-    expect(listboxMove("a", 2, 4)).toBeNull();
   });
 });

@@ -12,8 +12,9 @@ import {
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
+import { listboxMove } from "@/ui/system/listbox";
 import { typeAheadIndex } from "@/ui/system/menu-logic";
-import { listboxMove, type MonthListRow } from "./month-list-logic";
+import type { MonthListRow } from "./month-list-logic";
 import { HIGHLIGHTED, StatusDot } from "./month-parts";
 
 export type MonthListProps = {
