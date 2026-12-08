@@ -1,7 +1,8 @@
 // Dev-only gallery of the Android kit in its states (rebrand plan, Task M5):
 // every Pocket control at rest, focused, in error, in error and focused, and
 // disabled, plus the hero preview in the example world (Thursday 10 December
-// 2026, Reste à dépenser 785,65 €). Open it with `pocket:///kit`. Every
+// 2026, Reste à dépenser 785,65 €). Open it with `pocket:///kit` once the app
+// has started. Every
 // string comes from docs/design/09-content.md; section headings name the
 // components (a developer page, never shipped).
 import type { Cents, IsoDate } from "@pocket/shared";
@@ -9,6 +10,7 @@ import { corner, size, space, type } from "@pocket/tokens";
 import { Redirect } from "expo-router";
 import { type ReactNode, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSession } from "@/data/auth";
 import { textStyle } from "@/ui/fonts";
 import { EmptyState } from "@/ui/pocket/EmptyState";
 import { HeroCard } from "@/ui/pocket/HeroCard";
@@ -34,7 +36,12 @@ import { TextField } from "@/ui/system/TextField";
 import { useTheme } from "@/ui/theme";
 
 export default function Kit() {
-  if (!__DEV__) return <Redirect href="/" />;
+  const { status } = useSession();
+  // The root stack doesn't declare this route, so whenever the tabs are
+  // guarded off it can win the initial route (it sorts before login): signed
+  // in only, and never outside dev builds.
+  if (!__DEV__ || status !== "signedIn")
+    return <Redirect href={status === "signedIn" ? "/" : "/login"} />;
   return (
     <Screen title="Kit">
       <ScrollView contentContainerStyle={styles.page}>
