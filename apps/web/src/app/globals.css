@@ -104,6 +104,21 @@
   white-space: nowrap;
 }
 
+/* Amounts typed into fields (rebrand § Typography): the amount style at
+   `titleLarge` size, or `headlineSmall` for a form's main amount. Pair with
+   num-ink (value) or num-pencil (the `€`). */
+@utility amount-field {
+  font-size: var(--text-title-large);
+  line-height: var(--text-title-large--line-height);
+  font-weight: 500;
+}
+
+@utility amount-field-main {
+  font-size: var(--text-headline-small);
+  line-height: var(--text-headline-small--line-height);
+  font-weight: 600;
+}
+
 /* Pencil: planned amounts are slanted (slnt −10); the weight drop is set by MoneyText. */
 @utility num-pencil {
   font-feature-settings: "tnum", "lnum";
