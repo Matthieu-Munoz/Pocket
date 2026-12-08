@@ -258,6 +258,21 @@ describe("globals.css", () => {
     expect(css).not.toContain("animation-timeline: scroll()");
   });
 
+  it("turns the highlighter into Mark / MarkText under forced colors (10-accessibility)", () => {
+    const forced = block("@media (forced-colors: active) {");
+    for (const selector of [
+      ".bg-highlight",
+      ".title-swipe",
+      ".bg-nav-indicator",
+    ])
+      expect(forced, selector).toContain(selector);
+    expect(forced).toContain("background-color: Mark;");
+    expect(forced).toContain("color: MarkText;");
+    expect(forced).toContain("forced-color-adjust: none;");
+    // the closed month's dot stays filled: CanvasText, not the forced Canvas
+    expect(forced).toMatch(/\.size-status-dot\.bg-ink[^{]*\{[^}]*CanvasText/);
+  });
+
   it("swipes titles with the highlighter", () => {
     expect(block("@utility title-swipe {")).toContain("var(--color-highlight)");
   });

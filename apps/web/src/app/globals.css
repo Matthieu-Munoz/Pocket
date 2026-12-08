@@ -872,3 +872,25 @@ dialog::backdrop {
     background-color: var(--color-surface-container);
   }
 }
+
+/*
+ * Forced colors (Windows high contrast; 10-accessibility § Color): system
+ * colors throughout. The highlighter (the current month, title swipes, the
+ * navigation indicator) becomes Mark / MarkText; a closed month's dot stays
+ * filled in CanvasText. Hatches, when they arrive, are CanvasText lines.
+ */
+@media (forced-colors: active) {
+  .bg-highlight,
+  .title-swipe,
+  .bg-nav-indicator {
+    forced-color-adjust: none;
+    background-image: none;
+    background-color: Mark;
+    color: MarkText;
+  }
+
+  .size-status-dot.bg-ink {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+}
