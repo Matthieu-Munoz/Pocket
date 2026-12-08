@@ -1,0 +1,258 @@
+// Add (phase plan, Task W4), on the example plan plan.spec.ts entered by
+// hand (the config runs it first): log 12,90 € on Courses from the sidebar
+// in at most three interactions after the amount, a transfer into the
+// Voyage pot, no future date, and an edit with no snackbar after it.
+import { mkdirSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import { expect, expectAccessible, test } from "./fixtures";
+
+const SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/web-add";
+
+/** Today in Pocket's time zone, as the app reads it. */
+const today = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Paris",
+}).format(new Date());
+const tomorrow = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Paris",
+}).format(new Date(Date.now() + 86_400_000));
+
+type Tx = {
+  id: string;
+  type: string;
+  amount: number;
+  date: string;
+  lineId: string | null;
+  toPotId: string | null;
+  deletedAt: string | null;
+};
+
+async function transactions(page: Page): Promise<Tx[]> {
+  const response = await page.request.get("/api/transactions");
+  expect(response.status()).toBe(200);
+  const body = (await response.json()) as { transactions: Tx[] };
+  return body.transactions.filter((t) => t.deletedAt === null);
+}
+
+async function openAdd(page: Page) {
+  await page.goto("/plan");
+  await page.getByRole("link", { name: "Ajouter une dépense" }).click();
+  await expect(page).toHaveURL(/\/add$/);
+  await expect(
+    page.getByRole("dialog", { name: "Nouvelle dépense" }),
+  ).toBeVisible();
+  // Its name follows the type (_Nouveau virement_): held by role alone.
+  const dialog = page.getByRole("dialog");
+  // The amount is focused on open (add.md § Accessibility).
+  await expect(dialog.getByRole("textbox", { name: /^Montant/ })).toBeFocused();
+  return dialog;
+}
+
+async function shoot(page: Page, name: string) {
+  mkdirSync(SHOTS, { recursive: true });
+  await page.addStyleTag({
+    content: "nextjs-portal { display: none !important; }",
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}/${name}-${scheme}.png` });
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+test.describe
+  .serial("Add", () => {
+    test("12,90 on Courses from the sidebar: three interactions at most", async ({
+      app: page,
+    }) => {
+      const dialog = await openAdd(page);
+      await page.keyboard.type("12,90");
+      await expect(
+        dialog.getByRole("textbox", { name: /^Montant\s:\s12 euros 90$/ }),
+      ).toHaveValue("12,90");
+      await expectAccessible(page, "Add dialog");
+      await shoot(page, "add-expanded");
+
+      // Escape with changes asks first; Escape on that question only
+      // dismisses it (_Continuer l’édition_), Add stays with the amount.
+      await page.keyboard.press("Escape");
+      const discard = page.getByRole("alertdialog", {
+        name: /^Abandonner les modifications/,
+      });
+      await expect(discard).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(discard).toBeHidden();
+      await expect(dialog).toBeVisible();
+      await expect(
+        dialog.getByRole("textbox", { name: /^Montant/ }),
+      ).toHaveValue("12,90");
+
+      let interactions = 0;
+      const line = dialog
+        .getByRole("group", { name: "Ligne" })
+        .getByRole("button", { name: /^Courses/ });
+      await line.click();
+      interactions++;
+      await expect(line).toHaveAttribute("aria-pressed", "true");
+      await dialog.getByRole("button", { name: "Enregistrer" }).click();
+      interactions++;
+      expect(interactions).toBeLessThanOrEqual(3);
+
+      // Back on the page underneath, with the snackbar.
+      await expect(dialog).toBeHidden();
+      await expect(page).toHaveURL(/\/plan$/);
+      await expect(page.getByText("Dépense enregistrée")).toBeVisible();
+
+      const saved = (await transactions(page)).filter(
+        (t) => t.type === "expense" && t.amount === 1290,
+      );
+      expect(saved).toHaveLength(1);
+      expect(saved[0]?.date).toBe(today);
+      expect(saved[0]?.lineId).not.toBeNull();
+    });
+
+    test("Annuler in the snackbar deletes what was just saved", async ({
+      app: page,
+    }) => {
+      const dialog = await openAdd(page);
+      await page.keyboard.type("3");
+      await dialog.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(page.getByText("Dépense enregistrée")).toBeVisible();
+      await expect
+        .poll(async () =>
+          (await transactions(page)).some((t) => t.amount === 300),
+        )
+        .toBe(true);
+      await page.getByRole("button", { name: "Annuler" }).click();
+      await expect
+        .poll(async () =>
+          (await transactions(page)).some((t) => t.amount === 300),
+        )
+        .toBe(false);
+    });
+
+    test("a transfer from Compte courant into Voyage", async ({
+      app: page,
+    }) => {
+      const dialog = await openAdd(page);
+      await dialog.getByRole("radio", { name: "Virement" }).click();
+      await expect(
+        page.getByRole("heading", { name: "Nouveau virement" }),
+      ).toBeVisible();
+      await dialog.getByRole("textbox", { name: /^Montant/ }).fill("50");
+      await expect(dialog.getByRole("combobox", { name: "De" })).toHaveValue(
+        /^account:/,
+      );
+      await expect(
+        dialog.getByRole("combobox", { name: "De" }).locator("option:checked"),
+      ).toHaveText("Compte courant");
+      const to = dialog.getByRole("combobox", { name: "Vers" });
+      const voyage = await to
+        .locator("option", { hasText: "Voyage" })
+        .getAttribute("value");
+      expect(voyage).toMatch(/^pot:/);
+      await to.selectOption(voyage ?? "");
+      await expectAccessible(page, "Add, transfer");
+      await dialog.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText("Virement enregistré")).toBeVisible();
+
+      const transfer = (await transactions(page)).find(
+        (t) => t.type === "transfer" && t.amount === 5000,
+      );
+      expect(transfer?.toPotId).toBe(voyage?.slice("pot:".length));
+    });
+
+    test("a future date can't be chosen", async ({ app: page }) => {
+      const dialog = await openAdd(page);
+      await page.keyboard.type("8");
+      await dialog
+        .getByRole("combobox", { name: "Date" })
+        .selectOption({ label: "Autre date…" });
+      const date = dialog.getByLabel("Date", { exact: true });
+      await expect(date).toHaveAttribute("type", "date");
+      await expect(date).toHaveAttribute("max", today);
+      await date.fill(tomorrow);
+      await expect(
+        dialog.getByText("La date ne peut pas être dans le futur"),
+      ).toBeVisible();
+      // Saving keeps the dialog open on the refused day; nothing is written.
+      await dialog.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(dialog).toBeVisible();
+      await expect(date).toBeFocused();
+      expect((await transactions(page)).some((t) => t.amount === 800)).toBe(
+        false,
+      );
+      await dialog.getByRole("button", { name: "Fermer" }).click();
+      await page.getByRole("button", { name: "Abandonner" }).click();
+      await expect(dialog).toBeHidden();
+    });
+
+    test("an edit: pre-filled, Hors plan first, no snackbar", async ({
+      app: page,
+    }) => {
+      const expense = (await transactions(page)).find((t) => t.amount === 1290);
+      if (!expense) throw new Error("no 12,90 expense");
+      await page.goto(`/add?edit=${expense.id}`);
+      await expect(
+        page.getByRole("heading", { name: "Modifier la dépense" }),
+      ).toBeVisible();
+      const amount = page.getByRole("textbox", { name: /^Montant/ });
+      await expect(amount).toHaveValue("12,90");
+      const chips = page
+        .getByRole("group", { name: "Ligne" })
+        .getByRole("button");
+      await expect(chips.first()).toHaveText("Hors plan");
+      // Leaving with a change asks first.
+      await amount.fill("13,50");
+      await page.getByRole("button", { name: "Fermer" }).click();
+      await expect(
+        page.getByRole("alertdialog", {
+          name: /^Abandonner les modifications/,
+        }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Continuer l’édition" }).click();
+      await expect(amount).toHaveValue("13,50");
+      await expectAccessible(page, "Add, edit");
+      await page
+        .getByRole("button", { name: "Enregistrer", exact: true })
+        .click();
+      await expect(page).not.toHaveURL(/\/add/);
+      await expect(page.getByText("Dépense enregistrée")).toHaveCount(0);
+      expect(
+        (await transactions(page)).find((t) => t.id === expense.id)?.amount,
+      ).toBe(1350);
+    });
+
+    test("compact: a full page with the keypad", async ({ app: page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/add");
+      const dialog = page.getByRole("dialog", { name: "Nouvelle dépense" });
+      await expect(dialog).toBeVisible();
+      for (const key of ["4", "2", "Virgule", "5"]) {
+        await dialog.getByRole("button", { name: key, exact: true }).click();
+      }
+      const amount = dialog.getByRole("textbox", {
+        name: /^Montant\s:\s42 euros 50$/,
+      });
+      await expect(amount).toBeVisible();
+      await expectAccessible(page, "Add, compact");
+      await shoot(page, "add-compact");
+
+      // Escape (or Android's back gesture, the same `cancel`) with changes
+      // asks first, on a direct load too (patterns § Leaving unsaved changes).
+      await page.keyboard.press("Escape");
+      const discard = page.getByRole("alertdialog", {
+        name: /^Abandonner les modifications/,
+      });
+      await expect(discard).toBeVisible();
+      await discard
+        .getByRole("button", { name: "Continuer l’édition" })
+        .click();
+      await expect(discard).toBeHidden();
+      await expect(dialog).toBeVisible();
+      await expect(amount).toBeVisible();
+      await expect(page).toHaveURL(/\/add$/);
+    });
+  });

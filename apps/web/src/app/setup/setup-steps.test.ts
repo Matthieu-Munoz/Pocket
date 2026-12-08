@@ -1,4 +1,4 @@
-import type { Group, IsoDate } from "@pocket/shared";
+import type { Group, IsoDate, MonthKey } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   finishLaterPatch,
@@ -9,6 +9,7 @@ import {
   previousStep,
   SETUP_PHASE_STEPS,
   STEP_TITLES,
+  setupSteps,
   skippedAnnouncement,
   skippedSteps,
   startDayPreview,
@@ -17,20 +18,38 @@ import {
 
 const plain = (s: string) => s.replace(/[  ]/g, " ");
 
-describe("setup steps in Phase 1 (five steps)", () => {
-  it("orders the steps and labels the progress", () => {
+describe("setup steps (six; five on the budget month's first day)", () => {
+  const rules = [{ fromMonth: "2026-01" as MonthKey, startDay: 5 }];
+
+  it("orders the six steps and labels the progress", () => {
     expect(SETUP_PHASE_STEPS).toEqual([
       "start-day",
       "accounts",
       "pots",
       "groups",
       "lines",
+      "already",
     ]);
-    expect(nextStep("start-day")).toBe("accounts");
-    expect(nextStep("lines")).toBeNull();
-    expect(previousStep("start-day")).toBeNull();
-    expect(previousStep("pots")).toBe("accounts");
-    expect(stepLabel("groups")).toBe("Étape 4 sur 5");
+    const steps = setupSteps("2026-12-10" as IsoDate, rules);
+    expect(steps).toEqual(SETUP_PHASE_STEPS);
+    expect(nextStep("start-day", steps)).toBe("accounts");
+    expect(nextStep("lines", steps)).toBe("already");
+    expect(nextStep("already", steps)).toBeNull();
+    expect(previousStep("start-day", steps)).toBeNull();
+    expect(previousStep("pots", steps)).toBe("accounts");
+    expect(previousStep("already", steps)).toBe("lines");
+    expect(stepLabel("groups", steps)).toBe("Étape 4 sur 6");
+  });
+
+  it("on the first day of the budget month, step 6 is skipped", () => {
+    const steps = setupSteps("2026-12-05" as IsoDate, rules);
+    expect(steps).not.toContain("already");
+    expect(nextStep("lines", steps)).toBeNull();
+    expect(stepLabel("lines", steps)).toBe("Étape 5 sur 5");
+  });
+
+  it("the day before is still the previous month's last day: six steps", () => {
+    expect(setupSteps("2026-12-04" as IsoDate, rules)).toHaveLength(6);
   });
 });
 

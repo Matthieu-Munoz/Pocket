@@ -20,7 +20,21 @@ export default defineConfig({
     timezoneId: "Europe/Paris",
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // plan.spec.ts needs the fresh database (it runs Premiers pas) and leaves
+  // the example plan behind; the other specs run on that plan, after it.
+  projects: [
+    {
+      name: "first-run",
+      testMatch: ["open.spec.ts", "plan.spec.ts"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "chromium",
+      testIgnore: ["open.spec.ts", "plan.spec.ts"],
+      dependencies: ["first-run"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
   webServer: {
     command: `pnpm exec next dev --port ${port}`,
     url: `${baseURL}/api/health`,

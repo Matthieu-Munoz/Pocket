@@ -1,4 +1,4 @@
-// Setup's steps in Phase 1 (five: step 6 arrives with Phase 2) and the pure
+// Setup's steps (six, five on the budget month's first day) and the pure
 // parts of their content (setup.md).
 import {
   addMonths,
@@ -9,6 +9,7 @@ import {
   type Group,
   type Id,
   type IsoDate,
+  type MonthStartRule,
   makeMonthKey,
   monthName,
   monthOf,
@@ -26,27 +27,46 @@ import {
 } from "@/ui/plan/group-style";
 import type { IconName } from "@/ui/system/icon-names";
 
-/** The steps Phase 1 ships, in order (the plan's Decisions: setup in Phase 1). */
+/** Every step, in order (setup.md § Steps). */
 export const SETUP_PHASE_STEPS = [
   "start-day",
   "accounts",
   "pots",
   "groups",
   "lines",
+  "already",
 ] as const satisfies readonly SetupStep[];
 export type SetupPhaseStep = (typeof SETUP_PHASE_STEPS)[number];
 
-export function isPhaseStep(step: string): step is SetupPhaseStep {
-  return (SETUP_PHASE_STEPS as readonly string[]).includes(step);
+/**
+ * The steps setup runs today: step 6 (_Avant Pocket_) is skipped on the
+ * budget month's first day, when nothing can have happened yet, and the
+ * progress shows five steps (setup.md § States).
+ */
+export function setupSteps(
+  today: IsoDate,
+  rules: MonthStartRule[],
+): readonly SetupPhaseStep[] {
+  const { start } = budgetMonthRange(budgetMonthOf(today, rules), rules);
+  return start === today
+    ? SETUP_PHASE_STEPS.filter((s) => s !== "already")
+    : SETUP_PHASE_STEPS;
 }
 
-export function nextStep(step: SetupPhaseStep): SetupPhaseStep | null {
-  return SETUP_PHASE_STEPS[SETUP_PHASE_STEPS.indexOf(step) + 1] ?? null;
+export function nextStep(
+  step: SetupPhaseStep,
+  steps: readonly SetupPhaseStep[],
+): SetupPhaseStep | null {
+  const i = steps.indexOf(step);
+  return i < 0 ? null : (steps[i + 1] ?? null);
 }
 
-export function previousStep(step: SetupPhaseStep): SetupPhaseStep | null {
-  const i = SETUP_PHASE_STEPS.indexOf(step);
-  return i > 0 ? (SETUP_PHASE_STEPS[i - 1] ?? null) : null;
+export function previousStep(
+  step: SetupPhaseStep,
+  steps: readonly SetupPhaseStep[],
+): SetupPhaseStep | null {
+  const i = steps.indexOf(step);
+  return i > 0 ? (steps[i - 1] ?? null) : null;
 }
 
 /**
@@ -74,9 +94,12 @@ export function finishLaterPatch(state: SetupState): SetupPatch | null {
     : null;
 }
 
-/** _Étape 4 sur 5_ (09-content § Setup progress). */
-export function stepLabel(step: SetupPhaseStep): string {
-  return `Étape ${SETUP_PHASE_STEPS.indexOf(step) + 1} sur ${SETUP_PHASE_STEPS.length}`;
+/** _Étape 5 sur 6_ (09-content § Setup progress). */
+export function stepLabel(
+  step: SetupPhaseStep,
+  steps: readonly SetupPhaseStep[],
+): string {
+  return `Étape ${steps.indexOf(step) + 1} sur ${steps.length}`;
 }
 
 /** Each step's title (setup.md § Steps), the h1. */
@@ -86,6 +109,7 @@ export const STEP_TITLES: Record<SetupPhaseStep, string> = {
   pots: "Tes poches",
   groups: "Tes groupes",
   lines: "Ton plan",
+  already: "Ce qui s’est déjà passé ce mois-ci",
 };
 
 /** The step names (09-content § Setup), for the skip announcement. */
@@ -95,12 +119,13 @@ export const STEP_NAMES: Record<SetupPhaseStep, string> = {
   pots: "Poches",
   groups: "Groupes",
   lines: "Lignes",
+  already: "Avant Pocket",
 };
 
 /**
  * The steps behind `step` left with _Passer_, as the data shows them:
- * _Poches_ passed with a savings account and no pot. (_Lignes_, the other
- * optional step, is the last one.)
+ * _Poches_ passed with a savings account and no pot. (_Lignes_ and _Avant
+ * Pocket_, the other optional steps, leave nothing to tell apart.)
  */
 export function skippedSteps(
   step: SetupPhaseStep,

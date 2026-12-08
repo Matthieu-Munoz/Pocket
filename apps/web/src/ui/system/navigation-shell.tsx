@@ -39,9 +39,9 @@ type AddAction = { addHref?: string; onAdd?: () => void };
  * The app's navigation at every window class (04-layout § Web): bottom bar
  * below 600px, rail from 600 to 839px, the 248px sidebar from 840px. The
  * current destination carries the yellow indicator; the Add button is the
- * pocket (sidebar button, rail FAB, compact FAB). Until Phase 2 brings Add,
- * the sidebar and rail show it disabled and compact windows have no FAB.
- * The compact FAB, extended with _Dépense_, shows on Home and Activity only,
+ * pocket (sidebar button, rail FAB, compact FAB), opening `/add` (the app
+ * layout passes `addHref`); without it they show disabled and compact
+ * windows have no FAB. The compact FAB, extended with _Dépense_, shows on Home and Activity only,
  * folds on a scroll down and rises over a snackbar.
  */
 export function NavigationShell({

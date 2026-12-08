@@ -13,11 +13,37 @@ import type {
 } from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useCallback, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useRef,
+  useState,
+} from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { FormError } from "@/ui/plan/form-feedback";
 import { Button, buttonClasses } from "@/ui/system/button";
-import { nextStep, previousStep, type SetupPhaseStep } from "../setup-steps";
+import {
+  nextStep,
+  previousStep,
+  SETUP_PHASE_STEPS,
+  type SetupPhaseStep,
+} from "../setup-steps";
+
+/** The steps setup runs today (`setupSteps`: five on the month's first day). */
+const StepsContext =
+  createContext<readonly SetupPhaseStep[]>(SETUP_PHASE_STEPS);
+
+export function SetupStepsProvider({
+  steps,
+  children,
+}: {
+  steps: readonly SetupPhaseStep[];
+  children: ReactNode;
+}) {
+  return <StepsContext value={steps}>{children}</StepsContext>;
+}
 
 /** What every step after the first reads (server-loaded by the page). */
 export type StepData = {
@@ -34,13 +60,14 @@ export type StepData = {
 
 /**
  * Moving between steps: _Continuer_ runs the step's save, then stores the
- * next step (`PATCH setup`) and opens it; the last step finishes setup and
- * opens Plan. A failed save keeps the step and its values, and its message
+ * next step (`PATCH setup`) and opens it; the last step (_Commencer_)
+ * finishes setup and opens Plan (Home from Phase 3). A failed save keeps the step and its values, and its message
  * shows at the top of the step with _Réessayer_ (R13): render `errorBox`
  * above the step's fields.
  */
 export function useSetupNav(step: SetupPhaseStep) {
   const router = useRouter();
+  const steps = useContext(StepsContext);
   const [busy, setBusy] = useState<"continue" | "skip" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const last = useRef<() => void>(() => {});
@@ -57,7 +84,7 @@ export function useSetupNav(step: SetupPhaseStep) {
       setError(null);
       try {
         if (save && (await save()) === false) return;
-        const next = nextStep(step);
+        const next = nextStep(step, steps);
         if (next) {
           await api.setupPatch({ body: { step: next } });
           router.push(`/setup/${next}`);
@@ -72,7 +99,7 @@ export function useSetupNav(step: SetupPhaseStep) {
         setBusy(null);
       }
     },
-    [busy, step, router, fail],
+    [busy, step, steps, router, fail],
   );
 
   const errorBox = <FormError message={error} onRetry={() => last.current()} />;
@@ -82,7 +109,8 @@ export function useSetupNav(step: SetupPhaseStep) {
 
 /**
  * The buttons at the bottom of a step (setup.md § Web layout, not sticky):
- * _Retour_ from step 2, _Passer_ where the step is optional, _Continuer_.
+ * _Retour_ from step 2, _Passer_ where the step is optional, _Continuer_ (on
+ * the last step, _Commencer_).
  */
 export function StepButtons({
   step,
@@ -100,7 +128,9 @@ export function StepButtons({
   /** Above the buttons (step 5's margin). */
   before?: ReactNode;
 }) {
-  const back = previousStep(step);
+  const steps = useContext(StepsContext);
+  const back = previousStep(step, steps);
+  const last = nextStep(step, steps) === null;
   return (
     <div className="mt-10 flex flex-col gap-4">
       {before}
@@ -130,7 +160,7 @@ export function StepButtons({
           disabled={continueDisabled}
           onClick={onContinue}
         >
-          Continuer
+          {last ? "Commencer" : "Continuer"}
         </Button>
       </div>
     </div>
