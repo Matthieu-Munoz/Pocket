@@ -1,6 +1,6 @@
 # Production stack, run on the VPS from /opt/pocket:
 #   docker compose -f compose.prod.yml --env-file .env.production up -d --build
-# Web listens on 127.0.0.1 only; CloudPanel's nginx proxies the domain to it.
+# Web listens on 127.0.0.1 only; the Cloudflare Tunnel routes the domain to it (see deploy/README.md).
 name: pocket
 
 services:

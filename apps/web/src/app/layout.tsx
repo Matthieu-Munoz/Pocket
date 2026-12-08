@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Pocket",
-  description: "Personal budget app",
+  description: "Ton budget personnel",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

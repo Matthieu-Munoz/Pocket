@@ -23,7 +23,7 @@ export default function Home() {
       <Text style={[styles.muted, { color: fg }]}>
         {health
           ? `API ${health.status} · db ${health.db} · ${health.version}`
-          : (error ?? `Connecting to ${API_URL}…`)}
+          : (error ?? `Connexion à ${API_URL}…`)}
       </Text>
     </View>
   );
