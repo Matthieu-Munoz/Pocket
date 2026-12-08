@@ -2,6 +2,7 @@ import { size } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { type HitBox, hitTest } from "./hit-test";
 import {
+  buttonHitBoxes,
   CHIP_CLOSE_WIDTH,
   chipHitBoxes,
   segmentedHitBoxes,
@@ -169,5 +170,33 @@ describe("segmented buttons target", () => {
         size.touchTarget,
       );
     }
+  });
+});
+
+describe("button target (no hitSlop: a wrapper that hugs the button keeps it 48dp)", () => {
+  const based = buttonHitBoxes({ width: 120, hasBase: true });
+  const flat = buttonHitBoxes({ width: 120, hasBase: false });
+  const x = ROW_LEFT + 60;
+
+  it("gives a 40dp button on its 3dp base a 48dp tall target", () => {
+    expect(targetHeight(onScreen(based), x, "button")).toBe(size.touchTarget);
+  });
+
+  it("gives a tonal or text button (no base) a 48dp tall target", () => {
+    expect(targetHeight(onScreen(flat), x, "button")).toBe(size.touchTarget);
+  });
+
+  it("takes a tap 2dp above or below the visible pill", () => {
+    for (const layout of [based, flat]) {
+      const screen = onScreen(layout);
+      const { top, bottom } = edges(layout);
+      expect(hitTest(screen, x, top - 2)).toBe("button");
+      expect(hitTest(screen, x, bottom + 1)).toBe("button");
+    }
+  });
+
+  it("is never narrower than 48dp (a short text button: OK)", () => {
+    const short = buttonHitBoxes({ width: 30, hasBase: false });
+    expect(short.box.width).toBe(size.touchTarget);
   });
 });

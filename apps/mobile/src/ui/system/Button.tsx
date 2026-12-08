@@ -1,8 +1,11 @@
-// Pocket's button (rebrand spec § Buttons): a pill, `size.button` tall in a
-// 48dp target, `labelLarge` label. Primary and secondary sit on a press base
-// and press down into it; tonal and text don't. While loading, a small native
-// progress indicator takes the label's place at the same width.
-import { size, space } from "@pocket/tokens";
+// Pocket's button (pocket-controls § Buttons): a pill, `size.button` tall in a
+// 48dp target, `labelLarge` label, `space.4` padding, a 20dp icon. Primary
+// and secondary sit on a press base and press down into it; tonal and text
+// don't. The 48dp target is the pressable's own layout, not hitSlop, so a
+// wrapper that hugs the button can't shrink it (`target-layout.ts`).
+// Loading: the progress indicator takes the icon's place and the label stays;
+// without an icon it takes the label's place at the same width (as on web).
+import { size } from "@pocket/tokens";
 import {
   ActivityIndicator,
   type StyleProp,
@@ -13,9 +16,10 @@ import {
 } from "react-native";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
-import { type ButtonVariant, buttonLook } from "./button-look";
+import { BUTTON_METRICS, type ButtonVariant, buttonLook } from "./button-look";
 import { Icon, type SymbolName } from "./Icon";
 import { PressBase } from "./PressBase";
+import { BUTTON_TARGET } from "./target-layout";
 
 export type { ButtonVariant };
 
@@ -49,7 +53,9 @@ export function Button({
   const theme = useTheme();
   const look = buttonLook(variant, theme, disabled);
   const labelStyle = textStyle("labelLarge");
-  const padding = variant === "text" ? space[3] : space[6];
+  const progress = (
+    <ActivityIndicator size={size.buttonProgress} color={look.content} />
+  );
   return (
     <PressBase
       variant={variant}
@@ -60,29 +66,44 @@ export function Button({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ busy: loading }}
       stateLayer={look.stateLayer ?? undefined}
-      hitSlop={(size.touchTarget - size.button) / 2}
+      minTarget={BUTTON_TARGET}
       testID={testID}
       style={[fullWidth ? styles.full : styles.hug, style]}
       objectStyle={[
         styles.object,
         {
-          paddingHorizontal: icon ? padding - space[1] : padding,
           backgroundColor: look.container ?? undefined,
           borderColor: look.border ?? undefined,
           borderWidth: look.border ? size.fieldBorder : 0,
         },
       ]}
     >
-      <View style={[styles.row, loading && styles.hidden]}>
+      <View style={styles.row}>
         {icon ? (
-          <Icon name={icon} size={size.iconInline} color={look.content} />
+          <View style={styles.icon}>
+            {loading ? (
+              progress
+            ) : (
+              <Icon
+                name={icon}
+                size={BUTTON_METRICS.icon}
+                color={look.content}
+              />
+            )}
+          </View>
         ) : null}
-        <Text style={[labelStyle, { color: look.content }]}>{label}</Text>
+        <Text
+          style={[
+            labelStyle,
+            { color: look.content },
+            loading && !icon ? styles.hidden : null,
+          ]}
+        >
+          {label}
+        </Text>
       </View>
-      {loading ? (
-        <View style={styles.progress}>
-          <ActivityIndicator size={size.buttonProgress} color={look.content} />
-        </View>
+      {loading && !icon ? (
+        <View style={styles.progress}>{progress}</View>
       ) : null}
     </PressBase>
   );
@@ -95,15 +116,22 @@ const styles = StyleSheet.create({
     minHeight: size.button,
     justifyContent: "center",
     alignItems: "center",
+    paddingHorizontal: BUTTON_METRICS.paddingHorizontal,
   },
-  row: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: BUTTON_METRICS.gap,
+  },
+  icon: {
+    width: BUTTON_METRICS.icon,
+    height: BUTTON_METRICS.icon,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   hidden: { opacity: 0 },
   progress: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
   },

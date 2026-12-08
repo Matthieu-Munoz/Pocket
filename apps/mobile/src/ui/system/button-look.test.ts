@@ -1,7 +1,7 @@
-import { colors, motion, pocket } from "@pocket/tokens";
+import { colors, motion, pocket, size, space } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { themeFor, withOpacity } from "../theme-map";
-import { buttonLook } from "./button-look";
+import { BUTTON_METRICS, buttonLook } from "./button-look";
 
 const light = themeFor("light");
 const dark = themeFor("dark");
@@ -66,5 +66,16 @@ describe("buttonLook", () => {
     });
     expect(buttonLook("text", light, true).container).toBeNull();
     expect(buttonLook("text", light, true).content).toBe(disabledContent);
+  });
+});
+
+describe("BUTTON_METRICS (pocket-controls § Buttons, Sizes: small)", () => {
+  it("pads every variant space.4 at the start and end, with or without an icon", () => {
+    expect(BUTTON_METRICS.paddingHorizontal).toBe(space[4]);
+  });
+
+  it("draws the icon at 20dp, space.2 from the label", () => {
+    expect(BUTTON_METRICS.icon).toBe(size.iconDense);
+    expect(BUTTON_METRICS.gap).toBe(space[2]);
   });
 });

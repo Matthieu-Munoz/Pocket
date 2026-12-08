@@ -2,8 +2,15 @@
 // secondary white with a primary border, tonal on primaryContainer, text bare.
 // Disabled buttons are flat (no base) and grey: onSurface at 12 % behind 38 %
 // content, as Material 3's disabled state.
-import { motion } from "@pocket/tokens";
+import { motion, size, space } from "@pocket/tokens";
 import { type Theme, withOpacity } from "../theme-map";
+
+/** The small button's layout (pocket-controls § Buttons, Sizes), every variant. */
+export const BUTTON_METRICS = {
+  paddingHorizontal: space[4],
+  icon: size.iconDense,
+  gap: space[2],
+} as const;
 
 export type ButtonVariant = "primary" | "secondary" | "tonal" | "text";
 
