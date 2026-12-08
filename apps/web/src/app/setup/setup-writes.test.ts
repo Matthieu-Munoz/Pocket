@@ -1,5 +1,6 @@
 import {
   type Account,
+  type ApiClient,
   ApiError,
   type Group,
   type Id,
@@ -7,8 +8,10 @@ import {
   type Line,
   type MonthKey,
   newId,
+  type Pot,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
+import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { emptyLineForm, validateLineForm } from "@/ui/plan/line-form";
 import { initialGroupItems } from "./setup-steps";
 import {
@@ -24,6 +27,7 @@ const NOW = "2026-12-08T10:00:00.000Z";
 const rowFields = { createdAt: NOW, updatedAt: NOW, archivedAt: null };
 
 type Kind = "list" | "create" | "patch" | "delete";
+type PotsApi = Pick<ApiClient, "potsList" | "potsCreate" | "potsPatch">;
 type Body = Record<string, unknown> & { id?: Id };
 
 /**
@@ -36,6 +40,7 @@ function fakeServer(start: { groups?: Group[] } = {}) {
   const groups: Group[] = [...(start.groups ?? [])];
   const accounts: Account[] = [];
   const lines: Line[] = [];
+  const pots: Pot[] = [];
   const settings = { defaultAccountId: null as Id | null };
   const calls: Record<string, number> = {};
   let failure: { kind: string; n: number; stored: boolean } | null = null;
@@ -114,13 +119,38 @@ function fakeServer(start: { groups?: Group[] } = {}) {
           id: body.id ?? newId(),
         } as Line),
       ),
+    linesPatch: ({ params, body }: { params: { id: Id }; body: Body }) =>
+      step("patch", () => ({ ...Object.assign(find(lines, params.id), body) })),
+    linesDelete: ({ params }: { params: { id: Id } }) =>
+      step("delete", () => {
+        lines.splice(lines.indexOf(find(lines, params.id)), 1);
+        return { ok: true as const };
+      }),
+    potsList: () =>
+      step("list", () => ({
+        pots: pots.map((p) => ({ ...p, balance: p.startingBalance })),
+      })),
+    potsCreate: ({ body }: { body: Body }) =>
+      step("create", () =>
+        insert(pots, {
+          ...rowFields,
+          sortOrder: pots.length,
+          targetAmount: null,
+          targetMonth: null,
+          ...body,
+          id: body.id ?? newId(),
+        } as Pot),
+      ),
+    potsPatch: ({ params, body }: { params: { id: Id }; body: Body }) =>
+      step("patch", () => ({ ...Object.assign(find(pots, params.id), body) })),
   };
 
   return {
-    api: api as unknown as GroupsApi & AccountsApi,
+    api: api as unknown as GroupsApi & AccountsApi & PotsApi,
     groups,
     accounts,
     lines,
+    pots,
     settings,
     failOn: (kind: Kind, n: number, stored: boolean) => {
       for (const key of Object.keys(calls)) calls[key] = 0;
@@ -176,6 +206,28 @@ describe("step 4's save survives a failure partway (review: non-idempotent write
     });
   }
 
+  it("a group renamed between the two presses keeps its new name", async () => {
+    const server = fakeServer({ groups: [loans] });
+    let items = initialGroupItems([loans], []);
+    const pressContinue = async () => {
+      items = withGroupIds(items);
+      await saveGroupItems(server.api, items);
+    };
+    server.failOn("create", 6, true);
+    await expect(pressContinue()).rejects.toThrow();
+    server.heal();
+    items = items.map((i) =>
+      i.look.name === "Logement"
+        ? { ...i, look: { ...i.look, name: "Maison" } }
+        : i,
+    );
+    await pressContinue();
+    const names = server.groups.map((g) => g.name);
+    expect(names).toContain("Maison");
+    expect(names).not.toContain("Logement");
+    expect(names).toHaveLength(11);
+  });
+
   it("an unchecked group removed before the failure isn't deleted twice", async () => {
     const sorties: Group = { ...loans, id: newId(), name: "Sorties" };
     // Prêts moves up once Sorties is gone: a patch after the delete.
@@ -196,34 +248,53 @@ describe("step 4's save survives a failure partway (review: non-idempotent write
   });
 });
 
-describe("step 2's loan survives a failure partway (review: non-idempotent write)", () => {
-  // Prêt auto: 3 240 € left, 216 € a month on the 10th (setup.md § Step 2).
-  const loanSave = (): AccountSave => ({
-    ids: { account: newId(), group: newId(), line: newId() },
-    account: null,
-    name: "Prêt auto",
-    kind: "loan",
-    balance: 324000,
-    today: "2026-12-08" as IsoDate,
-    isDefault: false,
-    defaultAccountId: null,
-    loanLine: (groupId) => {
-      const check = validateLineForm({
-        ...emptyLineForm({
-          groupId,
-          kind: "bill",
-          startMonth: "2026-12" as MonthKey,
-          defaultAccountId: null,
-        }),
-        name: "Prêt auto",
-        amount: 21600,
-        dueDay: "10",
-        automatic: true,
-      });
-      return check.ok ? check.body : null;
-    },
-  });
+// Prêt auto: 3 240 € left, 216 € a month on the 10th (setup.md § Step 2).
+type Sheet = {
+  name: string;
+  balance: number;
+  monthly: number | null;
+  dueDay: string;
+  endMonth: MonthKey | null;
+};
+const prêtAuto: Sheet = {
+  name: "Prêt auto",
+  balance: 324000,
+  monthly: 21600,
+  dueDay: "10",
+  endMonth: null,
+};
+const sheetIds = () => ({ account: newId(), group: newId(), line: newId() });
+const loanSave = (sheet: Sheet = prêtAuto, ids = sheetIds()): AccountSave => ({
+  ids,
+  account: null,
+  name: sheet.name,
+  kind: "loan",
+  balance: sheet.balance,
+  today: "2026-12-08" as IsoDate,
+  isDefault: false,
+  defaultAccountId: null,
+  loanLine:
+    sheet.monthly === null
+      ? null
+      : (groupId) => {
+          const check = validateLineForm({
+            ...emptyLineForm({
+              groupId,
+              kind: "bill",
+              startMonth: "2026-12" as MonthKey,
+              defaultAccountId: null,
+            }),
+            name: sheet.name,
+            amount: sheet.monthly,
+            dueDay: sheet.dueDay,
+            endMonth: sheet.endMonth,
+            automatic: true,
+          });
+          return check.ok ? check.body : null;
+        },
+});
 
+describe("step 2's loan survives a failure partway (review: non-idempotent write)", () => {
   const cases: { kind: Kind; n: number; stored: boolean; what: string }[] = [
     { kind: "create", n: 3, stored: false, what: "the line's create fails" },
     { kind: "create", n: 3, stored: true, what: "the line's response is lost" },
@@ -267,5 +338,189 @@ describe("step 2's loan survives a failure partway (review: non-idempotent write
     await saveAccount(server.api, loanSave());
     expect(server.groups).toHaveLength(1);
     expect(server.lines[0]?.groupId).toBe(loans.id);
+  });
+});
+
+describe("step 2's retry saves the sheet as it is now (review: edits lost on retry)", () => {
+  // The sheet stays open after a failure: its ids stay, its fields can change.
+  it("the line's create fails; Reste à payer changed to 3 420 € is what the account keeps", async () => {
+    const server = fakeServer();
+    const ids = sheetIds();
+    server.failOn("create", 3, false);
+    await expect(
+      saveAccount(server.api, loanSave(prêtAuto, ids)),
+    ).rejects.toThrow();
+    server.heal();
+    await saveAccount(
+      server.api,
+      loanSave({ ...prêtAuto, balance: 342000 }, ids),
+    );
+
+    expect(server.accounts).toHaveLength(1);
+    expect(server.accounts[0]).toMatchObject({
+      name: "Prêt auto",
+      startingBalance: 342000,
+    });
+    expect(server.lines).toHaveLength(1);
+    expect(server.lines[0]).toMatchObject({ amount: 21600, dueDay: 10 });
+  });
+
+  it("the line's response is lost; a new Nom, Mensualité, Prélevé le and Jusqu’à reach both rows", async () => {
+    const server = fakeServer();
+    const ids = sheetIds();
+    server.failOn("create", 3, true);
+    await expect(
+      saveAccount(server.api, loanSave(prêtAuto, ids)),
+    ).rejects.toThrow();
+    server.heal();
+    await saveAccount(
+      server.api,
+      loanSave(
+        {
+          name: "Prêt voiture",
+          balance: 324000,
+          monthly: 23000,
+          dueDay: "15",
+          endMonth: "2028-03" as MonthKey,
+        },
+        ids,
+      ),
+    );
+
+    expect(server.accounts.map((a) => a.name)).toEqual(["Prêt voiture"]);
+    expect(server.groups.map((g) => g.name)).toEqual(["Prêts"]);
+    expect(server.lines).toHaveLength(1);
+    expect(server.lines[0]).toMatchObject({
+      id: ids.line,
+      name: "Prêt voiture",
+      amount: 23000,
+      dueDay: 15,
+      endMonth: "2028-03",
+      loanAccountId: ids.account,
+    });
+  });
+
+  it("Mensualité emptied before the retry: the line stored by the first press goes", async () => {
+    const server = fakeServer();
+    const ids = sheetIds();
+    server.failOn("create", 3, true);
+    await expect(
+      saveAccount(server.api, loanSave(prêtAuto, ids)),
+    ).rejects.toThrow();
+    server.heal();
+    await saveAccount(
+      server.api,
+      loanSave({ ...prêtAuto, monthly: null }, ids),
+    );
+
+    expect(server.accounts).toHaveLength(1);
+    expect(server.lines).toHaveLength(0);
+  });
+});
+
+describe("a single create retried after a lost response (review: duplicate rows)", () => {
+  it("Plan's group editor: one group, with the name of the second press", async () => {
+    const server = fakeServer();
+    const id = newId(); // chosen when the editor opens
+    const press = (name: string) =>
+      createOrPatch({
+        id,
+        list: async () => (await server.api.groupsList()).groups,
+        create: () =>
+          server.api.groupsCreate({
+            body: { id, name, icon: "cottage", color: "ardoise" },
+          }),
+        patch: () =>
+          server.api.groupsPatch({
+            params: { id },
+            body: { name, icon: "cottage", color: "ardoise" },
+          }),
+      });
+    server.failOn("create", 1, true);
+    await expect(press("Vacances")).rejects.toThrow();
+    server.heal();
+    const group = await press("Voyages");
+
+    expect(server.groups.map((g) => [g.id, g.name])).toEqual([[id, "Voyages"]]);
+    expect(group).toMatchObject({ id, name: "Voyages" });
+  });
+
+  it("setup step 3's pot: one pot, with the balance of the second press", async () => {
+    const server = fakeServer();
+    const id = newId();
+    const accountId = newId();
+    const press = (startingBalance: number) => {
+      const fields = { name: "Vacances", icon: "savings", startingBalance };
+      return createOrPatch({
+        id,
+        list: async () => (await server.api.potsList()).pots,
+        create: () =>
+          server.api.potsCreate({ body: { id, ...fields, accountId } }),
+        patch: () => server.api.potsPatch({ params: { id }, body: fields }),
+      });
+    };
+    server.failOn("create", 1, true);
+    await expect(press(50000)).rejects.toThrow();
+    server.heal();
+    await press(60000);
+
+    expect(server.pots).toHaveLength(1);
+    expect(server.pots[0]).toMatchObject({ id, startingBalance: 60000 });
+  });
+
+  it("the line editor: one line, with the amount of the second press", async () => {
+    const server = fakeServer();
+    const id = newId();
+    const groupId = newId();
+    const press = (amount: number) => {
+      const check = validateLineForm({
+        ...emptyLineForm({
+          groupId,
+          kind: "bill",
+          startMonth: "2026-12" as MonthKey,
+          defaultAccountId: null,
+        }),
+        name: "Internet",
+        amount,
+        dueDay: "5",
+      });
+      if (!check.ok) throw new Error("invalid form");
+      const body = check.body;
+      return createOrPatch({
+        id,
+        list: async () => (await server.api.linesList()).lines,
+        create: () => server.api.linesCreate({ body: { ...body, id } }),
+        patch: () => server.api.linesPatch({ params: { id }, body }),
+      });
+    };
+    server.failOn("create", 1, true);
+    await expect(press(2999)).rejects.toThrow();
+    server.heal();
+    await press(3499);
+
+    expect(server.lines).toHaveLength(1);
+    expect(server.lines[0]).toMatchObject({ id, amount: 3499 });
+  });
+
+  it("a create that never reached the server is made on the retry", async () => {
+    const server = fakeServer();
+    const id = newId();
+    const press = () =>
+      createOrPatch({
+        id,
+        list: async () => (await server.api.groupsList()).groups,
+        create: () =>
+          server.api.groupsCreate({
+            body: { id, name: "Voyages", icon: "flight", color: "ardoise" },
+          }),
+        patch: () => {
+          throw new Error("nothing to patch");
+        },
+      });
+    server.failOn("create", 1, false);
+    await expect(press()).rejects.toThrow();
+    server.heal();
+    await press();
+    expect(server.groups.map((g) => g.id)).toEqual([id]);
   });
 });

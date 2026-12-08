@@ -2,7 +2,9 @@
 // can make a call fail partway. Each save can be pressed again after a
 // failure: new rows carry an id chosen once by the client, and the save first
 // reads what the server already holds, so a retry finishes the job instead of
-// creating a second copy (a lost response included).
+// creating a second copy (a lost response included). A row the server already
+// holds is patched with the values as they are now: the sheet stays open after
+// a failure, and an edit made before the retry is saved too.
 import {
   type AccountKind,
   type ApiClient,
@@ -11,6 +13,7 @@ import {
   type IsoDate,
   newId,
 } from "@pocket/shared";
+import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { LOANS_GROUP } from "@/ui/plan/group-style";
 import type { LineBody } from "@/ui/plan/line-form";
 import type { GroupItem } from "./setup-steps";
@@ -77,6 +80,8 @@ export type AccountsApi = Pick<
   | "groupsCreate"
   | "linesList"
   | "linesCreate"
+  | "linesPatch"
+  | "linesDelete"
 >;
 
 /** What step 2's sheet saves. */
@@ -101,55 +106,65 @@ export type AccountSave = {
 
 /**
  * _Enregistrer_ in step 2's sheet: the account, the default account, and a
- * new loan's bill line in _Prêts_ (the group made with the first loan). Each
- * write is skipped when the server already holds its row, so a retry after a
- * failure finishes what the first press started.
+ * new loan's bill line in _Prêts_ (the group made with the first loan). A row
+ * the server already holds from an earlier press is patched with the sheet's
+ * values, so a retry after a failure finishes what the first press started
+ * and keeps what was changed in between. A loan line stored by an earlier
+ * press goes when _Mensualité_ has been emptied since.
  */
 export async function saveAccount(
   api: AccountsApi,
   save: AccountSave,
 ): Promise<void> {
   const loan = save.kind === "loan";
+  const fields = { name: save.name, startingBalance: save.balance };
   let accountId: Id;
   if (save.account) {
     accountId = save.account.id;
-    await api.accountsPatch({
-      params: { id: accountId },
-      body: { name: save.name, startingBalance: save.balance },
-    });
+    await api.accountsPatch({ params: { id: accountId }, body: fields });
   } else {
-    accountId = save.ids.account;
-    const { accounts } = await api.accountsList();
-    if (!accounts.some((a) => a.id === accountId)) {
-      await api.accountsCreate({
-        body: {
-          id: accountId,
-          name: save.name,
-          kind: save.kind,
-          startingBalance: save.balance,
-          startingDate: save.today,
-        },
-      });
-    }
+    const id = save.ids.account;
+    accountId = id;
+    await createOrPatch({
+      id,
+      list: async () => (await api.accountsList()).accounts,
+      create: () =>
+        api.accountsCreate({
+          body: { id, ...fields, kind: save.kind, startingDate: save.today },
+        }),
+      patch: () => api.accountsPatch({ params: { id }, body: fields }),
+    });
   }
   if (!loan && save.isDefault && accountId !== save.defaultAccountId) {
     await api.settingsPatch({ body: { defaultAccountId: accountId } });
   }
-  if (loan && !save.account && save.loanLine) {
-    const { groups } = await api.groupsList();
-    const group =
-      groups.find((g) => g.id === save.ids.group) ??
-      groups.find((g) => g.name === LOANS_GROUP.name) ??
-      (await api.groupsCreate({
-        body: { id: save.ids.group, ...LOANS_GROUP },
-      }));
-    const line = save.loanLine(group.id);
-    if (!line) return;
+  if (!loan || save.account) return;
+  const lineId = save.ids.line;
+  const line = save.loanLine
+    ? save.loanLine(await loansGroupId(api, save.ids.group))
+    : null;
+  if (line) {
+    const body = { ...line, loanAccountId: accountId };
+    await createOrPatch({
+      id: lineId,
+      list: async () => (await api.linesList()).lines,
+      create: () => api.linesCreate({ body: { ...body, id: lineId } }),
+      patch: () => api.linesPatch({ params: { id: lineId }, body }),
+    });
+  } else {
     const { lines } = await api.linesList();
-    if (!lines.some((l) => l.id === save.ids.line)) {
-      await api.linesCreate({
-        body: { ...line, id: save.ids.line, loanAccountId: accountId },
-      });
+    if (lines.some((l) => l.id === lineId)) {
+      await api.linesDelete({ params: { id: lineId } });
     }
   }
+}
+
+/** _Prêts_: the group this sheet made, the one setup made before, or a new one. */
+async function loansGroupId(api: AccountsApi, id: Id): Promise<Id> {
+  const { groups } = await api.groupsList();
+  const group =
+    groups.find((g) => g.id === id) ??
+    groups.find((g) => g.name === LOANS_GROUP.name) ??
+    (await api.groupsCreate({ body: { id, ...LOANS_GROUP } }));
+  return group.id;
 }
