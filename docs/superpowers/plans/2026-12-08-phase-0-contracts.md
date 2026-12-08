@@ -205,7 +205,7 @@ Also: Ordinateur exists but is excluded from these totals by a fixture flag `exa
   - `line_overrides` rejects a duplicate (`line_id`, `month`);
   - a `bigint` amount round-trips as a JS `number` (`mode: "number"`).
 - [ ] **Step 2: Run, expect FAIL.**
-- [ ] **Step 3: Write the schema**, `pnpm db:generate`, read the generated SQL (partial unique index present, foreign keys `on delete restrict` except `transaction_tags` cascade and `transactions.line_id` `set null`).
+- [ ] **Step 3: Write the schema**, `pnpm db:generate`, read the generated SQL (partial unique index present, foreign keys as in roadmap §2.5 (restrict by default; cascades and set-nulls where history must outlive its target)).
 - [ ] **Step 4: Implement `seed.ts`** (`node --env-file-if-exists=../../.env src/seed.ts` calls `seedExampleWorld`).
 - [ ] **Step 5: Run, expect PASS;** then `pnpm db:up && pnpm db:migrate && pnpm db:seed` on the dev database.
 - [ ] **Step 6: Commit** `feat(db): the v1 data model and the example-world seed`.
