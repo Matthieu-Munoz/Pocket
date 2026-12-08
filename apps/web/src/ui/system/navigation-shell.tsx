@@ -19,7 +19,7 @@ import { PocketGlyph, Wordmark } from "./wordmark";
 const NAV_LABEL = "Navigation principale";
 const SYNC_LABEL = "Synchronisation, pas de connexion";
 
-/** Where the Add button goes; without either it is shown disabled (and flat). */
+/** Where the Add button goes; without either, or offline, it is shown disabled (and flat). */
 type AddAction = { addHref?: string; onAdd?: () => void };
 
 /**
@@ -48,7 +48,7 @@ export function NavigationShell({
     <div className="min-h-dvh min-[600px]:flex">
       <a
         href="#contenu"
-        className="sr-only z-50 rounded-full bg-secondary-container px-4 py-2.5 text-label-large text-on-secondary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
+        className="sr-only z-50 rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
       >
         Aller au contenu
       </a>
@@ -98,12 +98,7 @@ export function NavigationShell({
       {/* The compact FAB floats over content: shown only once Add exists. */}
       {addHref || onAdd ? (
         <div className="fixed end-4 bottom-[calc(var(--spacing-navigation-bar)+1rem+env(safe-area-inset-bottom))] z-30 min-[600px]:hidden">
-          <AddButton
-            placement="fab"
-            label="Ajouter une dépense"
-            href={addHref}
-            onClick={onAdd}
-          />
+          <AddButton placement="fab" href={addHref} onClick={onAdd} />
         </div>
       ) : null}
       <BottomBar active={active} />
@@ -138,8 +133,10 @@ function Sidebar({
       inert={collapsed}
     >
       <div className="flex h-10 items-center justify-between ps-2">
+        {/* The pocket mark with its Surligneur bar, then the wordmark, both
+            Encre and 20px (07-iconography § Wordmark). */}
         <span className="flex items-center gap-2">
-          <PocketGlyph className="size-6" />
+          <PocketGlyph bar className="size-wordmark-sidebar" />
           <Wordmark tone="primary" />
         </span>
         <IconButton
@@ -150,12 +147,14 @@ function Sidebar({
           onClick={onCollapse}
         />
       </div>
+      {/* space.4 from the wordmark row to the bar on top of the pocket (the
+          bar sits 12px above the button), and from its base to the items. */}
       <AddButton
         placement="sidebar"
         label="Ajouter"
         href={add.addHref}
         onClick={add.onAdd}
-        className="mt-6 mb-4"
+        className="mt-7 mb-[calc(--spacing(4)+var(--spacing-press-depth))]"
       />
       <ul className="flex flex-col gap-0.5">
         {main.map((item) => (
@@ -243,7 +242,6 @@ function Rail({
     >
       <AddButton
         placement="fab"
-        label="Ajouter une dépense"
         href={add.addHref}
         onClick={add.onAdd}
         className="mb-10"
@@ -257,7 +255,8 @@ function Rail({
       </ul>
       <ul className="mt-auto flex flex-col items-center gap-1">
         {online ? null : (
-          <li className="mb-2">
+          // space.2 above App Android: the list's gap-1 plus mb-1.
+          <li className="mb-1">
             <Icon
               name="cloud_off"
               label={SYNC_LABEL}

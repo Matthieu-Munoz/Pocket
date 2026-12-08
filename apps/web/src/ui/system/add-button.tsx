@@ -1,43 +1,54 @@
 "use client";
 
-import { pressLook } from "@pocket/shared";
+import { brandPocket, pressLook } from "@pocket/shared";
 import Link from "next/link";
+import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import { pocketRadius } from "./pocket-shape";
 import { pressClasses } from "./press";
 
+/** The accessible name in every placement (pocket-controls § Add button). */
+export const ADD_BUTTON_NAME = "Ajouter une dépense";
+
 export type AddButtonProps = {
-  /** _Ajouter_ in the sidebar; _Ajouter une dépense_ on the FAB (09-content). */
-  label: string;
+  /**
+   * The visible label of the sidebar button, _Ajouter_ (09-content). The
+   * FAB has none. The accessible name is always _Ajouter une dépense_.
+   */
+  label?: string;
   href?: string;
   onClick?: () => void;
-  /** `fab`: the 56px pocket (compact and rail); `sidebar`: the full-width pocket with its label. */
+  /** `fab`: the 56px pocket (compact and rail); `sidebar`: the full-width 48px pocket with its label. */
   placement: "fab" | "sidebar";
   className?: string;
 };
 
+// 05-shape-elevation § Drawing it: the FAB is the brand pocket; the sidebar
+// button the pocket card at 48px, top corners 12, arc a quarter of its height.
 const SHAPE = {
-  fab: { topRadius: 8, depth: 28 },
-  sidebar: { topRadius: 12, depth: 18 },
+  fab: brandPocket(56),
+  sidebar: { topRadius: 12, depth: 48 / 4 },
 } as const;
 
 /**
  * The app icon as a button (rebrand § Buttons, Add): an Encre pocket with the
  * Surligneur bar across its top and a white `add`, on the primary base.
- * Without `href` or `onClick` it is disabled, and flat.
+ * Disabled, and flat, without `href` or `onClick`, and while the browser is
+ * offline: the web saves nothing offline (patterns § Web: online only).
  */
 export function AddButton({
-  label,
+  label = "Ajouter",
   href,
   onClick,
   placement,
   className,
 }: AddButtonProps) {
-  const disabled = !href && !onClick;
+  const online = useOnline();
+  const disabled = (!href && !onClick) || !online;
   const fab = placement === "fab";
   const classes = cx(
-    "state-layer inline-flex shrink-0 select-none items-center justify-center gap-2 font-medium",
+    "state-layer inline-flex shrink-0 select-none items-center justify-center gap-3 font-medium",
     disabled
       ? "bg-on-surface/12 text-on-surface/38"
       : "bg-primary text-on-primary",
@@ -49,7 +60,7 @@ export function AddButton({
         reducedMotion: false,
       }),
     ),
-    fab ? "size-fab" : "h-button-medium w-full px-6 text-label-large",
+    fab ? "size-fab" : "h-touch-target w-full px-4 text-label-large",
     // Room for the bar above the pocket.
     "mt-3",
     className,
@@ -71,11 +82,11 @@ export function AddButton({
     </>
   );
 
-  if (href) {
+  if (href && !disabled) {
     return (
       <Link
         href={href}
-        aria-label={fab ? label : undefined}
+        aria-label={ADD_BUTTON_NAME}
         className={classes}
         style={style}
       >
@@ -86,7 +97,7 @@ export function AddButton({
   return (
     <button
       type="button"
-      aria-label={fab ? label : undefined}
+      aria-label={ADD_BUTTON_NAME}
       disabled={disabled}
       onClick={onClick}
       className={classes}

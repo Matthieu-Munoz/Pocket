@@ -1,0 +1,35 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { NavigationShell } from "./navigation-shell";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/plan" }));
+vi.mock("@/ui/pocket/use-online", () => ({ useOnline: () => false }));
+
+describe("NavigationShell offline (web: online only)", () => {
+  const html = renderToStaticMarkup(
+    <NavigationShell onAdd={() => {}}>
+      <p>Contenu</p>
+    </NavigationShell>,
+  );
+
+  it("disables every Add button: the web saves nothing offline", () => {
+    const adds =
+      html.match(/<button[^>]*aria-label="Ajouter une dépense"[^>]*>/g) ?? [];
+    expect(adds).toHaveLength(3); // sidebar, rail, compact FAB
+    for (const add of adds) expect(add).toContain("disabled");
+  });
+
+  it("puts the sync status directly above App Android, in the sidebar and on the rail", () => {
+    const [sidebar = "", rail = ""] = html
+      .split('aria-label="Navigation principale"')
+      .slice(1);
+    for (const nav of [sidebar, rail]) {
+      const sync = nav.indexOf("Synchronisation, pas de connexion");
+      expect(sync).toBeGreaterThan(-1);
+      expect(sync).toBeLessThan(nav.indexOf('href="/pocket.apk"'));
+      expect(nav.indexOf('href="/pocket.apk"')).toBeLessThan(
+        nav.indexOf('href="/settings"'),
+      );
+    }
+  });
+});

@@ -30,9 +30,26 @@ describe("NavigationShell", () => {
     expect(html).toContain("fill-primary");
   });
 
-  it("has the pocket Add button: Ajouter in the sidebar, the FAB elsewhere", () => {
+  it("has the pocket Add button: Ajouter in the sidebar, the FAB elsewhere, one name", () => {
     expect(html).toMatch(/<button[^>]*>.*?Ajouter<\/button>/);
-    expect(html).toContain('aria-label="Ajouter une dépense"');
+    // Sidebar and rail: named Ajouter une dépense, the sidebar's showing Ajouter.
+    expect(html.split('aria-label="Ajouter une dépense"')).toHaveLength(3);
+  });
+
+  it("heads the sidebar with the pocket mark, bar included, and the wordmark, at 20px", () => {
+    const header = html.slice(
+      html.indexOf('id="barre-laterale"'),
+      html.indexOf("Masquer la barre latérale"),
+    );
+    expect(header).toMatch(/<svg[^>]*class="[^"]*size-wordmark-sidebar/);
+    expect(header).toContain("fill-tertiary-fixed");
+    expect(header).toContain("h-wordmark-sidebar");
+  });
+
+  it("shows the skip link as a tonal button", () => {
+    const skip = /<a href="#contenu" class="([^"]*)"/.exec(html)?.[1] ?? "";
+    expect(skip).toContain("bg-primary-container");
+    expect(skip).toContain("text-on-primary-container");
   });
 
   it("offers the Android APK: sidebar, rail, and a page footer below 600px", () => {
@@ -50,8 +67,7 @@ describe("NavigationShell", () => {
   });
 
   it("floats the compact FAB only once Add has somewhere to go", () => {
-    const fabs = (h: string) =>
-      h.split('aria-label="Ajouter une dépense"').length - 1;
+    const fabs = (h: string) => h.split("size-fab").length - 1;
     expect(fabs(html)).toBe(1); // the rail's, disabled
     const withAdd = renderToStaticMarkup(
       <NavigationShell onAdd={() => {}}>
