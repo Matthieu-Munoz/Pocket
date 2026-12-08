@@ -332,7 +332,8 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     if (refocus === null) return;
     const target =
       refocus === SEARCH_FOCUS
-        ? listRef.current?.querySelector<HTMLElement>('[role="searchbox"]')
+        ? // The searchbox role is implicit, and selectors don't see implicit roles.
+          listRef.current?.querySelector<HTMLElement>('input[type="search"]')
         : rowRefs.current.get(refocus);
     if (!target?.checkVisibility()) return;
     setRefocus(null);

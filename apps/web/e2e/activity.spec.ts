@@ -290,6 +290,24 @@ for (const [size, width] of [
   });
 }
 
+test("Deleting the last row left moves focus to the search field", async ({
+  page,
+}) => {
+  await page.goto("/activity?q=Pharmacie");
+  const list = page.getByRole("region", { name: "Liste" });
+  const rows = list.getByRole("option");
+  await expect(rows).toHaveCount(1);
+  await rows.first().focus();
+  await page.keyboard.press("Delete");
+  await expect(page.getByText("Dépense supprimée")).toBeVisible();
+  await expect(rows).toHaveCount(0);
+  await expect(page.getByRole("searchbox")).toBeFocused();
+
+  expect(
+    (await page.request.post(`/api/transactions/${PHARMACIE}/restore`)).ok(),
+  ).toBe(true);
+});
+
 test("Supprimer in a row's menu moves focus to the next row", async ({
   page,
 }) => {
