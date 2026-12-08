@@ -50,6 +50,28 @@ export const FOREGROUND_REFRESH_AFTER_MS = 5 * 60_000;
 
 export type SyncState = "idle" | "offline" | "sending" | "failed";
 export type SyncStatus = { state: SyncState; queued: number; failed: number };
+
+/** pocket-components § Sync status: _Sending (over 300ms)_. */
+export const SENDING_SHOWN_AFTER_MS = 300;
+
+/**
+ * What the sync status shows: a send appears only once it has lasted
+ * `SENDING_SHOWN_AFTER_MS`, so a quick save doesn't flicker the icon; until
+ * then the state shown before the send stays. `sendingFor` is how long the
+ * current send has run (ms), `previous` the status shown before it.
+ */
+export function shownSyncStatus(
+  status: SyncStatus,
+  previous: SyncStatus,
+  sendingFor: number,
+): SyncStatus {
+  if (status.state !== "sending" || sendingFor >= SENDING_SHOWN_AFTER_MS)
+    return status;
+  return {
+    ...status,
+    state: previous.state === "sending" ? "idle" : previous.state,
+  };
+}
 export type LocalSnapshot = {
   data: LocalData | null;
   /** No cache yet and no answer yet (first launch). */
@@ -107,7 +129,8 @@ function toApiError(error: unknown): ApiError {
 
 /**
  * The server's answer as the queue keeps it: a rejection shows the server's
- * French reason, else the message for its code, else the generic one. What a
+ * French reason, else the message for its code, else _La requête est
+ * invalide._ (R35). What a
  * rejection means is read from `code` only (queue.ts: a `tx.delete` answered
  * `not_found` is done), never from the reason's wording.
  */
@@ -117,7 +140,7 @@ function settledResult(r: SyncResult): SyncResult {
     r.code && r.code in ERROR_MESSAGES
       ? ERROR_MESSAGES[r.code as keyof typeof ERROR_MESSAGES]
       : undefined;
-  return { ...r, reason: r.reason || fromCode || ERROR_MESSAGES.server };
+  return { ...r, reason: r.reason || fromCode || ERROR_MESSAGES.invalid };
 }
 
 export function createDataStore(deps: DataStoreDeps): DataStore {
@@ -391,7 +414,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
         throw new ApiError(
           0,
           "invalid",
-          checked.error.issues[0]?.message ?? ERROR_MESSAGES.server,
+          checked.error.issues[0]?.message ?? ERROR_MESSAGES.invalid,
         );
       const queuedOffline = !online || unreachable;
       await mutate((q, ctx) => enqueueUpsert(q, id, checked.data, ctx));

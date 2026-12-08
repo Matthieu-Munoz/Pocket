@@ -117,18 +117,43 @@ export type PlanView = {
   sections: GroupSection[];
   /** No groups and no lines at all: _Ton plan est vide_. */
   empty: boolean;
+  /**
+   * The first month after this one in which a hidden active line starts, and
+   * how many lines start in exactly that month: the future month's footer
+   * _2 lignes ne commencent qu’en mars_ (plan.md § States). Lines starting
+   * later aren't counted, so the footer stays true; revealing still shows
+   * every line not started yet. Null when none.
+   */
+  notStarted: { count: number; from: MonthKey } | null;
 };
+
+/** A line not started yet, as Plan shows it once revealed: nothing planned. */
+function notPlanned(line: Line, month: MonthKey): PlannedLine {
+  return { line, month, planned: 0, override: null, carried: 0, dueDate: null };
+}
 
 /**
  * The month's plan by group, in plan order. A group shows when it plans
  * something this month, or when it is active and has no active line at all
  * (_Aucune ligne dans ce groupe_). A group whose lines all skip the month
- * (a yearly bill, a line not started yet) is hidden with them.
+ * (a yearly bill, a line not started yet) is hidden with them. `reveal`
+ * adds the lines not started yet to their groups (the footer's button).
  */
-export function planView(month: MonthKey, ctx: PlanContext): PlanView {
+export function planView(
+  month: MonthKey,
+  ctx: PlanContext,
+  opts: { reveal?: boolean } = {},
+): PlanView {
   const planned = planFor(month, ctx);
+  const later = ctx.lines.filter(
+    (l) => l.archivedAt === null && l.startMonth > month,
+  );
+  const [from = null] = later.map((l) => l.startMonth).sort();
+  const shown = opts.reveal
+    ? [...planned, ...later.map((l) => notPlanned(l, month))]
+    : planned;
   const byGroup = new Map<string, PlannedLine[]>();
-  for (const p of planned) {
+  for (const p of shown) {
     const list = byGroup.get(p.line.groupId) ?? [];
     list.push(p);
     byGroup.set(p.line.groupId, list);
@@ -149,5 +174,16 @@ export function planView(month: MonthKey, ctx: PlanContext): PlanView {
   const empty =
     !ctx.groups.some((g) => g.archivedAt === null) &&
     !ctx.lines.some((l) => l.archivedAt === null);
-  return { summary: planSummary(planned), sections, empty };
+  return {
+    summary: planSummary(planned),
+    sections,
+    empty,
+    notStarted:
+      from === null
+        ? null
+        : {
+            count: later.filter((l) => l.startMonth === from).length,
+            from,
+          },
+  };
 }

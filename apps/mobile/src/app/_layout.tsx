@@ -62,10 +62,10 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style={theme.dark ? "light" : "dark"} />
+      {/* Android's default stack transitions for pushed routes (11-platforms § Navigation). */}
       <Stack
         screenOptions={{
           headerShown: false,
-          animation: "fade",
           contentStyle: { backgroundColor: theme.colors.surface },
         }}
       >

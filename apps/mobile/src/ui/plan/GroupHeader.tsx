@@ -1,16 +1,20 @@
 // A group's header on Plan (pocket-components § Group header, Plan variant):
 // 24dp avatar, name, the month's planned total in pencil, and `expand_more`
-// turning 180° when expanded. A heading that is also the expand / collapse
+// turning 180° when expanded (`spring.spatial.fast`; reduced motion: it
+// swaps without turning). A heading that is also the expand / collapse
 // control; its expanded state is the control's own, not part of the label.
+// `space.8` above every header, the first included (it starts a section).
 import { motion, size, space } from "@pocket/tokens";
 import { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
 import { textStyle } from "../fonts";
+import { springFor } from "../motion";
 import { MoneyText } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
@@ -19,35 +23,25 @@ import { GroupAvatar } from "./GroupAvatar";
 import { groupLabel } from "./labels";
 import type { GroupSection } from "./plan-data";
 
-/**
- * `spring.spatial.fast` (Group header § States) as Reanimated's stiffness and
- * damping: damping = ratio × 2√(stiffness × mass), mass 1.
- */
-const CHEVRON_SPRING = {
-  stiffness: motion.expressive.spatialFast.stiffness,
-  damping:
-    motion.expressive.spatialFast.dampingRatio *
-    2 *
-    Math.sqrt(motion.expressive.spatialFast.stiffness),
-};
+/** `spring.spatial.fast` (Group header § States). */
+const CHEVRON_SPRING = springFor(motion.expressive.spatialFast);
 
 export function GroupHeader({
   section,
   expanded,
   onToggle,
-  first,
 }: {
   section: GroupSection;
   expanded: boolean;
   onToggle: () => void;
-  /** The first header sits closer to the summary. */
-  first: boolean;
 }) {
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   const turn = useSharedValue(expanded ? 1 : 0);
   useEffect(() => {
-    turn.value = withSpring(expanded ? 1 : 0, CHEVRON_SPRING);
-  }, [expanded, turn]);
+    const to = expanded ? 1 : 0;
+    turn.value = reduced ? to : withSpring(to, CHEVRON_SPRING);
+  }, [expanded, reduced, turn]);
   const chevron = useAnimatedStyle(() => ({
     transform: [{ rotate: `${turn.value * 180}deg` }],
   }));
@@ -61,7 +55,7 @@ export function GroupHeader({
       android_ripple={{
         color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
       }}
-      style={[styles.root, { marginTop: first ? space[4] : space[8] }]}
+      style={styles.root}
     >
       <GroupAvatar group={section.group} size="chip" />
       <Text
@@ -102,6 +96,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minHeight: size.touchTarget,
     paddingHorizontal: space[4],
+    marginTop: space[8],
     marginBottom: space[2],
     gap: space[2],
   },

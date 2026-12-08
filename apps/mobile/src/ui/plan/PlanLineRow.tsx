@@ -1,9 +1,18 @@
 // One line in Plan (pocket-components § Line row, Plan variant): group avatar,
 // name, the month's planned amount in pencil, and the schedule summary as
-// meta with its markers. The summary stays on one line: whole segments drop
-// (bounds, then mode, then day, then months) until it fits, never an ellipsis.
-// Read-only in Phase 1: the line editor comes later, so the row isn't a button.
-import type { Group, PlannedLine } from "@pocket/shared";
+// meta with its markers, each right after its words (`metaParts`). The
+// summary stays on one line: whole segments drop (bounds, then mode, then
+// day, then months) until it fits, never an ellipsis. The text and the spoken
+// label come from `@pocket/shared`, as on the web. Read-only in Phase 1: the
+// line editor comes later, so the row isn't a button.
+import {
+  type Group,
+  lineMeta,
+  maxDrop,
+  type PlannedLine,
+  type ScheduleContext,
+  spokenLineLabel,
+} from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { useState } from "react";
 import {
@@ -15,11 +24,10 @@ import {
 } from "react-native";
 import { textStyle } from "../fonts";
 import { MoneyText } from "../pocket/MoneyText";
-import { Icon } from "../system/Icon";
+import { Icon, type SymbolName } from "../system/Icon";
 import { useTheme } from "../theme";
 import { GroupAvatar } from "./GroupAvatar";
-import { lineLabel } from "./labels";
-import { fitMeta, lineMeta, maxDrop, type ScheduleOptions } from "./schedule";
+import { metaParts } from "./meta-parts";
 
 /** At 130% font scale and above, the amount moves under the name (03-typography § Scaling). */
 const STACK_AT_FONT_SCALE = 1.3;
@@ -32,7 +40,7 @@ export function PlanLineRow({
 }: {
   planned: PlannedLine;
   group: Group;
-  options: ScheduleOptions;
+  options: ScheduleContext;
   /** A hairline under the row, inset to the text (Plan's long lists). */
   divider: boolean;
 }) {
@@ -43,13 +51,14 @@ export function PlanLineRow({
   const fitKey = `${meta.text}|${width}|${fontScale}`;
   const [fit, setFit] = useState({ key: fitKey, drop: 0 });
   const drop = fit.key === fitKey ? fit.drop : 0;
-  const shown = fitMeta(meta, drop);
+  const shown = metaParts(meta, drop);
 
   const onMetaLayout = (e: TextLayoutEvent) => {
     if (e.nativeEvent.lines.length > 1 && drop < maxDrop(meta))
       setFit({ key: fitKey, drop: drop + 1 });
   };
 
+  const muted = theme.colors.onSurfaceVariant;
   const stacked = fontScale >= STACK_AT_FONT_SCALE;
   const amount = (
     <MoneyText
@@ -62,7 +71,7 @@ export function PlanLineRow({
   return (
     <View
       accessible
-      accessibilityLabel={lineLabel(planned, options)}
+      accessibilityLabel={spokenLineLabel(planned, options)}
       style={styles.row}
     >
       <GroupAvatar group={group} size="row" />
@@ -83,21 +92,21 @@ export function PlanLineRow({
         <View style={styles.metaRow}>
           <Text
             onTextLayout={onMetaLayout}
-            style={[
-              textStyle("bodyMedium"),
-              styles.meta,
-              { color: theme.colors.onSurfaceVariant },
-            ]}
+            style={[textStyle("bodyMedium"), styles.meta, { color: muted }]}
           >
-            {shown.text}
+            {shown.lead}
           </Text>
+          {shown.modeIcon ? <MetaIcon name={shown.modeIcon} /> : null}
+          {shown.rest ? (
+            <Text
+              onTextLayout={onMetaLayout}
+              style={[textStyle("bodyMedium"), styles.meta, { color: muted }]}
+            >
+              {shown.rest}
+            </Text>
+          ) : null}
           {shown.icons.map((icon) => (
-            <Icon
-              key={icon}
-              name={icon}
-              size={size.iconInline}
-              color={theme.colors.onSurfaceVariant}
-            />
+            <MetaIcon key={icon} name={icon} />
           ))}
         </View>
       </View>
@@ -106,6 +115,20 @@ export function PlanLineRow({
           style={[styles.divider, { backgroundColor: theme.pocket.divider }]}
         />
       ) : null}
+    </View>
+  );
+}
+
+/** A meta icon: 18dp, `onSurfaceVariant`, decorative (the words are spoken). */
+function MetaIcon({ name }: { name: SymbolName }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.metaIcon}>
+      <Icon
+        name={name}
+        size={size.iconInline}
+        color={colors.onSurfaceVariant}
+      />
     </View>
   );
 }
@@ -127,8 +150,9 @@ const styles = StyleSheet.create({
     gap: space[4],
   },
   name: { flexShrink: 1 },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: space[1] },
+  metaRow: { flexDirection: "row", alignItems: "center" },
   meta: { flexShrink: 1 },
+  metaIcon: { marginLeft: space[1] },
   // 1dp, inset 72dp: under the text, not the avatar.
   divider: {
     position: "absolute",

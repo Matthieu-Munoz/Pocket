@@ -1,8 +1,12 @@
 // Sending the queue and refreshing the cache, and the Sync status data
 // (patterns.md § Sync status, pocket-components § Sync status).
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { dataStore } from "./device";
-import type { SyncStatus } from "./store";
+import {
+  SENDING_SHOWN_AFTER_MS,
+  type SyncStatus,
+  shownSyncStatus,
+} from "./store";
 
 export type { SyncState, SyncStatus } from "./store";
 
@@ -22,14 +26,29 @@ export function refresh(): Promise<void> {
 
 /**
  * `idle`: nothing to show. `offline`: no connection (or the server can't be
- * reached), `queued` ops waiting. `sending`: a sync is in progress.
+ * reached), `queued` ops waiting. `sending`: a sync has been in progress for
+ * more than 300 ms (`shownSyncStatus`; a quicker one shows nothing new).
  * `failed`: `failed` ops were rejected (they wait for _Réessayer_).
  */
 export function useSyncStatus(): SyncStatus {
   const store = dataStore();
-  return useSyncExternalStore(
+  const status = useSyncExternalStore(
     store.subscribe,
     store.getStatus,
     store.getStatus,
   );
+  const sending = status.state === "sending";
+  // The status shown before the current send, and whether it has lasted.
+  const [before, setBefore] = useState<SyncStatus>(status);
+  const [lasted, setLasted] = useState(false);
+  useEffect(() => {
+    if (!sending) setBefore(status);
+  }, [sending, status]);
+  useEffect(() => {
+    setLasted(false);
+    if (!sending) return;
+    const timer = setTimeout(() => setLasted(true), SENDING_SHOWN_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [sending]);
+  return shownSyncStatus(status, before, lasted ? SENDING_SHOWN_AFTER_MS : 0);
 }

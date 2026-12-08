@@ -11,7 +11,13 @@
 // transaction still counts as possibly there. A `tx.delete` answered
 // `not_found` is done, and proves nothing: it leaves the queue without going
 // to `sent`.
-import type { Id, SyncOp, SyncResult, TransactionUpsert } from "@pocket/shared";
+import {
+  ERROR_MESSAGES,
+  type Id,
+  type SyncOp,
+  type SyncResult,
+  type TransactionUpsert,
+} from "@pocket/shared";
 
 /** One operation the phone made, in the queue. */
 export type QueuedOp = {
@@ -223,7 +229,8 @@ export function applyResults(q: QueueState, results: SyncResult[]): QueueState {
     if (!result) pending.push(o);
     else if (result.status === "ok") sent.push({ ...o, failure: null });
     else if (result.code === "not_found" && o.op.kind === "tx.delete") continue;
-    else pending.push({ ...o, failure: result.reason ?? "rejected" });
+    else
+      pending.push({ ...o, failure: result.reason ?? ERROR_MESSAGES.invalid });
   }
   return { ...q, pending, sent };
 }

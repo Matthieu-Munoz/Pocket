@@ -1,0 +1,19 @@
+// Plan's timing rules, pure so they can be tested: screen arrival's stagger
+// (06-motion-haptics § Screen arrival), the month slide's direction
+// (§ Transitions, Month switching) and the loading threshold
+// (patterns § Loading).
+import type { MonthKey } from "@pocket/shared";
+import { motion } from "@pocket/tokens";
+
+/** Row `index`'s arrival delay: `stagger-list` apart, rows after the eighth with the eighth. */
+export function arrivalDelay(index: number): number {
+  return Math.min(index, motion.stagger.cap - 1) * motion.stagger.list;
+}
+
+/** +1 when `to` is later than `from` (content slides in from the end), −1 earlier, 0 same. */
+export function monthDirection(from: MonthKey, to: MonthKey): 1 | -1 | 0 {
+  return to > from ? 1 : to < from ? -1 : 0;
+}
+
+/** Under 300 ms a load shows nothing; the skeleton comes after. */
+export const SKELETON_AFTER_MS = 300;

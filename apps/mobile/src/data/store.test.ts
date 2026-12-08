@@ -15,6 +15,8 @@ import {
   type DataStore,
   type DataStoreDeps,
   nextRetryDelay,
+  SENDING_SHOWN_AFTER_MS,
+  shownSyncStatus,
 } from "./store";
 import { bootstrapFixture, ids, tid, upsertBody } from "./test-fixtures";
 import type { BalanceEngine } from "./view";
@@ -373,7 +375,7 @@ describe("sending the queue", () => {
     });
   });
 
-  it("a rejection without a reason reads from its code, else says the server failed", async () => {
+  it("a rejection without a reason reads from its code, else says the request is invalid (R35)", async () => {
     const store = await cachedStore();
     server.rejectWhen((op) =>
       op.kind === "tx.upsert"
@@ -387,7 +389,7 @@ describe("sending the queue", () => {
     await flush();
     const failures = store.getLocal().data?.failures;
     expect(failures?.[T1]?.reason).toBe(ERROR_MESSAGES.not_found);
-    expect(failures?.[T2]?.reason).toBe(ERROR_MESSAGES.server);
+    expect(failures?.[T2]?.reason).toBe(ERROR_MESSAGES.invalid);
   });
 
   it("an invalid batch (400) fails only the ops that break the contract", async () => {
@@ -670,5 +672,33 @@ describe("cache and refresh", () => {
     expect(listener).toHaveBeenCalled();
     expect(store.getLocal()).not.toBe(a);
     unsubscribe();
+  });
+});
+
+describe("shownSyncStatus (Sync status: Sending over 300 ms)", () => {
+  const idle = { state: "idle", queued: 0, failed: 0 } as const;
+  const sending = { state: "sending", queued: 1, failed: 0 } as const;
+  const offline = { state: "offline", queued: 1, failed: 0 } as const;
+
+  it("waits 300 ms before showing sending", () => {
+    expect(SENDING_SHOWN_AFTER_MS).toBe(300);
+    expect(shownSyncStatus(sending, idle, 0)).toEqual({
+      ...sending,
+      state: "idle",
+    });
+    expect(shownSyncStatus(sending, idle, 299)).toEqual({
+      ...sending,
+      state: "idle",
+    });
+    expect(shownSyncStatus(sending, idle, 300)).toEqual(sending);
+  });
+
+  it("keeps the state shown before the send meanwhile", () => {
+    expect(shownSyncStatus(sending, offline, 100).state).toBe("offline");
+  });
+
+  it("shows every other state at once", () => {
+    expect(shownSyncStatus(offline, idle, 0)).toEqual(offline);
+    expect(shownSyncStatus(idle, sending, 0)).toEqual(idle);
   });
 });
