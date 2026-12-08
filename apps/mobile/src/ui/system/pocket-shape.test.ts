@@ -1,7 +1,8 @@
-import { groups, pocket } from "@pocket/tokens";
+import { brandPocket } from "@pocket/shared";
+import { corner, groups, pocket } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { themeFor } from "../theme-map";
-import { pocketDepth, toneColors } from "./pocket-shape";
+import { pocketDepth, pocketTopRadius, toneColors } from "./pocket-shape";
 
 describe("toneColors", () => {
   it("draws the brand pocket in Encre with onBrand content", () => {
@@ -35,11 +36,26 @@ describe("pocketDepth", () => {
     expect(pocketDepth(100, 100)).toBe(50);
   });
 
-  it("keeps a wide card's curve shallow: a third of its height at most", () => {
-    expect(pocketDepth(360, 180)).toBe(60);
+  it("keeps a wide card's curve shallow: a quarter of its height (05-shape § The pocket card)", () => {
+    expect(pocketDepth(360, 180)).toBe(45);
+    expect(pocketDepth(300, 160)).toBe(40);
   });
 
   it("takes an explicit depth", () => {
     expect(pocketDepth(360, 180, 24)).toBe(24);
+  });
+});
+
+describe("pocketTopRadius", () => {
+  it("gives a square the brand pocket's corners (≈ 0.14 × width)", () => {
+    expect(pocketTopRadius(56, 56)).toBe(brandPocket(56).topRadius);
+  });
+
+  it("gives a wide card corner.large", () => {
+    expect(pocketTopRadius(360, 180)).toBe(corner.large);
+  });
+
+  it("takes an explicit radius", () => {
+    expect(pocketTopRadius(56, 56, 4)).toBe(4);
   });
 });
