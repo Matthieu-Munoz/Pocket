@@ -121,8 +121,8 @@ export type PlanView = {
    * The first month after this one in which a hidden active line starts, and
    * how many lines start in exactly that month: the future month's footer
    * _2 lignes ne commencent qu’en mars_ (plan.md § States). Lines starting
-   * later aren't counted, so the footer stays true; revealing still shows
-   * every line not started yet. Null when none.
+   * later aren't counted, so the footer stays true, and revealing shows
+   * exactly the lines it counts. Null when none.
    */
   notStarted: { count: number; from: MonthKey } | null;
 };
@@ -137,7 +137,7 @@ function notPlanned(line: Line, month: MonthKey): PlannedLine {
  * something this month, or when it is active and has no active line at all
  * (_Aucune ligne dans ce groupe_). A group whose lines all skip the month
  * (a yearly bill, a line not started yet) is hidden with them. `reveal`
- * adds the lines not started yet to their groups (the footer's button).
+ * adds the lines the footer counts to their groups (the footer's button).
  */
 export function planView(
   month: MonthKey,
@@ -149,8 +149,9 @@ export function planView(
     (l) => l.archivedAt === null && l.startMonth > month,
   );
   const [from = null] = later.map((l) => l.startMonth).sort();
+  const counted = later.filter((l) => l.startMonth === from);
   const shown = opts.reveal
-    ? [...planned, ...later.map((l) => notPlanned(l, month))]
+    ? [...planned, ...counted.map((l) => notPlanned(l, month))]
     : planned;
   const byGroup = new Map<string, PlannedLine[]>();
   for (const p of shown) {
@@ -182,7 +183,7 @@ export function planView(
       from === null
         ? null
         : {
-            count: later.filter((l) => l.startMonth === from).length,
+            count: counted.length,
             from,
           },
   };

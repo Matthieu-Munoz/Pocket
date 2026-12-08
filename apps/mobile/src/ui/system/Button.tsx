@@ -5,6 +5,7 @@
 // wrapper that hugs the button can't shrink it (`target-layout.ts`).
 // Loading: the progress indicator takes the icon's place and the label stays;
 // without an icon it takes the label's place at the same width (as on web).
+// Under Remove animations it is a static arc (06-motion § Button progress).
 import { size } from "@pocket/tokens";
 import {
   ActivityIndicator,
@@ -14,12 +15,14 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { BUTTON_METRICS, type ButtonVariant, buttonLook } from "./button-look";
 import { Icon, type SymbolName } from "./Icon";
 import { PressBase } from "./PressBase";
 import { BUTTON_TARGET } from "./target-layout";
+import { useReducedMotion } from "./useReducedMotion";
 
 export type { ButtonVariant };
 
@@ -53,7 +56,10 @@ export function Button({
   const theme = useTheme();
   const look = buttonLook(variant, theme, disabled);
   const labelStyle = textStyle("labelLarge");
-  const progress = (
+  const reduced = useReducedMotion();
+  const progress = reduced ? (
+    <StaticArc color={look.content} />
+  ) : (
     <ActivityIndicator size={size.buttonProgress} color={look.content} />
   );
   return (
@@ -136,3 +142,27 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 });
+
+/** Three quarters of a circle, still: the progress indicator without motion. */
+function StaticArc({ color }: { color: string }) {
+  const d = size.buttonProgress;
+  const stroke = 2;
+  const r = (d - stroke) / 2;
+  const c = d / 2;
+  return (
+    <Svg
+      width={d}
+      height={d}
+      viewBox={`0 0 ${d} ${d}`}
+      testID="button-progress-static"
+    >
+      <Path
+        d={`M ${c} ${c - r} A ${r} ${r} 0 1 1 ${c - r} ${c}`}
+        stroke={color}
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        fill="none"
+      />
+    </Svg>
+  );
+}

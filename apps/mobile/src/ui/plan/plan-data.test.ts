@@ -301,14 +301,14 @@ describe("planView", () => {
     });
   });
 
-  it("still reveals every line not started yet, whatever month it starts", () => {
+  it("reveals exactly the lines the footer counts", () => {
+    // _1 ligne ne commence qu’en mars_: the button shows Sorties, not Coiffeur.
     const later = starting(m("2027-03"), m("2027-05"));
     const ids = planView(m("2027-01"), later, { reveal: true })
       .sections.flatMap((s) => s.lines)
       .map((p) => p.line.id);
-    expect(ids).toEqual(
-      expect.arrayContaining([X.lines.sorties, X.lines.coiffeur]),
-    );
+    expect(ids).toContain(X.lines.sorties);
+    expect(ids).not.toContain(X.lines.coiffeur);
   });
 
   it("reveals them in their groups, planning nothing yet", () => {

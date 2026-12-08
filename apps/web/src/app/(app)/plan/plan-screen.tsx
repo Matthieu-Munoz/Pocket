@@ -814,10 +814,11 @@ export function PlanScreen(props: PlanScreenProps) {
       ) : null}
       <div className={cx(hasDetail && "max-large:hidden")}>
         <TopAppBar title="Plan" topLevel actions={<Menu items={pageMenu} />} />
-        {/* ds-web-kit adds today/rules: pass today={props.today} rules={props.rules} once merged. */}
         <MonthSwitcher
           month={month}
           current={current}
+          today={props.today}
+          rules={props.rules}
           min={props.min}
           max={props.max}
           hrefFor={(m) => {
