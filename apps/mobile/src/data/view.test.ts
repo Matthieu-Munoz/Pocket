@@ -17,7 +17,14 @@ import {
   undoDelete,
 } from "./queue";
 import { emptyQueue } from "./storage";
-import { bootstrapFixture, ids, month, tid, upsertBody } from "./test-fixtures";
+import {
+  bootstrapFixture,
+  date,
+  ids,
+  month,
+  tid,
+  upsertBody,
+} from "./test-fixtures";
 import { applyQueue, type BalanceEngine } from "./view";
 
 const NOW = "2026-12-10T09:00:00.000Z";
@@ -290,19 +297,142 @@ describe("applyQueue: balances", () => {
     );
     expect(byId(view(b, q).pots, VOYAGE).owedBack).toBe(18000 + 100);
   });
+});
 
-  // The real engine (engine-logging, wave 2a) still throws on this branch;
-  // the orchestrator turns these on after the merge.
-  it.todo(
-    "with the real engine: a queued 12,90 € expense on Compte courant shows 1 469,45 € (146945)",
-  );
-  it.todo(
-    "with the real engine: a queued 100 € transfer from Compte courant to Voyage shows Compte courant 1 382,35 € (138235), Livret A 6 300,00 € (630000), Voyage 1 900,00 € (190000)",
-  );
-  it.todo(
-    "with the real engine: a queued before-Pocket entry or a queued delete of a deleted transaction changes no balance",
-  );
-  it.todo(
-    "with the real engine: a queued 320 € payment on the Prêt auto line shows 2 920,00 € (292000) remaining",
-  );
+describe("applyQueue: balances with the real engine", () => {
+  const real = (b: BootstrapResponse, q: QueueState) => applyQueue(b, q);
+  /** A cached transaction on Compte courant (the server's figures already reflect it). */
+  const cachedTx = (overrides: Partial<Transaction>): Transaction => ({
+    id: tid(50),
+    createdAt: "2026-12-01T08:00:00.000Z",
+    updatedAt: "2026-12-01T08:00:00.000Z",
+    type: "expense",
+    amount: 4500,
+    date: date("2026-11-20"),
+    countsFor: month("2026-11"),
+    accountId: CC,
+    potId: null,
+    toAccountId: null,
+    toPotId: null,
+    lineId: ids.lines.animaux,
+    description: "Avant Pocket",
+    paidFromPotId: null,
+    tags: [],
+    beforePocket: false,
+    source: "manual",
+    occurrenceMonth: null,
+    deletedAt: null,
+    clientOpId: null,
+    ...overrides,
+  });
+
+  it("a queued 12,90 € expense on Compte courant shows 1 469,45 € (146945)", () => {
+    const b = bootstrapFixture();
+    const q = enqueueUpsert(emptyQueue(), NEW, upsertBody(), context(b));
+    expect(byId(real(b, q).accounts, CC).balance).toBe(146945);
+  });
+
+  it("a queued 100 € transfer from Compte courant to Voyage moves both accounts and the pot", () => {
+    const b = bootstrapFixture();
+    const q = enqueueUpsert(
+      emptyQueue(),
+      NEW,
+      upsertBody({
+        type: "transfer",
+        amount: 10000,
+        accountId: CC,
+        toAccountId: LIVRET,
+        toPotId: VOYAGE,
+        lineId: null,
+      }),
+      context(b),
+    );
+    const data = real(b, q);
+    expect(byId(data.accounts, CC).balance).toBe(138235);
+    expect(byId(data.accounts, LIVRET).balance).toBe(630000);
+    expect(byId(data.pots, VOYAGE)).toMatchObject({
+      balance: 190000,
+      owedBack: 18000,
+    });
+  });
+
+  it("a queued edit of a before-Pocket entry changes no balance", () => {
+    const b = bootstrapFixture();
+    const entry = cachedTx({ beforePocket: true });
+    b.transactions.push(entry);
+    const q = enqueueUpsert(
+      emptyQueue(),
+      entry.id,
+      upsertBody({ amount: 9900, date: entry.date }),
+      context(b),
+    );
+    const data = real(b, q);
+    expect(byId(data.transactions, entry.id)).toMatchObject({
+      amount: 9900,
+      beforePocket: true,
+    });
+    expect(byId(data.accounts, CC).balance).toBe(148235);
+  });
+
+  it("a queued expense dated before the account's starting date changes no balance", () => {
+    const b = bootstrapFixture();
+    const q = enqueueUpsert(
+      emptyQueue(),
+      NEW,
+      upsertBody({ date: date("2026-11-30") }),
+      context(b),
+    );
+    expect(byId(real(b, q).accounts, CC).balance).toBe(148235);
+  });
+
+  it("a queued delete of a deleted transaction changes no balance", () => {
+    const b = bootstrapFixture();
+    const gone = cachedTx({
+      date: date("2026-12-08"),
+      countsFor: month("2026-12"),
+      deletedAt: "2026-12-09T08:00:00.000Z",
+    });
+    b.transactions.push(gone);
+    const q = enqueueDelete(emptyQueue(), gone.id, context(b));
+    expect(sendable(q).map((op) => op.kind)).toEqual(["tx.delete"]);
+    expect(byId(real(b, q).accounts, CC).balance).toBe(148235);
+  });
+
+  it("a queued 320 € payment on the Prêt auto line shows 2 920,00 € (292000) remaining", () => {
+    const b = bootstrapFixture();
+    const q = enqueueUpsert(
+      emptyQueue(),
+      NEW,
+      upsertBody({ amount: 32000, lineId: ids.lines.pretAuto }),
+      context(b),
+    );
+    const data = real(b, q);
+    expect(byId(data.accounts, PRET_AUTO).balance).toBe(292000);
+    expect(byId(data.accounts, CC).balance).toBe(148235 - 32000);
+  });
+
+  it("a delete holding a failed edit shows the row deleted, out of the balance, with no failure", () => {
+    const b = bootstrapFixture();
+    const ctx = context(b);
+    const txOnCc = live(b.transactions).find(
+      (t) => t.accountId === CC && t.type === "expense" && !t.beforePocket,
+    );
+    if (!txOnCc) throw new Error("no expense on Compte courant");
+    let q = enqueueUpsert(
+      emptyQueue(),
+      txOnCc.id,
+      upsertBody({ amount: txOnCc.amount + 1000 }),
+      ctx,
+    );
+    q = markAttempted(q, [tid("a1")]);
+    q = applyResults(q, [
+      { opId: tid("a1"), status: "rejected", reason: "Compte supprimé" },
+    ]);
+    q = enqueueDelete(q, txOnCc.id, ctx);
+    const data = real(b, q);
+    expect(byId(data.transactions, txOnCc.id).deletedAt).not.toBeNull();
+    expect(data.failures[txOnCc.id]).toBeUndefined();
+    expect(data.delivery[txOnCc.id]).toBe("queued");
+    expect(byId(data.accounts, CC).balance).toBe(148235 + txOnCc.amount);
+  });
 });
