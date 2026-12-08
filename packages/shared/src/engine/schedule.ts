@@ -1,8 +1,20 @@
 // Line schedules and the plan (docs/spec/02-concepts.md#line, #weekly-lines,
 // #instalment-purchase, #plan). Implemented in Phase 1 (engine-schedule).
-import type { Frequency, Line } from "../domain/lines";
-import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
-import { type MonthStartRule, monthsBetween } from "./calendar";
+import { DATED_LINE_KINDS, type Frequency, type Line } from "../domain/lines";
+import {
+  type Cents,
+  type IsoDate,
+  lastDayOfMonth,
+  type MonthKey,
+  makeIsoDate,
+  parseMonthKey,
+} from "../domain/primitives";
+import {
+  addMonths,
+  budgetMonthRange,
+  type MonthStartRule,
+  monthsBetween,
+} from "./calendar";
 import { notImplemented } from "./stub";
 import type { PlanContext, PlannedLine, PlanSummary } from "./types";
 
@@ -46,13 +58,55 @@ export function plannedAmount(
  * month the budget month starts in, or in the next one when that day comes
  * before the start day; a day past a month's end falls on its last day. Null
  * for spending lines.
+ *
+ * "The start day" is the setting (the rule's day), not the day a short month
+ * clamps it to: with start day 31, budget month février runs 28 Feb → 30 Mar
+ * and due day 30 falls on 30 March, not on 28 February. With start days 29–31
+ * a budget month can hold no such day at all (31 Jan → 27 Feb has no 30th):
+ * the date then falls on the budget month's last day, so it always lies
+ * within `budgetMonthRange(month, rules)`.
  */
 export function dueDate(
   line: Line,
   month: MonthKey,
   rules: MonthStartRule[],
 ): IsoDate | null {
-  return notImplemented("schedule.dueDate", line, month, rules);
+  if (!DATED_LINE_KINDS.includes(line.kind) || line.dueDay === null) {
+    return null;
+  }
+  const target =
+    line.dueDay < ruleStartDay(month, rules) ? addMonths(month, 1) : month;
+  const [y, m] = parseMonthKey(target);
+  const date = makeIsoDate(y, m, Math.min(line.dueDay, lastDayOfMonth(y, m)));
+  // Never before the start (the start day is the rule's day, clamped the same
+  // way); past the end only when the budget month has no such day.
+  const { end } = budgetMonthRange(month, rules);
+  if (date > end) return end;
+  return date;
+}
+
+/**
+ * The start day the rules set for a month, before the day 29–31 clamp. Same
+ * lookup as `budgetMonthRange`: the latest rule from that month or earlier,
+ * else the earliest rule.
+ */
+function ruleStartDay(month: MonthKey, rules: MonthStartRule[]): number {
+  let found: MonthStartRule | undefined;
+  for (const rule of rules) {
+    if (
+      rule.fromMonth <= month &&
+      (!found || rule.fromMonth > found.fromMonth)
+    ) {
+      found = rule;
+    }
+  }
+  if (!found) {
+    for (const rule of rules) {
+      if (!found || rule.fromMonth < found.fromMonth) found = rule;
+    }
+  }
+  if (!found) throw new Error("No month start rule");
+  return found.startDay;
 }
 
 /**
