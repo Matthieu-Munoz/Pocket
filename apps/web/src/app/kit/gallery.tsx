@@ -216,7 +216,7 @@ function Sections() {
             className="text-end"
           />
           <span className="text-body-large">Revenu enregistré</span>
-          <MoneyText cents={240000} sign="always" className="text-end" />
+          <MoneyText cents={240000} sign="ledger" className="text-end" />
           <span className="text-body-large">Ajustement</span>
           <MoneyText cents={-1240} className="text-end" />
           <span className="col-span-2 text-body-large">Déjà dépensé</span>

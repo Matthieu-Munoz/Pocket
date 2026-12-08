@@ -29,10 +29,14 @@ describe("spokenAmount", () => {
     expect(spokenAmount(150, "planned")).toBe("1 euro 50 prévus");
   });
 
-  it("says moins and plus for signed amounts", () => {
+  it("says moins and plus as the sign mode shows them", () => {
     expect(spokenAmount(-4800, "real")).toBe("moins 48 euros");
-    expect(spokenAmount(240000, "real", { plus: true })).toBe(
+    expect(spokenAmount(240000, "real", { sign: "ledger" })).toBe(
       "plus 2400 euros",
+    );
+    expect(spokenAmount(-4800, "real", { sign: "spending" })).toBe("48 euros");
+    expect(spokenAmount(-15500, "planned", { sign: "none" })).toBe(
+      "155 euros prévus",
     );
   });
 });

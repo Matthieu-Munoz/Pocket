@@ -36,11 +36,23 @@ describe("formatMoney", () => {
     expect(formatMoney(11667)).toBe("116,67\u00A0€");
   });
 
-  it("signs positive amounts only with sign: always, and never signs zero", () => {
-    expect(formatMoney(1800, { sign: "always" })).toBe("+18\u00A0€");
-    expect(formatMoney(-1800, { sign: "always" })).toBe("\u221218\u00A0€");
-    expect(formatMoney(0)).toBe("0\u00A0€");
-    expect(formatMoney(0, { sign: "always" })).toBe("0\u00A0€");
+  it("signs with the four sign modes, and never signs zero", () => {
+    // negativeOnly (the default): − below zero only.
+    expect(formatMoney(1800)).toBe("18\u00A0€");
+    expect(formatMoney(-1800, { sign: "negativeOnly" })).toBe(
+      "\u221218\u00A0€",
+    );
+    // ledger: − out, + in.
+    expect(formatMoney(1800, { sign: "ledger" })).toBe("+18\u00A0€");
+    expect(formatMoney(-1800, { sign: "ledger" })).toBe("\u221218\u00A0€");
+    // spending: expenses (money out) unsigned, income and refunds with +.
+    expect(formatMoney(-1800, { sign: "spending" })).toBe("18\u00A0€");
+    expect(formatMoney(1800, { sign: "spending" })).toBe("+18\u00A0€");
+    // none: never signed.
+    expect(formatMoney(-1800, { sign: "none" })).toBe("18\u00A0€");
+    expect(formatMoney(1800, { sign: "none" })).toBe("18\u00A0€");
+    for (const sign of ["spending", "ledger", "negativeOnly", "none"] as const)
+      expect(formatMoney(0, { sign })).toBe("0\u00A0€");
     expect(formatMoney(0, { decimals: "always" })).toBe("0,00\u00A0€");
   });
 
@@ -125,11 +137,15 @@ describe("spokenMoney", () => {
     expect(spokenMoney(0)).toBe("0 euro");
   });
 
-  it("says moins for negatives and plus only when asked", () => {
+  it("says moins and plus as the sign mode shows them", () => {
     expect(spokenMoney(-123456)).toBe("moins 1234 euros 56");
     expect(spokenMoney(-4800)).toBe("moins 48 euros");
-    expect(spokenMoney(240000, { sign: "always" })).toBe("plus 2400 euros");
-    expect(spokenMoney(0, { sign: "always" })).toBe("0 euro");
+    expect(spokenMoney(240000, { sign: "ledger" })).toBe("plus 2400 euros");
+    expect(spokenMoney(-4800, { sign: "ledger" })).toBe("moins 48 euros");
+    expect(spokenMoney(-4800, { sign: "spending" })).toBe("48 euros");
+    expect(spokenMoney(240000, { sign: "spending" })).toBe("plus 2400 euros");
+    expect(spokenMoney(-4800, { sign: "none" })).toBe("48 euros");
+    expect(spokenMoney(0, { sign: "ledger" })).toBe("0 euro");
   });
 
   it("adds prévus after a planned amount", () => {

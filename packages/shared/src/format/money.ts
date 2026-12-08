@@ -11,9 +11,19 @@ export const NBSP = " ";
 /** The real minus sign. */
 export const MINUS = "−";
 
+/**
+ * How an amount is signed (pocket-components § Money, Sign modes). Amounts
+ * come in signed as money moves: negative is money out, positive money in.
+ * - `negativeOnly` (default): − only below zero (margins, the hero, balances);
+ * - `ledger`: − out, + in (account history, adjustments);
+ * - `spending`: money out unsigned, money in with + (Activity, day totals);
+ * - `none`: never signed (plan amounts, targets).
+ * Zero is never signed.
+ */
+export type SignMode = "spending" | "ledger" | "negativeOnly" | "none";
+
 export type MoneyFormatOptions = {
-  /** `auto`: − only when negative. `always`: + for positive too. Zero is never signed. */
-  sign?: "auto" | "always";
+  sign?: SignMode;
   /** `auto`: drop `,00` (planned amounts). `always`: keep it (real amounts). */
   decimals?: "auto" | "always";
 };
@@ -22,10 +32,16 @@ function groupThousands(digits: string): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, NARROW_NBSP);
 }
 
-function signPrefix(cents: Cents, sign: "auto" | "always"): string {
-  if (cents < 0) return MINUS;
-  if (cents > 0 && sign === "always") return "+";
+/** Which sign an amount shows: `-`, `+` or none. */
+function signOf(cents: Cents, sign: SignMode): "-" | "+" | "" {
+  if (cents < 0) return sign === "ledger" || sign === "negativeOnly" ? "-" : "";
+  if (cents > 0) return sign === "ledger" || sign === "spending" ? "+" : "";
   return "";
+}
+
+function signPrefix(cents: Cents, sign: SignMode): string {
+  const s = signOf(cents, sign);
+  return s === "-" ? MINUS : s;
 }
 
 /** `1 234,56 €`, `−12 €`, `+18 €` (French typography, integer cents in). */
@@ -33,7 +49,7 @@ export function formatMoney(
   cents: Cents,
   opts: MoneyFormatOptions = {},
 ): string {
-  const { sign = "auto", decimals = "auto" } = opts;
+  const { sign = "negativeOnly", decimals = "auto" } = opts;
   const abs = Math.abs(cents);
   const euros = Math.floor(abs / 100);
   const rest = abs % 100;
@@ -88,8 +104,8 @@ export function hasTooManyDecimals(input: string): boolean {
 export type SpokenMoneyOptions = {
   /** Adds _prévus_ (planned amounts: the slant is invisible to a screen reader). */
   planned?: boolean;
-  /** `always` says _plus_ before a positive amount. */
-  sign?: "auto" | "always";
+  /** Says _moins_ and _plus_ where the sign mode shows − and +. */
+  sign?: SignMode;
 };
 
 /**
@@ -101,7 +117,7 @@ export function spokenMoney(
   cents: Cents,
   opts: SpokenMoneyOptions = {},
 ): string {
-  const { planned = false, sign = "auto" } = opts;
+  const { planned = false, sign = "negativeOnly" } = opts;
   const abs = Math.abs(cents);
   const euros = Math.floor(abs / 100);
   const rest = abs % 100;
@@ -118,8 +134,8 @@ export function spokenMoney(
       plural = true;
     }
   }
-  const prefix =
-    cents < 0 ? "moins " : cents > 0 && sign === "always" ? "plus " : "";
+  const shown = signOf(cents, sign);
+  const prefix = shown === "-" ? "moins " : shown === "+" ? "plus " : "";
   const suffix = planned ? (plural ? " prévus" : " prévu") : "";
   return `${prefix}${words}${suffix}`;
 }

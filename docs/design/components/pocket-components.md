@@ -113,7 +113,7 @@ On web the same axes are set with `font-variation-settings`; `tnum` and `lnum` a
 | `negativeOnly` | `−` only when below zero                       | margins, leftovers, the hero, balances  |
 | `none`         | never signed                                   | plan amounts, targets, _sur 155 €_      |
 
-The minus is U+2212. A zero is never signed.
+The minus is U+2212. A zero is never signed. The amount reaches the formatter signed as money moves (negative is money out); the mode only decides which signs show (`formatMoney` and `spokenMoney` in `packages/shared`, the `sign` prop of `MoneyText` on both platforms).
 
 **Cents modes.**
 

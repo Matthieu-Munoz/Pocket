@@ -1,4 +1,9 @@
-import { type Cents, formatMoney, spokenMoney } from "@pocket/shared";
+import {
+  type Cents,
+  formatMoney,
+  type SignMode,
+  spokenMoney,
+} from "@pocket/shared";
 import { cx } from "@/ui/system/cx";
 
 export type AmountStyle = "display" | "title" | "body" | "small" | "caption";
@@ -25,8 +30,12 @@ export type MoneyTextProps = {
   /** `plain`: real amount, ink, upright. `pencil`: planned, slanted, `pocket.pencil`. */
   style?: "plain" | "pencil";
   size?: AmountStyle;
-  /** `always` adds `+` to positive amounts (lists that mix in and out). */
-  sign?: "auto" | "always";
+  /**
+   * pocket-components § Money, Sign modes; `cents` is signed as money moves
+   * (negative out). `negativeOnly` (default): − below zero. `ledger`: − out,
+   * + in. `spending`: out unsigned, in with +. `none`: never signed.
+   */
+  sign?: SignMode;
   /** Default: real amounts always show cents, planned ones hide `,00`. */
   decimals?: "auto" | "always";
   /** Inside a row whose own label already speaks the amount: no separate spoken text. */
@@ -43,7 +52,7 @@ export function MoneyText({
   cents,
   style = "plain",
   size = "body",
-  sign = "auto",
+  sign = "negativeOnly",
   decimals,
   inRow = false,
   className,

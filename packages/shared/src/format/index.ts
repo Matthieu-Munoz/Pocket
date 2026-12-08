@@ -14,6 +14,7 @@ export {
   NARROW_NBSP,
   NBSP,
   parseMoney,
+  type SignMode,
   type SpokenMoneyOptions,
   spokenMoney,
 } from "./money";

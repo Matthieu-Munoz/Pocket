@@ -98,7 +98,7 @@ export function OverridesSection({
               <MoneyText
                 cents={o.amount}
                 style="pencil"
-                sign={line.frequency === "weekly" ? "always" : "auto"}
+                sign={line.frequency === "weekly" ? "ledger" : "negativeOnly"}
               />
               <IconButton
                 icon="delete"
