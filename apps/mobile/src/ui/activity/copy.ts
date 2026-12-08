@@ -43,6 +43,8 @@ export const ACTIVITY_COPY = {
   tagChip: "Étiquette",
   accountChip: "Compte",
   typeChip: "Type",
+  /** 09-content § Forms and dialogs: Multi-select apply. */
+  apply: "Appliquer",
   thisMonth: "Ce mois-ci",
   lastMonth: "Mois dernier",
   thisYear: "Cette année",

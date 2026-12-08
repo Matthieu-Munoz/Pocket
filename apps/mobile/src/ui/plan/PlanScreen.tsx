@@ -29,6 +29,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { useSharedMonth } from "../activity/session";
 import { COPY } from "../copy";
 import { springFor } from "../motion";
 import { EmptyState } from "../pocket/EmptyState";
@@ -181,7 +182,8 @@ function PlanContent({
     [source, today],
   );
   const ctx = useMemo(() => buildPlanContext(source, today), [source, today]);
-  const [picked, setPicked] = useState<MonthKey | null>(null);
+  // Shared with Activity for the session (patterns § Month navigation).
+  const [picked, setPicked] = useSharedMonth();
   const month =
     picked && picked >= bounds.first && picked <= bounds.last
       ? picked

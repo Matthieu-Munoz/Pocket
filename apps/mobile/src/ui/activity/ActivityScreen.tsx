@@ -61,8 +61,8 @@ import { openAdd, openPlan } from "./routes";
 import { SearchView } from "./SearchView";
 import {
   useSessionFilters,
-  useSessionMonth,
   useSessionSearchOpen,
+  useSharedMonth,
 } from "./session";
 import { useDelete } from "./useDelete";
 import { useOlderMonth } from "./useOlderMonth";
@@ -218,7 +218,7 @@ function MonthView({
     () => monthBounds(data.rules, today),
     [data.rules, today],
   );
-  const [picked, setPicked] = useSessionMonth();
+  const [picked, setPicked] = useSharedMonth();
   const month: MonthKey =
     picked && picked >= bounds.first && picked <= bounds.last
       ? picked
@@ -301,6 +301,7 @@ function MonthView({
     items.push(
       <EmptyMonth
         key="empty"
+        month={month}
         future={future}
         current={month === bounds.current}
         planLabel={seePlanOf(monthWords(month, bounds.current))}
@@ -328,10 +329,12 @@ function MonthView({
 }
 
 function EmptyMonth({
+  month,
   future,
   current,
   planLabel,
 }: {
+  month: MonthKey;
   future: boolean;
   current: boolean;
   planLabel: string;
@@ -339,7 +342,7 @@ function EmptyMonth({
   // Current month: the one action to add; a past month says the headline
   // only; a future month offers its plan (activity.md § States).
   const action = future ? (
-    <Button variant="text" label={planLabel} onPress={openPlan} />
+    <Button variant="text" label={planLabel} onPress={() => openPlan(month)} />
   ) : current ? (
     <Button variant="tonal" label={C.addExpense} onPress={openAdd} />
   ) : undefined;

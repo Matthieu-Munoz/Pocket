@@ -3,10 +3,16 @@
 // A set chip is selected, shows its value (_Ligne : Courses_) and ends with
 // `close`, which clears it; tapping its body reopens its picker, a bottom
 // sheet. _Effacer les filtres_ ends the row once two or more are set.
-import { ModalBottomSheet, RNHostView } from "@expo/ui/jetpack-compose";
+// _Période_ applies and closes when chosen; the multi-select sheets apply
+// with _Appliquer_ at their bottom (patterns § Pickers; `filter-sheet.ts`).
+import {
+  ModalBottomSheet,
+  type ModalBottomSheetRef,
+  RNHostView,
+} from "@expo/ui/jetpack-compose";
 import type { Id } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -24,6 +30,18 @@ import { RadioGroup } from "../system/RadioGroup";
 import { useTheme } from "../theme";
 import { ACTIVITY_COPY as C } from "./copy";
 import {
+  CHIP_ORDER,
+  type ChipKey,
+  cleared,
+  hasApply,
+  isSet,
+  openSheet,
+  type SheetEvent,
+  type SheetState,
+  sheetStep,
+  type TickList,
+} from "./filter-sheet";
+import {
   type ActivityFilters,
   chipLabels,
   type LineChoice,
@@ -38,8 +56,9 @@ import {
   UNPLANNED,
 } from "./filters";
 
-type ChipKey = "period" | "lines" | "tags" | "accounts" | "types";
-const ORDER: ChipKey[] = ["period", "lines", "tags", "accounts", "types"];
+/** The _Appliquer_ row under a multi-select list: the button and its padding. */
+const APPLY_ROW = size.touchTarget + space[2] + space[4];
+
 const NAMES: Record<ChipKey, string> = {
   period: C.periodChip,
   lines: C.lineChip,
@@ -47,21 +66,6 @@ const NAMES: Record<ChipKey, string> = {
   accounts: C.accountChip,
   types: C.typeChip,
 };
-
-function isSet(f: ActivityFilters, key: ChipKey): boolean {
-  if (key === "period") return f.period !== null;
-  if (key === "accounts") return f.accounts.length + f.pots.length > 0;
-  return f[key].length > 0;
-}
-
-function cleared(f: ActivityFilters, key: ChipKey): ActivityFilters {
-  if (key === "period") return { ...f, period: null };
-  if (key === "accounts") return { ...f, accounts: [], pots: [] };
-  return { ...f, [key]: [] };
-}
-
-const toggle = <T,>(list: T[], value: T): T[] =>
-  list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
 export function FilterChips({
   filters,
@@ -72,7 +76,7 @@ export function FilterChips({
   ctx: SearchContext;
   onChange: (f: ActivityFilters) => void;
 }) {
-  const [open, setOpen] = useState<ChipKey | null>(null);
+  const [sheet, setSheet] = useState<SheetState | null>(null);
   const labels = chipLabels(filters, ctx);
   return (
     <>
@@ -81,14 +85,14 @@ export function FilterChips({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
       >
-        {ORDER.map((key) => {
+        {CHIP_ORDER.map((key) => {
           const set = isSet(filters, key);
           return (
             <Chip
               key={key}
               label={labels[key]}
               selected={set}
-              onPress={() => setOpen(key)}
+              onPress={() => setSheet(openSheet(filters, key))}
               onRemove={set ? () => onChange(cleared(filters, key)) : undefined}
             />
           );
@@ -101,33 +105,56 @@ export function FilterChips({
           />
         ) : null}
       </ScrollView>
-      {open ? (
+      {sheet ? (
         <FilterSheet
-          which={open}
+          sheet={sheet}
           filters={filters}
           ctx={ctx}
-          onChange={onChange}
-          onClose={() => setOpen(null)}
+          onDraft={(draft) => setSheet({ ...sheet, draft })}
+          onDone={(apply) => {
+            setSheet(null);
+            if (apply) onChange(apply);
+          }}
         />
       ) : null}
     </>
   );
 }
 
-/** One chip's picker in a modal bottom sheet titled with the chip's name. */
+/**
+ * One chip's picker in a modal bottom sheet titled with the chip's name. A
+ * choice that closes it slides the sheet away first, then applies: in the
+ * month view the filters swap the month for the search view, which would
+ * otherwise drop the sheet without its exit.
+ */
 function FilterSheet({
-  which,
+  sheet,
   filters,
   ctx,
-  onChange,
-  onClose,
+  onDraft,
+  onDone,
 }: {
-  which: ChipKey;
+  sheet: SheetState;
+  /** The applied filters. */
   filters: ActivityFilters;
   ctx: SearchContext;
-  onChange: (f: ActivityFilters) => void;
-  onClose: () => void;
+  onDraft: (draft: ActivityFilters) => void;
+  /** The sheet is gone; apply these filters (null: no change). */
+  onDone: (apply: ActivityFilters | null) => void;
 }) {
+  const { which, draft } = sheet;
+  const ref = useRef<ModalBottomSheetRef>(null);
+  const closing = useRef(false);
+  const send = (event: SheetEvent) => {
+    if (closing.current) return;
+    const step = sheetStep(filters, sheet, event);
+    if (!step.close) return onDraft(step.draft);
+    closing.current = true;
+    // Dismissed by the user: the sheet is already on its way out.
+    if (event.type === "dismiss") return onDone(null);
+    const hidden = ref.current?.hide() ?? Promise.resolve();
+    void hidden.catch(() => {}).finally(() => onDone(step.apply));
+  };
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -137,7 +164,8 @@ function FilterSheet({
   return (
     <PocketHost style={styles.host} pointerEvents="none">
       <ModalBottomSheet
-        onDismissRequest={onClose}
+        ref={ref}
+        onDismissRequest={() => send({ type: "dismiss" })}
         containerColor={colors.surfaceContainerLow}
         skipPartiallyExpanded={which === "period" || which === "types"}
       >
@@ -153,14 +181,23 @@ function FilterSheet({
             >
               {NAMES[which]}
             </Text>
-            <ScrollView style={{ maxHeight }}>
-              <SheetBody
-                which={which}
-                filters={filters}
-                ctx={ctx}
-                onChange={onChange}
-              />
+            <ScrollView
+              style={{
+                maxHeight: hasApply(which) ? maxHeight - APPLY_ROW : maxHeight,
+              }}
+            >
+              <SheetBody which={which} draft={draft} ctx={ctx} send={send} />
             </ScrollView>
+            {hasApply(which) ? (
+              <View style={styles.apply}>
+                <Button
+                  variant="primary"
+                  label={C.apply}
+                  fullWidth
+                  onPress={() => send({ type: "apply" })}
+                />
+              </View>
+            ) : null}
           </View>
         </RNHostView>
       </ModalBottomSheet>
@@ -170,23 +207,26 @@ function FilterSheet({
 
 function SheetBody({
   which,
-  filters,
+  draft,
   ctx,
-  onChange,
+  send,
 }: {
   which: ChipKey;
-  filters: ActivityFilters;
+  /** The sheet's ticks (the applied filters when it opened, then each tick). */
+  draft: ActivityFilters;
   ctx: SearchContext;
-  onChange: (f: ActivityFilters) => void;
+  send: (event: SheetEvent) => void;
 }) {
+  const tick = (list: TickList) => (value: string) =>
+    send({ type: "tick", list, value });
   if (which === "period") {
     return (
       <View style={styles.pad}>
         <RadioGroup<Period>
           legend={C.periodChip}
           options={PERIODS.map((p) => ({ value: p, label: PERIOD_LABELS[p] }))}
-          value={filters.period}
-          onChange={(period) => onChange({ ...filters, period })}
+          value={draft.period}
+          onChange={(period) => send({ type: "period", period })}
         />
       </View>
     );
@@ -195,10 +235,8 @@ function SheetBody({
     return (
       <Checks<TypeFilter>
         options={TYPE_FILTERS.map((t) => ({ value: t, label: C.types[t] }))}
-        chosen={filters.types}
-        onToggle={(t) =>
-          onChange({ ...filters, types: toggle(filters.types, t) })
-        }
+        chosen={draft.types}
+        onToggle={tick("types")}
       />
     );
   }
@@ -217,10 +255,8 @@ function SheetBody({
           { value: UNPLANNED, label: C.unplanned },
           ...lines.map((l) => ({ value: l.id, label: l.name })),
         ]}
-        chosen={filters.lines}
-        onToggle={(id) =>
-          onChange({ ...filters, lines: toggle(filters.lines, id) })
-        }
+        chosen={draft.lines}
+        onToggle={tick("lines")}
       />
     );
   }
@@ -231,10 +267,8 @@ function SheetBody({
     return (
       <Checks<Id>
         options={tags.map((t) => ({ value: t.id, label: t.name }))}
-        chosen={filters.tags}
-        onToggle={(id) =>
-          onChange({ ...filters, tags: toggle(filters.tags, id) })
-        }
+        chosen={draft.tags}
+        onToggle={tick("tags")}
       />
     );
   }
@@ -251,20 +285,16 @@ function SheetBody({
         <View key={account.id}>
           <Checks<Id>
             options={[{ value: account.id, label: account.name }]}
-            chosen={filters.accounts}
-            onToggle={(id) =>
-              onChange({ ...filters, accounts: toggle(filters.accounts, id) })
-            }
+            chosen={draft.accounts}
+            onToggle={tick("accounts")}
           />
           <View style={styles.indent}>
             <Checks<Id>
               options={pots
                 .filter((p) => p.accountId === account.id)
                 .map((p) => ({ value: p.id, label: p.name }))}
-              chosen={filters.pots}
-              onToggle={(id) =>
-                onChange({ ...filters, pots: toggle(filters.pots, id) })
-              }
+              chosen={draft.pots}
+              onToggle={tick("pots")}
             />
           </View>
         </View>
@@ -323,5 +353,10 @@ const styles = StyleSheet.create({
   title: { paddingHorizontal: space[6], paddingBottom: space[2] },
   pad: { paddingHorizontal: space[4], paddingBottom: space[4] },
   indent: { paddingLeft: space[6] },
+  apply: {
+    paddingHorizontal: space[4],
+    paddingTop: space[2],
+    paddingBottom: space[4],
+  },
   note: { paddingHorizontal: space[4], paddingBottom: space[2] },
 });

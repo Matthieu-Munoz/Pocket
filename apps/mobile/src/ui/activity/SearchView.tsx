@@ -13,7 +13,7 @@ import {
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { type ReactElement, useEffect, useMemo, useState } from "react";
-import { BackHandler, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalData } from "@/data/local";
 import { useSyncStatus } from "@/data/sync";
@@ -25,6 +25,7 @@ import { IconButton } from "../system/IconButton";
 import { ScreenScrollView } from "../system/Screen";
 import { SearchField } from "../system/SearchField";
 import { useTheme } from "../theme";
+import { useSearchBack } from "./back";
 import { ACTIVITY_COPY as C, noResultsFor, summaryText } from "./copy";
 import { groupByMonth } from "./days";
 import { FilterChips, OfflineScope } from "./FilterChips";
@@ -86,13 +87,7 @@ export function SearchView({
     return () => clearTimeout(timer);
   }, [typed, filters, onFilters]);
 
-  useEffect(() => {
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      onClose();
-      return true;
-    });
-    return () => sub.remove();
-  }, [onClose]);
+  useSearchBack(onClose);
 
   const rules = useMemo(
     () => rulesOrDefault(data.rules, today),
