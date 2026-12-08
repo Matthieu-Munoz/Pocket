@@ -440,7 +440,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
     light: {
       container: "#E8EEF9",
       onContainer: "#404750",
-      accent: "#7D848E",
+      accent: "#717881",
       fill: "#CAD5E5",
       onFill: "#353C44",
     },
@@ -470,7 +470,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
     light: {
       container: "#E6EEFF",
       onContainer: "#0A4880",
-      accent: "#5786C2",
+      accent: "#4A79B5",
       fill: "#BCD6FF",
       onFill: "#003C70",
     },
@@ -500,7 +500,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
     light: {
       container: "#D8F3F6",
       onContainer: "#004F55",
-      accent: "#418F96",
+      accent: "#318289",
       fill: "#8FE2EA",
       onFill: "#004248",
     },
@@ -530,7 +530,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
     light: {
       container: "#DCF4E1",
       onContainer: "#125133",
-      accent: "#55906C",
+      accent: "#488360",
       fill: "#A0E3B8",
       onFill: "#004528",
     },
@@ -560,7 +560,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
     light: {
       container: "#EEF1CC",
       onContainer: "#434B06",
-      accent: "#808940",
+      accent: "#737C35",
       fill: "#D1DB88",
       onFill: "#383F00",
     },
@@ -590,7 +590,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
     light: {
       container: "#FDEDC6",
       onContainer: "#574400",
-      accent: "#A08000",
+      accent: "#917400",
       fill: "#F1D279",
       onFill: "#4A3900",
     },
@@ -620,7 +620,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
     light: {
       container: "#FFEADB",
       onContainer: "#6B3B00",
-      accent: "#BC7222",
+      accent: "#AD6615",
       fill: "#FFCA9C",
       onFill: "#5B3100",
     },
@@ -650,7 +650,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
     light: {
       container: "#FFEAE0",
       onContainer: "#603F2C",
-      accent: "#A47B64",
+      accent: "#966E59",
       fill: "#FFC9AC",
       onFill: "#533422",
     },
@@ -680,7 +680,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
     light: {
       container: "#FFE8F0",
       onContainer: "#722F55",
-      accent: "#B96B94",
+      accent: "#AB5E87",
       fill: "#FFC4DF",
       onFill: "#642349",
     },
@@ -710,7 +710,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
     light: {
       container: "#F5EAFF",
       onContainer: "#523C73",
-      accent: "#9179B5",
+      accent: "#836CA7",
       fill: "#E1CBFF",
       onFill: "#463067",
     },
@@ -977,6 +977,7 @@ export const size = {
   navigationRail: 96,
   webSidebar: 248,
   fab: 56,
+  addButtonSidebar: 48,
   icon: 24,
   iconDense: 20,
   iconInline: 18,
@@ -989,6 +990,7 @@ export const size = {
   textField: 52,
   textFieldDense: 40,
   switchTrackWidth: 52,
+  switchTrackHeight: 32,
   navIndicatorWidth: 56,
   navIndicatorHeight: 32,
   badge: 16,
@@ -1023,6 +1025,15 @@ export const size = {
   fieldBorder: 1.5,
   fieldBorderFocus: 2,
   focusHalo: 4,
+} as const;
+
+/** Window size classes: the lower bound of each, in dp (04-layout). */
+export const breakpoint = {
+  compact: 0,
+  medium: 600,
+  expanded: 840,
+  large: 1200,
+  extraLarge: 1600,
 } as const;
 
 /** Elevation levels in dp, and the scrim opacity. */
@@ -1183,6 +1194,9 @@ export const motion = {
     disabledContent: 0.38,
     disabledContainer: 0.12,
     disabledFieldContainer: 0.04,
+  },
+  loader: {
+    spin: 1000,
   },
 } as const;
 

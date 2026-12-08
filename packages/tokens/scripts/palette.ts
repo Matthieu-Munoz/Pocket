@@ -165,7 +165,7 @@ export function group(i: Input) {
     light: {
       container: at(94, 16),
       onContainer: at(30),
-      accent: at(55),
+      accent: at(50),
       fill: fill(85, 36),
       onFill: at(25),
     },

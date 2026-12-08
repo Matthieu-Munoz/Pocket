@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  breakpoint,
   colors,
   corner,
   groups,
+  icon,
   motion,
   pocket,
   SCHEMES,
@@ -71,7 +73,8 @@ describe("mobile theme", () => {
   });
 
   it("resolves group colors per scheme", () => {
-    expect(groups.menthe.light.accent).toBe("#55906C");
+    // T50 since the repass (foundations-04): 3:1 on the progress track.
+    expect(groups.menthe.light.accent).toBe("#488360");
     expect(groups.menthe.highContrastLight.accent).toBe("#125133");
     expect(groups.menthe.highContrastDark.container).toBe(
       groups.menthe.dark.container,
@@ -140,7 +143,7 @@ describe("web CSS", () => {
       colors.light.surfaceContainerHigh,
     );
     expect(theme.get("--color-pencil")).toBe(colors.light.onSurfaceVariant);
-    expect(theme.get("--color-group-menthe-accent")).toBe("#55906C");
+    expect(theme.get("--color-group-menthe-accent")).toBe("#488360");
   });
 
   it("names type, radii and sizes per the naming table", () => {
@@ -195,5 +198,55 @@ describe("web CSS", () => {
     expect([...theme.keys()].filter((n) => n.startsWith("--shadow-"))).toEqual(
       [],
     );
+  });
+});
+
+describe("tokens added by the design-system repass", () => {
+  const theme = () => declarations(block("@theme static"));
+  const dark = () => declarations(block("@media (prefers-color-scheme: dark)"));
+
+  it("has the window size classes in dp", () => {
+    expect(breakpoint).toEqual({
+      compact: 0,
+      medium: 600,
+      expanded: 840,
+      large: 1200,
+      extraLarge: 1600,
+    });
+    expect(block("@theme static")).toContain("--breakpoint-*: initial;");
+    expect(theme().get("--breakpoint-medium")).toBe("37.5rem");
+    expect(theme().get("--breakpoint-extra-large")).toBe("100rem");
+  });
+
+  it("has the switch track height and the sidebar Add button size", () => {
+    expect(size.switchTrackHeight).toBe(32);
+    expect(size.addButtonSidebar).toBe(48);
+    expect(theme().get("--spacing-switch-track-height")).toBe("2rem");
+    expect(theme().get("--spacing-add-button-sidebar")).toBe("3rem");
+  });
+
+  it("emits the icon settings, the grade per scheme", () => {
+    expect(icon.grade).toEqual({ light: 0, dark: -25 });
+    expect(theme().get("--icon-weight-default")).toBe("400");
+    expect(theme().get("--icon-weight-navigation")).toBe("500");
+    expect(theme().get("--icon-fill-default")).toBe("0");
+    expect(theme().get("--icon-fill-selected")).toBe("1");
+    expect(theme().get("--icon-grade")).toBe("0");
+    expect(dark().get("--icon-grade")).toBe("-25");
+  });
+
+  it("emits each amount style's pencil weight and axes", () => {
+    expect(theme().get("--pencil-amount-body-font-weight")).toBe("450");
+    expect(theme().get("--pencil-amount-title-font-weight")).toBe("550");
+    expect(theme().get("--pencil-amount-body-font-variation-settings")).toBe(
+      '"ROND" 60, "slnt" -10',
+    );
+    expect(theme().get("--pencil-amount-hero-font-variation-settings")).toBe(
+      '"wdth" 110, "ROND" 100, "opsz" 144, "slnt" -10',
+    );
+  });
+
+  it("has a Pocket curve for the loader's turn", () => {
+    expect(motion.loader.spin).toBe(1000);
   });
 });

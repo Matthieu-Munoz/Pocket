@@ -18,6 +18,9 @@
   --radius-*: initial;
   --text-*: initial;
   --shadow-*: initial;
+  --breakpoint-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
   --font-sans: "Google Sans Flex", "Roboto Flex", Roboto, system-ui, sans-serif;
   --color-primary: #3A47E7;
   --color-on-primary: #FFFFFF;
@@ -96,54 +99,59 @@
   --color-on-nav-indicator: #534600;
   --color-group-ardoise-container: #E8EEF9;
   --color-group-ardoise-on-container: #404750;
-  --color-group-ardoise-accent: #7D848E;
+  --color-group-ardoise-accent: #717881;
   --color-group-ardoise-fill: #CAD5E5;
   --color-group-ardoise-on-fill: #353C44;
   --color-group-bleuet-container: #E6EEFF;
   --color-group-bleuet-on-container: #0A4880;
-  --color-group-bleuet-accent: #5786C2;
+  --color-group-bleuet-accent: #4A79B5;
   --color-group-bleuet-fill: #BCD6FF;
   --color-group-bleuet-on-fill: #003C70;
   --color-group-lagon-container: #D8F3F6;
   --color-group-lagon-on-container: #004F55;
-  --color-group-lagon-accent: #418F96;
+  --color-group-lagon-accent: #318289;
   --color-group-lagon-fill: #8FE2EA;
   --color-group-lagon-on-fill: #004248;
   --color-group-menthe-container: #DCF4E1;
   --color-group-menthe-on-container: #125133;
-  --color-group-menthe-accent: #55906C;
+  --color-group-menthe-accent: #488360;
   --color-group-menthe-fill: #A0E3B8;
   --color-group-menthe-on-fill: #004528;
   --color-group-olive-container: #EEF1CC;
   --color-group-olive-on-container: #434B06;
-  --color-group-olive-accent: #808940;
+  --color-group-olive-accent: #737C35;
   --color-group-olive-fill: #D1DB88;
   --color-group-olive-on-fill: #383F00;
   --color-group-mimosa-container: #FDEDC6;
   --color-group-mimosa-on-container: #574400;
-  --color-group-mimosa-accent: #A08000;
+  --color-group-mimosa-accent: #917400;
   --color-group-mimosa-fill: #F1D279;
   --color-group-mimosa-on-fill: #4A3900;
   --color-group-abricot-container: #FFEADB;
   --color-group-abricot-on-container: #6B3B00;
-  --color-group-abricot-accent: #BC7222;
+  --color-group-abricot-accent: #AD6615;
   --color-group-abricot-fill: #FFCA9C;
   --color-group-abricot-on-fill: #5B3100;
   --color-group-cacao-container: #FFEAE0;
   --color-group-cacao-on-container: #603F2C;
-  --color-group-cacao-accent: #A47B64;
+  --color-group-cacao-accent: #966E59;
   --color-group-cacao-fill: #FFC9AC;
   --color-group-cacao-on-fill: #533422;
   --color-group-pivoine-container: #FFE8F0;
   --color-group-pivoine-on-container: #722F55;
-  --color-group-pivoine-accent: #B96B94;
+  --color-group-pivoine-accent: #AB5E87;
   --color-group-pivoine-fill: #FFC4DF;
   --color-group-pivoine-on-fill: #642349;
   --color-group-lilas-container: #F5EAFF;
   --color-group-lilas-on-container: #523C73;
-  --color-group-lilas-accent: #9179B5;
+  --color-group-lilas-accent: #836CA7;
   --color-group-lilas-fill: #E1CBFF;
   --color-group-lilas-on-fill: #463067;
+  --breakpoint-compact: 0rem;
+  --breakpoint-medium: 37.5rem;
+  --breakpoint-expanded: 52.5rem;
+  --breakpoint-large: 75rem;
+  --breakpoint-extra-large: 100rem;
   --radius-none: 0;
   --radius-extra-small: 0.25rem;
   --radius-small: 0.5rem;
@@ -166,6 +174,7 @@
   --spacing-navigation-rail: 6rem;
   --spacing-web-sidebar: 15.5rem;
   --spacing-fab: 3.5rem;
+  --spacing-add-button-sidebar: 3rem;
   --spacing-icon: 1.5rem;
   --spacing-icon-dense: 1.25rem;
   --spacing-icon-inline: 1.125rem;
@@ -178,6 +187,7 @@
   --spacing-text-field: 3.25rem;
   --spacing-text-field-dense: 2.5rem;
   --spacing-switch-track-width: 3.25rem;
+  --spacing-switch-track-height: 2rem;
   --spacing-nav-indicator-width: 3.5rem;
   --spacing-nav-indicator-height: 2rem;
   --spacing-badge: 1rem;
@@ -278,6 +288,24 @@
   --text-label-small--line-height: 1rem;
   --text-label-small--letter-spacing: 0.0364em;
   --text-label-small--font-weight: 500;
+  --pencil-amount-hero-font-weight: 550;
+  --pencil-amount-hero-font-variation-settings: "wdth" 110, "ROND" 100, "opsz" 144, "slnt" -10;
+  --pencil-amount-hero-cents-font-weight: 450;
+  --pencil-amount-hero-cents-font-variation-settings: "wdth" 110, "ROND" 100, "opsz" 72, "slnt" -10;
+  --pencil-amount-display-font-weight: 550;
+  --pencil-amount-display-font-variation-settings: "ROND" 60, "slnt" -10;
+  --pencil-amount-title-font-weight: 550;
+  --pencil-amount-title-font-variation-settings: "ROND" 60, "slnt" -10;
+  --pencil-amount-body-font-weight: 450;
+  --pencil-amount-body-font-variation-settings: "ROND" 60, "slnt" -10;
+  --pencil-amount-small-font-weight: 450;
+  --pencil-amount-small-font-variation-settings: "ROND" 60, "slnt" -10;
+  --pencil-amount-caption-font-weight: 450;
+  --pencil-amount-caption-font-variation-settings: "ROND" 60, "slnt" -10;
+  --pencil-amount-key-font-weight: 450;
+  --pencil-amount-key-font-variation-settings: "ROND" 100, "slnt" -10;
+  --pencil-amount-entry-font-weight: 550;
+  --pencil-amount-entry-font-variation-settings: "wdth" 110, "ROND" 100, "slnt" -10;
   --text-amount-hero: 5.5rem;
   --text-amount-hero--line-height: 5.75rem;
   --text-amount-hero--letter-spacing: -0.015em;
@@ -368,6 +396,19 @@
   --duration-standard-spatial-slow: 296ms;
   --easing-standard-spatial-slow: linear(0, 0.016, 0.057, 0.116, 0.184, 0.257, 0.332, 0.405, 0.476, 0.541, 0.602, 0.658, 0.707, 0.751, 0.79, 0.825, 0.854, 0.88, 0.901, 0.92, 0.935, 0.948, 0.959, 0.968, 0.975, 0.981, 0.986, 1);
   --easing-standard-spatial-slow-fallback: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spatial-fast: linear(0, 0.023, 0.083, 0.168, 0.27, 0.38, 0.491, 0.598, 0.697, 0.786, 0.864, 0.929, 0.982, 1.023, 1.054, 1.075, 1.088, 1.094, 1.094, 1.091, 1.084, 1.075, 1.065, 1.054, 1.044, 1.034, 1.025, 1.017, 1);
+  --ease-spatial-default: linear(0, 0.021, 0.075, 0.151, 0.238, 0.33, 0.422, 0.51, 0.591, 0.665, 0.731, 0.788, 0.837, 0.877, 0.911, 0.939, 0.96, 0.977, 0.99, 1, 1.006, 1.011, 1.013, 1.015, 1.015, 1.015, 1.014, 1.013, 1.012, 1);
+  --ease-spatial-slow: linear(0, 0.023, 0.081, 0.16, 0.252, 0.348, 0.442, 0.532, 0.615, 0.689, 0.754, 0.809, 0.856, 0.895, 0.927, 0.952, 0.971, 0.986, 0.997, 1.005, 1.01, 1.013, 1.015, 1.015, 1.015, 1.014, 1.013, 1.011, 1);
+  --ease-effects-fast: linear(0, 0.024, 0.082, 0.158, 0.243, 0.329, 0.413, 0.491, 0.562, 0.626, 0.682, 0.731, 0.773, 0.81, 0.841, 0.868, 0.89, 0.909, 0.925, 0.938, 0.949, 0.958, 0.965, 0.972, 0.977, 0.981, 0.984, 0.987, 1);
+  --ease-effects-default: linear(0, 0.024, 0.082, 0.158, 0.243, 0.33, 0.413, 0.491, 0.562, 0.626, 0.682, 0.731, 0.774, 0.81, 0.841, 0.868, 0.89, 0.909, 0.925, 0.938, 0.949, 0.958, 0.965, 0.972, 0.977, 0.981, 0.984, 0.987, 1);
+  --ease-effects-slow: linear(0, 0.024, 0.082, 0.159, 0.244, 0.331, 0.414, 0.493, 0.564, 0.627, 0.684, 0.733, 0.775, 0.811, 0.843, 0.869, 0.891, 0.91, 0.925, 0.938, 0.949, 0.958, 0.966, 0.972, 0.977, 0.981, 0.985, 0.988, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-standard-spatial-fast: linear(0, 0.016, 0.057, 0.116, 0.184, 0.257, 0.332, 0.405, 0.475, 0.541, 0.602, 0.657, 0.707, 0.751, 0.79, 0.824, 0.854, 0.88, 0.901, 0.92, 0.935, 0.948, 0.959, 0.968, 0.975, 0.981, 0.986, 1);
+  --ease-standard-spatial-default: linear(0, 0.015, 0.053, 0.108, 0.173, 0.242, 0.314, 0.385, 0.454, 0.519, 0.579, 0.634, 0.684, 0.729, 0.769, 0.805, 0.836, 0.863, 0.886, 0.906, 0.923, 0.938, 0.95, 0.96, 0.969, 0.975, 0.981, 0.986, 1);
+  --ease-standard-spatial-slow: linear(0, 0.016, 0.057, 0.116, 0.184, 0.257, 0.332, 0.405, 0.476, 0.541, 0.602, 0.658, 0.707, 0.751, 0.79, 0.825, 0.854, 0.88, 0.901, 0.92, 0.935, 0.948, 0.959, 0.968, 0.975, 0.981, 0.986, 1);
+  --default-transition-duration: 165ms;
+  --default-transition-timing-function: linear(0, 0.024, 0.082, 0.158, 0.243, 0.33, 0.413, 0.491, 0.562, 0.626, 0.682, 0.731, 0.774, 0.81, 0.841, 0.868, 0.89, 0.909, 0.925, 0.938, 0.949, 0.958, 0.965, 0.972, 0.977, 0.981, 0.984, 0.987, 1);
+  --animate-spin: spin 1000ms linear infinite;
   --stagger-list: 20ms;
   --stagger-digit: 30ms;
   --stagger-menu: 15ms;
@@ -388,6 +429,17 @@
   --state-layer-disabled-content: 0.38;
   --state-layer-disabled-container: 0.12;
   --state-layer-disabled-field-container: 0.04;
+  --icon-fill-default: 0;
+  --icon-fill-selected: 1;
+  --icon-weight-default: 400;
+  --icon-weight-navigation: 500;
+  --icon-grade: 0;
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
 }
 
 @utility shadow-level1 {
@@ -545,6 +597,7 @@
     --elevation-shadow-level2: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 6px 2px rgb(0 0 0 / 0.025);
     --elevation-shadow-level3: 0 1px 3px rgb(0 0 0 / 0.05), 0 4px 8px 3px rgb(0 0 0 / 0.03);
     --elevation-shadow-level4: 0 2px 3px rgb(0 0 0 / 0.05), 0 6px 10px 4px rgb(0 0 0 / 0.03);
+    --icon-grade: -25;
   }
 }
 

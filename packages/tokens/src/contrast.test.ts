@@ -49,6 +49,9 @@ const TEXT: [Name, Name][] = [
   ["onPrimaryContainer", "primaryContainer"],
   ["onNavIndicator", "navIndicator"],
   ["onSurface", "object"],
+  // The highlighter (02-color § The highlighter; 10-accessibility § Color
+  // and contrast): its high-contrast values are a hand-written exception.
+  ["onHighlight", "highlight"],
 ];
 
 /** Control boundaries and focus indicators: 3:1 (WCAG 1.4.11). */
@@ -77,6 +80,18 @@ describe("contrast", () => {
       for (const [fg, bg] of NON_TEXT) {
         const ratio = contrast(color(scheme, fg), color(scheme, bg));
         expect(ratio, `${fg} against ${bg}`).toBeGreaterThanOrEqual(3);
+      }
+    });
+
+    it(`group accents read against the page and the progress track (${scheme})`, () => {
+      // WCAG 1.4.11: bar fills and chart segments are non-text, 3:1.
+      for (const [name, g] of Object.entries(groups)) {
+        const accent = (g[scheme] as Record<string, string>).accent as string;
+        for (const bg of ["surface", "surfaceContainerHigh"])
+          expect(
+            contrast(accent, color(scheme, bg)),
+            `${name} accent on ${bg}`,
+          ).toBeGreaterThanOrEqual(3);
       }
     });
 

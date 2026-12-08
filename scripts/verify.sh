@@ -13,10 +13,14 @@ step "Install (frozen lockfile)"
 pnpm install --frozen-lockfile
 
 step "Design tokens match docs/design/tokens.json"
+# pnpm tokens regenerates tokens.json's palettes, roles and group colors from
+# palette.ts's inputs, then packages/tokens from tokens.json. A diff in
+# either means a hand edit or a stale build (02-color § Regenerating: change
+# an input and regenerate, never patch one role or one hex).
 pnpm tokens
-if ! git diff --exit-code -- packages/tokens ||
+if ! git diff --exit-code -- packages/tokens docs/design/tokens.json ||
   [[ -n "$(git ls-files --others --exclude-standard -- packages/tokens)" ]]; then
-  echo "packages/tokens is stale: run pnpm tokens and commit the result" >&2
+  echo "tokens are stale or hand-edited: change palette.ts's inputs or tokens.json, run pnpm tokens and commit the result" >&2
   exit 1
 fi
 
