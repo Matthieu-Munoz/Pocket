@@ -49,14 +49,13 @@ export function previousStep(step: SetupPhaseStep): SetupPhaseStep | null {
 }
 
 /**
- * Where the signed-in app sends an account whose setup hasn't begun:
- * Premiers pas, step 1 (setup.md § Entry points: after the first login, when
- * no setup exists). The settings row starts at step 1 and step 1's
+ * Where the app sends an account whose setup hasn't begun: Premiers pas,
+ * step 1 (setup.md § Entry points: on first run, when no setup exists). The settings row starts at step 1 and step 1's
  * _Continuer_ moves it on, so "at step 1, not done" means not begun. Once
  * begun, or left with _Terminer plus tard_, Plan's empty state offers
  * _Reprendre les premiers pas_ instead.
  */
-export function firstLoginRedirect(state: SetupState): string | null {
+export function firstRunRedirect(state: SetupState): string | null {
   const first = SETUP_PHASE_STEPS[0];
   return state.doneAt === null && state.step === first
     ? `/setup/${first}`

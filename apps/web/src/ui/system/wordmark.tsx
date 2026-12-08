@@ -25,7 +25,7 @@ export function Wordmark({
   );
 }
 
-/** The pocket glyph, in `primary` on the login screen. */
+/** The pocket glyph, in `primary`. */
 export function PocketGlyph({ className }: { className?: string }) {
   return (
     <svg

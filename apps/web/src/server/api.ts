@@ -2,18 +2,19 @@
 //
 // Services (`server/services/*`) throw `ServiceError`s; route handlers are
 //
-//   export const PATCH = serviceRoute(async (request, _session, ctx: RouteContext<"/api/lines/[id]">) => {
+//   export const PATCH = serviceRoute(async (request, ctx: RouteContext<"/api/lines/[id]">) => {
 //     const id = idParam((await ctx.params).id);
 //     const patch = await parseJson(request, linePatchSchema);
 //     return json(await patchLine(getDb(), id, patch), lineSchema);
 //   });
 //
-// serviceRoute is withSession (401 without a session) that also answers a
-// thrown ServiceError with `{ error: { code, message } }`. Anything else is
-// rethrown, so a bug is a 500 and Next still sees its own control-flow errors.
+// serviceRoute answers a thrown ServiceError with `{ error: { code, message } }`.
+// Anything else is rethrown, so a bug is a 500 and Next still sees its own
+// control-flow errors. There is no login: every route answers without credentials.
 import "server-only";
 import { type Db, type schema, sql } from "@pocket/db";
 import {
+  type ApiErrorBody,
   ERROR_MESSAGES,
   type Id,
   idSchema,
@@ -22,11 +23,18 @@ import {
   type Timestamp,
 } from "@pocket/shared";
 import type { z } from "zod";
-import { apiError, withSession } from "@/server/auth/request";
 
 type SQL = ReturnType<typeof sql>;
 
-import type { Session } from "@/server/auth/sessions";
+/** `{ error: { code, message } }` with the given status. */
+export function apiError(
+  status: number,
+  code: string,
+  message: string,
+): Response {
+  const body: ApiErrorBody = { error: { code, message } };
+  return Response.json(body, { status });
+}
 
 export type ServiceErrorCode = "invalid" | "not_found" | "conflict";
 
@@ -122,24 +130,20 @@ export function json<S extends z.ZodType>(
 /** The route context argument: optional when the handler doesn't use it. */
 type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
 
-/** withSession, plus a thrown ServiceError becomes its `{ error }` response. */
+/** Wraps a route handler: a thrown ServiceError becomes its `{ error }` response. */
 export function serviceRoute<Req extends Request = Request, Ctx = unknown>(
-  handler: (
-    request: Req,
-    session: Session,
-    context: Ctx,
-  ) => Response | Promise<Response>,
+  handler: (request: Req, context: Ctx) => Response | Promise<Response>,
 ): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
-  return withSession<Req, Ctx>(async (request, session, context) => {
+  return async (request, ...context) => {
     try {
-      return await handler(request, session, context);
+      return await handler(request, context[0] as Ctx);
     } catch (error) {
       if (error instanceof ServiceError) {
         return apiError(error.status, error.code, error.message);
       }
       throw error;
     }
-  });
+  };
 }
 
 // ---- for services ----

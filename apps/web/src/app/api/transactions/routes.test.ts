@@ -1,6 +1,5 @@
 // The api-transactions routes (phase 2 plan, Tasks T2 to T5), called through
-// their route modules: 401 without a session, statuses and bodies that parse
-// with the contract.
+// their route modules: statuses and bodies that parse with the contract.
 import { type Db, schema } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
@@ -13,7 +12,6 @@ import {
 } from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createSession } from "@/server/auth/sessions";
 import { insertExampleWorld } from "@/server/services/transactions.fixture";
 
 const state = vi.hoisted(() => ({ db: undefined as Db | undefined }));
@@ -52,7 +50,6 @@ async function call(
     id?: string;
     query?: string;
     body?: unknown;
-    headers?: Record<string, string>;
   } = {},
 ): Promise<{ status: number; json: Record<string, unknown> }> {
   const route = apiRoutes[key];
@@ -60,12 +57,8 @@ async function call(
   const res = await (await handler(key))(
     new Request(`http://localhost:3000${path}${opts.query ?? ""}`, {
       method: route.method,
-      headers: {
-        ...(opts.headers ?? auth),
-        ...(opts.body === undefined
-          ? {}
-          : { "Content-Type": "application/json" }),
-      },
+      headers:
+        opts.body === undefined ? {} : { "Content-Type": "application/json" },
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     }),
     {
@@ -81,7 +74,6 @@ const A = exampleIds.accounts;
 const L = exampleIds.lines;
 
 let t: TestDb;
-let auth: Record<string, string>;
 
 beforeAll(async () => {
   t = await createTestDb();
@@ -91,8 +83,6 @@ beforeAll(async () => {
   await t.db
     .update(schema.transactionTags)
     .set({ createdAt: "2026-01-01T00:00:00.000Z" });
-  const { token } = await createSession(t.db, "mobile");
-  auth = { Authorization: `Bearer ${token}` };
 });
 afterAll(async () => {
   await t?.drop();
@@ -108,23 +98,6 @@ const expense = (fields: Record<string, unknown> = {}) => ({
   description: "Croquettes",
   tags: ["Chat"],
   ...fields,
-});
-
-describe("without a session", () => {
-  it.each(Object.keys(ROUTES) as Key[])("%s answers 401", async (key) => {
-    const { status, json } = await call(key, {
-      id: newId(),
-      body: apiRoutes[key].method === "GET" ? undefined : {},
-      headers: {},
-    });
-    expect(status).toBe(401);
-    expect(json).toEqual({
-      error: {
-        code: "unauthorized",
-        message: "Ta session a expiré. Reconnecte-toi.",
-      },
-    });
-  });
 });
 
 describe("transactions", () => {

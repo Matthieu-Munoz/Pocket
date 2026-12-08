@@ -6,11 +6,7 @@ import { restoreTransaction } from "@/server/services/transactions";
 const { transactionsRestore } = apiRoutes;
 
 export const POST = serviceRoute(
-  async (
-    _request,
-    _session,
-    ctx: RouteContext<"/api/transactions/[id]/restore">,
-  ) => {
+  async (_request, ctx: RouteContext<"/api/transactions/[id]/restore">) => {
     const id = idParam((await ctx.params).id);
     return json(
       await restoreTransaction(getDb(), id),

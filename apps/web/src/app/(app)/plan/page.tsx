@@ -6,7 +6,6 @@ import {
 } from "@pocket/shared";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { requirePageSession } from "@/server/auth/page";
 import { getDb } from "@/server/db";
 import { countLineTransactions } from "@/server/services/lines";
 import { buildPlanView, planContext } from "@/ui/plan/plan-view";
@@ -39,14 +38,6 @@ async function PlanContent({
   searchParams: PageProps<"/plan">["searchParams"];
 }) {
   const params = await searchParams;
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    const v = one(value);
-    if (v !== undefined) query.set(key, v);
-  }
-  const search = query.toString();
-  await requirePageSession(search ? `/plan?${search}` : "/plan");
-
   const data = await loadPlanData();
   const parsedMonth = monthKeySchema.safeParse(one(params.month));
   const month: MonthKey = parsedMonth.success ? parsedMonth.data : data.current;

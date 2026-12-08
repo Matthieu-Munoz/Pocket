@@ -82,7 +82,6 @@ function Sections() {
   const [subscription, setSubscription] = useState(false);
   const [kept, setKept] = useState(true);
   const [dialog, setDialog] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
 
   return (
     <>
@@ -183,23 +182,10 @@ function Sections() {
           }
         />
         <TextField
-          label="Mot de passe"
-          type={showPassword ? "text" : "password"}
-          autoComplete="current-password"
-          defaultValue="mot-de-passe"
-          errorText="Mot de passe incorrect"
-          trailing={
-            <IconButton
-              icon={showPassword ? "visibility_off" : "visibility"}
-              label={
-                showPassword
-                  ? "Masquer le mot de passe"
-                  : "Afficher le mot de passe"
-              }
-              noTooltip
-              onClick={() => setShowPassword((v) => !v)}
-            />
-          }
+          label="Nom"
+          defaultValue=""
+          errorText="Donne un nom à cette ligne"
+          trailing={<IconButton icon="close" label="Effacer" noTooltip />}
         />
         <TextField
           label="Description (facultatif)"

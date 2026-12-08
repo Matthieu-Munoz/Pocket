@@ -12,7 +12,7 @@ import {
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { api, useApiErrorHandler } from "@/lib/api";
+import { api, apiErrorMessage } from "@/lib/api";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
@@ -50,7 +50,6 @@ export function OverridesSection({
 }) {
   const router = useRouter();
   const snackbar = useSnackbar();
-  const handleError = useApiErrorHandler();
   const [, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const refresh = () => startTransition(() => router.refresh());
@@ -76,14 +75,12 @@ export function OverridesSection({
         label: "Annuler",
         onAction: () => {
           void put(o.month, o.amount).then(refresh, (error) => {
-            const message = handleError(error);
-            if (message) snackbar.show(message);
+            snackbar.show(apiErrorMessage(error));
           });
         },
       });
     } catch (error) {
-      const message = handleError(error);
-      if (message) snackbar.show(message);
+      snackbar.show(apiErrorMessage(error));
     }
   };
 
@@ -180,7 +177,6 @@ function OverrideForm({
   onCancel: () => void;
   onSave: (month: MonthKey, amount: Cents) => Promise<void>;
 }) {
-  const handleError = useApiErrorHandler();
   const weekly = line.frequency === "weekly";
   const [m, setM] = useState<MonthKey>(month);
   const [amount, setAmount] = useState<Cents | null>(null);
@@ -203,8 +199,7 @@ function OverrideForm({
         try {
           await onSave(m, amount);
         } catch (e) {
-          const message = handleError(e);
-          if (message) setError(message);
+          setError(apiErrorMessage(e));
         } finally {
           setSaving(false);
         }
