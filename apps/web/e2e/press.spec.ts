@@ -9,6 +9,8 @@ async function primaryButton(page: Page): Promise<Locator> {
   const button = page
     .getByRole("button", { name: "Enregistrer", exact: true })
     .first();
+  // Below the fold on the kit: the mouse works in viewport coordinates.
+  await button.scrollIntoViewIfNeeded();
   await button.evaluate((el) => {
     el.setAttribute("data-clicks", "0");
     el.addEventListener("click", () =>
