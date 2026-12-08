@@ -5,12 +5,13 @@
 // has started. Every
 // string comes from docs/design/09-content.md; section headings name the
 // components (a developer page, never shipped).
-import type { Cents, IsoDate } from "@pocket/shared";
+import { type Cents, formatMoney, type IsoDate, NBSP } from "@pocket/shared";
 import { corner, size, space, type } from "@pocket/tokens";
 import { Redirect } from "expo-router";
 import { type ReactNode, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "@/ui/fonts";
+import { GroupAvatar } from "@/ui/plan/GroupAvatar";
 import { EmptyState } from "@/ui/pocket/EmptyState";
 import { HeroCard } from "@/ui/pocket/HeroCard";
 import { AddButton } from "@/ui/system/AddButton";
@@ -26,7 +27,7 @@ import { NotesField } from "@/ui/system/NotesField";
 import { PocketShape } from "@/ui/system/PocketShape";
 import { PressBase } from "@/ui/system/PressBase";
 import { RadioGroup } from "@/ui/system/RadioGroup";
-import { Screen } from "@/ui/system/Screen";
+import { Screen, ScreenScrollView } from "@/ui/system/Screen";
 import { SearchField } from "@/ui/system/SearchField";
 import { SegmentedButtons } from "@/ui/system/SegmentedButtons";
 import { SelectField } from "@/ui/system/SelectField";
@@ -38,10 +39,11 @@ export default function Kit() {
   // Dev builds only.
   if (!__DEV__) return <Redirect href="/" />;
   return (
-    <Screen title="Kit">
-      <ScrollView contentContainerStyle={styles.page}>
+    // A top-level bar, to show the medium flexible bar collapsing on scroll.
+    <Screen title="Kit" topLevel>
+      <ScreenScrollView contentContainerStyle={styles.page}>
         <Gallery />
-      </ScrollView>
+      </ScreenScrollView>
     </Screen>
   );
 }
@@ -109,15 +111,16 @@ function Gallery() {
   const [subscription, setSubscription] = useState(false);
   const [housing, setHousing] = useState(true);
   const [outings, setOutings] = useState(false);
+  const [lineChip, setLineChip] = useState(true);
   const noop = () => {};
 
   return (
     <>
-      <Section title="HeroCard">
+      <Section title="HeroCard (preview)">
         <HeroCard
           label="Reste à dépenser"
           cents={78565}
-          subline="30,21 € par jour"
+          subline={`${formatMoney(3021)} par jour`}
         />
       </Section>
 
@@ -127,6 +130,13 @@ function Gallery() {
         <Button variant="tonal" icon="add" label="Ajouter" onPress={noop} />
         <Button variant="text" label="Annuler" onPress={noop} />
         <Button variant="primary" label="Enregistrer" loading onPress={noop} />
+        <Button
+          variant="tonal"
+          icon="add"
+          label="Ajouter"
+          loading
+          onPress={noop}
+        />
         <View style={styles.row}>
           <Button variant="primary" label="Continuer" disabled onPress={noop} />
           <Button
@@ -323,12 +333,22 @@ function Gallery() {
             }
             onPress={noop}
           />
-          <Chip label="Ligne : Courses" selected onPress={noop} />
+          <Chip label={`Ligne${NBSP}: Courses`} selected onPress={noop} />
           <Chip
-            label="courses bio"
-            onRemove={noop}
-            removeLabel="Retirer « courses bio »"
+            label="Courses"
+            selected={lineChip}
+            onPress={() => setLineChip((on) => !on)}
+            avatar={(selected) => (
+              <GroupAvatar
+                group={{
+                  icon: selected ? "check" : "shopping_cart",
+                  color: "menthe",
+                }}
+                size="chip"
+              />
+            )}
           />
+          <Chip label="courses bio" onRemove={noop} />
           <Chip label="Compte" disabled onPress={noop} />
         </View>
       </Section>
@@ -400,6 +420,7 @@ function Gallery() {
         />
         <Checkbox label="Sorties" checked={outings} onChange={setOutings} />
         <Checkbox label="Sorties" checked disabled onChange={noop} />
+        <Checkbox label="Sorties" checked={false} error onChange={noop} />
       </Section>
 
       <Section title="EmptyState">
@@ -412,8 +433,7 @@ function Gallery() {
           }
         />
         <EmptyState
-          icon="shopping_cart"
-          tone="menthe"
+          variant="section"
           title="Aucune ligne dans ce groupe"
           action={
             <Button variant="text" label="Ajouter une ligne" onPress={noop} />
