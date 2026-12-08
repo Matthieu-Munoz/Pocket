@@ -94,3 +94,10 @@ export function hostColorOverrides(
 function hex(value: string): Hex {
   return value as Hex;
 }
+
+/** A token color at an opacity from the tokens (state layers, scrims): `#RRGGBBAA`. */
+export function withOpacity(color: string, opacity: number): Hex {
+  const alpha = Math.round(Math.min(1, Math.max(0, opacity)) * 255);
+  const byte = alpha.toString(16).padStart(2, "0").toUpperCase();
+  return hex(`${color.slice(0, 7)}${byte}`);
+}

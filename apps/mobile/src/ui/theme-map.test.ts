@@ -1,6 +1,11 @@
 import { type ColorRole, colors, SCHEMES } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
-import { hostColorOverrides, schemeFor, toHostColors } from "./theme-map";
+import {
+  hostColorOverrides,
+  schemeFor,
+  toHostColors,
+  withOpacity,
+} from "./theme-map";
 
 const ROLES = Object.keys(colors.light) as ColorRole[];
 
@@ -44,5 +49,13 @@ describe("hostColorOverrides", () => {
 
   it("never passes a seed color", () => {
     expect(hostColorOverrides("light")).not.toHaveProperty("seedColor");
+  });
+});
+
+describe("withOpacity", () => {
+  it("adds the alpha byte to a token color (state layers, scrims)", () => {
+    expect(withOpacity("#1A1C1C", 0.1)).toBe("#1A1C1C1A");
+    expect(withOpacity("#000000", 0.32)).toBe("#00000052");
+    expect(withOpacity("#FFFFFF", 1)).toBe("#FFFFFFFF");
   });
 });
