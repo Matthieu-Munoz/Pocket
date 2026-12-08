@@ -22,7 +22,7 @@
     "auth:set-password": "pnpm --filter @pocket/web auth:set-password",
     "verify": "./scripts/verify.sh",
     "brand": "./scripts/brand/build.sh",
-    "tokens": "node packages/tokens/scripts/build.ts && biome format --write packages/tokens/src/theme.ts"
+    "tokens": "node packages/tokens/scripts/palette.ts && node packages/tokens/scripts/build.ts && biome format --write packages/tokens/src/theme.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

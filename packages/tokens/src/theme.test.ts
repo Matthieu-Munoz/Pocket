@@ -39,7 +39,8 @@ describe("mobile theme", () => {
   it("has the pinned role values", () => {
     expect(colors.light.primary).toBe("#3A47E7");
     expect(colors.dark.primary).toBe("#BEC2FF");
-    expect(colors.light.surface).toBe("#FAF9F9");
+    expect(colors.light.surface).toBe("#F4F2FF");
+    expect(colors.dark.surface).toBe("#0D102E");
     expect(colors.dark.tertiaryContainer).toBe("#534600");
     expect(colors.highContrastLight.primary).toBe("#000A99");
     expect(colors.highContrastDark.primary).toBe("#F0EEFF");
@@ -159,7 +160,7 @@ describe("web CSS", () => {
     const colorNames = [...theme.keys()].filter((n) =>
       n.startsWith("--color-"),
     );
-    expect(colorNames.length).toBe(49 + 13 + 10 * 3);
+    expect(colorNames.length).toBe(49 + 13 + 10 * 5);
     for (const scheme of [dark, hcLight, hcDark]) {
       for (const name of colorNames) expect(scheme.has(name)).toBe(true);
     }

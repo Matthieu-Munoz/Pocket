@@ -10,9 +10,11 @@
   "scripts": {
     "generate": "node scripts/build.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "palette": "node scripts/palette.ts"
   },
   "devDependencies": {
+    "@material/material-color-utilities": "0.3.0",
     "@types/node": "^26",
     "tailwindcss": "4.3.3",
     "typescript": "~6.0.3",
