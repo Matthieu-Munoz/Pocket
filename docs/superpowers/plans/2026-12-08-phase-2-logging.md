@@ -33,15 +33,16 @@ Everything in [roadmap § Global Constraints](2026-12-08-v1-roadmap.md#global-co
 
 ## Waves
 
-| Wave | Lanes (parallel)                                                   | Starts after                                                                              |
-| ---- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| 2a   | engine-logging, api-transactions, mobile-data                      | this plan is committed                                                                    |
-| R    | rb-docs, rb-web, rb-mobile ([rebrand plan](2026-12-08-rebrand.md)) | its foundations O1–O3 committed                                                           |
-| 2b   | api-sync, web-add, web-activity, mobile-add, mobile-activity       | wave 2a merged, the orchestrator's 2a follow-ups, and wave R merged and seen by the owner |
+| Wave | Lanes (parallel)                                                                                                               | Starts after                                                                                    |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| 2a   | engine-logging, api-transactions, mobile-data                                                                                  | this plan is committed                                                                          |
+| R    | rb-docs, rb-web, rb-mobile ([rebrand plan](2026-12-08-rebrand.md))                                                             | its foundations O1–O3 committed                                                                 |
+| DS   | ds-shared, ds-docs, then ds-web-kit, ds-web-screens, ds-mobile-kit, ds-mobile-screens ([repass plan](2026-12-08-ds-repass.md)) | wave R merged and the owner's design-system rework                                              |
+| 2b   | api-sync, web-add, web-activity, mobile-add, mobile-activity                                                                   | wave 2a merged, the orchestrator's 2a follow-ups, wave R and wave DS merged, and the owner's go |
 
-**Wave 2b builds on the rebrand** ([plan](2026-12-08-rebrand.md), [spec](../specs/2026-12-08-rebrand-design.md)). Every 2b UI lane also reads [components/pocket-controls.md](../../design/components/pocket-controls.md) and uses the controls in its app's `ui/system` (buttons with `variant: "primary" | "secondary" | "tonal" | "text"`, `AddButton`, `TextField`, `MoneyField`/`AmountField`, `SelectField`/`Select`, `DateField` with `max` = today, `SearchField`, `NotesField`, `Chip`, `SegmentedButtons`, `Checkbox`, `RadioGroup`, `Switch`, `PocketShape`, `EmptyState`). No lane builds its own chip, field or button, and no mobile lane uses Expo UI's chips, segmented buttons, text fields or buttons: Expo UI stays for bottom sheets, dialogs, menus and the date picker dialog. The keypad keys use `PressBase` (`variant: "key"`, save key `"keySave"`) on Android and the `press` classes (`pressClasses(pressLook(...))`) on web.
+**Wave 2b builds on the rebrand** ([plan](2026-12-08-rebrand.md), [spec](../specs/2026-12-08-rebrand-design.md)). Every 2b UI lane also reads [components/pocket-controls.md](../../design/components/pocket-controls.md) and uses the controls in its app's `ui/system` (buttons with `variant: "primary" | "secondary" | "tonal" | "text"`, `AddButton`, `TextField`, `MoneyField`/`AmountField`, `SelectField`/`Select`, `DateField` with `max` = today, `SearchField`, `NotesField`, `Chip`, `SegmentedButtons`, `Checkbox`, `RadioGroup`, `Switch`, `PocketShape`) and in its `ui/pocket` (`EmptyState`, `MoneyText`, `MonthSwitcher`). Text both apps show (month title and range, schedule summary, spoken row labels, group icon names) comes from the `@pocket/shared` helpers the repass added, never an app copy. No lane builds its own chip, field or button, and no mobile lane uses Expo UI's chips, segmented buttons, text fields or buttons: Expo UI stays for bottom sheets, dialogs, menus and the date picker dialog. The keypad keys use `PressBase` (`variant: "key"`, save key `"keySave"`) on Android and the `press` classes (`pressClasses(pressLook(...))`) on web.
 
-Gate: `pnpm verify` green in a clean worktree (the E2E includes logging an expense and deleting with undo); web screenshots of Add and Activity, compact and expanded, light and dark; emulator: airplane mode on, log 3 expenses, airplane mode off, they sync once (no duplicate on the server); the launcher shortcut opens a keypad that takes input within 1.5 s of a cold start.
+Gate: `pnpm verify` green in a clean worktree (the E2E includes logging an expense and deleting with undo, and the web E2E's axe check finds no violation on Add and Activity); web screenshots of Add and Activity, compact and expanded, light and dark; emulator: airplane mode on, log 3 expenses, airplane mode off, they sync once (no duplicate on the server); the launcher shortcut opens a keypad that takes input within 1.5 s of a cold start.
 
 ## Decisions taken for this phase (orchestrator)
 
@@ -56,6 +57,20 @@ Gate: `pnpm verify` green in a clean worktree (the E2E includes logging an expen
 - ~~**Origin check.**~~ Removed with login: there is no session cookie to protect, so no 403 `forbidden` either.
 - **Tags.** Names are unique case-insensitively; the stored spelling is the first one used. `GET tags` answers them by last use (newest first), then name.
 - **Purge.** Soft-deleted transactions older than 30 days are deleted for good when `GET bootstrap` runs (api-sync).
+
+### Decisions after the design-system repass (apply to wave 2b)
+
+The [repass plan](2026-12-08-ds-repass.md) settles where the book disagreed with itself (R1 to R38); the book now says the same. For these lanes:
+
+- **Snackbars (R2).** One at a time; a new snackbar replaces the current one and a replaced undo's action stands. 8 s for _Annuler_. mobile-add builds the Android snackbar host (indefinite duration with its own 8 s timer, kept while TalkBack focuses it, the system's _Time to take action_ honoured) in `apps/mobile/src/ui/system/snackbar/**`; mobile-activity uses it.
+- **Edits (R3).** Saving an edit closes Add with no snackbar and no undo.
+- **Transaction detail (R4).** Read-only rows; _Modifier_ and _Supprimer_ in the bar (already decided above).
+- **Routes (R8, R9).** Web Activity is `/activity` with the selection in `?tx=<id>`, list-detail from large (1200px), the detail a page below. The Add deep link is `pocket://ajouter` (R25).
+- **Amount cap (R28).** Keypad and the web parser refuse more than 99 999,99 € for a transaction.
+- **Before-Pocket entries (R29).** Edited in Add's edit mode: amount and line only.
+- **Delete without swipe (R30).** The row's `more_vert` menu (web) and the transaction screen; on Android a TalkBack custom action _Supprimer_; long-press does nothing.
+- **Listbox (R32).** Activity's list on web is a listbox with roving focus (↑/↓, one tab stop), like Plan's.
+- **Search** matches description, line, group, pot, tag and account names and amounts. Tags filter by id. Pages of 50.
 
 ### Decisions after wave 2a (apply to wave 2b)
 
@@ -289,16 +304,16 @@ After 2a merges into `phase-2`: run the full shared, web and mobile tests; turn 
 ### Task W1: Add
 
 - [ ] **Step 1:** pure draft logic in `ui/add/draft.ts` with tests: type switch keeps amount and date, resets a line that doesn't fit; the account follows a selected line's default unless picked by hand; counts-for suggestion appears for the salary case and a manual choice stays through later edits of other fields; future dates refused; save body built for each type (expense, refund, income, transfer with `toAccountId`/`toPotId`).
-- [ ] **Step 2:** the dialog (medium and up) and the full page (compact, with the on-screen keypad) per add.md § Web layout, opened by `/add` over the current page through `@modal/(.)add`, and as a page on direct load; chips from `likelyLines` computed once on open; entry rows (account, date with _Aujourd’hui_ / _Hier_ / _Autre date…_, description, tags with recent tags and type-to-create, _Plus d’options_: refund switch, _Compte pour_); transfer mode with _De_ / _Vers_ (pots under their account). Offline: _Enregistrer_ disabled with the banner copy. Save error keeps the values and shows _Réessayer_. After saving: close, snackbar per add.md § Entry points (_Dépense enregistrée_ with _Annuler_ deleting it).
+- [ ] **Step 2:** the dialog (medium and up) and the full page (compact, with the on-screen keypad) per add.md § Web layout, opened by `/add` over the current page through `@modal/(.)add`, and as a page on direct load; chips from `likelyLines` computed once on open; entry rows (account, date with _Aujourd’hui_ / _Hier_ / _Autre date…_, description, tags with recent tags and type-to-create, _Plus d’options_: refund switch, _Compte pour_); transfer mode with _De_ / _Vers_ (pots under their account). Offline: _Enregistrer_ disabled with the banner copy. Save error keeps the values and shows _Réessayer_. After saving: close, snackbar per add.md § Entry points (_Dépense enregistrée_ with _Annuler_ deleting it). The web amount parser refuses more than 99 999,99 € (R28).
 - [ ] **Step 3:** screenshots compact and expanded, light and dark (scratchpad).
 
 ### Task W2: edit mode
 
-- [ ] `/add?edit=<id>`: pre-filled, titles _Modifier la dépense_ etc., type limits per add.md § Edit mode (transfer, adjustment and before-Pocket entries can't change type; before-Pocket: amount and line only), _Abandonner les modifications ?_ on leaving with changes, snackbar _Opération modifiée_. Tests on the draft logic.
+- [ ] `/add?edit=<id>`: pre-filled, titles _Modifier la dépense_ etc., type limits per add.md § Edit mode (transfer, adjustment and before-Pocket entries can't change type; before-Pocket: amount and line only), _Abandonner les modifications ?_ on leaving with changes, no snackbar after saving (R3). When the operation has a line, the line picker shows _Hors plan_ first so the line can be removed (pocket-components § Line picker). Tests on the draft logic.
 
 ### Task W3: setup step 6
 
-- [ ] `/setup/already` per setup.md § Step 6 without the _Reste à dépenser aujourd’hui_ line (Decisions): lines due before today pre-checked, due today unchecked, later ones absent; editable amounts; the day-to-day total with _Détailler par ligne_; _Passer_; _Continuer_ sends `setupBeforePocket` then finishes setup. The progress becomes _Étape N sur 6_; the step list and `firstRunRedirect` follow. `/setup/<unknown>` answers a real 404 (call `notFound()` before anything streams). Tests on the step's pure logic.
+- [ ] `/setup/already` (_Avant Pocket_) per setup.md § Step 6 without the _Reste à dépenser aujourd’hui_ line (Decisions): lines due before today pre-checked, due today unchecked, later ones absent; unchecked lines show their amount in pencil, checked in ink; editable amounts; the day-to-day total with _Détailler par ligne_; _Passer_; the last button is _Commencer_, which sends `setupBeforePocket`, finishes setup and lands on Plan (Home from Phase 3). On the first day of the budget month the step is skipped automatically and the progress shows five steps; otherwise six (_Étape N sur 6_). The step list and `firstRunRedirect` follow. A save failure shows the message at the top of the form with _Réessayer_ (R13). `/setup/<unknown>` answers a real 404 (call `notFound()` before anything streams). Tests on the step's pure logic.
 
 ### Task W4: E2E
 
@@ -312,20 +327,20 @@ After 2a merges into `phase-2`: run the full shared, web and mobile tests; turn 
 
 **Reads:** activity.md (all), patterns.md § Search and filter, § Editing deleting and undo, § Empty loading and error states, § List-detail on web; pocket-components § Transaction row, Day header, Month switcher; `apps/web/AGENTS.md`.
 
-**Interfaces:** consumes `listTransactions` (Server Components), `api.transactionsList`, `transactionsDelete`, `transactionsRestore`, `tagsList`, `dayTotals`, `activitySummary`, `searchKey`, `budgetMonthOf`, the web kit. Produces `/activity`, `/activity/[id]`.
+**Interfaces:** consumes `listTransactions` (Server Components), `api.transactionsList`, `transactionsDelete`, `transactionsRestore`, `tagsList`, `dayTotals`, `activitySummary`, `searchKey`, `budgetMonthOf`, the web kit. Produces `/activity` (`?tx=<id>` for the selection).
 
 ### Task A1: the month's list
 
 - [ ] **Step 1:** pure grouping in `ui/activity/days.ts` with tests: rows grouped by day newest first; headers _Aujourd’hui_, _Hier_, then _Mardi 8 décembre_; totals from `dayTotals` (a transfers-only day has none); before-Pocket entries under _Avant Pocket_ at the bottom; row primary/secondary text and meta per activity.md § Row anatomy.
-- [ ] **Step 2:** the page per activity.md § Web layout: month switcher, list (48px dense rows), list-detail at expanded with `/activity/<id>`, page below that; empty, future-month and loading states.
+- [ ] **Step 2:** the page per activity.md § Web layout: month switcher, list (48px dense rows) as a listbox (R32), list-detail from large with `/activity?tx=<id>`, page below that; empty, future-month and loading states.
 
 ### Task A2: search and filters
 
-- [ ] The always-visible search field (250 ms debounce) and the chip row (_Période_, _Ligne_ with _Hors plan_, _Étiquette_, _Compte_, _Type_), all in the query string; results across months grouped under month headers; the summary row from `activitySummary`; _Effacer les filtres_; no-results state. Tests on the query-string parsing and summary wording.
+- [ ] The always-visible search field (250 ms debounce) and the chip row (_Période_, _Ligne_ with _Hors plan_, _Étiquette_, _Compte_, _Type_), all in the query string (tags by id); search over description, line, group, pot, tag and account names and amounts, pages of 50; results across months grouped under month headers; the summary row from `activitySummary`; _Effacer les filtres_; no-results state. Tests on the query-string parsing and summary wording.
 
 ### Task A3: detail, delete and undo
 
-- [ ] The detail per activity.md § Transaction detail (Decisions: read-only rows; _Modifier_ → `/add?edit=<id>`); delete from the detail and from the row's `more_vert`, no confirmation, snackbar _Dépense supprimée_ / _Opération supprimée_ with _Annuler_ → restore; offline: read-only with the write controls disabled; keyboard per activity.md § Interactions. Screenshots compact and expanded, light and dark.
+- [ ] The detail per activity.md § Transaction detail (Decisions: read-only rows; _Modifier_ → `/add?edit=<id>`); delete from the detail and from the row's `more_vert`, no confirmation, snackbar _Dépense supprimée_ / _Opération supprimée_ with _Annuler_ (8 s) → restore; a second delete replaces the snackbar and the first stands (R2); offline: read-only with the write controls disabled; keyboard per activity.md § Interactions. Screenshots compact and expanded, light and dark.
 
 ### Task A4: E2E
 
@@ -335,7 +350,7 @@ After 2a merges into `phase-2`: run the full shared, web and mobile tests; turn 
 
 ## Lane mobile-add (wave 2b)
 
-**Owns:** `apps/mobile/src/app/add.tsx`, `apps/mobile/src/app/ajouter.tsx` (or `+native-intent.tsx`) for the shortcut deep link, `apps/mobile/src/ui/add/**`, `apps/mobile/plugins/**` and the `plugins`/shortcut entries of `apps/mobile/app.json`.
+**Owns:** `apps/mobile/src/app/add.tsx`, `apps/mobile/src/app/ajouter.tsx` (or `+native-intent.tsx`) for the shortcut deep link, `apps/mobile/src/ui/add/**`, `apps/mobile/src/ui/system/snackbar/**` (the snackbar host, Decisions after the repass), `apps/mobile/src/ui/splash/mode.ts` (the deep link only), `apps/mobile/plugins/**` and the `plugins`/shortcut entries of `apps/mobile/app.json`.
 
 **Reads:** add.md (all), patterns.md § Adding an expense, § Leaving unsaved changes, § Android: predictive back; pocket-components § Keypad, Amount entry, Line picker, Entry options; 06-motion-haptics § Touch reactions, haptics table; `apps/mobile/AGENTS.md`; components/pocket-controls.md; Expo UI docs for bottom sheets and the date picker dialog; Android static shortcuts.
 
@@ -343,16 +358,16 @@ After 2a merges into `phase-2`: run the full shared, web and mobile tests; turn 
 
 ### Task M1: Add
 
-- [ ] **Step 1:** pure draft logic in `ui/add/draft.ts` with the same cases as Task W1 Step 1, plus the keypad reducer: `1`, `12`, `12,`, `12,4`, `12,40`; a third decimal and a second comma refused; `00`; backspace; long-press clears; cap 99 999,99 €.
+- [ ] **Step 1:** pure draft logic in `ui/add/draft.ts` with the same cases as Task W1 Step 1, plus the keypad reducer: `1`, `12`, `12,`, `12,4`, `12,40`; a third decimal and a second comma refused; a first key `0` or `00` refused; a comma first gives `0,`; `00` fills as many zeros as fit; backspace; long-press backspace clears; cap 99 999,99 € with the max helper shown once per session for 3 s; haptic on press, commit on release (pocket-components § Keypad).
 - [ ] **Step 2:** the screen per add.md § Android layout: keypad panel accepting input from the first frame, amount entry, line chips (two rows max, _Autre…_ → _Toutes les lignes_ sheet), entry options chip row (account, date, description, tags; refund and _Compte pour_ in the options sheet), segmented type switch, transfer _De_/_Vers_; haptics per the spec; save → `saveTransaction` → close; the first offline save shows _Enregistrée sur le téléphone. Envoi dès que possible._; back with an amount asks _Abandonner les modifications ?_.
 
 ### Task M2: edit mode
 
-- [ ] `/add?edit=<id>` from the transaction screen: pre-filled from the local data (queued ones too), type limits as Task W2, content description _Modifier la dépense_, the edit replaces a queued op (through `saveTransaction`).
+- [ ] `/add?edit=<id>` from the transaction screen: pre-filled from the local data (queued ones too), type limits as Task W2, content description _Modifier la dépense_, the edit replaces a queued op (through `saveTransaction`); the _Hors plan_ chip first when the operation has a line; no snackbar after saving (R3).
 
 ### Task M3: quick-add shortcut
 
-- [ ] A static launcher shortcut _Dépense_ (a local config plugin if `app.json` can't declare it) opening `pocket://ajouter` → `/add`. Measure on the emulator (lock): `adb shell am force-stop`, then start through the shortcut intent and time to first frame of the keypad; report the number. Screenshots light and dark of expense, income and transfer modes. Commit `feat(mobile): Add with keypad, likely lines and the launcher shortcut`.
+- [ ] A static launcher shortcut _Dépense_ (a local config plugin if `app.json` can't declare it) opening `pocket://ajouter` → `/add` over Home, or setup when it is unfinished. Narrow the splash skip in `ui/splash/mode.ts` to `ajouter` and drop the `pocket://add` case and its test (R25). Measure on the emulator (lock): `adb shell am force-stop`, then start through the shortcut intent and time to first frame of the keypad; report the number. Screenshots light and dark of expense, income and transfer modes. Commit `feat(mobile): Add with keypad, likely lines and the launcher shortcut`.
 
 ---
 
@@ -366,15 +381,15 @@ After 2a merges into `phase-2`: run the full shared, web and mobile tests; turn 
 
 ### Task V1: the month's list
 
-- [ ] Pure grouping and row text (same cases as Task A1 Step 1; consider importing the web's `days.ts` logic only if it is pure and has no DOM: otherwise write `ui/activity/days.ts` here with the same tests). The tab per activity.md § Android layout from `useLocalData`: month switcher over the cached months, sticky day headers, rows with pending markers (`sync` _Pas encore envoyée_, `sync_problem` _Pas envoyée_), pull to refresh → `refresh()`, extended FAB _Dépense_ → `/add`, empty and future-month states.
+- [ ] Pure grouping and row text (same cases as Task A1 Step 1; consider importing the web's `days.ts` logic only if it is pure and has no DOM: otherwise write `ui/activity/days.ts` here with the same tests). The tab per activity.md § Android layout from `useLocalData`: the existing month switcher over the book's range (first budget month to 12 months ahead; a future month shows the Future month state; a month outside the cache needs a fetch, or the offline note), sticky day headers, rows with pending markers (`sync` _Pas encore envoyée_, `sync_problem` _Pas envoyée_), pull to refresh → `refresh()`, the `AddButton` (extended, collapses on scroll, moves above the snackbar, hidden during search) → `/add`, empty and future-month states.
 
 ### Task V2: search and filters (offline)
 
-- [ ] The search view and the chip row filtering the cached months in memory: `searchKey` on description, line name, tags, account name; `amountQuery` on amounts; summary row. Tests on the filter function, including `veterinaire` and `12`.
+- [ ] The search view and the chip row filtering the cached months in memory: `searchKey` on description, line, group, pot, tag and account names; `amountQuery` on amounts; summary row; filters last for the session and reset on a cold start. Tests on the filter function, including `veterinaire` and `12`.
 
 ### Task V3: delete, undo, transaction screen
 
-- [ ] Swipe end-to-start with the 40% threshold and the accessibility action _Supprimer_; snackbar with _Annuler_ → `undoDelete`; `transaction/[id]` per activity.md § Transaction detail (Decisions) with _Modifier_ → `/add?edit=<id>` and delete; a failed row shows the reason with _Réessayer_ and _Supprimer_.
+- [ ] Swipe end-to-start with the 40% threshold and the TalkBack custom action _Supprimer_ (R30); snackbar (the mobile-add host) with _Annuler_ → `undoDelete`, a second delete replacing it (R2); `transaction/[id]` per activity.md § Transaction detail (Decisions) with _Modifier_ → `/add?edit=<id>` and delete; a failed row shows the reason with _Réessayer_ and _Supprimer_.
 
 ### Task V4: sync status, Plan from the cache
 

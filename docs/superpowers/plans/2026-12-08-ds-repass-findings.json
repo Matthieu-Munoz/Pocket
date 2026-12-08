@@ -3543,7 +3543,7 @@
   },
   {
     "id": "web-screens-34",
-    "lane": "orchestrator",
+    "lane": "ds-web-screens",
     "severity": "medium",
     "kind": "plan-update",
     "platform": "plan",
@@ -3557,7 +3557,7 @@
   },
   {
     "id": "accessibility-plan-checklist-timing",
-    "lane": "orchestrator",
+    "lane": "ds-web-screens",
     "severity": "low",
     "kind": "plan-update",
     "platform": "plan",

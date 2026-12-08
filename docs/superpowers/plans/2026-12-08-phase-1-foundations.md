@@ -1,5 +1,7 @@
 # Phase 1: Foundations (M1) Implementation Plan
 
+> **Superseded in places (8 December 2026).** Login was removed (no auth until Google sign-in). The book (pocket-components § Money) and the shipped `@pocket/shared` API supersede this plan's money interface and test snippets: `formatMoney(cents, { sign, centsMode })`, `spokenMoney(cents, { planned, sign, centsMode })`. The [design-system repass](2026-12-08-ds-repass.md) supersedes anything here that the reworked book changed. The completed steps are left as they were.
+
 > **For agentic workers:** one lane per agent, in its own worktree, using the swarm protocol in [roadmap §3](2026-12-08-v1-roadmap.md#3-swarm-protocol) and `.claude/agents/pocket-lane.md`. Each lane implements only its own section below. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** the owner can sign in on the web, go through setup steps 1 to 5, and enter and edit their whole plan; the Android app signs in and shows the plan read-only.
