@@ -5,6 +5,7 @@ import { Platform } from "react-native";
 import type { Haptic } from "./haptic-kinds";
 
 const CONSTANT: Record<Haptic, AndroidHaptics> = {
+  virtualKey: AndroidHaptics.Virtual_Key,
   keyboardTap: AndroidHaptics.Keyboard_Tap,
   longPress: AndroidHaptics.Long_Press,
   confirm: AndroidHaptics.Confirm,
