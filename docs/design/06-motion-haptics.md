@@ -71,7 +71,7 @@ Pocket uses **Material 3 Expressive's motion scheme**: physics-based springs, no
 | `scale-predictive-back` | 0.9   | Smallest scale of a screen following the back gesture |
 | `scale-swipe-threshold` | 1.2   | Trailing icon scale past the swipe threshold          |
 
-**Building it.** Android: native containers from Expo UI (Jetpack Compose Material 3) use these springs natively; Pocket's controls and components use Reanimated `withSpring` with the token's damping ratio and stiffness. Web: the shared motion layer (the press utility in `globals.css`, `.nav-ind`, `.fill-on-select`, `.ripple`, and play classes `.m-*`), CSS transitions and animations on `transform`, `translate`, `scale` and `opacity`, and the View Transitions API between pages.
+**Building it.** Android: native containers from Expo UI (Jetpack Compose Material 3) use these springs natively; Pocket's controls and components use Reanimated `withSpring` with the token's damping ratio and stiffness. Web: the shared motion layer (the press utility in `globals.css`, the selection controls' `switch-thumb`, `check-mark` and `radio-dot`, `.nav-ind`, `.fill-on-select`, `.ripple`, and play classes `.m-*`), CSS transitions and animations on `transform`, `translate`, `scale` and `opacity`, and the View Transitions API between pages.
 
 ## Touch reactions
 
@@ -235,6 +235,7 @@ Each design-system card and the catalogue entries it uses.
 | Card                 | Entries                                                                                                                                                  |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AccountRow`         | [State layers](#touch-reactions), [quiet cross-fade](#other-changes) of the balance                                                                      |
+| `AddButton`          | [Press-down](#touch-reactions), [Add button](#containers) collapse, [opening Add](#transitions-between-screens)                                          |
 | `AddScreen`          | [Opening Add](#transitions-between-screens), [typing](#other-changes), [save key](#other-changes), [signature](#the-signature-moment-the-number-settles) |
 | `AmountEntry`        | [Typing an amount](#other-changes) (overshoot exception), pencil → ink                                                                                   |
 | `Avatars`            | [Pencil → ink](#other-changes) (due ring turns solid), [chip select](#touch-reactions) icon swap                                                         |
@@ -251,7 +252,6 @@ Each design-system card and the catalogue entries it uses.
 | `Dividers`           | [Arrival](#screen-arrival) (with their row), no motion of their own                                                                                      |
 | `EmptyState`         | [Arrival](#screen-arrival), [state layers](#touch-reactions) on its action                                                                               |
 | `EntryOptions`       | [Selected segment](#touch-reactions), [chip select](#touch-reactions), [bottom sheet](#containers)                                                       |
-| `AddButton`          | [Press-down](#touch-reactions), [Add button](#containers) collapse, [opening Add](#transitions-between-screens)                                          |
 | `GroupHeader`        | [Group expand / collapse](#other-changes), [two-state icon](#touch-reactions)                                                                            |
 | `HeroAmount`         | [Signature](#the-signature-moment-the-number-settles), [arrival](#screen-arrival) highlighter, sync cross-fade                                           |
 | `HomeBanner`         | [Home banner](#containers)                                                                                                                               |
