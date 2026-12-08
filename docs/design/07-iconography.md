@@ -113,16 +113,62 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 
 Groups pick an icon from this curated list (shown in the group editor as a grid, grouped by theme). A short list makes the picker fast and keeps the app's look consistent.
 
-| Theme                  | Icons                                                                                                                  |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Home                   | `cottage`, `bolt` (energy), `water_drop`, `wifi`, `chair`, `cleaning_services`, `home_repair_service`                  |
-| Food                   | `shopping_cart`, `local_grocery_store`, `restaurant`, `local_cafe`, `local_bar`, `bakery_dining`                       |
-| Transport              | `directions_car`, `local_gas_station`, `train`, `directions_bus`, `pedal_bike`, `local_parking`, `flight`              |
-| Health and care        | `medical_services`, `medication`, `spa`, `content_cut`, `fitness_center`                                               |
-| Life                   | `pets`, `child_care`, `school`, `checkroom`, `redeem` (gifts), `celebration`, `favorite`                               |
-| Leisure                | `movie`, `sports_esports`, `menu_book`, `music_note`, `beach_access`, `park`, `local_activity`                         |
-| Money                  | `payments`, `savings`, `account_balance`, `credit_card`, `request_quote`, `receipt_long`, `work`, `volunteer_activism` |
-| Tech and subscriptions | `smartphone`, `subscriptions`, `cloud`, `computer`, `headphones`                                                       |
+Each icon has a short French name (_Nom_): the picker uses it as the icon's visible name and accessible label (_Maison, sélectionnée_). Both apps read the names from `@pocket/shared` (`groupIconLabel(icon)`), never from the ligature.
+
+| Theme                  | Icon                  | Nom              |
+| ---------------------- | --------------------- | ---------------- |
+| Home                   | `cottage`             | _Maison_         |
+|                        | `bolt`                | _Énergie_        |
+|                        | `water_drop`          | _Eau_            |
+|                        | `wifi`                | _Internet_       |
+|                        | `chair`               | _Meubles_        |
+|                        | `cleaning_services`   | _Ménage_         |
+|                        | `home_repair_service` | _Bricolage_      |
+| Food                   | `shopping_cart`       | _Courses_        |
+|                        | `local_grocery_store` | _Épicerie_       |
+|                        | `restaurant`          | _Restaurant_     |
+|                        | `local_cafe`          | _Café_           |
+|                        | `local_bar`           | _Bar_            |
+|                        | `bakery_dining`       | _Boulangerie_    |
+| Transport              | `directions_car`      | _Voiture_        |
+|                        | `local_gas_station`   | _Carburant_      |
+|                        | `train`               | _Train_          |
+|                        | `directions_bus`      | _Bus_            |
+|                        | `pedal_bike`          | _Vélo_           |
+|                        | `local_parking`       | _Parking_        |
+|                        | `flight`              | _Avion_          |
+| Health and care        | `medical_services`    | _Santé_          |
+|                        | `medication`          | _Médicaments_    |
+|                        | `spa`                 | _Bien-être_      |
+|                        | `content_cut`         | _Coiffeur_       |
+|                        | `fitness_center`      | _Sport_          |
+| Life                   | `pets`                | _Animaux_        |
+|                        | `child_care`          | _Enfants_        |
+|                        | `school`              | _École_          |
+|                        | `checkroom`           | _Vêtements_      |
+|                        | `redeem`              | _Cadeaux_        |
+|                        | `celebration`         | _Fête_           |
+|                        | `favorite`            | _Cœur_           |
+| Leisure                | `movie`               | _Cinéma_         |
+|                        | `sports_esports`      | _Jeux vidéo_     |
+|                        | `menu_book`           | _Livres_         |
+|                        | `music_note`          | _Musique_        |
+|                        | `beach_access`        | _Vacances_       |
+|                        | `park`                | _Nature_         |
+|                        | `local_activity`      | _Sorties_        |
+| Money                  | `payments`            | _Argent_         |
+|                        | `savings`             | _Épargne_        |
+|                        | `account_balance`     | _Banque_         |
+|                        | `credit_card`         | _Carte bancaire_ |
+|                        | `request_quote`       | _Prêt_           |
+|                        | `receipt_long`        | _Factures_       |
+|                        | `work`                | _Travail_        |
+|                        | `volunteer_activism`  | _Dons_           |
+| Tech and subscriptions | `smartphone`          | _Téléphone_      |
+|                        | `subscriptions`       | _Abonnements_    |
+|                        | `cloud`               | _Cloud_          |
+|                        | `computer`            | _Ordinateur_     |
+|                        | `headphones`          | _Casque_         |
 
 The Home theme uses `cottage`, not `home`: `home` is the Accueil destination, and a group avatar with the same glyph would read as a link back to it.
 
