@@ -7,10 +7,13 @@ import {
   lastDayOfMonth,
   type MonthKey,
   makeIsoDate,
+  POCKET_TIME_ZONE,
   parseMonthKey,
+  todayIn,
 } from "../domain/primitives";
 import {
   addMonths,
+  budgetMonthOf,
   budgetMonthRange,
   type MonthStartRule,
   monthsBetween,
@@ -50,7 +53,44 @@ export function plannedAmount(
   month: MonthKey,
   ctx: PlanContext,
 ): Cents {
-  return notImplemented("schedule.plannedAmount", line, month, ctx);
+  if (archivedBefore(line, month, ctx.rules) || !occursIn(line, month)) {
+    return 0;
+  }
+  const override = overrideFor(line, month, ctx);
+  if (line.frequency === "weekly") {
+    const { days } = budgetMonthRange(month, ctx.rules);
+    const weekly = Math.round((line.amount * days) / 7);
+    return Math.max(0, weekly + (override ?? 0));
+  }
+  return override ?? line.amount;
+}
+
+/** The month's override amount for the line, or null. */
+function overrideFor(
+  line: Line,
+  month: MonthKey,
+  ctx: PlanContext,
+): Cents | null {
+  const found = ctx.overrides.find(
+    (o) => o.lineId === line.id && o.month === month,
+  );
+  return found ? found.amount : null;
+}
+
+/**
+ * Whether the line was archived in a budget month before this one. An archived
+ * line still plans the month it was archived in (Europe/Paris civil date of
+ * `archivedAt`), and nothing after it; its schedule is untouched, so
+ * unarchiving brings the later months back.
+ */
+function archivedBefore(
+  line: Line,
+  month: MonthKey,
+  rules: MonthStartRule[],
+): boolean {
+  if (line.archivedAt === null) return false;
+  const archivedOn = todayIn(POCKET_TIME_ZONE, new Date(line.archivedAt));
+  return month > budgetMonthOf(archivedOn, rules);
 }
 
 /**

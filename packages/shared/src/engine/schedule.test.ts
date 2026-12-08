@@ -1,6 +1,6 @@
 // engine-schedule lane (Phase 1). "Proven by", roadmap §4 Phase 1.
 import { describe, expect, it } from "vitest";
-import type { Line } from "../domain/lines";
+import type { Line, LineOverride } from "../domain/lines";
 import type { Id, MonthKey } from "../domain/primitives";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
@@ -60,6 +60,19 @@ function line(
     updatedAt: "2026-07-05T19:00:00.000Z",
     ...overrides,
   } as Line;
+}
+
+let overrideSeq = 0;
+function override(lineId: Id, month: string, amount: number): LineOverride {
+  overrideSeq += 1;
+  return {
+    id: `01939a00-0000-7000-8000-${overrideSeq.toString(16).padStart(12, "e")}` as Id,
+    lineId,
+    month: month as MonthKey,
+    amount,
+    createdAt: "2026-12-08T10:00:00.000Z",
+    updatedAt: "2026-12-08T10:00:00.000Z",
+  };
 }
 
 describe("occursIn", () => {
@@ -234,20 +247,87 @@ describe("dueDate", () => {
   });
 });
 
+describe("plannedAmount", () => {
+  const courses = fixtureLine(X.lines.courses);
+  const JAN = "2027-01" as MonthKey;
+
+  it("a weekly line plans round(weekly × days ÷ 7)", () => {
+    expect(plannedAmount(courses, DEC, ctx)).toBe(15500); // 3500 × 31 ÷ 7
+    expect(
+      plannedAmount(line({ frequency: "weekly", amount: 4000 }), DEC, ctx),
+    ).toBe(17714); // 177,142…
+    // février: 5 Feb → 4 Mar, 28 days (the month's own length, not the context's)
+    expect(plannedAmount(courses, "2027-02" as MonthKey, ctx)).toBe(14000);
+  });
+
+  it("plans the line's amount in months it occurs in, 0 in the others", () => {
+    expect(plannedAmount(loyer, DEC, ctx)).toBe(78000);
+    expect(plannedAmount(stockage, "2027-03" as MonthKey, ctx)).toBe(2999);
+    expect(plannedAmount(stockage, DEC, ctx)).toBe(0);
+  });
+
+  it("an override replaces the amount; 0 skips the month", () => {
+    const skip = {
+      ...ctx,
+      overrides: [...ctx.overrides, override(loyer.id, JAN, 0)],
+    };
+    expect(plannedAmount(loyer, JAN, skip)).toBe(0);
+    expect(plannedAmount(loyer, JAN, ctx)).toBe(78000);
+    expect(plannedAmount(loyer, DEC, skip)).toBe(78000); // that month only
+    const more = { ...ctx, overrides: [override(loyer.id, JAN, 80000)] };
+    expect(plannedAmount(loyer, JAN, more)).toBe(80000);
+  });
+
+  it("an override on a weekly line is an extra, any sign, never below 0", () => {
+    const extra = { ...ctx, overrides: [override(courses.id, DEC, 2000)] };
+    expect(plannedAmount(courses, DEC, extra)).toBe(17500);
+    const less = { ...ctx, overrides: [override(courses.id, DEC, -5500)] };
+    expect(plannedAmount(courses, DEC, less)).toBe(10000);
+    const tooMuch = { ...ctx, overrides: [override(courses.id, DEC, -20000)] };
+    expect(plannedAmount(courses, DEC, tooMuch)).toBe(0);
+  });
+
+  it("an override on a month the line doesn't occur in plans nothing", () => {
+    expect(
+      plannedAmount(stockage, DEC, {
+        ...ctx,
+        overrides: [override(stockage.id, DEC, 1000)],
+      }),
+    ).toBe(0);
+  });
+
+  it("an archived line plans its archive month, nothing after", () => {
+    // archived on 2026-12-20 (Paris): plans décembre, nothing from janvier
+    const archived = { ...loyer, archivedAt: "2026-12-20T10:00:00.000Z" };
+    expect(plannedAmount(archived, DEC, ctx)).toBe(78000);
+    expect(plannedAmount(archived, JAN, ctx)).toBe(0);
+    expect(plannedAmount(archived, "2027-06" as MonthKey, ctx)).toBe(0);
+    // archived on 4 janvier 23:30 Paris (22:30 UTC) is still in budget month décembre
+    expect(
+      plannedAmount(
+        { ...loyer, archivedAt: "2027-01-04T22:30:00.000Z" },
+        JAN,
+        ctx,
+      ),
+    ).toBe(0);
+    // 5 janvier 00:30 Paris is budget month janvier
+    expect(
+      plannedAmount(
+        { ...loyer, archivedAt: "2027-01-04T23:30:00.000Z" },
+        JAN,
+        ctx,
+      ),
+    ).toBe(78000);
+  });
+});
+
 describe("schedule (Phase 1)", () => {
-  it.todo("example world: Courses plans 155,00 € in 2026-12 (15500)");
-  it.todo("weekly 40 € in a 31-day month plans 177,14 € (17714)");
-  it.todo("an override of 0 on Loyer for 2027-01 plans 0");
   it.todo(
     "planSummary of décembre: income 258000, expenses 202765, margin 55235 (Cadeaux carry +30 € counts, Assurance auto paid from a pot does not)",
   );
 
   it("is a stub until Phase 1", () => {
-    const calls = [
-      () => plannedAmount(loyer, DEC, ctx),
-      () => planFor(DEC, ctx),
-      () => planSummary([]),
-    ];
+    const calls = [() => planFor(DEC, ctx), () => planSummary([])];
     for (const call of calls) expect(call).toThrow(NotImplementedError);
   });
 });
