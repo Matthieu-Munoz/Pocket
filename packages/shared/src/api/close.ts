@@ -1,0 +1,51 @@
+// Month close (roadmap §2.4; engine close.ts; docs/design/screens/month-close.md).
+import { z } from "zod";
+import { centsSchema } from "../domain/common";
+import {
+  carriedEntrySchema,
+  leftoverChoiceSchema,
+  monthCloseSchema,
+  monthSnapshotSchema,
+} from "../domain/months";
+import { idSchema, monthKeySchema } from "../domain/primitives";
+import { pendingTransferSchema } from "../domain/transfers";
+import { dueItemSchema } from "./months";
+
+/** How a due item is counted at close; one left unresolved counts as skipped. */
+export const DUE_RESOLUTIONS = ["validated", "skipped"] as const;
+export const dueResolutionSchema = z.object({
+  lineId: idSchema,
+  resolution: z.enum(DUE_RESOLUTIONS),
+  /** Validated: the real amount. */
+  amount: centsSchema.nullable(),
+});
+export type DueResolution = z.infer<typeof dueResolutionSchema>;
+
+/**
+ * GET months/:month/close: the snapshot the close would store, plus the due
+ * items still to resolve (step 1) and the month to close first, if any.
+ */
+export const closePreviewSchema = monthSnapshotSchema.extend({
+  unresolved: z.array(dueItemSchema),
+  /** _Clôture d’abord [mois]._ */
+  closeFirst: monthKeySchema.nullable(),
+});
+export type ClosePreview = z.infer<typeof closePreviewSchema>;
+
+/** POST months/:month/close. Null only when the leftover is 0. */
+export const closeRequestSchema = z.object({
+  leftoverChoice: leftoverChoiceSchema.nullable(),
+});
+export type CloseRequest = z.infer<typeof closeRequestSchema>;
+
+export const closeResponseSchema = z.object({
+  close: monthCloseSchema,
+  /** leftoverToPot or coverFromPot when a pot was chosen. */
+  pendingTransfer: pendingTransferSchema.nullable(),
+  /** Into the next month: rollover carries, and the leftover when kept. */
+  carried: z.array(carriedEntrySchema),
+});
+export type CloseResponse = z.infer<typeof closeResponseSchema>;
+
+export const reopenResponseSchema = z.object({ close: monthCloseSchema });
+export type ReopenResponse = z.infer<typeof reopenResponseSchema>;

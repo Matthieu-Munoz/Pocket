@@ -1,0 +1,207 @@
+// The typed API client used by Android and the web's client components:
+// one function per route in `apiRoutes`, request bodies checked before
+// sending, responses parsed with the route's schema.
+import type { z } from "zod";
+import {
+  ApiError,
+  apiErrorBodySchema,
+  ERROR_MESSAGES,
+  rateLimitedMessage,
+} from "./errors";
+import { type ApiRoute, type ApiRoutes, apiRoutes } from "./routes";
+
+export { ApiError } from "./errors";
+
+/** The part of a fetch Response the client reads. */
+export type ResponseLike = {
+  status: number;
+  ok: boolean;
+  headers: { get(name: string): string | null };
+  text(): Promise<string>;
+};
+
+/** The part of `fetch` the client calls (the shared package has no DOM types). */
+export type FetchLike = (
+  url: string,
+  init: { method: string; headers: Record<string, string>; body?: string },
+) => Promise<ResponseLike>;
+
+export type ApiClientOptions = {
+  /** `https://pocket.example.fr`, or `""` for same-origin calls from the web. */
+  baseUrl: string;
+  /** Mobile: the session token from secure storage. Web: omit (cookie). */
+  getToken?: () =>
+    | string
+    | null
+    | undefined
+    | Promise<string | null | undefined>;
+  fetch?: FetchLike;
+};
+
+type ParamKeys<P extends string> =
+  P extends `${string}:${infer K}/${infer Rest}`
+    ? K | ParamKeys<`/${Rest}`>
+    : P extends `${string}:${infer K}`
+      ? K
+      : never;
+
+type ParamsArg<R extends ApiRoute> = [ParamKeys<R["path"]>] extends [never]
+  ? unknown
+  : { params: Record<ParamKeys<R["path"]>, string> };
+type BodyArg<R extends ApiRoute> = R extends {
+  request: infer Q extends z.ZodType;
+}
+  ? { body: z.input<Q> }
+  : unknown;
+type QueryArg<R extends ApiRoute> = R extends {
+  query: infer Q extends z.ZodType;
+}
+  ? { query?: z.input<Q> }
+  : unknown;
+
+export type RouteArgs<R extends ApiRoute> = ParamsArg<R> &
+  BodyArg<R> &
+  QueryArg<R>;
+export type RouteResult<R extends ApiRoute> = R extends { raw: true }
+  ? ResponseLike
+  : z.output<R["response"]>;
+
+type NeedsArgs<R extends ApiRoute> = [ParamKeys<R["path"]>] extends [never]
+  ? R extends { request: z.ZodType }
+    ? true
+    : false
+  : true;
+
+export type RouteFn<R extends ApiRoute> =
+  NeedsArgs<R> extends true
+    ? (args: RouteArgs<R>) => Promise<RouteResult<R>>
+    : (args?: RouteArgs<R>) => Promise<RouteResult<R>>;
+
+export type ApiClient = { [K in keyof ApiRoutes]: RouteFn<ApiRoutes[K]> };
+
+type AnyArgs = {
+  params?: Record<string, string>;
+  body?: unknown;
+  query?: Record<string, unknown>;
+};
+
+const SERVER_DOWN = ERROR_MESSAGES.network;
+
+function buildUrl(baseUrl: string, path: string, args: AnyArgs): string {
+  const filled = path.replace(/:([A-Za-z]+)/g, (_, key: string) => {
+    const value = args.params?.[key];
+    if (value === undefined)
+      throw new ApiError(0, "invalid", `Missing path parameter ${key}`);
+    return encodeURIComponent(value);
+  });
+  const parts: string[] = [];
+  for (const [key, value] of Object.entries(args.query ?? {})) {
+    if (value === undefined || value === null) continue;
+    for (const v of Array.isArray(value) ? value : [value]) {
+      parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(v))}`);
+    }
+  }
+  return `${baseUrl.replace(/\/+$/, "")}${filled}${parts.length ? `?${parts.join("&")}` : ""}`;
+}
+
+const STATUS_CODES: Record<number, string> = {
+  400: "invalid",
+  401: "unauthorized",
+  404: "not_found",
+  409: "conflict",
+  429: "rate_limited",
+};
+
+async function errorFrom(res: ResponseLike): Promise<ApiError> {
+  const retryHeader = res.headers.get("retry-after");
+  const retryAfter =
+    retryHeader && /^\d+$/.test(retryHeader) ? Number(retryHeader) : undefined;
+  let body: unknown;
+  try {
+    body = JSON.parse(await res.text());
+  } catch {
+    body = undefined;
+  }
+  const parsed = apiErrorBodySchema.safeParse(body);
+  if (parsed.success) {
+    const { code, message } = parsed.data.error;
+    return new ApiError(res.status, code, message, retryAfter);
+  }
+  const code = STATUS_CODES[res.status] ?? "server";
+  const message =
+    code === "rate_limited"
+      ? rateLimitedMessage(retryAfter ?? 300)
+      : code === "unauthorized"
+        ? ERROR_MESSAGES.unauthorized
+        : SERVER_DOWN;
+  return new ApiError(res.status, code, message, retryAfter);
+}
+
+async function call(
+  route: ApiRoute,
+  options: ApiClientOptions,
+  args: AnyArgs = {},
+): Promise<unknown> {
+  const fetchImpl: FetchLike =
+    options.fetch ??
+    ((url, init) =>
+      (globalThis as unknown as { fetch: FetchLike }).fetch(url, init));
+
+  if (route.request) {
+    const checked = route.request.safeParse(args.body);
+    if (!checked.success) {
+      throw new ApiError(
+        0,
+        "invalid",
+        checked.error.issues[0]?.message ?? "Invalid request",
+      );
+    }
+  }
+
+  const url = buildUrl(options.baseUrl, route.path, args);
+  const headers: Record<string, string> = { Accept: "application/json" };
+  const token = await options.getToken?.();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let body: string | undefined;
+  if (route.request) {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(args.body);
+  }
+
+  let res: ResponseLike;
+  try {
+    res = await fetchImpl(
+      url,
+      body === undefined
+        ? { method: route.method, headers }
+        : { method: route.method, headers, body },
+    );
+  } catch {
+    throw new ApiError(0, "network", SERVER_DOWN);
+  }
+
+  if (!res.ok) throw await errorFrom(res);
+  if (route.raw) return res;
+
+  let json: unknown;
+  try {
+    json = JSON.parse(await res.text());
+  } catch {
+    throw new ApiError(res.status, "bad_response", ERROR_MESSAGES.bad_response);
+  }
+  const parsed = route.response.safeParse(json);
+  if (!parsed.success)
+    throw new ApiError(res.status, "bad_response", ERROR_MESSAGES.bad_response);
+  return parsed.data;
+}
+
+export function createApiClient(options: ApiClientOptions): ApiClient {
+  const client: Record<string, (args?: AnyArgs) => Promise<unknown>> = {};
+  for (const [name, route] of Object.entries(apiRoutes) as [
+    string,
+    ApiRoute,
+  ][]) {
+    client[name] = (args) => call(route, options, args);
+  }
+  return client as unknown as ApiClient;
+}
