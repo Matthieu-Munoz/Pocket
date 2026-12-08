@@ -8,6 +8,13 @@
       "when": 1796637605350,
       "tag": "0000_orange_kang",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796724090243,
+      "tag": "0001_drop_bootstrap_placeholder",
+      "breakpoints": true
     }
   ]
 }
