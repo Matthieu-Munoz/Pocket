@@ -6,7 +6,12 @@ OUT="${POCKET_BACKUP_DIR:-/opt/pocket-backups}"
 mkdir -p "$OUT"
 cd "$DIR"
 file="$OUT/pocket-$(date +%Y%m%d-%H%M%S).sql.gz"
+# Write to a temporary file and keep it only if pg_dump succeeded, so a failed
+# night never leaves an empty dump that looks like a backup.
+tmp="$file.partial"
+trap 'rm -f "$tmp"' EXIT
 docker compose -f compose.prod.yml --env-file .env.production exec -T db \
-  pg_dump -U pocket -d pocket | gzip > "$file"
+  pg_dump -U pocket -d pocket | gzip > "$tmp"
+mv "$tmp" "$file"
 find "$OUT" -name 'pocket-*.sql.gz' -mtime +14 -delete
 echo "Backup written: $file"

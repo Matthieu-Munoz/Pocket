@@ -53,6 +53,8 @@ Clones the repo to `/opt/pocket`, generates `/opt/pocket/.env.production`
 
 ## 2b. Owner password (once, and to reset it)
 
+**Existing install:** do this before the first deploy that includes login (Phase 0 of v1). Without the hash, the site deploys and backups keep running, but every login fails, and the web log says `Missing environment variable POCKET_PASSWORD_HASH`.
+
 Pocket has one user and one password. The server keeps only its scrypt hash,
 in `POCKET_PASSWORD_HASH` in `/opt/pocket/.env.production`, which
 `compose.prod.yml` passes to the web container. Set it from your Mac (Node

@@ -41,6 +41,10 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://pocket:${POSTGRES_PASSWORD}@db:5432/pocket
+      # Owner password hash (deploy/README.md, 2b). Not `:?`: a missing value must
+      # not break every compose command (the nightly backup's `exec db` included).
+      # Without it, logins fail and the web log says so.
+      POCKET_PASSWORD_HASH: ${POCKET_PASSWORD_HASH:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-3500}:3000"
     depends_on:
