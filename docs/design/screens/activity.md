@@ -220,7 +220,7 @@ Day headers carry the structure; within a day, the amounts' right edge is the vi
 
 ## Motion
 
-Delete collapses the row (spatial.default) with fade; undo reverses it. Auto-logged rows get the 2s highlight the first time they're seen. Month switch: shared axis X. List-detail on web: the detail pane cross-fades. See [Smaller moments](../06-motion-haptics.md#smaller-moments).
+Delete fades the row, then collapses it ([Delete with undo](../06-motion-haptics.md#other-changes)); undo reverses it. Auto-logged rows get the 2s highlight the first time they're seen. Month switch: shared axis X. List-detail on web: the detail pane cross-fades. See [Other changes](../06-motion-haptics.md#other-changes).
 
 ## Accessibility
 

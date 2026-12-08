@@ -96,7 +96,7 @@ Layout:
 | Default            | As above                                                                                                                                                                                                                                                                                                         |
 | Hover (web, mouse) | 8% state layer of the label color                                                                                                                                                                                                                                                                                |
 | Focus              | 10% state layer; web adds the focus ring ([../10-accessibility.md](../10-accessibility.md#keyboard-web)): 2px `primary`, 2px offset outside, following `corner.full`                                                                                                                                             |
-| Pressed            | 10% state layer, ripple on Android, shape morph (`spring.spatial.fast`; web 250ms `cubic-bezier(0.34, 1.36, 0.64, 1)`)                                                                                                                                                                                           |
+| Pressed            | 10% state layer, ripple on Android, shape morph (`spring.spatial.fast`; web `.morph`, [Press shape morph](../06-motion-haptics.md#touch-reactions))                                                                                                                                                              |
 | Disabled           | Container `onSurface` 12%, label `onSurface` 38%. Avoid it: prefer an enabled button that explains the problem on press (field error + `REJECT` haptic). Disabled is used only when the action makes no sense yet (_Continuer_ before a required Setup choice).                                                  |
 | Loading (web only) | When a submit takes over 300ms: the icon (or the start of the label) is replaced by an 18px (`size.buttonProgress`) `CircularProgressIndicator` in the label color; width doesn't change; `aria-busy="true"`, `aria-disabled="true"`. Android forms save optimistically and close, so they never show a spinner. |
 
@@ -283,7 +283,7 @@ Single choice, label only. `MultiChoiceSegmentedButtonRow` is not used (multi-se
 
 ### States
 
-Hover 8%, focus 10% + web focus ring (inset 2px, following the segment's shape: `primary`, or `onSecondaryContainer` on the selected segment), pressed 10% + ripple. Selection change: container fill with `spring.effects.fast`, check icon draws in. Haptic `SEGMENT_TICK`. Disabled segments are not used.
+Hover 8%, focus 10% + web focus ring (inset 2px, following the segment's shape: `primary`, or `onSecondaryContainer` on the selected segment), pressed 10% + ripple. Selection change: container fill with `spring.effects.fast`; the check enters by widening the segment (`spring.spatial.fast`, [Selected segment](../06-motion-haptics.md#touch-reactions)). Haptic `SEGMENT_TICK`. Disabled segments are not used.
 
 ### Accessibility
 
@@ -347,13 +347,13 @@ Activity filter chips open a picker and carry a trailing `expand_more` while uns
 
 ### States
 
-| State       | Treatment                                                                                                                              |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Hover (web) | 8% state layer                                                                                                                         |
-| Focus       | 10% + focus ring (2px `primary`, 2px offset outside, `corner.small`)                                                                   |
-| Pressed     | 10% + ripple                                                                                                                           |
-| Selected    | Fill `spring.effects.fast`, check draws in ([../06-motion-haptics.md](../06-motion-haptics.md#smaller-moments)); haptic `SEGMENT_TICK` |
-| Disabled    | Label `onSurface` 38%, border `onSurface` 12%. Not used in v1.                                                                         |
+| State       | Treatment                                                                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hover (web) | 8% state layer                                                                                                                                      |
+| Focus       | 10% + focus ring (2px `primary`, 2px offset outside, `corner.small`)                                                                                |
+| Pressed     | 10% + ripple                                                                                                                                        |
+| Selected    | Fill `spring.effects.fast`, the leading icon cross-fades to `check` ([Chip select](../06-motion-haptics.md#touch-reactions)); haptic `SEGMENT_TICK` |
+| Disabled    | Label `onSurface` 38%, border `onSurface` 12%. Not used in v1.                                                                                      |
 
 ### Accessibility
 
@@ -520,7 +520,7 @@ Hover 8% (web), focus: container keeps its color, caret `primary`, web focus rin
 
 ### States
 
-Hover 8% on items (web), focus 10% (keyboard focus on items, no ring inside menus: the state layer is the focus indicator, plus `secondaryContainer` for the selected value), pressed 10% + ripple. Open: scale from 0.9 + fade, `spring.spatial.fast`; close: exit 150ms. A menu hides an action that can't be used instead of disabling it. Listboxes are different: the [month list](#date-and-time-pickers) shows months that can't be chosen as disabled rows, so the timeline has no gaps.
+Hover 8% on items (web), focus 10% (keyboard focus on items, no ring inside menus: the state layer is the focus indicator, plus `secondaryContainer` for the selected value), pressed 10% + ripple. Open: expands from its anchor, height from `scale-menu-enter` (0.8) + fade, `spring.spatial.default`, items fading in `stagger-menu` apart; close: exit 150ms ([Menu](../06-motion-haptics.md#containers)). A menu hides an action that can't be used instead of disabling it. Listboxes are different: the [month list](#date-and-time-pickers) shows months that can't be chosen as disabled rows, so the timeline has no gaps.
 
 ### Accessibility
 
@@ -547,7 +547,7 @@ Hover 8% on items (web), focus 10% (keyboard focus on items, no ring inside menu
 | **Android** | `Checkbox` in a `ListItem` trailing or leading slot; the whole row toggles it.                                                                                                                                                        |
 | **Web**     | `<input type="checkbox">` restyled: 18px box, `corner.extraSmall`-ish 2px radius (M3), inside a 40px target.                                                                                                                          |
 | **Tokens**  | Unchecked: 2dp `onSurfaceVariant` border. Checked: `primary` fill, `onPrimary` check. Error: `error` border and fill. Disabled: `onSurface` 38%.                                                                                      |
-| **States**  | Hover 8% circular state layer (40dp), focus 10% + ring (web, circular), pressed 10% + ripple; check draws with `spring.spatial.fast`.                                                                                                 |
+| **States**  | Hover 8% circular state layer (40dp), focus 10% + ring (web, circular), pressed 10% + ripple; the container fills and the check draws in with `spring.effects.default` ([Checkbox](../06-motion-haptics.md#touch-reactions)).         |
 | **A11y**    | Row is the target (min 56dp). Label is the row text. TalkBack "case cochée / non cochée". Web `Space` toggles.                                                                                                                        |
 
 `TriStateCheckbox` is not used (no select-all in v1).
@@ -743,13 +743,13 @@ Add is the [FAB](#fab), not a destination ([../01-direction.md](../01-direction.
 
 ### States
 
-| State       | Treatment                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------------- |
-| Hover (web) | 8% state layer on the indicator area                                                        |
-| Focus       | 10% on the indicator + web focus ring around the indicator pill                             |
-| Pressed     | 10% + ripple on the indicator                                                               |
-| Selected    | Indicator grows from the center (`spring.spatial.fast`), icon fills (`spring.effects.fast`) |
-| Reselect    | Scrolls the destination to top; on Home also resets the month to the current one            |
+| State       | Treatment                                                                                                                                                                                       |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hover (web) | 8% state layer on the indicator area                                                                                                                                                            |
+| Focus       | 10% on the indicator + web focus ring around the indicator pill                                                                                                                                 |
+| Pressed     | 10% + ripple on the indicator                                                                                                                                                                   |
+| Selected    | Indicator grows from the center (`spring.spatial.fast`), icon fills (`FILL` 0 → 1, weight stays 500) (`spring.effects.default`) ([Selected indicator](../06-motion-haptics.md#touch-reactions)) |
+| Reselect    | Scrolls the destination to top; on Home also resets the month to the current one                                                                                                                |
 
 Switching destinations uses fade-through, no slide, no haptic ([../06-motion-haptics.md](../06-motion-haptics.md#transitions-between-screens)).
 
@@ -808,7 +808,7 @@ Seven destinations in the main group (_Accueil_, _Activité_, _Plan_, _À venir_
 
 ### States
 
-Hover 8% on the pill, focus 10% + ring around the pill, pressed 10%. Selected pill grows from the center (250ms spatial.fast easing).
+Hover 8% on the pill, focus 10% + ring around the pill, pressed 10%. Selected pill grows from the center (`spring.spatial.fast`; web 221 ms).
 
 ### Accessibility
 
@@ -873,7 +873,7 @@ Icons per item: `home`, `receipt_long`, `edit_note`, `calendar_view_month`, `acc
 | Focus             | Focus ring 2px, inset (−2px offset) so it isn't clipped by the sidebar edge: `primary`, or `onSecondaryContainer` on the selected item ([../10-accessibility.md](../10-accessibility.md#keyboard-web)) |
 | Pressed           | 10%                                                                                                                                                                                                    |
 | Selected          | `secondaryContainer`, filled icon                                                                                                                                                                      |
-| Collapse / expand | Width animates 248 ↔ 0 with `spatial.default` timing (400ms); content reflows without animation under reduced motion                                                                                   |
+| Collapse / expand | Width animates 248 ↔ 0 with `spring.spatial.default` (web `spatial-default`, 325ms); content reflows without animation under reduced motion                                                            |
 
 ### Accessibility
 
@@ -1070,7 +1070,7 @@ Standard (non-modal) bottom sheets and side sheets are not used.
 
 ### States and behaviour
 
-- Open: slides up with `spring.spatial.slow` and follows the finger ([../06-motion-haptics.md](../06-motion-haptics.md#transitions-between-screens)). Close: drag down, scrim tap, back gesture (predictive back shrinks it).
+- Open: slides up with the standard `spring.standard.spatial.slow` (no overshoot, it never lifts off the bottom edge) and follows the finger ([Bottom sheet](../06-motion-haptics.md#containers)). Close: drag down, scrim tap, back gesture (predictive back shrinks it).
 - Single-choice pickers close on selection; the trigger chip updates. No confirm button.
 - A sheet with a form that has unsaved changes asks once before closing (_Abandonner les modifications ?_).
 
@@ -1180,7 +1180,7 @@ New snackbars queue behind the current one (native behaviour), so an earlier und
 
 ### States
 
-Enter: slides up + fade (`spring.spatial.default`); exit 150ms. Swipe to dismiss on Android. Action pressed: 10% state layer; after _Annuler_ the change reverses (row re-expands, [../06-motion-haptics.md](../06-motion-haptics.md#smaller-moments)) and the snackbar leaves.
+Enter: slides up + fade (`spring.spatial.default`); exit 150ms. Swipe to dismiss on Android. Action pressed: 10% state layer; after _Annuler_ the change reverses (row re-expands, [Delete with undo](../06-motion-haptics.md#other-changes)) and the snackbar leaves.
 
 ### Accessibility
 
@@ -1223,7 +1223,7 @@ Enter: slides up + fade (`spring.spatial.default`); exit 150ms. Swipe to dismiss
 
 ### States
 
-Plain: fade in `spring.effects.fast`, out on pointer leave / blur / 1.5 s after a long-press release. Rich: stays until tap outside, `Escape`, or back.
+Plain and rich: fade in and scale from `scale-tooltip-enter` (0.8), `spring.spatial.fast` + `spring.effects.fast` ([Tooltip](../06-motion-haptics.md#containers)); plain ones leave on pointer leave / blur / 1.5 s after a long-press release. Rich: stays until tap outside, `Escape`, or back.
 
 ### Accessibility
 

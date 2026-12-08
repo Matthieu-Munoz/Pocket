@@ -209,7 +209,7 @@ Pending transfers (_à reprendre_) are counted in pot projections from the month
 
 ## Motion
 
-_Lignes ↔ À venir_ and _Les mois à venir ↔ Vue année_: shared axis X. Coming month bars grow from zero on first display (standard spring, staggered 20ms) and morph on plan changes; reduced motion: none. Grid cells don't animate when values change ([Motion system](../06-motion-haptics.md#motion-system): numbers in tables use the standard scheme, no overshoot).
+_Lignes ↔ À venir_ and _Les mois à venir ↔ Vue année_: shared axis X. Coming month bars grow from zero on first display (standard spring, staggered 20ms) and morph on plan changes; reduced motion: none. Grid cells cross-fade when values change, without moving ([Other changes](../06-motion-haptics.md#other-changes)).
 
 ## Accessibility
 

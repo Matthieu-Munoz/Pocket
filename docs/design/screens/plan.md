@@ -356,7 +356,7 @@ For the current month these are plan figures, not _Reste à dépenser_: Plan nev
 
 ## Motion
 
-Group expand/collapse: height spring and the `expand_more` chevron turning 180° ([Smaller moments](../06-motion-haptics.md#smaller-moments), [Group header](../components/pocket-components.md#group-header)). _Lignes ↔ À venir_: shared axis X. Month switch: shared axis X. Editor push: native stack. Reorder: the dragged row lifts to level 2 shadow and other rows make room (spatial.default).
+Group expand/collapse: height spring and the `expand_more` chevron turning 180° ([Other changes](../06-motion-haptics.md#other-changes), [Group header](../components/pocket-components.md#group-header)). _Lignes ↔ À venir_: shared axis X. Month switch: shared axis X. Editor push: native stack. Reorder: the dragged row lifts to level 2 shadow and other rows make room (spatial.default).
 
 ## Accessibility
 

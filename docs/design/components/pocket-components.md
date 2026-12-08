@@ -127,13 +127,13 @@ The minus is U+2212. A zero is never signed.
 
 **States.**
 
-| State                                   | Rendering                                                                                                                                                           |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Default                                 | as above                                                                                                                                                            |
-| Pending sync (Android)                  | unchanged: the row says it's pending, the number doesn't                                                                                                            |
-| Disabled (inside a disabled control)    | `onSurface` at 38%, slant kept                                                                                                                                      |
-| Highlighted (search match on an amount) | `pocket.highlight` behind the matched digits, `pocket.onHighlight` text, weight +100                                                                                |
-| Changing                                | the new value cross-fades (`spring.effects.default`); only the hero rolls ([06-motion-haptics.md](../06-motion-haptics.md#the-signature-moment-the-number-settles)) |
+| State                                   | Rendering                                                                                                                                                                                                        |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Default                                 | as above                                                                                                                                                                                                         |
+| Pending sync (Android)                  | unchanged: the row says it's pending, the number doesn't                                                                                                                                                         |
+| Disabled (inside a disabled control)    | `onSurface` at 38%, slant kept                                                                                                                                                                                   |
+| Highlighted (search match on an amount) | `pocket.highlight` behind the matched digits, `pocket.onHighlight` text, weight +100                                                                                                                             |
+| Changing                                | after your action the new value cross-fades with a 4dp move in the direction of change; a change you didn't cause only cross-fades; only the hero rolls ([Other changes](../06-motion-haptics.md#other-changes)) |
 
 **Screen reader.** Each amount exposes a spoken label built from the same value, never read from the visible text:
 
@@ -214,10 +214,10 @@ Removing the highlight is the whole overspend signal on the hero. No stripes, no
 
 **Behavior and motion.**
 
-- **The number settles** after an expense or any change while Home is visible: digit columns roll like an odometer, rightmost first, staggered 30ms, `spring.spatial.default`; the highlight redraws left to right in 280ms (`spring.effects.default`) starting when the digits are 70% through. Full choreography in [06-motion-haptics.md](../06-motion-haptics.md#the-signature-moment-the-number-settles). The redraw is a clip that grows from the left edge, never a horizontal scale (scaling would squash the rounded ends).
+- **The number settles** after you log, edit, delete or validate something: digit columns roll like an odometer, rightmost first, `stagger-digit` apart, on `spring.spatial.default` (the one number allowed a small overshoot); the highlight redraws left to right (`spring.effects.slow`) starting when the digits are 70% through. A sync that changes the figure cross-fades it instead. Full choreography in [06-motion-haptics.md](../06-motion-haptics.md#the-signature-moment-the-number-settles). The redraw is a clip that grows from the left edge, never a horizontal scale (scaling would squash the rounded ends).
 - Crossing to zero or below: the highlight fades out (`spring.effects.slow`) instead of redrawing; the sentence fades in. Crossing back above zero: the highlight draws in.
 - Changing month: the figure cross-fades, it does not roll. The highlight appears only on the current month.
-- Opening Home with cached data: no animation; numbers update in place.
+- Opening Home with cached data: the screen [arrives](../06-motion-haptics.md#screen-arrival) with the highlighter swipe, the digits don't roll; values refreshed afterwards cross-fade in place.
 - Tap: opens the breakdown sheet _D’où vient ce chiffre_ (web: a popover anchored to the figure). The hero is a button for that reason, with a 48dp minimum target covering label and figure.
 - Reduced motion: the roll becomes a cross-fade, the highlight appears without the swipe.
 
@@ -315,7 +315,7 @@ Zero plan, none   ░░░░░░░░░░░░░░░░░░░░�
 
 **States.** Default; over (stripes); loading (track only, no fill, no animation); future month (no bar at all: a future month has nothing spent, rows show _155 € prévus_); closed month (final values, no animation).
 
-**Motion.** Length changes use the **standard** spring (`MotionScheme.standard()`, spatial default): a bar must never visibly pass its true value. Going over: the fill reaches the plan, the mark appears, then the stripes slide in from the mark. First display: no grow-in on Home (cached numbers appear in place); grow from zero on first display elsewhere, staggered 20ms per row, as in [08-data-viz.md](../08-data-viz.md#building-charts). Reduced motion: instant.
+**Motion.** Length changes use the **standard** spring (`MotionScheme.standard()`, spatial default): a bar must never visibly pass its true value. Going over: the fill reaches the plan, the mark appears, then the stripes slide in from the mark. Bars grow from zero with [screen arrival](../06-motion-haptics.md#screen-arrival) (Home included, `stagger-list` per row), never on a sync or a refresh, where they cross-fade to their new length. Reduced motion: instant.
 
 **Platform notes.** Android: `View` track and fill; stripes and hatch as a `react-native-svg` pattern. Web: one element with the fill as a child and the stripes as a repeating linear gradient, or inline SVG. High contrast: stripes use `outline`; forced colors: stripes become `CanvasText`.
 
@@ -543,7 +543,7 @@ In account history (account detail), the same rows use the `ledger` sign mode: e
 | Search match                          | matched text gets `pocket.highlight` behind it, `pocket.onHighlight`, weight +100 (several per screen allowed in search)                                                                                                                             |
 | Pressed / hovered / focused           | state layer over the row; web focus ring inset, `corner.small` ([10-accessibility.md](../10-accessibility.md#keyboard-web))                                                                                                                          |
 | Selected (web list-detail)            | `secondaryContainer` background                                                                                                                                                                                                                      |
-| Deleting                              | row height collapses (`spring.spatial.default`) while fading (`spring.effects.fast`); undo reverses it                                                                                                                                               |
+| Deleting                              | the row fades, then its height collapses, 150ms in all ([Delete with undo](../06-motion-haptics.md#other-changes)); undo reverses it                                                                                                                 |
 
 **Swipe to delete (Android).** End-to-start only. The row follows the finger over a `surfaceContainerHighest` background (the full row, no corner) showing `delete` (24dp, `onSurfaceVariant`) at the trailing edge. Threshold: 40% of the row width. Crossing it: the icon scales 1 → 1.2 (`spring.spatial.fast`), `GESTURE_THRESHOLD_ACTIVATE`; going back under: `GESTURE_THRESHOLD_DEACTIVATE`. Releasing past it deletes immediately, no dialog; snackbar _Dépense supprimée_ with _Annuler_. The background is neutral: no red behind a swipe ([02-color.md](../02-color.md#rules-of-thumb)). Built with `react-native-gesture-handler`'s swipeable. No swipe start-to-end, no swipe on web (web deletes from the detail pane).
 
@@ -631,7 +631,7 @@ A passed due date isn't late in Pocket's voice: no warning icon, no color. The i
 
 **Behavior.**
 
-- _Valider_ opens the confirm sheet: [Amount entry](#amount-entry) prefilled with the planned amount in pencil, the [Keypad](#keypad), the line's default account and today's date; its button is _Valider_. Saving: `CONFIRM`, the ring turns solid, the amount's slant goes from −10 to 0 (web, variable font) or cross-fades (Android), pencil becomes ink, then the row collapses out of the list (`spring.spatial.default`) and the hero settles. Snackbar _Électricité validée : 71,20 €_ with _Annuler_.
+- _Valider_ opens the confirm sheet: [Amount entry](#amount-entry) prefilled with the planned amount in pencil, the [Keypad](#keypad), the line's default account and today's date; its button is _Valider_. Saving: `CONFIRM`, the ring turns solid, the amount's slant goes from −10 to 0 (web, variable font) or cross-fades (Android), pencil becomes ink, then the row collapses out of the list ([Pencil → ink](../06-motion-haptics.md#other-changes)) and the hero settles. Snackbar _Électricité validée : 71,20 €_ with _Annuler_.
 - Row tap: the line editor (Plan).
 - Automatic items leave the list on their day when they log themselves; if Home is open at that moment, the row collapses and the hero settles.
 
@@ -690,7 +690,7 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 - A second comma, a third decimal, or a digit that would exceed **99 999,99 €** is refused: `REJECT`, nothing changes, and the first time in a session for the maximum, the helper _Montant maximum : 99 999,99 €_ shows under the amount for 3 seconds.
 - _00_ appends as many zeros as still fit (after `12,5` it adds one).
 - Backspace removes the last character (a trailing comma counts). **Long-press backspace** (system long-press timeout) clears the whole amount: `LONG_PRESS`, all digits leave upward together.
-- Save with no amount: the save key shakes horizontally 4dp (`spring.spatial.fast`), `REJECT`, and [Amount entry](#amount-entry) shows _Indique un montant_. Amount zero: _Le montant doit être supérieur à 0_. The save key is never shown disabled: a stable target is faster than a greyed one, and the error explains itself.
+- Save with no amount: `REJECT`, the key doesn't move (no shake on error, [principles](../06-motion-haptics.md#principles)), and [Amount entry](#amount-entry) shows _Indique un montant_. Amount zero: _Le montant doit être supérieur à 0_. The save key is never shown disabled: a stable target is faster than a greyed one, and the error explains itself.
 
 **Haptics.** Digits, comma, _00_, backspace: `KEYBOARD_TAP`. Long-press clear: `LONG_PRESS`. Save: `CONFIRM`. Refused key or empty save: `REJECT`. Haptics fire on press (feedback), input is committed on release, and a press cancelled by sliding off the key does nothing ([10-accessibility.md](../10-accessibility.md#touch-and-pointer)).
 
@@ -1012,7 +1012,7 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 | Leftover sent to a pot at month close | _Du compte courant vers la poche Voyage_                                            |
 | Negative leftover covered by a pot    | _De la poche Voyage vers le compte courant_                                         |
 
-**Behavior.** _C’est fait_: `CONFIRM`, the dashed outline turns solid and the amount goes from pencil to ink (as for a due item), then the row collapses (`spring.spatial.default`); the transfer is recorded on today's date; snackbar _Virement noté_ with _Annuler_. Row tap opens the transfer detail, where the date and amount can be changed before confirming (the bank transfer may have been for a different amount).
+**Behavior.** _C’est fait_: `CONFIRM`, the dashed outline turns solid and the amount goes from pencil to ink (as for a due item), then the row collapses ([Pencil → ink](../06-motion-haptics.md#other-changes)); the transfer is recorded on today's date; snackbar _Virement noté_ with _Annuler_. Row tap opens the transfer detail, where the date and amount can be changed before confirming (the bank transfer may have been for a different amount).
 
 **Tokens.** Padding `space.3` vertical, `space.4` horizontal; inset `space.4` from the page edges; `space.2` between pending rows. Background: none (the page shows through the dashed outline).
 
@@ -1120,7 +1120,7 @@ Android (360dp)                                       Web (content width)
 
 **States.** Shown; pressed (the action button's own states; the row itself isn't a target); dismissed (removed). Only one at a time.
 
-**Motion.** Enters by expanding its height and fading in (`spring.spatial.default`), pushing the hero down; leaves the same way in reverse. Swipe to dismiss follows the finger and settles with `spring.spatial.fast`. Reduced motion: fade only.
+**Motion.** Arrives with Home; when it opens on screen its height grows and pushes the hero down while it fades in; closing (its button or a swipe, which follows the finger) collapses it within 150ms ([Home banner](../06-motion-haptics.md#containers)). Reduced motion: fade only.
 
 **Behavior.** Dismiss with a horizontal swipe or `close`; it stays hidden until the next app start (month close, check-in) or until its state changes (sync, transfers). Dismissing never hides the item elsewhere. When one banner is resolved, the next in priority appears on the following visit to Home, not immediately.
 

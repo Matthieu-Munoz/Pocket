@@ -275,7 +275,7 @@ Rules:
 ## Motion
 
 - The number settles after an expense: [the signature moment](../06-motion-haptics.md#the-signature-moment-the-number-settles). On Home it replaces the snackbar.
-- Due item confirmed: dashed outline becomes solid, pencil becomes ink, then the row collapses out of À venir ([Smaller moments](../06-motion-haptics.md#smaller-moments)).
+- Due item confirmed: dashed outline becomes solid, pencil becomes ink, then the row collapses out of À venir ([Other changes](../06-motion-haptics.md#other-changes)).
 - Auto-logged items are not highlighted on Home (the hero owns the screen's one highlight); the highlight plays in Activity instead.
 - Month switch: shared axis X. The hero does not roll between months; it cross-fades.
 - Reduced motion: [as specified](../06-motion-haptics.md#reduced-motion).

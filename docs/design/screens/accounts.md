@@ -327,7 +327,7 @@ On the list, names lead each row and balances are the figures, in ink: `amount.b
 
 ## Motion
 
-Pending transfer confirmed: dashed outline becomes solid and the row collapses ([Smaller moments](../06-motion-haptics.md#smaller-moments)). Pot bars animate with the standard spring (no overshoot). Correct balance: the balance figure cross-fades to the new value.
+Pending transfer confirmed: dashed outline becomes solid and the row collapses ([Other changes](../06-motion-haptics.md#other-changes)). Pot bars animate with the standard spring (no overshoot). Correct balance: the balance figure cross-fades to the new value.
 
 ## Accessibility
 

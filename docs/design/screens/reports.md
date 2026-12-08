@@ -126,7 +126,7 @@ Check: for a closed month without carries, _Entrées_ − _Dépenses_ − saving
 
 ## Motion
 
-Bars grow from zero once on first load (standard spatial.default, no overshoot); changing month in report 2 animates bar lengths with the standard spring. Reduced motion: values appear without growth. See [Motion system](../06-motion-haptics.md#motion-system).
+Bars grow from zero once on first load (standard spatial.default, no overshoot); changing month in report 2 animates bar lengths with the standard spring. Reduced motion: values appear without growth. See [Screen arrival](../06-motion-haptics.md#screen-arrival).
 
 ## Accessibility
 

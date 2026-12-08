@@ -55,7 +55,7 @@ Everything else (lists, settings, forms, dialogs, navigation) is plain Material 
 4. **Color means something.** _Encre_ = interactive. _Surligneur_ = look here. Group colors = which group. Grey = planned or secondary. There is no "good" green or "bad" red for money.
 5. **Overspending is information, not an alarm.** It is shown with the same neutral palette plus a graphite hatch, a plain sentence (_20 € de plus que prévu_) and a way to fix it.
 6. **Native first.** If Material 3 has the component, use it with Pocket's theme. A custom component needs a reason written in [components/pocket-components.md](components/pocket-components.md).
-7. **Quiet until touched.** Motion and haptics answer what you do. Nothing on screen moves by itself except the one signature moment (the number settling after you log an expense) and progress indicators.
+7. **Quiet until touched.** Motion and haptics answer what you do. Screens arrive when you go to them, and the number settles after you log an expense. Changes you didn’t cause (a sync, the other device) cross-fade in place. Nothing else moves by itself except progress indicators while something loads.
 8. **French, properly.** Narrow no-break spaces in amounts (`1 234,56 €`), Monday-first weeks, French dates, sentence case. Typography details are part of the look.
 
 ## What Pocket avoids (and the default it would otherwise fall into)

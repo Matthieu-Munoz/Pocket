@@ -213,7 +213,7 @@ Adjustments and before-Pocket entries are not edited here; they open their own s
 ## Motion
 
 - Open from the FAB: container transform (spatial.slow); web: dialog scale from 0.96 and fade ([Transitions](../06-motion-haptics.md#transitions-between-screens)).
-- Typing: digits enter from below, backspace leaves upward; keypad keys morph circle → rounded square while pressed ([Smaller moments](../06-motion-haptics.md#smaller-moments)).
+- Typing: digits enter from below, backspace leaves upward; keypad keys morph circle → rounded square while pressed ([Touch reactions](../06-motion-haptics.md#touch-reactions), [typing](../06-motion-haptics.md#other-changes)).
 - Chip selected: fill and check draw-in.
 - Save: key morphs to a check, then the reverse container transform into the FAB and, on Home, [the number settles](../06-motion-haptics.md#the-signature-moment-the-number-settles).
 - Reduced motion: container transform becomes a fade; digits appear without movement.

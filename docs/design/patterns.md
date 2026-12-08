@@ -270,7 +270,7 @@ Three ways in, one result:
 | Activity row, Android          | Swipe from the end edge towards the start (right to left)                                      |
 | Activity row, web              | `more_vert` on the row (visible on hover and focus) → _Supprimer_                              |
 
-No confirmation dialog. The row collapses (`spring.spatial.default` height, `spring.effects.fast` fade) and the snackbar shows _Dépense supprimée_ with _Annuler_. For other types: _Opération supprimée_.
+No confirmation dialog. The row fades, then collapses ([Delete with undo](06-motion-haptics.md#other-changes)), and the snackbar shows _Dépense supprimée_ with _Annuler_. For other types: _Opération supprimée_.
 
 **Swipe to delete (Android)**
 
@@ -674,7 +674,7 @@ The rules that keep principle 3 true on every screen: _plan and actual never sha
 
 ### Rules
 
-1. **One figure, one kind.** A cell, a field or a chip shows either a planned or a real amount, never a value that is sometimes one and sometimes the other. When a due bill gets validated, its row changes from pencil to ink with the [due confirmation motion](06-motion-haptics.md#smaller-moments); it doesn't silently swap a number in place.
+1. **One figure, one kind.** A cell, a field or a chip shows either a planned or a real amount, never a value that is sometimes one and sometimes the other. When a due bill gets validated, its row changes from pencil to ink with the [due confirmation motion](06-motion-haptics.md#other-changes); it doesn't silently swap a number in place.
 2. **Real first.** When both appear side by side, real comes first: _50,00 € sur 80 €_, columns _Réel_ then _Prévu_, the year grid's current month with ink above and pencil beneath.
 3. **Name them when both are present.** Any view showing both kinds in one place labels them: column headers _Réel_ and _Prévu_ in tables and the year grid; _sur_ between the two in rows. Where a view has only one kind (coming months), the style is enough, plus _prévu_ in the section label (_Marge prévue_).
 4. **Never prefill.** Future months never display a planned amount in a place where an actual will appear. The actual column of a future month is empty, not a copy of the plan.
@@ -776,7 +776,7 @@ Every unsettled dated line of the month appears in Home's _À venir ce mois-ci_ 
    - _Compte_: the line's default account;
    - _Compte pour_, shown only when the counts-for rule applies or the date is in another month (see below);
    - _Valider_ (filled) and _Annuler_.
-3. _Valider_ with the amount unchanged is the common case: one more tap. `CONFIRM` haptic, the sheet closes, the row turns from dashed pencil to solid ink with the [due-confirmed motion](06-motion-haptics.md#smaller-moments), then leaves _À venir_ (row collapse, `spring.spatial.default`). Snackbar: _Électricité validée : 71,20 €_ with _Annuler_.
+3. _Valider_ with the amount unchanged is the common case: one more tap. `CONFIRM` haptic, the sheet closes, the row turns from dashed pencil to solid ink with the [due-confirmed motion](06-motion-haptics.md#other-changes), then leaves _À venir_ (the row collapses). Snackbar: _Électricité validée : 71,20 €_ with _Annuler_.
 4. The row's menu also has _Pas ce mois-ci_: the occurrence is skipped (a month override to zero), with undo.
 
 Past due and still not validated: the row stays in _À venir_ with the date in plain words (_Le 5_), sorted first. No "late" label, no color change, no reminder in v1. It keeps counting at the planned amount. The month close asks about it (see [Month close](#month-close)).
@@ -895,7 +895,7 @@ No choice is preselected (the spec default is "Pocket asks each time"). The fina
 2. If a pot was chosen, a pending transfer is created (current account → pot, or pot → current account for a cover).
 3. Rollover carries and any kept leftover become carried entries in December.
 4. The screen returns to where the close was started; snackbar _Novembre clôturé_ (no undo: reopening is the undo, deliberately heavier). If a pending transfer was created, the snackbar text is _Novembre clôturé. Virement à faire : 126,40 €._, and the transfer is in Comptes.
-5. The month's dot in the Month switcher turns from pencil outline to filled ink ([06-motion-haptics.md](06-motion-haptics.md#smaller-moments)). No confetti.
+5. The month's dot in the Month switcher turns from pencil outline to filled ink ([06-motion-haptics.md](06-motion-haptics.md#other-changes)). No confetti.
 
 Month close needs a connection on Android (it's a server save). Offline: _Clôturer novembre_ is disabled with _Disponible en ligne_, and queued operations are sent before the flow starts so the figures are final. If operations are still queued when the flow opens, step 2 shows _2 opérations pas encore envoyées seront comptées à l’envoi._ and the flow waits for the queue to empty before enabling the final button.
 

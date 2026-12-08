@@ -176,7 +176,7 @@ No highlighter on this screen: nothing needs pointing at.
 
 ## Motion
 
-Assigned hors plan rows collapse (spatial.default) after their inline undo window. Progress bars use the standard spring. Nothing else moves. See [Smaller moments](../06-motion-haptics.md#smaller-moments).
+Assigned hors plan rows collapse after their inline undo window, as a deleted row does. Progress bars use the standard spring. Nothing else moves. See [Other changes](../06-motion-haptics.md#other-changes).
 
 ## Accessibility
 

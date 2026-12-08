@@ -270,7 +270,7 @@ After closing novembre in this example, Home's décembre changes: _Cadeaux_ read
 
 ## Motion
 
-Steps slide in from the right (shared axis X). The closed moment: the month dot fills from pencil outline to ink (spatial.default). No confetti, no highlighter. See [Smaller moments](../06-motion-haptics.md#smaller-moments).
+Steps slide in from the right (shared axis X). The closed moment: the month dot fills from pencil outline to ink (spatial.default). No confetti, no highlighter. See [Other changes](../06-motion-haptics.md#other-changes).
 
 ## Accessibility
 

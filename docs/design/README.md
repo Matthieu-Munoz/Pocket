@@ -8,25 +8,25 @@ Pocket is a French school notebook made modern: plans are written in **pencil** 
 
 ## Files
 
-| File                                                                              | What's in it                                                                                                                |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| [01-direction.md](01-direction.md)                                                | The concept, personality, principles, what Pocket avoids, decisions log                                                     |
-| [02-color.md](02-color.md)                                                        | Palettes, the full Material 3 role set (light, dark, high contrast), Pocket tokens, highlighter rules, group colors, states |
-| [03-typography.md](03-typography.md)                                              | Google Sans Flex, type scale, amount styles, pencil and ink numbers, money/date formats, French typography, font files      |
-| [04-layout.md](04-layout.md)                                                      | Spacing scale, fixed sizes, Android layout, web window classes, page widths, list-detail, sidebar, layers                   |
-| [05-shape-elevation.md](05-shape-elevation.md)                                    | Corner scale, the pocket shape, borders and dashed (planned) outlines, elevation and web shadows                            |
-| [06-motion-haptics.md](06-motion-haptics.md)                                      | Spring tokens, screen transitions, the signature "number settles" moment, small moments, loading, reduced motion, haptics   |
-| [07-iconography.md](07-iconography.md)                                            | Material Symbols settings, icon vocabulary, group icons, avatars, app icon, splash, wordmark                                |
-| [08-data-viz.md](08-data-viz.md)                                                  | The few charts, pencil/ink encoding in charts, series colors, accessibility                                                 |
-| [09-content.md](09-content.md)                                                    | Voice, the French glossary, copy library (buttons, snackbars, empty states, errors, dialogs, notifications)                 |
-| [10-accessibility.md](10-accessibility.md)                                        | Contrast, color independence, screen readers and spoken money, keyboard, text size, testing checklist                       |
-| [11-platforms.md](11-platforms.md)                                                | Token pipeline and naming, Android (Expo UI, expo-router, system integration), web (Tailwind, native HTML)                  |
-| [components/system-components.md](components/system-components.md)                | Every Material 3 component Pocket uses, themed and configured, and the ones it doesn't                                      |
-| [components/pocket-components.md](components/pocket-components.md)                | Pocket's own components: hero amount, money, line progress, rows, keypad, year grid…                                        |
-| [patterns.md](patterns.md)                                                        | Cross-screen behaviour: adding an expense, undo, offline, overspending, due items, pots, month close, setup…                |
-| [screens/](screens/README.md)                                                     | Every v1 screen on Android and web: wireframes, hierarchy, states, interactions                                             |
-| [tokens.json](tokens.json)                                                        | Canonical token values (W3C design tokens format)                                                                           |
-| [Design system page](https://claude.ai/artifact/XR18s1gsEdNVsJTwsG9UpY) (private) | The visual reference: tokens rendered, live previews of the key components and the Home screen, light and dark              |
+| File                                                                              | What's in it                                                                                                                                                                                                          |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [01-direction.md](01-direction.md)                                                | The concept, personality, principles, what Pocket avoids, decisions log                                                                                                                                               |
+| [02-color.md](02-color.md)                                                        | Palettes, the full Material 3 role set (light, dark, high contrast), Pocket tokens, highlighter rules, group colors, states                                                                                           |
+| [03-typography.md](03-typography.md)                                              | Google Sans Flex, type scale, amount styles, pencil and ink numbers, money/date formats, French typography, font files                                                                                                |
+| [04-layout.md](04-layout.md)                                                      | Spacing scale, fixed sizes, Android layout, web window classes, page widths, list-detail, sidebar, layers                                                                                                             |
+| [05-shape-elevation.md](05-shape-elevation.md)                                    | Corner scale, the pocket shape, borders and dashed (planned) outlines, elevation and web shadows                                                                                                                      |
+| [06-motion-haptics.md](06-motion-haptics.md)                                      | The motion catalogue: springs and web curves, touch reactions, containers, screen transitions and arrival, the signature "number settles" moment, data changes, loading, haptics, reduced motion, per-component index |
+| [07-iconography.md](07-iconography.md)                                            | Material Symbols settings, icon vocabulary, group icons, avatars, app icon, splash, wordmark                                                                                                                          |
+| [08-data-viz.md](08-data-viz.md)                                                  | The few charts, pencil/ink encoding in charts, series colors, accessibility                                                                                                                                           |
+| [09-content.md](09-content.md)                                                    | Voice, the French glossary, copy library (buttons, snackbars, empty states, errors, dialogs, notifications)                                                                                                           |
+| [10-accessibility.md](10-accessibility.md)                                        | Contrast, color independence, screen readers and spoken money, keyboard, text size, testing checklist                                                                                                                 |
+| [11-platforms.md](11-platforms.md)                                                | Token pipeline and naming, Android (Expo UI, expo-router, system integration), web (Tailwind, native HTML)                                                                                                            |
+| [components/system-components.md](components/system-components.md)                | Every Material 3 component Pocket uses, themed and configured, and the ones it doesn't                                                                                                                                |
+| [components/pocket-components.md](components/pocket-components.md)                | Pocket's own components: hero amount, money, line progress, rows, keypad, year grid…                                                                                                                                  |
+| [patterns.md](patterns.md)                                                        | Cross-screen behaviour: adding an expense, undo, offline, overspending, due items, pots, month close, setup…                                                                                                          |
+| [screens/](screens/README.md)                                                     | Every v1 screen on Android and web: wireframes, hierarchy, states, interactions                                                                                                                                       |
+| [tokens.json](tokens.json)                                                        | Canonical token values (W3C design tokens format)                                                                                                                                                                     |
+| [Design system page](https://claude.ai/artifact/XR18s1gsEdNVsJTwsG9UpY) (private) | The visual reference: tokens rendered, live previews of the key components and the Home screen, light and dark                                                                                                        |
 
 ## Read in this order
 
@@ -50,7 +50,7 @@ Pocket is a French school notebook made modern: plans are written in **pencil** 
 - Type: Google Sans Flex. Words crisp (`ROND 0`), amounts soft (`ROND 60`), hero round and wide (`ROND 100`, `wdth 110`), planned amounts slanted (`slnt −10`). Tabular figures on every amount.
 - Grid: 4dp. Phone margin 16dp, web 24 to 32px. Touch targets 48dp.
 - Corners: Material 3 scale, from 4 (tooltips) to full (buttons at rest); pots use the pocket shape.
-- Motion: Material 3 Expressive springs; standard (no overshoot) for numbers and bars.
+- Motion: Material 3 Expressive springs; standard (no overshoot) for numbers and bars, except the hero digit roll. Movement answers what you do; changes you didn’t cause cross-fade in place.
 - Icons: Material Symbols Rounded, weight 400, fill on selection.
 
 ## Principles (short)

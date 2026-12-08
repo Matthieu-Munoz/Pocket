@@ -103,7 +103,7 @@ The wordmark tells you where you are; the field is the only thing to do. The but
 
 ## Motion
 
-None beyond the button's press shape morph and the loading indicator. Success uses the default screen transition (fade through on Android, instant swap on web).
+None beyond the button's press shape morph and the loading indicator. Success uses the default screen transition (fade through on Android, a view-transition cross-fade on web; [Transitions](../06-motion-haptics.md#transitions-between-screens)).
 
 ## Accessibility
 
