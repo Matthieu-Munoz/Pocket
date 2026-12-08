@@ -8,6 +8,7 @@ import { cx } from "./cx";
 import { Icon } from "./icon";
 import { pocketRadius } from "./pocket-shape";
 import { pressClasses } from "./press";
+import { usePressKey } from "./press-key";
 import {
   PlainTooltip,
   TOOLTIP_TRIGGER,
@@ -29,6 +30,13 @@ export type AddButtonProps = {
   onClick?: () => void;
   /** `fab`: the 56px pocket (compact and rail); `sidebar`: the full-width 48px pocket with its label. */
   placement: "fab" | "sidebar";
+  /**
+   * The compact FAB (Home, Activity): the wide pocket with `add` and
+   * _Dépense_, which folds to the 56px brand pocket when `collapsed`.
+   */
+  extended?: boolean;
+  /** Folded after a scroll down (see `useCollapseOnScroll`). */
+  collapsed?: boolean;
   /** Where the plain tooltip opens: `below` (default), `end` (rail), `aboveEnd` (compact FAB). */
   tooltip?: TooltipPlacement;
   className?: string;
@@ -36,10 +44,16 @@ export type AddButtonProps = {
 
 // 05-shape-elevation § Drawing it: the FAB is the brand pocket; the sidebar
 // button the pocket card at 48px, top corners 12, arc a quarter of its height.
+// The extended FAB is the pocket card at 56px: top corners 16, arc a quarter
+// of its height (pocket-controls § Add button).
 const SHAPE = {
   fab: brandPocket(56),
+  extended: { topRadius: 16, depth: 56 / 4 },
   sidebar: { topRadius: 12, depth: 48 / 4 },
 } as const;
+
+/** The extended FAB's label (pocket-controls § Add button). */
+export const ADD_BUTTON_EXTENDED_LABEL = "Dépense";
 
 /**
  * The app icon as a button (rebrand § Buttons, Add): an Encre pocket with the
@@ -54,15 +68,20 @@ export function AddButton({
   href,
   onClick,
   placement,
+  extended = false,
+  collapsed = false,
   tooltip = "below",
   className,
 }: AddButtonProps) {
   const online = useOnline();
+  const keys = usePressKey();
   const tipId = useId();
   const offline = !online;
   const disabled = !href && !onClick;
   const flat = disabled || offline;
   const fab = placement === "fab";
+  const wide = fab && extended && !collapsed;
+  const iconOnly = fab && !wide;
   const classes = cx(
     TOOLTIP_TRIGGER,
     "state-layer inline-flex shrink-0 select-none items-center justify-center gap-3 font-medium",
@@ -70,17 +89,25 @@ export function AddButton({
     pressClasses(
       pressLook({
         variant: "add",
-        pressed: false,
+        pressed: keys.pressed,
         disabled: flat,
         reducedMotion: false,
       }),
     ),
-    fab ? "size-fab" : "h-touch-target w-full px-4 text-label-large",
+    fab && !extended && "size-fab",
+    fab &&
+      extended &&
+      "h-fab min-w-fab gap-0 px-4 text-label-large motion-safe:transition-[border-radius] motion-safe:duration-(--duration-spatial-default) motion-safe:ease-(--easing-spatial-default)",
+    !fab && "h-touch-target w-full px-4 text-label-large",
     // Room for the bar above the pocket.
     "mt-3",
     className,
   );
-  const style = { borderRadius: pocketRadius(SHAPE[placement]) };
+  const style = {
+    borderRadius: pocketRadius(
+      SHAPE[wide ? "extended" : fab ? "fab" : "sidebar"],
+    ),
+  };
   const content = (
     <>
       {/* The highlighter bar, tilted as on the app icon, a 2dp seam above the pocket. */}
@@ -93,14 +120,35 @@ export function AddButton({
         )}
       />
       <Icon name="add" weight="navigation" />
-      {fab ? null : label}
+      {fab && extended ? (
+        // The label folds away with the width (spatial-default) and fades
+        // (effects-fast); the pocket is redrawn at each width.
+        <span
+          aria-hidden
+          className={cx(
+            "grid motion-safe:transition-[grid-template-columns] motion-safe:duration-(--duration-spatial-default) motion-safe:ease-(--easing-spatial-default)",
+            wide ? "grid-cols-[1fr]" : "grid-cols-[0fr]",
+          )}
+        >
+          <span
+            className={cx(
+              "overflow-hidden whitespace-nowrap transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+              wide ? "opacity-100" : "opacity-0",
+            )}
+          >
+            <span className="ps-3">{ADD_BUTTON_EXTENDED_LABEL}</span>
+          </span>
+        </span>
+      ) : fab ? null : (
+        label
+      )}
       {offline ? (
         <PlainTooltip
           id={tipId}
           label={ADD_BUTTON_OFFLINE}
           placement={tooltip}
         />
-      ) : fab ? (
+      ) : iconOnly ? (
         <PlainTooltip label={ADD_BUTTON_NAME} placement={tooltip} />
       ) : null}
     </>
@@ -113,6 +161,9 @@ export function AddButton({
         aria-label={ADD_BUTTON_NAME}
         className={classes}
         style={style}
+        onKeyDown={keys.onKeyDown}
+        onKeyUp={keys.onKeyUp}
+        onBlur={keys.onBlur}
       >
         {content}
       </Link>
@@ -126,6 +177,9 @@ export function AddButton({
       aria-disabled={offline || undefined}
       aria-describedby={offline ? tipId : undefined}
       onClick={flat ? undefined : onClick}
+      onKeyDown={flat ? undefined : keys.onKeyDown}
+      onKeyUp={flat ? undefined : keys.onKeyUp}
+      onBlur={keys.onBlur}
       className={classes}
       style={style}
     >

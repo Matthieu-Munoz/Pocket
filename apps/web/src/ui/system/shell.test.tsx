@@ -10,7 +10,8 @@ import { NavigationShell } from "./navigation-shell";
 import { TopAppBar } from "./top-app-bar";
 import { glyphParts, PocketGlyph, Wordmark } from "./wordmark";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/plan" }));
+const route = vi.hoisted(() => ({ pathname: "/plan" }));
+vi.mock("next/navigation", () => ({ usePathname: () => route.pathname }));
 
 describe("NavigationShell", () => {
   const html = renderToStaticMarkup(
@@ -66,15 +67,44 @@ describe("NavigationShell", () => {
     );
   });
 
-  it("floats the compact FAB only once Add has somewhere to go", () => {
+  it("floats the compact FAB on Home and Activity only, once Add has somewhere to go", () => {
     const fabs = (h: string) => h.split("size-fab").length - 1;
+    const shell = () =>
+      renderToStaticMarkup(
+        <NavigationShell onAdd={() => {}}>
+          <p>Contenu</p>
+        </NavigationShell>,
+      );
     expect(fabs(html)).toBe(1); // the rail's, disabled
-    const withAdd = renderToStaticMarkup(
-      <NavigationShell onAdd={() => {}}>
-        <p>Contenu</p>
-      </NavigationShell>,
+    expect(fabs(shell())).toBe(1); // Plan: the rail's only
+    for (const pathname of ["/", "/activity"]) {
+      route.pathname = pathname;
+      const withAdd = shell();
+      expect(withAdd, pathname).toContain(">Dépense<");
+    }
+    route.pathname = "/plan";
+  });
+
+  it("puts the Add button first in the sidebar's navigation landmark (R19)", () => {
+    const sidebar = html.slice(html.indexOf('id="barre-laterale"'));
+    const nav = sidebar.slice(
+      sidebar.indexOf('aria-label="Navigation principale"'),
     );
-    expect(fabs(withAdd)).toBe(2);
+    const firstControl = /<(button|a)\b[^>]*>/.exec(nav)?.[0] ?? "";
+    expect(firstControl).toContain('aria-label="Ajouter une dépense"');
+    // the collapse button sits in the wordmark row, before the landmark
+    expect(sidebar.indexOf("Masquer la barre latérale")).toBeLessThan(
+      sidebar.indexOf('aria-label="Navigation principale"'),
+    );
+  });
+
+  it("lights the rail and bottom bar pill from anywhere on the item", () => {
+    for (const layer of [
+      "group-hover/nav:before:opacity-(--state-layer-hover)",
+      "group-focus-visible/nav:before:opacity-(--state-layer-focus)",
+      "group-active/nav:before:opacity-(--state-layer-pressed)",
+    ])
+      expect(html).toContain(layer);
   });
 });
 
