@@ -42,8 +42,6 @@ const FILL_SPRING = {
   reduceMotion: ReduceMotion.Never,
 };
 const CHECK_SPRING = springFor(motion.expressive.spatialFast);
-/** The check's slot when open: the icon and its gap to the label. */
-const SLOT = size.iconInline + space[2];
 
 export type SegmentOption<V extends string> = {
   value: V;
