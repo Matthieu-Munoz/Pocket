@@ -198,16 +198,19 @@ On a wrapped hero (see shrink-to-fit) the swipe covers both lines as one block.
 
 **Variants (states of the figure).**
 
-| State             | Figure                                                                                                                  | Swipe | Below the figure                                                                                                                                                                  |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Positive          | `785,65 €` in `pocket.onHeroSwipe`                                                                                      | yes   | [Summary figures](#summary-figures)                                                                                                                                               |
-| Zero              | `0,00 €` in `pocket.onBrand`, on the card                                                                               | none  | _Plus rien à dépenser jusqu’au 4 janvier._ then summary figures at `0,00 €`                                                                                                       |
-| Negative          | `−48,00 €` (real minus) in `pocket.onBrand`, on the card                                                                | none  | _48 € de plus que le plan ce mois-ci._ and the text button _Prendre sur une autre ligne_ (`pocket.onBrand` label) ([Move money sheet](#move-money-sheet)); summary figures hidden |
-| Closed past month | label _Reste du mois_, the snapshot leftover in `pocket.onBrand`                                                        | none  | status line _Clôturé, envoyé à la poche Voyage_                                                                                                                                   |
-| Future month      | label _Marge prévue_, figure in **pencil** on the card (slanted, `pocket.brandPencil`, weight −50 on the hero instance) | none  | nothing                                                                                                                                                                           |
-| Loading, no cache | the card, with a skeleton block the size of the figure in `pocket.onBrand` at 12%, `corner.small`                       | none  | skeleton                                                                                                                                                                          |
+| State                  | Figure                                                                                                                  | Swipe | Below the figure                                                                                                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Positive               | `785,65 €` in `pocket.onHeroSwipe`                                                                                      | yes   | [Summary figures](#summary-figures)                                                                                                                                               |
+| Zero                   | `0,00 €` in `pocket.onBrand`, on the card                                                                               | none  | _Plus rien à dépenser jusqu’au 4 janvier._ then summary figures at `0,00 €`                                                                                                       |
+| Negative               | `−48,00 €` (real minus) in `pocket.onBrand`, on the card                                                                | none  | _48 € de plus que le plan ce mois-ci._ and the text button _Prendre sur une autre ligne_ (`pocket.onBrand` label) ([Move money sheet](#move-money-sheet)); summary figures hidden |
+| Closed past month      | label _Reste du mois_, the snapshot leftover in `pocket.onBrand`                                                        | none  | status line _Clôturé, envoyé à la poche Voyage_, then the text button _Voir la clôture_ (`pocket.onBrand` label)                                                                  |
+| Past month, not closed | label _Reste à dépenser_, the figure as of the month's last day in `pocket.onBrand`                                     | none  | the text button _Clôturer novembre_ (`pocket.onBrand` label) in place of the summary figures                                                                                      |
+| Future month           | label _Marge prévue_, figure in **pencil** on the card (slanted, `pocket.brandPencil`, weight −50 on the hero instance) | none  | the text button _Voir les mois à venir_ (`pocket.onBrand` label)                                                                                                                  |
+| Loading, no cache      | the card, with a skeleton block the size of the figure in `pocket.onBrand` at 12%, `corner.small`                       | none  | skeleton                                                                                                                                                                          |
 
 Removing the swipe is the whole overspend signal on the hero: the figure then sits in `pocket.onBrand` directly on the blue card. No stripes, no red, no icon ([../02-color.md](../02-color.md#the-highlighter-where-its-allowed)).
+
+**Buttons on the card.** The card is a brand surface, so the only button it holds is a text button with its label, icon and state layer in `pocket.onBrand` (6.5:1 light, 7.2:1 dark), the web focus ring in `pocket.onBrand` too ([pocket-controls.md](pocket-controls.md#on-a-brand-surface)): _Prendre sur une autre ligne_, _Voir la clôture_, _Clôturer novembre_, _Voir les mois à venir_. Never a primary, secondary or tonal button: an _Encre_ pill on the _Encre_ card is 1:1 and invisible, and a pill on the brand surface is the "blue everywhere" the rebrand rules out (D24). At most one button on the card, under the figure or the state sentence, aligned like them (centered on Android, start on web).
 
 **Tokens.** Card `pocket.brand`. Label `labelLarge`, `pocket.onBrand`. Figure `amount.hero` (Android 64/68, web 88/92, wght 600, `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5%), cents `amount.heroCents` (50%, wght 500). Space: `space.10` above the card (measured from the [Home banner](#home-banner)'s bottom when one shows), `space.2` label to swipe, `space.5` swipe to summary figures or to the state sentence. State sentences (zero, negative) and the closed-month status line: `bodyLarge`, `pocket.brandPencil`, centered on Android, left aligned on web. Android uses `PocketHero-SemiBold` and `PocketHero-Medium`.
 
@@ -757,7 +760,7 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 
 **Purpose.** Pick the line for an operation in one tap: likely lines as chips, everything else one tap away.
 
-**Why custom.** M3 filter chips are the parts (and are used, natively); the ranking, the group avatars inside chips, the two-row limit, the _Hors plan_ rule and the search sheet behind _Autre…_ are Pocket's.
+**Why custom.** Pocket chips are the parts ([pocket-controls.md](pocket-controls.md#chips), the choice job); the ranking, the group avatars inside chips, the two-row limit, the _Hors plan_ rule and the search sheet behind _Autre…_ are Pocket's.
 
 **Anatomy.**
 
@@ -826,17 +829,17 @@ The search field is always there, whatever the number of lines: the Pocket searc
 
 **Purpose.** Everything about an operation besides amount and line, pre-filled so it's rarely touched: account, date, description, tags, plus pot payment, refund and _compte pour_. Also covers how the type switch relates to them.
 
-**Why custom.** It's a composition rule (one compact row, nothing set silently, a sheet for the rest) rather than a single component; the parts are native chips, switches, fields and sheets.
+**Why custom.** It's a composition rule (one compact row, nothing set silently, a sheet for the rest) rather than a single component; the parts are Pocket controls (segmented buttons, chips, switches, fields: [pocket-controls.md](pocket-controls.md), D28), with a native sheet for the rest.
 
 **Anatomy (Android).**
 
 ```
-Type switch, top of the screen (native segmented button):
+Type switch, top of the screen (Pocket segmented buttons):
 ┌──────────┬────────┬──────────┐
 │✓ Dépense │ Revenu │ Virement │
 └──────────┴────────┴──────────┘
 
-Options row, between the line picker and the keypad (native assist chips, one row scrolling sideways):
+Options row, between the line picker and the keypad (Pocket chips, one row scrolling sideways):
 [⊟ Titres-resto] [◷ Aujourd’hui] [⟲ Compte pour déc│   ← 328dp edge: the cut chip shows the row scrolls
 … [↶ Remboursement] [⌓ Poche Voyage] [≡] [⌗]            ← set extras right after Date; Description and
                                                            Étiquettes icon-only until set, last
@@ -853,7 +856,7 @@ Options row, between the line picker and the keypad (native assist chips, one ro
 | Description | `notes`                  | empty; icon-only chip, content description _Description_     | the _Plus d’options_ sheet, description field focused                                                                                  |
 | Étiquettes  | `sell`                   | none; icon-only chip, content description _Étiquettes_       | the _Plus d’options_ sheet, tags field focused                                                                                         |
 
-Chip labels show the value once set: the account's short name, _Hier_ or _8 déc._, the description's first words (one line, ellipsis), the first tag and a count (_Anniv. +1_). Unset _Description_ and _Étiquettes_ chips are icon-only (32dp square, the label as content description) to keep the row short; they gain their label once set. The row is one horizontally scrolling M3 chip group (`LazyRow`), like Activity's filter chips: a labelled chip in `labelLarge` measures about 128dp (_Compte courant_ about 162dp), so even the four always-there chips don't fit 328dp at 360dp. It opens scrolled to the start; a chip cut by the edge shows there's more. Chip padding: start `space.2` with leading content, else `space.4`; end `space.4`, or `space.2` with a trailing icon.
+Chip labels show the value once set: the account's short name, _Hier_ or _8 déc._, the description's first words (one line, ellipsis), the first tag and a count (_Anniv. +1_). Unset _Description_ and _Étiquettes_ chips are icon-only (32dp square, the label as content description) to keep the row short; they gain their label once set. The row is one horizontally scrolling row of Pocket chips ([pocket-controls.md](pocket-controls.md#chips); a horizontal `ScrollView` on Android), like Activity's filter chips: a labelled chip in `labelLarge` measures about 128dp (_Compte courant_ about 162dp), so even the four always-there chips don't fit 328dp at 360dp. It opens scrolled to the start; a chip cut by the edge shows there's more. Chip padding: start `space.2` with leading content, else `space.4`; end `space.4`, or `space.2` with a trailing icon.
 
 **Nothing set silently.** Any option that differs from its default and isn't one of the four always-there chips appears as an extra chip in the row: _Compte pour décembre_ (`event_repeat`), _Remboursement_ (`undo`), _Poche Voyage_ (pocket glyph or `savings`). Set extras sit right after _Date_, before the icon-only chips, so a set option is never the one scrolled furthest away.
 
@@ -873,7 +876,7 @@ _Compte pour_ is set automatically when the operation is on a dated line and fal
 
 **Web.** Medium and up: labelled rows (_Compte_, _Date_, _Description_, _Étiquettes_, _Plus d’options_ disclosure) instead of chips, as in [add.md](../screens/add.md#web-layout). Same defaults and rules.
 
-**Tokens.** Chips per the system spec (`size.chip`); row `space.2` gaps, `space.4` page margin, `space.3` above the keypad panel. Information line `bodyMedium`.
+**Tokens.** Chips per [pocket-controls.md](pocket-controls.md#chips) (`size.chip`); row `space.2` gaps, `space.4` page margin, `space.3` above the keypad panel. Information line `bodyMedium`.
 
 **Accessibility.** Each chip's label is field + value: _Compte : carte titres-restaurant_, _Date : aujourd’hui_, _Compte pour décembre_; an unset icon-only chip is announced by its label alone (_Description_, _Étiquettes_). A change caused by selecting a line (account switched) is announced politely: _Compte : carte titres-restaurant_.
 
@@ -1169,7 +1172,7 @@ Revenus 2 580 €      Dépenses prévues 1 797,65 €
 
 **Negative margin.** The zero point moves right to make room; the bar extends left of a 1px `outline` zero line, same pencil treatment, figure `−120 €`, and the sentence _Le plan dépasse les revenus de 120 €._ under the bar (`bodyMedium`, `onSurfaceVariant`). No color change.
 
-**Projection chips.** Only when something notable happens that month, computed from the savings and bill lines: _[pot] atteint [montant]_ when a pot reaches its target, _[nom] terminé_ in a loan's last month (_Prêt étudiant terminé_ in décembre 2027; in the example Voyage stops at 2 820 € in June, so no _Voyage atteint 3 000 €_ chip appears). They are labels, not M3 chips (they do nothing on tap): 24dp tall, `labelMedium`, `onSurfaceVariant`, 1.5dp dashed `pocket.pencilLine` outline (a projection is planned), `corner.small`, leading 18dp icon (the pot's or loan's own icon, not an avatar). At most three per row; more becomes _+2_.
+**Projection chips.** Only when something notable happens that month, computed from the savings and bill lines: _[pot] atteint [montant]_ when a pot reaches its target, _[nom] terminé_ in a loan's last month (_Prêt étudiant terminé_ in décembre 2027; in the example Voyage stops at 2 820 € in June, so no _Voyage atteint 3 000 €_ chip appears). They are labels, not chips (they do nothing on tap): 24dp tall, `labelMedium`, `onSurfaceVariant`, 1.5dp dashed `pocket.pencilLine` outline (a projection is planned), `corner.small`, leading 18dp icon (the pot's or loan's own icon, not an avatar). At most three per row; more becomes _+2_.
 
 **States.** Default; pressed / hovered / focused (state layer, web focus ring); first-run with no plan (whole list replaced by an [Empty state](#empty-state)).
 
@@ -1311,7 +1314,7 @@ Income uses the same words (_12 € de plus que prévu_ on a salary is good news
 
 **Purpose.** At month close, the one decision: what happens to the month's leftover.
 
-**Why custom.** Each option needs a consequence sentence and, for pots, a nested pot choice; M3 radio buttons are the control, the card around them is Pocket's.
+**Why custom.** Each option needs a consequence sentence and, for pots, a nested pot choice; Pocket radio buttons are the control ([pocket-controls.md](pocket-controls.md#selection-controls)), the card around them is Pocket's.
 
 **Anatomy (positive leftover).**
 
@@ -1346,7 +1349,7 @@ Que faire des 126,40 € ?                         titleMedium
 
 The title is _Que faire des [montant] ?_ for a positive leftover and _Comment couvrir ces [montant] ?_ for a negative one (_Comment couvrir ces 150 € ?_). If the chosen pot holds less than a negative leftover, an information line (`info` icon, `bodyMedium`, `onSurfaceVariant`) appears in the card: with −150 € covered by the provision, _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants seront gardés pour décembre._ The month name follows the month after the one being closed.
 
-**Tokens.** Label _Reste du mois_ `labelLarge`, `onSurfaceVariant`. Figure `amount.display` on Android and web. Card: `pocket.object` (light `surfaceContainerLowest`, dark `surfaceContainer`), 1dp `outlineVariant`, `corner.large`, padding `space.4`, `space.3` between cards. Selected: `secondaryContainer` fill, `onSecondaryContainer` text, the native radio checked, no border. Title `bodyLarge` weight 500; consequence `bodyMedium`.
+**Tokens.** Label _Reste du mois_ `labelLarge`, `onSurfaceVariant`. Figure `amount.display` on Android and web. Card: `pocket.object` (light `surfaceContainerLowest`, dark `surfaceContainer`), 1dp `outlineVariant`, `corner.large`, padding `space.4`, `space.3` between cards. Selected: `secondaryContainer` fill, `onSecondaryContainer` text, the radio checked, no border. Title `bodyLarge` weight 500; consequence `bodyMedium`.
 
 **States.** Nothing selected (default: Pocket asks each time, so nothing is pre-selected; _Clôturer novembre_ stays enabled and, tapped without a choice, shows the error _Choisis quoi faire du reste_ under the title and moves focus to the first card); selected; pot select open; pressed / focused (state layer over the card, focus ring following `corner.large`).
 

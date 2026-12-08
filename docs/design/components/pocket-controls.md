@@ -95,7 +95,7 @@ Text-labelled actions. One primary button per view, the rest quieter.
 | Tonal     | Secondary emphasis next to content: _Créer une poche_ (Accounts empty state), _Corriger le solde_ (account detail's first action); the web skip link _Aller au contenu_                                                                                                                                                                                                               |
 | Text      | Dismissive and low-emphasis actions: _Annuler_, _Passer_, _Effacer la recherche_, _Ajouter une ligne_ (end of each group in Plan), _Prendre sur une autre ligne_, _Réessayer_; inline row actions: _Valider_ on a due row ([Upcoming row](pocket-components.md#upcoming-row)), _C’est fait_ on a pending transfer ([Pending transfer row](pocket-components.md#pending-transfer-row)) |
 
-Dialog and sheet confirmations are not Pocket buttons: they stay the native container's text buttons, destructive ones in `error` text (D31, [Dialogs](system-components.md#dialogs)). The Add button has its own section ([Add button](#add-button)).
+A native dialog's actions are not Pocket buttons: they stay the `AlertDialog`'s own text buttons, destructive ones in `error` text, and web confirmation dialogs match them. A form sheet (Android, web compact) and a web form dialog end with one Pocket primary button (D31, [Bottom sheets](system-components.md#bottom-sheets), [Dialogs](system-components.md#dialogs)). The Add button has its own section ([Add button](#add-button)).
 
 Not used: elevated buttons, split buttons, connected button groups (segmented buttons cover that job), a danger pill.
 
@@ -125,6 +125,10 @@ Layout:
 - Android sheets have no _Annuler_: drag, back and a scrim tap dismiss them ([Bottom sheets](system-components.md#bottom-sheets)).
 - Web forms and form dialogs: buttons end-aligned, dismissive text button first then the primary button (left to right), `space.2` apart.
 - Labels are verbs from [../09-content.md](../09-content.md#buttons-and-actions), sentence case, no trailing arrow, 40 characters max.
+
+### On a brand surface
+
+A brand surface (`pocket.brand`: the Home hero card, the login screen's top half) holds only **text buttons**, recoloured for it: label, icon and state layer in `pocket.onBrand` (6.5:1 light, 7.2:1 dark), web focus ring 2px `pocket.onBrand` (a `primary` ring would vanish on the blue). Never a primary, secondary or tonal button there: the primary's _Encre_ pill and the default text label (`primary`) match `pocket.brand` in light (1:1), and a pill on the brand surface is the "blue everywhere" the rebrand rules out (D24, [../02-color.md](../02-color.md#brand-surfaces)). Used by the hero states: _Prendre sur une autre ligne_, _Voir la clôture_, _Clôturer novembre_, _Voir les mois à venir_ ([Hero amount](pocket-components.md#hero-amount)). In code it is the text variant with an on-brand tone option, not a fifth variant; `pressLook` is unchanged (`text`: no base).
 
 ### States
 
@@ -376,7 +380,7 @@ Error messages come from [../09-content.md](../09-content.md#errors) (_Indique u
 
 ### What and where
 
-Compact choices and entries, one look for every job (no M3 chip types on Android any more; the jobs stay).
+Compact choices and entries, one look for every job (Android no longer uses Material's four chip types; the jobs stay).
 
 | Job        | Pocket uses it for                                                                                                                                                                                                                                                                    |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -179,7 +179,7 @@ A brand surface is an area filled with `pocket.brand`. It is how _Encre_ shows u
 - **Where:** the Home hero card (pocket-shaped, [Hero amount](components/pocket-components.md#hero-amount)); the login screen's top half (wordmark and pocket mark on _Encre_, [screens/login.md](screens/login.md)); the splash background ([07-iconography.md](07-iconography.md#splash-screen)).
 - **At most one per screen.** Large, never pill-shaped, never on a press base, so it can't be mistaken for a button. Buttons are always pills (or the pocket Add button) and the primary and secondary ones sit on a base.
 - **The web sidebar is not a brand surface:** it sits on every page, next to the Home hero card and above the _Encre_ Add button. Its header shows the wordmark in _Encre_ with the pocket mark, on the sidebar's tinted surface.
-- **On a brand surface:** text, icons and real amounts in `pocket.onBrand`; secondary text and planned amounts in `pocket.brandPencil` (planned stays slanted). No other color sits on it except the hero swipe.
+- **On a brand surface:** text, icons and real amounts in `pocket.onBrand`; secondary text and planned amounts in `pocket.brandPencil` (planned stays slanted). No other color sits on it except the hero swipe. A button on it is a text button in `pocket.onBrand`, never a pill ([components/pocket-controls.md](components/pocket-controls.md#on-a-brand-surface)).
 - Selected chips and segments use `primaryContainer`, which is lighter: a selection, not a brand surface.
 
 ### The highlighter: where it's allowed

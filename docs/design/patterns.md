@@ -148,7 +148,7 @@ The chip **selects**, it doesn't save. A mistaken chip is fixed by tapping anoth
 ### Likely lines
 
 - For type _Dépense_: due lines first (automatic off, due today or earlier this budget month, not settled), then spending and bill lines by a recency-weighted count of the last 30 days, as the [Line picker](components/pocket-components.md#line-picker) specifies. Weekly lines rank the same way.
-- Up to five chips in two rows, then _Autre…_ as the last chip. Each chip: the group's 24dp avatar and the line name, truncated after one line ([components/system-components.md#chips](components/pocket-controls.md#chips)).
+- Up to five chips in two rows, then _Autre…_ as the last chip. Each chip: the group's 24dp avatar and the line name, truncated after one line ([components/pocket-controls.md#chips](components/pocket-controls.md#chips)).
 - The order is **computed when Add opens** and frozen while it's open, so chips don't move under the thumb.
 - A line's own default account doesn't affect ranking.
 - In the first weeks, before there's history, chips are the spending lines in Plan order.
@@ -168,7 +168,7 @@ The chip **selects**, it doesn't save. A mistaken chip is fixed by tapping anoth
 
 ### Switching type
 
-The type is a native segmented button at the top of Add with three segments, _Dépense_, _Revenu_, _Virement_ ([components/system-components.md#segmented-buttons](components/pocket-controls.md#segmented-buttons), [components/pocket-components.md#entry-options](components/pocket-components.md#entry-options)). _Remboursement_ is not a fourth segment: four French labels don't fit a 328dp row, and a refund is an expense in reverse on the same line, so it is a switch (`undo`) in the expense's options. When it's on, it shows as an extra chip in the options row, so it's never set silently.
+The type is a Pocket segmented button at the top of Add with three segments, _Dépense_, _Revenu_, _Virement_ ([components/pocket-controls.md#segmented-buttons](components/pocket-controls.md#segmented-buttons), [components/pocket-components.md#entry-options](components/pocket-components.md#entry-options)). _Remboursement_ is not a fourth segment: four French labels don't fit a 328dp row, and a refund is an expense in reverse on the same line, so it is a switch (`undo`) in the expense's options. When it's on, it shows as an extra chip in the options row, so it's never set silently.
 
 Switching type keeps the amount and date; it resets the line if the line doesn't fit the new type.
 
