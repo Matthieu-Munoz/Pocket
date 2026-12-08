@@ -29,6 +29,7 @@ import {
   type MonthStartRule,
   SCHEMA_MESSAGES,
   SEARCH_FOLD,
+  TRANSACTIONS_PAGE_SIZE,
   type Transaction,
   type TransactionNote,
   type TransactionResponse,
@@ -148,7 +149,7 @@ const NEWEST_FIRST = [
 /** The query once parsed (booleans, numbers), as the route hands it over. */
 export type ParsedListQuery = z.output<typeof transactionsListQuerySchema>;
 
-export const DEFAULT_LIST_LIMIT = 100;
+export const DEFAULT_LIST_LIMIT = TRANSACTIONS_PAGE_SIZE;
 export const MAX_LIST_LIMIT = 500;
 
 /** Clients pass back the cursor they were given: only a broken one sends another (R35). */
@@ -226,9 +227,11 @@ function matchesQuery(q: string): SQL {
 
 /**
  * GET transactions. `month` alone: the rows counting for that budget month.
- * Any of `q`, `lineId`, `tag`, `accountId`, `min`, `max`, `unplanned`, `from`,
- * `to` switches to search: every month, bounded by `from`/`to` when given.
- * Newest first by (date, createdAt, id); `cursor` + `limit` (default 100,
+ * Any of `q`, `lineId`, `tagId`, `accountId`, `potId`, `type`, `min`, `max`,
+ * `unplanned`, `from`, `to` switches to search: every month, bounded by
+ * `from`/`to` when given. Filters AND across chips and OR within one
+ * (patterns § Filters): `lineId` with `unplanned`, `accountId` with `potId`.
+ * Newest first by (date, createdAt, id); `cursor` + `limit` (default 50,
  * max 500) page through. Soft-deleted rows only with `deleted=true`.
  */
 export async function listTransactions(
@@ -254,8 +257,10 @@ export async function listTransactions(
   const searching =
     query.q !== undefined ||
     query.lineId !== undefined ||
-    query.tag !== undefined ||
+    query.tagId !== undefined ||
     query.accountId !== undefined ||
+    query.potId !== undefined ||
+    query.type !== undefined ||
     query.min !== undefined ||
     query.max !== undefined ||
     query.unplanned === true ||
@@ -264,25 +269,49 @@ export async function listTransactions(
   if (!searching && query.month) where.push(inMonths([query.month], rules));
 
   if (query.q !== undefined) where.push(matchesQuery(query.q));
-  if (query.lineId !== undefined)
-    where.push(sql`${t.lineId} = ${query.lineId}`);
-  if (query.tag !== undefined) {
+  // Each chip is one condition (AND across chips), its values OR'd.
+  const anyOf = (conds: SQL[]) => {
+    if (conds.length > 0) where.push(sql`(${sql.join(conds, sql` or `)})`);
+  };
+  anyOf([
+    ...(query.lineId ? [sql`${t.lineId} in ${list(query.lineId)}`] : []),
+    ...(query.unplanned
+      ? [sql`(${t.lineId} is null and ${t.type} in ('expense', 'refund'))`]
+      : []),
+  ]);
+  if (query.tagId !== undefined) {
     where.push(
-      sql`exists (select 1 from ${transactionTags} tt join ${tags} tg on tg.id = tt.tag_id where tt.transaction_id = ${t.id} and lower(tg.name) = lower(${query.tag}))`,
+      sql`exists (select 1 from ${transactionTags} tt where tt.transaction_id = ${t.id} and tt.tag_id in ${list(query.tagId)})`,
     );
   }
-  if (query.accountId !== undefined) {
-    where.push(
-      sql`(${t.accountId} = ${query.accountId} or ${t.toAccountId} = ${query.accountId})`,
-    );
+  anyOf([
+    ...(query.accountId
+      ? [
+          sql`${t.accountId} in ${list(query.accountId)}`,
+          sql`${t.toAccountId} in ${list(query.accountId)}`,
+        ]
+      : []),
+    ...(query.potId
+      ? [
+          sql`${t.potId} in ${list(query.potId)}`,
+          sql`${t.toPotId} in ${list(query.potId)}`,
+          sql`${t.paidFromPotId} in ${list(query.potId)}`,
+        ]
+      : []),
+  ]);
+  if (query.type !== undefined) {
+    const types = query.type.filter((v) => v !== "beforePocket");
+    anyOf([
+      ...(types.length > 0 ? [sql`${t.type} in ${list(types)}`] : []),
+      ...(query.type.includes("beforePocket")
+        ? [sql`${t.beforePocket} = true`]
+        : []),
+    ]);
   }
   if (query.min !== undefined)
     where.push(sql`abs(${t.amount}) >= ${query.min}`);
   if (query.max !== undefined)
     where.push(sql`abs(${t.amount}) <= ${query.max}`);
-  if (query.unplanned) {
-    where.push(sql`${t.lineId} is null and ${t.type} in ('expense', 'refund')`);
-  }
   if (query.from !== undefined) where.push(sql`${t.date} >= ${query.from}`);
   if (query.to !== undefined) where.push(sql`${t.date} <= ${query.to}`);
 

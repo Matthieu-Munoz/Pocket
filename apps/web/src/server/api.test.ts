@@ -1,5 +1,10 @@
 // The service-error and request-parsing helpers every Phase 1 route uses.
-import { lineCreateSchema, linesListQuerySchema, newId } from "@pocket/shared";
+import {
+  lineCreateSchema,
+  linesListQuerySchema,
+  newId,
+  transactionsListQuerySchema,
+} from "@pocket/shared";
 import { connection } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -88,6 +93,23 @@ describe("parseQuery", () => {
     expect(
       await parseQuery(new Request(URL_BASE), linesListQuerySchema),
     ).toEqual({});
+  });
+
+  it("a repeated key is a list (filters with several values)", async () => {
+    const a = "00000000-0000-4000-8000-000000000001";
+    const b = "00000000-0000-4000-8000-000000000002";
+    expect(
+      await parseQuery(
+        new Request(`${URL_BASE}?lineId=${a}&lineId=${b}&month=2026-12`),
+        transactionsListQuerySchema,
+      ),
+    ).toMatchObject({ lineId: [a, b], month: "2026-12" });
+    expect(
+      await parseQuery(
+        new Request(`${URL_BASE}?lineId=${a}`),
+        transactionsListQuerySchema,
+      ),
+    ).toMatchObject({ lineId: [a] });
   });
 
   it("a bad value: ServiceError(400, invalid), in French", async () => {

@@ -96,12 +96,17 @@ export async function parseJson<S extends z.ZodType>(
   return validate(schema, body);
 }
 
-/** The query string (`?archived=true`), parsed with `schema`. */
+/** The query string (`?archived=true`), parsed with `schema`. A repeated key (`?lineId=a&lineId=b`) is a list. */
 export async function parseQuery<S extends z.ZodType>(
   request: Request,
   schema: S,
 ): Promise<z.output<S>> {
-  const query = Object.fromEntries(new URL(request.url).searchParams);
+  const params = new URL(request.url).searchParams;
+  const query: Record<string, string | string[]> = {};
+  for (const key of new Set(params.keys())) {
+    const values = params.getAll(key);
+    query[key] = values.length > 1 ? values : (values[0] ?? "");
+  }
   return validate(schema, query);
 }
 
