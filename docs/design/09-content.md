@@ -593,7 +593,7 @@ _Archiver « [groupe] » et ses [n] lignes ?_ (one line: _Archiver « [groupe] �
 
 #### Snackbars
 
-_Virement enregistré_, _Revenu enregistré_, _Opération modifiée_ (all with _Annuler_), _Compte archivé_ (with _Annuler_).
+_Virement enregistré_, _Revenu enregistré_ (both with _Annuler_), _Compte archivé_ (with _Annuler_). A plain edit has no snackbar and no undo ([Undo](patterns.md#undo)).
 
 #### Screen titles and content descriptions
 

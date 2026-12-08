@@ -247,9 +247,9 @@ Saving keeps nothing on Add. The next open starts empty with fresh defaults; no 
 
 ### Opening a transaction
 
-- **Android**: tap a [Transaction row](components/pocket-components.md#transaction-row) anywhere (Activity, line detail, account history, search results) to push the transaction screen. It's a full screen, not a sheet: it has up to nine fields and the keyboard needs the room. Top app bar: `close`, the type as title (_Dépense_) and `more_vert` holding _Supprimer_; the filled _Enregistrer_ is pinned at the bottom and stays enabled ([Forms and validation](#the-save-button)).
-- **Web**: the transaction opens in the detail pane at expanded width and up, or as its own page below that. See [List-detail on web](#list-detail-on-web).
-- The transaction screen shows the operation as read-only rows ([activity.md § Transaction detail](screens/activity.md#transaction-detail)); _Modifier_ (or tapping a field) opens Add in [edit mode](screens/add.md#edit-mode), which is the form. Inline editing in the web's expanded detail pane may come later.
+- **Android**: tap a [Transaction row](components/pocket-components.md#transaction-row) anywhere (Activity, line detail, account history, search results) to push the transaction screen, a full screen of read-only rows. Top app bar: `arrow_back`, the `edit` icon button _Modifier_ and `more_vert` holding _Supprimer_. It is not a form, so it has no _Enregistrer_.
+- **Web**: the transaction opens in the detail pane from large width (1200px), or as its own page below that, with the same read-only rows and _Modifier_. See [List-detail on web](#list-detail-on-web).
+- The transaction screen shows the operation as read-only rows ([activity.md § Transaction detail](screens/activity.md#transaction-detail)); _Modifier_ (or tapping a field) opens Add in [edit mode](screens/add.md#edit-mode), which is the form, on both apps and at every width. Inline editing in the web's detail pane is not in v1.
 
 Fields of the edit form, in order: _Montant_, type (segmented button _Dépense_ / _Revenu_, plus the _Remboursement_ switch on an expense; a _Virement_ or _Ajustement_ shows its type as the title only), _Ligne_, _Date_, _Compte_ (or _De_ / _Vers_), _Description (facultatif)_, _Étiquettes_, _Compte pour_, _Payé avec la poche…_. Fields that don't apply to the type are absent, not disabled.
 
@@ -263,11 +263,11 @@ Rules:
 
 Three ways in, one result:
 
-| Where                          | How                                                                                            |
-| ------------------------------ | ---------------------------------------------------------------------------------------------- |
-| Transaction screen (both apps) | _Supprimer_ in the top app bar's `more_vert` menu (Android) or the detail pane's toolbar (web) |
-| Activity row, Android          | Swipe from the end edge towards the start (right to left)                                      |
-| Activity row, web              | `more_vert` on the row (visible on hover and focus) → _Supprimer_                              |
+| Where                          | How                                                                                           |
+| ------------------------------ | --------------------------------------------------------------------------------------------- |
+| Transaction screen (both apps) | _Supprimer_ in the top app bar's `more_vert` menu (Android) or the detail's `more_vert` (web) |
+| Activity row, Android          | Swipe from the end edge towards the start (right to left)                                     |
+| Activity row, web              | `more_vert` on the row (visible on hover and focus) → _Supprimer_                             |
 
 No confirmation dialog. The row fades, then collapses ([Delete with undo](06-motion-haptics.md#other-changes)), and the snackbar shows _Dépense supprimée_ with _Annuler_. For other types: _Opération supprimée_.
 

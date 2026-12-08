@@ -661,7 +661,7 @@ Short confirmations with at most one action, from the [snackbar table](../09-con
 | Without an action               | 4 s (`short`)                                                                                                                                                                                                              |
 | Web                             | Same durations; the timer pauses while the pointer is over the snackbar or focus is inside it (WCAG 2.2.1)                                                                                                                 |
 
-New snackbars queue behind the current one (native behaviour), so an earlier undo is never lost.
+One snackbar at a time: a new one replaces the current one instead of queuing behind it. If the replaced snackbar offered _Annuler_, its action stands (the first deletion is kept), as [Undo](../patterns.md#undo) says. Both apps follow this; the undo window is 8 s everywhere.
 
 ### Tokens
 

@@ -116,7 +116,7 @@ Android: a pushed screen. Web: the right pane (expanded) or a full page (medium 
 
 ```
 ┌──────────────────────────────────────────┐
-│  ←                           ✎     ⊗     │ edit, delete
+│  ←                           ✎     ⋮     │ Modifier; more_vert: Supprimer
 │                                          │
 │  (◎)  Sorties                            │ avatar + line, titleLarge
 │                                          │
@@ -133,7 +133,7 @@ Android: a pushed screen. Web: the right pane (expanded) or a full page (medium 
 └──────────────────────────────────────────┘
 ```
 
-- _Modifier_ (edit icon, or tapping any field) opens Add in [edit mode](add.md#edit-mode) with that field focused.
+- The rows are read-only. _Modifier_ (the `edit` icon button, or tapping any row) opens Add in [edit mode](add.md#edit-mode) with that field focused; `more_vert` holds _Supprimer_.
 - Automatic entries show _Enregistrée toute seule le 5 déc._ in place of _Ajoutée le…_.
 - Pot-paid expenses show the linked pending transfer: _180 € à reprendre de la poche Voyage_ with _C’est fait_.
 - Transfers show _De_ and _Vers_; if the transfer settles a savings line: _Épargne : Voyage, décembre_.
@@ -147,28 +147,28 @@ Expanded: [list-detail](../04-layout.md#list-detail-on-web).
 
 ```
 ┌────────────┬──────────────────────────────────────┬──────────────────────────────────┐
-│ Sidebar    │ Activité              ‹ Décembre ›   │                                  │
+│ Sidebar    │ Activité              ‹ Décembre ›   │                      Modifier  ⋮ │
 │            │ [⌕ Rechercher une opération      ]   │   (◎) Sorties                    │
 │            │ [Période][Ligne][Étiquette][Compte]… │                                  │
 │            │                                      │   42,00 €                        │
 │            │ Aujourd’hui                228,90 €  │   Dépense, mardi 8 décembre      │
 │            │ Prêt auto Compte courant   216,00 €  │                                  │
-│            │ Animaux   Croquettes        12,90 €  │   Compte       Compte courant  ▾ │
+│            │ Animaux   Croquettes        12,90 €  │   Compte       Compte courant    │
 │            │                                      │   Description  Resto             │
-│            │ Hier                        95,40 €  │   Étiquettes   [Anniversaire Léa]│
-│            │ Sorties   Ciné avec Léa     38,00 €  │   Date         08/12/2026        │
-│            │ Carburant Compte courant    50,00 €  │                                  │
+│            │ Hier                        95,40 €  │   Étiquettes   Anniversaire Léa  │
+│            │ Sorties   Ciné avec Léa     38,00 €  │                                  │
+│            │ Carburant Compte courant    50,00 €  │   Ajoutée le 8 déc. à 21:14      │
 │            │ Hors plan Pharmacie          7,40 €  │                                  │
 │            │                                      │                                  │
 │            │ Mardi 8 décembre            64,00 €  │                                  │
 │            │▌Sorties   Resto             42,00 € ◀│                                  │
 │            │ Courses   Carte titres-r…   22,00 €  │                                  │
-│            │ ...                                  │   Supprimer       [Enregistrer]  │
+│            │ ...                                  │                                  │
 └────────────┴──────────────────────────────────────┴──────────────────────────────────┘
 ```
 
 - List pane 480px, rows 48px with the line, description or account, and amount on one line (dense web rows).
-- Detail pane is directly editable (inline fields, _Enregistrer_ appears when something changed). No separate edit mode on web expanded.
+- The detail pane shows the same read-only rows as Android. _Modifier_ (text button in the pane's header) opens the Add dialog in edit mode; `more_vert` holds _Supprimer_. Inline editing in the pane is not in v1.
 - Selected row: `secondaryContainer` fill; URL becomes `/activity/<id>`.
 - Medium and compact: list full width; selecting opens the detail as a page with a back button, and _Modifier_ opens the Add dialog in edit mode.
 - At large widths (≥ 1200px) the list can show an extra column for tags.
@@ -201,20 +201,20 @@ Day headers carry the structure; within a day, the amounts' right edge is the vi
 | **Offline (Android)**    | Queued rows show `sync` meta (_Pas encore envoyée_) until sent; the amount stays ink. Fully usable.                                                                                                                                                          |
 | **Sync failed**          | Failed rows show `sync_problem` _Pas envoyée_ with _Réessayer_ in their detail.                                                                                                                                                                              |
 | **Offline (web)**        | Read-only; edit and delete disabled with a tooltip.                                                                                                                                                                                                          |
-| **Deleted, undo window** | Row collapses; snackbar _Dépense supprimée_, _Annuler_ (about 6s, or until the next action).                                                                                                                                                                 |
+| **Deleted, undo window** | Row collapses; snackbar _Dépense supprimée_, _Annuler_ (8 s; a second deletion replaces the snackbar and the first stands, [Undo](../patterns.md#undo)).                                                                                                     |
 
 ## Interactions
 
-| Target             | Gesture              | Result                                                                                                                                                                                                                            |
-| ------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Row                | Tap                  | Transaction detail.                                                                                                                                                                                                               |
-| Row (Android)      | Swipe end-to-start   | Delete with undo ([Editing, deleting and undo](../patterns.md#editing-deleting-and-undo)). `GESTURE_THRESHOLD_ACTIVATE` past the threshold. No swipe the other way.                                                               |
-| Row                | Long-press           | Nothing in v1 (multi-select edit is _Later_).                                                                                                                                                                                     |
-| Detail delete icon | Tap                  | Deletes immediately and goes back, snackbar with _Annuler_. No confirmation dialog (undo is the safety net). Deleting an automatic entry also asks nothing: it simply turns the line back to _à valider_ for that day.            |
-| Filter chip        | Tap                  | Its picker in a [bottom sheet](../components/system-components.md#bottom-sheets) (Android) or [menu](../components/system-components.md#menus-and-selects) (web). On a set chip, the trailing `close` clears that filter instead. |
-| Month switcher     | Tap chevrons / title | Previous / next month, month list.                                                                                                                                                                                                |
-| Add button         | Tap                  | Add (expense), then back here with the snackbar.                                                                                                                                                                                  |
-| List               | Pull down (Android)  | Sync.                                                                                                                                                                                                                             |
+| Target                           | Gesture              | Result                                                                                                                                                                                                                            |
+| -------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Row                              | Tap                  | Transaction detail.                                                                                                                                                                                                               |
+| Row (Android)                    | Swipe end-to-start   | Delete with undo ([Editing, deleting and undo](../patterns.md#editing-deleting-and-undo)). `GESTURE_THRESHOLD_ACTIVATE` past the threshold. No swipe the other way.                                                               |
+| Row                              | Long-press           | Nothing in v1 (multi-select edit is _Later_).                                                                                                                                                                                     |
+| Detail _Supprimer_ (`more_vert`) | Tap                  | Deletes immediately and goes back, snackbar with _Annuler_. No confirmation dialog (undo is the safety net). Deleting an automatic entry also asks nothing: it simply turns the line back to _à valider_ for that day.            |
+| Filter chip                      | Tap                  | Its picker in a [bottom sheet](../components/system-components.md#bottom-sheets) (Android) or [menu](../components/system-components.md#menus-and-selects) (web). On a set chip, the trailing `close` clears that filter instead. |
+| Month switcher                   | Tap chevrons / title | Previous / next month, month list.                                                                                                                                                                                                |
+| Add button                       | Tap                  | Add (expense), then back here with the snackbar.                                                                                                                                                                                  |
+| List                             | Pull down (Android)  | Sync.                                                                                                                                                                                                                             |
 
 **Web keyboard:** `Tab` reaches search, chips, then the list; `↑`/`↓` move between rows in the list (roving focus), `Enter` opens the detail in the right pane, `Escape` in the detail returns focus to the row. `Delete` on a focused row deletes it with the undo snackbar. These are standard list behaviors, not app shortcuts.
 
