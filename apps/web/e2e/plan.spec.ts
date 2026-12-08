@@ -319,21 +319,23 @@ test.describe
       ).toBeDisabled();
       await page.goto("/");
       await expect(page).toHaveURL("/plan");
+      await expectAccessible(page, "Plan, empty");
       await page
         .getByRole("link", { name: "Reprendre les premiers pas" })
         .click();
       await expect(page).toHaveURL("/setup/start-day");
 
-      await expectAccessible(page, "Plan, empty");
       // Unbuilt destinations say so in French (R5).
       await page.goto("/reports");
       await expect(
         page.getByRole("heading", { name: "Cet écran arrive bientôt." }),
       ).toBeVisible();
+      await expectAccessible(page, "placeholder page");
       await page.goto("/nulle-part");
       await expect(
         page.getByRole("heading", { name: "Cette page n’existe pas." }),
       ).toBeVisible();
+      await expectAccessible(page, "not-found page");
       await page.goto("/setup/start-day");
 
       // Step 1 keeps the 5th.
@@ -365,13 +367,25 @@ test.describe
         "Donne un nom à ce compte",
       );
       await expectAccessible(page, "setup step 2, account sheet with errors");
-      // Annuler with changes asks first (patterns § Leaving unsaved changes).
+      // Annuler with changes asks first (patterns § Leaving unsaved changes);
+      // _Continuer l’édition_ and Escape go back to the sheet, values kept.
       await sheet.getByLabel("Solde aujourd’hui").fill("12");
+      const discard = page.getByRole("alertdialog", {
+        name: "Abandonner les modifications ?",
+      });
       await sheet.getByRole("button", { name: "Annuler" }).click();
-      await page
-        .getByRole("alertdialog", { name: "Abandonner les modifications ?" })
-        .getByRole("button", { name: "Abandonner" })
+      await discard
+        .getByRole("button", { name: "Continuer l’édition" })
         .click();
+      await expect(discard).toBeHidden();
+      await expect(sheet.getByLabel("Solde aujourd’hui")).toHaveValue("12");
+      await page.keyboard.press("Escape");
+      await expect(discard).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(discard).toBeHidden();
+      await expect(sheet.getByLabel("Solde aujourd’hui")).toHaveValue("12");
+      await sheet.getByRole("button", { name: "Annuler" }).click();
+      await discard.getByRole("button", { name: "Abandonner" }).click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
 
       await addAccount(page, "Compte épargne", {
@@ -443,7 +457,26 @@ test.describe
         page.getByRole("dialog", { name: "Modifier le groupe" }),
       ).toBeVisible();
       await expectAccessible(page, "setup step 4, group editor");
+      // Escape with changes asks; Escape again keeps editing.
+      const groupEditor = page.getByRole("dialog", {
+        name: "Modifier le groupe",
+      });
+      await groupEditor.getByLabel("Nom").fill("Logement et charges");
       await page.keyboard.press("Escape");
+      await expect(
+        page.getByRole("alertdialog", {
+          name: "Abandonner les modifications ?",
+        }),
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(groupEditor.getByLabel("Nom")).toHaveValue(
+        "Logement et charges",
+      );
+      await groupEditor.getByRole("button", { name: "Annuler" }).click();
+      await page
+        .getByRole("alertdialog", { name: "Abandonner les modifications ?" })
+        .getByRole("button", { name: "Abandonner" })
+        .click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expectAccessible(page, "setup step 4");
       await page.getByRole("button", { name: "Continuer" }).click();
@@ -560,6 +593,14 @@ test.describe
       const dialog = page.getByRole("dialog");
       await dialog.getByLabel("Mois").selectOption("2027-01");
       await dialog.getByLabel("Montant").fill("0");
+      // Annuler asks; _Continuer l’édition_ comes back with the values kept.
+      await dialog.getByRole("button", { name: "Annuler" }).click();
+      await page
+        .getByRole("alertdialog", { name: "Abandonner les modifications ?" })
+        .getByRole("button", { name: "Continuer l’édition" })
+        .click();
+      await expect(dialog.getByLabel("Montant")).toHaveValue("0");
+      await expect(dialog.getByLabel("Mois")).toHaveValue("2027-01");
       await dialog.getByRole("button", { name: "Enregistrer" }).click();
       await expect(dialog).toBeHidden();
       await expect(page.getByText("Montants différents")).toBeVisible();
