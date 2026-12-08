@@ -1,0 +1,98 @@
+// How the chip and the segmented buttons sit in their touch targets, as hit
+// boxes for `hit-test.ts`. The components take their numbers from here.
+import { size, space } from "@pocket/tokens";
+import type { HitBox } from "./hit-test";
+
+/** Room above and below a control drawn shorter than its 48dp target. */
+export function targetInset(visual: number): number {
+  return Math.max(0, (size.touchTarget - visual) / 2);
+}
+
+/** The 32dp chip sits 8dp down in a 48dp tall pressable. */
+export const CHIP_INSET = targetInset(size.chip);
+/** The 40dp segment sits 4dp down in a 48dp tall pressable. */
+export const SEGMENT_INSET = targetInset(size.button);
+
+/**
+ * The close segment of an input chip: its padding around the 18dp icon. The
+ * label ends with no padding of its own, so the close target starts where
+ * the label stops (as Material's chip does).
+ */
+export const CHIP_CLOSE_PADDING = { left: space[3], right: space[2] };
+export const CHIP_CLOSE_WIDTH =
+  CHIP_CLOSE_PADDING.left + size.iconInline + CHIP_CLOSE_PADDING.right;
+
+export type TargetLayout = {
+  box: HitBox;
+  /** Where the visible control sits in `box`. */
+  visual: { top: number; height: number };
+};
+
+/**
+ * The chip as laid out: a row that doesn't clip, holding the label's
+ * pressable and, on an input chip, the close's, each 48dp tall with its part
+ * of the visible chip drawn inside. No hitSlop: Android drops a touch
+ * outside a parent's layout box, so the target has to be layout.
+ */
+export function chipHitBoxes({
+  mainWidth,
+  removable,
+}: {
+  mainWidth: number;
+  removable: boolean;
+}): TargetLayout {
+  const height = size.chip + 2 * CHIP_INSET;
+  const children: HitBox[] = [
+    { id: "chip", x: 0, y: 0, width: mainWidth, height },
+  ];
+  if (removable) {
+    children.push({
+      id: "remove",
+      x: mainWidth,
+      y: 0,
+      width: CHIP_CLOSE_WIDTH,
+      height,
+    });
+  }
+  return {
+    box: {
+      x: 0,
+      y: 0,
+      width: mainWidth + (removable ? CHIP_CLOSE_WIDTH : 0),
+      height,
+      children,
+    },
+    visual: { top: CHIP_INSET, height: size.chip },
+  };
+}
+
+/**
+ * The segmented buttons as laid out: a row that doesn't clip, each segment a
+ * 48dp tall pressable with its part of the pill (fill, border) drawn inside.
+ */
+export function segmentedHitBoxes({
+  width,
+  count,
+}: {
+  width: number;
+  count: number;
+}): TargetLayout {
+  const height = size.button + 2 * SEGMENT_INSET;
+  const each = width / count;
+  return {
+    box: {
+      x: 0,
+      y: 0,
+      width,
+      height,
+      children: Array.from({ length: count }, (_, i) => ({
+        id: `segment-${i}`,
+        x: i * each,
+        y: 0,
+        width: each,
+        height,
+      })),
+    },
+    visual: { top: SEGMENT_INSET, height: size.button },
+  };
+}

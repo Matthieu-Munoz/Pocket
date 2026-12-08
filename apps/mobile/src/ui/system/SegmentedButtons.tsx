@@ -2,6 +2,12 @@
 // one choice among 2–5, a pill row with a 1.5dp outlineVariant border; the
 // selected segment on primaryContainer with a check. TalkBack hears a radio
 // group named by `label`. No base: segments select, they don't press.
+//
+// The 48dp target is layout, not hitSlop: Android drops a touch outside a
+// parent's box (and outside any `overflow: "hidden"` one) before it reads a
+// child's hitSlop. So the row doesn't clip, each segment is a 48dp tall
+// pressable drawing its part of the pill 4dp in, and the pressed state layer
+// replaces the ripple, which would fill the whole target (`target-layout.ts`).
 import { corner, motion, size, space } from "@pocket/tokens";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
@@ -10,6 +16,7 @@ import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
 import { segmentLook } from "./selection-look";
+import { SEGMENT_INSET } from "./target-layout";
 
 export type SegmentOption<V extends string> = {
   value: V;
@@ -37,19 +44,13 @@ export function SegmentedButtons<V extends string>({
 }: SegmentedButtonsProps<V>) {
   const theme = useTheme();
   const frame = segmentLook(false, disabled, theme);
-  const slop = (size.touchTarget - size.button) / 2;
+  const last = options.length - 1;
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
       testID={testID}
-      style={[
-        styles.row,
-        {
-          borderColor: frame.border ?? undefined,
-          borderWidth: size.fieldBorder,
-        },
-      ]}
+      style={styles.row}
     >
       {options.map((option, i) => {
         const selected = option.value === value;
@@ -67,32 +68,54 @@ export function SegmentedButtons<V extends string>({
             accessibilityRole="radio"
             accessibilityLabel={option.label}
             accessibilityState={{ checked: selected, disabled }}
-            hitSlop={{ top: slop, bottom: slop }}
-            android_ripple={{
-              color: withOpacity(look.content, motion.stateLayer.pressed),
-            }}
-            style={[
-              styles.segment,
-              {
-                backgroundColor: look.fill ?? undefined,
-                borderLeftWidth: i === 0 ? 0 : size.fieldBorder,
-                borderLeftColor: frame.border ?? undefined,
-              },
-            ]}
+            style={styles.segment}
           >
-            {icon ? (
-              <Icon name={icon} size={size.iconInline} color={look.content} />
-            ) : null}
-            <Text
-              numberOfLines={1}
-              style={[
-                textStyle("labelLarge"),
-                styles.label,
-                { color: look.content },
-              ]}
-            >
-              {option.label}
-            </Text>
+            {({ pressed }) => (
+              <View
+                style={[
+                  styles.face,
+                  {
+                    backgroundColor: look.fill ?? undefined,
+                    borderColor: frame.border ?? undefined,
+                    borderRightWidth: i === last ? size.fieldBorder : 0,
+                  },
+                  i === 0 ? styles.first : null,
+                  i === last ? styles.last : null,
+                ]}
+              >
+                {icon ? (
+                  <Icon
+                    name={icon}
+                    size={size.iconInline}
+                    color={look.content}
+                  />
+                ) : null}
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    textStyle("labelLarge"),
+                    styles.label,
+                    { color: look.content },
+                  ]}
+                >
+                  {option.label}
+                </Text>
+                {pressed && !disabled ? (
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      StyleSheet.absoluteFill,
+                      {
+                        backgroundColor: withOpacity(
+                          look.content,
+                          motion.stateLayer.pressed,
+                        ),
+                      },
+                    ]}
+                  />
+                ) : null}
+              </View>
+            )}
           </Pressable>
         );
       })}
@@ -101,20 +124,31 @@ export function SegmentedButtons<V extends string>({
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignSelf: "stretch",
-    borderRadius: corner.full,
-    overflow: "hidden",
-  },
-  segment: {
-    flex: 1,
+  // A row that doesn't clip: the segments stretch to the same height.
+  row: { flexDirection: "row", alignSelf: "stretch" },
+  segment: { flex: 1, paddingVertical: SEGMENT_INSET },
+  // Each segment draws its top, bottom and start border: the start border of
+  // all but the first is the divider; the last also closes the pill.
+  face: {
+    flexGrow: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: space[2],
     minHeight: size.button,
     paddingHorizontal: space[3],
+    borderTopWidth: size.fieldBorder,
+    borderBottomWidth: size.fieldBorder,
+    borderLeftWidth: size.fieldBorder,
+    overflow: "hidden",
+  },
+  first: {
+    borderTopLeftRadius: corner.full,
+    borderBottomLeftRadius: corner.full,
+  },
+  last: {
+    borderTopRightRadius: corner.full,
+    borderBottomRightRadius: corner.full,
   },
   label: { flexShrink: 1 },
 });

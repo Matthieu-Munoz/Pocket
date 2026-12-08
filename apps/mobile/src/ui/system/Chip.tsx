@@ -2,6 +2,12 @@
 // target, `corner.small`, white with a 1.5dp outlineVariant border; selected
 // on primaryContainer with a check in place of the leading icon. No base.
 // A removable chip ends with its own `close` button.
+//
+// The 48dp target is layout, not hitSlop: Android drops a touch outside a
+// parent's box (and outside any `overflow: "hidden"` one) before it reads a
+// child's hitSlop. So each pressable is 48dp tall and draws its part of the
+// chip 8dp in; the pressed state layer replaces the ripple, which would fill
+// the whole target (`target-layout.ts`).
 import { corner, motion, size, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -11,6 +17,7 @@ import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
 import { Icon } from "./Icon";
 import { chipLook } from "./selection-look";
+import { CHIP_CLOSE_PADDING, CHIP_INSET } from "./target-layout";
 
 export type ChipProps = {
   label: string;
@@ -39,23 +46,24 @@ export function Chip({
 }: ChipProps) {
   const theme = useTheme();
   const look = chipLook(selected === true, disabled, theme);
-  const slop = (size.touchTarget - size.chip) / 2;
   const start = selected ? (
     <Icon name="check" size={size.iconInline} color={look.content} />
   ) : (
     leading
   );
+  const removable = onRemove !== undefined;
+  const border = look.border ?? undefined;
+  const borderWidth = look.border ? size.fieldBorder : 0;
+  const layer = withOpacity(look.content, motion.stateLayer.pressed);
+  const pressedLayer = (pressed: boolean) =>
+    pressed && !disabled ? (
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { backgroundColor: layer }]}
+      />
+    ) : null;
   return (
-    <View
-      style={[
-        styles.chip,
-        {
-          backgroundColor: look.fill ?? undefined,
-          borderColor: look.border ?? undefined,
-          borderWidth: look.border ? size.fieldBorder : 0,
-        },
-      ]}
-    >
+    <View style={styles.chip}>
       <Pressable
         onPress={() => {
           if (selected !== undefined) haptic("segmentTick");
@@ -68,38 +76,55 @@ export function Chip({
           disabled,
           ...(selected !== undefined ? { selected } : null),
         }}
-        android_ripple={{
-          color: withOpacity(look.content, motion.stateLayer.pressed),
-        }}
-        hitSlop={{ top: slop, bottom: slop }}
         testID={testID}
-        style={[
-          styles.main,
-          {
-            paddingLeft: start ? space[2] : space[4],
-            paddingRight: onRemove ? space[2] : space[4],
-          },
-        ]}
+        style={styles.target}
       >
-        {start}
-        <Text style={[textStyle("labelLarge"), { color: look.content }]}>
-          {label}
-        </Text>
+        {({ pressed }) => (
+          <View
+            style={[
+              styles.face,
+              {
+                backgroundColor: look.fill ?? undefined,
+                borderColor: border,
+                borderWidth,
+                paddingLeft: start ? space[2] : space[4],
+                paddingRight: removable ? 0 : space[4],
+              },
+              removable ? styles.faceStart : null,
+            ]}
+          >
+            {start}
+            <Text style={[textStyle("labelLarge"), { color: look.content }]}>
+              {label}
+            </Text>
+            {pressedLayer(pressed)}
+          </View>
+        )}
       </Pressable>
-      {onRemove ? (
+      {removable ? (
         <Pressable
           onPress={onRemove}
           disabled={disabled}
           accessibilityRole="button"
           accessibilityLabel={removeLabel}
-          hitSlop={slop}
-          android_ripple={{
-            color: withOpacity(look.content, motion.stateLayer.pressed),
-            borderless: true,
-          }}
-          style={styles.remove}
+          style={styles.target}
         >
-          <Icon name="close" size={size.iconInline} color={look.content} />
+          {({ pressed }) => (
+            <View
+              style={[
+                styles.face,
+                styles.faceEnd,
+                {
+                  backgroundColor: look.fill ?? undefined,
+                  borderColor: border,
+                  borderWidth,
+                },
+              ]}
+            >
+              <Icon name="close" size={size.iconInline} color={look.content} />
+              {pressedLayer(pressed)}
+            </View>
+          )}
         </Pressable>
       ) : null}
     </View>
@@ -107,19 +132,29 @@ export function Chip({
 }
 
 const styles = StyleSheet.create({
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    minHeight: size.chip,
-    borderRadius: corner.small,
-    overflow: "hidden",
-  },
-  main: {
+  // A row that doesn't clip: its two pressables stretch to the same height.
+  chip: { flexDirection: "row", alignSelf: "flex-start" },
+  target: { paddingVertical: CHIP_INSET },
+  face: {
+    flexGrow: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: space[2],
     minHeight: size.chip,
+    borderRadius: corner.small,
+    overflow: "hidden",
   },
-  remove: { paddingRight: space[2], paddingLeft: space[1] },
+  // The label's part of an input chip: square, open end towards the close.
+  faceStart: {
+    borderTopRightRadius: 0,
+    borderBottomRightRadius: 0,
+    borderRightWidth: 0,
+  },
+  faceEnd: {
+    borderTopLeftRadius: 0,
+    borderBottomLeftRadius: 0,
+    borderLeftWidth: 0,
+    paddingLeft: CHIP_CLOSE_PADDING.left,
+    paddingRight: CHIP_CLOSE_PADDING.right,
+  },
 });

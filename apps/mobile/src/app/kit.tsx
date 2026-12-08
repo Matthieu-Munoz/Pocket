@@ -434,7 +434,8 @@ const styles = StyleSheet.create({
   page: { padding: space[4], paddingBottom: space[16], gap: space[8] },
   section: { gap: space[3] },
   row: { flexDirection: "row", alignItems: "center", gap: space[3] },
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
+  // Chips are 48dp targets around a 32dp chip: rows need no gap of their own.
+  wrap: { flexDirection: "row", flexWrap: "wrap", columnGap: space[2] },
   key: { width: size.keypadKeyHeight },
   keyFace: {
     height: size.keypadKeyMinHeight,
