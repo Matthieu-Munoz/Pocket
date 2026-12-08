@@ -17,7 +17,7 @@ Pocket targets **WCAG 2.2 level AA** on web and the equivalent on Android (Mater
 
 **Known gap (December 2026).** The light group accent on the progress track (`surfaceContainerHigh`) dropped to 2.9:1 with the tinted neutrals, under 3:1. The fix belongs in the tokens (a lighter track or a darker accent tone; requested from the rebrand's token owner). Until it lands, a line's progress is never read from the fill alone: the figures beside the bar and the plan mark carry it.
 
-`outlineVariant` (1.6:1) is only for decorative dividers and hatching, never for a boundary someone needs to see to use a control.
+`outlineVariant` (1.6:1) is only for decorative dividers and hatching, never for a boundary someone needs to see to use a control. One accepted exception: the 1.5dp `outlineVariant` border of unselected chips and segments (1.7:1 on `pocket.field`, 1.5:1 on the light page). The border isn't what identifies them: each has a visible text label (or, for icon-only chips, its icon) that says what it is and where to press, and selection is carried by the `primaryContainer` fill and the `check`, so WCAG 1.4.11 doesn't require the border to reach 3:1. Don't rely on that border anywhere a control has no label.
 
 **Never color alone.** Every color meaning has a second signal:
 
