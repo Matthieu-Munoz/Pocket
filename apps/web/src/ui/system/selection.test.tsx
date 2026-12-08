@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Checkbox } from "./checkbox";
+import { RadioGroup } from "./radio-group";
 import { Chip } from "./chip";
 import {
   SegmentedButtons,
@@ -161,5 +162,32 @@ describe("Switch (pocket-controls § Switch)", () => {
     expect(off).toContain("group-active/switch:size-7");
     expect(off).toContain("group-active/switch:translate-x-0");
     expect(on).toContain("group-active/switch:translate-x-5");
+  });
+});
+
+describe("selection motion (06-motion § Touch reactions)", () => {
+  it("draws the checkbox's check as an SVG stroke", () => {
+    const html = renderToStaticMarkup(
+      <Checkbox label="Logement" checked onChange={() => {}} />,
+    );
+    expect(html).toContain("check-mark");
+    expect(html).toMatch(/<path[^>]*pathLength="1"/);
+    expect(html).not.toContain(">check<");
+  });
+
+  it("scales the radio's dot in from its own element", () => {
+    const html = renderToStaticMarkup(
+      <RadioGroup
+        legend="Genre"
+        value="income"
+        onChange={() => {}}
+        options={[
+          { value: "income", label: "Revenu" },
+          { value: "fixed", label: "Charge" },
+        ]}
+      />,
+    );
+    expect(html).toContain("radio-dot");
+    expect(html).not.toContain("radial-gradient");
   });
 });

@@ -4,6 +4,8 @@ import { themeFor, withOpacity } from "../theme-map";
 import type { SegmentOptions } from "./SegmentedButtons";
 import {
   checkLook,
+  checkMark,
+  checkMarkFrame,
   chipLook,
   segmentLook,
   switchHaptic,
@@ -80,6 +82,33 @@ describe("checkLook (checkbox and radio)", () => {
     expect(checkLook(true, true, light)).toEqual({
       mark: faded,
       onMark: colors.light.surface,
+    });
+  });
+});
+
+describe("checkMark (the checkbox's check, drawn in)", () => {
+  it("runs from (0.2, 0.5) to (0.4, 0.7) to (0.8, 0.3) of the box, as on web", () => {
+    const mark = checkMark(18);
+    expect(mark.d).toBe("M3.6 9L7.2 12.6L14.4 5.4");
+    expect(mark.length).toBeCloseTo(10.8 * Math.SQRT2, 6);
+  });
+
+  it("is hidden at progress 0 and fully drawn at 1; reduced motion only fades it", () => {
+    const { length } = checkMark(18);
+    expect(checkMarkFrame(length, 0, false)).toEqual({
+      strokeDashoffset: length,
+      opacity: 0,
+    });
+    expect(checkMarkFrame(length, 1, false)).toEqual({
+      strokeDashoffset: 0,
+      opacity: 1,
+    });
+    expect(checkMarkFrame(length, 0.5, false).strokeDashoffset).toBeCloseTo(
+      length / 2,
+    );
+    expect(checkMarkFrame(length, 0.5, true)).toEqual({
+      strokeDashoffset: 0,
+      opacity: 0.5,
     });
   });
 });

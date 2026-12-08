@@ -83,6 +83,45 @@ export function checkLook(
     : { mark: c.onSurfaceVariant, onMark: c.onPrimary };
 }
 
+/** Two decimals, so the path reads the same as the web's. */
+const r2 = (n: number) => Number(n.toFixed(2));
+
+/**
+ * The checkbox's check in a `box`-dp box, as Material draws it: from
+ * (0.2, 0.5) down to (0.4, 0.7) and up to (0.8, 0.3) of the box. The web
+ * checkbox draws the same path. `length` is the stroke's length, for the
+ * draw-in (06-motion § Touch reactions, Checkbox).
+ */
+export function checkMark(box: number): { d: string; length: number } {
+  const p = [
+    [0.2, 0.5],
+    [0.4, 0.7],
+    [0.8, 0.3],
+  ].map(([x, y]) => [r2((x as number) * box), r2((y as number) * box)]);
+  const [a, b, c] = p as [[number, number], [number, number], [number, number]];
+  return {
+    d: `M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${c[0]} ${c[1]}`,
+    length: Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1]),
+  };
+}
+
+/**
+ * The check at `progress` (0 unchecked, 1 checked): it draws in, or under
+ * reduced motion it is already drawn and only fades.
+ */
+export function checkMarkFrame(
+  length: number,
+  progress: number,
+  reducedMotion: boolean,
+): { strokeDashoffset: number; opacity: number } {
+  "worklet";
+  if (reducedMotion) return { strokeDashoffset: 0, opacity: progress };
+  return {
+    strokeDashoffset: length * (1 - progress),
+    opacity: progress > 0 ? 1 : 0,
+  };
+}
+
 export type SwitchLook = {
   track: string;
   /** 2dp, off only. */

@@ -78,6 +78,20 @@ describe("globals.css", () => {
     expect(morphing).toEqual([]);
   });
 
+  it("draws the check and scales the radio dot only without reduced motion; both fade", () => {
+    for (const [name, moves] of [
+      ["check-mark", "stroke-dashoffset"],
+      ["radio-dot", "scale"],
+    ] as const) {
+      const [reduced, moving] = block(`@utility ${name} {`).split(
+        "@media (prefers-reduced-motion: no-preference)",
+      );
+      expect(reduced, name).toContain("opacity var(--duration-effects");
+      expect(reduced, name).not.toContain(moves);
+      expect(moving, name).toContain(moves);
+    }
+  });
+
   it("swipes titles with the highlighter", () => {
     expect(block("@utility title-swipe {")).toContain("var(--color-highlight)");
   });

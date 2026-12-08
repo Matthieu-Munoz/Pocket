@@ -338,6 +338,64 @@
   }
 }
 
+/*
+ * The checkbox's check (06-motion § Touch reactions, Checkbox): an SVG path
+ * (pathLength 1) after the input that draws in with effects-default.
+ * Reduced motion: it cross-fades, already drawn.
+ */
+@utility check-mark {
+  opacity: 0;
+  stroke-dasharray: 1;
+  transition: opacity var(--duration-effects-default)
+    var(--easing-effects-default);
+
+  :checked ~ & {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    stroke-dashoffset: 1;
+    transition:
+      opacity var(--duration-effects-default) var(--easing-effects-default),
+      stroke-dashoffset var(--duration-effects-default)
+        var(--easing-effects-default);
+
+    :checked ~ & {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+
+/*
+ * The radio button's dot (06-motion § Touch reactions, Radio button): it
+ * scales in from 0 with the fast spatial spring. Reduced motion: it
+ * cross-fades at full size.
+ */
+@utility radio-dot {
+  opacity: 0;
+  transition: opacity var(--duration-effects-fast) var(--easing-effects-fast);
+
+  :checked ~ & {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Leaving, it shrinks without the bounce, which would flip it through 0. */
+    scale: 0;
+    transition:
+      opacity var(--duration-effects-fast) var(--easing-effects-fast),
+      scale var(--duration-standard-spatial-fast)
+        var(--easing-standard-spatial-fast);
+
+    :checked ~ & {
+      scale: 1;
+      transition:
+        opacity var(--duration-effects-fast) var(--easing-effects-fast),
+        scale var(--duration-spatial-fast) var(--easing-spatial-fast);
+    }
+  }
+}
+
 /* Modal dialogs keep scroll gestures from reaching the page. */
 dialog:modal {
   overscroll-behavior: contain;

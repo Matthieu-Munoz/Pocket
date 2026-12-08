@@ -1,10 +1,12 @@
-// Pocket's radio group (rebrand spec § Selection controls): 20dp rings with
-// a 2dp border; the chosen one Encre with a 10dp dot that scales in on the
-// fast spatial spring. TalkBack hears a radio group named by `legend`.
+// Pocket's radio group (pocket-controls § Radio button): 20dp rings with a
+// 2dp border; the chosen one Encre with a 10dp dot that scales in on
+// spring.spatial.fast (06-motion § Touch reactions). Reduced motion: the dot
+// cross-fades at full size. TalkBack hears a radio group named by `legend`.
 import { corner, motion, size, space } from "@pocket/tokens";
 import { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -18,7 +20,14 @@ import { Icon, type SymbolName } from "./Icon";
 import { checkLook } from "./selection-look";
 import { useReducedMotion } from "./useReducedMotion";
 
-const DOT_SPRING = springFor(motion.standard.spatialFast);
+const DOT_SPRING = springFor(motion.expressive.spatialFast);
+/** Leaving, the dot shrinks without the bounce, which would flip it through 0. */
+const DOT_OUT = springFor(motion.standard.spatialFast);
+/** The reduced form's fade, run here even under Remove animations. */
+const DOT_FADE = {
+  ...springFor(motion.expressive.effectsFast),
+  reduceMotion: ReduceMotion.Never,
+};
 const RING = 20;
 const DOT = 10;
 
@@ -103,13 +112,20 @@ function Radio<V extends string>({
   const disabled = option.disabled === true;
   const look = checkLook(selected, disabled, theme);
   const scale = useSharedValue(selected ? 1 : 0);
+  const fade = useSharedValue(selected ? 1 : 0);
   useEffect(() => {
     const target = selected ? 1 : 0;
-    scale.value = reducedMotion ? target : withSpring(target, DOT_SPRING);
-  }, [selected, reducedMotion, scale]);
+    if (reducedMotion) {
+      scale.value = 1;
+      fade.value = withSpring(target, DOT_FADE);
+    } else {
+      scale.value = withSpring(target, selected ? DOT_SPRING : DOT_OUT);
+      fade.value = target;
+    }
+  }, [selected, reducedMotion, scale, fade]);
   const dot = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
-    opacity: scale.value > 0 ? 1 : 0,
+    opacity: reducedMotion ? fade.value : scale.value > 0 ? 1 : 0,
   }));
   const text = disabled
     ? withOpacity(theme.colors.onSurface, motion.stateLayer.disabledContent)
