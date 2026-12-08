@@ -207,16 +207,16 @@ Every group has one of ten colors. They're tuned at equal HCT tones so none of t
 
 | Name    | Light container | Light on-container | Light accent | Light fill | Light on-fill | Dark container | Dark on-container | Dark accent | Dark fill | Dark on-fill |
 | ------- | --------------- | ------------------ | ------------ | ---------- | ------------- | -------------- | ----------------- | ----------- | --------- | ------------ |
-| Ardoise | `#E8EEF9`       | `#404750`          | `#7D848E`    | `#CAD5E5`  | `#353C44`     | `#2E353E`      | `#D7DDE8`         | `#AAB1BB`   | `#485361` | `#E2E9F4`    |
-| Bleuet  | `#E6EEFF`       | `#0A4880`          | `#5786C2`    | `#BCD6FF`  | `#003C70`     | `#24364D`      | `#CADEFF`         | `#85B3F2`   | `#3B5476` | `#DDE9FF`    |
-| Lagon   | `#D8F3F6`       | `#004F55`          | `#418F96`    | `#8FE2EA`  | `#004248`     | `#0F3A3E`      | `#9DE9F1`         | `#70BDC4`   | `#1D5A60` | `#A8F5FD`    |
-| Menthe  | `#DCF4E1`       | `#125133`          | `#55906C`    | `#A0E3B8`  | `#004528`     | `#1C3B29`      | `#ACEBC2`         | `#81BE97`   | `#2F5B42` | `#B7F6CD`    |
-| Olive   | `#EEF1CC`       | `#434B06`          | `#808940`    | `#D1DB88`  | `#383F00`     | `#333714`      | `#D9E490`         | `#ADB768`   | `#505624` | `#E5EF9A`    |
-| Mimosa  | `#FDEDC6`       | `#574400`          | `#A08000`    | `#F1D279`  | `#4A3900`     | `#40330D`      | `#FFD96A`         | `#D4AC22`   | `#62511A` | `#FFE6A6`    |
-| Abricot | `#FFEADB`       | `#6B3B00`          | `#BC7222`    | `#FFCA9C`  | `#5B3100`     | `#4B2E12`      | `#FFD5B2`         | `#F19E4B`   | `#724921` | `#FFE3CD`    |
-| Cacao   | `#FFEAE0`       | `#603F2C`          | `#A47B64`    | `#FFC9AC`  | `#533422`     | `#4C2D1C`      | `#FFD4BE`         | `#D5A78E`   | `#76472B` | `#FFE2D5`    |
-| Pivoine | `#FFE8F0`       | `#722F55`          | `#B96B94`    | `#FFC4DF`  | `#642349`     | `#4B2B3B`      | `#FFD0E4`         | `#EC96C2`   | `#72445B` | `#FFE0EC`    |
-| Lilas   | `#F5EAFF`       | `#523C73`          | `#9179B5`    | `#E1CBFF`  | `#463067`     | `#3B2F4C`      | `#E8D5FF`         | `#BFA5E4`   | `#5B4B74` | `#F1E3FF`    |
+| Ardoise | `#E8EEF9`       | `#404750`          | `#717881`    | `#CAD5E5`  | `#353C44`     | `#2E353E`      | `#D7DDE8`         | `#AAB1BB`   | `#485361` | `#E2E9F4`    |
+| Bleuet  | `#E6EEFF`       | `#0A4880`          | `#4A79B5`    | `#BCD6FF`  | `#003C70`     | `#24364D`      | `#CADEFF`         | `#85B3F2`   | `#3B5476` | `#DDE9FF`    |
+| Lagon   | `#D8F3F6`       | `#004F55`          | `#318289`    | `#8FE2EA`  | `#004248`     | `#0F3A3E`      | `#9DE9F1`         | `#70BDC4`   | `#1D5A60` | `#A8F5FD`    |
+| Menthe  | `#DCF4E1`       | `#125133`          | `#488360`    | `#A0E3B8`  | `#004528`     | `#1C3B29`      | `#ACEBC2`         | `#81BE97`   | `#2F5B42` | `#B7F6CD`    |
+| Olive   | `#EEF1CC`       | `#434B06`          | `#737C35`    | `#D1DB88`  | `#383F00`     | `#333714`      | `#D9E490`         | `#ADB768`   | `#505624` | `#E5EF9A`    |
+| Mimosa  | `#FDEDC6`       | `#574400`          | `#917400`    | `#F1D279`  | `#4A3900`     | `#40330D`      | `#FFD96A`         | `#D4AC22`   | `#62511A` | `#FFE6A6`    |
+| Abricot | `#FFEADB`       | `#6B3B00`          | `#AD6615`    | `#FFCA9C`  | `#5B3100`     | `#4B2E12`      | `#FFD5B2`         | `#F19E4B`   | `#724921` | `#FFE3CD`    |
+| Cacao   | `#FFEAE0`       | `#603F2C`          | `#966E59`    | `#FFC9AC`  | `#533422`     | `#4C2D1C`      | `#FFD4BE`         | `#D5A78E`   | `#76472B` | `#FFE2D5`    |
+| Pivoine | `#FFE8F0`       | `#722F55`          | `#AB5E87`    | `#FFC4DF`  | `#642349`     | `#4B2B3B`      | `#FFD0E4`         | `#EC96C2`   | `#72445B` | `#FFE0EC`    |
+| Lilas   | `#F5EAFF`       | `#523C73`          | `#836CA7`    | `#E1CBFF`  | `#463067`     | `#3B2F4C`      | `#E8D5FF`         | `#BFA5E4`   | `#5B4B74` | `#F1E3FF`    |
 
 Hue / chroma inputs: Ardoise 250 / 10, Bleuet 258 / 42, Lagon 205 / 34, Menthe 160 / 34, Olive 118 / 36, Mimosa 92 / 52, Abricot 62 / 46, Cacao 48 / 20, Pivoine 350 / 42, Lilas 305 / 36.
 
@@ -226,7 +226,7 @@ Each group color has five tokens per theme:
 - **onContainer**: the icon and text on that container (≥ 8:1 in both themes);
 - **fill**: the stronger tone for large areas, added by the rebrand: group and pot avatars, pot tiles' marks, chart series areas (light T85, dark T35, chroma raised to 1.4 × the input, capped at 36 light and 28 dark);
 - **onFill**: the icon and text on the fill (light T25, dark T92; at least 7.5:1 light and 6.3:1 dark);
-- **accent**: progress bar fills and chart segments (light T55, dark T72). Against the page it is 3.4:1 in light and 8.6:1 in dark. Against the progress track (`surfaceContainerHigh`) it is 6.7:1 in dark but **2.9:1 in light**, under the 3:1 non-text minimum since the regeneration: a token fix is requested (the track or the accent tone), and until it lands the plan mark and the figures carry the value ([10-accessibility.md](10-accessibility.md#color-and-contrast)).
+- **accent**: progress bar fills and chart segments (light T50, dark T72). Light moved from T55 to T50 in the design-system repass so every accent passes 3:1 on the progress track (`surfaceContainerHigh`): at least 3.4:1 on the track and about 4:1 on the page in light; 6.7:1 on the track and 8.6:1 on the page in dark. The contrast test checks every accent against both ([10-accessibility.md](10-accessibility.md#the-contrast-test)).
 
 In high contrast, containers, on-containers, fills and on-fills keep their standard values. The light high-contrast track (`#D4D3DF`) would drop the light accent further, so in light high contrast **accent takes the on-container value** (6.3:1 on the track). The dark accent stays at 5.1:1 on the dark high-contrast track.
 
