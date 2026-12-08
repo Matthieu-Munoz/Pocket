@@ -168,6 +168,63 @@ describe("pot balances", () => {
     expect(accounts[A.compteCourant]).toBe(148235 - 5000);
   });
 
+  it("a transfer into a pot dated before its account's starting date moves neither the account nor the pot", async () => {
+    // Livret A starts on 2026-12-01: its starting balance, and its pots',
+    // already include what happened before.
+    await upsertTransaction(
+      t.db,
+      newId(),
+      parse({
+        type: "transfer",
+        amount: 5000,
+        date: "2026-11-30",
+        accountId: A.compteCourant,
+        toAccountId: A.livretA,
+        toPotId: P.provision,
+      }),
+      { today },
+    );
+    await upsertTransaction(
+      t.db,
+      newId(),
+      parse({
+        type: "adjustment",
+        amount: -1250,
+        date: "2026-11-30",
+        accountId: A.livretA,
+        potId: P.voyage,
+      }),
+      { today },
+    );
+    expect((await accountBalances())[A.livretA]).toBe(620000);
+    const pots = await potBalances();
+    expect(pots[P.provision]?.balance).toBe(11668);
+    expect(pots[P.voyage]?.balance).toBe(180000);
+    // Not in a pot stays 20 332: Livret A and its pots still agree.
+    const inPots =
+      (pots[P.voyage]?.balance ?? 0) +
+      (pots[P.epargneGenerale]?.balance ?? 0) +
+      (pots[P.provision]?.balance ?? 0);
+    expect(620000 - inPots).toBe(20332);
+  });
+
+  it("the starting date's own day counts for the pot", async () => {
+    await upsertTransaction(
+      t.db,
+      newId(),
+      parse({
+        type: "transfer",
+        amount: 5000,
+        date: "2026-12-01",
+        accountId: A.compteCourant,
+        toAccountId: A.livretA,
+        toPotId: P.provision,
+      }),
+      { today },
+    );
+    expect((await potBalances())[P.provision]?.balance).toBe(11668 + 5000);
+  });
+
   it("a done pending transfer is no longer owed back", async () => {
     await t.db
       .update(schema.pendingTransfers)

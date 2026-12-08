@@ -2,7 +2,10 @@
 // answer them (phase 2 plan, Task S1): the engine's `accountBalance` (a loan:
 // `loanRemaining` over its lines) and `potBalance` over the stored live
 // transactions and the undone pending transfers. Soft-deleted rows, and the
-// before-Pocket and pre-starting-date ones the engine skips, move nothing.
+// before-Pocket and pre-starting-date ones, move nothing: the engine skips
+// those dated before the account's (or loan's) startingDate, and
+// `balanceOfPot` skips those dated before the pot's account's one (plan,
+// "Decisions after wave 2a: Balances and the starting date").
 import "server-only";
 import { schema, sql } from "@pocket/db";
 import {
@@ -10,6 +13,8 @@ import {
   type AccountWithBalance,
   accountBalance,
   type Cents,
+  type Id,
+  type IsoDate,
   type Line,
   loanRemaining,
   type PendingTransfer,
@@ -20,7 +25,7 @@ import {
 } from "@pocket/shared";
 import type { DbOrTx } from "@/server/api";
 
-const { transactions, pendingTransfers, lines } = schema;
+const { accounts, transactions, pendingTransfers, lines } = schema;
 
 /** What the balance formulas read: live, non-before-Pocket transactions, undone pending transfers, loan lines. */
 export type BalanceInputs = {
@@ -28,6 +33,8 @@ export type BalanceInputs = {
   pending: PendingTransfer[];
   /** The lines that pay a loan (archived ones too: their payments still count). */
   loanLines: Line[];
+  /** Every account's startingDate (archived ones too), for its pots' balances. */
+  startingDates: Map<Id, IsoDate>;
 };
 
 export async function loadBalanceInputs(db: DbOrTx): Promise<BalanceInputs> {
@@ -45,11 +52,15 @@ export async function loadBalanceInputs(db: DbOrTx): Promise<BalanceInputs> {
     .select()
     .from(lines)
     .where(sql`${lines.loanAccountId} is not null`);
+  const starts = await db
+    .select({ id: accounts.id, startingDate: accounts.startingDate })
+    .from(accounts);
   // Tags don't move money: the formulas never read them.
   return {
     transactions: rows.map((r) => ({ ...r, tags: [] })),
     pending,
     loanLines,
+    startingDates: new Map(starts.map((a) => [a.id, a.startingDate])),
   };
 }
 
@@ -63,11 +74,21 @@ export function balanceOfAccount(
     : accountBalance(account, inputs.transactions);
 }
 
+/**
+ * The pot's balance and what it owes back. A transaction dated before the
+ * pot's account's startingDate is already in the pot's starting balance, as
+ * it is in the account's: skipping it keeps the account and its pots in step.
+ */
 export function balanceOfPot(
   pot: Pot,
   inputs: BalanceInputs,
 ): { balance: Cents; owedBack: Cents } {
-  return potBalance(pot, inputs.transactions, inputs.pending);
+  const start = inputs.startingDates.get(pot.accountId);
+  const txs =
+    start === undefined
+      ? inputs.transactions
+      : inputs.transactions.filter((tx) => tx.date >= start);
+  return potBalance(pot, txs, inputs.pending);
 }
 
 export async function withAccountBalances(

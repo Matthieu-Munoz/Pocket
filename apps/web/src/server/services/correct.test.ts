@@ -18,7 +18,7 @@ import { listAccounts } from "./accounts";
 import { insertBaselineWorld } from "./baseline.fixture";
 import { correctBalance } from "./correct";
 import { listPots } from "./pots";
-import { getTransaction } from "./transactions";
+import { getTransaction, upsertTransaction } from "./transactions";
 
 const A = exampleIds.accounts;
 const P = exampleIds.pots;
@@ -104,6 +104,36 @@ describe("correctBalance", () => {
     });
     expect(await potBalanceOf(P.voyage)).toBe(181000);
     expect(account.balance).toBe(620000 + 1000);
+  });
+
+  it("on a pot, a transfer dated before the account's starting date isn't in the figure measured against", async () => {
+    // Livret A starts on 2026-12-01: this transfer is already in Provision's
+    // 116,68 €, so the bank's 116,68 € saves nothing.
+    await upsertTransaction(
+      t.db,
+      newId(),
+      {
+        type: "transfer",
+        amount: 5000,
+        date: "2026-11-30" as IsoDate,
+        countsFor: null,
+        accountId: A.compteCourant,
+        potId: null,
+        toAccountId: A.livretA,
+        toPotId: P.provision,
+        lineId: null,
+        description: null,
+        paidFromPotId: null,
+        tags: [],
+      },
+      { today },
+    );
+    const same = await correct(A.livretA, {
+      balance: 11668,
+      potId: P.provision,
+    });
+    expect(same.transaction).toBeNull();
+    expect(await adjustments()).toHaveLength(0);
   });
 
   it("a loan: the adjustment corrects what is still owed", async () => {
