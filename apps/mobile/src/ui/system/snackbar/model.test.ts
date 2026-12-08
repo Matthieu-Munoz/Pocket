@@ -5,6 +5,7 @@ import {
   INITIAL_SNACKBAR,
   SCREEN_SETTLE_MS,
   SHORT_MS,
+  showWhenReady,
   snackbarBottom,
   snackbarHeight,
   snackbarReducer,
@@ -152,5 +153,73 @@ describe("bezierPoints", () => {
       0.3, 0, 0.8, 0.15,
     ]);
     expect(() => bezierPoints("linear(0, 1)")).toThrow();
+  });
+});
+
+describe("showWhenReady (a freshly remounted native host)", () => {
+  const noWait = () => Promise.resolve();
+  const notBound = () =>
+    Promise.reject(
+      new Error("No handler registered for AsyncFunction 'showSnackbar'"),
+    );
+
+  it("retries until the Compose host has bound showSnackbar", async () => {
+    let calls = 0;
+    const show = () => {
+      calls += 1;
+      if (calls === 1) return undefined; // the ref isn't attached yet
+      if (calls < 4) return notBound();
+      return Promise.resolve("actionPerformed" as const);
+    };
+    const result = await showWhenReady({
+      show,
+      live: () => true,
+      wait: noWait,
+    });
+    expect(result).toBe("actionPerformed");
+    expect(calls).toBe(4);
+  });
+
+  it("gives up after its tries, and stops once the snackbar is replaced", async () => {
+    let calls = 0;
+    const never = () => {
+      calls += 1;
+      return notBound();
+    };
+    expect(
+      await showWhenReady({
+        show: never,
+        live: () => true,
+        wait: noWait,
+        tries: 5,
+      }),
+    ).toBeNull();
+    expect(calls).toBe(5);
+    calls = 0;
+    let live = true;
+    const replaced = () => {
+      calls += 1;
+      live = false;
+      return notBound();
+    };
+    expect(
+      await showWhenReady({ show: replaced, live: () => live, wait: noWait }),
+    ).toBeNull();
+    expect(calls).toBe(1);
+  });
+
+  it("waits between tries", async () => {
+    const waits: number[] = [];
+    let calls = 0;
+    await showWhenReady({
+      show: () => (++calls < 3 ? notBound() : Promise.resolve("dismissed")),
+      live: () => true,
+      wait: (ms) => {
+        waits.push(ms);
+        return Promise.resolve();
+      },
+      delayMs: 16,
+    });
+    expect(waits).toEqual([16, 16]);
   });
 });

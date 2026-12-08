@@ -95,6 +95,42 @@ export function snackbarHeight(i: {
   return i.measured + i.margin;
 }
 
+/** Tries to reach a freshly mounted native host, and the wait between them. */
+export const SHOW_TRIES = 30;
+export const SHOW_RETRY_MS = 16;
+
+/**
+ * Shows on a native host that was just remounted. Its `showSnackbar` is bound
+ * in a Compose `DisposableEffect`, after the first composition, so a call
+ * from the effect right after the remount can find no ref (`undefined`) or
+ * reject (_No handler registered_): try again, a frame apart, while the
+ * snackbar is still the current one. Resolves with the result (action or
+ * dismissed), or null if it never showed.
+ */
+export async function showWhenReady<R>(i: {
+  show: () => Promise<R> | undefined;
+  live: () => boolean;
+  wait: (ms: number) => Promise<void>;
+  tries?: number;
+  delayMs?: number;
+}): Promise<R | null> {
+  const tries = i.tries ?? SHOW_TRIES;
+  for (let n = 0; n < tries; n += 1) {
+    if (n > 0) await i.wait(i.delayMs ?? SHOW_RETRY_MS);
+    if (!i.live()) return null;
+    const call = i.show();
+    if (call !== undefined) {
+      try {
+        return await call;
+      } catch {
+        // Not bound yet: try again.
+      }
+    }
+    if (!i.live()) return null;
+  }
+  return null;
+}
+
 /** The four control points of a token's `cubic-bezier(…)` easing (the exit curve). */
 export function bezierPoints(easing: string): [number, number, number, number] {
   const m = /cubic-bezier\(([^)]+)\)/.exec(easing);

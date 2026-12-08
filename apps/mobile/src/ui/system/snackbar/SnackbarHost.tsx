@@ -8,7 +8,9 @@
 // native host (a new key), and Pocket's own timer (8 s with an action, 4 s
 // without, the system's _Time to take action_ honoured) fades it out, then
 // remounts an empty host. A new snackbar replaces the current one the same
-// way; a replaced undo's action stands (it is simply never called).
+// way; a replaced undo's action stands (it is simply never called). The
+// remounted host binds `showSnackbar` only after its first composition, so
+// the show is retried a frame apart until it lands (`showWhenReady`).
 // While TalkBack is on a snackbar with an action has no timer: it stays until
 // the action is used or the screen changes.
 //
@@ -53,6 +55,7 @@ import {
   INITIAL_SNACKBAR,
   SHORT_MS,
   type SnackbarRequest,
+  showWhenReady,
   snackbarBottom,
   snackbarHeight,
   snackbarReducer,
@@ -140,19 +143,21 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
     if (!current) return;
     shownAt.current = Date.now();
     let live = true;
-    hostRef.current
-      ?.showSnackbar({
-        message: current.message,
-        actionLabel: current.action?.label,
-        withDismissAction: false,
-        duration: "indefinite",
-      })
-      .then((result) => {
-        if (!live || result !== "actionPerformed") return;
-        current.action?.onPress();
-        finish(current.id);
-      })
-      .catch(() => {});
+    void showWhenReady({
+      show: () =>
+        hostRef.current?.showSnackbar({
+          message: current.message,
+          actionLabel: current.action?.label,
+          withDismissAction: false,
+          duration: "indefinite",
+        }),
+      live: () => live,
+      wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    }).then((result) => {
+      if (!live || result !== "actionPerformed") return;
+      current.action?.onPress();
+      finish(current.id);
+    });
     return () => {
       live = false;
     };
