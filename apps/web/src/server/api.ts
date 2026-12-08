@@ -22,6 +22,7 @@ import {
   monthKeySchema,
   type Timestamp,
 } from "@pocket/shared";
+import { connection } from "next/server";
 import type { z } from "zod";
 
 type SQL = ReturnType<typeof sql>;
@@ -130,11 +131,18 @@ export function json<S extends z.ZodType>(
 /** The route context argument: optional when the handler doesn't use it. */
 type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
 
-/** Wraps a route handler: a thrown ServiceError becomes its `{ error }` response. */
+/**
+ * Wraps a route handler: it always runs at request time, and a thrown
+ * ServiceError becomes its `{ error }` response. `connection()` matters with
+ * `cacheComponents`: a GET that never reads the request (tags, settings,
+ * setup) would otherwise be prerendered by `next build`, which has no
+ * database (the production image fails to build).
+ */
 export function serviceRoute<Req extends Request = Request, Ctx = unknown>(
   handler: (request: Req, context: Ctx) => Response | Promise<Response>,
 ): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
   return async (request, ...context) => {
+    await connection();
     try {
       return await handler(request, context[0] as Ctx);
     } catch (error) {

@@ -1,5 +1,6 @@
 // The service-error and request-parsing helpers every Phase 1 route uses.
 import { lineCreateSchema, linesListQuerySchema, newId } from "@pocket/shared";
+import { connection } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import {
   conflict,
@@ -102,6 +103,19 @@ describe("serviceRoute", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(handler).toHaveBeenCalledOnce();
+  });
+
+  it("always runs at request time: connection() before the handler, so next build never prerenders a GET", async () => {
+    vi.mocked(connection).mockClear();
+    const order: string[] = [];
+    vi.mocked(connection).mockImplementationOnce(async () => {
+      order.push("connection");
+    });
+    await serviceRoute(async () => {
+      order.push("handler");
+      return Response.json({ ok: true });
+    })(new Request(URL_BASE));
+    expect(order).toEqual(["connection", "handler"]);
   });
 
   it("a write from another origin is not refused", async () => {
