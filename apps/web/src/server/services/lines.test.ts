@@ -262,9 +262,10 @@ describe("overrides", () => {
 
   it("a negative override replaces the amount, so only a weekly line (an extra) takes one", async () => {
     const bill = await createLine(t.db, loyer());
-    await expect(putOverride(t.db, bill.id, JAN, -5000)).rejects.toMatchObject(
-      { status: 400, code: "invalid" },
-    );
+    await expect(putOverride(t.db, bill.id, JAN, -5000)).rejects.toMatchObject({
+      status: 400,
+      code: "invalid",
+    });
     expect((await listLines(t.db, {})).overrides).toEqual([]);
 
     const weekly = await createLine(t.db, courses());
