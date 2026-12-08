@@ -149,6 +149,7 @@ describe("globals.css", () => {
       ".pocket-tooltip",
       ".pocket-arrive",
       ".pocket-menu",
+      ".pocket-picker",
     ])
       expect(css, name).toMatch(new RegExp(`\\${name}\\b`));
   });
@@ -212,6 +213,38 @@ describe("globals.css", () => {
     expect(target).toContain("@media (pointer: coarse)");
     expect(target).toContain("var(--spacing-touch-target)");
     expect(block("@utility press {")).toContain("@media (pointer: coarse)");
+  });
+
+  it("draws the month list as a bottom sheet at compact, a listbox under its trigger from medium", () => {
+    const picker = block(".pocket-picker {");
+    // compact: bottom sheet (system-components § Bottom sheets)
+    expect(picker).toContain(
+      "background-color: var(--color-surface-container-low)",
+    );
+    expect(picker).toMatch(
+      /border-radius: var\(--radius-extra-large\) var\(--radius-extra-large\) 0 0/,
+    );
+    expect(picker).toContain("max-height: 90vh");
+    // medium and up: the menu surface, anchored, no scrim
+    expect(picker).toContain("@variant medium");
+    expect(picker).toContain(
+      "background-color: var(--color-surface-container)",
+    );
+    expect(picker).toContain("border-radius: var(--radius-medium)");
+    expect(picker).toContain("position-area: block-end span-inline-end");
+    expect(picker).toMatch(/&::backdrop \{\s*background: transparent/);
+  });
+
+  it("slides the sheet up and fades it, moving only without reduced motion", () => {
+    const [reduced, moving] = motionSplit();
+    expect(reduced).toMatch(/\.pocket-picker \{[^}]*opacity/);
+    expect(css).toMatch(
+      /\.pocket-picker \{[^}]*var\(--duration-exit\) var\(--easing-exit\)/,
+    );
+    expect(moving).toMatch(
+      /\.pocket-picker\[open\][\s\S]*translate var\(--duration-standard-spatial-slow\)/,
+    );
+    expect(moving).toContain("translate: 0 100%");
   });
 
   it("swipes titles with the highlighter", () => {

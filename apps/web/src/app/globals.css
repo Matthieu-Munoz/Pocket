@@ -617,6 +617,91 @@ dialog::backdrop {
   }
 }
 
+/* Picker, the month list (system-components § Bottom sheets, § Menus and
+   selects): a bottom sheet at compact; from medium, a listbox under its
+   trigger (set position-anchor to the trigger's anchor-name), centered where
+   anchor positioning is missing. It fades in and out; the sheet slides up and
+   the listbox scales from scale-menu-enter only without reduced motion. */
+.pocket-picker {
+  inset: auto 0 0;
+  margin: 0;
+  padding: 0;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  max-height: 90vh;
+  overflow: hidden;
+  border-radius: var(--radius-extra-large) var(--radius-extra-large) 0 0;
+  background-color: var(--color-surface-container-low);
+  box-shadow: var(--shadow-level1);
+  color: var(--color-on-surface);
+  opacity: 0;
+  transition:
+    opacity var(--duration-exit) var(--easing-exit),
+    translate var(--duration-exit) var(--easing-exit),
+    scale var(--duration-exit) var(--easing-exit),
+    display var(--duration-exit) allow-discrete,
+    overlay var(--duration-exit) allow-discrete;
+
+  &::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--duration-exit) var(--easing-exit),
+      display var(--duration-exit) allow-discrete,
+      overlay var(--duration-exit) allow-discrete;
+  }
+
+  &[open] {
+    opacity: 1;
+    transition:
+      opacity var(--duration-effects-default) var(--easing-effects-default),
+      display var(--duration-spatial-default) allow-discrete,
+      overlay var(--duration-spatial-default) allow-discrete;
+
+    &::backdrop {
+      opacity: 1;
+      transition:
+        opacity var(--duration-effects-default) var(--easing-effects-default),
+        display var(--duration-spatial-default) allow-discrete,
+        overlay var(--duration-spatial-default) allow-discrete;
+    }
+
+    @starting-style {
+      opacity: 0;
+
+      &::backdrop {
+        opacity: 0;
+      }
+    }
+  }
+
+  @variant medium {
+    inset: 0;
+    margin: auto;
+    inline-size: var(--spacing-menu-max-width);
+    min-inline-size: var(--spacing-menu-min-width);
+    max-height: min(calc(var(--spacing-menu-item-dense) * 10), 80vh);
+    border-radius: var(--radius-medium);
+    background-color: var(--color-surface-container);
+    box-shadow: var(--shadow-level2);
+    transform-origin: top;
+
+    &::backdrop {
+      background: transparent;
+    }
+
+    @supports (position-area: block-end) {
+      inset: auto;
+      margin: 0;
+      margin-block-start: 0.25rem;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks:
+        flip-block,
+        flip-inline,
+        flip-block flip-inline;
+    }
+  }
+}
+
 /* Snackbar: rises offset-snackbar and fades in; leaves by fading. The host
    keeps a leaving snackbar mounted (data-leaving) for the exit. */
 .pocket-snackbar {
@@ -718,6 +803,27 @@ dialog::backdrop {
 
     @starting-style {
       scale: var(--scale-dialog-enter);
+    }
+  }
+
+  .pocket-picker[open] {
+    translate: 0;
+    scale: 1;
+    transition:
+      opacity var(--duration-effects-default) var(--easing-effects-default),
+      translate var(--duration-standard-spatial-slow)
+      var(--easing-standard-spatial-slow),
+      scale var(--duration-spatial-default) var(--easing-spatial-default),
+      display var(--duration-standard-spatial-slow) allow-discrete,
+      overlay var(--duration-standard-spatial-slow) allow-discrete;
+
+    @starting-style {
+      translate: 0 100%;
+
+      @variant medium {
+        translate: 0;
+        scale: 1 var(--scale-menu-enter);
+      }
     }
   }
 

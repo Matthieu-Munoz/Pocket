@@ -1,6 +1,6 @@
 "use client";
 
-import type { Cents, DateRange, IsoDate, MonthKey } from "@pocket/shared";
+import type { Cents, IsoDate, MonthKey, MonthStartRule } from "@pocket/shared";
 import type { GroupColor } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import { EmptyState } from "@/ui/pocket/empty-state";
@@ -35,10 +35,10 @@ import { TopAppBar } from "@/ui/system/top-app-bar";
 // never shipped). Hover, focus and pressed are held with the same classes
 // the live states use, so each state can be checked without a pointer.
 
-const range: DateRange = {
-  start: "2026-12-05" as IsoDate,
-  end: "2027-01-04" as IsoDate,
-};
+/** Budget months start on the 5th (the example world). */
+const RULES: MonthStartRule[] = [
+  { fromMonth: "2026-07" as MonthKey, startDay: 5 },
+];
 
 export function Gallery() {
   return (
@@ -181,19 +181,32 @@ function Sections() {
           current={"2026-12" as MonthKey}
           min={"2026-07" as MonthKey}
           max={"2027-12" as MonthKey}
-          range={month === "2026-12" ? range : undefined}
+          today={"2026-12-10" as IsoDate}
+          rules={RULES}
+          closedMonths={
+            ["2026-07", "2026-08", "2026-09", "2026-10"] as MonthKey[]
+          }
+          closed={month < "2026-11"}
           onChange={setMonth}
         />
         <MonthSwitcher
-          month={"2026-11" as MonthKey}
+          month={"2026-10" as MonthKey}
           current={"2026-12" as MonthKey}
-          min={"2026-11" as MonthKey}
+          min={"2026-07" as MonthKey}
           max={"2027-12" as MonthKey}
-          range={{
-            start: "2026-11-05" as IsoDate,
-            end: "2026-12-04" as IsoDate,
-          }}
+          today={"2026-12-10" as IsoDate}
+          rules={RULES}
           closed
+          lateChange={-1200 as Cents}
+          onChange={() => {}}
+        />
+        <MonthSwitcher
+          month={"2027-02" as MonthKey}
+          current={"2026-12" as MonthKey}
+          min={"2026-07" as MonthKey}
+          max={"2027-12" as MonthKey}
+          today={"2026-12-10" as IsoDate}
+          rules={RULES}
           onChange={() => {}}
         />
       </Section>
