@@ -3,6 +3,8 @@
 // animated splash) covers the first screen until the app is ready; elsewhere,
 // and for the Add shortcut, the native splash hides once the first screen
 // has rendered.
+// First: newId() needs Web Crypto, which Hermes lacks.
+import "@/data/crypto";
 import { getLinkingURL } from "expo-linking";
 import { SplashScreen, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
