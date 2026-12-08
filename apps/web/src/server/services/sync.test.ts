@@ -1,0 +1,269 @@
+// POST sync (phase 2 plan, Task S2 and Decisions after wave 2a): the phone's
+// queue applied in order through the transactions service, each op's result
+// recorded in `sync_ops` with its write, so a resent op (or the same batch
+// twice at once) writes once and answers the same results.
+import { schema, sql } from "@pocket/db";
+import { createTestDb, type TestDb } from "@pocket/db/testing";
+import {
+  ERROR_MESSAGES,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  newId,
+  SCHEMA_MESSAGES,
+  type SyncOp,
+  type TransactionUpsert,
+  transactionUpsertSchema,
+  VALIDATION_MESSAGES,
+} from "@pocket/shared";
+import { exampleIds } from "@pocket/shared/fixtures/example-world";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { z } from "zod";
+import { insertBaselineWorld } from "./baseline.fixture";
+import { runSync } from "./sync";
+import { getTransaction, upsertTransaction } from "./transactions";
+
+const A = exampleIds.accounts;
+const L = exampleIds.lines;
+const today = "2026-12-10" as IsoDate;
+
+let t: TestDb;
+
+beforeAll(async () => {
+  t = await createTestDb();
+});
+afterAll(async () => {
+  await t?.drop();
+});
+beforeEach(async () => {
+  await insertBaselineWorld(t.db);
+});
+
+const body = (
+  fields: Partial<z.input<typeof transactionUpsertSchema>> = {},
+): TransactionUpsert =>
+  transactionUpsertSchema.parse({
+    type: "expense",
+    amount: 1290,
+    date: today,
+    accountId: A.compteCourant,
+    lineId: L.animaux,
+    description: "Croquettes",
+    tags: ["Chat"],
+    ...fields,
+  });
+
+const upsert = (id: Id, fields?: Parameters<typeof body>[0]): SyncOp => ({
+  opId: newId(),
+  kind: "tx.upsert",
+  id,
+  body: body(fields),
+});
+const del = (id: Id): SyncOp => ({ opId: newId(), kind: "tx.delete", id });
+const restore = (id: Id): SyncOp => ({ opId: newId(), kind: "tx.restore", id });
+
+const sync = (ops: SyncOp[]) => runSync(t.db, ops, { today });
+
+async function ledger(): Promise<{ opId: Id; result: unknown }[]> {
+  return t.db
+    .select({ opId: schema.syncOps.opId, result: schema.syncOps.result })
+    .from(schema.syncOps)
+    .orderBy(schema.syncOps.receivedAt, schema.syncOps.id);
+}
+
+async function rowsWithId(id: Id) {
+  return t.db
+    .select()
+    .from(schema.transactions)
+    .where(sql`${schema.transactions.id} = ${id}`);
+}
+
+describe("runSync: applying the queue", () => {
+  it("applies the ops in order through the transactions service", async () => {
+    const id = newId();
+    const ops = [
+      upsert(id),
+      upsert(id, { amount: 1490 }),
+      del(id),
+      restore(id),
+    ];
+    const { results } = await sync(ops);
+    expect(results).toEqual(ops.map((o) => ({ opId: o.opId, status: "ok" })));
+    const tx = await getTransaction(t.db, id);
+    expect(tx).toMatchObject({
+      amount: 1490,
+      deletedAt: null,
+      tags: ["Chat"],
+      // The last op that changed it.
+      clientOpId: ops[3]?.opId,
+    });
+  });
+
+  it("tx.upsert stores the op's id as the row's clientOpId", async () => {
+    const id = newId();
+    const op = upsert(id, { clientOpId: newId() });
+    await sync([op]);
+    expect((await getTransaction(t.db, id))?.clientOpId).toBe(op.opId);
+  });
+
+  it("records each op's id and result in sync_ops", async () => {
+    const id = newId();
+    const ops = [upsert(id), del(newId())];
+    const { results } = await sync(ops);
+    expect(await ledger()).toEqual(
+      results.map((r) => ({ opId: r.opId, result: r })),
+    );
+  });
+
+  it("an empty batch answers no results", async () => {
+    expect(await sync([])).toEqual({ results: [] });
+  });
+});
+
+describe("runSync: the same op twice", () => {
+  it("a resent op answers its stored result without writing again", async () => {
+    const id = newId();
+    const ops = [upsert(id), upsert(newId(), { date: "2999-01-01" })];
+    const first = await sync(ops);
+    // Changed on the web meanwhile: the replay must not write over it.
+    await upsertTransaction(t.db, id, body({ amount: 2000 }), { today });
+    const before = await getTransaction(t.db, id);
+
+    const second = await sync(ops);
+    expect(second).toEqual(first);
+    expect(await getTransaction(t.db, id)).toEqual(before);
+    expect(await ledger()).toHaveLength(2);
+  });
+
+  it("a resent delete doesn't delete the row restored meanwhile", async () => {
+    const id = newId();
+    await sync([upsert(id)]);
+    const deletion = del(id);
+    await sync([deletion]);
+    await sync([restore(id)]);
+    const { results } = await sync([deletion]);
+    expect(results).toEqual([{ opId: deletion.opId, status: "ok" }]);
+    expect((await getTransaction(t.db, id))?.deletedAt).toBeNull();
+  });
+
+  it("two identical batches at once: one row each, the same results both times", async () => {
+    const ids = [newId(), newId(), newId()];
+    const ops = ids.map((id, i) => upsert(id, { amount: 1000 + i }));
+    ops.push(del(ids[1] as Id));
+    const [a, b] = await Promise.all([sync(ops), sync(ops)]);
+    expect(a).toEqual(b);
+    expect(a.results.every((r) => r.status === "ok")).toBe(true);
+    for (const id of ids) expect(await rowsWithId(id)).toHaveLength(1);
+    expect(
+      (await getTransaction(t.db, ids[1] as Id))?.deletedAt,
+    ).not.toBeNull();
+    expect(await ledger()).toHaveLength(ops.length);
+  });
+});
+
+describe("runSync: rejected ops", () => {
+  it("a rejected op answers its code and French reason; the next ops still run", async () => {
+    const later = newId();
+    const ops = [
+      upsert(newId(), { date: "2999-01-01" }),
+      upsert(newId(), { accountId: newId() }),
+      upsert(later),
+    ];
+    const { results } = await sync(ops);
+    expect(results).toEqual([
+      {
+        opId: ops[0]?.opId,
+        status: "rejected",
+        code: "invalid",
+        reason: VALIDATION_MESSAGES.futureDate,
+      },
+      {
+        opId: ops[1]?.opId,
+        status: "rejected",
+        code: "not_found",
+        reason: ERROR_MESSAGES.not_found,
+      },
+      { opId: ops[2]?.opId, status: "ok" },
+    ]);
+    expect(await getTransaction(t.db, later)).not.toBeNull();
+  });
+
+  it("tx.delete or tx.restore of an id the server doesn't have: not_found", async () => {
+    const ops = [del(newId()), restore(newId())];
+    const { results } = await sync(ops);
+    for (const [i, op] of ops.entries()) {
+      expect(results[i]).toEqual({
+        opId: op.opId,
+        status: "rejected",
+        code: "not_found",
+        reason: ERROR_MESSAGES.not_found,
+      });
+    }
+  });
+
+  it("kinds not implemented yet answer invalid, unsupported, and aren't recorded", async () => {
+    const ops: SyncOp[] = [
+      {
+        opId: newId(),
+        kind: "due.validate",
+        body: {
+          lineId: L.electricite,
+          month: "2026-12" as MonthKey,
+          amount: 6800,
+          accountId: A.compteCourant,
+          date: today,
+        },
+      },
+      {
+        opId: newId(),
+        kind: "due.skip",
+        body: { lineId: L.electricite, month: "2026-12" as MonthKey },
+      },
+      {
+        opId: newId(),
+        kind: "transfer.done",
+        id: exampleIds.pendingTransfers.voyageBilletsDeTrain,
+        body: { date: today },
+      },
+    ];
+    const { results } = await sync(ops);
+    expect(results).toEqual(
+      ops.map((o) => ({
+        opId: o.opId,
+        status: "rejected",
+        code: "invalid",
+        reason: "unsupported",
+      })),
+    );
+    expect(await ledger()).toEqual([]);
+  });
+
+  it("an op its schema refuses is rejected alone, with the schema's message", async () => {
+    const id = newId();
+    const bad = {
+      opId: newId(),
+      kind: "tx.upsert",
+      id: newId(),
+      body: { ...body(), amount: 0 },
+    };
+    const unknownKind = { opId: newId(), kind: "tx.teleport", id: newId() };
+    const ok = upsert(id);
+    const { results } = await runSync(t.db, [bad, unknownKind, ok], { today });
+    expect(results).toEqual([
+      {
+        opId: bad.opId,
+        status: "rejected",
+        code: "invalid",
+        reason: SCHEMA_MESSAGES.amountNotPositive,
+      },
+      {
+        opId: unknownKind.opId,
+        status: "rejected",
+        code: "invalid",
+        reason: "unsupported",
+      },
+      { opId: ok.opId, status: "ok" },
+    ]);
+    expect(await getTransaction(t.db, id)).not.toBeNull();
+  });
+});

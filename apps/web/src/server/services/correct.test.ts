@@ -1,0 +1,228 @@
+// Correct balance (phase 2 plan, Task S4; accounts.md § Correct balance): the
+// balance the bank shows becomes one signed adjustment for the difference,
+// dated today, on the pot when `potId` is given; the same balance saves
+// nothing; `transactionId` edits that adjustment instead of adding one.
+import { schema, sql } from "@pocket/db";
+import { createTestDb, type TestDb } from "@pocket/db/testing";
+import {
+  type AccountCorrectRequest,
+  ERROR_MESSAGES,
+  type Id,
+  type IsoDate,
+  newId,
+} from "@pocket/shared";
+import { exampleIds } from "@pocket/shared/fixtures/example-world";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { ServiceError } from "@/server/api";
+import { listAccounts } from "./accounts";
+import { insertBaselineWorld } from "./baseline.fixture";
+import { correctBalance } from "./correct";
+import { listPots } from "./pots";
+import { getTransaction, upsertTransaction } from "./transactions";
+
+const A = exampleIds.accounts;
+const P = exampleIds.pots;
+const T = exampleIds.transactions;
+const today = "2026-12-10" as IsoDate;
+
+let t: TestDb;
+
+beforeAll(async () => {
+  t = await createTestDb();
+});
+afterAll(async () => {
+  await t?.drop();
+});
+beforeEach(async () => {
+  await insertBaselineWorld(t.db);
+});
+
+const correct = (accountId: Id, body: AccountCorrectRequest) =>
+  correctBalance(t.db, accountId, body, { today });
+
+async function adjustments() {
+  return t.db
+    .select()
+    .from(schema.transactions)
+    .where(sql`${schema.transactions.type} = 'adjustment'`);
+}
+
+async function balanceOf(accountId: Id): Promise<number | undefined> {
+  return (await listAccounts(t.db, {})).find((a) => a.id === accountId)
+    ?.balance;
+}
+
+async function potBalanceOf(potId: Id): Promise<number | undefined> {
+  return (await listPots(t.db, {})).find((p) => p.id === potId)?.balance;
+}
+
+async function rejection(promise: Promise<unknown>): Promise<ServiceError> {
+  const error = await promise.then(
+    () => null,
+    (e: unknown) => e,
+  );
+  if (!(error instanceof ServiceError))
+    throw new Error(`Not rejected: ${error}`);
+  return error;
+}
+
+describe("correctBalance", () => {
+  it("a new balance creates one signed adjustment for the difference, dated today", async () => {
+    // The accounts.md example: 1 482,35 € in Pocket, 1 469,95 € at the bank.
+    const { transaction, account } = await correct(A.compteCourant, {
+      balance: 146995,
+    });
+    expect(transaction).toMatchObject({
+      type: "adjustment",
+      amount: -1240,
+      date: today,
+      countsFor: "2026-12",
+      accountId: A.compteCourant,
+      potId: null,
+      lineId: null,
+      toAccountId: null,
+      toPotId: null,
+      source: "manual",
+      beforePocket: false,
+      deletedAt: null,
+    });
+    expect(account).toMatchObject({ id: A.compteCourant, balance: 146995 });
+    expect(await balanceOf(A.compteCourant)).toBe(146995);
+    expect(await adjustments()).toHaveLength(1);
+  });
+
+  it("with potId the adjustment is on the pot: the pot and its account move", async () => {
+    const { transaction, account } = await correct(A.livretA, {
+      balance: 181000,
+      potId: P.voyage,
+    });
+    expect(transaction).toMatchObject({
+      type: "adjustment",
+      amount: 1000,
+      accountId: A.livretA,
+      potId: P.voyage,
+    });
+    expect(await potBalanceOf(P.voyage)).toBe(181000);
+    expect(account.balance).toBe(620000 + 1000);
+  });
+
+  it("on a pot, a transfer dated before the account's starting date isn't in the figure measured against", async () => {
+    // Livret A starts on 2026-12-01: this transfer is already in Provision's
+    // 116,68 €, so the bank's 116,68 € saves nothing.
+    await upsertTransaction(
+      t.db,
+      newId(),
+      {
+        type: "transfer",
+        amount: 5000,
+        date: "2026-11-30" as IsoDate,
+        countsFor: null,
+        accountId: A.compteCourant,
+        potId: null,
+        toAccountId: A.livretA,
+        toPotId: P.provision,
+        lineId: null,
+        description: null,
+        paidFromPotId: null,
+        tags: [],
+      },
+      { today },
+    );
+    const same = await correct(A.livretA, {
+      balance: 11668,
+      potId: P.provision,
+    });
+    expect(same.transaction).toBeNull();
+    expect(await adjustments()).toHaveLength(0);
+  });
+
+  it("a loan: the adjustment corrects what is still owed", async () => {
+    const { transaction, account } = await correct(A.pretAuto, {
+      balance: 320000,
+    });
+    expect(transaction).toMatchObject({
+      amount: -4000,
+      accountId: A.pretAuto,
+    });
+    expect(account.balance).toBe(320000);
+    // The paying account doesn't move.
+    expect(await balanceOf(A.compteCourant)).toBe(148235);
+  });
+
+  it("the same balance answers transaction null and saves nothing", async () => {
+    const same = await correct(A.compteCourant, { balance: 148235 });
+    expect(same.transaction).toBeNull();
+    expect(same.account.balance).toBe(148235);
+    const samePot = await correct(A.livretA, {
+      balance: 180000,
+      potId: P.voyage,
+    });
+    expect(samePot.transaction).toBeNull();
+    expect(await adjustments()).toHaveLength(0);
+  });
+
+  it("transactionId edits that adjustment instead of adding one", async () => {
+    const first = await correct(A.compteCourant, { balance: 146995 });
+    const id = first.transaction?.id as Id;
+    const edited = await correct(A.compteCourant, {
+      balance: 147235,
+      transactionId: id,
+    });
+    expect(edited.transaction).toMatchObject({ id, amount: -1000 });
+    expect(edited.account.balance).toBe(147235);
+    expect(await adjustments()).toHaveLength(1);
+
+    // Sent again: nothing changes, the adjustment as it stands.
+    const again = await correct(A.compteCourant, {
+      balance: 147235,
+      transactionId: id,
+    });
+    expect(again.transaction).toEqual(edited.transaction);
+  });
+
+  it("transactionId with the balance Pocket has without it: the adjustment goes", async () => {
+    const first = await correct(A.compteCourant, { balance: 146995 });
+    const id = first.transaction?.id as Id;
+    const back = await correct(A.compteCourant, {
+      balance: 148235,
+      transactionId: id,
+    });
+    expect(back.transaction).toBeNull();
+    expect(back.account.balance).toBe(148235);
+    expect((await getTransaction(t.db, id))?.deletedAt).not.toBeNull();
+  });
+
+  it("an unknown account, a pot of another account, or a transactionId that isn't its adjustment: 404", async () => {
+    for (const attempt of [
+      () => correct(newId(), { balance: 100 }),
+      () => correct(A.compteCourant, { balance: 100, potId: P.voyage }),
+      () => correct(A.livretA, { balance: 100, potId: newId() }),
+      () => correct(A.compteCourant, { balance: 100, transactionId: newId() }),
+      () =>
+        correct(A.compteCourant, { balance: 100, transactionId: T.croquettes }),
+    ]) {
+      const error = await rejection(attempt());
+      expect(error.status).toBe(404);
+      expect(error.message).toBe(ERROR_MESSAGES.not_found);
+    }
+    const onPot = await correct(A.livretA, {
+      balance: 181000,
+      potId: P.voyage,
+    });
+    const error = await rejection(
+      correct(A.livretA, {
+        balance: 100,
+        transactionId: onPot.transaction?.id as Id,
+      }),
+    );
+    expect(error.status).toBe(404);
+  });
+
+  it("a balance outside the cents range is a 400", async () => {
+    const error = await rejection(
+      correct(A.compteCourant, { balance: 1.5 } as AccountCorrectRequest),
+    );
+    expect(error.status).toBe(400);
+    expect(error.code).toBe("invalid");
+  });
+});
