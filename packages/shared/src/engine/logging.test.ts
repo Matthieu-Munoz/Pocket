@@ -91,6 +91,32 @@ const names = (xs: { line: Line }[]) => xs.map((x) => x.line.name);
 describe("likelyLines: expense mode", () => {
   const result = likely("expense");
 
+  it("doesn't depend on the transactions' order", () => {
+    expect(
+      names(likely("expense", { transactions: [...txs].reverse() })),
+    ).toEqual(names(result));
+    // Equal use on different days, listed in opposite orders: an exact tie,
+    // broken by plan order.
+    const daysAgo = (n: number) =>
+      new Date(Date.UTC(2026, 11, 10 - n))
+        .toISOString()
+        .slice(0, 10) as IsoDate;
+    const used = (lineId: Id, days: number[]) =>
+      days.map((n) => tx({ lineId, date: daysAgo(n) }));
+    const tie = [
+      ...used(L.carburant, [1, 2, 3, 11, 19]),
+      ...used(L.animaux, [19, 11, 3, 2, 1]),
+    ];
+    const planOrder = names(likely("expense", { transactions: [] })).filter(
+      (n) => n === "Carburant" || n === "Animaux",
+    );
+    expect(
+      names(likely("expense", { transactions: tie })).filter(
+        (n) => n === "Carburant" || n === "Animaux",
+      ),
+    ).toEqual(planOrder);
+  });
+
   it("puts the due Électricité first, with its planned amount", () => {
     expect(result[0]).toEqual({
       line: lineById(L.electricite),

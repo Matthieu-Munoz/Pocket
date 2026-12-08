@@ -167,6 +167,26 @@ describe("accountBalance: rules", () => {
     expect(accountBalance(courant, txs, "2026-12-10" as IsoDate)).toBe(148235);
   });
 
+  it("a transaction dated before the starting date is already in the starting balance; that day counts", () => {
+    // The example accounts start on 2026-12-01 (the balance that morning).
+    const before = tx({ amount: 4500, date: "2026-11-30" as IsoDate });
+    const sameDay = tx({ amount: 4500, date: "2026-12-01" as IsoDate });
+    expect(accountBalance(courant, [...txs, before])).toBe(base);
+    expect(accountBalance(courant, [...txs, sameDay])).toBe(base - 4500);
+    // A transfer only counts on the side whose account had started.
+    const late = { ...livret, startingDate: "2026-12-02" as IsoDate };
+    const move = tx({
+      type: "transfer",
+      amount: 1000,
+      date: "2026-12-01" as IsoDate,
+      toAccountId: X.accounts.livretA,
+    });
+    expect(accountBalance(courant, [move])).toBe(
+      courant.startingBalance - 1000,
+    );
+    expect(accountBalance(late, [move])).toBe(late.startingBalance);
+  });
+
   it("ignores other accounts' transactions", () => {
     const especes = account(X.accounts.especes);
     expect(accountBalance(especes, txs)).toBe(especes.startingBalance);

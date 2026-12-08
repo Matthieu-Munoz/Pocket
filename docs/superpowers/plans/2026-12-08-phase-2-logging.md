@@ -53,6 +53,14 @@ Gate: `pnpm verify` green in a clean worktree (the E2E includes logging an expen
 - **Origin check.** Cookie-authenticated non-GET requests whose `Origin` (or, without one, `Referer`) isn't the request's own origin get 403 `{code: "forbidden"}`; Bearer requests are not checked. `forbidden` joins `ERROR_CODES` (developer-only, no French message). Task T7.
 - **Tags.** Names are unique case-insensitively; the stored spelling is the first one used. `GET tags` answers them by last use (newest first), then name.
 - **Purge.** Soft-deleted transactions older than 30 days are deleted for good when `GET bootstrap` runs (api-sync).
+
+### Decisions after wave 2a (apply to wave 2b)
+
+- **Sync results carry a code.** `syncResultSchema` gains `code?: ErrorCode` beside `reason` (French). A rejected op answers both, e.g. `{status: "rejected", code: "not_found", reason: "Cet élément n’existe plus"}`. `tx.delete` of an id the server doesn't have answers `code: "not_found"`; the phone treats that delete as done and does not count it as evidence that the row was ever on the server. Unsupported kinds answer `code: "invalid", reason: "unsupported"`.
+- **Undo brings back exactly what was there.** Deleting a transaction drops its failed ops from the queue, but keeps them with the delete, so _Annuler_ puts them back (patterns.md § Undo: _restores the transaction exactly_).
+- **Balances and the starting date.** A transaction dated before its account's `startingDate` doesn't change the account's (or its pot's, or a loan's) balance: the starting balance already includes it, as with before-Pocket entries. The same day counts.
+- **Origin check behind the tunnel.** Next 16 builds `request.url` from the bind address, so the check compares with the public origin from `X-Forwarded-Host` (else `Host`) and `X-Forwarded-Proto`. Check that cloudflared passes the public host before deploying.
+- **Line suggestions.** Expense mode offers bills only when due (pocket-components § Line picker wins over patterns.md § Likely lines). Due lines tie by plan order; recency weights compare as exact fractions so the web and the phone give the same order.
 - **New copy** (added to 09-content § Errors and `@pocket/shared`): `VALIDATION_MESSAGES.futureDate` _La date ne peut pas être dans le futur_.
 
 ---
@@ -165,7 +173,7 @@ amountQuery(q: string): { min: Cents; max: Cents } | null // "12,90"|"12.90" →
 
 ### Task T7: Origin check
 
-- [ ] Tests on `withSession`: a cookie-authenticated POST with `Origin: https://evil.example` → 403 `forbidden`; with the app's own origin → passes; no `Origin` and no `Referer` → passes (same-origin fetches from old browsers, curl); GET is never checked; Bearer requests are never checked. Compare with the request URL's origin, which Next builds from `X-Forwarded-Proto`/`Host` behind the tunnel. Commit `feat(web): idempotent creates and an Origin check on cookie writes`.
+- [ ] Tests on `withSession`: a cookie-authenticated POST with `Origin: https://evil.example` → 403 `forbidden`; with the app's own origin → passes; no `Origin` and no `Referer` → passes (same-origin fetches from old browsers, curl); GET is never checked; Bearer requests are never checked. Compare with the public origin (Decisions after wave 2a), not `request.url`. Commit `feat(web): idempotent creates and an Origin check on cookie writes`.
 
 ---
 

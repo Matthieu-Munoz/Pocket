@@ -24,6 +24,9 @@ function moves(tx: Transaction): boolean {
  * Starting balance plus every live, non-before-Pocket transaction on the
  * account (transfers in and out, signed adjustments), up to `asOf` included.
  *
+ * A transaction dated before the account's `startingDate` doesn't count: the
+ * starting balance (the balance that morning) already includes it.
+ *
  * Expenses (pot-paid ones too: the paying account really paid) take money
  * out; income and refunds put it in; a transfer leaves `accountId` and lands
  * on `toAccountId`; an adjustment adds its signed amount.
@@ -37,6 +40,7 @@ export function accountBalance(
   for (const tx of txs) {
     if (!moves(tx)) continue;
     if (asOf !== undefined && tx.date > asOf) continue;
+    if (tx.date < account.startingDate) continue;
     if (tx.accountId === account.id) {
       switch (tx.type) {
         case "expense":
@@ -93,7 +97,8 @@ export function potBalance(
  *
  * Payments are the live, non-before-Pocket expenses on any line whose
  * `loanAccountId` is the loan (refunds on it count back); adjustments are the
- * signed ones recorded on the loan account itself.
+ * signed ones recorded on the loan account itself. Those dated before the
+ * loan's `startingDate` are already in its starting remaining.
  */
 export function loanRemaining(
   loan: Account,
@@ -106,6 +111,7 @@ export function loanRemaining(
   let remaining = loan.startingBalance;
   for (const tx of txs) {
     if (!moves(tx)) continue;
+    if (tx.date < loan.startingDate) continue;
     if (tx.lineId !== null && loanLines.has(tx.lineId)) {
       if (tx.type === "expense") remaining -= tx.amount;
       else if (tx.type === "refund") remaining += tx.amount;

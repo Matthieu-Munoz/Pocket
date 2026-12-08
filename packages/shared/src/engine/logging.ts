@@ -95,8 +95,11 @@ export function likelyLines(input: {
 
   candidates.sort((a, b) => {
     if (a.likely.due !== b.likely.due) return a.likely.due ? -1 : 1;
-    if (a.likely.due && a.dueDate !== b.dueDate) {
-      return (a.dueDate ?? "") < (b.dueDate ?? "") ? -1 : 1;
+    if (a.likely.due) {
+      if (a.dueDate !== b.dueDate) {
+        return (a.dueDate ?? "") < (b.dueDate ?? "") ? -1 : 1;
+      }
+      return a.rank - b.rank;
     }
     if (a.weight !== b.weight) return b.weight - a.weight;
     return a.rank - b.rank;
@@ -127,16 +130,32 @@ function offered(
   }
 }
 
-/** Recency-weighted use per line id: Σ 1 ÷ (1 + daysAgo ÷ 7) over the last 30 days. */
+/**
+ * Recency-weighted use per line id: Σ 1 ÷ (1 + daysAgo ÷ 7) over the last 30
+ * days. Counted per day first, then summed in day order, so the weight doesn't
+ * depend on the transactions' order (the server's and the phone's differ) and
+ * equal use gives exactly equal weights.
+ */
 function recentUse(txs: Transaction[], today: IsoDate): Map<string, number> {
-  const use = new Map<string, number>();
+  const perDay = new Map<string, number[]>();
   for (const tx of txs) {
     if (tx.deletedAt !== null || tx.beforePocket || tx.lineId === null) {
       continue;
     }
     const daysAgo = diffDays(tx.date, today);
     if (daysAgo < 0 || daysAgo >= RECENCY_DAYS) continue;
-    use.set(tx.lineId, (use.get(tx.lineId) ?? 0) + 1 / (1 + daysAgo / 7));
+    const counts =
+      perDay.get(tx.lineId) ?? new Array<number>(RECENCY_DAYS).fill(0);
+    counts[daysAgo] = (counts[daysAgo] ?? 0) + 1;
+    perDay.set(tx.lineId, counts);
+  }
+  const use = new Map<string, number>();
+  for (const [lineId, counts] of perDay) {
+    let weight = 0;
+    counts.forEach((n, daysAgo) => {
+      weight += n / (1 + daysAgo / 7);
+    });
+    use.set(lineId, weight);
   }
   return use;
 }
@@ -171,12 +190,7 @@ export function isSettled(
   month: MonthKey,
   ctx: PlanContext,
 ): boolean {
-  return ctx.transactions.some(
-    (tx) =>
-      tx.deletedAt === null &&
-      tx.lineId === line.id &&
-      storedMonth(tx, ctx.rules) === month,
-  );
+  return settledLineIds(month, ctx).has(line.id);
 }
 
 /** Spending that left: expenses − refunds, any line, not pot-paid. Skips deleted rows. */
