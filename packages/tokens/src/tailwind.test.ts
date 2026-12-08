@@ -77,3 +77,64 @@ describe("tokens.css compiled by Tailwind 4", () => {
     expect(out).not.toContain(".shadow-lg");
   });
 });
+
+describe("breakpoints (04-layout § Window size classes)", () => {
+  it("replaces Tailwind's sm/md/lg with the window size classes", async () => {
+    const out = await build([
+      "medium:flex",
+      "expanded:flex",
+      "large:flex",
+      "extra-large:flex",
+      "max-large:hidden",
+      "md:flex",
+      "lg:flex",
+    ]);
+    expect(out).toMatch(/@media \(width >= 37\.5rem\)/);
+    expect(out).toMatch(/@media \(width >= 52\.5rem\)/);
+    expect(out).toMatch(/@media \(width >= 75rem\)/);
+    expect(out).toMatch(/@media \(width >= 100rem\)/);
+    expect(out).toMatch(/@media \(width < 75rem\)/);
+    expect(out).not.toContain(".md\\:flex");
+    expect(out).not.toContain(".lg\\:flex");
+    // In size order, so a wider class wins.
+    expect(out.indexOf("37.5rem")).toBeLessThan(out.indexOf("52.5rem"));
+    expect(out.indexOf("52.5rem")).toBeLessThan(out.indexOf("75rem"));
+  });
+});
+
+describe("motion defaults (06-motion-haptics)", () => {
+  it("a bare transition-* runs on Pocket's effects curve, not Tailwind's 150 ms ease", async () => {
+    const out = await build(["transition-colors", "transition-transform"]);
+    const theme = ruleBody(out, ":root, :host");
+    expect(theme).toContain("--default-transition-duration: 165ms;");
+    expect(theme).toMatch(/--default-transition-timing-function: linear\(/);
+    expect(out).not.toContain("cubic-bezier(0.4, 0, 0.2, 1)");
+    expect(out).not.toContain(".15s");
+  });
+
+  it("removes Tailwind's easings and animations, keeps Pocket's curves and the loader spin", async () => {
+    const out = await build([
+      "ease-in-out",
+      "ease-out",
+      "animate-ping",
+      "animate-pulse",
+      "animate-bounce",
+      "ease-effects-fast",
+      "ease-spatial-default",
+      "animate-spin",
+    ]);
+    expect(out).not.toContain(".ease-in-out");
+    expect(out).not.toContain(".animate-ping");
+    expect(out).not.toContain(".animate-pulse");
+    expect(out).not.toContain(".animate-bounce");
+    expect(ruleBody(out, ".ease-effects-fast")).toMatch(
+      /--tw-ease: var\(--ease-effects-fast\)/,
+    );
+    expect(ruleBody(out, ".ease-spatial-default")).toContain(
+      "var(--ease-spatial-default)",
+    );
+    expect(ruleBody(out, ".animate-spin")).toContain("var(--animate-spin)");
+    expect(out).toMatch(/--animate-spin: spin 1000ms linear infinite;/);
+    expect(out).toMatch(/@keyframes spin/);
+  });
+});

@@ -205,6 +205,13 @@ describe("dates", () => {
     );
   });
 
+  it("writes day 1 as 1er (R23, 03-typography § Dates)", () => {
+    expect(formatDayMonth(d("2026-12-01"))).toBe("1er déc.");
+    expect(formatRange({ start: d("2027-01-01"), end: d("2027-01-31") })).toBe(
+      "1er janv. → 31 janv.",
+    );
+  });
+
   it("speaks a range in full words (09-content glossary: budget month)", () => {
     expect(spokenRange({ start: d("2026-12-05"), end: d("2027-01-04") })).toBe(
       "du 5 décembre au 4 janvier",

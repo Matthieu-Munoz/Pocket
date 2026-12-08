@@ -7,6 +7,7 @@ import {
   lineOverrideSchema,
   lineSchema,
 } from "../domain/lines";
+import { SCHEMA_MESSAGES } from "../domain/messages";
 import { potCreateSchema, potSchema } from "../domain/pots";
 import { idSchema, monthKeySchema } from "../domain/primitives";
 import { queryBoolSchema } from "./query";
@@ -31,7 +32,7 @@ export type LinesListResponse = z.infer<typeof linesListResponseSchema>;
 export const instalmentRequestSchema = z
   .object({
     id: idSchema.optional(),
-    name: z.string().trim().min(1, { message: "Donne un nom à cette ligne" }),
+    name: z.string().trim().min(1, { message: SCHEMA_MESSAGES.lineName }),
     groupId: idSchema,
     total: positiveCentsSchema,
     count: z.int().min(2).max(120).optional(),
@@ -45,14 +46,14 @@ export const instalmentRequestSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["count"],
-        message: "Indique le nombre de mois ou chaque paiement",
+        message: SCHEMA_MESSAGES.instalmentNeither,
       });
     }
     if (r.payments && r.payments.reduce((s, p) => s + p, 0) !== r.total) {
       ctx.addIssue({
         code: "custom",
         path: ["payments"],
-        message: "Les paiements doivent faire le montant total",
+        message: SCHEMA_MESSAGES.instalmentSum,
       });
     }
   });
@@ -76,7 +77,7 @@ export const setAsidePotSchema = z.union([
  * `setAsideMonthly`).
  */
 export const setAsideRequestSchema = z.object({
-  billName: z.string().trim().min(1, { message: "Donne un nom à cette ligne" }),
+  billName: z.string().trim().min(1, { message: SCHEMA_MESSAGES.lineName }),
   billAmount: positiveCentsSchema,
   frequency: frequencySchema.extract(["every2", "every3", "every6", "yearly"]),
   /** The bill's next occurrence. */

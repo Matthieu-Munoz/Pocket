@@ -26,6 +26,7 @@ import {
 import { insertExampleWorld } from "./transactions.fixture";
 
 const A = exampleIds.accounts;
+const P = exampleIds.pots;
 const L = exampleIds.lines;
 const T = exampleIds.transactions;
 const rules: MonthStartRule[] = exampleWorld.rules;
@@ -211,7 +212,9 @@ describe("search", () => {
   });
 
   it("tag, account (either side of a transfer), min and max", async () => {
-    expect(await ids({ tag: "anniversaire léa" })).toEqual([T.sortiesResto]);
+    expect(await ids({ tagId: exampleIds.tags.anniversaireLea })).toEqual([
+      T.sortiesResto,
+    ]);
     expect(new Set(await ids({ accountId: A.livretA }))).toEqual(
       new Set([
         T.virementVoyage,
@@ -228,6 +231,71 @@ describe("search", () => {
       extra.adjustment,
       T.horsPlanApresCloture,
     ]);
+  });
+});
+
+describe("filters (patterns § Filters: AND across chips, OR within one)", () => {
+  const set = async (query: Query) => new Set(await ids(query));
+
+  it("Ligne: several lines, and Hors plan as one of the choices", async () => {
+    expect(await set({ lineId: [L.animaux, L.salaire] })).toEqual(
+      new Set([T.croquettes, extra.veto, T.salaire, extra.salaireJanvier]),
+    );
+    const unplanned = await ids({ unplanned: true });
+    expect(await set({ lineId: [L.animaux], unplanned: true })).toEqual(
+      new Set([T.croquettes, extra.veto, ...unplanned]),
+    );
+  });
+
+  it("Étiquette: several tags by id", async () => {
+    expect(
+      await ids({ tagId: [exampleIds.tags.anniversaireLea, newId()] }),
+    ).toEqual([T.sortiesResto]);
+    expect(await ids({ tagId: [newId()] })).toEqual([]);
+  });
+
+  it("Compte: accounts and pots (from, to or paying)", async () => {
+    expect(await set({ potId: P.voyage })).toEqual(
+      new Set([T.virementVoyage, T.virementResteNovembre, T.billetsDeTrain]),
+    );
+    const titres = await ids({ accountId: A.carteTitresRestaurant });
+    expect(titres.length).toBeGreaterThan(0);
+    expect(
+      await set({
+        accountId: [A.carteTitresRestaurant],
+        potId: [P.epargneGenerale],
+      }),
+    ).toEqual(new Set([...titres, T.virementEpargneGenerale]));
+  });
+
+  it("Type: several types, Avant Pocket by its flag", async () => {
+    expect(await ids({ type: "adjustment" })).toEqual([extra.adjustment]);
+    expect(await set({ type: ["refund", "adjustment"] })).toEqual(
+      new Set([extra.refund, extra.adjustment]),
+    );
+    const before = newId();
+    await t.db.insert(schema.transactions).values({
+      id: before,
+      type: "expense",
+      amount: 4000,
+      date: "2026-07-02" as IsoDate,
+      accountId: A.compteCourant,
+      lineId: L.courses,
+      beforePocket: true,
+    });
+    expect(await ids({ type: "beforePocket" })).toEqual([before]);
+    expect(await set({ type: ["beforePocket", "adjustment"] })).toEqual(
+      new Set([before, extra.adjustment]),
+    );
+    await t.db.execute(
+      sql`delete from ${schema.transactions} where ${schema.transactions.id} = ${before}`,
+    );
+  });
+
+  it("chips combine with AND", async () => {
+    expect(
+      await set({ lineId: [L.animaux, L.salaire], type: "income" }),
+    ).toEqual(new Set([extra.salaireJanvier, T.salaire]));
   });
 });
 
@@ -252,7 +320,7 @@ describe("paging", () => {
     }
   });
 
-  it("limit defaults to 100 and is capped at 500", async () => {
+  it("limit defaults to 50 (patterns § Results) and is capped at 500", async () => {
     for (let i = 0; i < 3; i++) {
       await t.db.insert(schema.transactions).values(
         Array.from({ length: 200 }, (_, j) => ({
@@ -265,7 +333,7 @@ describe("paging", () => {
       );
     }
     const first = await list({ q: "masse" });
-    expect(first.transactions).toHaveLength(100);
+    expect(first.transactions).toHaveLength(50);
     expect(first.nextCursor).not.toBeNull();
     expect((await list({ q: "masse", limit: 1000 })).transactions).toHaveLength(
       500,

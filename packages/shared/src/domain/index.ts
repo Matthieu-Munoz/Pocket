@@ -2,6 +2,7 @@ export * from "./accounts";
 export * from "./common";
 export * from "./groups";
 export * from "./lines";
+export * from "./messages";
 export * from "./months";
 export * from "./pots";
 export * from "./primitives";

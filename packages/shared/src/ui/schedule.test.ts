@@ -1,0 +1,471 @@
+// Ported from apps/web/src/ui/plan/schedule-summary.test.ts and
+// apps/mobile/src/ui/plan/schedule.test.ts + labels.test.ts (lineLabel), with
+// the two apps' disagreements settled (ds-repass: mobile-screens-02,
+// pocket-components-05, web-screens-23, content-copy-16, R27).
+import { describe, expect, it } from "vitest";
+import type { Line } from "../domain/lines";
+import type { MonthKey } from "../domain/primitives";
+import { exampleIds, exampleWorld as W } from "../fixtures/example-world";
+import {
+  editorSummary,
+  fitMeta,
+  fitSegments,
+  joinSegments,
+  lineMeta,
+  maxDrop,
+  type PlanLineText,
+  scheduleSegments,
+  scheduleSummary,
+  spokenLineLabel,
+  usualMeta,
+  weeklyMeta,
+} from "./schedule";
+
+const m = (s: string) => s as MonthKey;
+const X = exampleIds;
+const byId = (id: string) => W.lines.find((l) => l.id === id) as Line;
+const DEC = m("2026-12");
+const at = { month: DEC, current: DEC } as const;
+const RULES = W.rules;
+
+/** French typography spaces read as plain spaces, so the expected strings stay legible. */
+const plain = (s: string) => s.replace(/[  ]/g, " ");
+
+const row = (line: Line, extra: Partial<PlanLineText> = {}): PlanLineText => ({
+  line,
+  month: DEC,
+  planned: line.amount,
+  override: null,
+  carried: 0,
+  ...extra,
+});
+
+describe("scheduleSummary (pocket-components § Schedule summary, examples)", () => {
+  it.each([
+    [X.lines.loyer, "Tous les mois, prélevé le 5, automatique"],
+    [X.lines.electricite, "Tous les mois, prélevé le 10, à valider"],
+    [X.lines.salaire, "Tous les mois, reçu le 5, à valider"],
+    [X.lines.courses, "Chaque semaine"],
+    [X.lines.sorties, "Tous les mois"],
+    [
+      X.lines.assuranceAuto,
+      "Tous les ans, en juillet, prélevé le 30, automatique",
+    ],
+    [
+      X.lines.stockageEnLigne,
+      "Tous les ans, en mars, prélevé le 20, automatique",
+    ],
+    [X.lines.provision, "Tous les mois, versé le 28, à valider"],
+    [
+      X.lines.pretAuto,
+      "Tous les mois, prélevé le 10, automatique, jusqu’à mars 2028",
+    ],
+    [
+      X.lines.ordinateur,
+      "Tous les mois, prélevé le 8, automatique, de novembre 2026 à février 2027",
+    ],
+  ])("%s", (id, expected) => {
+    expect(scheduleSummary(byId(id), at)).toBe(expected);
+  });
+
+  it("says Impôts, a one-off in another year, and this year without the year", () => {
+    const impots: Line = {
+      ...byId(X.lines.electricite),
+      name: "Impôts",
+      frequency: "once",
+      anchorMonth: m("2027-09"),
+      startMonth: m("2027-09"),
+      dueDay: 15,
+    };
+    expect(scheduleSummary(impots, at)).toBe(
+      "Une seule fois, en septembre 2027, prélevé le 15, à valider",
+    );
+    expect(scheduleSummary({ ...impots, anchorMonth: DEC }, at)).toBe(
+      "Une seule fois, en décembre, prélevé le 15, à valider",
+    );
+  });
+
+  it("lists the months of an every-N line from its anchor, in calendar order", () => {
+    const quarterly: Line = {
+      ...byId(X.lines.electricite),
+      frequency: "every3",
+      anchorMonth: m("2027-01"),
+      startMonth: m("2026-07"),
+    };
+    expect(scheduleSummary(quarterly, at)).toBe(
+      "Tous les 3 mois, en janvier, avril, juillet et octobre, prélevé le 10, à valider",
+    );
+    expect(scheduleSummary({ ...quarterly, frequency: "every6" }, at)).toBe(
+      "Tous les 6 mois, en janvier et juillet, prélevé le 10, à valider",
+    );
+    expect(
+      scheduleSummary(
+        { ...quarterly, frequency: "every2", anchorMonth: m("2026-08") },
+        at,
+      ),
+    ).toBe(
+      "Tous les 2 mois, en février, avril, juin, août, octobre et décembre, prélevé le 10, à valider",
+    );
+    const sorties: Line = {
+      ...byId(X.lines.sorties),
+      frequency: "every3",
+      anchorMonth: m("2027-01"),
+    };
+    expect(scheduleSummary(sorties, at)).toBe(
+      "Tous les 3 mois, en janvier, avril, juillet et octobre",
+    );
+  });
+
+  it("falls back to the start month when an every-N line has no anchor", () => {
+    const yearly: Line = {
+      ...byId(X.lines.assuranceAuto),
+      anchorMonth: null,
+      startMonth: m("2026-08"),
+    };
+    expect(scheduleSummary(yearly, at)).toBe(
+      "Tous les ans, en août, prélevé le 30, automatique",
+    );
+  });
+
+  it("says le 1er for day 1", () => {
+    expect(scheduleSummary({ ...byId(X.lines.loyer), dueDay: 1 }, at)).toBe(
+      "Tous les mois, prélevé le 1er, automatique",
+    );
+  });
+
+  it("names a start still to come in the month shown, with the year when it isn't this year", () => {
+    const later: Line = { ...byId(X.lines.sorties), startMonth: m("2027-03") };
+    expect(scheduleSummary(later, at)).toBe(
+      "Tous les mois, à partir de mars 2027",
+    );
+    expect(
+      scheduleSummary(
+        { ...later, startMonth: DEC },
+        { month: m("2026-11"), current: m("2026-11") },
+      ),
+    ).toBe("Tous les mois, à partir de décembre");
+    // The month shown decides, not today's: viewing November from December.
+    expect(
+      scheduleSummary(
+        { ...later, startMonth: DEC },
+        { month: m("2026-11"), current: DEC },
+      ),
+    ).toBe("Tous les mois, à partir de décembre");
+    expect(
+      scheduleSummary(
+        { ...byId(X.lines.loyer), dueDay: 1, startMonth: m("2027-04") },
+        at,
+      ),
+    ).toBe("Tous les mois, prélevé le 1er, automatique, à partir d’avril 2027");
+  });
+
+  it("names the end's year only when it isn't the current year", () => {
+    const pret: Line = { ...byId(X.lines.pretAuto), endMonth: m("2026-12") };
+    expect(scheduleSummary(pret, at)).toBe(
+      "Tous les mois, prélevé le 10, automatique, jusqu’à décembre",
+    );
+  });
+
+  it("gives both years in a range that crosses one", () => {
+    const voyage: Line = {
+      ...byId(X.lines.voyage),
+      startMonth: m("2027-01"),
+      endMonth: m("2027-06"),
+    };
+    expect(scheduleSummary(voyage, at)).toBe(
+      "Tous les mois, versé le 5, à valider, de janvier 2027 à juin 2027",
+    );
+    expect(
+      scheduleSummary(voyage, { month: m("2027-01"), current: m("2027-01") }),
+    ).toBe("Tous les mois, versé le 5, à valider, jusqu’à juin");
+  });
+
+  it("always names an instalment purchase's span", () => {
+    const ordinateur = byId(X.lines.ordinateur);
+    expect(
+      scheduleSummary(ordinateur, {
+        month: m("2027-01"),
+        current: m("2027-01"),
+      }),
+    ).toBe(
+      "Tous les mois, prélevé le 8, automatique, de novembre 2026 à février 2027",
+    );
+  });
+});
+
+describe("schedule bounds elide de before a vowel (_d’avril_, _d’août_, _d’octobre_)", () => {
+  it("says à partir d’avril, d’août", () => {
+    const later: Line = { ...byId(X.lines.sorties), startMonth: m("2027-04") };
+    expect(scheduleSummary(later, at)).toBe(
+      "Tous les mois, à partir d’avril 2027",
+    );
+    expect(
+      scheduleSummary(
+        { ...later, startMonth: m("2026-08") },
+        { month: m("2026-07"), current: m("2026-07") },
+      ),
+    ).toBe("Tous les mois, à partir d’août");
+  });
+
+  it("says d’avril à juillet, d’octobre 2026 à … for an instalment range", () => {
+    const ordinateur: Line = {
+      ...byId(X.lines.ordinateur),
+      startMonth: m("2027-04"),
+      endMonth: m("2027-07"),
+    };
+    const april = { month: m("2027-04"), current: m("2027-04") } as const;
+    expect(scheduleSummary(ordinateur, april)).toBe(
+      "Tous les mois, prélevé le 8, automatique, d’avril à juillet",
+    );
+    expect(
+      scheduleSummary(
+        { ...ordinateur, startMonth: m("2026-10"), endMonth: m("2027-01") },
+        at,
+      ),
+    ).toBe(
+      "Tous les mois, prélevé le 8, automatique, d’octobre 2026 à janvier 2027",
+    );
+  });
+});
+
+describe("fitSegments: whole segments drop when the row is too narrow", () => {
+  const segments = scheduleSegments(byId(X.lines.pretAuto), at);
+
+  it("drops bounds, then mode, then day; the frequency stays", () => {
+    const texts = [0, 1, 2, 3, 4, 9].map((drop) =>
+      joinSegments(fitSegments(segments, drop)),
+    );
+    expect(texts).toEqual([
+      "Tous les mois, prélevé le 10, automatique, jusqu’à mars 2028",
+      "Tous les mois, prélevé le 10, automatique",
+      "Tous les mois, prélevé le 10",
+      "Tous les mois",
+      "Tous les mois",
+      "Tous les mois",
+    ]);
+  });
+
+  it("drops the months last", () => {
+    const yearly = scheduleSegments(byId(X.lines.assuranceAuto), at);
+    expect(joinSegments(fitSegments(yearly, 2))).toBe(
+      "Tous les ans, en juillet",
+    );
+    expect(joinSegments(fitSegments(yearly, 3))).toBe("Tous les ans");
+  });
+});
+
+describe("editorSummary (plan.md § Fields by kind)", () => {
+  const editor = { month: DEC, current: DEC, rules: RULES };
+
+  it("weekly shows the month conversion for the Plan month", () => {
+    expect(plain(editorSummary(byId(X.lines.courses), editor))).toBe(
+      "35 € chaque semaine, soit 155 € en décembre",
+    );
+  });
+
+  it("monthly restates amount, day, mode and start", () => {
+    expect(plain(editorSummary(byId(X.lines.loyer), editor))).toBe(
+      "780 € tous les mois, prélevé le 5, automatique, à partir de janvier",
+    );
+  });
+
+  it("a set-aside bill says it is paid by the provision", () => {
+    expect(plain(editorSummary(byId(X.lines.assuranceAuto), editor))).toBe(
+      "350 € tous les ans en juillet, payé par la provision",
+    );
+  });
+
+  it("income", () => {
+    expect(plain(editorSummary(byId(X.lines.salaire), editor))).toBe(
+      "2 400 € tous les mois, reçu le 5, à valider, à partir de juillet",
+    );
+  });
+
+  it("a draft dated line without its day still says its mode", () => {
+    expect(
+      plain(editorSummary({ ...byId(X.lines.loyer), dueDay: null }, editor)),
+    ).toBe("780 € tous les mois, automatique, à partir de janvier");
+  });
+});
+
+describe("weeklyMeta, usualMeta (plan.md § Copy)", () => {
+  it("says the weekly amount and the usual amount", () => {
+    expect(weeklyMeta(3500)).toBe("35 € par semaine");
+    expect(usualMeta(78000)).toBe("780 € d’habitude");
+  });
+});
+
+describe("lineMeta (Line row, Plan variant)", () => {
+  it("is the schedule summary with the mode's icon after it", () => {
+    expect(lineMeta(row(byId(X.lines.loyer)), at)).toMatchObject({
+      text: "Tous les mois, prélevé le 5, automatique",
+      icons: ["bolt"],
+    });
+    expect(lineMeta(row(byId(X.lines.electricite)), at)).toMatchObject({
+      icons: ["schedule"],
+    });
+    expect(lineMeta(row(byId(X.lines.sorties)), at)).toMatchObject({
+      text: "Tous les mois",
+      icons: [],
+    });
+  });
+
+  it("shows a weekly line's weekly amount, with view_week for the frequency", () => {
+    const courses = row(byId(X.lines.courses), { planned: 15500 });
+    expect(lineMeta(courses, at)).toEqual({
+      text: "35 € par semaine",
+      segments: null,
+      icons: ["view_week"],
+    });
+  });
+
+  it("marks subscriptions and rollover", () => {
+    expect(lineMeta(row(byId(X.lines.netflix)), at).icons).toEqual([
+      "bolt",
+      "autorenew",
+    ]);
+    expect(lineMeta(row(byId(X.lines.cadeaux)), at)).toMatchObject({
+      text: "Tous les mois",
+      icons: ["redo"],
+    });
+  });
+
+  it("shows the usual amount when the month is overridden (no mode words, so no mode icon)", () => {
+    const loyer = row(byId(X.lines.loyer), { planned: 0, override: 0 });
+    expect(lineMeta(loyer, at)).toEqual({
+      text: "780 € d’habitude",
+      segments: null,
+      icons: ["edit_calendar"],
+    });
+    const netflix = row(byId(X.lines.netflix), { override: 1599 });
+    expect(lineMeta(netflix, at).icons).toEqual(["edit_calendar", "autorenew"]);
+  });
+
+  it("keeps a weekly line's weekly amount when the month has an extra", () => {
+    const courses = row(byId(X.lines.courses), {
+      planned: 17500,
+      override: 2000,
+    });
+    expect(lineMeta(courses, at)).toEqual({
+      text: "35 € par semaine",
+      segments: null,
+      icons: ["view_week", "edit_calendar"],
+    });
+  });
+
+  it("says Archivée for an archived line, with no icons", () => {
+    expect(lineMeta(row(byId(X.lines.loyer), { archived: true }), at)).toEqual({
+      text: "Archivée",
+      segments: null,
+      icons: [],
+    });
+  });
+});
+
+describe("fitMeta", () => {
+  const loyer = lineMeta(row(byId(X.lines.loyer)), at);
+
+  it("keeps the mode's icon while its words show", () => {
+    expect(fitMeta(loyer, 0)).toMatchObject({ icons: ["bolt"] });
+    const pretAuto = lineMeta(row(byId(X.lines.pretAuto)), at);
+    expect(fitMeta(pretAuto, 1)).toEqual({
+      text: "Tous les mois, prélevé le 10, automatique",
+      icons: ["bolt"],
+    });
+  });
+
+  it("keeps the mode's icon when its words drop to fit (Line row § Meta icons)", () => {
+    expect(fitMeta(loyer, 1)).toEqual({
+      text: "Tous les mois, prélevé le 5",
+      icons: ["bolt"],
+    });
+    expect(fitMeta(loyer, maxDrop(loyer))).toEqual({
+      text: "Tous les mois",
+      icons: ["bolt"],
+    });
+    const netflix = lineMeta(row(byId(X.lines.netflix)), at);
+    expect(fitMeta(netflix, 1)).toEqual({
+      text: "Tous les mois, prélevé le 15",
+      icons: ["bolt", "autorenew"],
+    });
+  });
+
+  it("shows no mode icon for a schedule with no mode segment", () => {
+    const sorties = lineMeta(row(byId(X.lines.sorties)), at);
+    expect(sorties.icons).not.toContain("bolt");
+    expect(sorties.icons).not.toContain("schedule");
+    expect(fitMeta(sorties, 0).icons).toEqual(sorties.icons);
+  });
+
+  it("knows how far a meta can shrink", () => {
+    expect(maxDrop(loyer)).toBe(2);
+    expect(maxDrop(lineMeta(row(byId(X.lines.sorties)), at))).toBe(0);
+    expect(maxDrop(lineMeta(row(byId(X.lines.assuranceAuto)), at))).toBe(3);
+    expect(maxDrop(lineMeta(row(byId(X.lines.courses)), at))).toBe(0);
+  });
+});
+
+describe("spokenLineLabel (plan.md § Accessibility, R27)", () => {
+  it("reads the amount and the schedule", () => {
+    expect(spokenLineLabel(row(byId(X.lines.loyer)), at)).toBe(
+      "Loyer, 780 euros prévus, tous les mois, prélevé le 5, automatique.",
+    );
+  });
+
+  it("reads a weekly line's weekly amount (R27)", () => {
+    expect(
+      spokenLineLabel(row(byId(X.lines.courses), { planned: 15500 }), at),
+    ).toBe("Courses, 155 euros prévus, 35 euros par semaine.");
+  });
+
+  it("reads a rollover carry", () => {
+    expect(
+      spokenLineLabel(
+        row(byId(X.lines.cadeaux), { planned: 12000, carried: 3000 }),
+        at,
+      ),
+    ).toBe(
+      "Cadeaux, 150 euros prévus en décembre, dont 30 reportés de novembre.",
+    );
+  });
+
+  it("elides de before a vowel in a rollover carry (_reportés d’octobre_)", () => {
+    expect(
+      spokenLineLabel(
+        row(byId(X.lines.cadeaux), {
+          month: m("2026-11"),
+          planned: 12000,
+          carried: 3000,
+        }),
+        { month: m("2026-11"), current: DEC },
+      ),
+    ).toBe(
+      "Cadeaux, 150 euros prévus en novembre, dont 30 reportés d’octobre.",
+    );
+  });
+
+  it("reads an override with the usual amount", () => {
+    expect(
+      spokenLineLabel(
+        row(byId(X.lines.loyer), {
+          month: m("2027-01"),
+          planned: 0,
+          override: 0,
+        }),
+        { month: m("2027-01"), current: DEC },
+      ),
+    ).toBe("Loyer, 0 euro prévu en janvier 2027, 780 euros d’habitude.");
+  });
+
+  it("says archivée for an archived line, as the row shows", () => {
+    expect(
+      spokenLineLabel(row(byId(X.lines.loyer), { archived: true }), at),
+    ).toBe("Loyer, 780 euros prévus, archivée.");
+  });
+
+  it("keeps a proper noun's capital mid-sentence only where there is one (none in the frequencies)", () => {
+    expect(spokenLineLabel(row(byId(X.lines.assuranceAuto)), at)).toBe(
+      "Assurance auto, 350 euros prévus, tous les ans, en juillet, prélevé le 30, automatique.",
+    );
+  });
+});

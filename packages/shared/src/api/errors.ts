@@ -1,6 +1,7 @@
 // The API error body and the client-side error (roadmap §2.4: errors are
 // `{ error: { code, message } }`, message in French from docs/design/09-content.md).
 import { z } from "zod";
+import { SCHEMA_MESSAGES } from "../domain/messages";
 
 export const ERROR_CODES = [
   /** The request failed its zod schema (400); message is the first issue's. */
@@ -26,6 +27,8 @@ const SERVER_DOWN = "Le serveur ne répond pas. Réessaie dans un moment.";
 
 /** French messages from 09-content, for the codes that have one. */
 export const ERROR_MESSAGES = {
+  /** A 400 with no message of its own, or a rejected sync op without a reason (R35). */
+  invalid: SCHEMA_MESSAGES.invalidRequest,
   not_found: "Cet élément n’existe plus",
   server: SERVER_DOWN,
   network: SERVER_DOWN,

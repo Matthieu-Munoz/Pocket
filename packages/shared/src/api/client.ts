@@ -2,6 +2,7 @@
 // one function per route in `apiRoutes`, request bodies checked before
 // sending, responses parsed with the route's schema.
 import type { z } from "zod";
+import { SCHEMA_MESSAGES } from "../domain/messages";
 import { ApiError, apiErrorBodySchema, ERROR_MESSAGES } from "./errors";
 import { type ApiRoute, type ApiRoutes, apiRoutes } from "./routes";
 
@@ -134,7 +135,7 @@ async function call(
       throw new ApiError(
         0,
         "invalid",
-        checked.error.issues[0]?.message ?? "Invalid request",
+        checked.error.issues[0]?.message ?? SCHEMA_MESSAGES.invalidRequest,
       );
     }
   }

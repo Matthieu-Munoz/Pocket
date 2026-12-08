@@ -20,6 +20,7 @@ import {
   idSchema,
   type MonthKey,
   monthKeySchema,
+  SCHEMA_MESSAGES,
   type Timestamp,
 } from "@pocket/shared";
 import { connection } from "next/server";
@@ -66,8 +67,8 @@ export function invalid(message: string): ServiceError {
   return new ServiceError(400, "invalid", message);
 }
 
-/** Developer-only message (roadmap §2.5): clients never send these. */
-const MALFORMED = "Malformed request";
+/** Malformed JSON, or a failure with no issue: only a broken client sends these (R35). */
+const MALFORMED = SCHEMA_MESSAGES.invalidRequest;
 
 /** `schema.parse(value)`, failing with a 400 carrying the first issue's message. */
 export function validate<S extends z.ZodType>(
@@ -95,12 +96,17 @@ export async function parseJson<S extends z.ZodType>(
   return validate(schema, body);
 }
 
-/** The query string (`?archived=true`), parsed with `schema`. */
+/** The query string (`?archived=true`), parsed with `schema`. A repeated key (`?lineId=a&lineId=b`) is a list. */
 export async function parseQuery<S extends z.ZodType>(
   request: Request,
   schema: S,
 ): Promise<z.output<S>> {
-  const query = Object.fromEntries(new URL(request.url).searchParams);
+  const params = new URL(request.url).searchParams;
+  const query: Record<string, string | string[]> = {};
+  for (const key of new Set(params.keys())) {
+    const values = params.getAll(key);
+    query[key] = values.length > 1 ? values : (values[0] ?? "");
+  }
   return validate(schema, query);
 }
 

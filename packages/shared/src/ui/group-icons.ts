@@ -1,0 +1,176 @@
+// The curated group icons (07-iconography § Group icons) with their French
+// names (R15): the icon picker shows them as a grid by theme and uses the
+// names as labels and accessible names, on both apps.
+
+/** Each theme and its icons, in the book's order; `label` and the icon names are French UI copy. */
+export const GROUP_ICON_THEMES = [
+  {
+    theme: "home",
+    label: "Maison",
+    icons: [
+      "cottage",
+      "bolt",
+      "water_drop",
+      "wifi",
+      "chair",
+      "cleaning_services",
+      "home_repair_service",
+    ],
+  },
+  {
+    theme: "food",
+    label: "Alimentation",
+    icons: [
+      "shopping_cart",
+      "local_grocery_store",
+      "restaurant",
+      "local_cafe",
+      "local_bar",
+      "bakery_dining",
+    ],
+  },
+  {
+    theme: "transport",
+    label: "Transport",
+    icons: [
+      "directions_car",
+      "local_gas_station",
+      "train",
+      "directions_bus",
+      "pedal_bike",
+      "local_parking",
+      "flight",
+    ],
+  },
+  {
+    theme: "health",
+    label: "Santé et soins",
+    icons: [
+      "medical_services",
+      "medication",
+      "spa",
+      "content_cut",
+      "fitness_center",
+    ],
+  },
+  {
+    theme: "life",
+    label: "Vie",
+    icons: [
+      "pets",
+      "child_care",
+      "school",
+      "checkroom",
+      "redeem",
+      "celebration",
+      "favorite",
+    ],
+  },
+  {
+    theme: "leisure",
+    label: "Loisirs",
+    icons: [
+      "movie",
+      "sports_esports",
+      "menu_book",
+      "music_note",
+      "beach_access",
+      "park",
+      "local_activity",
+    ],
+  },
+  {
+    theme: "money",
+    label: "Argent",
+    icons: [
+      "payments",
+      "savings",
+      "account_balance",
+      "credit_card",
+      "request_quote",
+      "receipt_long",
+      "work",
+      "volunteer_activism",
+    ],
+  },
+  {
+    theme: "tech",
+    label: "Tech et abonnements",
+    icons: ["smartphone", "subscriptions", "cloud", "computer", "headphones"],
+  },
+] as const;
+
+/** A Material Symbols name from the curated list. */
+export type GroupIcon = (typeof GROUP_ICON_THEMES)[number]["icons"][number];
+
+/** Every curated icon, theme by theme. */
+export const GROUP_ICONS: readonly GroupIcon[] = GROUP_ICON_THEMES.flatMap(
+  (t) => t.icons,
+);
+
+/** French names (R15; to be listed in 07-iconography § Group icons). */
+const LABELS: Record<GroupIcon, string> = {
+  cottage: "Maison",
+  bolt: "Énergie",
+  water_drop: "Eau",
+  wifi: "Internet",
+  chair: "Meubles",
+  cleaning_services: "Ménage",
+  home_repair_service: "Travaux",
+  shopping_cart: "Courses",
+  local_grocery_store: "Épicerie",
+  restaurant: "Restaurant",
+  local_cafe: "Café",
+  local_bar: "Bar",
+  bakery_dining: "Boulangerie",
+  directions_car: "Voiture",
+  local_gas_station: "Carburant",
+  train: "Train",
+  directions_bus: "Bus",
+  pedal_bike: "Vélo",
+  local_parking: "Parking",
+  flight: "Avion",
+  medical_services: "Santé",
+  medication: "Médicaments",
+  spa: "Bien-être",
+  content_cut: "Coiffeur",
+  fitness_center: "Sport",
+  pets: "Animaux",
+  child_care: "Enfants",
+  school: "École",
+  checkroom: "Vêtements",
+  redeem: "Cadeaux",
+  celebration: "Fête",
+  favorite: "Cœur",
+  movie: "Cinéma",
+  sports_esports: "Jeux vidéo",
+  menu_book: "Livres",
+  music_note: "Musique",
+  beach_access: "Vacances",
+  park: "Nature",
+  local_activity: "Billets",
+  payments: "Paiements",
+  savings: "Épargne",
+  account_balance: "Banque",
+  credit_card: "Carte bancaire",
+  request_quote: "Prêts",
+  receipt_long: "Factures",
+  work: "Travail",
+  volunteer_activism: "Dons",
+  smartphone: "Téléphone",
+  subscriptions: "Abonnements",
+  cloud: "Cloud",
+  computer: "Ordinateur",
+  headphones: "Casque",
+};
+
+const ICONS: ReadonlySet<string> = new Set(GROUP_ICONS);
+
+export function isGroupIcon(icon: string): icon is GroupIcon {
+  return ICONS.has(icon);
+}
+
+/** _Maison_ for `cottage`; _Icône_ for a name outside the curated list. */
+export function groupIconLabel(icon: string): string {
+  return isGroupIcon(icon) ? LABELS[icon] : "Icône";
+}

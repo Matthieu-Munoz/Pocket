@@ -54,10 +54,10 @@ export function formatMonth(m: MonthKey, style: "long" | "short"): string {
   return `${monthName(month, style)} ${year}`;
 }
 
-/** _5 déc._: compact date in a row. */
+/** _5 déc._, _1er déc._: compact date in a row (R23: day 1 is _1er_). */
 export function formatDayMonth(d: IsoDate): string {
   const [, month, day] = parseIsoDate(d);
-  return `${day} ${monthName(month, "short")}`;
+  return `${day === 1 ? "1er" : day} ${monthName(month, "short")}`;
 }
 
 /** _5 déc. → 4 janv._: a budget month range. */

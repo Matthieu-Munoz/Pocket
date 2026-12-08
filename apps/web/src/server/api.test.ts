@@ -1,5 +1,10 @@
 // The service-error and request-parsing helpers every Phase 1 route uses.
-import { lineCreateSchema, linesListQuerySchema, newId } from "@pocket/shared";
+import {
+  lineCreateSchema,
+  linesListQuerySchema,
+  newId,
+  transactionsListQuerySchema,
+} from "@pocket/shared";
 import { connection } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -58,10 +63,13 @@ describe("parseJson", () => {
     expect(error).toMatchObject({ status: 400, code: "invalid" });
   });
 
-  it("malformed JSON: 400 invalid", async () => {
+  it("malformed JSON: 400 invalid, La requête est invalide. (R35)", async () => {
     const res = await createLine(post("{not json"));
     expect(res.status).toBe(400);
-    expect((await res.json()).error.code).toBe("invalid");
+    expect((await res.json()).error).toEqual({
+      code: "invalid",
+      message: "La requête est invalide.",
+    });
   });
 
   it("a valid body comes back parsed, defaults applied", async () => {
@@ -87,12 +95,33 @@ describe("parseQuery", () => {
     ).toEqual({});
   });
 
-  it("a bad value: ServiceError(400, invalid)", async () => {
+  it("a repeated key is a list (filters with several values)", async () => {
+    const a = "00000000-0000-4000-8000-000000000001";
+    const b = "00000000-0000-4000-8000-000000000002";
+    expect(
+      await parseQuery(
+        new Request(`${URL_BASE}?lineId=${a}&lineId=${b}&month=2026-12`),
+        transactionsListQuerySchema,
+      ),
+    ).toMatchObject({ lineId: [a, b], month: "2026-12" });
+    expect(
+      await parseQuery(
+        new Request(`${URL_BASE}?lineId=${a}`),
+        transactionsListQuerySchema,
+      ),
+    ).toMatchObject({ lineId: [a] });
+  });
+
+  it("a bad value: ServiceError(400, invalid), in French", async () => {
     const error = await parseQuery(
       new Request(`${URL_BASE}?archived=maybe`),
       linesListQuerySchema,
     ).catch((e: unknown) => e);
-    expect(error).toMatchObject({ status: 400, code: "invalid" });
+    expect(error).toMatchObject({
+      status: 400,
+      code: "invalid",
+      message: "La requête est invalide.",
+    });
   });
 });
 

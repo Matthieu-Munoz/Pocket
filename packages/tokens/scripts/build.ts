@@ -308,6 +308,7 @@ function readModel(root: Node) {
   const space = dims("space");
   const corner = dims("corner");
   const size = dims("size");
+  const breakpoint = dims("breakpoint");
   // Pocket's spacing scale is Tailwind's (4px steps): the web uses Tailwind's
   // own numbers, so check instead of emitting --spacing-N.
   for (const [k, v] of Object.entries(space)) {
@@ -425,6 +426,7 @@ function readModel(root: Node) {
     offset: scalars("offset", unitFor),
     scale: scalars("scale", unitFor),
     stateLayer: scalars("stateLayer", unitFor),
+    loader: scalars("loader", unitFor),
   };
 
   // Icons
@@ -451,6 +453,7 @@ function readModel(root: Node) {
     space,
     corner,
     size,
+    breakpoint,
     elevation,
     webShadow,
     motion,
@@ -545,6 +548,9 @@ export const corner = ${literal(m.corner)} as const;
 /** Fixed component sizes in dp. */
 export const size = ${literal(m.size)} as const;
 
+/** Window size classes: the lower bound of each, in dp (04-layout). */
+export const breakpoint = ${literal(m.breakpoint)} as const;
+
 /** Elevation levels in dp, and the scrim opacity. */
 export const elevation = ${literal(m.elevation)} as const;
 
@@ -637,20 +643,48 @@ function tokensCss(m: Model): string {
     .map((f) => (/^[\w-]+$/.test(f) && !/\s/.test(f) ? f : `"${f}"`))
     .join(", ");
   const theme: [string, string][] = [
-    // Pocket replaces Tailwind's palette, radii, type scale and shadows.
+    // Pocket replaces Tailwind's palette, radii, type scale, shadows,
+    // breakpoints, easings and animations.
     ["--color-*", "initial"],
     ["--radius-*", "initial"],
     ["--text-*", "initial"],
     ["--shadow-*", "initial"],
+    ["--breakpoint-*", "initial"],
+    ["--ease-*", "initial"],
+    ["--animate-*", "initial"],
     ["--font-sans", font],
     ...colorDecls(m, "light"),
   ];
+  // medium:, expanded:, large:, extra-large: (and max-*), in rem like Tailwind's own.
+  for (const [k, v] of Object.entries(m.breakpoint))
+    theme.push([
+      `--breakpoint-${kebab(k)}`,
+      `${Number((v / 16).toFixed(4))}rem`,
+    ]);
   for (const [k, v] of Object.entries(m.corner))
     theme.push([`--radius-${kebab(k)}`, v === 9999 ? "9999px" : rem(v)]);
   for (const [k, v] of Object.entries(m.size))
     theme.push([`--spacing-${kebab(k)}`, rem(v)]);
   for (const [k, v] of Object.entries(m.type))
     theme.push(...textDecls(`--text-${kebab(k)}`, v.web));
+  // Planned amounts (pencil): each style's weight with the modifier's delta
+  // and its axes with the modifier's slant, ready to use.
+  const pencil = m.amount.pencilModifier?.web;
+  for (const [k, v] of Object.entries(m.amount)) {
+    if (k === "pencilModifier" || !pencil) continue;
+    if (v.web.fontWeight !== undefined && pencil.fontWeightDelta !== undefined)
+      theme.push([
+        `--pencil-amount-${kebab(k)}-font-weight`,
+        String(v.web.fontWeight + pencil.fontWeightDelta),
+      ]);
+    if (pencil.fontVariationSettings)
+      theme.push([
+        `--pencil-amount-${kebab(k)}-font-variation-settings`,
+        [v.web.fontVariationSettings, pencil.fontVariationSettings]
+          .filter(Boolean)
+          .join(", "),
+      ]);
+  }
   for (const [k, v] of Object.entries(m.amount)) {
     if (k === "pencilModifier") {
       if (v.web.fontVariationSettings)
@@ -690,6 +724,27 @@ function tokensCss(m: Model): string {
   };
   motionDecls("", m.motion.web);
   motionDecls("standard-", m.motion.webStandard);
+  // Tailwind's ease-* utilities on Pocket's curves (ease-effects-fast…).
+  for (const [prefix, group] of [
+    ["", m.motion.web],
+    ["standard-", m.motion.webStandard],
+  ] as const)
+    for (const [k, v] of Object.entries(group))
+      theme.push([`--ease-${prefix}${kebab(k)}`, v.easing]);
+  // A bare transition-* (transition-colors…) runs on effects.default, not
+  // Tailwind's 150 ms ease.
+  const effects = m.motion.web.effectsDefault;
+  if (!effects)
+    throw new Error("tokens.json: motion.web.effectsDefault is missing");
+  theme.push(
+    ["--default-transition-duration", `${effects.duration}ms`],
+    ["--default-transition-timing-function", effects.easing],
+  );
+  // The loader's turn (06-motion-haptics § Loading): animate-spin.
+  const spin = m.motion.loader.spin;
+  if (spin === undefined)
+    throw new Error("tokens.json: motion.loader.spin is missing");
+  theme.push(["--animate-spin", `spin ${spin}ms linear infinite`]);
   for (const [k, v] of Object.entries(m.motion.stagger))
     theme.push([`--stagger-${kebab(k)}`, k === "cap" ? String(v) : `${v}ms`]);
   for (const [k, v] of Object.entries(m.motion.offset))
@@ -698,6 +753,14 @@ function tokensCss(m: Model): string {
     theme.push([`--scale-${kebab(k)}`, String(v)]);
   for (const [k, v] of Object.entries(m.motion.stateLayer))
     theme.push([`--state-layer-${kebab(k)}`, String(v)]);
+  // Material Symbols settings (07-iconography); the grade follows the scheme.
+  const { grade, ...iconSettings } = m.icon;
+  for (const [k, values] of Object.entries(iconSettings))
+    for (const [n, v] of Object.entries(values))
+      theme.push([`--icon-${kebab(k)}-${kebab(n)}`, String(v)]);
+  if (grade?.light === undefined || grade.dark === undefined)
+    throw new Error("tokens.json: icon.grade needs light and dark");
+  theme.push(["--icon-grade", String(grade.light)]);
 
   for (const [n, v] of theme) {
     if (v.includes("var("))
@@ -734,7 +797,7 @@ function tokensCss(m: Model): string {
  * --text-*--font-variation-settings and --font-feature-settings yourself.
  */
 
-${rules("@theme static", theme)}
+${rules("@theme static", theme).replace(/\n\}$/, `\n\n  @keyframes spin {\n    to {\n      transform: rotate(360deg);\n    }\n  }\n}`)}
 
 ${shadowUtilities}
 
@@ -743,7 +806,7 @@ ${shadowUtilities}
 }
 
 @media (prefers-color-scheme: dark) {
-${rules(":root", [...colorDecls(m, "dark"), ...darkShadows], "  ")}
+${rules(":root", [...colorDecls(m, "dark"), ...darkShadows, ["--icon-grade", String(grade.dark)]], "  ")}
 }
 
 @media (prefers-contrast: more) and (prefers-color-scheme: light) {

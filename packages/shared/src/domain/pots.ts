@@ -7,15 +7,18 @@ import {
   sortOrderSchema,
   timestampSchema,
 } from "./common";
+import { SCHEMA_MESSAGES } from "./messages";
 import { idSchema, monthKeySchema } from "./primitives";
 
 const potFields = {
   /** The savings account the pot lives in. */
   accountId: idSchema,
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1, { message: SCHEMA_MESSAGES.potName }),
   /** Material Symbols name. */
   icon: z.string().min(1),
-  startingBalance: centsSchema.min(0),
+  startingBalance: centsSchema.min(0, {
+    message: SCHEMA_MESSAGES.amountNegative,
+  }),
   targetAmount: positiveCentsSchema.nullable(),
   targetMonth: monthKeySchema.nullable(),
   sortOrder: sortOrderSchema,

@@ -1,0 +1,375 @@
+// The schedule summary (pocket-components § Schedule summary) and the text a
+// Plan row shows and speaks (Line row § Variants, Plan; plan.md
+// § Accessibility). Specified once, here, so Android and the web say exactly
+// the same thing. Pure: no clock, no React.
+//
+// Rules the book leaves implicit, settled in the design-system repass:
+// - A start month is named when it comes after the month shown, or always
+//   for an instalment purchase, whose span is the point (the book's examples:
+//   Prêt auto, started in 2024, reads _jusqu’à mars 2028_ alone; Ordinateur
+//   reads _de novembre 2026 à février 2027_). The line editor always names it.
+// - A month is named with its year only when that isn't the current year,
+//   _jusqu’à_ included; a range naming one year names both.
+// - The mode segment belongs to dated kinds (bill, income, savings) even
+//   while a draft has no day yet; the day segment needs the day.
+import type { Frequency, Line, LineKind } from "../domain/lines";
+import { type MonthKey, parseMonthKey } from "../domain/primitives";
+import {
+  addMonths,
+  budgetMonthRange,
+  type MonthStartRule,
+} from "../engine/calendar";
+import { capitalize, formatMonth, monthName } from "../format/dates";
+import { formatMoney, spokenMoney } from "../format/money";
+import type { Cents } from "../money";
+
+/** The schedule fields the sentence reads (a saved line or the editor's draft). */
+export type ScheduleLine = Pick<
+  Line,
+  | "kind"
+  | "amount"
+  | "frequency"
+  | "anchorMonth"
+  | "dueDay"
+  | "startMonth"
+  | "endMonth"
+  | "automatic"
+  | "paidFromPotId"
+  | "instalmentCount"
+>;
+
+export type ScheduleContext = {
+  /** The month shown (Plan's month switcher). */
+  month: MonthKey;
+  /** Today's budget month: a month in its year is named without the year. */
+  current: MonthKey;
+};
+
+/** 09-content § Glossary, _Fréquence_ options. */
+export const FREQUENCY_LABELS: Record<Frequency, string> = {
+  monthly: "Tous les mois",
+  weekly: "Chaque semaine",
+  every2: "Tous les 2 mois",
+  every3: "Tous les 3 mois",
+  every6: "Tous les 6 mois",
+  yearly: "Tous les ans",
+  once: "Une seule fois",
+};
+
+const EVERY: Partial<Record<Frequency, number>> = {
+  every2: 2,
+  every3: 3,
+  every6: 6,
+  yearly: 12,
+};
+
+/** The verb before a due day, by kind (_prélevé le 5_, _reçu le 5_, _versé le 28_; R16). */
+const DAY_VERB: Partial<Record<LineKind, string>> = {
+  bill: "prélevé",
+  income: "reçu",
+  savings: "versé",
+};
+
+const VOWEL = /^[aeiouyàâéèêëîïôûù]/i;
+
+/** _de mars_, _d’avril_: French elides _de_ before a vowel. */
+export function withDe(word: string): string {
+  return VOWEL.test(word) ? `d’${word}` : `de ${word}`;
+}
+
+/** French list: _janvier, avril, juillet et octobre_. */
+function joinAnd(items: string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} et ${items[items.length - 1]}`;
+}
+
+/** _mars_ in the current year, _mars 2028_ otherwise. */
+export function monthWords(month: MonthKey, current: MonthKey): string {
+  const [year, m] = parseMonthKey(month);
+  const [currentYear] = parseMonthKey(current);
+  return year === currentYear
+    ? monthName(m, "long")
+    : formatMonth(month, "long");
+}
+
+/** _le 5_, _le 1er_. */
+export function dayLabel(day: number): string {
+  return day === 1 ? "le 1er" : `le ${day}`;
+}
+
+export type ScheduleSegmentKind =
+  | "frequency"
+  | "months"
+  | "day"
+  | "mode"
+  | "bounds";
+export type ScheduleSegment = { kind: ScheduleSegmentKind; text: string };
+
+/** Segment 2: which months (yearly, once, every N months). */
+function monthsSegment(line: ScheduleLine, current: MonthKey): string | null {
+  if (line.frequency === "once") {
+    return line.anchorMonth
+      ? `en ${monthWords(line.anchorMonth, current)}`
+      : null;
+  }
+  const every = EVERY[line.frequency];
+  if (!every) return null;
+  const [, anchor] = parseMonthKey(line.anchorMonth ?? line.startMonth);
+  const months: string[] = [];
+  for (let m = 1; m <= 12; m++) {
+    if ((((m - anchor) % every) + every) % every === 0)
+      months.push(monthName(m, "long"));
+  }
+  return `en ${joinAnd(months)}`;
+}
+
+/** Segment 5: the bounds. */
+function boundsSegment(
+  line: ScheduleLine,
+  ctx: ScheduleContext,
+  alwaysStart: boolean,
+): string | null {
+  if (line.frequency === "once") return null; // its month replaces the bounds
+  const showStart =
+    alwaysStart || line.startMonth > ctx.month || line.instalmentCount !== null;
+  const end = line.endMonth;
+  if (showStart && end) {
+    const [startYear] = parseMonthKey(line.startMonth);
+    const [endYear] = parseMonthKey(end);
+    const [currentYear] = parseMonthKey(ctx.current);
+    // One year named, both named: _de novembre 2026 à février 2027_.
+    const years = startYear !== currentYear || endYear !== currentYear;
+    const words = (m: MonthKey) =>
+      years ? formatMonth(m, "long") : monthWords(m, ctx.current);
+    return `${withDe(words(line.startMonth))} à ${words(end)}`;
+  }
+  if (showStart)
+    return `à partir ${withDe(monthWords(line.startMonth, ctx.current))}`;
+  if (end) return `jusqu’à ${monthWords(end, ctx.current)}`;
+  return null;
+}
+
+/**
+ * The summary's segments, in order; the first one is the frequency, as in
+ * the glossary (capitalised). `alwaysStart`: the editor names the start month
+ * even when it has passed.
+ */
+export function scheduleSegments(
+  line: ScheduleLine,
+  ctx: ScheduleContext,
+  opts: { alwaysStart?: boolean } = {},
+): ScheduleSegment[] {
+  const segments: ScheduleSegment[] = [
+    { kind: "frequency", text: FREQUENCY_LABELS[line.frequency] },
+  ];
+  const months = monthsSegment(line, ctx.current);
+  if (months) segments.push({ kind: "months", text: months });
+  const verb = DAY_VERB[line.kind];
+  if (verb) {
+    if (line.dueDay !== null)
+      segments.push({ kind: "day", text: `${verb} ${dayLabel(line.dueDay)}` });
+    segments.push({
+      kind: "mode",
+      text: line.automatic ? "automatique" : "à valider",
+    });
+  }
+  const bounds = boundsSegment(line, ctx, opts.alwaysStart ?? false);
+  if (bounds) segments.push({ kind: "bounds", text: bounds });
+  return segments;
+}
+
+/** Joined with `, `, the first capitalised, no final period. */
+export function joinSegments(segments: ScheduleSegment[]): string {
+  return capitalize(segments.map((s) => s.text).join(", "));
+}
+
+const DROP_ORDER: ScheduleSegmentKind[] = ["bounds", "mode", "day", "months"];
+
+/** The droppable segments present, in the order they drop. */
+function droppable(segments: ScheduleSegment[]): ScheduleSegmentKind[] {
+  return DROP_ORDER.filter((kind) => segments.some((s) => s.kind === kind));
+}
+
+/**
+ * The segments left after dropping `drop` of them, whole, in the book's
+ * order: bounds, then mode, then day, then months. The frequency never drops.
+ */
+export function fitSegments(
+  segments: ScheduleSegment[],
+  drop: number,
+): ScheduleSegment[] {
+  const dropped = new Set(droppable(segments).slice(0, drop));
+  return segments.filter((s) => !dropped.has(s.kind));
+}
+
+/** _Tous les mois, prélevé le 5, automatique_: the row's and the detail's sentence. */
+export function scheduleSummary(
+  line: ScheduleLine,
+  ctx: ScheduleContext,
+): string {
+  return joinSegments(scheduleSegments(line, ctx));
+}
+
+/**
+ * The editor's live sentence: _780 € tous les mois, prélevé le 5,
+ * automatique, à partir de janvier_; weekly lines convert to the month shown
+ * (_35 € chaque semaine, soit 155 € en décembre_); a set-aside bill says
+ * _350 € tous les ans en juillet, payé par la provision_.
+ */
+export function editorSummary(
+  line: ScheduleLine,
+  ctx: ScheduleContext & { rules: MonthStartRule[] },
+): string {
+  const amount = formatMoney(line.amount);
+  const frequency = FREQUENCY_LABELS[line.frequency].toLowerCase();
+  if (line.frequency === "weekly") {
+    const { days } = budgetMonthRange(ctx.month, ctx.rules);
+    const monthly = Math.round((line.amount * days) / 7);
+    return `${amount} ${frequency}, soit ${formatMoney(monthly)} en ${monthWords(ctx.month, ctx.current)}`;
+  }
+  if (line.kind === "bill" && line.paidFromPotId !== null) {
+    const months = monthsSegment(line, ctx.current);
+    return `${amount} ${frequency}${months ? ` ${months}` : ""}, payé par la provision`;
+  }
+  const rest = scheduleSegments(line, ctx, { alwaysStart: true })
+    .slice(1)
+    .map((s) => s.text);
+  return [`${amount} ${frequency}`, ...rest].join(", ");
+}
+
+/** _35 € par semaine_: a weekly line's meta in Plan. */
+export function weeklyMeta(amount: Cents): string {
+  return `${formatMoney(amount)} par semaine`;
+}
+
+/** _780 € d’habitude_: an overridden month's meta. */
+export function usualMeta(amount: Cents): string {
+  return `${formatMoney(amount)} d’habitude`;
+}
+
+/** A Plan row's line in its month: `PlannedLine` fits, plus whether it is archived. */
+export type PlanLineText = {
+  line: ScheduleLine & Pick<Line, "name" | "subscription" | "rollover">;
+  month: MonthKey;
+  /** Planned for the month, rollover carry not included (`PlannedLine.planned`). */
+  planned: Cents;
+  override: Cents | null;
+  /** The rollover carry into this month (signed). */
+  carried: Cents;
+  /** Archived, still planned in its archive month (_Lignes archivées_). */
+  archived?: boolean;
+};
+
+/** The Material Symbols a Plan row's meta can end with (07-iconography § States and actions). */
+export type LineMetaIcon =
+  | "view_week"
+  | "edit_calendar"
+  | "bolt"
+  | "schedule"
+  | "autorenew"
+  | "redo";
+
+export type LineMeta = {
+  /** The full meta text. */
+  text: string;
+  /** The schedule's segments when the meta is the summary (they drop to fit); null for fixed text. */
+  segments: ScheduleSegment[] | null;
+  /** Markers after the text, in order; they follow their words. */
+  icons: LineMetaIcon[];
+};
+
+/**
+ * What a Plan row shows under the name (Line row § Variants, Plan): the
+ * schedule summary; a weekly line's weekly amount (`view_week` carries the
+ * frequency); an overridden month's usual amount; _Archivée_. Then the flags.
+ */
+export function lineMeta(row: PlanLineText, ctx: ScheduleContext): LineMeta {
+  const { line } = row;
+  if (row.archived) return { text: "Archivée", segments: null, icons: [] };
+  const flags: LineMetaIcon[] = [];
+  if (line.subscription) flags.push("autorenew");
+  if (line.rollover) flags.push("redo");
+
+  if (line.frequency === "weekly") {
+    const icons: LineMetaIcon[] = ["view_week"];
+    if (row.override !== null) icons.push("edit_calendar");
+    return {
+      text: weeklyMeta(line.amount),
+      segments: null,
+      icons: [...icons, ...flags],
+    };
+  }
+  if (row.override !== null) {
+    return {
+      text: usualMeta(line.amount),
+      segments: null,
+      icons: ["edit_calendar", ...flags],
+    };
+  }
+  const segments = scheduleSegments(line, ctx);
+  const mode: LineMetaIcon[] = segments.some((s) => s.kind === "mode")
+    ? [line.automatic ? "bolt" : "schedule"]
+    : [];
+  return { text: joinSegments(segments), segments, icons: [...mode, ...flags] };
+}
+
+/**
+ * The meta with `drop` schedule segments dropped. The icons stay: the mode's
+ * icon is the one left without its words once the mode segment drops
+ * (pocket-components § Line row, Meta icons). `lineMeta` gives no mode icon
+ * when the schedule has no mode segment at all.
+ */
+export function fitMeta(
+  meta: LineMeta,
+  drop: number,
+): { text: string; icons: LineMetaIcon[] } {
+  if (!meta.segments || drop === 0)
+    return { text: meta.text, icons: meta.icons };
+  return {
+    text: joinSegments(fitSegments(meta.segments, drop)),
+    icons: meta.icons,
+  };
+}
+
+/** How many segments `fitMeta` can drop before only the frequency is left. */
+export function maxDrop(meta: LineMeta): number {
+  return meta.segments ? droppable(meta.segments).length : 0;
+}
+
+/**
+ * The row's one spoken sentence (plan.md § Accessibility, R27):
+ * _Loyer, 780 euros prévus, tous les mois, prélevé le 5, automatique._
+ * Weekly: _Courses, 155 euros prévus, 35 euros par semaine._
+ * Rollover: _Cadeaux, 150 euros prévus en décembre, dont 30 reportés de novembre._
+ * Override: _Loyer, 0 euro prévu en janvier 2027, 780 euros d’habitude._
+ * Archived: _Loyer, 780 euros prévus, archivée._
+ */
+export function spokenLineLabel(
+  row: PlanLineText,
+  ctx: ScheduleContext,
+): string {
+  const { line } = row;
+  const amount = spokenMoney(row.planned + row.carried, { planned: true });
+  const inMonth = `${amount} en ${monthWords(row.month, ctx.current)}`;
+  if (row.archived) return `${line.name}, ${amount}, archivée.`;
+  if (row.carried > 0) {
+    const from = monthWords(addMonths(row.month, -1), ctx.current);
+    const carried = spokenMoney(row.carried).replace(/ euros?$/, "");
+    return `${line.name}, ${inMonth}, dont ${carried} reportés ${withDe(from)}.`;
+  }
+  if (line.frequency === "weekly") {
+    return `${line.name}, ${amount}, ${spokenMoney(line.amount)} par semaine.`;
+  }
+  if (row.override !== null) {
+    return `${line.name}, ${inMonth}, ${spokenMoney(line.amount)} d’habitude.`;
+  }
+  // Mid-sentence: the frequency loses its capital (no proper noun in it).
+  const schedule = scheduleSegments(line, ctx)
+    .map((s) =>
+      s.kind === "frequency"
+        ? s.text.charAt(0).toLowerCase() + s.text.slice(1)
+        : s.text,
+    )
+    .join(", ");
+  return `${line.name}, ${amount}, ${schedule}.`;
+}

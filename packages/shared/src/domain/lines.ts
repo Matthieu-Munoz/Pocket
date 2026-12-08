@@ -9,6 +9,7 @@ import {
   sortOrderSchema,
   timestampSchema,
 } from "./common";
+import { SCHEMA_MESSAGES as M } from "./messages";
 import { idSchema, monthKeySchema } from "./primitives";
 
 export const LINE_KINDS = ["income", "bill", "spending", "savings"] as const;
@@ -36,7 +37,7 @@ export const DATED_LINE_KINDS: readonly LineKind[] = [
 
 export const lineFields = {
   groupId: idSchema,
-  name: z.string().trim().min(1, { message: "Donne un nom à cette ligne" }),
+  name: z.string().trim().min(1, { message: M.lineName }),
   kind: lineKindSchema,
   /** Planned amount per occurrence; per week for a weekly line. */
   amount: positiveCentsSchema,
@@ -85,36 +86,30 @@ export function checkLineRules(
   const issue = (path: string, message: string) =>
     ctx.addIssue({ code: "custom", path: [path], message });
   if (line.frequency === "weekly" && line.kind !== "spending") {
-    issue(
-      "frequency",
-      "Seule une dépense courante peut se prévoir par semaine",
-    );
+    issue("frequency", M.weeklyNotSpending);
   }
   if (
     line.kind &&
     DATED_LINE_KINDS.includes(line.kind) &&
     (line.dueDay === null || line.dueDay === undefined)
   ) {
-    issue("dueDay", "Choisis un jour entre 1 et 31");
+    issue("dueDay", M.dayOutOfRange);
   }
   if (line.frequency === "once" && !line.anchorMonth) {
-    issue("anchorMonth", "Choisis le mois");
+    issue("anchorMonth", M.onceWithoutMonth);
   }
   if (line.startMonth && line.endMonth && line.endMonth < line.startMonth) {
-    issue("endMonth", "La fin doit être après le début");
+    issue("endMonth", M.endBeforeStart);
   }
   if (line.kind === "savings" && !line.potId) {
-    issue("potId", "Choisis la poche");
+    issue("potId", M.savingsWithoutPot);
   }
   const hasTotal =
     line.instalmentTotal !== null && line.instalmentTotal !== undefined;
   const hasCount =
     line.instalmentCount !== null && line.instalmentCount !== undefined;
   if (hasTotal !== hasCount) {
-    issue(
-      hasTotal ? "instalmentCount" : "instalmentTotal",
-      "Indique le montant total et le nombre de mois",
-    );
+    issue(hasTotal ? "instalmentCount" : "instalmentTotal", M.instalmentHalf);
   }
 }
 
