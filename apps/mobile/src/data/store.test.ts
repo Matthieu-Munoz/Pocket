@@ -7,7 +7,7 @@ import {
   type SyncResult,
   type Transaction,
 } from "@pocket/shared";
-import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { QueuedOp } from "./queue";
 import { createMemoryStorage, emptyQueue, type Storage } from "./storage";
 import {
@@ -15,8 +15,6 @@ import {
   type DataStore,
   type DataStoreDeps,
   nextRetryDelay,
-  type Session,
-  sessionAction,
 } from "./store";
 import { bootstrapFixture, ids, tid, upsertBody } from "./test-fixtures";
 import type { BalanceEngine } from "./view";
@@ -185,7 +183,6 @@ async function flush() {
 let server: ReturnType<typeof fakeServer>;
 let clock: ReturnType<typeof fakeTimers>;
 let storage: Storage;
-let onUnauthorized: Mock<() => void>;
 
 function makeStore(overrides: Partial<DataStoreDeps> = {}): DataStore {
   let n = 0;
@@ -196,7 +193,6 @@ function makeStore(overrides: Partial<DataStoreDeps> = {}): DataStore {
     now: () => new Date("2026-12-10T09:00:00.000Z"),
     timers: clock.timers,
     engine: flatEngine,
-    onUnauthorized,
     ...overrides,
   });
 }
@@ -216,7 +212,6 @@ beforeEach(() => {
   server = fakeServer();
   clock = fakeTimers();
   storage = createMemoryStorage();
-  onUnauthorized = vi.fn<() => void>();
 });
 
 describe("nextRetryDelay", () => {
@@ -516,16 +511,6 @@ describe("network failures and retries", () => {
     expect(server.rows.get(T1)?.amount).toBe(1500);
     expect((await storage.loadQueue()).pending).toEqual([]);
   });
-
-  it("a 401 hands over to auth: the queue is kept and nothing is retried", async () => {
-    const store = await cachedStore();
-    server.setMode(new ApiError(401, "unauthorized", "x"));
-    await store.saveTransaction(T1, upsertBody());
-    await flush();
-    expect(onUnauthorized).toHaveBeenCalledOnce();
-    expect((await storage.loadQueue()).pending).toHaveLength(1);
-    expect(clock.delays()).toEqual([]);
-  });
 });
 
 describe("offline", () => {
@@ -673,32 +658,6 @@ describe("cache and refresh", () => {
     expect(store.getLocal().error).toBeNull();
   });
 
-  it("clear (logout) forgets the cache and the queue, here and in storage", async () => {
-    const store = await cachedStore();
-    store.setOnline(false);
-    await store.saveTransaction(T1, upsertBody());
-    await store.clear();
-    expect(store.getLocal().data).toBeNull();
-    expect(store.getStatus()).toEqual({
-      state: "offline",
-      queued: 0,
-      failed: 0,
-    });
-    expect(await storage.loadCache()).toBeNull();
-    expect(await storage.loadQueue()).toEqual(emptyQueue());
-  });
-
-  it("an answer that lands after clear is dropped", async () => {
-    const store = await cachedStore();
-    const release = server.hold();
-    await store.saveTransaction(T1, upsertBody());
-    await store.clear();
-    release();
-    await flush();
-    expect(await storage.loadQueue()).toEqual(emptyQueue());
-    expect(store.getLocal().data).toBeNull();
-  });
-
   it("listeners hear every change; snapshots are stable between changes", async () => {
     const store = await cachedStore();
     const listener = vi.fn();
@@ -711,27 +670,5 @@ describe("cache and refresh", () => {
     expect(listener).toHaveBeenCalled();
     expect(store.getLocal()).not.toBe(a);
     unsubscribe();
-  });
-});
-
-describe("sessionAction", () => {
-  const s = (status: Session["status"], expired = false): Session => ({
-    status,
-    expired,
-  });
-
-  it("logout (signed in → signed out, not expired) clears the cache and the queue", () => {
-    expect(sessionAction(s("signedIn"), s("signedOut"))).toBe("clear");
-  });
-
-  it("an expired session keeps everything, also at the next launch", () => {
-    expect(sessionAction(s("signedIn"), s("signedOut", true))).toBeNull();
-    expect(sessionAction(s("loading"), s("signedOut"))).toBeNull();
-  });
-
-  it("signing in (at launch or at the login screen) fetches the bootstrap", () => {
-    expect(sessionAction(s("loading"), s("signedIn"))).toBe("refresh");
-    expect(sessionAction(s("signedOut", true), s("signedIn"))).toBe("refresh");
-    expect(sessionAction(s("signedIn"), s("signedIn"))).toBeNull();
   });
 });

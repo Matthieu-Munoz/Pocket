@@ -100,15 +100,6 @@ describe.each(implementations)("%s storage", (_name, make) => {
     expect(await storage.loadQueue()).toEqual(shorter);
   });
 
-  it("clear forgets the cache and the queue", async () => {
-    const storage = await make();
-    await storage.saveCache(bootstrapFixture());
-    await storage.saveQueue(queue);
-    await storage.clear();
-    expect(await storage.loadCache()).toBeNull();
-    expect(await storage.loadQueue()).toEqual(emptyQueue());
-  });
-
   it("hands back copies, not the objects it was given", async () => {
     const storage = await make();
     const cache = bootstrapFixture();
@@ -154,7 +145,7 @@ describe("sqlite storage", () => {
     expect(await storage.loadCache()).toBeNull();
   });
 
-  it("never holds the session token", async () => {
+  it("keeps only the cache and the queue", async () => {
     const file = new DatabaseSync(":memory:");
     const storage = createSqliteStorage(nodeSqlDb(file));
     await storage.saveCache(bootstrapFixture());

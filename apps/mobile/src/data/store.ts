@@ -1,6 +1,6 @@
 // The phone's data store: the cache, the queue, and the sync runner
 // (patterns.md § Offline and sync). No React and no Expo here: device.ts wires
-// it to SQLite, the network, the app state and the session, and tests drive it
+// it to SQLite, the network and the app state, and tests drive it
 // with a fake API, in-memory storage and hand-run timers.
 //
 // - Mutations change the queue at once, store it, then sync if online.
@@ -10,7 +10,6 @@
 // - A network failure (or a 5xx, or an unreadable answer) keeps everything
 //   and retries after 5 s, 30 s, 2 min, then waits for the next trigger. The
 //   server replays results by op id, so a resent batch never duplicates.
-// - A 401 hands over to auth; the queue is never dropped by an expired session.
 import {
   type ApiClient,
   ApiError,
@@ -23,7 +22,6 @@ import {
   type TransactionUpsert,
   transactionUpsertSchema,
 } from "@pocket/shared";
-import type { Session } from "./auth";
 import {
   applyResults,
   discardFailed,
@@ -40,8 +38,6 @@ import {
 import { emptyQueue, type Storage } from "./storage";
 import { applyQueue, type BalanceEngine, type LocalData } from "./view";
 
-export type { Session };
-
 const RETRY_DELAYS = [5_000, 30_000, 120_000];
 
 /** Wait before retry number `attempt` (0-based) after a network failure; null: wait for a trigger. */
@@ -51,22 +47,6 @@ export function nextRetryDelay(attempt: number): number | null {
 
 /** On foreground, a cache older than this is fetched again (otherwise only the queue is sent). */
 export const FOREGROUND_REFRESH_AFTER_MS = 5 * 60_000;
-
-/**
- * What a session change means for the data: logout (signed in → signed out by
- * the person) clears it; an expired session keeps everything, the queue
- * included, also when the app starts again without a token; signing in fetches.
- */
-export function sessionAction(
-  previous: Session,
-  next: Session,
-): "clear" | "refresh" | null {
-  if (previous.status === "signedIn" && next.status === "signedOut")
-    return next.expired ? null : "clear";
-  if (previous.status !== "signedIn" && next.status === "signedIn")
-    return "refresh";
-  return null;
-}
 
 export type SyncState = "idle" | "offline" | "sending" | "failed";
 export type SyncStatus = { state: SyncState; queued: number; failed: number };
@@ -91,8 +71,6 @@ export type DataStoreDeps = {
   timers?: Timers;
   /** Defaults to the engine's balance functions. */
   engine?: BalanceEngine;
-  /** A 401: the session is over (auth shows the login screen). */
-  onUnauthorized?: () => void;
 };
 
 export type DataStore = {
@@ -116,8 +94,6 @@ export type DataStore = {
   refresh(): Promise<void>;
   /** App back in the foreground: refresh if the cache is old and the phone online, else sync. */
   onForeground(): Promise<void>;
-  /** Logout: forget the cache and the queue. */
-  clear(): Promise<void>;
   dispose(): void;
 };
 
@@ -163,8 +139,6 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   /** The last sync couldn't reach the server: shown as offline. */
   let unreachable = false;
   let sending = false;
-  /** Bumped by clear(): answers to older requests are dropped. */
-  let generation = 0;
   let attempt = 0;
   let retryTimer: unknown = null;
   let inFlight: Promise<void> | null = null;
@@ -260,7 +234,6 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
 
   /** One `POST sync` of everything sendable. */
   async function sendOnce(): Promise<void> {
-    const gen = generation;
     const ops = sendable(queue);
     if (ops.length === 0 || !online) return;
     // Stored as attempted before sending: an op id the server may have seen
@@ -273,22 +246,14 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     emit();
     try {
       await persistQueue();
-      if (gen !== generation) return;
       const { results } = await api.sync({ body: { ops } });
-      if (gen !== generation) return;
       queue = applyResults(queue, results.map(settledResult));
       unreachable = false;
       attempt = 0;
       cancelRetry();
       await persistQueue();
     } catch (caught) {
-      if (gen !== generation) return;
       const err = toApiError(caught);
-      if (err.status === 401) {
-        again = false;
-        deps.onUnauthorized?.();
-        return;
-      }
       if (err.status === 400 || err.code === "invalid") {
         // Find the ops that break the contract (written by an older app):
         // they fail alone, the rest goes again at once.
@@ -313,10 +278,8 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       again = false;
       scheduleRetry();
     } finally {
-      if (gen === generation) {
-        sending = false;
-        emit();
-      }
+      sending = false;
+      emit();
     }
   }
 
@@ -327,7 +290,6 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       again = true;
       return inFlight;
     }
-    const gen = generation;
     let done = noop;
     const run = new Promise<void>((resolve) => {
       done = resolve;
@@ -338,7 +300,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
         do {
           again = false;
           await sendOnce();
-        } while (again && gen === generation);
+        } while (again);
       } finally {
         if (inFlight === run) inFlight = null;
         done();
@@ -355,15 +317,12 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
 
   function start(): Promise<void> {
     starting ??= (async () => {
-      const gen = generation;
       const [storedCache, storedQueue] = await Promise.all([
         storage.loadCache().catch(() => null),
         storage.loadQueue().catch(() => emptyQueue()),
       ]);
-      if (gen === generation) {
-        cache = storedCache;
-        queue = storedQueue;
-      }
+      cache = storedCache;
+      queue = storedQueue;
       loaded = true;
       emit();
     })();
@@ -374,11 +333,10 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     change: (q: QueueState, ctx: QueueContext) => QueueState,
   ): Promise<void> {
     await start();
-    const gen = generation;
     queue = change(queue, context());
     emit();
     await persistQueue();
-    if (gen === generation && online) void syncNow();
+    if (online) void syncNow();
   }
 
   function refresh(): Promise<void> {
@@ -386,11 +344,9 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     const run = (async () => {
       await start();
       await syncNow();
-      const gen = generation;
       const inCacheSoon = new Set(queue.sent.map((o) => o.op.opId));
       try {
         const bootstrap = await api.bootstrap();
-        if (gen !== generation) return;
         cache = bootstrap;
         queue = forgetSent(queue, inCacheSoon);
         error = null;
@@ -401,9 +357,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
           persistQueue(),
         ]);
       } catch (caught) {
-        if (gen !== generation) return;
         const err = toApiError(caught);
-        if (err.status === 401) deps.onUnauthorized?.();
         error = err;
         emit();
         throw err;
@@ -455,24 +409,6 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       const stale =
         now().getTime() - lastBootstrapAt > FOREGROUND_REFRESH_AFTER_MS;
       return stale && online ? refresh().catch(noop) : syncNow();
-    },
-
-    async clear() {
-      generation++;
-      cancelRetry();
-      attempt = 0;
-      sending = false;
-      again = false;
-      unreachable = false;
-      inFlight = null;
-      refreshing = null;
-      cache = null;
-      queue = emptyQueue();
-      error = null;
-      memo = null;
-      lastBootstrapAt = 0;
-      emit();
-      await storage.clear().catch(noop);
     },
 
     dispose() {

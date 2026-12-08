@@ -1,7 +1,6 @@
 // Loads the stored plan for the Plan tab, and again each time the tab comes
 // back into focus (the web may have changed it). A refresh keeps the plan on
-// screen; only the first load shows the skeleton. A 401 ends the session
-// through the API client (the login screen then covers everything).
+// screen; only the first load shows the skeleton.
 import {
   ApiError,
   ERROR_MESSAGES,

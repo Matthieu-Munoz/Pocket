@@ -2,9 +2,7 @@
 // `TextField` with Pocket's tokens: `surfaceContainerHigh` container, label
 // and value in the text instances, error text from the caller.
 import {
-  Icon as ComposeIcon,
   TextField as ComposeTextField,
-  IconButton,
   Text,
   type TextFieldImeAction,
   type TextFieldKeyboardType,
@@ -14,13 +12,10 @@ import {
 import {
   testID as composeTestID,
   fillMaxWidth,
-  semantics,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { type Ref, useState } from "react";
-import { COPY } from "../copy";
+import type { Ref } from "react";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
-import { useSymbolSource } from "./Icon";
 import { PocketHost } from "./PocketHost";
 
 export type TextFieldProps = {
@@ -31,8 +26,6 @@ export type TextFieldProps = {
   supportingText?: string | null;
   /** Error text under the field; puts the field in its error state. */
   errorText?: string | null;
-  /** A password field: masked, with the show/hide toggle, and the `password` autofill hint. */
-  password?: boolean;
   keyboardType?: TextFieldKeyboardType;
   imeAction?: TextFieldImeAction;
   /** The IME action key (_Done_, _Go_…) was pressed. */
@@ -48,7 +41,6 @@ export function TextField({
   onChangeText,
   supportingText,
   errorText,
-  password = false,
   keyboardType,
   imeAction = "done",
   onSubmit,
@@ -59,10 +51,6 @@ export function TextField({
 }: TextFieldProps) {
   const { colors } = useTheme();
   const value = useNativeState("");
-  const [visible, setVisible] = useState(false);
-  const visibilitySource = useSymbolSource(
-    visible ? "visibility_off" : "visibility",
-  );
   const isError = Boolean(errorText);
   const below = errorText ?? supportingText ?? null;
   const body = textStyle("bodyLarge");
@@ -80,16 +68,7 @@ export function TextField({
         autoFocus={autoFocus}
         readOnly={readOnly}
         isError={isError}
-        visualTransformation={password && !visible ? "password" : "none"}
-        keyboardOptions={{
-          keyboardType: password
-            ? visible
-              ? "passwordVisible"
-              : "password"
-            : keyboardType,
-          autoCorrectEnabled: !password,
-          imeAction,
-        }}
+        keyboardOptions={{ keyboardType, imeAction }}
         keyboardActions={{ onDone: submit, onGo: submit, onSend: submit }}
         textStyle={{
           fontFamily: body.fontFamily,
@@ -117,28 +96,11 @@ export function TextField({
           unfocusedTrailingIconColor: colors.onSurfaceVariant,
           errorTrailingIconColor: colors.error,
         }}
-        modifiers={[
-          fillMaxWidth(),
-          ...(password ? [semantics({ contentType: "password" })] : []),
-          ...(testID ? [composeTestID(testID)] : []),
-        ]}
+        modifiers={[fillMaxWidth(), ...(testID ? [composeTestID(testID)] : [])]}
       >
         <ComposeTextField.Label>
           <Text style={{ fontFamily: body.fontFamily }}>{label}</Text>
         </ComposeTextField.Label>
-        {password && visibilitySource ? (
-          <ComposeTextField.TrailingIcon>
-            <IconButton onClick={() => setVisible((v) => !v)}>
-              <ComposeIcon
-                source={visibilitySource}
-                size={24}
-                contentDescription={
-                  visible ? COPY.login.hidePassword : COPY.login.showPassword
-                }
-              />
-            </IconButton>
-          </ComposeTextField.TrailingIcon>
-        ) : null}
         {below ? (
           <ComposeTextField.SupportingText>
             <Text
