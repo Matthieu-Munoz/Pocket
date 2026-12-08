@@ -60,7 +60,7 @@ export function splitOptional(label: string): [string, string | null] {
 }
 
 /** Focus within the box and mouse hover, which fieldLook turns into a look. */
-function useFieldInteraction() {
+function useFieldInteraction(forced?: FieldDemoState) {
   const ref = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -72,8 +72,8 @@ function useFieldInteraction() {
 
   return {
     ref,
-    focused,
-    hovered,
+    focused: forced?.focused ?? focused,
+    hovered: forced?.hovered ?? hovered,
     handlers: {
       onFocus: () => setFocused(true),
       onBlur: (event: FocusEvent<HTMLDivElement>) => {
@@ -88,7 +88,11 @@ function useFieldInteraction() {
   };
 }
 
+/** Holds a field in a state, for the /kit gallery only. */
+export type FieldDemoState = { focused?: boolean; hovered?: boolean };
+
 export type FieldFrameProps = {
+  demoState?: FieldDemoState;
   /** The control's id, which the label points at. */
   id: string;
   label: string;
@@ -133,8 +137,9 @@ export function FieldFrame({
   belowEnd,
   className,
   children,
+  demoState,
 }: FieldFrameProps) {
-  const { ref, focused, hovered, handlers } = useFieldInteraction();
+  const { ref, focused, hovered, handlers } = useFieldInteraction(demoState);
   const look = fieldClasses(fieldLook({ focused, hovered, error, disabled }));
   const [name, optional] = splitOptional(label);
   return (

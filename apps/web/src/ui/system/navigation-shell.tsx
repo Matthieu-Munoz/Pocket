@@ -22,7 +22,7 @@ type AddAction = { addHref?: string; onAdd?: () => void };
  * below 600px, rail from 600 to 839px, the 248px sidebar from 840px. The
  * current destination carries the yellow indicator; the Add button is the
  * pocket (sidebar button, rail FAB, compact FAB). Until Phase 2 brings Add,
- * it is shown disabled.
+ * the sidebar and rail show it disabled and compact windows have no FAB.
  */
 export function NavigationShell({
   children,
@@ -79,14 +79,17 @@ export function NavigationShell({
         </main>
       </div>
 
-      <div className="fixed end-4 bottom-[calc(var(--spacing-navigation-bar)+1rem+env(safe-area-inset-bottom))] z-30 min-[600px]:hidden">
-        <AddButton
-          placement="fab"
-          label="Ajouter une dépense"
-          href={addHref}
-          onClick={onAdd}
-        />
-      </div>
+      {/* The compact FAB floats over content: shown only once Add exists. */}
+      {addHref || onAdd ? (
+        <div className="fixed end-4 bottom-[calc(var(--spacing-navigation-bar)+1rem+env(safe-area-inset-bottom))] z-30 min-[600px]:hidden">
+          <AddButton
+            placement="fab"
+            label="Ajouter une dépense"
+            href={addHref}
+            onClick={onAdd}
+          />
+        </div>
+      ) : null}
       <BottomBar active={active} />
     </div>
   );

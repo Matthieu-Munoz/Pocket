@@ -23,7 +23,9 @@ export function Wordmark({
   tone?: MarkTone;
   decorative?: boolean;
 }) {
-  const classes = cx("h-wordmark-sidebar w-auto", FILL[tone], className);
+  // The height comes from className when given (size utilities don't
+  // override each other by their order in className).
+  const classes = cx("w-auto", FILL[tone], className ?? "h-wordmark-sidebar");
   if (decorative) {
     return (
       <svg viewBox={WORDMARK.viewBox} className={classes} aria-hidden>
@@ -63,7 +65,7 @@ export function PocketGlyph({
     <svg
       viewBox={POCKET_GLYPH.viewBox}
       aria-hidden
-      className={cx("size-12", FILL[tone], className)}
+      className={cx(FILL[tone], className ?? "size-12")}
     >
       {bar ? (
         <>

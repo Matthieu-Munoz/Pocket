@@ -119,6 +119,20 @@
   font-weight: 600;
 }
 
+/* The hero amount (03-typography § Amount styles): Tailwind applies size,
+   line height, tracking and weight; these add the axes and tabular figures. */
+@utility text-amount-hero {
+  font-variation-settings: var(--text-amount-hero--font-variation-settings);
+  font-feature-settings: var(--text-amount-hero--font-feature-settings);
+}
+
+@utility text-amount-hero-cents {
+  font-variation-settings: var(
+    --text-amount-hero-cents--font-variation-settings
+  );
+  font-feature-settings: var(--text-amount-hero-cents--font-feature-settings);
+}
+
 /* Pencil: planned amounts are slanted (slnt −10); the weight drop is set by MoneyText. */
 @utility num-pencil {
   font-feature-settings: "tnum", "lnum";

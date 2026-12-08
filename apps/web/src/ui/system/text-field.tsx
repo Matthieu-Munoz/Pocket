@@ -7,7 +7,7 @@ import {
   useId,
 } from "react";
 import { cx } from "./cx";
-import { FieldFrame } from "./field-frame";
+import { type FieldDemoState, FieldFrame } from "./field-frame";
 import { Icon } from "./icon";
 
 export type TextFieldProps = Omit<
@@ -36,6 +36,8 @@ export type TextFieldProps = Omit<
   short?: boolean;
   /** Class on the outer wrapper. */
   className?: string;
+  /** Holds the field focused or hovered: the /kit gallery only. */
+  demoState?: FieldDemoState;
 };
 
 /** Pocket's text field: label above, white box, focus halo (rebrand § Text fields). */
@@ -52,6 +54,7 @@ export function TextField({
   className,
   id,
   disabled,
+  demoState,
   ...input
 }: TextFieldProps) {
   const autoId = useId();
@@ -71,6 +74,7 @@ export function TextField({
       live={errorLive}
       short={short}
       className={className}
+      demoState={demoState}
     >
       <input
         id={fieldId}

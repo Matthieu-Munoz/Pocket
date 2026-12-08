@@ -34,6 +34,18 @@ describe("NavigationShell", () => {
     expect(html).toMatch(/<button[^>]*>.*?Ajouter<\/button>/);
     expect(html).toContain('aria-label="Ajouter une dépense"');
   });
+
+  it("floats the compact FAB only once Add has somewhere to go", () => {
+    const fabs = (h: string) =>
+      h.split('aria-label="Ajouter une dépense"').length - 1;
+    expect(fabs(html)).toBe(1); // the rail's, disabled
+    const withAdd = renderToStaticMarkup(
+      <NavigationShell onAdd={() => {}}>
+        <p>Contenu</p>
+      </NavigationShell>,
+    );
+    expect(fabs(withAdd)).toBe(2);
+  });
 });
 
 describe("TopAppBar", () => {
