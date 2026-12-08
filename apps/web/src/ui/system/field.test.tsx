@@ -1,7 +1,7 @@
 import { fieldLook, type IsoDate } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DateField } from "./date-field";
+import { acceptDate, DateField } from "./date-field";
 import { fieldClasses, splitOptional } from "./field-frame";
 import { MoneyField } from "./money-field";
 import { NotesField } from "./notes-field";
@@ -183,6 +183,29 @@ describe("DateField", () => {
     expect(html).toContain('type="date"');
     expect(html).toContain('value="2026-12-10"');
     expect(html).toContain('max="2026-12-31"');
+  });
+});
+
+describe("acceptDate", () => {
+  const today = "2026-12-10" as IsoDate;
+
+  it("passes a complete day on or before max", () => {
+    expect(acceptDate("2026-12-10", today)).toBe("2026-12-10");
+    expect(acceptDate("2026-11-30", today)).toBe("2026-11-30");
+  });
+
+  it("drops a day typed past max (the picker limit does not stop the keyboard)", () => {
+    expect(acceptDate("2026-12-25", today)).toBeNull();
+    expect(acceptDate("2027-01-01", today)).toBeNull();
+  });
+
+  it("drops cleared or half-typed values", () => {
+    expect(acceptDate("", today)).toBeNull();
+    expect(acceptDate("2026-12", today)).toBeNull();
+  });
+
+  it("passes any complete day when there is no max", () => {
+    expect(acceptDate("2030-01-01", undefined)).toBe("2030-01-01");
   });
 });
 

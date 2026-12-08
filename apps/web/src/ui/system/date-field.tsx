@@ -21,6 +21,20 @@ export type DateFieldProps = {
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
+ * The day the field hands to its parent, or null to keep the last valid one.
+ * A native `max` only limits the picker: a day typed on the keyboard can land
+ * past it, so it is checked here too (ISO days compare as strings).
+ */
+export function acceptDate(
+  next: string,
+  max: IsoDate | undefined,
+): IsoDate | null {
+  if (!ISO_DATE.test(next)) return null;
+  if (max !== undefined && next > max) return null;
+  return next as IsoDate;
+}
+
+/**
  * A date in the field anatomy: the browser's own date input and picker
  * (native container, themed through `color-scheme`), never a custom calendar.
  */
@@ -58,9 +72,9 @@ export function DateField({
         aria-invalid={hasError || undefined}
         aria-describedby={below ? `${fieldId}-support` : undefined}
         onChange={(event) => {
-          const next = event.target.value;
-          // Cleared or half-typed dates keep the last valid value.
-          if (ISO_DATE.test(next)) onChange(next as IsoDate);
+          // Cleared, half-typed or past-max dates keep the last valid value.
+          const next = acceptDate(event.target.value, max);
+          if (next !== null) onChange(next);
         }}
         className={cx(
           "min-w-0 flex-1 self-stretch bg-transparent px-4 text-body-large outline-none",
