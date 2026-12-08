@@ -13,6 +13,8 @@ import {
   monthName,
   monthOf,
   parseMonthKey,
+  type SetupPatch,
+  type SetupState,
   type SetupStep,
   spokenRange,
 } from "@pocket/shared";
@@ -44,6 +46,32 @@ export function nextStep(step: SetupPhaseStep): SetupPhaseStep | null {
 export function previousStep(step: SetupPhaseStep): SetupPhaseStep | null {
   const i = SETUP_PHASE_STEPS.indexOf(step);
   return i > 0 ? (SETUP_PHASE_STEPS[i - 1] ?? null) : null;
+}
+
+/**
+ * Where the signed-in app sends an account whose setup hasn't begun:
+ * Premiers pas, step 1 (setup.md § Entry points: after the first login, when
+ * no setup exists). The settings row starts at step 1 and step 1's
+ * _Continuer_ moves it on, so "at step 1, not done" means not begun. Once
+ * begun, or left with _Terminer plus tard_, Plan's empty state offers
+ * _Reprendre les premiers pas_ instead.
+ */
+export function firstLoginRedirect(state: SetupState): string | null {
+  const first = SETUP_PHASE_STEPS[0];
+  return state.doneAt === null && state.step === first
+    ? `/setup/${first}`
+    : null;
+}
+
+/**
+ * _Terminer plus tard_ before step 1 is done marks setup as left for later
+ * (no step, not done: Plan resumes it at step 1), so the app stops sending
+ * the account back to it. Further on, the stored step stays as it is.
+ */
+export function finishLaterPatch(state: SetupState): SetupPatch | null {
+  return state.doneAt === null && state.step === SETUP_PHASE_STEPS[0]
+    ? { step: null }
+    : null;
 }
 
 /** _Étape 4 sur 5_ (09-content § Setup progress). */

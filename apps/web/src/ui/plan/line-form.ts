@@ -257,3 +257,48 @@ export function monthOptions(
   }
   return options;
 }
+
+/**
+ * `monthOptions`, plus each month of `keep` outside the range (a stored value
+ * stays selectable), in month order.
+ */
+export function monthOptionsKeeping(
+  around: MonthKey,
+  before: number,
+  after: number,
+  keep: readonly (MonthKey | null)[],
+): { value: MonthKey; label: string }[] {
+  const options = monthOptions(around, before, after);
+  for (const month of keep) {
+    if (month !== null && !options.some((o) => o.value === month)) {
+      options.push(...monthOptions(month, 0, 0));
+    }
+  }
+  // Month keys sort as strings.
+  return options.sort((a, b) =>
+    a.value < b.value ? -1 : a.value > b.value ? 1 : 0,
+  );
+}
+
+/**
+ * _Changer pour un mois_'s month picker (plan.md § Month overrides: future
+ * and past open months), the same span as the editor's month fields: two
+ * years back, three ahead, and the month it opened on.
+ */
+export function overrideMonthOptions(
+  current: MonthKey,
+  selected: MonthKey,
+): { value: MonthKey; label: string }[] {
+  return monthOptionsKeeping(current, 24, 36, [selected]);
+}
+
+/**
+ * A pot's _Objectif_ month (setup step 3): from this month on, and the stored
+ * month even once it has passed (setup resumed later), so saving keeps it.
+ */
+export function targetMonthOptions(
+  current: MonthKey,
+  stored: MonthKey | null,
+): { value: MonthKey; label: string }[] {
+  return monthOptionsKeeping(current, 0, 120, [stored]);
+}

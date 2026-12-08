@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  addMonths,
   type Cents,
   capitalize,
   formatMonth,
@@ -22,7 +21,7 @@ import { MoneyField } from "@/ui/system/money-field";
 import { formatMoneyInput } from "@/ui/system/money-field-logic";
 import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { monthOptions } from "./line-form";
+import { overrideMonthOptions } from "./line-form";
 
 /** _Décembre 2026_, or _Décembre_ in the current year. */
 function monthTitle(month: MonthKey, current: MonthKey): string {
@@ -188,10 +187,7 @@ function OverrideForm({
   const [error, setError] = useState<string | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const options = monthOptions(current, 0, 12);
-  if (!options.some((o) => o.value === m)) {
-    options.push(...monthOptions(addMonths(m, 0), 0, 0));
-  }
+  const options = overrideMonthOptions(current, month);
 
   return (
     <form

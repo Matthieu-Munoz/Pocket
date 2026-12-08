@@ -10,6 +10,8 @@ import {
   type LineForm,
   lineFormFromLine,
   monthOptions,
+  overrideMonthOptions,
+  targetMonthOptions,
   validateLineForm,
   yearlyAnchor,
 } from "./line-form";
@@ -187,5 +189,42 @@ describe("monthOptions", () => {
       { value: "2027-01", label: "Janvier 2027" },
       { value: "2027-02", label: "Février 2027" },
     ]);
+  });
+});
+
+describe("month pickers don't depend on the day they open (review: E2E run date)", () => {
+  const values = (options: { value: MonthKey }[]) =>
+    options.map((o) => o.value);
+
+  it("_Changer pour un mois_ offers past open months too, in order", () => {
+    // Opened in juin 2027 for a line viewed in février 2027.
+    const options = values(
+      overrideMonthOptions("2027-06" as MonthKey, "2027-02" as MonthKey),
+    );
+    expect(options).toContain("2027-01");
+    expect(options).toContain("2027-02");
+    expect(options).toContain("2028-06");
+    expect(options).toEqual([...options].sort());
+    expect(new Set(options).size).toBe(options.length);
+  });
+
+  it("_Changer pour un mois_ keeps a far month it was opened on", () => {
+    const options = values(
+      overrideMonthOptions("2026-12" as MonthKey, "2031-05" as MonthKey),
+    );
+    expect(options).toContain("2031-05");
+    expect(options).toEqual([...options].sort());
+  });
+
+  it("a pot's target month keeps its stored month once that month has passed", () => {
+    // Voyage targets juin 2027; setup resumed in septembre 2027.
+    const options = values(
+      targetMonthOptions("2027-09" as MonthKey, "2027-06" as MonthKey),
+    );
+    expect(options[0]).toBe("2027-06");
+    expect(options[1]).toBe("2027-09");
+    expect(values(targetMonthOptions("2027-09" as MonthKey, null))[0]).toBe(
+      "2027-09",
+    );
   });
 });

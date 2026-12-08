@@ -27,25 +27,19 @@ test("an empty field asks for the password", async ({ page }) => {
   await expect(page.getByText("Indique ton mot de passe")).toBeVisible();
 });
 
-test("the right password lands on /plan", async ({ page }) => {
+test("the right password opens Premiers pas on a fresh database", async ({
+  page,
+}) => {
   await page.goto("/plan");
   await expect(page).toHaveURL("/login?next=%2Fplan");
   await page.getByLabel("Mot de passe", { exact: true }).fill(E2E_PASSWORD);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page).toHaveURL("/plan");
+  // No setup yet: the app opens it first (setup.md § Entry points). Plan's
+  // empty state and the shell are checked in plan.spec.ts, after setup begins.
+  await expect(page).toHaveURL("/setup/start-day");
   await expect(
-    page.getByRole("heading", { name: "Ton plan est vide" }),
+    page.getByRole("heading", { name: /Quand commence ton mois/ }),
   ).toBeVisible();
-  // The shell (desktop: the sidebar): Plan is the current page, Add waits for Phase 2.
-  await expect(page.getByRole("link", { name: "Plan" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  await expect(page.getByRole("link", { name: "Accueil" })).not.toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  await expect(page.getByRole("button", { name: "Ajouter" })).toBeDisabled();
 });
 
 test("clearing the cookie and reloading /plan goes to login", async ({
@@ -53,7 +47,7 @@ test("clearing the cookie and reloading /plan goes to login", async ({
   context,
 }) => {
   await context.clearCookies();
-  await page.reload();
+  await page.goto("/plan");
   await expect(page).toHaveURL("/login?next=%2Fplan");
 });
 
@@ -74,7 +68,10 @@ test("a session the server no longer knows shows the expired note", async ({
 
 test("an unsafe next lands on /", async ({ page }) => {
   await logIn(page, "/login?next=https%3A%2F%2Fexample.com");
-  // `/` redirects to /plan; what matters is that we stay on this origin.
-  await expect(page).toHaveURL("/plan");
+  // `/` redirects to /plan (Premiers pas on a fresh database); what matters
+  // is that we stay on this origin.
+  await expect(page).toHaveURL(
+    /^http:\/\/localhost:\d+\/(plan|setup\/start-day)$/,
+  );
   expect(new URL(page.url()).hostname).toBe("localhost");
 });

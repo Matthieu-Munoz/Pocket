@@ -11,7 +11,7 @@ import {
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { IconPicker } from "@/ui/plan/icon-picker";
-import { monthOptions } from "@/ui/plan/line-form";
+import { targetMonthOptions } from "@/ui/plan/line-form";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -193,7 +193,7 @@ function PotForm({
   );
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
-  const months = monthOptions(data.current, 0, 120);
+  const months = targetMonthOptions(data.current, pot?.targetMonth ?? null);
 
   const save = async () => {
     setSubmitted(true);
