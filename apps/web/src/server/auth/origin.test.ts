@@ -94,6 +94,61 @@ describe("the Origin check", () => {
     expect(res.status).toBe(200);
   });
 
+  // Next 16 builds request.url from its bind address (HOSTNAME=0.0.0.0,
+  // PORT=3000 in the Dockerfile), not from Host: behind the tunnel the public
+  // origin is only in Host / X-Forwarded-Host and X-Forwarded-Proto.
+  describe("behind the tunnel (request.url is the bind address)", () => {
+    const behind = withSession(() => Response.json({ ok: true }));
+    const at = (headers: Record<string, string>) =>
+      behind(
+        new Request("http://0.0.0.0:3000/api/accounts", {
+          method: "POST",
+          headers: { Cookie: cookie, ...headers },
+        }),
+      );
+
+    it("lets the public origin through, from Host and X-Forwarded-Proto", async () => {
+      const res = await at({
+        Host: "pocket.example.fr",
+        "X-Forwarded-Proto": "https",
+        Origin: APP,
+      });
+      expect(res.status).toBe(200);
+    });
+
+    it("prefers X-Forwarded-Host to Host", async () => {
+      const res = await at({
+        Host: "127.0.0.1:3500",
+        "X-Forwarded-Host": "pocket.example.fr",
+        "X-Forwarded-Proto": "https",
+        Origin: APP,
+      });
+      expect(res.status).toBe(200);
+    });
+
+    it("ignores case and the default port", async () => {
+      const res = await at({
+        Host: "Pocket.Example.FR:443",
+        "X-Forwarded-Proto": "https",
+        Origin: APP,
+      });
+      expect(res.status).toBe(200);
+    });
+
+    it("still refuses another origin, another scheme, and the bind address", async () => {
+      const headers = { Host: "pocket.example.fr", "X-Forwarded-Proto": "https" };
+      for (const origin of [
+        "https://evil.example",
+        "http://pocket.example.fr",
+        "https://0.0.0.0:3000",
+      ]) {
+        expect((await at({ ...headers, Origin: origin })).status, origin).toBe(
+          403,
+        );
+      }
+    });
+  });
+
   it("compares with the request's own origin, port included", async () => {
     const local = withSession(() => Response.json({ ok: true }));
     const at = (origin: string) =>

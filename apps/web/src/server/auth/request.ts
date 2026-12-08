@@ -61,13 +61,39 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 /** Developer-only (roadmap §2.5): a browser shows no message for it. */
 const FORBIDDEN_MESSAGE = "Cross-origin request refused";
 
+/** The first value of a header a proxy may have appended to (`a, b`). */
+function firstValue(request: Request, name: string): string | null {
+  const value = request.headers.get(name)?.split(",")[0]?.trim();
+  return value ? value : null;
+}
+
+/**
+ * The origin the browser sees. Not `request.url`: Next 16 builds it from the
+ * server's bind address (`http://0.0.0.0:3000` in the container), not from
+ * `Host`. Behind the tunnel the public origin is in `X-Forwarded-Host` (else
+ * `Host`) and `X-Forwarded-Proto`; each falls back to `request.url`'s. Null
+ * when they don't make an origin.
+ */
+function publicOrigin(request: Request): string | null {
+  const url = new URL(request.url);
+  const host =
+    firstValue(request, "x-forwarded-host") ??
+    firstValue(request, "host") ??
+    url.host;
+  const proto = firstValue(request, "x-forwarded-proto") ?? url.protocol;
+  const candidate = `${proto.replace(/:$/, "")}://${host}`;
+  if (!URL.canParse(candidate)) return null;
+  const origin = new URL(candidate).origin;
+  return origin === "null" ? null : origin;
+}
+
 /**
  * A write authenticated by the cookie whose `Origin` (or, without one, the
- * `Referer`'s origin) isn't the request's own origin (phase 2 plan,
- * Decisions: Origin check). Next builds `request.url` from `Host` and
- * `X-Forwarded-Proto`, so behind the tunnel it is the public origin. Bearer
- * requests (the phone) and requests with neither header (old browsers,
- * curl) are not checked; GET never is.
+ * `Referer`'s origin) isn't the app's public origin (phase 2 plan,
+ * Decisions: Origin check; see publicOrigin). Bearer requests (the phone)
+ * and requests with neither header (old browsers, curl) are not checked;
+ * GET never is. A browser can't forge `Host`, and a cross-origin page can't
+ * set `X-Forwarded-*` without a preflight the API never grants.
  */
 export function isCrossOriginCookieWrite(request: Request): boolean {
   if (SAFE_METHODS.has(request.method.toUpperCase())) return false;
@@ -80,7 +106,8 @@ export function isCrossOriginCookieWrite(request: Request): boolean {
     if (referer === null) return false;
     source = URL.canParse(referer) ? new URL(referer).origin : "null";
   }
-  return source !== new URL(request.url).origin;
+  const expected = publicOrigin(request);
+  return expected === null || source !== expected;
 }
 
 export function forbidden(): Response {
