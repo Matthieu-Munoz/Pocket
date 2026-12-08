@@ -256,7 +256,7 @@ The drawing area leaves room under the pocket for the dip and the spring, so the
 
 **Reduced motion.** The closed mark shows still (no coin, no dip, no wipe) and the splash cross-fades out when ready.
 
-No haptics and no sound. Android only (the web has no splash).
+No haptics and no sound. Android only (the web has no splash). The loop is the one exception to principle 7 (_quiet until touched_): it moves by itself because it says the app is working, and it lasts only as long as the wait.
 
 ### Accessibility
 
