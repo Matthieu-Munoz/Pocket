@@ -69,7 +69,7 @@ Routes:
 │  ♡ Épargne                   329,17 €  ⌄ │ collapsed group (chevron turned back)
 │  € Revenus                  2 580 €   ⌄  │
 │  ▤ Prêts                      311 €   ⌄  │ Prêt auto 216, Prêt étudiant 95
-│                                          │ no FAB: new groups and special lines in ⋮
+│                                          │ no Add button: new groups and special lines in ⋮
 ├──────────────────────────────────────────┤
 │  ⌂ Accueil  ▤ Activité  ✎ Plan  ▣ Comptes│
 └──────────────────────────────────────────┘
@@ -82,7 +82,7 @@ Notes:
 - Groups are ordered by the owner (drag in the group's overflow _Déplacer_, or on web by drag handle). Within a group, a new line takes its place by kind (income, bills, savings, spending), then due day, then name; the owner can then drag lines to any order, which is kept. The plan's order is the order of Home's spending lines.
 - Group header total = Σ planned amounts of its lines this month; income lines count positive, everything else positive too (the header shows what the group plans, not a margin).
 - Groups expand and collapse; the state is remembered per device. All expanded by default the first time.
-- Plan has no FAB ([FAB](../components/pocket-controls.md#add-button): one floating action, the expense, on Home and Activity only). Every expanded group ends with a text button _Ajouter une ligne_ (leading `add` 18, [Text button](../components/pocket-controls.md#buttons)): it opens the line editor with that group pre-selected and _Genre_ pre-set from the group (_Revenus_ → Revenu, _Épargne_ → Épargne, otherwise Dépense courante), as in setup. The button sits after the group's last line with its icon on the line names' edge (72; the button starts at 60, M3's 12 padding before an icon), 40 tall in a 48 target; the next group header keeps its `space.8` above. A collapsed group hides it with its lines. The overflow `⋮` keeps the adds that don't belong to one group: its first section is _Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_; a group header's own overflow also has _Ajouter une ligne_ ([Decisions](README.md#decisions)).
+- Plan has no Add button ([Add button](../components/pocket-controls.md#add-button): one floating action, the expense, on Home and Activity only). Every expanded group ends with a text button _Ajouter une ligne_ (leading `add` 18, [Text button](../components/pocket-controls.md#buttons)): it opens the line editor with that group pre-selected and _Genre_ pre-set from the group (_Revenus_ → Revenu, _Épargne_ → Épargne, otherwise Dépense courante), as in setup. The button sits after the group's last line with its icon on the line names' edge (72; the button starts at 60, M3's 12 padding before an icon), 40 tall in a 48 target; the next group header keeps its `space.8` above. A collapsed group hides it with its lines. The overflow `⋮` keeps the adds that don't belong to one group: its first section is _Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_; a group header's own overflow also has _Ajouter une ligne_ ([Decisions](README.md#decisions)).
 - Overflow `⋮`, after a divider: _Lignes archivées_, _Réorganiser les groupes_; on compact web also _Rapports_ (the only way to reach Reports at that width, since the bottom bar has four items).
 - Top app bar `autorenew` icon opens [Subscriptions](subscriptions.md) (content description _Abonnements_).
 
@@ -90,7 +90,7 @@ Notes:
 
 A full screen on Android (pushed), the detail pane on web. The form adapts to the kind. Pattern: [Forms and validation](../patterns.md#forms-and-validation).
 
-Like every full-screen form, the top app bar has `close`, the title and no save action; the filled _Enregistrer_ is pinned at the bottom ([Top app bars](../components/system-components.md#top-app-bars), [Buttons](../components/pocket-controls.md#buttons)). The `more_vert` menu holds _Archiver la ligne_, then after a divider _Supprimer la ligne_ (last, `error`). _Genre_ is a radio group ([Radio button](../components/pocket-controls.md#radio-button)), not a select: four options, all visible.
+Like every full-screen form, the top app bar has `close`, the title and no save action; the primary _Enregistrer_ is pinned at the bottom ([Top app bars](../components/system-components.md#top-app-bars), [Buttons](../components/pocket-controls.md#buttons)). The `more_vert` menu holds _Archiver la ligne_, then after a divider _Supprimer la ligne_ (last, `error`). _Genre_ is a radio group ([Radio button](../components/pocket-controls.md#radio-button)), not a select: four options, all visible.
 
 ```
 ┌──────────────────────────────────────────┐
@@ -101,7 +101,7 @@ Like every full-screen form, the top app bar has `close`, the title and no save 
 │                                          │
 │  Nom                                     │
 │  ┌────────────────────────────────────┐  │
-│  │ Loyer                              │  │ filled text field
+│  │ Loyer                              │  │ Pocket text field, label above
 │  └────────────────────────────────────┘  │
 │  Genre                                   │ radio group
 │  ○ Revenu                                │
@@ -141,7 +141,7 @@ Like every full-screen form, the top app bar has `close`, the title and no save 
 │                                          │
 ├──────────────────────────────────────────┤
 │  ┌────────────────────────────────────┐  │
-│  │            Enregistrer             │  │ filled button, pinned at the bottom
+│  │            Enregistrer             │  │ primary button, pinned at the bottom
 │  └────────────────────────────────────┘  │
 └──────────────────────────────────────────┘
 ```
@@ -181,7 +181,7 @@ From anywhere else (Home, Activity, year grid) the action is labelled _Changer p
 
 ## Group editor
 
-A bottom sheet on Android, a dialog on web. As in every Android sheet, the action is a full-width filled _Enregistrer_ with no _Annuler_ (drag, back or the scrim dismiss it); the web dialog ends with _Annuler_ (text) and the filled _Enregistrer_ ([Bottom sheets](../components/system-components.md#bottom-sheets)). _Archiver le groupe_ is in the group header's overflow menu, not in the sheet.
+A bottom sheet on Android, a dialog on web. As in every Android sheet, the action is a full-width primary _Enregistrer_ with no _Annuler_ (drag, back or the scrim dismiss it); the web dialog ends with _Annuler_ (text) and the primary _Enregistrer_ ([Bottom sheets](../components/system-components.md#bottom-sheets)). _Archiver le groupe_ is in the group header's overflow menu, not in the sheet.
 
 ```
 │  Groupe                                  │ headlineSmall
@@ -196,7 +196,7 @@ A bottom sheet on Android, a dialog on web. As in every Android sheet, the actio
 │  (Pivoine) (Lilas)                       │ has a check
 │                                          │
 │  ┌────────────────────────────────────┐  │
-│  │            Enregistrer             │  │ full-width filled button
+│  │            Enregistrer             │  │ full-width primary button
 │  └────────────────────────────────────┘  │
 ```
 
@@ -206,7 +206,7 @@ A bottom sheet on Android, a dialog on web. As in every Android sheet, the actio
 
 ## Instalment purchase
 
-_Paiement en plusieurs fois_, from the _Ajouter_ menu. A dialog on web, a full screen on Android (`close`, title, filled _Enregistrer_ pinned at the bottom).
+_Paiement en plusieurs fois_, from the _Ajouter_ menu. A dialog on web, a full screen on Android (`close`, title, primary _Enregistrer_ pinned at the bottom).
 
 The example is the canonical Ordinateur ([Example data](../components/pocket-components.md#example-data)): 1 200 € in 4 payments of 300 €, le 8, from novembre 2026 to février 2027, 2 already paid, group Prêts, Compte courant. It illustrates the instalment components only and is left out of every other figure in this spec (counting it would add 300 € to décembre's _Dépenses prévues_).
 
@@ -224,7 +224,7 @@ The example is the canonical Ordinateur ([Example data](../components/pocket-com
 │  4 paiements de 300 €, de novembre 2026  │ preview, pencil
 │  à février 2027                          │
 │  ┌────────────────────────────────────┐  │
-│  │            Enregistrer             │  │ filled, pinned at the bottom
+│  │            Enregistrer             │  │ primary, pinned at the bottom
 │  └────────────────────────────────────┘  │
 ```
 
@@ -255,7 +255,7 @@ _Provision_, from the _Ajouter_ menu or from a yearly bill's editor (_Mettre de 
 │  auto, 29,17 € par mois ;                │
 │  la poche Provision assurance auto.      │
 │  ┌────────────────────────────────────┐  │
-│  │            Enregistrer             │  │ filled, pinned at the bottom
+│  │            Enregistrer             │  │ primary, pinned at the bottom
 │  └────────────────────────────────────┘  │
 ```
 

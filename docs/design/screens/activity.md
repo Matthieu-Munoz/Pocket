@@ -62,9 +62,9 @@ Routes: Android `/(tabs)/activity`, `/transaction/[id]`; web `/activity`, `/acti
 │      Compte courant → Livret A                │ amount in onSurfaceVariant
 │  ...                                          │ Virement vers Épargne générale 100,00
 │                                               │
-│                             ┌──────────────┐  │
-│                             │ +  Dépense   │  │ extended FAB
-│                             └──────────────┘  │
+│                             ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │ the Add button: wide Encre
+│                             │ +  Dépense   │  │ pocket, yellow bar, on its base
+│                              ╲____________╱   │
 ├───────────────────────────────────────────────┤
 │  ⌂ Accueil  ▤ Activité  ✎ Plan  ▣ Comptes     │
 └───────────────────────────────────────────────┘
@@ -104,9 +104,9 @@ The overflow menu has _Modifier la ligne_, _Changer pour ce mois seulement_ and,
 
 Search follows [Search and filter](../patterns.md#search-and-filter).
 
-- Android: the `search` icon opens the full-screen [search view](../components/pocket-controls.md#text-field-family) (`surfaceContainerHigh`; the input has no container of its own; a 1dp `outlineVariant` divider under the header) with the placeholder _Rechercher une opération_. Web, all widths: a search field is always visible at the top of the list. Results update 250 ms after the last keystroke. Search matches description, line name, tag, account name, and amounts (typing `12,40` or `12.40` matches 12,40 €; `12` matches 12,00 € to 12,99 €).
+- Android: the `search` icon opens the full-screen search view, a Pocket screen with the [search field](../components/pocket-controls.md#text-field-family) (a pill, `arrow_back` before it) at the top, on the page, with the placeholder _Rechercher une opération_. Web, all widths: a search field is always visible at the top of the list. Results update 250 ms after the last keystroke. Search matches description, line name, tag, account name, and amounts (typing `12,40` or `12.40` matches 12,40 €; `12` matches 12,00 € to 12,99 €).
 - **While searching or filtering, results cover all months** unless a _Période_ filter is set; the month switcher hides and results are grouped under month headers (_Décembre_, _Novembre_: `titleMedium`, `onSurface`, 48dp) then day headers. Matches are highlighted in the text (the one place where several highlights per screen are allowed).
-- Filter chips are always visible under the month switcher, in one row that scrolls sideways (an M3 chip group, like Add's options row; only Add's line picker wraps), in this order: _Période_ (range picker), _Ligne_ (multi-select, includes _Hors plan_), _Étiquette_, _Compte_, _Type_ (Dépense, Revenu, Remboursement, Virement, Ajustement, Avant Pocket). There is no filter toggle. Unset chips end with `expand_more`. A set chip is filled, shows its value (_Ligne : Courses_) and ends with `close`, which clears it; tapping the chip body reopens its picker.
+- Filter chips are always visible under the month switcher, in one row that scrolls sideways (like Add's options row; only Add's line picker wraps), in this order: _Période_ (range picker), _Ligne_ (multi-select, includes _Hors plan_), _Étiquette_, _Compte_, _Type_ (Dépense, Revenu, Remboursement, Virement, Ajustement, Avant Pocket). There is no filter toggle. Unset chips end with `expand_more`. A set chip is selected (`primaryContainer` with a check), shows its value (_Ligne : Courses_) and ends with `close`, which clears it; tapping the chip body reopens its picker.
 - A **filter summary row** sits above the results whenever a filter or search is active: _12 opérations, 486,30 € au total_ (spending total, expenses − refunds; when income or transfers are mixed in, _12 opérations, 486,30 € de dépenses_). With a tag filter it reads as the trip total the spec asks for.
 - _Effacer les filtres_ text button at the end of the chip row, once two or more filters are set (with one, its chip's `close` does it).
 
@@ -213,7 +213,7 @@ Day headers carry the structure; within a day, the amounts' right edge is the vi
 | Detail delete icon | Tap                  | Deletes immediately and goes back, snackbar with _Annuler_. No confirmation dialog (undo is the safety net). Deleting an automatic entry also asks nothing: it simply turns the line back to _à valider_ for that day.            |
 | Filter chip        | Tap                  | Its picker in a [bottom sheet](../components/system-components.md#bottom-sheets) (Android) or [menu](../components/system-components.md#menus-and-selects) (web). On a set chip, the trailing `close` clears that filter instead. |
 | Month switcher     | Tap chevrons / title | Previous / next month, month list.                                                                                                                                                                                                |
-| FAB                | Tap                  | Add (expense), then back here with the snackbar.                                                                                                                                                                                  |
+| Add button         | Tap                  | Add (expense), then back here with the snackbar.                                                                                                                                                                                  |
 | List               | Pull down (Android)  | Sync.                                                                                                                                                                                                                             |
 
 **Web keyboard:** `Tab` reaches search, chips, then the list; `↑`/`↓` move between rows in the list (roving focus), `Enter` opens the detail in the right pane, `Escape` in the detail returns focus to the row. `Delete` on a focused row deletes it with the undo snackbar. These are standard list behaviors, not app shortcuts.

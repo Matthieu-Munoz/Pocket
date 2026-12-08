@@ -82,7 +82,7 @@ Projected end-of-month balances: _Voyage_ 1 820 € (janvier) then +200 € a mo
 - Each row shows the month with its year and, on the same line and end-aligned, _Marge prévue_ with the figure (when they don't fit, _Marge prévue_ and the figure wrap to a second line, still end-aligned), the pencil bar on a scale shared by all rows, and the _Revenus_ / _Dépenses prévues_ line. Projection chips appear only for notable events computed from the savings and bill lines: a pot reaching its target (_Voyage atteint 3 000 €_), a pot-paid bill (_Assurance auto payée par la provision_), a loan or instalment ending (_Prêt étudiant terminé_ in décembre 2027).
 - Tapping a row opens that month's plan, line by line (Home's future-month view, [home.md](home.md#states)). Rows don't expand: projected pot and loan balances are in the web table; on Android their milestones are the chips, and each pot and loan detail carries its own projection line.
 - All amounts are pencil. Planned amounts drop zero cents (`2 580 €`).
-- The FAB _Ajouter_ of the Plan tab is hidden on _À venir_ (nothing to add here).
+- No Add button on _À venir_ (nothing to add here).
 
 ## Web layout: coming months
 

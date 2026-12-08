@@ -273,7 +273,7 @@ One step, one question, one title. The live preview at the bottom of steps 1, 5 
 
 ## Motion
 
-Steps slide (shared axis X). The highlighter in the progress moves to the next step (spatial.default). On _Commencer_, Home plays its [screen arrival](../06-motion-haptics.md#screen-arrival), which swipes the hero's highlighter in for the first time (no roll).
+Steps slide (shared axis X). The highlighter in the progress moves to the next step (spatial.default). On _Commencer_, Home plays its [screen arrival](../06-motion-haptics.md#screen-arrival), which draws the hero's swipe in for the first time (no roll).
 
 ## Accessibility
 

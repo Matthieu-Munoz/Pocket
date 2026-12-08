@@ -73,7 +73,7 @@ One scrolling page with four short sections, not a wizard: the whole check-in is
 │  └──────────────────────┘                │
 │  C’est le même solde                     │ text button
 │                                          │
-│                          [ Terminer ]    │ filled button
+│                          [ Terminer ]    │ primary button
 └──────────────────────────────────────────┘
 ```
 

@@ -12,17 +12,17 @@ The full flow, including the order of decisions, is in [Adding an expense](../pa
 
 ## Entry points
 
-| From                                               | Opens as                                  | After saving                                                                                         |
-| -------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| FAB _Dépense_ on Home                              | Expense, container transform from the FAB | Back to Home, the number settles (no snackbar)                                                       |
-| FAB _Dépense_ on Activity                          | Expense                                   | Back to Activity, new row appears at the top of today, snackbar _Dépense enregistrée_ with _Annuler_ |
-| Web sidebar _+ Ajouter_, rail FAB                  | Expense, dialog                           | Dialog closes, snackbar _Dépense enregistrée_ (on Home web the number settles instead)               |
-| Quick-add shortcut (launcher long-press _Dépense_) | Expense, straight to the keypad           | Home, the number settles                                                                             |
-| Evening reminder _Une dépense aujourd’hui ?_       | Expense                                   | Home                                                                                                 |
-| Account detail _Virement_                          | Transfer, _De_ pre-filled                 | Back to the account, snackbar _Virement enregistré_                                                  |
-| Pot detail _Payer avec cette poche_                | Expense, _Payé avec la poche Voyage_ on   | Back to the pot                                                                                      |
-| Line row in Activity (filtered by line) _Ajouter_  | Expense, line pre-selected                | Back to the filtered list                                                                            |
-| Transaction detail _Modifier_                      | Edit mode (see [Editing](#edit-mode))     | Back to the detail, snackbar _Opération modifiée_ with _Annuler_                                     |
+| From                                               | Opens as                                         | After saving                                                                                         |
+| -------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Add button _Dépense_ on Home                       | Expense, container transform from the Add button | Back to Home, the number settles (no snackbar)                                                       |
+| Add button _Dépense_ on Activity                   | Expense                                          | Back to Activity, new row appears at the top of today, snackbar _Dépense enregistrée_ with _Annuler_ |
+| Web sidebar _+ Ajouter_, rail Add button           | Expense, dialog                                  | Dialog closes, snackbar _Dépense enregistrée_ (on Home web the number settles instead)               |
+| Quick-add shortcut (launcher long-press _Dépense_) | Expense, straight to the keypad                  | Home, the number settles                                                                             |
+| Evening reminder _Une dépense aujourd’hui ?_       | Expense                                          | Home                                                                                                 |
+| Account detail _Virement_                          | Transfer, _De_ pre-filled                        | Back to the account, snackbar _Virement enregistré_                                                  |
+| Pot detail _Payer avec cette poche_                | Expense, _Payé avec la poche Voyage_ on          | Back to the pot                                                                                      |
+| Line row in Activity (filtered by line) _Ajouter_  | Expense, line pre-selected                       | Back to the filtered list                                                                            |
+| Transaction detail _Modifier_                      | Edit mode (see [Editing](#edit-mode))            | Back to the detail, snackbar _Opération modifiée_ with _Annuler_                                     |
 
 ## Android layout
 
@@ -38,7 +38,7 @@ The full flow, including the order of decisions, is in [Adding an expense](../pa
 │                42,50 €                   │ amount.entry, centered
 │                                          │
 │                                          │
-│  ┌───────────────────┐ ┌───────────┐     │ likely lines (filter chips), FlowRow,
+│  ┌───────────────────┐ ┌───────────┐     │ likely lines (Pocket chips), wrapping,
 │  │(⌁)Électricité 68 €│ │(✓)Courses │     │ max 2 rows, no scrolling; due line
 │  └───────────────────┘ └───────────┘     │ first, planned amount in pencil
 │  ┌───────────┐ ┌──────────┐              │ 360dp: three line chips fit,
@@ -46,17 +46,17 @@ The full flow, including the order of decisions, is in [Adding an expense](../pa
 │  └───────────┘ └──────────┘              │
 │                                          │
 │  [⊟ Titres-resto]  [◷ Aujourd’hui]  [≡] [│ entry options: one chip row scrolling
-│                                          │ sideways (M3 chip group); Compte and Date
+│                                          │ sideways; Compte and Date
 │                                          │ labelled, Description and Étiquettes icon-only
 ├──────────────────────────────────────────┤
 │ ╭──────────────────────────────────────╮ │ keypad panel, surfaceContainerLow,
-│ │   ( 1 )      ( 2 )      ( 3 )   ( ⌫ )│ │ top corners 28dp
-│ │                                      │ │
-│ │   ( 4 )      ( 5 )      ( 6 )  ┌────┐│ │
+│ │   [ 1 ]      [ 2 ]      [ 3 ]   [ ⌫ ]│ │ top corners 28dp; white keys,
+│ │   ▔▔▔▔▔      ▔▔▔▔▔      ▔▔▔▔▔   ▔▔▔▔▔│ │ corner.large, each on its base
+│ │   [ 4 ]      [ 5 ]      [ 6 ]  ┌────┐│ │
 │ │                                │    ││ │
-│ │   ( 7 )      ( 8 )      ( 9 )  │ ✓  ││ │ save key, `primary`, spans 3 rows
-│ │                                │    ││ │
-│ │   ( , )      ( 0 )      (00 )  └────┘│ │
+│ │   [ 7 ]      [ 8 ]      [ 9 ]  │ ✓  ││ │ save key, `primary` on its
+│ │                                │    ││ │ Encre base, spans 3 rows
+│ │   [ , ]      [ 0 ]      [00 ]  └────┘│ │
 │ ╰──────────────────────────────────────╯ │
 └──────────────────────────────────────────┘
 ```
@@ -76,7 +76,7 @@ Chips show income lines, due ones first (_Salaire_, _Titres-restaurant_). The se
 ```
 │                 29,17 €                  │
 │                                          │
-│  De     ⊟ Compte courant              ▾  │ exposed dropdowns: avatar, name,
+│  De     ⊟ Compte courant              ▾  │ Pocket select triggers: avatar, name,
 │  Vers   ⊔ Provision assurance auto    ▾  │ balance; pots under their account
 │                                          │
 │  ┌───────────────────────────────────┐   │ only when Vers is a pot fed by a
@@ -85,11 +85,11 @@ Chips show income lines, due ones first (_Salaire_, _Titres-restaurant_). The se
 │  ◷ Aujourd’hui   ≡                       │
 ```
 
-No line chips. _De_ and _Vers_ are exposed dropdowns whose items show the account's avatar, name and balance, with pots listed under their account ([Pickers](../patterns.md#pickers)). If the destination is a pot with a savings line not yet settled this month, one chip offers that line, pre-selected, so the transfer settles it ([Transaction](../../spec/02-concepts.md#transaction)). In the example, Voyage and Épargne générale were settled on the 5th; only Provision assurance auto (29,17 €, versé le 28, à valider) is still open, so a transfer to that pot offers its chip. Content description: _Nouveau virement_.
+No line chips. _De_ and _Vers_ are Pocket select triggers ([Text field family](../components/pocket-controls.md#text-field-family)) whose menu items show the account's avatar, name and balance, with pots listed under their account ([Pickers](../patterns.md#pickers)). If the destination is a pot with a savings line not yet settled this month, one chip offers that line, pre-selected, so the transfer settles it ([Transaction](../../spec/02-concepts.md#transaction)). In the example, Voyage and Épargne générale were settled on the 5th; only Provision assurance auto (29,17 €, versé le 28, à valider) is still open, so a transfer to that pot offers its chip. Content description: _Nouveau virement_.
 
 ### Entry options
 
-The options row holds four chips: _Compte_ and _Date_ with icon and label, _Description_ and _Étiquettes_ icon-only (32dp, the label as content description) until set. It is one horizontally scrolling chip row (an M3 chip group, like Activity's filters): labelled chips measure about 128dp each in `labelLarge` (_Compte courant_ about 162dp), so the row doesn't fit 328dp and the last chip is cut by the edge. Set extras (_Compte pour décembre_, _Remboursement_, _Poche Voyage_) come right after _Date_. Extra options open from the description chip's sheet. Full spec in [Entry options](../components/pocket-components.md#entry-options).
+The options row holds four chips: _Compte_ and _Date_ with icon and label, _Description_ and _Étiquettes_ icon-only (32dp, the label as content description) until set. It is one horizontally scrolling chip row (like Activity's filters): labelled chips measure about 128dp each in `labelLarge` (_Compte courant_ about 162dp), so the row doesn't fit 328dp and the last chip is cut by the edge. Set extras (_Compte pour décembre_, _Remboursement_, _Poche Voyage_) come right after _Date_. Extra options open from the description chip's sheet. Full spec in [Entry options](../components/pocket-components.md#entry-options).
 
 | Option                            | Default                                      | Shown                                                                                                                                                                                                                 |
 | --------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -119,17 +119,17 @@ Medium and up: a dialog, 560px wide, centered, `corner.extraLarge`, over a scrim
 │  [Animaux] [Autre ligne…]                                │
 │                                                          │
 │  Compte        Carte titres-restaurant               ▾   │ labelled rows: label column,
-│  Date          10/12/2026                            ▾   │ standard 56dp filled fields
+│  Date          10/12/2026                            ▾   │ Pocket fields, 52dp, white, bordered
 │  Description   Ajouter une description                   │
 │  Étiquettes    Ajouter une étiquette                     │
 │  Plus d’options                                      ▾   │ pot, refund, counts for
 │                                                          │
-│                              Annuler    [ Enregistrer ]  │ filled button
+│                              Annuler    [ Enregistrer ]  │ text button, primary button
 └──────────────────────────────────────────────────────────┘
 ```
 
 - No on-screen keypad on medium and up: the physical keyboard types the amount, which is focused on open.
-- Options are shown as labelled rows instead of a chip row, since there is room and a mouse: a label column, then a standard 56dp filled field (`size.textField`, its label hidden visually and kept as the accessible name). The dense 40dp field is only for the weekly check-in balance ([../04-layout.md](../04-layout.md)).
+- Options are shown as labelled rows instead of a chip row, since there is room and a mouse: a label column, then a Pocket field (`size.textField`, 52dp, [Text field family](../components/pocket-controls.md#text-field-family)); the label column is each field's visible `<label>`, the one place besides web settings where the label sits beside the field instead of above ([../04-layout.md](../04-layout.md#alignment)). The dense 40dp field is only for the weekly check-in balance ([../04-layout.md](../04-layout.md)).
 - **Compact (< 600px):** full page, identical to Android, including the on-screen keypad (touch devices).
 - Web dialogs are titled (_Nouvelle dépense_, _Nouveau revenu_, _Nouveau virement_, _Modifier la dépense_) because a dialog needs a visible name.
 
@@ -195,27 +195,27 @@ Adjustments and before-Pocket entries are not edited here; they open their own s
 
 ## Interactions
 
-| Target                                   | Gesture          | Result                                                                                                                           |
-| ---------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Digit, comma, `00`                       | Tap              | Appends; `KEYBOARD_TAP`. A second comma or a third decimal is ignored with `REJECT`.                                             |
-| Backspace                                | Tap / long-press | Removes one character / clears the amount (`LONG_PRESS`).                                                                        |
-| Save key                                 | Tap              | Saves, `CONFIRM`, key morphs and its check fills, screen closes back to its origin.                                              |
-| Line chip                                | Tap              | Selects (single choice); tap again to deselect. `SEGMENT_TICK`.                                                                  |
-| _Autre…_                                 | Tap              | [Line picker](../components/pocket-components.md#line-picker) sheet: search field, lines by group, _Hors plan_ at the top.       |
-| Segmented button                         | Tap              | Switches mode; amount is kept, line selection cleared.                                                                           |
-| Account / date / description / tags chip | Tap              | Its picker sheet (Android) or inline field (web).                                                                                |
-| Amount display                           | Long-press       | Paste a copied amount (Android clipboard), parsed in French format.                                                              |
-| Close `✕` / back                         | Tap / gesture    | Closes. If an amount was typed, asks once (_Abandonner les modifications ?_). Predictive back shrinks the screen toward the FAB. |
-| Swipe down on the screen                 | Gesture          | Nothing (avoids accidental dismiss mid-entry).                                                                                   |
+| Target                                   | Gesture          | Result                                                                                                                                  |
+| ---------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Digit, comma, `00`                       | Tap              | Appends; `KEYBOARD_TAP`. A second comma or a third decimal is ignored with `REJECT`.                                                    |
+| Backspace                                | Tap / long-press | Removes one character / clears the amount (`LONG_PRESS`).                                                                               |
+| Save key                                 | Tap              | Saves on release, `CONFIRM`; the key presses down and its check fills, screen closes back to its origin.                                |
+| Line chip                                | Tap              | Selects (single choice); tap again to deselect. `SEGMENT_TICK`.                                                                         |
+| _Autre…_                                 | Tap              | [Line picker](../components/pocket-components.md#line-picker) sheet: search field, lines by group, _Hors plan_ at the top.              |
+| Segmented button                         | Tap              | Switches mode; amount is kept, line selection cleared.                                                                                  |
+| Account / date / description / tags chip | Tap              | Its picker sheet (Android) or inline field (web).                                                                                       |
+| Amount display                           | Long-press       | Paste a copied amount (Android clipboard), parsed in French format.                                                                     |
+| Close `✕` / back                         | Tap / gesture    | Closes. If an amount was typed, asks once (_Abandonner les modifications ?_). Predictive back shrinks the screen toward the Add button. |
+| Swipe down on the screen                 | Gesture          | Nothing (avoids accidental dismiss mid-entry).                                                                                          |
 
 **Web keyboard:** digits, `,` and `.` (both become the comma), `Backspace` in the amount field; `Tab` moves amount → line chips (arrow keys move between chips, `Space` selects) → account → date → description → tags → _Enregistrer_. `Enter` anywhere outside the description saves. `Escape` closes (asking once if an amount was typed).
 
 ## Motion
 
-- Open from the FAB: container transform (spatial.slow); web: dialog scale from 0.96 and fade ([Transitions](../06-motion-haptics.md#transitions-between-screens)).
-- Typing: digits enter from below, backspace leaves upward; keypad keys morph circle → rounded square while pressed ([Touch reactions](../06-motion-haptics.md#touch-reactions), [typing](../06-motion-haptics.md#other-changes)).
+- Open from the Add button: container transform (spatial.slow); web: dialog scale from 0.96 and fade ([Transitions](../06-motion-haptics.md#transitions-between-screens)).
+- Typing: digits enter from below, backspace leaves upward; keypad keys press down onto their base ([Touch reactions](../06-motion-haptics.md#touch-reactions), [typing](../06-motion-haptics.md#other-changes)).
 - Chip selected: fill, and the leading icon cross-fades to a check ([chip select](../06-motion-haptics.md#touch-reactions)).
-- Save: key morphs and its check fills, then the reverse container transform into the FAB and, on Home, [the number settles](../06-motion-haptics.md#the-signature-moment-the-number-settles).
+- Save: the key presses down and its check fills, then the reverse container transform into the Add button and, on Home, [the number settles](../06-motion-haptics.md#the-signature-moment-the-number-settles).
 - Reduced motion: container transform becomes a fade; digits appear without movement.
 
 ## Accessibility

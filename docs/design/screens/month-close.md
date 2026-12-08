@@ -55,7 +55,7 @@ Up to three steps, one per screen, in the order of [Month close](../patterns.md#
 │      Prévu le 10, à valider              │ dashed ring, pencil amount
 │           Pas ce mois-ci     Valider     │ text buttons
 │                                          │
-│  [             Continuer              ]  │ filled, Medium, full width; always enabled
+│  [             Continuer              ]  │ primary, Medium, full width; always enabled
 └──────────────────────────────────────────┘
 ```
 
@@ -101,7 +101,7 @@ Up to three steps, one per screen, in the order of [Month close](../patterns.md#
 │                                          │
 │  Toutes les lignes                    ▾  │ expands lines equal to plan
 │                                          │
-│  [             Continuer              ]  │ filled, Medium (56dp), full width, bottom
+│  [             Continuer              ]  │ primary, Medium (56dp), full width, bottom
 └──────────────────────────────────────────┘
 ```
 
@@ -137,7 +137,7 @@ Up to three steps, one per screen, in the order of [Month close](../patterns.md#
 │  │    décembre.                       │  │
 │  ╰────────────────────────────────────╯  │
 │                                          │
-│  [         Clôturer novembre          ]  │ filled, Medium (56dp), full width; always enabled
+│  [         Clôturer novembre          ]  │ primary, Medium (56dp), full width; always enabled
 └──────────────────────────────────────────┘
 ```
 

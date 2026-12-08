@@ -171,7 +171,7 @@ Selected item: the yellow `pocket.navIndicator` pill, filled icon. Hover: 8% sta
 - Text is left aligned; amounts are right aligned and line up on the decimal comma (tabular figures make this automatic when they share a right edge).
 - The hero block is centered on Android and left aligned on web (it sits at the top-left of a page, like a Notion page title).
 - Icons in rows align to the first line of text, not to the row's vertical center, when the row has more than two lines.
-- In forms, labels sit above fields: Pocket's fields always put the label above, never inside. No side-by-side label columns, except on web settings where a two-column form is acceptable at expanded width.
+- In forms, labels sit above fields: Pocket's fields always put the label above, never inside. No side-by-side label columns, except on web settings where a two-column form is acceptable at expanded width, and the web Add dialog's options rows.
 
 ## Layers
 

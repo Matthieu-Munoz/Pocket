@@ -18,28 +18,25 @@ On Android, the token is long-lived: the owner should see this screen once per i
 
 ```
 ┌──────────────────────────────────────────┐
+│██████████████████████████████████████████│ top half: the brand surface
+│██████████████████████████████████████████│ (`pocket.brand`), edge to edge,
+│█████████████████ ⌓ ██████████████████████│ pocket mark, white with its
+│███████████████ pocket ███████████████████│ yellow bar, 48dp; wordmark white
+│██████████████████████████████████████████│ (`pocket.onBrand`)
 │                                          │
+│  Mot de passe                            │ label above (`labelLarge` 500)
+│  ╭────────────────────────────────────╮  │ Pocket text field, 52dp,
+│  │ ••••••••••••                    ◉ │  │ show/hide trailing icon
+│  ╰────────────────────────────────────╯  │
 │                                          │
-│                                          │
-│                 ⌓                        │ pocket glyph, `primary`, 48dp
-│               pocket                     │ wordmark, lowercase, `onSurface`
-│                                          │
-│                                          │
-│  ┌────────────────────────────────────┐  │
-│  │ Mot de passe                       │  │ filled text field, label
-│  │ ••••••••••••                    ◉ │  │ inside; show/hide trailing
-│  └────────────────────────────────────┘  │ icon
-│                                          │
-│                                          │
-│  ┌────────────────────────────────────┐  │
-│  │            Se connecter            │  │ filled button, full width
-│  └────────────────────────────────────┘  │
-│                                          │
+│  ╭────────────────────────────────────╮  │
+│  │            Se connecter            │  │ primary button, full width,
+│  ╰────────────────────────────────────╯  │ on its base
 │                                          │
 └──────────────────────────────────────────┘
 ```
 
-- No top app bar, no navigation. The content is vertically centered in the space above the keyboard; when the keyboard opens, the field and the button stay visible (IME inset).
+- No top app bar, no navigation. The top half is the screen's one brand surface ([../02-color.md](../02-color.md#brand-surfaces)): _Encre_ (`pocket.brand`) behind the status bar, with the mark and the wordmark in white (D32, [Wordmark](../07-iconography.md#wordmark)). The form sits below it on the page. When the keyboard opens, the brand half shrinks so the field and the button stay visible (IME inset); the mark and wordmark stay.
 - No username field: there is one user. If the builder's method needs a username, it goes above the password with the label _Identifiant_.
 - No _Mot de passe oublié_ link: the owner resets it on the server with a one-line command that M1 adds and documents (see [Decisions](README.md#decisions)).
 - No server address field: the server URL is part of the build.
@@ -47,33 +44,34 @@ On Android, the token is long-lived: the owner should see this screen once per i
 
 ## Web layout
 
-A centered column, 360px wide, on the `surface` page; no sidebar. Same content: glyph, wordmark, field, button. The page title (browser tab) is _Connexion – Pocket_.
+No sidebar. The top half of the window is the brand surface with the white mark and wordmark; below it, a centered column 360px wide on the `surface` page with the field and the button. Same content as Android. The page title (browser tab) is _Connexion – Pocket_.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│                                                              │
-│                           ⌓                                  │
-│                         pocket                               │
-│                                                              │
-│                ┌──────────────────────────────┐              │
-│                │ Mot de passe              ◉ │              │ filled field, as on Android
-│                └──────────────────────────────┘              │
-│                ┌──────────────────────────────┐              │
-│                │         Se connecter          │              │
-│                └──────────────────────────────┘              │
+│██████████████████████████████████████████████████████████████│ brand surface, top half
+│████████████████████████████ ⌓ ███████████████████████████████│ white mark (yellow bar)
+│██████████████████████████ pocket ████████████████████████████│ white wordmark
+│██████████████████████████████████████████████████████████████│
+│                Mot de passe                                  │ label above
+│                ╭──────────────────────────────╮              │ Pocket field, as on Android
+│                │ ••••••••••••              ◉ │              │
+│                ╰──────────────────────────────╯              │
+│                ╭──────────────────────────────╮              │
+│                │         Se connecter          │              │ primary button on its base
+│                ╰──────────────────────────────╯              │
 │                                                              │
 └──────────────────────────────────────────────────────────────┘
 ```
 
-The field is the same filled text field as on Android (Pocket uses filled fields everywhere; [Text fields](../components/pocket-controls.md#text-field-family)). It uses `autocomplete="current-password"` so browsers and password managers fill it. Same layout at every window class.
+The field is the same Pocket text field as on Android, label above ([Text field family](../components/pocket-controls.md#text-field-family)). It uses `autocomplete="current-password"` so browsers and password managers fill it. Same layout at every window class.
 
 ## Content hierarchy
 
-The wordmark tells you where you are; the field is the only thing to do. The button is the only `primary` element besides the glyph.
+The brand half and the wordmark tell you where you are; the field is the only thing to do. The button is the only `primary` control; the brand half is a surface, never a pill and never on a base, so it can't be mistaken for it.
 
 ## Components
 
-[Text fields](../components/pocket-controls.md#text-field-family) (password, with the visibility toggle as an [icon button](../components/pocket-controls.md#icon-buttons)), [Buttons](../components/pocket-controls.md#buttons) (filled), [Progress and loading](../components/system-components.md#progress-and-loading). Wordmark and glyph per [07-iconography.md](../07-iconography.md#wordmark).
+[Text field family](../components/pocket-controls.md#text-field-family) (password, with the visibility toggle as an [icon button](../components/pocket-controls.md#icon-buttons)), [Buttons](../components/pocket-controls.md#buttons) (primary), [Progress and loading](../components/system-components.md#progress-and-loading). Wordmark and mark in white on the brand surface, per [07-iconography.md](../07-iconography.md#wordmark).
 
 ## States
 
@@ -103,7 +101,7 @@ The wordmark tells you where you are; the field is the only thing to do. The but
 
 ## Motion
 
-None beyond the button's press shape morph and the loading indicator. Success uses the default screen transition (fade through on Android, a view-transition cross-fade on web; [Transitions](../06-motion-haptics.md#transitions-between-screens)).
+None beyond the button's press-down and the loading indicator. Success uses the default screen transition (fade through on Android, a view-transition cross-fade on web; [Transitions](../06-motion-haptics.md#transitions-between-screens)).
 
 ## Accessibility
 

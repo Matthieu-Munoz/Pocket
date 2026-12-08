@@ -15,10 +15,11 @@ The orchestrator gives you the lane's worktree path, its branch, the base branch
 1. `git -C "<worktree>" diff phase-<N>...HEAD` is the change under review. Read it fully.
 2. Plan fit: every step of the lane's tasks is done; every pinned value is in a test; nothing outside the lane's files was edited (contract files above all).
 3. Spec fit: read the spec and design sections the tasks cite. Formulas match `docs/spec/02-concepts.md` exactly; copy matches `docs/design/09-content.md`; tokens only, no raw hex; no red near money.
-4. Global Constraints in `docs/superpowers/plans/2026-12-08-v1-roadmap.md`: integer cents, the rounding rules, civil dates and `Europe/Paris`, MonthKey semantics, no future-dated transactions.
-5. The roadmap's Review Focus items that touch this lane: is there a test for each?
-6. Correctness bugs: wrong month boundaries, double counting, missing auth check on a route, unhandled offline replay, a non-idempotent write.
-7. Run `pnpm lint`, `pnpm typecheck` and the lane's tests in the worktree yourself; report the real output.
+4. Design fit (UI lanes): controls come from `ui/system` (`docs/design/components/pocket-controls.md`), not built in a screen and not Expo UI buttons, fields, chips, segmented buttons or selection controls; native containers only for dialogs, sheets, menus, pickers, snackbars, app bars and navigation; at most one brand surface per screen, never a pill and never on a base; press bases come from `pressLook` and field states from `fieldLook`, with the action firing on release.
+5. Global Constraints in `docs/superpowers/plans/2026-12-08-v1-roadmap.md`: integer cents, the rounding rules, civil dates and `Europe/Paris`, MonthKey semantics, no future-dated transactions.
+6. The roadmap's Review Focus items that touch this lane: is there a test for each?
+7. Correctness bugs: wrong month boundaries, double counting, missing auth check on a route, unhandled offline replay, a non-idempotent write.
+8. Run `pnpm lint`, `pnpm typecheck` and the lane's tests in the worktree yourself; report the real output.
 
 ## Output
 

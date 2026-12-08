@@ -92,4 +92,4 @@ Everything marked **Later** in [03-features.md](03-features.md), notably: envelo
 - Exact data model and table names, following [02-concepts.md](02-concepts.md).
 - How undo works (soft delete or an action log).
 - Rounding of weekly amounts into monthly ones (to the cent, remainder on the last day is fine).
-- Visual design is no longer open: it is specified in [the design system](../design/README.md) (the home number is the hero; categories and charts are secondary; overspend in neutral colours).
+- Visual design is no longer open: it is specified in [the design system](../design/README.md), rebranded in December 2026 (_Cahier à fond_: the home number in ink on a yellow swipe inside a blue pocket; Pocket's own controls on both platforms; categories and charts are secondary; overspend in neutral colours).

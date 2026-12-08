@@ -51,8 +51,8 @@ Routes:
 │  Ajouter un compte                       │ text button
 │                                          │
 │  Poches                                  │
-│  ╭────────────────────────────────────╮  │ Pot tile, pocket.object
-│  │ ⌓  Voyage               1 800,00 € │  │ pocket-shaped avatar, amount.title
+│  ╭────────────────────────────────────╮  │ Pot tile: a white pocket card (pocket.object)
+│  │ ⌓  Voyage               1 800,00 € │  │ pocket avatar on the group fill, amount.title
 │  │    Livret A                        │  │
 │  │    ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒░░░░░░░░░░░    │  │ fill to 1 620, ▒ 180 owed back, track 3 000
 │  │    1 800,00 € sur 3 000 €          │  │ target line
@@ -60,12 +60,12 @@ Routes:
 │  │    200 € par mois, à ce rythme     │  │ projection line, pencil
 │  │    2 820 € en juin                 │  │
 │  │    ◌ 180 € à reprendre             │  │ pending line: plain text, no chevron
-│  ╰────────────────────────────────────╯  │
+│   ╲__________________________________╱   │
 │  ╭────────────────────────────────────╮  │
 │  │ ⌓  Épargne générale     4 080,00 € │  │ no target: no bar
 │  │    Livret A                        │  │
 │  │    100 € par mois                  │  │
-│  ╰────────────────────────────────────╯  │
+│   ╲__________________________________╱   │
 │  ╭────────────────────────────────────╮  │
 │  │ ⌓  Provision assurance    116,68 € │  │ set-aside; lines wrap, money never
 │  │    auto                            │  │ ellipsized
@@ -74,7 +74,7 @@ Routes:
 │  │    116,68 € sur 350 €              │  │
 │  │    (prélevé en juillet)            │  │
 │  │    29,17 € par mois                │  │
-│  ╰────────────────────────────────────╯  │
+│   ╲__________________________________╱   │
 │  Créer une poche                         │ text button
 │                                          │
 │  Prêts                                   │
@@ -90,15 +90,15 @@ Routes:
 │      23 paiements sur 36                 │
 │  Ajouter un prêt                         │
 ├──────────────────────────────────────────┤
-│  ⌂ Accueil  ▤ Activité  ✎ Plan  ▣ Comptes│ no FAB on this tab
+│  ⌂ Accueil  ▤ Activité  ✎ Plan  ▣ Comptes│ no Add button on this tab
 └──────────────────────────────────────────┘
 ```
 
 - Order: _Virements à faire_ first (only when there are any: they're actions waiting), then _Comptes_, _Poches_, _Prêts_.
-- Account rows and loan rows are list rows on the page (no containers). Pot tiles are containers because each pot is an object with its own progress and actions ([Pages, not cards](../01-direction.md#visual-principles)). Tiles stack full width, one per pot.
+- Account rows and loan rows are list rows on the page (no containers). Pot tiles are white pocket cards because each pot is an object that holds money, with its own progress and actions ([Pages with objects](../01-direction.md#visual-principles)). Tiles stack full width, one per pot.
 - No grand total across accounts: net worth is _Later_ (spec), and adding a loan to a balance would be misleading.
 - Loan remaining is a real balance, so it's ink with cents (`3 240,00 €`), like every real amount. The monthly payment beside it is planned, so it's pencil without zero cents (`216 € par mois`).
-- No FAB here. Adding an expense from this tab goes through Home or Activity; transfers start from an account's detail.
+- No Add button here. Adding an expense from this tab goes through Home or Activity; transfers start from an account's detail.
 
 ## Account detail
 
@@ -109,7 +109,7 @@ Routes:
 │      6 200,00 €                          │ amount.display, ink
 │      Compte épargne                      │
 │                                          │
-│  [ Corriger le solde ] [ Virement ]      │ tonal + outlined buttons
+│  [ Corriger le solde ] [ Virement ]      │ tonal + secondary buttons
 │                                          │
 │  Dans ce compte                          │ savings accounts only
 │  ⌓ Voyage                    1 800,00 €  │
@@ -232,10 +232,10 @@ A bottom sheet (Android) or dialog (web), from an account's detail, the weekly c
 │  Ajustement de −12,40 €                  │ live preview, bodyMedium
 │  Ne compte pas dans le budget.           │ helper, pencil
 │                                          │
-│  [          Corriger le solde          ] │ full-width filled button
+│  [          Corriger le solde          ] │ full-width primary button
 ```
 
-- Android: a [bottom sheet](../components/system-components.md#bottom-sheets) titled with the trigger's label, one full-width filled button and no _Annuler_ (drag, back or the scrim dismiss it). Web medium and up: the same form in a dialog with end-aligned _Annuler_ (text) and the filled _Corriger le solde_.
+- Android: a [bottom sheet](../components/system-components.md#bottom-sheets) titled with the trigger's label, one full-width primary button and no _Annuler_ (drag, back or the scrim dismiss it). Web medium and up: the same form in a dialog with end-aligned _Annuler_ (text) and the filled _Corriger le solde_.
 - Saving creates an adjustment transaction dated today, not counted as spending or income ([Transaction](../../spec/02-concepts.md#transaction)). Snackbar _Solde corrigé : ajustement de −12,40 €_ with _Annuler_.
 - Same value as Pocket: the button reads _C’est le même solde_ and saves nothing but a "checked today" note (shown in the detail as _Vérifié le 10 déc._).
 - Loans: _Reste à payer affiché par ta banque_.
