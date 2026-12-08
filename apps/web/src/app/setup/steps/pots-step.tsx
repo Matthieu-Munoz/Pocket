@@ -6,10 +6,12 @@ import {
   formatMonth,
   type Id,
   type MonthKey,
+  newId,
   type PotWithBalance,
 } from "@pocket/shared";
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { IconPicker } from "@/ui/plan/icon-picker";
 import { targetMonthOptions } from "@/ui/plan/line-form";
 import { MoneyText } from "@/ui/pocket/money-text";
@@ -193,6 +195,8 @@ function PotForm({
   );
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
+  // A new pot's id, chosen once per sheet: a retry never makes a second pot.
+  const [newPotId] = useState(newId);
   const months = targetMonthOptions(data.current, pot?.targetMonth ?? null);
 
   const save = async () => {
@@ -210,7 +214,13 @@ function PotForm({
       if (pot) {
         await api.potsPatch({ params: { id: pot.id }, body: fields });
       } else {
-        await api.potsCreate({ body: { ...fields, accountId } });
+        const id = newPotId;
+        await createOrPatch({
+          id,
+          list: async () => (await api.potsList()).pots,
+          create: () => api.potsCreate({ body: { id, ...fields, accountId } }),
+          patch: () => api.potsPatch({ params: { id }, body: fields }),
+        });
       }
       onDone();
       router.refresh();

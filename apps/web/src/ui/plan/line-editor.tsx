@@ -14,6 +14,7 @@ import {
   type MonthStartRule,
   monthName,
   monthsBetween,
+  newId,
   type PotWithBalance,
 } from "@pocket/shared";
 import {
@@ -34,6 +35,7 @@ import { RadioGroup } from "@/ui/system/radio-group";
 import { Select, type SelectOption } from "@/ui/system/select";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
+import { createOrPatch } from "./create-or-patch";
 import { DiscardDialog } from "./discard-dialog";
 import {
   defaultAutomatic,
@@ -140,6 +142,9 @@ export function LineEditor({
   const [moreOptions, setMoreOptions] = useState(!compact);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [lastAgain, setLastAgain] = useState(false);
+  // A new line's id, chosen once per editor: pressing Enregistrer again after
+  // a lost response patches the line the first press stored.
+  const [newLineId] = useState(newId);
 
   const dirty = formChanged(start, form);
   useEffect(() => {
@@ -227,9 +232,16 @@ export function LineEditor({
     setErrors({});
     setSaving(true);
     try {
+      const { body } = result;
+      const id = lineId ?? newLineId;
       const line = lineId
-        ? await api.linesPatch({ params: { id: lineId }, body: result.body })
-        : await api.linesCreate({ body: result.body });
+        ? await api.linesPatch({ params: { id }, body })
+        : await createOrPatch({
+            id,
+            list: async () => (await api.linesList()).lines,
+            create: () => api.linesCreate({ body: { ...body, id } }),
+            patch: () => api.linesPatch({ params: { id }, body }),
+          });
       setStart(form);
       onSaved(line, again);
     } catch (error) {

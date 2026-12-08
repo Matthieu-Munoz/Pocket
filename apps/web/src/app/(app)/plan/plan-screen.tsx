@@ -1,15 +1,16 @@
 "use client";
 
-import type {
-  AccountWithBalance,
-  Group,
-  Id,
-  Line,
-  LineOverride,
-  MonthKey,
-  MonthStartRule,
-  PotWithBalance,
-  SetupStep,
+import {
+  type AccountWithBalance,
+  type Group,
+  type Id,
+  type Line,
+  type LineOverride,
+  type MonthKey,
+  type MonthStartRule,
+  newId,
+  type PotWithBalance,
+  type SetupStep,
 } from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,6 +23,7 @@ import {
   useTransition,
 } from "react";
 import { api, useApiErrorHandler } from "@/lib/api";
+import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { GroupEditorDialog } from "@/ui/plan/group-editor";
@@ -108,6 +110,8 @@ export function PlanScreen(props: PlanScreenProps) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [groupEditor, setGroupEditor] = useState<{
     group: Group | null;
+    /** The group's id; a new group's is chosen when the editor opens, so a retry reuses it. */
+    id: Id;
     look: GroupLook;
   } | null>(null);
   const [savingGroup, setSavingGroup] = useState(false);
@@ -197,7 +201,13 @@ export function PlanScreen(props: PlanScreenProps) {
           body: look,
         });
       } else {
-        await api.groupsCreate({ body: look });
+        const id = groupEditor.id;
+        await createOrPatch({
+          id,
+          list: async () => (await api.groupsList()).groups,
+          create: () => api.groupsCreate({ body: { id, ...look } }),
+          patch: () => api.groupsPatch({ params: { id }, body: look }),
+        });
       }
       setGroupEditor(null);
       refresh();
@@ -278,6 +288,7 @@ export function PlanScreen(props: PlanScreenProps) {
       onSelect: () =>
         setGroupEditor({
           group,
+          id: group.id,
           look: {
             name: group.name,
             icon: group.icon as IconName,
@@ -319,6 +330,7 @@ export function PlanScreen(props: PlanScreenProps) {
   const newGroup = () =>
     setGroupEditor({
       group: null,
+      id: newId(),
       look: {
         name: "",
         icon: "cottage",
