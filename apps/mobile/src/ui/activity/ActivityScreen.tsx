@@ -6,17 +6,20 @@
 // fetched (`monthRows`). Pull to refresh sends the queue and refetches; a
 // failed refetch is the snackbar _Le serveur ne répond pas. Réessaie dans un
 // moment._ (the cache stays).
-// The Add button sits at the bottom end, above the snackbar, extended
-// (_Dépense_) like Home's: it folds to the 56dp pocket on a scroll down and
-// extends on a scroll up (pocket-controls § Add button). The top app bar
-// holds the sync status icon (when there is something to say), then search.
+// The header (bars spec § Header, Activité and Plan) is the title row with
+// `search`, collapsing on scroll, over the sticky month strip, the sync
+// status at the end of its range line. The chips under it have no _Période_
+// (the header sets the month); it comes back in search. Add is the dock's;
+// search hides the dock.
 
 import { PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import {
+  backToNowLabel,
   ERROR_MESSAGES,
   type IsoDate,
   type MonthKey,
+  type MonthStartRule,
   monthSwitcherText,
   monthWords,
 } from "@pocket/shared";
@@ -33,14 +36,19 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { type LocalData, useLocalData } from "@/data/local";
 import { refresh } from "@/data/sync";
 import { deviceToday } from "@/data/today";
+import { useBackToNow, useHideBottomChrome } from "../bars/chrome";
+import { MonthStripHeader } from "../bars/Headers";
+import { MonthNote } from "../bars/MonthNote";
+import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
-import { MonthNote, MonthSwitcher } from "../plan/MonthSwitcher";
-import { monthBounds, rulesOrDefault } from "../plan/plan-data";
+import {
+  type MonthBounds,
+  monthBounds,
+  rulesOrDefault,
+} from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { useSessionSet } from "../session-store";
 import { useSharedMonth } from "../shared-month";
-import { SyncStatusButton } from "../sync/SyncStatusButton";
-import { AddButton, useScrollFold } from "../system/AddButton";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { PocketHost } from "../system/PocketHost";
@@ -65,9 +73,6 @@ import { useSessionFilters, useSessionSearchOpen } from "./session";
 import { useDelete } from "./useDelete";
 import { hiddenFetched, useOlderMonth } from "./useOlderMonth";
 
-/** _Ajouter une dépense_ (09-content § Navigation and titles: the Add button's name). */
-const ADD_LABEL = C.addExpense;
-
 /** Today (`deviceToday`: the pinned day in a dev build), read again when the screen renders. */
 function useToday(): IsoDate {
   return deviceToday();
@@ -76,7 +81,6 @@ function useToday(): IsoDate {
 export function ActivityScreen() {
   const { data, loading, error } = useLocalData();
   const today = useToday();
-  const snackbar = useSnackbar();
   const [filters, setFilters] = useSessionFilters();
   const [searchOpen, setSearchOpen] = useSessionSearchOpen();
   const searching = data !== null && (searchOpen || isSearching(filters));
@@ -84,13 +88,33 @@ export function ActivityScreen() {
     setSearchOpen(false);
     setFilters(NO_FILTERS);
   }, [setSearchOpen, setFilters]);
-  const first = data ? monthBounds(data.rules, today).first : null;
-  // The month's list starts over at the top after search: the button extends.
-  const fold = useScrollFold();
-  const resetFold = fold.reset;
-  useEffect(() => {
-    if (!searching) resetFold();
-  }, [searching, resetFold]);
+  const rules = useMemo(
+    () => (data ? rulesOrDefault(data.rules, today) : null),
+    [data, today],
+  );
+  const bounds = useMemo(
+    () => (data ? monthBounds(data.rules, today) : null),
+    [data, today],
+  );
+  const first = bounds?.first ?? null;
+  const [picked, setPicked] = useSharedMonth();
+  const month: MonthKey | null = bounds
+    ? picked && picked >= bounds.first && picked <= bounds.last
+      ? picked
+      : bounds.current
+    : null;
+  const closed = useMemo(
+    () => closedMonths(data?.closes ?? []),
+    [data?.closes],
+  );
+  const away = bounds !== null && month !== null && month !== bounds.current;
+  useBackToNow(
+    "activity",
+    away && rules ? backToNowLabel(today, rules) : null,
+    () => setPicked(null),
+  );
+  // Search is a full-screen view: no dock, Add or accessory over it.
+  useHideBottomChrome("activity", searching);
   return (
     <GestureHandlerRootView style={styles.root}>
       {searching && data && first ? (
@@ -104,28 +128,41 @@ export function ActivityScreen() {
         />
       ) : (
         <Screen
-          title={COPY.tabs.activity}
-          topLevel
-          actions={
-            data ? (
-              <>
-                <SyncStatusButton data={data} />
-                <IconButton
-                  icon="search"
-                  label={C.search}
-                  onPress={() => setSearchOpen(true)}
-                />
-              </>
-            ) : null
+          tab="activity"
+          title={data ? undefined : COPY.tabs.activity}
+          header={
+            data && rules && bounds && month ? (
+              <MonthStripHeader
+                title={COPY.tabs.activity}
+                actions={
+                  <IconButton
+                    icon="search"
+                    label={C.search}
+                    onPress={() => setSearchOpen(true)}
+                  />
+                }
+                model={{
+                  month,
+                  today,
+                  rules,
+                  bounds,
+                  closed,
+                  onChange: setPicked,
+                  sync: data,
+                }}
+              />
+            ) : undefined
           }
         >
-          {data ? (
+          {data && rules && bounds && month ? (
             <MonthView
               data={data}
               today={today}
+              rules={rules}
+              bounds={bounds}
+              month={month}
               filters={filters}
               onFilters={setFilters}
-              onScrollY={fold.onScrollY}
             />
           ) : loading ? (
             <Loading />
@@ -137,19 +174,6 @@ export function ActivityScreen() {
             />
           )}
         </Screen>
-      )}
-      {searching ? null : (
-        <View
-          pointerEvents="box-none"
-          style={[styles.dock, { bottom: space[4] + snackbar.height }]}
-        >
-          <AddButton
-            label={ADD_LABEL}
-            onPress={openAdd}
-            extended
-            collapsed={fold.collapsed}
-          />
-        </View>
       )}
     </GestureHandlerRootView>
   );
@@ -214,30 +238,20 @@ function Refreshable({ children }: { children: ReactElement }) {
 function MonthView({
   data,
   today,
+  rules,
+  bounds,
+  month,
   filters,
   onFilters,
-  onScrollY,
 }: {
   data: LocalData;
   today: IsoDate;
+  rules: MonthStartRule[];
+  bounds: MonthBounds;
+  month: MonthKey;
   filters: ActivityFilters;
   onFilters: (f: ActivityFilters) => void;
-  /** The list's scroll, for the Add button's fold. */
-  onScrollY: (y: number) => void;
 }) {
-  const rules = useMemo(
-    () => rulesOrDefault(data.rules, today),
-    [data.rules, today],
-  );
-  const bounds = useMemo(
-    () => monthBounds(data.rules, today),
-    [data.rules, today],
-  );
-  const [picked, setPicked] = useSharedMonth();
-  const month: MonthKey =
-    picked && picked >= bounds.first && picked <= bounds.last
-      ? picked
-      : bounds.current;
   const ctx = useMemo(
     () => searchContext({ ...data, rules }, today),
     [data, rules, today],
@@ -264,21 +278,17 @@ function MonthView({
   const days = useMemo(() => groupByDay(rows ?? [], today), [rows, today]);
   const text = monthSwitcherText(month, today, rules, { menu: false });
 
-  const items: ReactElement[] = [
-    <MonthSwitcher
-      key="switcher"
-      month={month}
-      today={today}
-      bounds={bounds}
-      rules={rules}
-      onChange={setPicked}
-    />,
-  ];
+  const items: ReactElement[] = [];
   const note = activityNote(text.note, future, rows?.length ?? 0);
   if (note) items.push(<MonthNote key="note" note={note} />);
   items.push(
     <View key="chips" style={styles.chips}>
-      <FilterChips filters={filters} ctx={ctx} onChange={onFilters} />
+      <FilterChips
+        filters={filters}
+        ctx={ctx}
+        onChange={onFilters}
+        withPeriod={false}
+      />
     </View>,
   );
   const sticky: number[] = [];
@@ -322,12 +332,7 @@ function MonthView({
 
   return (
     <Refreshable>
-      <ScreenScrollView
-        nestedScrollEnabled
-        stickyHeaderIndices={sticky}
-        contentContainerStyle={styles.list}
-        onScrollY={onScrollY}
-      >
+      <ScreenScrollView nestedScrollEnabled stickyHeaderIndices={sticky}>
         {items}
       </ScreenScrollView>
     </Refreshable>
@@ -359,8 +364,5 @@ function EmptyMonth({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  // Lists end with `space.20` (04-layout § Android compact window), clear of the Add button.
-  list: { paddingBottom: space[20] },
-  dock: { position: "absolute", right: space[4] },
   chips: { paddingBottom: space[2] },
 });

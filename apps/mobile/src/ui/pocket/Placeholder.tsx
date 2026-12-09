@@ -1,10 +1,11 @@
 // A destination whose screen arrives in a later phase (R5; pocket-components
 // § Empty state, Content): the Empty state screen variant with the
-// destination's navigation icon and one sentence, no action. The top app bar
-// keeps the destination's title, so the headline is the sentence, never the
-// title again (one heading per text for TalkBack). Home has no title: its
-// bar carries no title text, so its placeholder has no bar and no swipe.
+// destination's navigation icon and one sentence, no action, under the
+// tab's own header (bars spec § Header, Comptes: the title is the page's
+// heading, so the headline is the sentence, never the title again).
 
+import type { ReactNode } from "react";
+import type { TabName } from "../bars/dock";
 import type { SymbolName } from "../system/Icon";
 import { Screen } from "../system/Screen";
 import { EmptyState } from "./EmptyState";
@@ -13,15 +14,17 @@ import { EmptyState } from "./EmptyState";
 export const PLACEHOLDER_SENTENCE = "Cet écran arrive bientôt.";
 
 export function PlaceholderScreen({
-  title,
+  header,
+  tab,
   icon,
 }: {
-  /** The destination's title in its top app bar; none on Home. */
-  title?: string;
+  /** The tab's header (`ui/bars/Headers.tsx`). */
+  header: ReactNode;
+  tab: TabName;
   icon: SymbolName;
 }) {
   return (
-    <Screen title={title} topLevel>
+    <Screen header={header} tab={tab}>
       <EmptyState icon={icon} title={PLACEHOLDER_SENTENCE} />
     </Screen>
   );

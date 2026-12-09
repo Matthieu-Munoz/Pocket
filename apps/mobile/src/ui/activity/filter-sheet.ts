@@ -19,6 +19,15 @@ export const CHIP_ORDER: readonly ChipKey[] = [
   "types",
 ];
 
+/**
+ * The chips in the row, in order: without _Période_ under the month strip
+ * (the header sets the period), with it first in search and while a filter
+ * is set (the results cover every month).
+ */
+export function chipsShown(withPeriod: boolean): readonly ChipKey[] {
+  return withPeriod ? CHIP_ORDER : CHIP_ORDER.filter((k) => k !== "period");
+}
+
 /** A multi-select list in a sheet (_Compte_ holds accounts and pots). */
 export type TickList = "lines" | "tags" | "accounts" | "pots" | "types";
 

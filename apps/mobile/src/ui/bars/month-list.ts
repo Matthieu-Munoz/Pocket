@@ -1,0 +1,88 @@
+// The month list sheet's rows (bars spec § Android build, _Choisir un
+// mois_): every month the screen can show, newest first, opened at the
+// selected one. Each row has the name (the highlighter on the current
+// month, pencil for a future one), its dates, and _Clôturé_ / _À venir_ /
+// _En cours_ at the end; _Revenir à ce mois-ci_ sits at the top while away.
+import {
+  addMonths,
+  HOME_COPY,
+  type IsoDate,
+  type MonthKey,
+  type MonthStartRule,
+  monthSwitcherText,
+} from "@pocket/shared";
+import { type MonthMark, monthMark } from "./header";
+
+/** 09-content § Component copy (month switcher, month list). */
+export const MONTH_LIST_COPY = {
+  title: "Choisir un mois",
+  backToNow: HOME_COPY.backToToday,
+  closed: "Clôturé",
+  upcoming: "À venir",
+  current: "En cours",
+} as const;
+
+export type MonthListRow = {
+  month: MonthKey;
+  title: string;
+  range: string | null;
+  word: string | null;
+  mark: MonthMark;
+  selected: boolean;
+  /** _Octobre, du 5 octobre au 4 novembre, clôturé_ */
+  spoken: string;
+};
+
+export function monthListRows(i: {
+  bounds: { first: MonthKey; current: MonthKey; last: MonthKey };
+  selected: MonthKey;
+  today: IsoDate;
+  rules: MonthStartRule[];
+  closed: ReadonlySet<MonthKey>;
+}): { rows: MonthListRow[]; selectedIndex: number; backToNow: boolean } {
+  const rows: MonthListRow[] = [];
+  for (let m = i.bounds.last; m >= i.bounds.first; m = addMonths(m, -1)) {
+    const closed = i.closed.has(m);
+    const text = monthSwitcherText(m, i.today, i.rules, {
+      closed,
+      menu: false,
+    });
+    const mark = monthMark({
+      isCurrent: text.isCurrent,
+      isFuture: text.isFuture,
+      closed,
+    });
+    rows.push({
+      month: m,
+      title: text.title,
+      range: text.range,
+      word: closed
+        ? MONTH_LIST_COPY.closed
+        : text.isCurrent
+          ? MONTH_LIST_COPY.current
+          : text.isFuture
+            ? MONTH_LIST_COPY.upcoming
+            : null,
+      mark,
+      selected: m === i.selected,
+      spoken: text.spoken.replace(/\.$/, ""),
+    });
+  }
+  return {
+    rows,
+    selectedIndex: Math.max(
+      0,
+      rows.findIndex((r) => r.selected),
+    ),
+    backToNow: i.selected !== i.bounds.current,
+  };
+}
+
+/** The months closed and not reopened (they show `task_alt`, _Clôturé_). */
+export function closedMonths(
+  closes: readonly { month: MonthKey; reopenedAt: string | null }[],
+): ReadonlySet<MonthKey> {
+  return new Set(
+    closes.filter((c) => c.reopenedAt === null).map((c) => c.month),
+  );
+}

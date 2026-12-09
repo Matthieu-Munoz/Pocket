@@ -1,9 +1,10 @@
-// The Home tab (home.md § Android layout; plan 2026-12-09, Tasks MH1–MH2):
-// how much can I still spend this month? The month switcher is the top app
-// bar's title, with the sync status icon and, away from the current month,
-// `today` (_Revenir à ce mois-ci_). Then the banner (sync failed only in
-// Phase 3), the hero, _Dépenses courantes_, _À venir ce mois-ci_ and _Hors
-// plan_, the Add button, pull to refresh.
+// The Home tab (home.md § Android layout; bars spec § Header, Accueil):
+// how much can I still spend this month? The header is the month heading
+// with the capsule, the sync status at the end of its range line; away from
+// the current month the accessory above the dock (_Revenir à décembre_)
+// brings it back, as does a second tap on Accueil from the top. Then the
+// banner (sync failed only in Phase 3), the hero, _Dépenses courantes_, _À
+// venir ce mois-ci_ and _Hors plan_, pull to refresh. Add is the dock's.
 //
 // Figures (Decisions: the phone's figures): a cached month comes from the
 // engine over the phone's data (`useMonthFigures` → `summaryFromInput`),
@@ -15,6 +16,7 @@ import { PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import {
   type BreakdownRow,
+  backToNowLabel,
   bannerFor,
   dueSkippedMessage,
   dueValidatedMessage,
@@ -32,7 +34,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { StyleSheet, View } from "react-native";
@@ -49,7 +50,9 @@ import {
 } from "@/data/mutations";
 import { refresh, retrySync, useSyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
-import { openAdd } from "../activity/routes";
+import { useBackToNow } from "../bars/chrome";
+import { HomeHeader } from "../bars/Headers";
+import { closedMonths } from "../bars/month-list";
 import { OverflowMenu } from "../plan/OverflowMenu";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { useOnline } from "../plan/useOnline";
@@ -57,20 +60,16 @@ import { EmptyState } from "../pocket/EmptyState";
 import { useSessionStore } from "../session-store";
 import { settle } from "../settle";
 import { sharedMonth } from "../shared-month";
-import { SyncStatusButton } from "../sync/SyncStatusButton";
 import { syncCounts } from "../sync/sync-status";
-import { AddButton } from "../system/AddButton";
-import { type ScrollFold, scrollFold } from "../system/add-button";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
-import { IconButton } from "../system/IconButton";
 import { PocketHost } from "../system/PocketHost";
 import { PocketShape } from "../system/PocketShape";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import { HomeBannerRow, HomeMonthTitle } from "./HomeChrome";
+import { HomeBannerRow } from "./HomeChrome";
 import { HomeHero } from "./HomeHero";
 import { LineRow, SectionTitle, UnplannedRow, UpcomingRow } from "./HomeRows";
 import { BreakdownSheet, MoveSheet, ValidateSheet } from "./HomeSheets";
@@ -85,10 +84,6 @@ import {
 } from "./home-model";
 import { homeReady } from "./home-ready";
 import { localWriteKey } from "./visuals";
-
-const ADD_LABEL = "Ajouter une dépense";
-/** Plain tooltip and name of `today` (09-content § Controls). */
-const BACK_TO_TODAY = HOME_COPY.backToToday;
 
 const FADE = FadeIn.reduceMotion(ReduceMotion.Never);
 
@@ -273,52 +268,42 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
     else if (row.target === "activity") router.navigate("/activity");
   };
 
-  // The extended Add button folds after a scroll down of more than 8dp and
-  // extends on any scroll up and at the top (pocket-controls § Add button).
-  const fold = useRef<ScrollFold>({ collapsed: false, lastY: 0, anchorY: 0 });
-  const [addCollapsed, setAddCollapsed] = useState(false);
-  const onScrollY = useCallback((y: number) => {
-    fold.current = scrollFold(fold.current, y);
-    setAddCollapsed(fold.current.collapsed);
-  }, []);
-
   const another = month !== bounds.current;
+  const backToNow = () => setPicked(bounds.current);
+  useBackToNow(
+    "index",
+    another ? backToNowLabel(today, rules) : null,
+    backToNow,
+  );
+  const closed = useMemo(() => closedMonths(data.closes), [data.closes]);
   return (
     <View style={styles.root}>
       <Screen
-        titleContent={
-          <HomeMonthTitle
-            month={month}
-            today={today}
-            rules={rules}
-            first={bounds.first}
-            last={bounds.last}
-            closed={model?.kind === "closed"}
-            onChange={setPicked}
-          />
+        tab="index"
+        onReselectAtTop={
+          another
+            ? () => {
+                haptic("segmentTick");
+                backToNow();
+              }
+            : undefined
         }
-        actions={
-          <>
-            <SyncStatusButton data={data} />
-            {another ? (
-              <IconButton
-                icon="today"
-                label={BACK_TO_TODAY}
-                onPress={() => {
-                  haptic("segmentTick");
-                  setPicked(bounds.current);
-                }}
-              />
-            ) : null}
-          </>
+        header={
+          <HomeHeader
+            model={{
+              month,
+              today,
+              rules,
+              bounds,
+              closed,
+              onChange: setPicked,
+              sync: data,
+            }}
+          />
         }
       >
         <Refreshable>
-          <ScreenScrollView
-            nestedScrollEnabled
-            contentContainerStyle={styles.content}
-            onScrollY={onScrollY}
-          >
+          <ScreenScrollView nestedScrollEnabled>
             {banner ? (
               <HomeBannerRow
                 banner={banner}
@@ -354,17 +339,6 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
           </ScreenScrollView>
         </Refreshable>
       </Screen>
-      <View
-        pointerEvents="box-none"
-        style={[styles.dock, { bottom: space[4] + snackbar.height }]}
-      >
-        <AddButton
-          label={ADD_LABEL}
-          onPress={openAdd}
-          extended
-          collapsed={addCollapsed}
-        />
-      </View>
       {breakdown && model?.breakdown ? (
         <BreakdownSheet
           view={model.breakdown}
@@ -593,7 +567,7 @@ function RetryButton() {
 /** Loading with no cache: the card with a block the figure's size, three rows. */
 function HomeSkeleton() {
   return (
-    <View style={styles.content}>
+    <View>
       <View style={styles.heroGap} />
       <HeroSkeleton />
     </View>
@@ -640,11 +614,8 @@ function HeroSkeleton() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  // Lists end with `space.20`, so the Add button never covers Hors plan.
-  content: { paddingBottom: space[20] + space[8] },
   heroGap: { height: space[2] },
   gap: { height: space[4] },
-  dock: { position: "absolute", right: space[4] },
   menuAnchor: { top: "40%", right: space[4], width: size.touchTarget },
   skeletonCard: { marginHorizontal: space[4] },
   skeletonContent: {

@@ -131,13 +131,18 @@ describe("dismissOnScreenChange", () => {
 });
 
 describe("placement", () => {
-  it("sits above the navigation bar on the tabs, above the inset elsewhere", () => {
-    expect(
-      snackbarBottom({ inTabs: true, insetBottom: 24, navigationBar: 80 }),
-    ).toBe(104);
-    expect(
-      snackbarBottom({ inTabs: false, insetBottom: 24, navigationBar: 80 }),
-    ).toBe(24);
+  it("sits above the dock (or the accessory) on the tabs, above the inset elsewhere", () => {
+    // bars spec § Back-to-now accessory: snackbars stack above it, or
+    // above the dock when it's hidden. `chrome` is chromeHeight's.
+    expect(snackbarBottom({ inTabs: true, insetBottom: 24, chrome: 80 })).toBe(
+      104,
+    );
+    expect(snackbarBottom({ inTabs: true, insetBottom: 24, chrome: 132 })).toBe(
+      156,
+    );
+    expect(snackbarBottom({ inTabs: false, insetBottom: 24, chrome: 80 })).toBe(
+      24,
+    );
   });
 
   it("height: the shown snackbar plus its margin, 0 when none", () => {

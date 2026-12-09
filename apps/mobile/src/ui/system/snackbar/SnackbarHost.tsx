@@ -1,7 +1,8 @@
 // The Android snackbar host (system-components § Snackbars, Decisions R2):
 // Expo UI's `SnackbarHost`, themed (`inverseSurface`, `inverseOnSurface`,
 // `inversePrimary`), at the bottom with `space.4` side margins and `space.2`
-// above the navigation bar (or the bottom inset off the tabs).
+// above the dock and the back-to-now accessory (or the bottom inset off the
+// tabs; bars spec § Back-to-now accessory).
 //
 // Compose's host queues snackbars and has no dismiss, so Pocket drives it:
 // every snackbar is shown with `duration: 'indefinite'` on a freshly mounted
@@ -24,7 +25,7 @@ import {
   Snackbar,
   type SnackbarHostRef,
 } from "@expo/ui/jetpack-compose";
-import { motion, size, space } from "@pocket/tokens";
+import { motion, space } from "@pocket/tokens";
 import { usePathname, useSegments } from "expo-router";
 import {
   createContext,
@@ -47,6 +48,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { bottomChromeOf, focusedTab, tabChrome } from "../../bars/chrome-store";
+import { chromeHeight } from "../../bars/dock";
+import { useSessionStore } from "../../session-store";
 import { settle } from "../../settle";
 import { useTheme } from "../../theme";
 import { PocketHost } from "../PocketHost";
@@ -119,6 +123,8 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const screenReader = useScreenReader();
   const [state, dispatch] = useReducer(snackbarReducer, INITIAL_SNACKBAR);
+  const [chrome] = useSessionStore(tabChrome);
+  const [focused] = useSessionStore(focusedTab);
   const [measured, setMeasured] = useState(0);
   const hostRef = useRef<SnackbarHostRef>(null);
   const shownAt = useRef(0);
@@ -230,7 +236,7 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
   const bottom = snackbarBottom({
     inTabs: segments[0] === "(tabs)",
     insetBottom: insets.bottom,
-    navigationBar: size.navigationBar,
+    chrome: chromeHeight(bottomChromeOf(chrome, focused)),
   });
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
 

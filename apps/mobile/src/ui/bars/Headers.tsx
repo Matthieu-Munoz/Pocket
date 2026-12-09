@@ -1,0 +1,376 @@
+// The tabs' headers (bars spec § Header): the header says when (the month),
+// the dock says where.
+//
+// - Accueil (`HomeHeader`): one 66dp row, the month heading, the capsule
+//   and the actions, easing to 56dp on scroll (name `titleLarge`, no range,
+//   on `spring.effects.default`); two rows above 1.15 font scale.
+// - Activité and Plan (`MonthStripHeader`): a 56dp title row (no swipe)
+//   that collapses past 24dp of scroll, its actions with it, over a sticky
+//   month strip whose capsule wraps under the name only when they don't fit.
+// - Comptes (`TitleHeader`): the title with _Soldes au 10 déc._ under it.
+//
+// The container's colour (surface → surfaceContainer) is the `Screen`'s.
+import {
+  type IsoDate,
+  type MonthKey,
+  type MonthStartRule,
+  monthSwitcherText,
+} from "@pocket/shared";
+import { motion, size, space } from "@pocket/tokens";
+import { type ReactNode, useEffect, useState } from "react";
+import {
+  type LayoutChangeEvent,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Animated, {
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
+import type { LocalData } from "@/data/local";
+import { textStyle } from "../fonts";
+import { springFor } from "../motion";
+import { useRangeSync } from "../sync/useRangeSync";
+import { haptic } from "../system/haptics";
+import { useScreenScrollY } from "../system/Screen";
+import { useReducedMotion } from "../system/useReducedMotion";
+import { useTheme } from "../theme";
+import {
+  homeHeaderLayout,
+  monthMark,
+  stepMonth,
+  titleRowCollapsed,
+} from "./header";
+import { MonthCapsule } from "./MonthCapsule";
+import { MonthHeading, RangeLine } from "./MonthHeading";
+import { MonthListSheet } from "./MonthListSheet";
+
+const EASE = springFor(motion.expressive.effectsDefault);
+
+/** What a month header needs: the month, its bounds and how to change it. */
+export type MonthHeaderModel = {
+  month: MonthKey;
+  today: IsoDate;
+  rules: MonthStartRule[];
+  bounds: { first: MonthKey; current: MonthKey; last: MonthKey };
+  closed: ReadonlySet<MonthKey>;
+  onChange: (month: MonthKey) => void;
+  /** The phone's data for the range line's sync segment; none when omitted. */
+  sync?: LocalData | null;
+};
+
+/** The heading's words, mark, steps and list sheet for a month header. */
+function useMonthHeader(m: MonthHeaderModel) {
+  const sync = useRangeSync(m.sync ?? null);
+  const [listOpen, setListOpen] = useState(false);
+  const closed = m.closed.has(m.month);
+  const text = monthSwitcherText(m.month, m.today, m.rules, {
+    closed,
+    status: sync.view?.text ?? null,
+  });
+  const mark = monthMark({
+    isCurrent: text.isCurrent,
+    isFuture: text.isFuture,
+    closed,
+  });
+  const step = (s: -1 | 1) => {
+    const next = stepMonth(m.month, s, m.bounds);
+    if (next === null) return;
+    haptic("segmentTick");
+    m.onChange(next);
+  };
+  const overlays = (
+    <>
+      {sync.sheet}
+      {listOpen ? (
+        <MonthListSheet
+          bounds={m.bounds}
+          selected={m.month}
+          today={m.today}
+          rules={m.rules}
+          closed={m.closed}
+          onChoose={(month) => {
+            haptic("segmentTick");
+            m.onChange(month);
+          }}
+          onClose={() => setListOpen(false)}
+        />
+      ) : null}
+    </>
+  );
+  return {
+    text,
+    mark,
+    sync,
+    step,
+    canPrevious: m.month > m.bounds.first,
+    canNext: m.month < m.bounds.last,
+    openList: () => setListOpen(true),
+    overlays,
+  };
+}
+
+/** The screen's scroll as JS state through `pick` (a worklet). */
+function useScrollState<T extends boolean>(
+  pick: (y: number, before: boolean) => T,
+): boolean {
+  const scrollY = useScreenScrollY();
+  const fallback = useSharedValue(0);
+  const y = scrollY ?? fallback;
+  const [state, setState] = useState(false);
+  const last = useSharedValue(false);
+  useAnimatedReaction(
+    () => pick(y.value, last.value),
+    (now, before) => {
+      last.value = now;
+      if (before === null ? now : now !== before) scheduleOnRN(setState, now);
+    },
+  );
+  return state;
+}
+
+const scrolledPast = (y: number) => {
+  "worklet";
+  return y > 0;
+};
+
+export function HomeHeader({
+  model,
+  actions,
+}: {
+  model: MonthHeaderModel;
+  actions?: ReactNode;
+}) {
+  const { fontScale } = useWindowDimensions();
+  const reduced = useReducedMotion();
+  const h = useMonthHeader(model);
+  const scrolled = useScrollState(scrolledPast);
+  const layout = homeHeaderLayout({ fontScale, scrolled });
+  const height = useSharedValue(layout.height);
+  useEffect(() => {
+    height.value = reduced ? layout.height : withSpring(layout.height, EASE);
+  }, [layout.height, reduced, height]);
+  const rowStyle = useAnimatedStyle(() => ({ minHeight: height.value }));
+  const capsule = (
+    <MonthCapsule
+      canPrevious={h.canPrevious}
+      canNext={h.canNext}
+      onStep={h.step}
+    />
+  );
+  const actionRow = actions ? (
+    <View style={styles.actions}>{actions}</View>
+  ) : null;
+  const heading = (showRange: boolean) => (
+    <MonthHeading
+      text={h.text}
+      mark={h.mark}
+      nameRole={layout.name}
+      showRange={showRange}
+      sync={h.sync.view}
+      onSync={h.sync.open}
+      onPress={h.openList}
+      onStep={h.step}
+      style={styles.grow}
+    />
+  );
+  if (layout.rows === 2)
+    return (
+      <View style={styles.bigHeader}>
+        <Animated.View style={[styles.row, styles.homeRow, rowStyle]}>
+          {heading(false)}
+          {actionRow}
+        </Animated.View>
+        <View style={styles.secondRow}>
+          <View style={styles.grow}>
+            {layout.showRange && (h.text.range || h.sync.view) ? (
+              <RangeLine
+                range={h.text.range}
+                sync={h.sync.view}
+                onSync={h.sync.open}
+              />
+            ) : null}
+          </View>
+          {capsule}
+        </View>
+        {h.overlays}
+      </View>
+    );
+  return (
+    <Animated.View
+      style={[
+        styles.row,
+        styles.homeRow,
+        // The spec's 4dp end leaves room for the last icon button's own
+        // padding; with no action the capsule keeps the 16dp margin.
+        actions ? null : styles.noActions,
+        rowStyle,
+      ]}
+    >
+      {heading(layout.showRange)}
+      {capsule}
+      {actionRow}
+      {h.overlays}
+    </Animated.View>
+  );
+}
+
+export function MonthStripHeader({
+  title,
+  actions,
+  model,
+}: {
+  title: string;
+  actions?: ReactNode;
+  model: MonthHeaderModel;
+}) {
+  const { colors } = useTheme();
+  const reduced = useReducedMotion();
+  const h = useMonthHeader(model);
+  const collapsed = useScrollState(titleRowCollapsed);
+  // The row's own height, measured while it shows (larger at 200 % text).
+  // A shared value, so the animated style's closure never changes (one
+  // that does re-runs during render and reads `open`).
+  const natural = useSharedValue<number>(size.topAppBarCompact);
+  const open = useSharedValue(1);
+  useEffect(() => {
+    const to = collapsed ? 0 : 1;
+    open.value = reduced ? to : withSpring(to, EASE);
+  }, [collapsed, reduced, open]);
+  const titleStyle = useAnimatedStyle(() => ({
+    height: natural.value * open.value,
+    opacity: open.value,
+  }));
+  const onTitleLayout = (e: LayoutChangeEvent) => {
+    const h = Math.ceil(e.nativeEvent.layout.height);
+    if (h > 0) natural.value = h;
+  };
+  return (
+    <View>
+      <Animated.View
+        style={[styles.clip, titleStyle]}
+        importantForAccessibility={collapsed ? "no-hide-descendants" : "auto"}
+        pointerEvents={collapsed ? "none" : "auto"}
+      >
+        <View onLayout={onTitleLayout} style={[styles.row, styles.titleRow]}>
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={[
+              textStyle("headlineSmall"),
+              styles.grow,
+              { color: colors.onSurface },
+            ]}
+          >
+            {title}
+          </Text>
+          {actions ? <View style={styles.actions}>{actions}</View> : null}
+        </View>
+      </Animated.View>
+      <View style={styles.strip}>
+        <MonthHeading
+          text={h.text}
+          mark={h.mark}
+          nameRole="titleMedium"
+          sync={h.sync.view}
+          onSync={h.sync.open}
+          onPress={h.openList}
+          onStep={h.step}
+          style={styles.stripHeading}
+        />
+        <View style={styles.stripCapsule}>
+          <MonthCapsule
+            canPrevious={h.canPrevious}
+            canNext={h.canNext}
+            onStep={h.step}
+          />
+        </View>
+      </View>
+      {h.overlays}
+    </View>
+  );
+}
+
+/** Comptes: the title, and _Soldes au 10 déc._ with the sync segment. */
+export function TitleHeader({
+  title,
+  subtitle,
+  sync,
+  actions,
+}: {
+  title: string;
+  subtitle: string;
+  sync?: LocalData | null;
+  actions?: ReactNode;
+}) {
+  const { colors } = useTheme();
+  const status = useRangeSync(sync ?? null);
+  return (
+    <View style={[styles.row, styles.homeRow, styles.titleOnly]}>
+      <View style={styles.grow}>
+        <Text
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={[textStyle("headlineSmall"), { color: colors.onSurface }]}
+        >
+          {title}
+        </Text>
+        <View
+          accessible
+          accessibilityLabel={
+            status.view ? `${subtitle}, ${status.view.text}` : subtitle
+          }
+        >
+          <RangeLine range={subtitle} sync={status.view} onSync={status.open} />
+        </View>
+      </View>
+      {actions ? <View style={styles.actions}>{actions}</View> : null}
+      {status.sheet}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center" },
+  grow: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
+  homeRow: {
+    paddingStart: space[4],
+    paddingEnd: space[1],
+    gap: space["1half"],
+  },
+  titleOnly: { minHeight: size.monthHeader },
+  noActions: { paddingEnd: space[4] },
+  bigHeader: { paddingBottom: space[2] },
+  secondRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space["1half"],
+    marginTop: space[2],
+    paddingStart: space[4],
+    paddingEnd: space[2],
+  },
+  actions: { flexDirection: "row", alignItems: "center" },
+  clip: { overflow: "hidden" },
+  titleRow: {
+    minHeight: size.topAppBarCompact,
+    paddingStart: space[4],
+    paddingEnd: space[1],
+  },
+  strip: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space[2],
+    minHeight: size.monthStrip,
+    paddingStart: space[4],
+    paddingEnd: space[2],
+    paddingBottom: space["1half"],
+  },
+  stripHeading: { flexGrow: 1, flexShrink: 1, maxWidth: "100%" },
+  stripCapsule: { marginStart: "auto" },
+});

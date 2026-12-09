@@ -8,6 +8,7 @@ import type { Id } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import { ids } from "@/data/test-fixtures";
 import {
+  chipsShown,
   hasApply,
   openSheet,
   type SheetState,
@@ -114,5 +115,21 @@ describe("a multi-select sheet (Ligne)", () => {
       accounts: ["a1"],
       pots: ["p1"],
     });
+  });
+});
+
+describe("which chips show (bars spec B9, as amended)", () => {
+  it("leaves Période out of the month view's row, under the month strip", () => {
+    expect(chipsShown(false)).toEqual(["lines", "tags", "accounts", "types"]);
+  });
+
+  it("puts Période first in search and while a filter is set", () => {
+    expect(chipsShown(true)).toEqual([
+      "period",
+      "lines",
+      "tags",
+      "accounts",
+      "types",
+    ]);
   });
 });
