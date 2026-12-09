@@ -210,13 +210,14 @@ function decodeCursor(cursor: string): Cursor {
   return { date, createdAt, id };
 }
 
-/** `translate(lower(…))` with SEARCH_FOLD, like `searchKey` on the phone. */
+/** `normalize(…, NFC)`, then `translate` and `lower` with SEARCH_FOLD, like `searchKey` on the phone. */
 function folded(expr: SQL): SQL {
   const single = SEARCH_FOLD.filter(([from]) => from.length === 1).filter(
     ([, to]) => to.length === 1,
   );
   const ligatures = SEARCH_FOLD.filter(([, to]) => to.length > 1);
-  let out = expr;
+  // Composed first (NFC), like searchKey: e + U+0301 folds like é.
+  let out = sql`normalize(${expr}, NFC)`;
   for (const [from, to] of ligatures) {
     out = sql`replace(replace(${out}, ${from}, ${to}), ${from.toUpperCase()}, ${to})`;
   }
