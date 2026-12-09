@@ -1,28 +1,73 @@
 // Segmented buttons never ellipsize a label (10-accessibility § Text size and
-// zoom): when a label and the check don't fit their equal share of the row
-// on one line, the segments stack (each on its own row, full width).
+// zoom). A selected segment whose label and check don't fit its equal share
+// of the row drops the check (the selected fill and the radio's checked
+// state still mark it); when a label doesn't fit its share even without the
+// check, the segments stack (each on its own row, full width).
+//
+// Widths are Google Sans Flex Medium at `labelLarge` (14sp, 0.1 tracking),
+// measured from the font: _Dépense_ 59.6, _Revenu_ 50.1, _Virement_ 62.6 at
+// 100 %. Add's row beside the close button on a 360dp screen is 284dp (94.7
+// a segment).
 import { describe, expect, it } from "vitest";
-import { SEGMENT_CHROME, segmentsFit } from "./segment-fit";
+import {
+  checkFits,
+  SEGMENT_CHROME,
+  SEGMENT_PADDING,
+  segmentsFit,
+} from "./segment-fit";
 
-describe("segmentsFit", () => {
-  it("counts the padding, the check's slot and the borders beside a label", () => {
-    // 12dp each side, an 18dp check and its 8dp gap, 1.5dp borders.
-    expect(SEGMENT_CHROME).toBe(53);
+const add100 = [59.6, 50.1, 62.6];
+const add115 = add100.map((w) => w * 1.15);
+
+describe("segment chrome", () => {
+  it("counts the padding and the borders beside a label", () => {
+    // 12dp each side, 1.5dp borders.
+    expect(SEGMENT_PADDING).toBe(27);
   });
 
-  it("fits when every label and the check fit the row's equal share", () => {
+  it("adds the check's slot and gap for a selected segment", () => {
+    // An 18dp check and its 8dp gap.
+    expect(SEGMENT_CHROME).toBe(53);
+  });
+});
+
+describe("segmentsFit", () => {
+  it("fits when every label fits the row's equal share", () => {
     // Plan's _Lignes_ / _À venir_ on a 328dp row at 100 %.
     expect(segmentsFit(328, [44, 56])).toBe(true);
   });
 
-  it("doesn't fit when one label is too wide for its share", () => {
-    // Add's _Dépense_ / _Revenu_ / _Virement_ beside the close button on a
-    // 360dp screen (284dp): 94.7dp each, _Virement_ needs 62 + 53.
-    expect(segmentsFit(284, [58, 49, 62])).toBe(false);
+  it("fits Add's modes on a 360dp screen at 100 %, without the check", () => {
+    expect(segmentsFit(284, add100)).toBe(true);
+  });
+
+  it("doesn't fit when one label is too wide for its share even alone", () => {
+    // At 115 %, _Virement_ needs 72 + 27 of 94.7.
+    expect(segmentsFit(284, add115)).toBe(false);
+  });
+
+  it("counts an option's own icon, which always keeps its slot", () => {
+    expect(segmentsFit(284, add100, [false, false, true])).toBe(false);
   });
 
   it("is unknown until the row and every label are measured", () => {
-    expect(segmentsFit(0, [58, 49, 62])).toBeNull();
+    expect(segmentsFit(0, add100)).toBeNull();
     expect(segmentsFit(284, [58, undefined, 62])).toBeNull();
+  });
+});
+
+describe("checkFits", () => {
+  it("keeps the check when the label and the check fit the share", () => {
+    expect(checkFits(328, 2, 44)).toBe(true);
+  });
+
+  it("drops it when they don't: Add's _Dépense_ on a 360dp screen", () => {
+    expect(checkFits(284, 3, add100[0])).toBe(false);
+    expect(checkFits(284, 3, add115[0])).toBe(false);
+  });
+
+  it("is unknown until measured", () => {
+    expect(checkFits(0, 3, 59.6)).toBeNull();
+    expect(checkFits(284, 3, undefined)).toBeNull();
   });
 });

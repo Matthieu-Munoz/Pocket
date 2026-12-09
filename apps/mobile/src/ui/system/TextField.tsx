@@ -21,6 +21,7 @@ import { useTheme } from "../theme";
 import { FieldFrame } from "./FieldFrame";
 import {
   FIELD_INPUT_PADDING,
+  inputTextStyle,
   notesMaxHeight,
   selectionColor,
   showPlaceholder,
@@ -118,7 +119,7 @@ export function TextField({
     ? placeholder
     : undefined;
   const error = Boolean(errorText);
-  const body = textStyle("bodyLarge");
+  const body = inputTextStyle(textStyle("bodyLarge"), multiline);
 
   return (
     <FieldFrame
