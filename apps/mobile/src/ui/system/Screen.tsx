@@ -39,7 +39,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { useContentPadding, useReselect } from "../bars/chrome";
-import { reselectAction, type TabName } from "../bars/dock";
+import { reselectAction, type TabName } from "../bars/dock-geometry";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";

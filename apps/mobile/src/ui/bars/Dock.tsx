@@ -33,7 +33,7 @@ import {
   pillFrame,
   type TabName,
   tabFrames,
-} from "./dock";
+} from "./dock-geometry";
 import { Glyph, type GlyphName } from "./Glyph";
 
 const MOVE = springFor(motion.expressive.spatialFast);

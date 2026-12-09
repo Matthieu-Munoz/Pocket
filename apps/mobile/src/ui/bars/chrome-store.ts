@@ -5,7 +5,7 @@
 // the tab bar, the screens and the root snackbar host (outside the tabs)
 // read the same values.
 import { sessionStore } from "../session-store";
-import type { TabName } from "./dock";
+import type { TabName } from "./dock-geometry";
 
 export type TabChrome = {
   /** _Revenir à décembre_ while away from the current month; null on it. */

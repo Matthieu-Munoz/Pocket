@@ -13,7 +13,7 @@ import {
   reselectHandlers,
   tabChrome,
 } from "./chrome-store";
-import { contentBottomPadding, type TabName } from "./dock";
+import { contentBottomPadding, type TabName } from "./dock-geometry";
 
 /**
  * Away from the current month: the accessory shows `backLabel` and calls

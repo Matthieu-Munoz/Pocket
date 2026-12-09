@@ -17,7 +17,7 @@ import {
   pillPadding,
   reselectAction,
   tabFrames,
-} from "./dock";
+} from "./dock-geometry";
 
 /**
  * The labels' widths at font scale 1 in `labelMedium` SemiBold (12sp),

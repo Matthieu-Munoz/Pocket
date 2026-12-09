@@ -49,7 +49,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { bottomChromeOf, focusedTab, tabChrome } from "../../bars/chrome-store";
-import { chromeHeight } from "../../bars/dock";
+import { chromeHeight } from "../../bars/dock-geometry";
 import { useSessionStore } from "../../session-store";
 import { settle } from "../../settle";
 import { useTheme } from "../../theme";

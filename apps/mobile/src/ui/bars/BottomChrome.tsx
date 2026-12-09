@@ -42,7 +42,7 @@ import {
   DOCK_TABS,
   dockBottom,
   type TabName,
-} from "./dock";
+} from "./dock-geometry";
 
 /** 09-content § Navigation and titles: the Add button's name. */
 const ADD_LABEL = "Ajouter une dépense";

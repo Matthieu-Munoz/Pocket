@@ -5,7 +5,7 @@
 // heading, so the headline is the sentence, never the title again).
 
 import type { ReactNode } from "react";
-import type { TabName } from "../bars/dock";
+import type { TabName } from "../bars/dock-geometry";
 import type { SymbolName } from "../system/Icon";
 import { Screen } from "../system/Screen";
 import { EmptyState } from "./EmptyState";
