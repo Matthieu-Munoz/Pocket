@@ -1,10 +1,11 @@
-import { apiRoutes, POCKET_TIME_ZONE, todayIn } from "@pocket/shared";
+import { apiRoutes } from "@pocket/shared";
 import { idParam, json, parseJson, serviceRoute } from "@/server/api";
 import { getDb } from "@/server/db";
 import {
   deleteTransaction,
   putTransaction,
 } from "@/server/services/transactions";
+import { serverToday } from "@/server/today";
 
 const { transactionsUpsert, transactionsDelete } = apiRoutes;
 
@@ -13,7 +14,7 @@ export const PUT = serviceRoute(
   async (request, ctx: RouteContext<"/api/transactions/[id]">) => {
     const id = idParam((await ctx.params).id);
     const body = await parseJson(request, transactionsUpsert.request);
-    const today = todayIn(POCKET_TIME_ZONE, new Date());
+    const today = serverToday();
     const { response, created } = await putTransaction(getDb(), id, body, {
       today,
     });

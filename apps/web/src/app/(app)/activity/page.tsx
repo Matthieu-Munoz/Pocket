@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { loadLineHeader } from "@/ui/activity/load-line-header";
 import { parseActivityQuery } from "@/ui/activity/query";
 import { TopAppBar } from "@/ui/system/top-app-bar";
 import { ActivityScreen } from "./activity-screen";
@@ -28,7 +29,13 @@ async function ActivityContent({
 }) {
   const query = parseActivityQuery(await searchParams);
   const data = await loadActivity(query);
-  return <ActivityScreen query={query} data={data} />;
+  // Filtered by exactly one line: that line's progress over the month.
+  const [onlyLine] = query.lines;
+  const lineHeader =
+    query.lines.length === 1 && onlyLine
+      ? await loadLineHeader(onlyLine, query.month)
+      : null;
+  return <ActivityScreen query={query} data={data} lineHeader={lineHeader} />;
 }
 
 /** Loading (activity.md § States): two day headers and five rows of static blocks. */

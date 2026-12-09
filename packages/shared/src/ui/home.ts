@@ -1,0 +1,982 @@
+// What Home shows and says, once for both apps (phase 3, lane home-shared):
+// the hero and its states (home.md § States, pocket-components § Hero amount,
+// § Summary figures), the breakdown _D’où vient ce chiffre_, line rows (§ Line
+// row, § Line progress), upcoming rows (§ Upcoming row), hors plan, the banner
+// (home.md § Banners), the snackbars and the move money sheet (§ Move money
+// sheet). Every string comes from docs/design/09-content.md, in French
+// typography. Pure: no clock, no React; figures come from the engine.
+//
+// Rules the book leaves implicit, settled here:
+// - The hero never names a year: the month switcher above it does
+//   (_Marge prévue pour janvier_, _… en novembre_, _gardé pour décembre_).
+// - The hero's real figure keeps its cents (`always`); the future margin is
+//   planned, so it drops `,00` like every planned amount.
+// - _cette semaine_ shows when the week has more than one day left in the
+//   month: on its last day it would equal _par jour_.
+// - A weekly line leads with this week in the current month only; in a past
+//   month (closed or not) it shows the month's final real vs planned.
+// - The move button sits on the hero only when it is negative (home.md
+//   § States; patterns.md also lists zero, but nothing is short then).
+// - A singular count says _1 jour_, _1 dépense_, _1 opération n’a pas pu
+//   être envoyée._: the 09-content pattern in the singular.
+import type {
+  DueItem,
+  LeftToSpend,
+  LineProgress,
+  MonthStatus,
+  MonthSummary,
+  UnplannedSummary,
+} from "../api/months";
+import type { Line } from "../domain/lines";
+import {
+  addDays,
+  type Cents,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  parseIsoDate,
+  parseMonthKey,
+} from "../domain/primitives";
+import { addMonths } from "../engine/calendar";
+import type { MoveSources } from "../engine/types";
+import { capitalize, monthName } from "../format/dates";
+import { formatMoney, NBSP, spokenMoney } from "../format/money";
+import { withDe } from "./schedule";
+
+// ---- copy ----
+
+/** Home's fixed strings (09-content § Copy library, § Screen copy). */
+export const HOME_COPY = {
+  heroLabel: "Reste à dépenser",
+  leftoverLabel: "Reste du mois",
+  marginLabel: "Marge prévue",
+  perDay: "par jour",
+  thisWeek: "cette semaine",
+  sections: {
+    lines: "Dépenses courantes",
+    upcoming: "À venir ce mois-ci",
+    unplanned: "Hors plan",
+  },
+  weekLabel: "Cette semaine",
+  noLines: "Aucune dépense courante prévue.",
+  addLine: "Ajouter une ligne",
+  nothingDue: "Tout est passé ce mois-ci",
+  emptyTitle: "Prépare ton premier mois",
+  start: "Commencer",
+  resume: "Reprendre les premiers pas",
+  move: "Prendre sur une autre ligne",
+  validate: "Valider",
+  skip: "Pas ce mois-ci",
+  editLine: "Modifier la ligne",
+  undo: "Annuler",
+  backToToday: "Revenir à ce mois-ci",
+  details: "Voir le détail",
+  breakdownTitle: "D’où vient ce chiffre",
+  amountRequired: "Indique un montant",
+  onlineOnly: "Disponible en ligne",
+  serverDown: "Le serveur ne répond pas. Réessaie dans un moment.",
+  retry: "Réessayer",
+} as const;
+
+const MONEY_ALWAYS = { centsMode: "always" } as const;
+
+/** _janvier_: a month by name only (the hero never names a year). */
+function monthOnly(month: MonthKey): string {
+  const [, m] = parseMonthKey(month);
+  return monthName(m, "long");
+}
+
+/** _4 janvier_, _1er janvier_: a date in running text. */
+function dayWords(date: IsoDate): string {
+  const [, month, day] = parseIsoDate(date);
+  return `${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
+}
+
+/** _60_ from _60 euros_: an amount whose unit the sentence already said. */
+function bare(cents: Cents): string {
+  return spokenMoney(cents).replace(/ euros?$/, "");
+}
+
+/** Whether a spoken amount takes the singular (_1 euro_, _1 centime_, _0 euro_). */
+function singular(cents: Cents): boolean {
+  const abs = Math.abs(cents);
+  return abs === 0 || abs === 1 || abs === 100;
+}
+
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+
+// ---- month kind ----
+
+export type HomeMonthKind = "current" | "pastOpen" | "closed" | "future";
+
+/**
+ * Which hero a month gets. A date belongs to its calendar month's budget
+ * month or the one before, so a month that isn't current is in the future
+ * when it is at least today's calendar month.
+ */
+export function homeMonthKind(
+  month: MonthKey,
+  info: { current: boolean; status: MonthStatus },
+  today: IsoDate,
+): HomeMonthKind {
+  if (info.status === "closed") return "closed";
+  if (info.current) return "current";
+  return month >= today.slice(0, 7) ? "future" : "pastOpen";
+}
+
+// ---- the hero ----
+
+export type HeroLook = "swipe" | "ink" | "pencil";
+
+export type HeroInput = Pick<
+  MonthSummary,
+  "month" | "range" | "figures" | "plannedMargin" | "close" | "lateChange"
+> & {
+  kind: HomeMonthKind;
+  /** For the closed status line (_envoyé à la poche Voyage_). */
+  pots: { id: Id; name: string }[];
+};
+
+export type SummaryFiguresView = {
+  /** _30,21 €_ (label `HOME_COPY.perDay`). */
+  perDay: string;
+  /** _120,86 €_ (label `HOME_COPY.thisWeek`); null on the week's or month's last day. */
+  week: string | null;
+  /** One focus stop: _30 euros 21 par jour, 120 euros 86 cette semaine._ */
+  spoken: string;
+};
+
+export type HeroView = {
+  /** _Reste à dépenser_, _Reste du mois_, _Marge prévue_. */
+  label: string;
+  amount: Cents;
+  /** The figure: _785,65 €_, _−48,00 €_, _582,35 €_. */
+  text: string;
+  /** swipe: on the yellow swipe; ink: `pocket.onBrand` on the card; pencil: planned. */
+  look: HeroLook;
+  /** Per day and this week; null when hidden (negative, another month). */
+  summary: SummaryFiguresView | null;
+  /** The state sentence under the figure (zero, negative). */
+  sentence: string | null;
+  /** Closed month: _Clôturé, envoyé à la poche Voyage_. */
+  status: string | null;
+  /** Closed month changed since: _Modifié après clôture : −12 €_ (icon `edit_calendar`). */
+  lateChange: string | null;
+  /** The one text button on the card: _Prendre sur une autre ligne_ (Phase 3). */
+  button: "move" | null;
+  /** What the move from the hero covers (the shortfall), 0 when not negative. */
+  shortfall: Cents;
+  /** The button's label: _Reste à dépenser : 785 euros 65, jusqu’au 4 janvier._ */
+  spoken: string;
+  /** The hero button's hint. */
+  hint: string;
+};
+
+function closedStatus(input: HeroInput): string {
+  const close = input.close;
+  const choice = close?.leftoverChoice ?? null;
+  if (!close || !choice) return "Clôturé";
+  if (choice.kind === "carry") {
+    return `Clôturé, gardé pour ${monthOnly(addMonths(input.month, 1))}`;
+  }
+  const pot = input.pots.find((p) => p.id === choice.potId);
+  if (!pot) return "Clôturé";
+  return close.snapshot.leftover < 0
+    ? `Clôturé, couvert par la poche ${pot.name}`
+    : `Clôturé, envoyé à la poche ${pot.name}`;
+}
+
+/** The hero card for the month shown (home.md § States). */
+export function heroView(input: HeroInput): HeroView {
+  const { kind, figures } = input;
+  const base = {
+    summary: null,
+    sentence: null,
+    status: null,
+    lateChange: null,
+    button: null,
+    shortfall: 0,
+    hint: HOME_COPY.details,
+  };
+
+  if (kind === "future") {
+    const amount = input.plannedMargin;
+    return {
+      ...base,
+      label: HOME_COPY.marginLabel,
+      amount,
+      text: formatMoney(amount),
+      look: "pencil",
+      spoken: `${HOME_COPY.marginLabel} pour ${monthOnly(input.month)}${NBSP}: ${spokenMoney(amount)}, prévu.`,
+    };
+  }
+
+  if (kind === "closed") {
+    const amount = input.close?.snapshot.leftover ?? figures.leftToSpend;
+    const status = closedStatus(input);
+    const late =
+      input.lateChange !== null && input.lateChange !== 0
+        ? input.lateChange
+        : null;
+    const lateText =
+      late === null
+        ? null
+        : `Modifié après clôture${NBSP}: ${formatMoney(late, { sign: "ledger" })}`;
+    const spokenLate =
+      late === null
+        ? ""
+        : ` Modifié après clôture${NBSP}: ${spokenMoney(late, { sign: "ledger" })}.`;
+    return {
+      ...base,
+      label: HOME_COPY.leftoverLabel,
+      amount,
+      text: formatMoney(amount, MONEY_ALWAYS),
+      look: "ink",
+      status,
+      lateChange: lateText,
+      spoken: `${HOME_COPY.leftoverLabel} ${withDe(monthOnly(input.month))}${NBSP}: ${spokenMoney(amount)}. ${status}.${spokenLate}`,
+    };
+  }
+
+  const amount = figures.leftToSpend;
+  const text = formatMoney(amount, MONEY_ALWAYS);
+  const over = -amount;
+
+  if (kind === "pastOpen") {
+    const name = monthOnly(input.month);
+    const sentence =
+      amount < 0
+        ? `${formatMoney(over)} de plus que le plan en ${name}.`
+        : null;
+    const spokenSentence =
+      amount < 0 ? ` ${spokenMoney(over)} de plus que le plan en ${name}.` : "";
+    return {
+      ...base,
+      label: HOME_COPY.heroLabel,
+      amount,
+      text,
+      look: "ink",
+      sentence,
+      spoken: `${HOME_COPY.heroLabel} en ${name}${NBSP}: ${spokenMoney(amount)}.${spokenSentence}`,
+    };
+  }
+
+  // The current month.
+  const until = `jusqu’au ${dayWords(input.range.end)}`;
+  const label = `${HOME_COPY.heroLabel}${NBSP}: ${spokenMoney(amount)}`;
+  if (amount < 0) {
+    return {
+      ...base,
+      label: HOME_COPY.heroLabel,
+      amount,
+      text,
+      look: "ink",
+      sentence: `${formatMoney(over)} de plus que le plan ce mois-ci.`,
+      button: "move",
+      shortfall: over,
+      spoken: `${label}. ${spokenMoney(over)} de plus que le plan ce mois-ci.`,
+    };
+  }
+  const summary = summaryFigures(figures);
+  if (amount === 0) {
+    const sentence = `Plus rien à dépenser ${until}.`;
+    return {
+      ...base,
+      label: HOME_COPY.heroLabel,
+      amount,
+      text,
+      look: "ink",
+      summary,
+      sentence,
+      spoken: `${label}. ${sentence}`,
+    };
+  }
+  return {
+    ...base,
+    label: HOME_COPY.heroLabel,
+    amount,
+    text,
+    look: "swipe",
+    summary,
+    spoken: `${label}, ${until}.`,
+  };
+}
+
+/** _par jour_ and _cette semaine_ (pocket-components § Summary figures). */
+function summaryFigures(f: LeftToSpend): SummaryFiguresView {
+  const showWeek = f.daysLeftInWeek > 1;
+  const perDay = formatMoney(f.perDay, MONEY_ALWAYS);
+  const week = showWeek ? formatMoney(f.leftThisWeek, MONEY_ALWAYS) : null;
+  const spokenWeek = showWeek
+    ? `, ${spokenMoney(f.leftThisWeek)} ${HOME_COPY.thisWeek}`
+    : "";
+  return {
+    perDay,
+    week,
+    spoken: `${spokenMoney(f.perDay)} ${HOME_COPY.perDay}${spokenWeek}.`,
+  };
+}
+
+// ---- the breakdown ----
+
+export type BreakdownRowKey =
+  | "income"
+  | "carried"
+  | "committed"
+  | "spent"
+  | "beforePocket"
+  | "left";
+
+export type BreakdownRow = {
+  key: BreakdownRowKey;
+  label: string;
+  /** Signed as shown: committed and spent are negative. */
+  amount: Cents;
+  text: string;
+  spoken: string;
+  /** Where a tap goes: Plan, Activity, the previous month's close summary. */
+  target: "plan" | "activity" | "close" | null;
+};
+
+export type BreakdownView = {
+  title: string;
+  rows: BreakdownRow[];
+  /** _785,65 € pour 26 jours_; null when per day isn't shown. */
+  perDay: string | null;
+  /** _4 jours restants cette semaine_; null when this week isn't shown. */
+  week: string | null;
+};
+
+/**
+ * _D’où vient ce chiffre_ for the current month or a past month not closed:
+ * Revenus attendus, Reporté de [mois précédent] (when not 0), Charges et
+ * épargne, Déjà dépensé, Dont avant Pocket (when not 0), Reste à dépenser.
+ */
+export function breakdownRows(
+  figures: LeftToSpend,
+  month: MonthKey,
+  opts: { kind: HomeMonthKind },
+): BreakdownView {
+  const row = (
+    key: BreakdownRowKey,
+    label: string,
+    amount: Cents,
+    sign: "ledger" | "negativeOnly",
+    target: BreakdownRow["target"],
+  ): BreakdownRow => ({
+    key,
+    label,
+    amount,
+    text: formatMoney(amount, { sign }),
+    spoken: `${label}, ${spokenMoney(amount, { sign })}.`,
+    target,
+  });
+
+  const rows: BreakdownRow[] = [
+    row(
+      "income",
+      "Revenus attendus",
+      figures.expectedIncome,
+      "negativeOnly",
+      "plan",
+    ),
+  ];
+  if (figures.carriedIn !== 0) {
+    const previous = monthOnly(addMonths(month, -1));
+    rows.push(
+      row(
+        "carried",
+        `Reporté ${withDe(previous)}`,
+        figures.carriedIn,
+        "ledger",
+        "close",
+      ),
+    );
+  }
+  rows.push(
+    row(
+      "committed",
+      "Charges et épargne",
+      -figures.committed,
+      "ledger",
+      "plan",
+    ),
+  );
+  rows.push(row("spent", "Déjà dépensé", -figures.spent, "ledger", "activity"));
+  if (figures.beforePocketSpent !== 0) {
+    rows.push(
+      row(
+        "beforePocket",
+        "Dont avant Pocket",
+        -figures.beforePocketSpent,
+        "ledger",
+        "activity",
+      ),
+    );
+  }
+  rows.push(
+    row("left", HOME_COPY.heroLabel, figures.leftToSpend, "negativeOnly", null),
+  );
+
+  const divided = opts.kind === "current" && figures.leftToSpend >= 0;
+  const perDay = divided
+    ? `${formatMoney(figures.leftToSpend, MONEY_ALWAYS)} pour ${plural(figures.daysLeft, "jour", "jours")}`
+    : null;
+  const week =
+    divided && figures.daysLeftInWeek > 1
+      ? `${figures.daysLeftInWeek} jours restants cette semaine`
+      : null;
+  return { title: HOME_COPY.breakdownTitle, rows, perDay, week };
+}
+
+// ---- line rows ----
+
+export type LineProgressContext = { kind: HomeMonthKind; month: MonthKey };
+
+export type LineProgressView = {
+  name: string;
+  /**
+   * The trailing figure: real (ink) this week for a weekly line in the
+   * current month, the month's otherwise (a past month shows its final
+   * figure); _Rien dépensé_ (words, pencil color) when nothing is spent; the
+   * planned amount (_155 € prévus_) in a future month.
+   */
+  trailing: { text: string; kind: "real" | "words" | "planned" };
+  /** _sur 60 €_ (pencil) under the trailing figure; null in a future month. */
+  plan: string | null;
+  /** The `redo` icon after the plan: a positive rollover carry. */
+  rollover: boolean;
+  /** _Cette semaine_ on a weekly line in the current month only. */
+  weekLabel: string | null;
+  /** A weekly line's month in the current month: _64,30 € sur 155 € ce mois-ci_ (64,30 € ink, 155 € pencil). */
+  monthLine: { spent: string; planned: string; text: string } | null;
+  /** _dont 30 € reportés de novembre_, _30 € en moins, reportés de novembre_. */
+  carriedNote: string | null;
+  /** over: `pocket.over`; calm: `onSurfaceVariant`. */
+  sentence: { text: string; tone: "over" | "calm" } | null;
+  /** The bar's values (the week's for a weekly line in the current month); null in a future month. */
+  bar: { spent: Cents; planned: Cents; carried: Cents } | null;
+  /** _Prendre sur une autre ligne_ shows: the amount to prefill; null when it doesn't. */
+  move: Cents | null;
+  /** The row's one sentence. */
+  spoken: string;
+};
+
+/** A spending line on Home (pocket-components § Line row, § Line progress). */
+export function lineProgressView(
+  progress: LineProgress,
+  line: Pick<Line, "name">,
+  ctx: LineProgressContext,
+): LineProgressView {
+  const { name } = line;
+  const none = {
+    rollover: false,
+    weekLabel: null,
+    monthLine: null,
+    carriedNote: null,
+    sentence: null,
+    bar: null,
+    move: null,
+  };
+
+  if (ctx.kind === "future") {
+    return {
+      ...none,
+      name,
+      trailing: {
+        text: `${formatMoney(progress.planned)} prévus`,
+        kind: "planned",
+      },
+      plan: null,
+      spoken: `${name}, ${spokenMoney(progress.planned, { planned: true })}.`,
+    };
+  }
+
+  const previous = withDe(monthOnly(addMonths(ctx.month, -1)));
+  const carried = progress.carried;
+  const carriedNote =
+    carried > 0
+      ? `dont ${formatMoney(carried)} reportés ${previous}`
+      : carried < 0
+        ? `${formatMoney(-carried)} en moins, reportés ${previous}`
+        : null;
+  const spokenCarried =
+    carried > 0
+      ? `, dont ${bare(carried)} reportés ${previous}`
+      : carried < 0
+        ? `, ${spokenMoney(-carried)} en moins, reportés ${previous}`
+        : "";
+
+  // Only the current month has a _this week_. For a past month the engine's
+  // week is the month's last one (clamped to its end), which may hold the
+  // next month's spending and isn't loaded whole unless today falls in it;
+  // home.md § States: a closed month's lines show the final real vs planned,
+  // and a past month not closed drops _cette semaine_ like its hero.
+  const week = ctx.kind === "current" ? progress.week : null;
+  // The figure the row leads with: the week for a weekly line.
+  const lead = week ?? progress;
+  const trailing =
+    lead.spent === 0
+      ? { text: "Rien dépensé", kind: "words" as const }
+      : { text: formatMoney(lead.spent, MONEY_ALWAYS), kind: "real" as const };
+
+  const monthOver = progress.spent - progress.planned;
+  let sentence: LineProgressView["sentence"] = null;
+  let overAmount = 0;
+  if (week && week.over > 0) {
+    sentence = {
+      text: `${formatMoney(week.over)} de plus cette semaine`,
+      tone: "over",
+    };
+    overAmount = week.over;
+  } else if (monthOver > 0) {
+    sentence = {
+      text: `${formatMoney(monthOver)} de plus que prévu`,
+      tone: "over",
+    };
+    overAmount = monthOver;
+  } else if (lead.planned === 0 && lead.spent === 0) {
+    sentence = { text: "Rien de prévu ce mois-ci", tone: "calm" };
+  } else if (lead.planned > 0 && lead.spent === lead.planned) {
+    sentence = { text: "Tout est dépensé", tone: "calm" };
+  }
+
+  // _80 euros dépensés sur 60 prévus_, _rien dépensé sur 25 euros prévus_;
+  // then the carry, then what's left or over.
+  const spentPart = (spent: Cents, planned: Cents, verb: boolean) => {
+    if (spent === 0)
+      return `rien dépensé sur ${spokenMoney(planned, { planned: true })}`;
+    const word = verb ? ` dépensé${singular(spent) ? "" : "s"}` : "";
+    return `${spokenMoney(spent)}${word} sur ${bare(planned)} prévu${singular(planned) ? "" : "s"}`;
+  };
+  const tail = (spent: Cents, planned: Cents, overText: string) => {
+    if (spent === 0) return "";
+    if (spent > planned) return `, ${spokenMoney(spent - planned)} ${overText}`;
+    if (spent === planned) return ", tout est dépensé";
+    return `, reste ${spokenMoney(planned - spent)}`;
+  };
+
+  let spoken: string;
+  if (week) {
+    const weekPart = `${spentPart(week.spent, week.planned, true)}${tail(week.spent, week.planned, "de plus cette semaine")}`;
+    const monthPart = spentPart(progress.spent, progress.planned, false);
+    spoken = `${name}, cette semaine ${weekPart}. Ce mois-ci ${monthPart}.`;
+  } else if (progress.planned === 0 && progress.spent === 0) {
+    spoken = `${name}, rien de prévu ce mois-ci.`;
+  } else {
+    const head = spentPart(progress.spent, progress.planned, true);
+    spoken = `${name}, ${head}${spokenCarried}${tail(progress.spent, progress.planned, "de plus que prévu")}.`;
+  }
+
+  return {
+    name,
+    trailing,
+    plan: `sur ${formatMoney(lead.planned)}`,
+    rollover: !week && carried > 0,
+    weekLabel: week ? HOME_COPY.weekLabel : null,
+    monthLine: week
+      ? {
+          spent: formatMoney(progress.spent, MONEY_ALWAYS),
+          planned: formatMoney(progress.planned),
+          text: `${formatMoney(progress.spent, MONEY_ALWAYS)} sur ${formatMoney(progress.planned)} ce mois-ci`,
+        }
+      : null,
+    carriedNote,
+    sentence,
+    bar: week
+      ? { spent: week.spent, planned: week.planned, carried: 0 }
+      : {
+          spent: progress.spent,
+          planned: progress.planned,
+          carried: Math.max(0, carried),
+        },
+    move: overAmount > 0 && ctx.kind !== "closed" ? overAmount : null,
+    spoken,
+  };
+}
+
+// ---- upcoming rows ----
+
+export type UpcomingView = {
+  name: string;
+  /** Planned, pencil: _68 €_. */
+  amount: string;
+  /** The meta: _Le 12, automatique_, _À valider, aujourd’hui_. */
+  meta: string;
+  /** The meta before the icon, and after it: the icon follows its word. */
+  metaStart: string;
+  metaEnd: string;
+  icon: "bolt" | "schedule" | null;
+  /** The avatar: a dashed ring for an item waiting for _Valider_. */
+  ring: "dashed" | "plain";
+  /** _Valider_ shows (text button under the amount). */
+  validate: boolean;
+  validateLabel: string;
+  /** _Valider Électricité_: the button's accessible name and TalkBack action. */
+  validateSpoken: string;
+  /** _Électricité, 68 euros prévus, à valider aujourd’hui._ */
+  spoken: string;
+};
+
+/**
+ * A due or upcoming item in _À venir ce mois-ci_. The relative date is
+ * _Aujourd’hui_, _Demain_, then _Le 12_; an item waiting for _Valider_ says
+ * _À valider, aujourd’hui_ on its day and _Prévu le 10, à valider_ after it.
+ */
+export function upcomingView(
+  item: DueItem,
+  line: Pick<Line, "name">,
+  today: IsoDate,
+): UpcomingView {
+  const { name } = line;
+  const [, , day] = parseIsoDate(item.dueDate);
+  const dayText = day === 1 ? "1er" : String(day);
+  const relative =
+    item.dueDate === today
+      ? "Aujourd’hui"
+      : item.dueDate === addDays(today, 1)
+        ? "Demain"
+        : `Le ${dayText}`;
+  const spokenDate =
+    item.dueDate === today
+      ? "aujourd’hui"
+      : item.dueDate === addDays(today, 1)
+        ? "demain"
+        : `le ${dayWords(item.dueDate)}`;
+  const amount = spokenMoney(item.planned, { planned: true });
+
+  let metaStart: string;
+  let metaEnd = "";
+  let icon: UpcomingView["icon"] = null;
+  let spokenMeta: string;
+  if (item.automatic) {
+    metaStart = `${relative}, automatique`;
+    icon = "bolt";
+    spokenMeta = `${spokenDate}, automatique`;
+  } else if (item.dueDate === today) {
+    metaStart = "À valider";
+    metaEnd = ", aujourd’hui";
+    icon = "schedule";
+    spokenMeta = "à valider aujourd’hui";
+  } else if (item.dueDate < today) {
+    metaStart = `Prévu le ${dayText}, à valider`;
+    icon = "schedule";
+    spokenMeta = `prévu le ${dayWords(item.dueDate)}, à valider`;
+  } else {
+    metaStart = `${relative}, à valider`;
+    spokenMeta = `${spokenDate}, à valider`;
+  }
+
+  return {
+    name,
+    amount: formatMoney(item.planned),
+    meta: metaStart + metaEnd,
+    metaStart,
+    metaEnd,
+    icon,
+    ring: item.automatic ? "plain" : "dashed",
+    validate: !item.automatic,
+    validateLabel: HOME_COPY.validate,
+    validateSpoken: `${HOME_COPY.validate} ${name}`,
+    spoken: `${name}, ${amount}, ${spokenMeta}.`,
+  };
+}
+
+// ---- hors plan ----
+
+export type UnplannedView = {
+  label: string;
+  /** Real, ink: _42,50 €_. */
+  amount: string;
+  /** _3 dépenses_. */
+  meta: string;
+  spoken: string;
+  /** The row is hidden when there is no hors plan expense. */
+  visible: boolean;
+};
+
+export function unplannedView(summary: UnplannedSummary): UnplannedView {
+  const label = HOME_COPY.sections.unplanned;
+  const meta = plural(summary.count, "dépense", "dépenses");
+  return {
+    label,
+    amount: formatMoney(summary.amount, MONEY_ALWAYS),
+    meta,
+    spoken: `${label}, ${spokenMoney(summary.amount)}, ${meta}.`,
+    visible: summary.count > 0,
+  };
+}
+
+// ---- banner ----
+
+export type PendingTransferBannerItem = {
+  amount: Cents;
+  potName: string;
+  /** fromPot: _à reprendre de la poche_; toPot: _à mettre dans la poche_. */
+  direction: "fromPot" | "toPot";
+};
+
+export type BannerInput = {
+  /** Operations still unsent after the automatic retries (Android). */
+  syncFailed: number;
+  /** A past budget month not closed (Phase 5 switches it on). */
+  monthToClose: MonthKey | null;
+  /** This week's check-in is due (Phase 6 switches it on). */
+  checkIn: { spent: Cents } | null;
+  /** _Virements à faire_ (Phase 4 switches them on). */
+  pendingTransfers: PendingTransferBannerItem[];
+};
+
+export type HomeBanner = {
+  kind: "syncFailed" | "monthToClose" | "checkIn" | "pendingTransfers";
+  icon: "sync_problem" | "event_available" | "checklist" | "pending";
+  headline: string;
+  supporting: string | null;
+  action: string;
+  /** The action's accessible name (_Clôturer novembre_). */
+  actionLabel: string;
+};
+
+/** The one banner Home shows, by home.md § Banners' priority; null when none applies. */
+export function bannerFor(input: BannerInput): HomeBanner | null {
+  if (input.syncFailed > 0) {
+    const n = input.syncFailed;
+    return {
+      kind: "syncFailed",
+      icon: "sync_problem",
+      headline:
+        n === 1
+          ? "1 opération n’a pas pu être envoyée."
+          : `${n} opérations n’ont pas pu être envoyées.`,
+      supporting: null,
+      action: HOME_COPY.retry,
+      actionLabel: HOME_COPY.retry,
+    };
+  }
+  if (input.monthToClose !== null) {
+    const name = monthOnly(input.monthToClose);
+    return {
+      kind: "monthToClose",
+      icon: "event_available",
+      headline: `${capitalize(name)} est terminé`,
+      supporting: "Clôture-le en 10 secondes.",
+      action: "Clôturer",
+      actionLabel: `Clôturer ${name}`,
+    };
+  }
+  if (input.checkIn !== null) {
+    return {
+      kind: "checkIn",
+      icon: "checklist",
+      headline: "Le point de la semaine",
+      supporting: `${formatMoney(input.checkIn.spent)} dépensés cette semaine.`,
+      action: "Faire le point",
+      actionLabel: "Faire le point",
+    };
+  }
+  const transfers = input.pendingTransfers;
+  if (transfers.length > 0) {
+    const [one] = transfers;
+    const headline =
+      transfers.length === 1 && one
+        ? one.direction === "fromPot"
+          ? `${formatMoney(one.amount)} à reprendre de la poche ${one.potName}`
+          : `${formatMoney(one.amount)} à mettre dans la poche ${one.potName}`
+        : `${transfers.length} virements à faire`;
+    return {
+      kind: "pendingTransfers",
+      icon: "pending",
+      headline,
+      supporting: null,
+      action: "Voir",
+      actionLabel: "Voir",
+    };
+  }
+  return null;
+}
+
+// ---- snackbars ----
+
+/** _Électricité validée : 71,20 €_ (with _Annuler_). */
+export function dueValidatedMessage(lineName: string, amount: Cents): string {
+  return `${lineName} validée${NBSP}: ${formatMoney(amount, MONEY_ALWAYS)}`;
+}
+
+/** _Électricité : pas ce mois-ci_ (with _Annuler_). */
+export function dueSkippedMessage(lineName: string): string {
+  return `${lineName}${NBSP}: pas ce mois-ci`;
+}
+
+/**
+ * _20 € pris sur Cadeaux pour Sorties_; from a negative hero (no target
+ * line) _29,17 € pris sur Provision assurance auto_. With _Annuler_.
+ */
+export function movedMessage(
+  amount: Cents,
+  from: string,
+  to: string | null,
+): string {
+  const taken = `${formatMoney(amount)} pris sur ${from}`;
+  return to === null ? taken : `${taken} pour ${to}`;
+}
+
+// ---- the move money sheet ----
+
+/** 09-content § Writing checklist: a button stays within 40 characters. */
+const BUTTON_MAX = 40;
+
+export type MoveSourceName = {
+  name: string;
+  /** A provision's savings line: named _la provision_ when the label is too long. */
+  provision?: boolean;
+};
+
+/** _Prendre 20 € sur Cadeaux_; _Prendre 29,17 € sur la provision_ past 40 characters. */
+export function moveButtonLabel(amount: Cents, source: MoveSourceName): string {
+  const label = (name: string) => `Prendre ${formatMoney(amount)} sur ${name}`;
+  const full = label(source.name);
+  if (full.length <= BUTTON_MAX || !source.provision) return full;
+  return label("la provision");
+}
+
+export type MoveSheetInput = {
+  kind: HomeMonthKind;
+  month: MonthKey;
+  /** The over line; null for the move from a negative hero. */
+  target: { name: string } | null;
+  /** The overspend, or the hero's shortfall: the subtitle (and the prefill). */
+  over: Cents;
+  /** engine `moveSources()`. */
+  sources: MoveSources;
+  /** Names of the lines the sources point to. */
+  lines: ({ id: Id } & MoveSourceName)[];
+  /** The chosen source; null: `sources.preselected`. */
+  selected: Id | null;
+  /** The amount in the field; null when empty or not a valid amount. */
+  amount: Cents | null;
+};
+
+export type MoveSourceRow = {
+  lineId: Id;
+  name: string;
+  room: Cents;
+  /** Pencil: _105 € disponibles_; savings _29,17 € prévus_. */
+  text: string;
+  /** _Cadeaux, 105 euros disponibles, ne change pas le reste à dépenser_. */
+  spoken: string;
+};
+
+export type MoveSection = {
+  title: string;
+  helper: string;
+  rows: MoveSourceRow[];
+};
+
+export type MoveSheetView = {
+  title: string;
+  subtitle: string;
+  spending: MoveSection | null;
+  savings: MoveSection | null;
+  /** Shown when a section has nothing to offer (_Aucune ligne n’a de reste ce mois-ci._). */
+  note: string | null;
+  selected: Id | null;
+  /** The amount the button takes: the field's, capped at the source's room. */
+  amount: Cents | null;
+  capped: boolean;
+  /** The field's helper when capped: _25 € au maximum sur Coiffeur_. */
+  helper: string | null;
+  /** _Prendre 20 € sur Cadeaux_; null without a source or an amount. */
+  button: string | null;
+};
+
+/** The Move money sheet's text for its state (pocket-components § Move money sheet). */
+export function moveSheetView(input: MoveSheetInput): MoveSheetView {
+  const names = new Map(input.lines.map((l) => [l.id, l]));
+  const nameOf = (id: Id) => names.get(id)?.name ?? "";
+
+  const spendingRow = (s: { lineId: Id; room: Cents }): MoveSourceRow => {
+    const available = singular(s.room) ? "disponible" : "disponibles";
+    return {
+      lineId: s.lineId,
+      name: nameOf(s.lineId),
+      room: s.room,
+      text: `${formatMoney(s.room)} ${available}`,
+      spoken: `${nameOf(s.lineId)}, ${spokenMoney(s.room)} ${available}, ne change pas le reste à dépenser`,
+    };
+  };
+  const savingsRow = (s: { lineId: Id; room: Cents }): MoveSourceRow => ({
+    lineId: s.lineId,
+    name: nameOf(s.lineId),
+    room: s.room,
+    text: `${formatMoney(s.room)} ${singular(s.room) ? "prévu" : "prévus"}`,
+    spoken: `${nameOf(s.lineId)}, ${spokenMoney(s.room, { planned: true })}, augmente le reste à dépenser`,
+  });
+
+  const fromHero = input.target === null;
+  const spendingRows = fromHero ? [] : input.sources.spending.map(spendingRow);
+  const savingsRows = input.sources.savings.map(savingsRow);
+
+  const spending: MoveSection | null =
+    spendingRows.length > 0
+      ? {
+          title: "Dépenses courantes",
+          helper: "Ne change pas le reste à dépenser.",
+          rows: spendingRows,
+        }
+      : null;
+  const savings: MoveSection | null =
+    savingsRows.length > 0
+      ? {
+          title: "Épargne pas encore versée",
+          helper: "Augmente le reste à dépenser d’autant.",
+          rows: savingsRows,
+        }
+      : null;
+  const note = fromHero
+    ? savings
+      ? null
+      : "Aucune épargne à décaler ce mois-ci. Tu choisiras quoi faire du reste à la clôture."
+    : spending
+      ? null
+      : "Aucune ligne n’a de reste ce mois-ci.";
+
+  const rows = [...spendingRows, ...savingsRows];
+  const wanted = input.selected ?? input.sources.preselected;
+  const source = rows.find((r) => r.lineId === wanted) ?? null;
+  const asked = input.amount !== null && input.amount > 0 ? input.amount : null;
+  const capped = source !== null && asked !== null && asked > source.room;
+  const amount =
+    asked === null
+      ? null
+      : source === null
+        ? asked
+        : Math.min(asked, source.room);
+
+  const title =
+    input.kind === "current"
+      ? HOME_COPY.move
+      : `${HOME_COPY.move} en ${monthOnly(input.month)}`;
+  const subtitle = input.target
+    ? `${input.target.name}${NBSP}: ${formatMoney(input.over)} de plus que prévu.`
+    : `${formatMoney(input.over)} de plus que le plan ce mois-ci.`;
+
+  return {
+    title,
+    subtitle,
+    spending,
+    savings,
+    note,
+    selected: source?.lineId ?? null,
+    amount,
+    capped,
+    helper:
+      capped && source
+        ? `${formatMoney(source.room)} au maximum sur ${source.name}`
+        : null,
+    button:
+      source && amount !== null
+        ? moveButtonLabel(amount, names.get(source.lineId) ?? source)
+        : null,
+  };
+}

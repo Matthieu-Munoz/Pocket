@@ -125,7 +125,7 @@ export async function patchSettings(
  * one starting at the budget month `today` falls in under the new day (step 1
  * can be redone). After setup, the change takes effect from the month after
  * next (`changeStartDay`). `today` is read once by the caller
- * (`todayIn(POCKET_TIME_ZONE, new Date())`).
+ * (`serverToday()`, which honours `POCKET_TODAY` outside production).
  */
 export async function setStartDay(
   db: Db,

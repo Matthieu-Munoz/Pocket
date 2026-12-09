@@ -5,7 +5,7 @@
 // control; its expanded state is the control's own, not part of the label.
 // `space.8` above every header, the first included (it starts a section).
 import { motion, size, space } from "@pocket/tokens";
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -30,10 +30,13 @@ export function GroupHeader({
   section,
   expanded,
   onToggle,
+  trailing,
 }: {
   section: GroupSection;
   expanded: boolean;
   onToggle: () => void;
+  /** After the chevron, outside the toggle: the group's `more_vert`. */
+  trailing?: ReactNode;
 }) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
@@ -46,7 +49,7 @@ export function GroupHeader({
     transform: [{ rotate: `${turn.value * 180}deg` }],
   }));
 
-  return (
+  const header = (
     <Pressable
       onPress={onToggle}
       accessibilityRole="header"
@@ -55,7 +58,7 @@ export function GroupHeader({
       android_ripple={{
         color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
       }}
-      style={styles.root}
+      style={[styles.root, trailing ? styles.flush : null]}
     >
       <GroupAvatar group={section.group} size="chip" />
       <Text
@@ -73,6 +76,13 @@ export function GroupHeader({
         <Icon name="expand_more" color={colors.onSurfaceVariant} />
       </Animated.View>
     </Pressable>
+  );
+  if (!trailing) return header;
+  return (
+    <View style={styles.withTrailing}>
+      <View style={styles.name}>{header}</View>
+      {trailing}
+    </View>
   );
 }
 
@@ -101,6 +111,14 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   name: { flex: 1 },
+  withTrailing: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: space[8],
+    marginBottom: space[2],
+    paddingEnd: space[1],
+  },
+  flush: { marginTop: 0, marginBottom: 0, paddingEnd: 0 },
   // Avatar 24 + space.2: the name's edge.
   empty: {
     paddingLeft: space[4] + size.avatarChip + space[2],

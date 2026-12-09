@@ -1,0 +1,47 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { deviceToday } from "./today";
+
+// The phone's "today" (plan 2026-12-09, Decisions: a pinned today for tests
+// and the emulator).
+describe("deviceToday", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  const MARCH = new Date("2027-03-01T12:00:00.000Z");
+
+  it("is today in Paris without the variable", () => {
+    vi.stubGlobal("__DEV__", true);
+    vi.stubEnv("EXPO_PUBLIC_POCKET_TODAY", undefined);
+    // 23:30 UTC on the 9th is already the 10th in Paris.
+    expect(deviceToday(new Date("2026-12-09T23:30:00.000Z"))).toBe(
+      "2026-12-10",
+    );
+  });
+
+  it("honours EXPO_PUBLIC_POCKET_TODAY in a development build", () => {
+    vi.stubGlobal("__DEV__", true);
+    vi.stubEnv("EXPO_PUBLIC_POCKET_TODAY", "2026-12-10");
+    expect(deviceToday(MARCH)).toBe("2026-12-10");
+  });
+
+  it("ignores it outside __DEV__ (a release build)", () => {
+    vi.stubGlobal("__DEV__", false);
+    vi.stubEnv("EXPO_PUBLIC_POCKET_TODAY", "2026-12-10");
+    expect(deviceToday(MARCH)).toBe("2027-03-01");
+  });
+
+  it("ignores it where __DEV__ isn't defined at all", () => {
+    vi.stubEnv("EXPO_PUBLIC_POCKET_TODAY", "2026-12-10");
+    expect(deviceToday(MARCH)).toBe("2027-03-01");
+  });
+
+  it("ignores a value that isn't a date", () => {
+    vi.stubGlobal("__DEV__", true);
+    for (const value of ["10/12/2026", "2026-02-30", "demain", ""]) {
+      vi.stubEnv("EXPO_PUBLIC_POCKET_TODAY", value);
+      expect(deviceToday(MARCH)).toBe("2027-03-01");
+    }
+  });
+});

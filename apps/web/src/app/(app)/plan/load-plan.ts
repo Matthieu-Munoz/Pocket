@@ -8,8 +8,6 @@ import {
   type MonthKey,
   type MonthStartRule,
   monthOf,
-  POCKET_TIME_ZONE,
-  todayIn,
 } from "@pocket/shared";
 import { io } from "next/cache";
 import { getDb } from "@/server/db";
@@ -18,6 +16,7 @@ import { listGroups } from "@/server/services/groups";
 import { listLines } from "@/server/services/lines";
 import { listPots } from "@/server/services/pots";
 import { getSettingsResponse } from "@/server/services/settings";
+import { serverToday } from "@/server/today";
 
 export type PlanData = Awaited<ReturnType<typeof loadPlanData>>;
 
@@ -31,7 +30,7 @@ export async function loadPlanData() {
   await io();
   const db = getDb();
   // Read once per request (phase plan, Decisions: start day).
-  const today: IsoDate = todayIn(POCKET_TIME_ZONE, new Date());
+  const today: IsoDate = serverToday();
   const [
     { settings, rules: storedRules },
     groups,

@@ -94,7 +94,13 @@ describe("POST sync", () => {
         },
       },
       { opId: newId(), kind: "tx.delete", id: newId() },
-      { opId: newId(), kind: "due.skip", body: { lineId: L.loyer } },
+      // A kind the server doesn't handle yet (due.* are applied since phase 3).
+      {
+        opId: newId(),
+        kind: "transfer.done",
+        id: newId(),
+        body: { date: today() },
+      },
     ];
     const first = await call("sync", { body: { ops } });
     expect(first.status).toBe(200);

@@ -1,0 +1,180 @@
+"use client";
+
+import {
+  type Group,
+  HOME_COPY,
+  type Line,
+  type LineProgressView,
+} from "@pocket/shared";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { GroupAvatar } from "@/ui/plan/group-avatar";
+import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
+import { Icon } from "@/ui/system/icon";
+import { splitFigures } from "./home-view";
+import { LineBar } from "./line-bar";
+
+/** The row's state layer and inset focus ring (pocket-components § Line row, States). */
+export const ROW_TARGET =
+  "state-layer absolute inset-0 rounded-small focus-visible:outline-offset-[-2px]";
+
+/** The trailing pair: real in ink (or _Rien dépensé_ in words), the plan in pencil under it. */
+function Trailing({ view }: { view: LineProgressView }) {
+  const { trailing } = view;
+  return (
+    <span className="flex flex-col items-end text-end">
+      <span
+        className={cx(
+          "whitespace-nowrap",
+          trailing.kind === "real" && "text-amount-body num-ink text-ink",
+          trailing.kind === "words" && "text-body-medium text-pencil",
+          trailing.kind === "planned" &&
+            "text-amount-body num-pencil text-pencil font-(--pencil-amount-body-font-weight)",
+        )}
+      >
+        {trailing.text}
+      </span>
+      {view.plan ? (
+        <span className="flex items-center gap-1 whitespace-nowrap text-amount-small num-pencil text-pencil font-(--pencil-amount-small-font-weight)">
+          {view.plan}
+          {view.rollover ? (
+            <Icon name="redo" size={18} className="text-pencil" />
+          ) : null}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * A spending line on Home (pocket-components § Line row, § Line progress):
+ * one target (Activity filtered to the line) carrying the row's sentence,
+ * and _Prendre sur une autre ligne_ as its own button when the line is
+ * over. Inside a main column of 600px or more the bar sits inline between
+ * the name and the amounts (04-layout § Home on expanded web).
+ */
+export function HomeLineRow({
+  line,
+  group,
+  view,
+  href,
+  onMove,
+  actions,
+}: {
+  line: Line;
+  group: Group | undefined;
+  view: LineProgressView;
+  /** Null: not a link (the line's own header in Activity). */
+  href: string | null;
+  onMove: (() => void) | null;
+  /** More buttons after _Prendre sur une autre ligne_. */
+  actions?: ReactNode;
+}) {
+  const bar = view.bar;
+  const notes = [
+    view.monthLine ? (
+      <span key="month" className="text-body-small text-on-surface-variant">
+        {splitFigures(view.monthLine.text, [
+          view.monthLine.spent,
+          view.monthLine.planned,
+        ]).map((part, i) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed pieces of one sentence
+            key={i}
+            className={cx(
+              part.figure === 0 && "num-ink text-ink",
+              part.figure === 1 && "num-pencil text-pencil",
+            )}
+          >
+            {part.text}
+          </span>
+        ))}
+      </span>
+    ) : null,
+    view.carriedNote ? (
+      <span key="carried" className="text-body-medium text-on-surface-variant">
+        {view.carriedNote}
+      </span>
+    ) : null,
+    view.sentence ? (
+      <span
+        key="sentence"
+        className={cx(
+          "text-body-medium",
+          view.sentence.tone === "over"
+            ? "text-over"
+            : "text-on-surface-variant",
+        )}
+      >
+        {view.sentence.text}
+      </span>
+    ) : null,
+  ].filter(Boolean);
+
+  return (
+    <li className="relative flex gap-4 rounded-small px-4 py-3">
+      {href ? (
+        <Link href={href} aria-label={view.spoken} className={ROW_TARGET} />
+      ) : (
+        <p className="sr-only">{view.spoken}</p>
+      )}
+      {group ? (
+        <GroupAvatar color={group.color} icon={group.icon} />
+      ) : (
+        <span aria-hidden className="size-avatar shrink-0" />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div
+          aria-hidden
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 @min-[37.5rem]/main:grid-cols-[minmax(10rem,12.5rem)_minmax(7.5rem,1fr)_10rem] @min-[37.5rem]/main:items-center"
+        >
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate text-body-large text-on-surface">
+              {line.name}
+            </span>
+            {view.weekLabel ? (
+              <span className="text-body-medium text-on-surface-variant @min-[37.5rem]/main:hidden">
+                {view.weekLabel}
+              </span>
+            ) : null}
+          </span>
+          {bar && group ? (
+            <LineBar
+              spent={bar.spent}
+              planned={bar.planned}
+              carried={bar.carried}
+              color={group.color}
+              className="col-span-2 row-start-2 @min-[37.5rem]/main:col-span-1 @min-[37.5rem]/main:col-start-2 @min-[37.5rem]/main:row-start-1"
+            />
+          ) : null}
+          <span className="col-start-2 row-start-1 @min-[37.5rem]/main:col-start-3">
+            <Trailing view={view} />
+          </span>
+        </div>
+        {notes.length > 0 ? (
+          <div aria-hidden className="flex flex-col gap-0.5">
+            {notes}
+          </div>
+        ) : null}
+        {onMove || actions ? (
+          <div className="relative z-10 flex flex-wrap gap-x-4">
+            {actions}
+            {onMove ? (
+              <Button
+                variant="text"
+                icon="swap_vert"
+                writes
+                aria-haspopup="dialog"
+                className={cx(!actions && "-ms-3")}
+                onClick={onMove}
+              >
+                {HOME_COPY.move}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </li>
+  );
+}

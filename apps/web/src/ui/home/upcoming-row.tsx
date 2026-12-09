@@ -1,0 +1,131 @@
+"use client";
+
+import {
+  type Group,
+  HOME_COPY,
+  type Line,
+  type UpcomingView,
+} from "@pocket/shared";
+import Link from "next/link";
+import type { CSSProperties } from "react";
+import { GroupAvatar } from "@/ui/plan/group-avatar";
+import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
+import { Icon } from "@/ui/system/icon";
+import { Menu, type MenuItem } from "@/ui/system/menu";
+import { ROW_TARGET } from "./home-line-row";
+
+/**
+ * A due or upcoming item (pocket-components § Upcoming row): the line's
+ * avatar (with a dashed ring while it waits for _Valider_), the relative
+ * date and its icon, the planned amount in pencil, _Valider_ under it as
+ * its own target, and the `more_vert` menu (_Valider_, _Pas ce mois-ci_,
+ * _Modifier la ligne_). The row opens the line editor. Once validated it
+ * turns ink, its ring solid, then collapses (06 § Pencil → ink).
+ */
+export function UpcomingRow({
+  line,
+  group,
+  view,
+  href,
+  showValidate,
+  confirmed,
+  anchor,
+  onValidate,
+  menu,
+}: {
+  line: Line;
+  group: Group | undefined;
+  view: UpcomingView;
+  href: string;
+  /** _Valider_ shows (not on a future month). */
+  showValidate: boolean;
+  /** Validated: pencil → ink, then the row collapses. */
+  confirmed: boolean;
+  /** The popover's anchor name for this row. */
+  anchor: string;
+  onValidate: () => void;
+  menu: MenuItem[];
+}) {
+  const dashed = view.ring === "dashed";
+  return (
+    <li
+      className={cx(
+        "grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:delay-(--duration-effects-default) motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default",
+        confirmed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
+      )}
+    >
+      <div
+        className="group/row relative flex min-h-0 items-start gap-4 overflow-hidden rounded-small px-4 py-3"
+        style={{ anchorName: anchor } as CSSProperties}
+      >
+        <Link href={href} aria-label={view.spoken} className={ROW_TARGET} />
+        <span className="relative shrink-0 p-0.5" aria-hidden>
+          {group ? (
+            <GroupAvatar color={group.color} icon={group.icon} />
+          ) : (
+            <span className="block size-avatar" />
+          )}
+          {dashed ? (
+            <span
+              className={cx(
+                "absolute -inset-0.5 rounded-full border-(length:--spacing-field-border) border-pencil-line motion-safe:transition-opacity motion-safe:duration-(--duration-effects-default)",
+                confirmed ? "border-solid opacity-0" : "border-dashed",
+              )}
+            />
+          ) : null}
+        </span>
+        <span aria-hidden className="flex min-w-0 flex-1 flex-col pt-1">
+          <span className="truncate text-body-large text-on-surface">
+            {line.name}
+          </span>
+          <span className="text-body-medium text-on-surface-variant">
+            {view.metaStart}
+            {view.icon ? (
+              <Icon
+                name={view.icon}
+                size={18}
+                className="ms-1 inline-block align-[-0.25em]"
+              />
+            ) : null}
+            {view.metaEnd}
+          </span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-1 pt-1">
+          <span
+            aria-hidden
+            className={cx(
+              "text-amount-body",
+              confirmed
+                ? "num-ink text-ink"
+                : "num-pencil text-pencil font-(--pencil-amount-body-font-weight)",
+              "motion-safe:transition-[font-variation-settings,color] motion-safe:duration-(--duration-effects-default)",
+            )}
+          >
+            {view.amount}
+          </span>
+          {showValidate && view.validate ? (
+            <Button
+              variant="text"
+              writes
+              aria-label={view.validateSpoken}
+              aria-haspopup="dialog"
+              className="relative z-10 -me-3"
+              onClick={onValidate}
+            >
+              {HOME_COPY.validate}
+            </Button>
+          ) : null}
+        </span>
+        <span
+          className={cx(
+            "relative z-10 -me-2 shrink-0 opacity-100 transition-opacity",
+            "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-within:opacity-100 pointer-fine:has-[[aria-expanded=true]]:opacity-100",
+          )}
+        >
+          <Menu items={menu} />
+        </span>
+      </div>
+    </li>
+  );
+}

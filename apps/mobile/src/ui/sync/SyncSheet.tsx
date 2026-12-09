@@ -20,7 +20,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalData } from "@/data/local";
 import { retryFailed, retryStorage } from "@/data/mutations";
-import { type SyncStatus, syncNow } from "@/data/sync";
+import { retrySync, type SyncStatus } from "@/data/sync";
 import { rowContext } from "../activity/days";
 import { openTransaction } from "../activity/routes";
 import { TransactionRow } from "../activity/TransactionRow";
@@ -76,7 +76,7 @@ export function SyncSheet({
         .then(() =>
           Promise.all(retryAction.failedIds.map((id) => retryFailed(id))),
         )
-        .then(() => syncNow()),
+        .then(() => retrySync()),
       { always: () => setRetrying(false) },
     );
   };
