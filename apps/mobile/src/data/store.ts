@@ -4,12 +4,16 @@
 // with a fake API, in-memory storage and hand-run timers.
 //
 // - Mutations change the queue at once, store it, then sync if online.
-// - A sync sends every sendable op in order, as one `POST sync`. `ok` moves an
-//   op to `sent` (still applied on top of the cache until a bootstrap has it),
-//   `rejected` marks it failed with the reason, and the others go on.
-// - A network failure (or a 5xx, or an unreadable answer) keeps everything
-//   and retries after 5 s, 30 s, 2 min, then waits for the next trigger. The
-//   server replays results by op id, so a resent batch never duplicates.
+// - A sync sends the sendable ops in order, at most `SYNC_BATCH_MAX` per
+//   `POST sync`, batch after batch. `ok` moves an op to `sent` (still applied
+//   on top of the cache until a bootstrap has it), `rejected` marks it failed
+//   with the reason, and the others go on.
+// - A network failure keeps everything and retries after 5 s, 30 s, 2 min,
+//   then waits for the next trigger (shown as offline). The server replays
+//   results by op id, so a resent batch never duplicates.
+// - An error the server answers (a 5xx, an unreadable answer) is not offline:
+//   it shows as sending while it backs off 5 s, then 30 s, and the third in a
+//   row fails that batch's ops (_Réessayer_ sends them again).
 import {
   type ApiClient,
   ApiError,
@@ -27,6 +31,7 @@ import {
   discardFailed,
   enqueueDelete,
   enqueueUpsert,
+  failUnanswered,
   forgetSent,
   markAttempted,
   type QueueContext,
@@ -40,6 +45,15 @@ import { emptyQueue, type Storage } from "./storage";
 import { applyQueue, type BalanceEngine, type LocalData } from "./view";
 
 const RETRY_DELAYS = [5_000, 30_000, 120_000];
+
+/** The most ops one `POST sync` carries (the server answers 400 above it). */
+export const SYNC_BATCH_MAX = 100;
+
+/** Server errors in a row after which the batch's ops are failed. */
+const SERVER_ERRORS_BEFORE_FAILING = 3;
+
+/** `reason` of the op kinds the server doesn't handle yet: not French, never shown. */
+const UNSUPPORTED_REASON = "unsupported";
 
 /** Wait before retry number `attempt` (0-based) after a network failure; null: wait for a trigger. */
 export function nextRetryDelay(attempt: number): number | null {
@@ -141,7 +155,8 @@ function settledResult(r: SyncResult): SyncResult {
     r.code && r.code in ERROR_MESSAGES
       ? ERROR_MESSAGES[r.code as keyof typeof ERROR_MESSAGES]
       : undefined;
-  return { ...r, reason: r.reason || fromCode || ERROR_MESSAGES.invalid };
+  const reason = r.reason === UNSUPPORTED_REASON ? undefined : r.reason;
+  return { ...r, reason: reason || fromCode || ERROR_MESSAGES.invalid };
 }
 
 export function createDataStore(deps: DataStoreDeps): DataStore {
@@ -171,6 +186,8 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   let online = true;
   /** The last sync couldn't reach the server: shown as offline. */
   let unreachable = false;
+  /** Server errors in a row; while it backs off after one, shown as sending. */
+  let serverErrors = 0;
   let sending = false;
   let attempt = 0;
   let retryTimer: unknown = null;
@@ -216,7 +233,9 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
         ? "failed"
         : !online || unreachable
           ? "offline"
-          : "idle";
+          : serverErrors > 0 && queued > 0
+            ? "sending"
+            : "idle";
     return { state, queued, failed };
   }
 
@@ -308,17 +327,15 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     }, delay);
   }
 
-  /** One `POST sync` of everything sendable. */
+  /** One `POST sync` of the next `SYNC_BATCH_MAX` sendable ops. */
   async function sendOnce(): Promise<void> {
     if (!online || !(await ensureQueue())) return;
-    const ops = sendable(queue);
+    const ops = sendable(queue).slice(0, SYNC_BATCH_MAX);
     if (ops.length === 0) return;
+    const opIds = ops.map((op) => op.opId);
     // Stored as attempted before sending: an op id the server may have seen
     // is never reused for other content, even after a crash.
-    queue = markAttempted(
-      queue,
-      ops.map((op) => op.opId),
-    );
+    queue = markAttempted(queue, opIds);
     sending = true;
     emit();
     try {
@@ -326,9 +343,17 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       const { results } = await api.sync({ body: { ops } });
       queue = applyResults(queue, results.map(settledResult));
       unreachable = false;
+      serverErrors = 0;
       attempt = 0;
       cancelRetry();
       await persistQueue();
+      // More than one batch's worth: the next goes at once.
+      const sentNow = new Set(opIds);
+      if (
+        results.length > 0 &&
+        sendable(queue).some((op) => !sentNow.has(op.opId))
+      )
+        again = true;
     } catch (caught) {
       const err = toApiError(caught);
       if (err.status === 400 || err.code === "invalid") {
@@ -351,9 +376,26 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
           return;
         }
       }
-      unreachable = true;
       again = false;
-      scheduleRetry();
+      if (err.status === 0) {
+        // Not reached: offline until a sync gets through.
+        unreachable = true;
+        serverErrors = 0;
+        scheduleRetry();
+        return;
+      }
+      // The server answered with an error: it is there, just failing.
+      unreachable = false;
+      serverErrors++;
+      if (serverErrors < SERVER_ERRORS_BEFORE_FAILING) {
+        scheduleRetry();
+        return;
+      }
+      serverErrors = 0;
+      attempt = 0;
+      cancelRetry();
+      queue = failUnanswered(queue, opIds, ERROR_MESSAGES.server);
+      await persistQueue();
     } finally {
       sending = false;
       emit();

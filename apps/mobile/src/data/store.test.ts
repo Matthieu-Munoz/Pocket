@@ -392,6 +392,30 @@ describe("sending the queue", () => {
     expect(failures?.[T2]?.reason).toBe(ERROR_MESSAGES.invalid);
   });
 
+  it("150 queued ops go in two requests, 100 then 50", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    for (let i = 1; i <= 150; i++)
+      await store.saveTransaction(tid(`c${i}`), upsertBody());
+    store.setOnline(true);
+    await flush();
+    expect(server.batches.map((b) => b.length)).toEqual([100, 50]);
+    expect(server.batches.flat().map((op) => op.id)).toEqual(
+      Array.from({ length: 150 }, (_, i) => tid(`c${i + 1}`)),
+    );
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+  });
+
+  it("a kind the server doesn't handle yet shows the invalid request message, never its English reason", async () => {
+    const store = await cachedStore();
+    server.rejectWhen(() => ({ code: "invalid", reason: "unsupported" }));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    expect(store.getLocal().data?.failures[T1]?.reason).toBe(
+      ERROR_MESSAGES.invalid,
+    );
+  });
+
   it("an invalid batch (400) fails only the ops that break the contract", async () => {
     // An op stored by an older version of the app, no longer valid, then a good one.
     const op = (opId: Id, id: Id, amount: number): QueuedOp => ({
@@ -463,16 +487,84 @@ describe("network failures and retries", () => {
     expect(server.writes).toBe(1);
   });
 
-  it("server errors (5xx) and unreadable answers retry the same way", async () => {
+  it("a 5xx is not offline: it shows as sending while it backs off 5 s, then 30 s", async () => {
+    const store = await cachedStore();
+    server.setMode(new ApiError(500, "server", "x"));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    expect(store.getStatus()).toEqual({
+      state: "sending",
+      queued: 1,
+      failed: 0,
+    });
+    expect(clock.delays()).toEqual([5_000]);
+    // An unreadable answer is the server's too.
+    server.setMode(new ApiError(200, "bad_response", "x"));
+    await clock.fire();
+    expect(store.getStatus().state).toBe("sending");
+    expect(clock.delays()).toEqual([30_000]);
+
+    server.setMode("ok");
+    await clock.fire();
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+  });
+
+  it("the third 5xx in a row fails that batch's ops, which Réessayer sends again", async () => {
     const store = await cachedStore();
     server.setMode(new ApiError(503, "server", "x"));
     await store.saveTransaction(T1, upsertBody());
     await flush();
-    expect(clock.delays()).toEqual([5_000]);
-    server.setMode(new ApiError(200, "bad_response", "x"));
     await clock.fire();
-    expect(clock.delays()).toEqual([30_000]);
-    expect(store.getStatus().queued).toBe(1);
+    await clock.fire();
+    expect(server.batches).toHaveLength(3);
+    expect(clock.delays()).toEqual([]);
+    expect(store.getStatus()).toEqual({
+      state: "failed",
+      queued: 0,
+      failed: 1,
+    });
+    expect(store.getLocal().data?.failures[T1]?.reason).toBe(
+      ERROR_MESSAGES.server,
+    );
+
+    server.setMode("ok");
+    await store.retryFailed(T1);
+    await flush();
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+    expect(server.rows.get(T1)?.amount).toBe(1290);
+  });
+
+  it("a network failure between two 5xx starts the count again", async () => {
+    const store = await cachedStore();
+    server.setMode(new ApiError(500, "server", "x"));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    server.setMode(new ApiError(0, "network", "x"));
+    await clock.fire();
+    expect(store.getStatus().state).toBe("offline");
+    server.setMode(new ApiError(500, "server", "x"));
+    await store.syncNow();
+    await flush();
+    await clock.fire();
+    expect(store.getStatus()).toEqual({
+      state: "sending",
+      queued: 1,
+      failed: 0,
+    });
+  });
+
+  it("a 5xx failure may have reached the server: deleting the row still sends a delete", async () => {
+    const store = await cachedStore();
+    server.setMode(new ApiError(502, "server", "x"));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    await clock.fire();
+    await clock.fire();
+    expect(store.getStatus().failed).toBe(1);
+    server.setMode("ok");
+    await store.deleteTransaction(T1);
+    await flush();
+    expect(server.batches.at(-1)?.map((op) => op.kind)).toEqual(["tx.delete"]);
   });
 
   it("the same batch resent after a timeout gives one row per op, removed once", async () => {

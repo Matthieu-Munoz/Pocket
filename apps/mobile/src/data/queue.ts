@@ -235,6 +235,28 @@ export function applyResults(q: QueueState, results: SyncResult[]): QueueState {
   return { ...q, pending, sent };
 }
 
+/**
+ * The server kept failing on these ops without answering for them (a 5xx
+ * after the retries): they stop with `reason` until _Réessayer_. The server
+ * may have applied them before failing, so they keep counting as possibly
+ * there (`earlierAttempt`): a delete of the transaction still goes out.
+ */
+export function failUnanswered(
+  q: QueueState,
+  opIds: Id[],
+  reason: string,
+): QueueState {
+  const ids = new Set(opIds);
+  return {
+    ...q,
+    pending: q.pending.map((o) =>
+      ids.has(o.op.opId) && o.failure === null
+        ? { ...o, failure: reason, earlierAttempt: true }
+        : o,
+    ),
+  };
+}
+
 /** _Réessayer_: the failed ops of this transaction go again, under new op ids. */
 export function retryFailed(
   q: QueueState,
