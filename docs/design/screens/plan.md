@@ -20,7 +20,7 @@ Routes:
 
 ## Entry points
 
-- Navigation bar _Plan_ (Android), sidebar _Plan_ (web).
+- The dock's _Plan_ tab (Android, web compact), sidebar or rail _Plan_ (web).
 - Home upcoming row → line editor. Activity line header _Modifier la ligne_ → line editor.
 - _Changer pour ce mois seulement_ from Activity or Home → the override sheet with the month fixed (§ Month overrides).
 - Year grid cell → line editor for that line and month. (A Coming months row opens that month's plan on Home, not this screen: [ahead.md](ahead.md).)
@@ -32,13 +32,14 @@ Routes:
 
 ```
 ┌──────────────────────────────────────────┐
-│  Plan                          ↻    ⋮    │ top app bar; autorenew = Abonnements
-│                                          │
-│  ┌──────────────────┬─────────────────┐  │ segmented buttons
+│  Plan                          ↻    ⋮    │ title row 56dp, no swipe; autorenew =
+│                                          │ Abonnements; collapses on scroll
+│  Décembre                 ( ‹ │ › )      │ month strip, sticky: amounts for this
+│  5 déc. → 4 janv.                        │ month; range line, month capsule
+├──────────────────────────────────────────┤
+│  ┌──────────────────┬─────────────────┐  │ segmented buttons, first row of the content
 │  │ ✓ Lignes         │ À venir         │  │
 │  └──────────────────┴─────────────────┘  │
-│                                          │
-│  ‹   Décembre  ▾   ›                     │ month switcher: amounts for this month
 │                                          │
 │  Revenus prévus             2 580 €      │ Summary figures, all pencil
 │  Dépenses prévues           2 027,65 €   │ bills + savings + spending
@@ -69,9 +70,10 @@ Routes:
 │  ♡ Épargne                   329,17 €  ⌄ │ collapsed group (chevron turned back)
 │  € Revenus                  2 580 €   ⌄  │
 │  ▤ Prêts                      311 €   ⌄  │ Prêt auto 216, Prêt étudiant 95
-│                                          │ no Add button: new groups and special lines in ⋮
-├──────────────────────────────────────────┤
-│  ⌂ Accueil  ▤ Activité  ✎ Plan  ▣ Comptes│
+│                                          │ new groups and special lines in ⋮
+│ ╭─────────────────────────────╮ ▔▔▔▔▔▔   │ navigation dock, Plan selected; the Add
+│ │  ⌂    ▤    (✎ Plan)     ▣   │ │ +  │   │ button beside it adds an expense, as on
+│ ╰─────────────────────────────╯ ╲__╱     │ every tab
 └──────────────────────────────────────────┘
 ```
 
@@ -82,9 +84,10 @@ Notes:
 - Groups are ordered by the owner (drag in the group's overflow _Déplacer_, or on web by drag handle). Within a group, a new line takes its place by kind (income, bills, savings, spending), then due day, then name; the owner can then drag lines to any order, which is kept. The plan's order is the order of Home's spending lines.
 - Group header total = Σ planned amounts of its lines this month; income lines count positive, everything else positive too (the header shows what the group plans, not a margin).
 - Groups expand and collapse; the state is remembered per device. All expanded by default the first time.
-- Plan has no Add button ([Add button](../components/pocket-controls.md#add-button): one floating action, the expense, on Home and Activity only). Every expanded group ends with a text button _Ajouter une ligne_ (leading `add` 18, [Text button](../components/pocket-controls.md#buttons)): it opens the line editor with that group pre-selected and _Genre_ pre-set from the group (_Revenus_ → Revenu, _Épargne_ → Épargne, otherwise Dépense courante), as in setup. The button sits after the group's last line with its icon on the line names' edge (72; the button starts at 60, M3's 12 padding before an icon), 40 tall in a 48 target; the next group header keeps its `space.8` above. A collapsed group hides it with its lines. The overflow `⋮` keeps the adds that don't belong to one group: its first section is _Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_; a group header's own overflow also has _Ajouter une ligne_ ([Decisions](README.md#decisions)).
-- Overflow `⋮`, after a divider: _Lignes archivées_, _Réorganiser les groupes_; on compact web also _Rapports_ (the only way to reach Reports at that width, since the bottom bar has four items).
-- Top app bar `autorenew` icon opens [Subscriptions](subscriptions.md) (content description _Abonnements_).
+- The [Add button](../components/pocket-controls.md#add-button) beside the dock adds an expense here too, as on every tab: it never changes meaning (D38, [bars spec](../../superpowers/specs/2026-12-09-bars-design.md), B3). Plan's own adds are text buttons and menus: every expanded group ends with a text button _Ajouter une ligne_ (leading `add` 18, [Text button](../components/pocket-controls.md#buttons)): it opens the line editor with that group pre-selected and _Genre_ pre-set from the group (_Revenus_ → Revenu, _Épargne_ → Épargne, otherwise Dépense courante), as in setup. The button sits after the group's last line with its icon on the line names' edge (72; the button starts at 60, M3's 12 padding before an icon), 40 tall in a 48 target; the next group header keeps its `space.8` above. A collapsed group hides it with its lines. The overflow `⋮` keeps the adds that don't belong to one group: its first section is _Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_; a group header's own overflow also has _Ajouter une ligne_ ([Decisions](README.md#decisions)).
+- Overflow `⋮`, after a divider: _Lignes archivées_, _Réorganiser les groupes_; on compact web also _Rapports_ (the only way to reach Reports at that width, since the dock has four items).
+- The title row's `autorenew` icon opens [Subscriptions](subscriptions.md) (content description _Abonnements_).
+- The month strip stays when the title row collapses on scroll ([Top app bars](../components/system-components.md#top-app-bars)). Away from the current month, the back-to-now accessory _Revenir à décembre_ rises above the dock. On the _À venir_ segment, which shows many months, there is no month strip ([ahead.md](ahead.md)).
 
 ## Line editor
 
@@ -267,7 +270,8 @@ Large and up (1200px): list-detail ([List-detail on web](../04-layout.md#list-de
 
 ```
 ┌────────────┬────────────────────────────────────────────┬────────────────────────────────────┐
-│ Sidebar    │ Plan                     ‹ Décembre ›                                         ⋮ │
+│ Sidebar    │ Plan                                                                          ⋮ │
+│            │ Décembre  5 déc. → 4 janv.  ( ‹ │ › )                                           │
 │            │ Revenus prévus 2 580 €   Dépenses prévues 2 027,65 €  Marge prévue 552,35 €     │
 │            │                                            │                                    │
 │            │ ⌂ Logement                         848 €   │  Loyer                     ⋮       │
@@ -291,6 +295,7 @@ Large and up (1200px): list-detail ([List-detail on web](../04-layout.md#list-de
 
 - List pane 480px; each line is one 56px row, the [Line row](../components/pocket-components.md#line-row) _Plan, web_ dense variant: 32px avatar, name, schedule summary inline, amount, a 48px target. Group headers are sticky.
 - The editor is one column with labels above the fields at every width, as on Android ([Alignment](../04-layout.md#alignment)).
+- The page title _Plan_ (`headlineLarge`, no swipe) comes first and the month row (name `titleLarge`, range, capsule) under it; away from the current month the row ends with the text button _Revenir à décembre_ ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md#web)).
 - The page header ends with the same `more_vert` menu as Android (_Nouvelle ligne_ adds to the selected line's group). No split button ([Not used in v1](../components/system-components.md#not-used-in-v1)).
 - Each expanded group ends with the same _Ajouter une ligne_ text button as on Android (icon on the line names' edge); it opens an empty editor in the detail pane with that group pre-selected.
 - Drag handles appear on hover to reorder groups and lines.
@@ -340,18 +345,18 @@ For the current month these are plan figures, not _Reste à dépenser_: Plan nev
 
 ## Interactions
 
-| Target                                 | Gesture              | Result                                                                                                                                                                                                |
-| -------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Segmented _Lignes / À venir_ (Android) | Tap                  | Switches the tab content (shared axis X, `SEGMENT_TICK`).                                                                                                                                             |
-| Month switcher                         | Tap                  | Shows amounts for another month. Range: first month to 12 months ahead.                                                                                                                               |
-| Group header                           | Tap                  | Expand / collapse.                                                                                                                                                                                    |
-| Group header overflow                  | Tap                  | _Modifier le groupe_, _Ajouter une ligne_, _Déplacer_, _Archiver le groupe_.                                                                                                                          |
-| Line row                               | Tap                  | Line editor.                                                                                                                                                                                          |
-| _Ajouter une ligne_ (end of a group)   | Tap                  | Line editor, empty, with the group pre-selected and _Genre_ pre-set from it.                                                                                                                          |
-| Line row                               | Long-press (Android) | Starts drag to reorder within its group (with _Déplacer_ accessibility actions as the alternative).                                                                                                   |
-| Overflow `⋮`                           | Tap                  | Menu: _Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_, then the list items.                                                                                             |
-| Subscriptions icon                     | Tap                  | [subscriptions.md](subscriptions.md).                                                                                                                                                                 |
-| Editor save                            | Tap                  | Saves, `CONFIRM`, back to the list, the edited row holds a `secondaryContainer` mark that fades ([row you come back to](../06-motion-haptics.md#other-changes)). No snackbar (the change is visible). |
+| Target                                 | Gesture                                                        | Result                                                                                                                                                                                                |
+| -------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Segmented _Lignes / À venir_ (Android) | Tap                                                            | Switches the tab content (shared axis X, `SEGMENT_TICK`).                                                                                                                                             |
+| Month strip                            | Tap capsule chevrons / the month heading; swipe on the heading | Shows amounts for another month (`SEGMENT_TICK`; the heading opens the month list). Range: first month to 12 months ahead.                                                                            |
+| Group header                           | Tap                                                            | Expand / collapse.                                                                                                                                                                                    |
+| Group header overflow                  | Tap                                                            | _Modifier le groupe_, _Ajouter une ligne_, _Déplacer_, _Archiver le groupe_.                                                                                                                          |
+| Line row                               | Tap                                                            | Line editor.                                                                                                                                                                                          |
+| _Ajouter une ligne_ (end of a group)   | Tap                                                            | Line editor, empty, with the group pre-selected and _Genre_ pre-set from it.                                                                                                                          |
+| Line row                               | Long-press (Android)                                           | Starts drag to reorder within its group (with _Déplacer_ accessibility actions as the alternative).                                                                                                   |
+| Overflow `⋮`                           | Tap                                                            | Menu: _Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_, then the list items.                                                                                             |
+| Subscriptions icon                     | Tap                                                            | [subscriptions.md](subscriptions.md).                                                                                                                                                                 |
+| Editor save                            | Tap                                                            | Saves, `CONFIRM`, back to the list, the edited row holds a `secondaryContainer` mark that fades ([row you come back to](../06-motion-haptics.md#other-changes)). No snackbar (the change is visible). |
 
 **Web keyboard:** list rows are a roving-focus list (`↑`/`↓`, `Enter` opens in the detail). Group headers toggle with `Enter`/`Space`. In the editor, `Enter` in a single-line field saves; `Escape` cancels (asking once if dirty).
 

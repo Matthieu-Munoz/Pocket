@@ -18,7 +18,7 @@ Routes:
 
 ## Entry points
 
-- Navigation bar _Comptes_ (Android), sidebar _Comptes_ (web).
+- The dock's _Comptes_ tab (Android, web compact), sidebar or rail _Comptes_ (web).
 - Home banner _Voir_ for pending transfers → this page, scrolled to _Virements à faire_.
 - Weekly check-in balance step → Correct balance for the main account.
 - Month close _Mettre dans une poche_ / _Couvrir avec une poche_ creates pending transfers listed here.
@@ -29,8 +29,9 @@ Routes:
 
 ```
 ┌──────────────────────────────────────────┐
-│  Comptes                          ⋮      │ overflow: Comptes archivés
-│                                          │
+│  Comptes                          ⋮      │ header 66dp: title (headlineSmall, no swipe)
+│  Soldes au 10 déc.                       │ and its subtitle; no month capsule, since
+│                                          │ balances aren't monthly; ⋮ Comptes archivés
 │  Virements à faire                       │ titleMedium, only if any
 │  ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  │ Pending transfer row: dashed outline,
 │  ┊ ⌓  Virement à faire          180 € ┊  │ source avatar, pencil amount
@@ -89,8 +90,9 @@ Routes:
 │      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░    │
 │      23 paiements sur 36                 │
 │  Ajouter un prêt                         │
-├──────────────────────────────────────────┤
-│  ⌂ Accueil  ▤ Activité  ✎ Plan  ▣ Comptes│ no Add button on this tab
+│ ╭─────────────────────────────╮ ▔▔▔▔▔▔   │ navigation dock, Comptes selected; the
+│ │  ⌂    ▤     ✎   (▣ Comptes) │ │ +  │   │ Add button adds an expense, as on every
+│ ╰─────────────────────────────╯ ╲__╱     │ tab
 └──────────────────────────────────────────┘
 ```
 
@@ -98,7 +100,8 @@ Routes:
 - Account rows and loan rows are list rows on the page (no containers). Pot tiles are white pocket cards because each pot is an object that holds money, with its own progress and actions ([Pages with objects](../01-direction.md#visual-principles)). Tiles stack full width, one per pot.
 - No grand total across accounts: net worth is _Later_ (spec), and adding a loan to a balance would be misleading.
 - Loan remaining is a real balance, so it's ink with cents (`3 240,00 €`), like every real amount. The monthly payment beside it is planned, so it's pencil without zero cents (`216 € par mois`).
-- No Add button here. Adding an expense from this tab goes through Home or Activity; transfers start from an account's detail.
+- The Add button beside the dock adds an expense here too, as on every tab (D38, [bars spec](../../superpowers/specs/2026-12-09-bars-design.md), B3); transfers start from an account's detail.
+- Offline, the subtitle reads _Soldes au 10 déc. · hors ligne_ ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md#header-comptes)).
 
 ## Account detail
 

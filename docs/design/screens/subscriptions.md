@@ -8,7 +8,7 @@ Routes: Android `/subscriptions` (pushed from Plan), web `/subscriptions`.
 
 ## Entry points
 
-- Android: Plan top app bar `autorenew` icon (content description _Abonnements_).
+- Android: the `autorenew` icon in Plan's title row (content description _Abonnements_).
 - Web: sidebar _Abonnements_.
 - Line editor: the _Abonnement_ switch's helper links here (_Voir tous les abonnements_).
 

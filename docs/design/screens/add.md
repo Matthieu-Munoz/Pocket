@@ -14,8 +14,9 @@ The full flow, including the order of decisions, is in [Adding an expense](../pa
 
 | From                                               | Opens as                                         | After saving                                                                                         |
 | -------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Add button _Dépense_ on Home                       | Expense, container transform from the Add button | Back to Home, the number settles (no snackbar)                                                       |
-| Add button _Dépense_ on Activity                   | Expense                                          | Back to Activity, new row appears at the top of today, snackbar _Dépense enregistrée_ with _Annuler_ |
+| Add button beside the dock, on Home                | Expense, container transform from the Add button | Back to Home, the number settles (no snackbar)                                                       |
+| Add button beside the dock, on Activity            | Expense, container transform from the Add button | Back to Activity, new row appears at the top of today, snackbar _Dépense enregistrée_ with _Annuler_ |
+| Add button beside the dock, on Plan or Comptes     | Expense, container transform from the Add button | Back to the tab, snackbar _Dépense enregistrée_ with _Annuler_                                       |
 | Web sidebar _+ Ajouter_, rail Add button           | Expense, dialog                                  | Dialog closes, snackbar _Dépense enregistrée_ (on Home web the number settles instead)               |
 | Quick-add shortcut (launcher long-press _Dépense_) | Expense, straight to the keypad                  | Home, the number settles                                                                             |
 | Evening reminder _Une dépense aujourd’hui ?_       | Expense                                          | Home                                                                                                 |

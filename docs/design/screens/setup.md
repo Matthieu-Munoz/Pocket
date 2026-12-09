@@ -230,7 +230,7 @@ Reading page, 720px, same steps and frame, on the plain `surface`: no card aroun
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-No sidebar during setup on web; navigation bar hidden on Android. A `close` icon (Android) or _Terminer plus tard_ link (web) leaves setup and lands on Home's _Reprendre les premiers pas_ state.
+No sidebar during setup on web; the dock and the Add button hidden on Android (setup is a pushed screen). A `close` icon (Android) or _Terminer plus tard_ link (web) leaves setup and lands on Home's _Reprendre les premiers pas_ state.
 
 ## Content hierarchy
 

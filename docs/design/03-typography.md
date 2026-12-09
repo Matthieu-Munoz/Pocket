@@ -24,23 +24,23 @@ Fallback stack: `"Google Sans Flex", "Roboto Flex", Roboto, system-ui, sans-seri
 
 Pocket uses the Material 3 type-scale **roles** with Pocket's values. Sizes are `sp` on Android and `rem` on web (1rem = 16px; values below in px).
 
-| Role             | Size / line height | Weight | Tracking | Pocket uses it for                                                                                |
-| ---------------- | ------------------ | ------ | -------- | ------------------------------------------------------------------------------------------------- |
-| `displayLarge`   | 57 / 64            | 550    | −0.5     | Web hero amount fallback only (the hero has its own style)                                        |
-| `displayMedium`  | 45 / 52            | 550    | −0.25    | Not used in v1 (the month close leftover is money: `amount.display`)                              |
-| `displaySmall`   | 36 / 44            | 550    | 0        | Not used in v1 (big figures are money: pot balance and leftover use `amount.display`)             |
-| `headlineLarge`  | 32 / 40            | 550    | 0        | Web page titles (_Plan_, _Activité_)                                                              |
-| `headlineMedium` | 28 / 36            | 550    | 0        | Android large top app bar titles, setup step titles                                               |
-| `headlineSmall`  | 24 / 32            | 550    | 0        | Dialog titles, sheet titles, empty-state headline                                                 |
-| `titleLarge`     | 22 / 28            | 500    | 0        | Android small top app bar title, card-level figures                                               |
-| `titleMedium`    | 16 / 24            | 600    | 0        | Section titles on a page (_Dépenses courantes_, _À venir_), list row primary text when emphasised |
-| `titleSmall`     | 14 / 20            | 600    | 0.1      | Group headers inside lists, day headers in Activity                                               |
-| `bodyLarge`      | 16 / 24            | 400    | 0        | List row primary text, form values, paragraphs                                                    |
-| `bodyMedium`     | 14 / 20            | 400    | 0.1      | Secondary row text, descriptions, helper text                                                     |
-| `bodySmall`      | 12 / 16            | 400    | 0.2      | Meta (account, date, tag), chart axis labels                                                      |
-| `labelLarge`     | 14 / 20            | 500    | 0.1      | Buttons, tabs, chips, segmented buttons                                                           |
-| `labelMedium`    | 12 / 16            | 500    | 0.3      | Navigation bar labels, badges, small chips                                                        |
-| `labelSmall`     | 11 / 16            | 500    | 0.4      | Chart annotations, the "modifié après clôture" note. Never smaller.                               |
+| Role             | Size / line height | Weight | Tracking | Pocket uses it for                                                                                                               |
+| ---------------- | ------------------ | ------ | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `displayLarge`   | 57 / 64            | 550    | −0.5     | Web hero amount fallback only (the hero has its own style)                                                                       |
+| `displayMedium`  | 45 / 52            | 550    | −0.25    | Not used in v1 (the month close leftover is money: `amount.display`)                                                             |
+| `displaySmall`   | 36 / 44            | 550    | 0        | Not used in v1 (big figures are money: pot balance and leftover use `amount.display`)                                            |
+| `headlineLarge`  | 32 / 40            | 550    | 0        | Web page titles (_Plan_, _Activité_), the web month heading at medium and up                                                     |
+| `headlineMedium` | 28 / 36            | 550    | 0        | Setup step titles                                                                                                                |
+| `headlineSmall`  | 24 / 32            | 550    | 0        | Top-level header titles and Accueil's month heading (Android, web compact), dialog titles, sheet titles, empty-state headline    |
+| `titleLarge`     | 22 / 28            | 500    | 0        | Android small top app bar title, Accueil's month heading once compressed, the web month row's name (medium+), card-level figures |
+| `titleMedium`    | 16 / 24            | 600    | 0        | Section titles on a page (_Dépenses courantes_, _À venir_), the month strip's name, list row primary text when emphasised        |
+| `titleSmall`     | 14 / 20            | 600    | 0.1      | Group headers inside lists, day headers in Activity                                                                              |
+| `bodyLarge`      | 16 / 24            | 400    | 0        | List row primary text, form values, paragraphs                                                                                   |
+| `bodyMedium`     | 14 / 20            | 400    | 0.1      | Secondary row text, descriptions, helper text                                                                                    |
+| `bodySmall`      | 12 / 16            | 400    | 0.2      | Meta (account, date, tag), the header's range line, chart axis labels                                                            |
+| `labelLarge`     | 14 / 20            | 500    | 0.1      | Buttons, tabs, chips, segmented buttons, the back-to-now accessory                                                               |
+| `labelMedium`    | 12 / 16            | 500    | 0.3      | The dock's selected-tab label (emphasized, 600, font scale capped at 1.15), rail labels, badges, small chips                     |
+| `labelSmall`     | 11 / 16            | 500    | 0.4      | Chart annotations, the "modifié après clôture" note. Never smaller.                                                              |
 
 Notes:
 

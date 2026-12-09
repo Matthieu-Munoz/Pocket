@@ -8,7 +8,7 @@ Routes: Android `/settings`, web `/settings`.
 
 ## Entry points
 
-- Android: Home top app bar `settings` icon.
+- Android: the `settings` icon in Home's header.
 - Web: sidebar _Réglages_, pinned at the bottom.
 - Notification channel settings link back into the app's _Rappels_ section (Android's _Paramètres supplémentaires dans l’application_).
 

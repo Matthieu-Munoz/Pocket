@@ -12,16 +12,16 @@ Token names are defined in the foundations: colors in [../02-color.md](../02-col
 
 ## Summary
 
-| Control                                   | Android (`ui/system`)                                                               | Web (`ui/system`)                                                             | Where Pocket uses it                                      |
-| ----------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------- |
-| [Press base](#press-base)                 | `PressBase`                                                                         | `press` utility layer, `pressClasses`                                         | Under primary and secondary buttons, the Add button, keys |
-| [Buttons](#buttons)                       | `Button` (`primary`, `secondary`, `tonal`, `text`)                                  | `Button` (same variants)                                                      | Forms, flows, empty states, rows                          |
-| [Icon buttons](#icon-buttons)             | `IconButton`                                                                        | `IconButton`                                                                  | Top app bars, month switcher, rows, fields                |
-| [Add button](#add-button)                 | `AddButton` (the FAB)                                                               | `AddButton` (`placement: "fab"` or `"sidebar"`)                               | Home, Activity; the web rail and sidebar                  |
-| [Text field family](#text-field-family)   | `TextField`, `AmountField`, `SelectField`, `DateField`, `SearchField`, `NotesField` | `TextField`, `MoneyField`, `Select`, `DateField`, `SearchField`, `NotesField` | Every form, Activity search                               |
-| [Chips](#chips)                           | `Chip`                                                                              | `Chip`                                                                        | Add (lines, options, tags), Activity filters              |
-| [Segmented buttons](#segmented-buttons)   | `SegmentedButtons`                                                                  | `SegmentedButtons`                                                            | Add (type), Plan / À venir, Reports, instalment form      |
-| [Selection controls](#selection-controls) | `Checkbox`, `RadioGroup`, `Switch`                                                  | `Checkbox`, `RadioGroup`, `Switch`                                            | Setup, month close, line editor, settings                 |
+| Control                                   | Android (`ui/system`)                                                               | Web (`ui/system`)                                                                               | Where Pocket uses it                                      |
+| ----------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| [Press base](#press-base)                 | `PressBase`                                                                         | `press` utility layer, `pressClasses`                                                           | Under primary and secondary buttons, the Add button, keys |
+| [Buttons](#buttons)                       | `Button` (`primary`, `secondary`, `tonal`, `text`)                                  | `Button` (same variants)                                                                        | Forms, flows, empty states, rows                          |
+| [Icon buttons](#icon-buttons)             | `IconButton`                                                                        | `IconButton`                                                                                    | Top app bars, month switcher, rows, fields                |
+| [Add button](#add-button)                 | `AddButton`, beside the navigation dock                                             | `AddButton` beside the dock (compact), in the rail, and in the sidebar (`placement: "sidebar"`) | All four tabs; the web rail and sidebar                   |
+| [Text field family](#text-field-family)   | `TextField`, `AmountField`, `SelectField`, `DateField`, `SearchField`, `NotesField` | `TextField`, `MoneyField`, `Select`, `DateField`, `SearchField`, `NotesField`                   | Every form, Activity search                               |
+| [Chips](#chips)                           | `Chip`                                                                              | `Chip`                                                                                          | Add (lines, options, tags), Activity filters              |
+| [Segmented buttons](#segmented-buttons)   | `SegmentedButtons`                                                                  | `SegmentedButtons`                                                                              | Add (type), Plan / À venir, Reports, instalment form      |
+| [Selection controls](#selection-controls) | `Checkbox`, `RadioGroup`, `Switch`                                                  | `Checkbox`, `RadioGroup`, `Switch`                                                              | Setup, month close, line editor, settings                 |
 
 The keypad is a Pocket component of the Add screen built on the same press base ([Keypad](pocket-components.md#keypad)). The empty-state pocket composition is in [Empty state](pocket-components.md#empty-state).
 
@@ -164,10 +164,10 @@ A brand surface (`pocket.brand`: the Home hero card) holds only **text buttons**
 
 Icon-only actions, mostly in top app bars, rows and fields. Same M3 anatomy as before the rebrand, themed; no base.
 
-| Variant  | Pocket uses it for                                                                                                                                                                                                                                                                                                                                                                                                     |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Standard | Top bar actions (`search`, `settings`, `more_vert`, `autorenew`, `edit`, `close`, `arrow_back`, and `today` on Home when another month is shown), the month switcher (`chevron_left`, `chevron_right`), clearing a field (`close`), row trailing actions (`more_vert`), the date field's `calendar_today`, `info` next to a computed figure, the web sidebar collapse control (`left_panel_close` / `left_panel_open`) |
-| Tonal    | Inline confirm on compact rows where a text button doesn't fit: `check` beside a due bill in dense web lists only                                                                                                                                                                                                                                                                                                      |
+| Variant  | Pocket uses it for                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Standard | Top bar actions (`search`, `settings`, `more_vert`, `autorenew`, `edit`, `close`, `arrow_back`), the month capsule (`chevron_left`, `chevron_right`; its targets are 44 × 38dp, see [Month switcher](pocket-components.md#month-switcher)), clearing a field (`close`), row trailing actions (`more_vert`), the date field's `calendar_today`, `info` next to a computed figure, the web sidebar collapse control (`left_panel_close` / `left_panel_open`) |
+| Tonal    | Inline confirm on compact rows where a text button doesn't fit: `check` beside a due bill in dense web lists only                                                                                                                                                                                                                                                                                                                                          |
 
 Pocket has no toggleable icon button in v1: the web sidebar collapse control is a standard icon button with `aria-expanded` and `aria-controls`. If a later view option needs one: on = `primaryContainer` container, `onPrimaryContainer` icon `FILL 1`, `corner.medium`.
 
@@ -188,23 +188,22 @@ Hover 8%, focus 10% + web focus ring (2px `primary`, 2px offset, circular; [../1
 
 Every icon button has a content description (Android `accessibilityLabel`) / `aria-label` (web), in French:
 
-| Icon                                      | Label                                                      |
-| ----------------------------------------- | ---------------------------------------------------------- |
-| `arrow_back`                              | _Retour_                                                   |
-| `close` (screen)                          | _Fermer_                                                   |
-| `close` (clear a field)                   | _Effacer_                                                  |
-| `search`                                  | _Rechercher_                                               |
-| `settings`                                | _Réglages_                                                 |
-| `more_vert`                               | _Plus d’actions_                                           |
-| `chevron_left` / `chevron_right`          | _Mois précédent_ / _Mois suivant_                          |
-| `today` (Home top app bar, another month) | _Revenir à ce mois-ci_                                     |
-| `check` (due bill)                        | _Valider_                                                  |
-| `edit`                                    | _Modifier_                                                 |
-| `delete`                                  | _Supprimer_                                                |
-| `autorenew` (Plan)                        | _Abonnements_                                              |
-| `calendar_today` (date field)             | _Choisir une date_                                         |
-| `info` (next to a computed figure)        | _D’où vient ce chiffre_                                    |
-| `left_panel_close` / `left_panel_open`    | _Masquer la barre latérale_ / _Afficher la barre latérale_ |
+| Icon                                   | Label                                                      |
+| -------------------------------------- | ---------------------------------------------------------- |
+| `arrow_back`                           | _Retour_                                                   |
+| `close` (screen)                       | _Fermer_                                                   |
+| `close` (clear a field)                | _Effacer_                                                  |
+| `search`                               | _Rechercher_                                               |
+| `settings`                             | _Réglages_                                                 |
+| `more_vert`                            | _Plus d’actions_                                           |
+| `chevron_left` / `chevron_right`       | _Mois précédent_ / _Mois suivant_                          |
+| `check` (due bill)                     | _Valider_                                                  |
+| `edit`                                 | _Modifier_                                                 |
+| `delete`                               | _Supprimer_                                                |
+| `autorenew` (Plan)                     | _Abonnements_                                              |
+| `calendar_today` (date field)          | _Choisir une date_                                         |
+| `info` (next to a computed figure)     | _D’où vient ce chiffre_                                    |
+| `left_panel_close` / `left_panel_open` | _Masquer la barre latérale_ / _Afficher la barre latérale_ |
 
 Web: a plain tooltip on hover and focus repeats the label ([Tooltips](system-components.md#tooltips)). Android: long-press shows the same tooltip. The date and time pickers' own input-mode toggles are native and keep their labels ([Date and time pickers](system-components.md#date-and-time-pickers)).
 
@@ -220,44 +219,44 @@ Web: a plain tooltip on hover and focus repeats the label ([Tooltips](system-com
 
 ### What and where
 
-The one floating action: add an expense. It is the app icon as a button: an _Encre_ pocket with the _Surligneur_ bar across its top and a white `add` (D27). Shown on **Home** and **Activity** only on Android and web compact; Plan, Comptes and detail screens have none. On web medium and up it lives in the navigation.
+The one action that sits with the navigation: add an expense. It is the app icon as a button: an _Encre_ pocket with the _Surligneur_ bar across its top and a white `add` (D27). On Android and web compact it sits beside the [navigation dock](system-components.md#add-beside-the-dock) on **all four tabs** (Accueil, Activité, Plan, Comptes) and always opens Add for a new expense, on Plan and Comptes too (D9, D38, [bars spec](../../superpowers/specs/2026-12-09-bars-design.md#add)). It is hidden on pushed screens (details, flows, forms). On web medium and up it lives in the navigation.
 
-| Platform      | Form                                                                                                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Android       | `AddButton`, floating bottom-right. Extended: the wide pocket with `add` and _Dépense_. Collapsed on scroll down: the 56dp brand pocket with `add` only |
-| Web compact   | `AddButton placement="fab"`: same anatomy, fixed bottom-right above the navigation bar                                                                  |
-| Web medium    | The [navigation rail](system-components.md#navigation-rail)'s button: the 56px brand pocket, icon only, at the top of the rail                          |
-| Web expanded+ | `AddButton placement="sidebar"`: the wide pocket, 224 × 48px, `add` + _Ajouter_, at the top of the [web sidebar](system-components.md#web-sidebar)      |
+| Platform      | Form                                                                                                                                               |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android       | `AddButton`, the 56dp brand pocket with `add` only, `space.2` after the dock, on all four tabs. Never extended (D38)                               |
+| Web compact   | The same 56dp pocket beside the dock, fixed; hidden where Add is already open (`/add`) and in full-screen forms                                    |
+| Web medium    | The [navigation rail](system-components.md#navigation-rail)'s button: the 56px brand pocket, icon only, at the top of the rail                     |
+| Web expanded+ | `AddButton placement="sidebar"`: the wide pocket, 224 × 48px, `add` + _Ajouter_, at the top of the [web sidebar](system-components.md#web-sidebar) |
 
 ### Anatomy
 
 ```
  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔        Surligneur bar across the top edge
- │  +   Dépense     │       add 24dp + label, onPrimary on primary
+ │  +   Ajouter     │       add 24dp + label, onPrimary on primary (sidebar)
   ╲________________╱        the pocket's shallow bottom arc
   ╲━━━━━━━━━━━━━━━━╱        the press base, 3dp lower
 ```
 
-| Part        | Value                                                                                                                                                                                                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shape       | Drawn with `pocketPath` ([../05-shape-elevation.md](../05-shape-elevation.md#drawing-it)). Collapsed and rail: the brand pocket, 56 × 56dp. Extended and sidebar: the pocket card proportion, `topRadius` 16dp (12 on the 48px sidebar button), `depth` a quarter of the height |
-| Container   | `primary` (_Encre_ light, `#BEC2FF` dark): it is a button, so it takes the action color, not `pocket.brand`                                                                                                                                                                     |
-| Bar         | `pocket.heroSwipe` (the fixed _Surligneur_, the same yellow in light and dark), across the top edge between the top corners, tilted slightly as on the app icon ([../07-iconography.md](../07-iconography.md#app-icon)); decorative                                             |
-| Icon, label | `add` 24dp and _Dépense_ (`labelLarge` 500) in `onPrimary`; sidebar: _Ajouter_                                                                                                                                                                                                  |
-| Height      | 56dp (extended and collapsed), 48px in the sidebar, plus the 3dp base                                                                                                                                                                                                           |
-| Padding     | `space.4` start/end, `space.3` icon-to-label; content sits above the arc, never in its corners                                                                                                                                                                                  |
-| Base        | `pocket.pressBasePrimary` (`pressLook` variant `add`)                                                                                                                                                                                                                           |
-| Elevation   | 0 everywhere: its base is its edge, no shadow ([../05-shape-elevation.md](../05-shape-elevation.md#elevation))                                                                                                                                                                  |
-| Position    | Floating: `space.4` from the right edge, `space.4` above the navigation bar. Lists end with `space.20` bottom padding so it never covers the last row. Rail: `space.10` above the first item. Sidebar: `space.4` below the wordmark row and above the items                     |
+| Part        | Value                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Shape       | Drawn with `pocketPath` ([../05-shape-elevation.md](../05-shape-elevation.md#drawing-it)). Beside the dock and on the rail: the brand pocket, 56 × 56dp. Sidebar: the pocket card proportion, `topRadius` 12, `depth` a quarter of the height                                                                                                                                              |
+| Container   | `primary` (_Encre_ light, `#BEC2FF` dark): it is a button, so it takes the action color, not `pocket.brand`                                                                                                                                                                                                                                                                                |
+| Bar         | `pocket.heroSwipe` (the fixed _Surligneur_, the same yellow in light and dark), across the top edge between the top corners, tilted slightly as on the app icon ([../07-iconography.md](../07-iconography.md#app-icon)); decorative                                                                                                                                                        |
+| Icon, label | `add` 24dp in `onPrimary`; the sidebar adds _Ajouter_ (`labelLarge` 500)                                                                                                                                                                                                                                                                                                                   |
+| Height      | 56dp beside the dock and on the rail, 48px in the sidebar, plus the 3dp base                                                                                                                                                                                                                                                                                                               |
+| Padding     | Sidebar: `space.4` start/end, `space.3` icon-to-label; content sits above the arc, never in its corners                                                                                                                                                                                                                                                                                    |
+| Base        | `pocket.pressBasePrimary` (`pressLook` variant `add`)                                                                                                                                                                                                                                                                                                                                      |
+| Elevation   | 0 everywhere: its base is its edge, no shadow ([../05-shape-elevation.md](../05-shape-elevation.md#elevation))                                                                                                                                                                                                                                                                             |
+| Position    | Beside the dock (Android, web compact): `space.2` after the dock, `space.4` from the screen's end edge, its face centred vertically on the dock's centre line. The scroll content's bottom padding clears the dock and Add ([Navigation dock](system-components.md#navigation-dock)). Rail: `space.10` above the first item. Sidebar: `space.4` below the wordmark row and above the items |
 
 It is not a brand surface (D24): it is on a base and acts. The Home hero card above it is the screen's brand surface; the two are told apart by size, shape and the base.
 
 ### Behaviour
 
-- **Scroll (Android, web compact):** collapses after a scroll down of more than 8dp; expands on any scroll up and when the list is at the top. Width with `spring.spatial.default`, label fade with `spring.effects.fast`; the pocket is redrawn from `pocketPath` at each width.
+- **Scroll (Android, web compact):** none. It stays the 56dp pocket beside the dock while content scrolls under the scroll-edge fade; it no longer extends or collapses (D38).
 - **Open Add:** container transform, the button grows into the Add screen (`spring.spatial.slow`); saving reverses it ([../06-motion-haptics.md](../06-motion-haptics.md#transitions-between-screens)). Web: Add opens as a dialog at medium and up, a full-screen page at compact.
-- **Snackbar:** when a snackbar shows, the floating button moves up by the snackbar's height + `space.2` with `spring.spatial.default`, and back down when it leaves.
-- **Hidden:** while the IME is open, while Activity's full-screen search is open, and while a sheet or dialog covers the screen.
+- **Snackbar:** snackbars stack above the back-to-now accessory, or above the dock when the accessory is hidden; the Add button stays where it is.
+- **Hidden:** on pushed screens (Android: the tabs sit under the root stack), while the IME is open, while Activity's full-screen search is open, and while a sheet or dialog covers the screen.
 - **Press:** press-down onto its base; `VIRTUAL_KEY` on press-in; the screen opens on release ([Press base](#press-base)).
 
 ### States
@@ -266,19 +265,19 @@ Hover 8% (web, mouse), focus 10% + focus ring (2px `primary`, 2px offset, follow
 
 ### Accessibility
 
-- The accessible name is always _Ajouter une dépense_ (09-content), extended, collapsed, rail or sidebar: _Dépense_ and _Ajouter_ alone are too short out of context, and the name starts with the visible label's meaning.
-- Collapsed and rail: tooltip _Ajouter une dépense_ on long-press (Android) and hover/focus (web), above the compact FAB and after the rail's button. The sidebar button has its visible label and no tooltip, except offline on the web (_Disponible en ligne_, see States).
-- Focus order: the floating button (Android, web compact) comes after the main content; in the web rail and sidebar it is first in the navigation landmark, before the destinations ([Structure](../10-accessibility.md#structure)).
+- The accessible name is always _Ajouter une dépense_ (09-content), beside the dock, on the rail or in the sidebar: _Ajouter_ alone is too short out of context, and the name starts with the visible label's meaning.
+- Beside the dock and on the rail: tooltip _Ajouter une dépense_ on long-press (Android) and hover/focus (web), above the button beside the dock and after the rail's button. The sidebar button has its visible label and no tooltip, except offline on the web (_Disponible en ligne_, see States).
+- Focus order: beside the dock (Android, web compact) it comes after the main content and the dock's tabs; in the web rail and sidebar it is first in the navigation landmark, before the destinations ([Structure](../10-accessibility.md#structure)).
 - Target 56dp (48px in the sidebar), at or above the 48dp minimum.
 
 ### Do / don't
 
-| Do                                           | Don't                                                            |
-| -------------------------------------------- | ---------------------------------------------------------------- |
-| One Add button, for adding an expense        | An Add button on Plan or Comptes for "new line" or "new account" |
-| Collapse on scroll down, expand on scroll up | Hide it entirely on scroll                                       |
-| Keep the yellow bar and the base             | Give it a shadow, or draw it as a round FAB                      |
-| Move it above the snackbar                   | Let the snackbar cover it                                        |
+| Do                                                    | Don't                                                            |
+| ----------------------------------------------------- | ---------------------------------------------------------------- |
+| One Add button on every tab, always for a new expense | An Add button on Plan or Comptes for "new line" or "new account" |
+| Keep it the 56dp pocket beside the dock               | Extend it with a label, or hide it on scroll                     |
+| Keep the yellow bar and the base                      | Give it a shadow, or draw it as a round FAB                      |
+| Stack snackbars above the dock and the accessory      | Let a snackbar cover the dock or the Add button                  |
 
 ## Text field family
 
@@ -380,12 +379,12 @@ Error messages come from [../09-content.md](../09-content.md#errors) (_Indique u
 
 Compact choices and entries, one look for every job (Android no longer uses Material's four chip types; the jobs stay).
 
-| Job        | Pocket uses it for                                                                                                                                                                                                                                                                    |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Filter     | **Line picker** on Add (single select; specified in [Line picker](pocket-components.md#line-picker), this section is its base); Activity filters, in this order: _Période_, _Ligne_ (with _Hors plan_ as a choice inside it), _Étiquette_, _Compte_, _Type_                           |
-| Option     | Add's quick fields ([Entry options](pocket-components.md#entry-options)): account (`account_balance_wallet` + account name), date (`calendar_today` + _Aujourd’hui_), description (`notes`) and tags (`sell`), which are icon-only until set, and _Poche Voyage_ when a pot is chosen |
-| Input      | Tags already added to a transaction (Add, transaction edit), each with a `close` trailing icon                                                                                                                                                                                        |
-| Suggestion | Recent tags offered under the tag field                                                                                                                                                                                                                                               |
+| Job        | Pocket uses it for                                                                                                                                                                                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Filter     | **Line picker** on Add (single select; specified in [Line picker](pocket-components.md#line-picker), this section is its base); Activity filters, in this order: _Ligne_ (with _Hors plan_ as a choice inside it), _Étiquette_, _Compte_, _Type_ (no _Période_ since D38: the header's month sets the period) |
+| Option     | Add's quick fields ([Entry options](pocket-components.md#entry-options)): account (`account_balance_wallet` + account name), date (`calendar_today` + _Aujourd’hui_), description (`notes`) and tags (`sell`), which are icon-only until set, and _Poche Voyage_ when a pot is chosen                         |
+| Input      | Tags already added to a transaction (Add, transaction edit), each with a `close` trailing icon                                                                                                                                                                                                                |
+| Suggestion | Recent tags offered under the tag field                                                                                                                                                                                                                                                                       |
 
 Layout: Add's line picker wraps (at most two rows, never scrolled: [Line picker](pocket-components.md#line-picker)). Add's options row and Activity's filter chips are each one horizontally scrolling row: their labelled chips are about 128dp each (_Compte courant_ about 162dp), so they don't fit 328dp in one row.
 
@@ -406,7 +405,7 @@ Layout: Add's line picker wraps (at most two rows, never scrolled: [Line picker]
 
 Group colors appear only inside the 24dp avatar, never as the chip's fill ([../02-color.md](../02-color.md#group-colors)). The highlighter never appears on a chip.
 
-Activity filter chips open a picker and carry a trailing `expand_more` while unset. Once set they become selected, show the filter and its value (_Ligne : Courses_, _Compte : Livret A_, _Période : 5 déc. → 4 janv._) and the trailing icon becomes `close`, which clears that filter; tapping the chip body reopens its picker. _Effacer les filtres_ (text button) ends the row once two or more filters are set ([../patterns.md](../patterns.md#filters)).
+Activity filter chips open a picker and carry a trailing `expand_more` while unset. Once set they become selected, show the filter and its value (_Ligne : Courses_, _Compte : Livret A_) and the trailing icon becomes `close`, which clears that filter; tapping the chip body reopens its picker. _Effacer les filtres_ (text button) ends the row once two or more filters are set ([../patterns.md](../patterns.md#filters)).
 
 ### States
 
@@ -540,5 +539,5 @@ Settled December 2026 with the rebrand ([../01-direction.md](../01-direction.md#
 1. **Pocket's own controls on both platforms.** Buttons, fields, chips, segmented buttons and selection controls are built by Pocket on Android too, so the press-down, the field anatomy and the _Encre_ selection look the same on both platforms. Containers stay native ([system-components.md](system-components.md)).
 2. **Press-down replaces the shape morph** on buttons with a base and on keypad keys: morph and press-down together read as two gestures (D29).
 3. **Selected chips and segments use `primaryContainer`,** lighter than _Encre_, so a selection is never mistaken for a primary button or a brand surface.
-4. **The Add button stays extended** on Android and web compact (wide pocket with _Dépense_), collapsing to the 56dp brand pocket on scroll, as the FAB did: the label and the scroll behaviour are unchanged, only the shape and color are new.
+4. ~~**The Add button stays extended** on Android and web compact (wide pocket with _Dépense_), collapsing to the 56dp brand pocket on scroll, as the FAB did: the label and the scroll behaviour are unchanged, only the shape and color are new.~~ Superseded by D38: on Android and web compact the Add button is always the 56dp brand pocket beside the navigation dock, on all four tabs; `AddButton`'s `extended` and `collapsed` props stay in the kit until a later cleanup.
 5. **Search on Android** is a Pocket full-screen view with the search field, replacing the native full-screen search bar, so the field looks like every other Pocket field.

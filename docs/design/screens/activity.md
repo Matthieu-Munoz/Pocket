@@ -8,7 +8,7 @@ Routes: Android `/(tabs)/activity`, `/transaction/[id]`; web `/activity`, with t
 
 ## Entry points
 
-- Navigation bar _Activité_ (Android), sidebar _Activité_ (web).
+- The dock's _Activité_ tab (Android, web compact), sidebar or rail _Activité_ (web).
 - Home line row → Activity filtered by that line ([Filtered by a line](#filtered-by-a-line)).
 - Home _Hors plan_ row → Activity filtered to _Hors plan_.
 - Home breakdown sheet _Déjà dépensé_ → Activity for the month.
@@ -21,12 +21,14 @@ Routes: Android `/(tabs)/activity`, `/transaction/[id]`; web `/activity`, with t
 
 ```
 ┌───────────────────────────────────────────────┐
-│  Activité                    ⌕    ⋮           │ top app bar: search, overflow (Faire le point)
-│  ‹   Décembre ○ ▾   ›                         │ month switcher under the title
-├───────────────────────────────────────────────┤
-│ [Période ▾] [Ligne ▾] [Étiquette ▾] [Compte ▾]│ filter chips, always visible, one row
-│                                               │ scrolling sideways: Période, Ligne, Étiquette,
-│                                               │ Compte, Type
+│  Activité                    ⌕    ⋮           │ title row 56dp, no swipe: search, overflow
+│                                               │ (Faire le point); collapses on scroll
+│  Décembre                       ( ‹ │ › )     │ month strip, sticky: name (titleMedium,
+│  5 déc. → 4 janv.                             │ highlighter swipe on the current month),
+├───────────────────────────────────────────────┤ range line, month capsule
+│ [Ligne ▾] [Étiquette ▾] [Compte ▾] [Type ▾]   │ filter chips, always visible, one row
+│                                               │ scrolling sideways: Ligne, Étiquette,
+│                                               │ Compte, Type (Période only while searching)
 │  Aujourd’hui                       228,90 €   │ day header, sticky, day total (bills included)
 │  (◎) Prêt auto                    216,00 €    │ automatic; highlighted 2s
 │      Compte courant, automatique  ↯           │ the first time it's seen
@@ -62,11 +64,10 @@ Routes: Android `/(tabs)/activity`, `/transaction/[id]`; web `/activity`, with t
 │      Compte courant → Livret A                │ amount in onSurfaceVariant
 │  ...                                          │ Virement vers Épargne générale 100,00
 │                                               │
-│                             ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │ the Add button: wide Encre
-│                             │ +  Dépense   │  │ pocket, yellow bar, on its base
-│                              ╲____________╱   │
-├───────────────────────────────────────────────┤
-│  ⌂ Accueil  ▤ Activité  ✎ Plan  ▣ Comptes     │
+│                                               │ scroll-edge fade behind the dock and Add
+│ ╭──────────────────────────────────╮ ▔▔▔▔▔▔   │ navigation dock: Activité selected;
+│ │  ⌂   (▤ Activité)    ✎       ▣   │ │ +  │   │ the Add button, 56dp brand pocket,
+│ ╰──────────────────────────────────╯ ╲__╱     │ 8dp after the dock
 └───────────────────────────────────────────────┘
 ```
 
@@ -105,8 +106,8 @@ The overflow menu has _Modifier la ligne_, _Changer pour ce mois seulement_ and,
 Search follows [Search and filter](../patterns.md#search-and-filter).
 
 - Android: the `search` icon opens the full-screen search view, a Pocket screen with the [search field](../components/pocket-controls.md#text-field-family) (a pill, `arrow_back` before it) at the top, on the page, with the placeholder _Rechercher une opération_. Web, all widths: a search field is always visible at the top of the list. Results update 250 ms after the last keystroke. Search matches description, line name, group name, pot name, tag, account name, and amounts (typing `12,40` or `12.40` matches 12,40 €; `12` matches 12,00 € to 12,99 €).
-- **While searching or filtering, results cover all months** unless a _Période_ filter is set; the month switcher hides and results are grouped under month headers (_Décembre_, _Novembre_: `titleMedium`, `onSurface`, 48dp) then day headers. Matches are highlighted in the text (the one place where several highlights per screen are allowed).
-- Filter chips are always visible under the month switcher, in one row that scrolls sideways (like Add's options row; only Add's line picker wraps), in this order: _Période_ (range picker), _Ligne_ (multi-select, includes _Hors plan_), _Étiquette_, _Compte_, _Type_ (Dépense, Revenu, Remboursement, Virement, Ajustement, Avant Pocket). There is no filter toggle. Unset chips end with `expand_more`. A set chip is selected (`primaryContainer` with a check), shows its value (_Ligne : Courses_) and ends with `close`, which clears it; tapping the chip body reopens its picker.
+- **While searching or filtering, results cover all months** unless a _Période_ filter is set; the month strip hides and results are grouped under month headers (_Décembre_, _Novembre_: `titleMedium`, `onSurface`, 48dp) then day headers. Matches are highlighted in the text (the one place where several highlights per screen are allowed).
+- Filter chips are always visible under the month strip, in one row that scrolls sideways (like Add's options row; only Add's line picker wraps), in this order: _Ligne_ (multi-select, includes _Hors plan_), _Étiquette_, _Compte_, _Type_ (Dépense, Revenu, Remboursement, Virement, Ajustement, Avant Pocket). There is no filter toggle. _Période_ (range picker) is not in the month view, where the header already sets the period; it comes first in the row only while a search or another filter is active, so a search can still be narrowed to a date range ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md), B9). Unset chips end with `expand_more`. A set chip is selected (`primaryContainer` with a check), shows its value (_Ligne : Courses_) and ends with `close`, which clears it; tapping the chip body reopens its picker.
 - A **filter summary row** sits above the results whenever a filter or search is active: _12 opérations, 486,30 € au total_ (spending total, expenses − refunds; when income or transfers are mixed in, _12 opérations, 486,30 € de dépenses_). With a tag filter it reads as the trip total the spec asks for.
 - _Effacer les filtres_ text button at the end of the chip row, once two or more filters are set (with one, its chip's `close` does it).
 
@@ -147,9 +148,10 @@ Large and up (1200px): [list-detail](../04-layout.md#list-detail-on-web).
 
 ```
 ┌────────────┬──────────────────────────────────────┬──────────────────────────────────┐
-│ Sidebar    │ Activité              ‹ Décembre ›   │                      Modifier  ⋮ │
-│            │ [⌕ Rechercher une opération      ]   │   (◎) Sorties                    │
-│            │ [Période][Ligne][Étiquette][Compte]… │                                  │
+│ Sidebar    │ Activité                             │                      Modifier  ⋮ │
+│            │ Décembre  5 déc. → 4 janv. ( ‹ │ › ) │   (◎) Sorties                    │
+│            │ [⌕ Rechercher une opération      ]   │                                  │
+│            │ [Ligne][Étiquette][Compte][Type]     │                                  │
 │            │                                      │   42,00 €                        │
 │            │ Aujourd’hui                228,90 €  │   Dépense, mardi 8 décembre      │
 │            │ Prêt auto Compte courant   216,00 €  │                                  │
@@ -170,7 +172,7 @@ Large and up (1200px): [list-detail](../04-layout.md#list-detail-on-web).
 - List pane 480px, rows 48px with the line, description or account, and amount on one line (dense web rows).
 - The detail pane shows the same read-only rows as Android. _Modifier_ (text button in the pane's header) opens the Add dialog in edit mode; `more_vert` holds _Supprimer_. Inline editing in the pane is not in v1.
 - Selected row: `secondaryContainer` fill; URL becomes `/activity?tx=<id>`.
-- Below large (expanded, medium, compact): list full width; selecting opens the detail as a page with `arrow_back`, and _Modifier_ opens the Add dialog in edit mode.
+- Below large (expanded, medium, compact): list full width (compact uses the Android header, the dock and the Add button beside it); selecting opens the detail as a page with `arrow_back`, and _Modifier_ opens the Add dialog in edit mode.
 - From extra-large (≥ 1600px) the list can show an extra column for tags.
 
 ## Content hierarchy
@@ -179,7 +181,7 @@ Day headers carry the structure; within a day, the amounts' right edge is the vi
 
 ## Components
 
-[Top app bars](../components/system-components.md#top-app-bars), [Month switcher](../components/pocket-components.md#month-switcher), [Search](../components/pocket-controls.md#text-field-family), [Chips](../components/pocket-controls.md#chips), [Day header](../components/pocket-components.md#day-header), [Transaction row](../components/pocket-components.md#transaction-row), [Avatars](../components/pocket-components.md#avatars), [Line progress](../components/pocket-components.md#line-progress), [Schedule summary](../components/pocket-components.md#schedule-summary), [Pending transfer row](../components/pocket-components.md#pending-transfer-row), [Lists](../components/system-components.md#lists), [FAB](../components/pocket-controls.md#add-button), [Snackbars](../components/system-components.md#snackbars), [Dialogs](../components/system-components.md#dialogs), [Date and time pickers](../components/system-components.md#date-and-time-pickers), [Pull to refresh](../components/system-components.md#pull-to-refresh), [Empty state](../components/pocket-components.md#empty-state).
+[Top app bars](../components/system-components.md#top-app-bars), [Month switcher](../components/pocket-components.md#month-switcher), [Navigation dock](../components/system-components.md#navigation-dock), [Search](../components/pocket-controls.md#text-field-family), [Chips](../components/pocket-controls.md#chips), [Day header](../components/pocket-components.md#day-header), [Transaction row](../components/pocket-components.md#transaction-row), [Avatars](../components/pocket-components.md#avatars), [Line progress](../components/pocket-components.md#line-progress), [Schedule summary](../components/pocket-components.md#schedule-summary), [Pending transfer row](../components/pocket-components.md#pending-transfer-row), [Lists](../components/system-components.md#lists), [FAB](../components/pocket-controls.md#add-button), [Snackbars](../components/system-components.md#snackbars), [Dialogs](../components/system-components.md#dialogs), [Date and time pickers](../components/system-components.md#date-and-time-pickers), [Pull to refresh](../components/system-components.md#pull-to-refresh), [Empty state](../components/pocket-components.md#empty-state).
 
 ## Data
 
@@ -196,25 +198,25 @@ Day headers carry the structure; within a day, the amounts' right edge is the vi
 | **Empty month**          | [Empty state](../components/pocket-components.md#empty-state): `receipt_long`, _Rien ce mois-ci pour l’instant_, button _Ajouter une dépense_.                                                                                                               |
 | **No search results**    | _Aucune opération pour « vétérinaire »_, text button _Effacer la recherche_.                                                                                                                                                                                 |
 | **First month**          | Before-Pocket entries listed under _Avant Pocket_, a day-level header (same style, height, heading level and total rule as a day header, [Day header](../components/pocket-components.md#day-header)) at the bottom of the month, with the `history` avatar. |
-| **Closed month**         | Normal list; month switcher title shows _Novembre, clôturé_. Rows added after close carry `edit_calendar` _Ajoutée après clôture_.                                                                                                                           |
+| **Closed month**         | Normal list; the month strip shows a filled `task_alt` after _Novembre_ and its spoken label says _clôturé_. Rows added after close carry `edit_calendar` _Ajoutée après clôture_.                                                                           |
 | **Future month**         | Nothing has happened yet: _Rien ce mois-ci pour l’instant_ without the button, plus a text button _Voir le plan de janvier_ → Plan for that month.                                                                                                           |
-| **Offline (Android)**    | Queued rows show `sync` meta (_Pas encore envoyée_) until sent; the amount stays ink. Fully usable.                                                                                                                                                          |
+| **Offline (Android)**    | Queued rows show `sync` meta (_Pas encore envoyée_) until sent; the amount stays ink. The month strip's range line ends with `cloud_off` _· hors ligne_. Fully usable.                                                                                       |
 | **Sync failed**          | Failed rows show `sync_problem` _Pas envoyée_ with _Réessayer_ in their detail.                                                                                                                                                                              |
 | **Offline (web)**        | Read-only; edit and delete disabled with a tooltip.                                                                                                                                                                                                          |
 | **Deleted, undo window** | Row collapses; snackbar _Dépense supprimée_, _Annuler_ (8 s; a second deletion replaces the snackbar and the first stands, [Undo](../patterns.md#undo)).                                                                                                     |
 
 ## Interactions
 
-| Target                           | Gesture              | Result                                                                                                                                                                                                                            |
-| -------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Row                              | Tap                  | Transaction detail.                                                                                                                                                                                                               |
-| Row (Android)                    | Swipe end-to-start   | Delete with undo ([Editing, deleting and undo](../patterns.md#editing-deleting-and-undo)). `GESTURE_THRESHOLD_ACTIVATE` past the threshold. No swipe the other way.                                                               |
-| Row                              | Long-press           | Nothing in v1 (multi-select edit is _Later_).                                                                                                                                                                                     |
-| Detail _Supprimer_ (`more_vert`) | Tap                  | Deletes immediately and goes back, snackbar with _Annuler_. No confirmation dialog (undo is the safety net). Deleting an automatic entry also asks nothing: it simply turns the line back to _à valider_ for that day.            |
-| Filter chip                      | Tap                  | Its picker in a [bottom sheet](../components/system-components.md#bottom-sheets) (Android) or [menu](../components/system-components.md#menus-and-selects) (web). On a set chip, the trailing `close` clears that filter instead. |
-| Month switcher                   | Tap chevrons / title | Previous / next month, month list.                                                                                                                                                                                                |
-| Add button                       | Tap                  | Add (expense), then back here with the snackbar.                                                                                                                                                                                  |
-| List                             | Pull down (Android)  | Sync.                                                                                                                                                                                                                             |
+| Target                           | Gesture                                                        | Result                                                                                                                                                                                                                            |
+| -------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Row                              | Tap                                                            | Transaction detail.                                                                                                                                                                                                               |
+| Row (Android)                    | Swipe end-to-start                                             | Delete with undo ([Editing, deleting and undo](../patterns.md#editing-deleting-and-undo)). `GESTURE_THRESHOLD_ACTIVATE` past the threshold. No swipe the other way.                                                               |
+| Row                              | Long-press                                                     | Nothing in v1 (multi-select edit is _Later_).                                                                                                                                                                                     |
+| Detail _Supprimer_ (`more_vert`) | Tap                                                            | Deletes immediately and goes back, snackbar with _Annuler_. No confirmation dialog (undo is the safety net). Deleting an automatic entry also asks nothing: it simply turns the line back to _à valider_ for that day.            |
+| Filter chip                      | Tap                                                            | Its picker in a [bottom sheet](../components/system-components.md#bottom-sheets) (Android) or [menu](../components/system-components.md#menus-and-selects) (web). On a set chip, the trailing `close` clears that filter instead. |
+| Month strip                      | Tap capsule chevrons / the month heading; swipe on the heading | Previous / next month (`SEGMENT_TICK`), month list.                                                                                                                                                                               |
+| Add button                       | Tap                                                            | Add (expense), then back here with the snackbar.                                                                                                                                                                                  |
+| List                             | Pull down (Android)                                            | Sync.                                                                                                                                                                                                                             |
 
 **Web keyboard:** `Tab` reaches search, chips, then the list; `↑`/`↓` move between rows in the list (roving focus), `Enter` opens the detail in the right pane, `Escape` in the detail returns focus to the row. `Delete` on a focused row deletes it with the undo snackbar. These are standard list behaviors, not app shortcuts.
 
@@ -224,7 +226,7 @@ Delete fades the row, then collapses it ([Delete with undo](../06-motion-haptics
 
 ## Accessibility
 
-- Headings: _Activité_ (h1), the month as h2 (the switcher's name, or the month headers in search), day headers and _Avant Pocket_ as h3, as in [Day header](../components/pocket-components.md#day-header), so screen-reader users can jump day by day. A day header reads _Aujourd’hui, 228 euros 90 dépensés._; with income _Samedi 5 décembre, 780 euros dépensés, 2580 euros entrés._
+- Headings: _Activité_ (h1), the month as h2 (the month strip's name, or the month headers in search), day headers and _Avant Pocket_ as h3, as in [Day header](../components/pocket-components.md#day-header), so screen-reader users can jump day by day. A day header reads _Aujourd’hui, 228 euros 90 dépensés._; with income _Samedi 5 décembre, 780 euros dépensés, 2580 euros entrés._
 - Row label: _Sorties, 38 euros, Ciné avec Léa, compte courant, hier._ Automatic: append _enregistrée toute seule_. Pot-paid: _payée avec la poche Voyage_.
 - Swipe to delete has an accessibility action _Supprimer_ on each row, so it never depends on the gesture.
 - The filter summary row is a live region (polite) so result counts are announced as filters change.
@@ -234,4 +236,4 @@ Delete fades the row, then collapses it ([Delete with undo](../06-motion-haptics
 
 From [09-content.md](../09-content.md): _Activité_, _Aujourd’hui_, _Hier_, _Opération_, _Dépense_, _Revenu_, _Remboursement_, _Virement_, _Ajustement de solde_, _Hors plan_, _Compte pour novembre_, _Avant Pocket_, _Étiquettes_, _Rien ce mois-ci pour l’instant_, _Ajouter une dépense_, _Aucune opération pour « vétérinaire »_, _Effacer la recherche_, _Dépense supprimée_, _Annuler_, _C’est fait_, _Modifié après clôture : −12 €_, _Payé avec la poche…_.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Rechercher une opération_, _Période_, _Ligne_, _Étiquette_, _Compte_, _Type_, _Ligne : Courses_, _2 580,00 € entrés_, _Effacer les filtres_, _12 opérations, 486,30 € au total_, _12 opérations, 486,30 € de dépenses_, _2 opérations, +2 580,00 € au total_, _Virement vers Voyage_, _Payée avec la poche Voyage_, _Enregistrée toute seule le 5 déc._, _Ajoutée le 8 déc. à 21:14_, _Ajoutée après clôture_, _Novembre est clôturé. La différence sera reportée sur décembre._, _Novembre, clôturé_, _Ce mois-ci_, _Ajouter_, _Changer pour ce mois seulement_ (exists as action), _Voir le plan de janvier_, _Pas encore envoyée_, _Pas envoyée_, _Épargne : Voyage, décembre_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Rechercher une opération_, _Ligne_, _Étiquette_, _Compte_, _Type_, _Ligne : Courses_, _2 580,00 € entrés_, _Effacer les filtres_, _12 opérations, 486,30 € au total_, _12 opérations, 486,30 € de dépenses_, _2 opérations, +2 580,00 € au total_, _Virement vers Voyage_, _Payée avec la poche Voyage_, _Enregistrée toute seule le 5 déc._, _Ajoutée le 8 déc. à 21:14_, _Ajoutée après clôture_, _Novembre est clôturé. La différence sera reportée sur décembre._, _Novembre, clôturé_, _Ce mois-ci_, _Ajouter_, _Changer pour ce mois seulement_ (exists as action), _Voir le plan de janvier_, _Pas encore envoyée_, _Pas envoyée_, _Épargne : Voyage, décembre_.

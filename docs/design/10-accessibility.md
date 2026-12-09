@@ -21,17 +21,18 @@ Pocket targets **WCAG 2.2 level AA** on web and the equivalent on Android (Mater
 
 **Never color alone.** Every color meaning has a second signal:
 
-| Meaning                                   | Color                                                             | Second signal                                                                                                                            |
-| ----------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Planned                                   | pencil grey                                                       | slanted numerals, dashed outline or hatch, the word _prévu_ in labels                                                                    |
-| Overspend                                 | neutral grey stripes                                              | stripes pattern, plan tick mark, sentence _20 € de plus que prévu_                                                                       |
-| Interactive                               | `primary` (Encre)                                                 | button shape, underline for inline links, state layer on hover/press                                                                     |
-| Selected                                  | `primaryContainer` (chips, segments), `secondaryContainer` (rows) | check icon or filled icon                                                                                                                |
-| Active navigation item                    | yellow pill                                                       | filled icon, `aria-current="page"` / selected state                                                                                      |
-| Brand surface vs button                   | _Encre_                                                           | shape: brand surfaces are large and never pills or on a base; buttons are pills on a base, with a label                                  |
-| Highlight (current month, today, matches) | yellow                                                            | bold weight for matches; _en cours_ for the current month and _aujourd’hui_ for today in spoken labels; title swipes are decorative      |
-| Group                                     | group color                                                       | icon and name                                                                                                                            |
-| Error                                     | error red                                                         | icon and message text (in dark high contrast `error` is almost as pale as `primary`, so the icon and words are the only reliable signal) |
+| Meaning                                   | Color                                                             | Second signal                                                                                                                                                     |
+| ----------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Planned                                   | pencil grey                                                       | slanted numerals, dashed outline or hatch, the word _prévu_ in labels                                                                                             |
+| Overspend                                 | neutral grey stripes                                              | stripes pattern, plan tick mark, sentence _20 € de plus que prévu_                                                                                                |
+| Interactive                               | `primary` (Encre)                                                 | button shape, underline for inline links, state layer on hover/press                                                                                              |
+| Selected                                  | `primaryContainer` (chips, segments), `secondaryContainer` (rows) | check icon or filled icon                                                                                                                                         |
+| Active navigation item                    | yellow pill                                                       | filled icon, the label shown in the dock's pill, `aria-current="page"` / selected state                                                                           |
+| Brand surface vs button                   | _Encre_                                                           | shape: brand surfaces are large and never pills or on a base; buttons are pills on a base, with a label                                                           |
+| Highlight (current month, today, matches) | yellow                                                            | bold weight for matches; _en cours_ for the current month and _aujourd’hui_ for today in spoken labels                                                            |
+| Month state (month heading and strip)     | yellow swipe (current), pencil (future)                           | a filled `task_alt` after a closed month's name, the pencil's slant for a future one, and _en cours_, _clôturé_, _à venir_ in the spoken label and the month list |
+| Group                                     | group color                                                       | icon and name                                                                                                                                                     |
+| Error                                     | error red                                                         | icon and message text (in dark high contrast `error` is almost as pale as `primary`, so the icon and words are the only reliable signal)                          |
 
 **High contrast:** the generated high-contrast schemes ([02-color.md](02-color.md#material-3-color-roles)) apply when Android's contrast setting is high or `prefers-contrast: more` on web. In high contrast, hatch patterns use `outline` instead of `outlineVariant`, the highlighter keeps its standard values with ink on it, light group accents take their on-container value so progress fills stay above 3:1 on the darker track, brand surfaces fall back to the high-contrast `primary` (with `onPrimary` for all their text, pencil included), the hero swipe uses the high-contrast fixed roles, and the focus halo is removed: the 2dp border carries focus on its own ([02-color.md](02-color.md#the-pocket-layer)).
 
@@ -53,7 +54,7 @@ The halo is not tested: it is decorative, and the border inside it carries the 3
 
 - Touch targets ≥ 48 × 48dp on Android and touch web; ≥ 24 × 24px with spacing on mouse-first web controls (WCAG 2.5.8), Pocket uses 40px.
 - Keypad keys ≥ 64dp tall (`size.keypadKeyMinHeight`; 72dp `size.keypadKeyHeight` when the screen has room).
-- No action requires a gesture only: swipe-to-delete on a transaction row always has the same action in the transaction's `more_vert` menu and as a TalkBack custom action (_Supprimer_). Long-press does nothing in v1. Drag to reorder (groups, lines) always has _Monter_ / _Descendre_ menu actions.
+- No action requires a gesture only: swipe-to-delete on a transaction row always has the same action in the transaction's `more_vert` menu and as a TalkBack custom action (_Supprimer_). Long-press only shows a tooltip (the dock's icon-only tabs, icon buttons). The month heading's horizontal swipe always has the capsule's chevrons and the month list beside it. Drag to reorder (groups, lines) always has _Monter_ / _Descendre_ menu actions.
 - No action depends on long-press only; long-press is a shortcut.
 - Nothing is triggered on pointer down; actions fire on release and can be cancelled by moving away. The rebrand's press-down doesn't change this: the object moves down while held, the action fires on release with no delay (never after the animation), and sliding off cancels and lifts it back ([06-motion-haptics.md](06-motion-haptics.md#touch-reactions)). A disabled button has no base and doesn't move.
 
@@ -89,7 +90,7 @@ The visual slant of planned figures is invisible to a screen reader, so the word
 
 - Each screen has one level-1 heading; sections (_Dépenses courantes_, _À venir ce mois-ci_) are level-2 headings so TalkBack users can jump between them.
 - Rows are single focusable items with one combined description, not a stop for each text fragment. Actions inside a row (e.g. _Valider_ on a due bill) are exposed as TalkBack custom actions and as separate tab stops on web.
-- Reading order follows visual order. The floating Add button (Android, and the web's compact FAB) comes after the main content in focus order but is reachable directly (it's a landmark-level control). The web sidebar's and rail's Add button is first in the navigation landmark, before the destinations, as drawn; the skip link _Aller au contenu_ jumps past it.
+- Reading order follows visual order. The bottom chrome (Android, web compact) comes after the main content in focus order: the back-to-now accessory when shown, then the dock's tabs, then the Add button; it is reachable directly (TalkBack's tab list, a landmark on web). The dock is a tab list: _Activité, onglet, 2 sur 4_ ([Navigation dock](components/system-components.md#navigation-dock)). The web sidebar's and rail's Add button is first in the navigation landmark, before the destinations, as drawn; the skip link _Aller au contenu_ jumps past it.
 - Decorative icons (next to a labelled text) are hidden from screen readers. Icon-only buttons have labels (_Mois précédent_, _Réglages_, _Supprimer_).
 - Progress bars expose value and range in euros (_50 sur 80_) and their row's description; the bar itself isn't a separate stop.
 - Charts: see [08-data-viz.md](08-data-viz.md#accessibility).
@@ -124,7 +125,7 @@ Pocket has no custom keyboard shortcuts (spec: _Never_), but everything must wor
 
 ## Text size and zoom
 
-- Android: supports system font scale up to 200% (Android 14 nonlinear scaling). Rows reflow: amount drops under the label at 130%+; nothing truncates an amount; buttons grow in height.
+- Android: supports system font scale up to 200% (Android 14 nonlinear scaling). Rows reflow: amount drops under the label at 130%+; nothing truncates an amount; buttons grow in height. The bars keep one layout ([bars spec](../superpowers/specs/2026-12-09-bars-design.md)): Accueil's header splits into two rows above 1.15, the month strip wraps the capsule under the name, and the dock's selected label is capped at 1.15 (a deliberate cap: every tab's name is also its spoken label and its long-press tooltip).
 - Web: works at 200% browser zoom and at 320 CSS px width (reflow, WCAG 1.4.10) without horizontal scrolling, except the year grid which scrolls horizontally inside its own container with sticky first column.
 - Text spacing overrides (WCAG 1.4.12) must not clip text: no fixed heights on text containers.
 
@@ -150,7 +151,7 @@ This checklist is part of every screen lane's definition of done, in every phase
 
 1. TalkBack: every element reachable, every amount spoken with its meaning, headings navigable, custom actions present; Pocket controls announced like the native ones (role, state, label).
 2. Android Accessibility Scanner: no contrast or target-size warnings.
-3. Font size 200% on Android: no clipped or overlapping text, no truncated amount.
+3. Font size 200% on Android: no clipped or overlapping text, no truncated amount, no dock tab under 48dp.
 4. Dark mode and high contrast both checked.
 5. Web: axe with zero violations (the E2E's `@axe-core/playwright` check); keyboard-only pass through the whole flow; 200% zoom; 320px width.
 6. Reduced motion on: nothing slides or rolls.

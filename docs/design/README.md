@@ -22,7 +22,7 @@ Pocket is a French school notebook made modern, and drawn boldly (_Cahier à fon
 | [10-accessibility.md](10-accessibility.md)                                        | Contrast, color independence, screen readers and spoken money, keyboard, text size, testing checklist                                                                                                                 |
 | [11-platforms.md](11-platforms.md)                                                | Token pipeline and naming, what is native and what is Pocket's, the shared `@pocket/shared` ui helpers, Android (Expo UI, expo-router, system integration), web (Tailwind, native HTML)                               |
 | [components/pocket-controls.md](components/pocket-controls.md)                    | Pocket's controls on both platforms: press base, buttons and the Add button, the text field family, chips, segmented buttons, checkbox, radio, switch                                                                 |
-| [components/system-components.md](components/system-components.md)                | The native containers and system UI Pocket themes (dialogs, sheets, menus, pickers, snackbars, app bars, navigation…), and the components it doesn't use                                                              |
+| [components/system-components.md](components/system-components.md)                | The native containers and system UI Pocket themes (dialogs, sheets, menus, pickers, snackbars, detail app bars…), the top-level header and navigation dock, the rail and sidebar, and the components it doesn't use   |
 | [components/pocket-components.md](components/pocket-components.md)                | Pocket's own components: hero amount, money, line progress, rows, keypad, year grid…                                                                                                                                  |
 | [patterns.md](patterns.md)                                                        | Cross-screen behaviour: adding an expense, undo, offline, overspending, due items, pots, month close, setup…                                                                                                          |
 | [screens/](screens/README.md)                                                     | Every v1 screen on Android and web: wireframes, hierarchy, states, interactions                                                                                                                                       |
@@ -74,6 +74,8 @@ Pocket is a French school notebook made modern, and drawn boldly (_Cahier à fon
 ## Status
 
 Version 2, December 2026: rebrand (_Cahier à fond_, [spec](../superpowers/specs/2026-12-08-rebrand-design.md), decisions D22 to D34 in [01-direction.md](01-direction.md#design-decisions-log)). Complete for the v1 scope in [../spec/04-v1-scope.md](../spec/04-v1-scope.md). Tokens are regenerated (`pnpm tokens`) and brand assets rebuilt (icons, splash, favicons, fonts, wordmark: [07-iconography.md](07-iconography.md#asset-files), `pnpm brand`).
+
+Bars redesign, 9 December 2026: the top bars and the navigation dock (the header says when, the dock says where, Add sits beside the dock; D38, [spec](../superpowers/specs/2026-12-09-bars-design.md)).
 
 Version 1, December 2026: the first complete book; Plan, login (retired on 8 December 2026) and setup were built from it in Phase 1.
 

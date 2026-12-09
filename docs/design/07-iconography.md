@@ -4,15 +4,15 @@
 
 **Material Symbols Rounded**, the official Android icon set, as a variable font. Rounded matches Google Sans Flex's soft numerals; Outlined would feel colder, Sharp would fight the type.
 
-| Axis   | Value                                                                                             |
-| ------ | ------------------------------------------------------------------------------------------------- |
-| Style  | Rounded                                                                                           |
-| `FILL` | 0 by default; 1 for the selected navigation item, active toggles and selected chips' leading icon |
-| `wght` | 400 (matches body text); 500 in the navigation bar, rail and web sidebar                          |
-| `GRAD` | 0 in light theme, −25 in dark theme (light-on-dark looks heavier)                                 |
-| `opsz` | equal to the rendered size (20, 24, 40, 48)                                                       |
+| Axis   | Value                                                                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Style  | Rounded                                                                                                                        |
+| `FILL` | 0 by default; 1 for the selected navigation item, active toggles, selected chips' leading icon and a closed month's `task_alt` |
+| `wght` | 400 (matches body text); 500 in the navigation dock, rail and web sidebar                                                      |
+| `GRAD` | 0 in light theme, −25 in dark theme (light-on-dark looks heavier)                                                              |
+| `opsz` | equal to the rendered size (20, 24, 40, 48)                                                                                    |
 
-Sizes: 24dp default, 20dp in dense rows and the web sidebar, 18dp (`size.iconInline`) for a chip's leading icon and inline with `bodyMedium` text, 40dp only inside the empty-state pocket (`size.emptyStateIcon`). Icons take the color of the text they accompany (`onSurface`, `onSurfaceVariant`, `primary` when the icon itself is the action, `pocket.onBrand` on a brand surface, `pocket.onNavIndicator` in the active navigation pill).
+Sizes: 24dp default, 20dp in dense rows, the web sidebar and the back-to-now accessory, 18dp (`size.iconInline`) for a chip's leading icon and inline with `bodyMedium` text, 14dp for the sync segment in the header's range line, 40dp only inside the empty-state pocket (`size.emptyStateIcon`). Icons take the color of the text they accompany (`onSurface`, `onSurfaceVariant`, `primary` when the icon itself is the action, `pocket.onBrand` on a brand surface, `pocket.onNavIndicator` in the active navigation pill).
 
 On Android, render symbols through `expo-symbols` (Material Symbols on Android) or Expo UI's `Icon`; bundle only the glyphs Pocket uses. On web, load the Material Symbols Rounded variable font subset with `&icon_names=` to the list below.
 
@@ -33,7 +33,7 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 | Abonnements (Subscriptions)                  | `autorenew`                                            |
 | Réglages (Settings)                          | `settings`                                             |
 | App Android (APK download, web sidebar/rail) | `android`                                              |
-| Ajouter (Add, FAB)                           | `add`                                                  |
+| Ajouter (the Add button)                     | `add`                                                  |
 
 ### Transaction types
 
@@ -67,45 +67,46 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 
 ### States and actions
 
-| Meaning                                                       | Icon                                                                            |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Automatic (logs itself)                                       | `bolt`                                                                          |
-| Due, waiting for a tap (_à valider_)                          | `schedule`                                                                      |
-| Subscription flag                                             | `autorenew`                                                                     |
-| Rollover (_report_)                                           | `redo`                                                                          |
-| Weekly line                                                   | `view_week`                                                                     |
-| Pending transfer (_à faire à la banque_)                      | `pending`                                                                       |
-| Month to close (Home banner)                                  | `event_available`                                                               |
-| Weekly check-in due (Home banner)                             | `checklist`                                                                     |
-| Paid from a pot                                               | the pocket shape glyph, or `savings` where custom glyphs can't render           |
-| Counts for another month (_compte pour_)                      | `event_repeat`                                                                  |
-| Changed after close                                           | `edit_calendar`                                                                 |
-| Instalment purchase                                           | `splitscreen` (split over months)                                               |
-| Tag                                                           | `sell`                                                                          |
-| Description / note                                            | `notes`                                                                         |
-| Date                                                          | `calendar_today`                                                                |
-| Account (in forms)                                            | `account_balance_wallet`                                                        |
-| Move money between lines                                      | `swap_vert`                                                                     |
-| Search                                                        | `search`                                                                        |
-| Edit                                                          | `edit`                                                                          |
-| Delete                                                        | `delete`                                                                        |
-| Archive / unarchive                                           | `archive` / `unarchive`                                                         |
-| More actions                                                  | `more_vert`                                                                     |
-| Close                                                         | `close`                                                                         |
-| Back                                                          | `arrow_back`                                                                    |
-| Confirm, saved                                                | `check`                                                                         |
-| Keypad backspace                                              | `backspace`                                                                     |
-| Expand / collapse                                             | `expand_more` / `expand_less` (group headers rotate `expand_more` 180° instead) |
-| Previous / next month                                         | `chevron_left` / `chevron_right`                                                |
-| Back to the current month (Android Home, another month shown) | `today` (only here: dates use `calendar_today`)                                 |
-| Offline, and the web's unexpected-error page                  | `cloud_off`                                                                     |
-| Web page not found                                            | `search_off`                                                                    |
-| Syncing                                                       | `sync`                                                                          |
-| Sync failed                                                   | `sync_problem`                                                                  |
-| Export                                                        | `download`                                                                      |
-| Reminder / notification                                       | `notifications`                                                                 |
-| Help text, more info                                          | `info`                                                                          |
-| Collapse / expand the web sidebar                             | `left_panel_close` / `left_panel_open`                                          |
+| Meaning                                                                    | Icon                                                                                                                                                            |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Automatic (logs itself)                                                    | `bolt`                                                                                                                                                          |
+| Due, waiting for a tap (_à valider_)                                       | `schedule`                                                                                                                                                      |
+| Subscription flag                                                          | `autorenew`                                                                                                                                                     |
+| Rollover (_report_)                                                        | `redo`                                                                                                                                                          |
+| Weekly line                                                                | `view_week`                                                                                                                                                     |
+| Pending transfer (_à faire à la banque_)                                   | `pending`                                                                                                                                                       |
+| Month to close (Home banner)                                               | `event_available`                                                                                                                                               |
+| Weekly check-in due (Home banner)                                          | `checklist`                                                                                                                                                     |
+| Paid from a pot                                                            | the pocket shape glyph, or `savings` where custom glyphs can't render                                                                                           |
+| Counts for another month (_compte pour_)                                   | `event_repeat`                                                                                                                                                  |
+| Changed after close                                                        | `edit_calendar`                                                                                                                                                 |
+| Instalment purchase                                                        | `splitscreen` (split over months)                                                                                                                               |
+| Tag                                                                        | `sell`                                                                                                                                                          |
+| Description / note                                                         | `notes`                                                                                                                                                         |
+| Date                                                                       | `calendar_today`                                                                                                                                                |
+| Account (in forms)                                                         | `account_balance_wallet`                                                                                                                                        |
+| Move money between lines                                                   | `swap_vert`                                                                                                                                                     |
+| Search                                                                     | `search`                                                                                                                                                        |
+| Edit                                                                       | `edit`                                                                                                                                                          |
+| Delete                                                                     | `delete`                                                                                                                                                        |
+| Archive / unarchive                                                        | `archive` / `unarchive`                                                                                                                                         |
+| More actions                                                               | `more_vert`                                                                                                                                                     |
+| Close                                                                      | `close`                                                                                                                                                         |
+| Back                                                                       | `arrow_back`                                                                                                                                                    |
+| Confirm, saved                                                             | `check`                                                                                                                                                         |
+| Keypad backspace                                                           | `backspace`                                                                                                                                                     |
+| Expand / collapse                                                          | `expand_more` / `expand_less` (group headers rotate `expand_more` 180° instead)                                                                                 |
+| Previous / next month                                                      | `chevron_left` / `chevron_right`                                                                                                                                |
+| Closed month (after its name in the month heading or strip)                | `task_alt`, filled, 18dp                                                                                                                                        |
+| Back to the current month (the back-to-now accessory, another month shown) | `undo`, as in the [bars spec](../superpowers/specs/2026-12-09-bars-design.md#back-to-now-accessory); it is also the refund icon, the one icon with two meanings |
+| Offline, and the web's unexpected-error page                               | `cloud_off`                                                                                                                                                     |
+| Web page not found                                                         | `search_off`                                                                                                                                                    |
+| Syncing                                                                    | `sync`                                                                                                                                                          |
+| Sync failed                                                                | `sync_problem`                                                                                                                                                  |
+| Export                                                                     | `download`                                                                                                                                                      |
+| Reminder / notification                                                    | `notifications`                                                                                                                                                 |
+| Help text, more info                                                       | `info`                                                                                                                                                          |
+| Collapse / expand the web sidebar                                          | `left_panel_close` / `left_panel_open`                                                                                                                          |
 
 `warning` and `error` icons appear only next to system errors (sync failed, invalid field). Never next to an amount.
 

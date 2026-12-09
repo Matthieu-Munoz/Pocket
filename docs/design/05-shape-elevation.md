@@ -4,18 +4,18 @@
 
 Material 3 Expressive corner tokens, used as they are.
 
-| Token                        | Radius | Pocket uses it for                                                                                                                                                                   |
-| ---------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `corner.none`                | 0      | Full-bleed bars, the year grid cells                                                                                                                                                 |
-| `corner.extraSmall`          | 4      | Tooltips, the text-box highlighter on small text, chart bars (top corners only)                                                                                                      |
-| `corner.small`               | 8      | Chips, menu items, web table selection, snackbar, skeleton text lines                                                                                                                |
-| `corner.medium`              | 12     | Text fields and the whole field family except search (select, date, amount, notes), menu containers, the pending transfer row                                                        |
-| `corner.large`               | 16     | Keypad keys (squares that read as keys under a press base), the top corners of the pocket cards (hero card, pot tiles), Home banners, leftover choice cards, grouped settings blocks |
-| `corner.largeIncreased`      | 20     | Unused since the rebrand (it was the pressed shape of medium buttons and the save key), reserved                                                                                     |
-| `corner.extraLarge`          | 28     | Dialogs, bottom sheet top corners, the Add screen's keypad panel top corners                                                                                                         |
-| `corner.extraLargeIncreased` | 32     | Unused, reserved                                                                                                                                                                     |
-| `corner.extraExtraLarge`     | 48     | Unused, reserved                                                                                                                                                                     |
-| `corner.full`                | 50%    | Buttons (pills, at rest and pressed), the search field, line and account avatars, progress bars, switches, badges, the navigation indicator (web sidebar items too)                  |
+| Token                        | Radius | Pocket uses it for                                                                                                                                                                                                                                                   |
+| ---------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `corner.none`                | 0      | Full-bleed bars, the year grid cells                                                                                                                                                                                                                                 |
+| `corner.extraSmall`          | 4      | Tooltips, the text-box highlighter on small text, chart bars (top corners only)                                                                                                                                                                                      |
+| `corner.small`               | 8      | Chips, menu items, web table selection, snackbar, skeleton text lines                                                                                                                                                                                                |
+| `corner.medium`              | 12     | Text fields and the whole field family except search (select, date, amount, notes), menu containers, the pending transfer row                                                                                                                                        |
+| `corner.large`               | 16     | Keypad keys (squares that read as keys under a press base), the top corners of the pocket cards (hero card, pot tiles), Home banners, leftover choice cards, grouped settings blocks                                                                                 |
+| `corner.largeIncreased`      | 20     | Unused since the rebrand (it was the pressed shape of medium buttons and the save key), reserved                                                                                                                                                                     |
+| `corner.extraLarge`          | 28     | Dialogs, bottom sheet top corners, the Add screen's keypad panel top corners                                                                                                                                                                                         |
+| `corner.extraLargeIncreased` | 32     | Unused, reserved                                                                                                                                                                                                                                                     |
+| `corner.extraExtraLarge`     | 48     | Unused, reserved                                                                                                                                                                                                                                                     |
+| `corner.full`                | 50%    | Buttons (pills, at rest and pressed), the search field, line and account avatars, progress bars, switches, badges, the navigation indicator (the dock's selected-tab pill, web sidebar items too), the navigation dock, the month capsule, the back-to-now accessory |
 
 Rules:
 
@@ -30,7 +30,7 @@ Pocket's signature shape: an **arch turned upside down**, flat at the top with r
 
 1. **The Home hero card**: an _Encre_ pocket (`pocket.brand`), the screen's one brand surface ([Hero amount](components/pocket-components.md#hero-amount)).
 2. **Pot tiles and pot avatars**: the tile is a white pocket card (`pocket.object`); the avatar is a brand pocket in the group's `fill` at every size (40dp, 32dp `size.avatarDense`, 24dp `size.avatarChip`).
-3. **The Add button**: the FAB on Android and web compact, the rail's button at web medium, the sidebar button at expanded: an _Encre_ pocket with the _Surligneur_ bar across its top, the app icon as a button ([Add button](components/pocket-controls.md#add-button)).
+3. **The Add button**: the 56dp brand pocket beside the navigation dock on Android and web compact (on all four tabs), the rail's button at web medium, the sidebar button at expanded: an _Encre_ pocket with the _Surligneur_ bar across its top, the app icon as a button ([Add button](components/pocket-controls.md#add-button)).
 4. **Empty states**: a large pocket in the context's color (a group `fill`, or `pocket.brand`) with one Material Symbol inside ([Empty state](components/pocket-components.md#empty-state)).
 5. **The mark**: the app icon and the splash ([07-iconography.md](07-iconography.md#app-icon)).
 
@@ -84,14 +84,14 @@ Dashed outlines mean **planned or pending** everywhere: a due bill not yet confi
 
 Material 3 elevation: tonal surfaces first, shadows only for things that float above the page.
 
-| Level | dp  | Shadow | Pocket elements                                                                                                                                                      |
-| ----- | --- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0     | 0   | none   | Page, lists, nav bar, rail, sidebar, top app bar, cards, the hero card, fields, buttons, the Add button (pressable things have their press base instead of a shadow) |
-| 1     | 1   | subtle | Modal bottom sheet (with scrim)                                                                                                                                      |
-| 2     | 3   | soft   | Menus, dropdowns, autocomplete lists, tooltips                                                                                                                       |
-| 3     | 6   | medium | Dialogs, snackbars                                                                                                                                                   |
-| 4     | 8   |        | unused (it was the pressed FAB)                                                                                                                                      |
-| 5     | 12  |        | unused                                                                                                                                                               |
+| Level | dp  | Shadow | Pocket elements                                                                                                                                                                                                                                |
+| ----- | --- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | 0   | none   | Page, lists, rail, sidebar, top app bars (the top-level header too), cards, the hero card, fields, buttons, the Add button (pressable things have their press base instead of a shadow)                                                        |
+| 1     | 1   | subtle | Modal bottom sheet (with scrim); the [navigation dock](components/system-components.md#navigation-dock) (plus a 1dp hairline) and the [back-to-now accessory](components/system-components.md#back-to-now-accessory), which float over content |
+| 2     | 3   | soft   | Menus, dropdowns, autocomplete lists, tooltips                                                                                                                                                                                                 |
+| 3     | 6   | medium | Dialogs, snackbars                                                                                                                                                                                                                             |
+| 4     | 8   |        | unused (it was the pressed FAB)                                                                                                                                                                                                                |
+| 5     | 12  |        | unused                                                                                                                                                                                                                                         |
 
 Web shadows (light theme). In dark theme use the same values at half opacity; surface steps carry the elevation.
 
@@ -103,3 +103,5 @@ level4: 0 2px 3px rgb(0 0 0 / 0.10), 0 6px 10px 4px rgb(0 0 0 / 0.06)
 ```
 
 Pocket's shadows are lighter than Material's web defaults to keep the page flat. Cards and objects on the page never get a shadow; if something needs separating, give it a surface step (white on the tinted page). The press base is not elevation: it is a hard 3dp edge that exists only under things you press, and never appears under a card, a sheet or a dialog.
+
+**The floating bottom chrome** (D38, [bars spec](../superpowers/specs/2026-12-09-bars-design.md#dock)). The dock floats over the scrolling content, so it is the one object on the page with a shadow: level 1 (web `level1`), plus a 1dp hairline inside its edge, `outline` at 22 % in light and `onSurfaceVariant` at 10 % in dark. In dark the level 1 shadow is `0 1px 2px rgb(0 0 0 / 0.35)` rather than the half-opacity rule, and the dock's `surfaceContainerHigh` carries the step. The back-to-now accessory takes level 1 without a hairline. The Add button beside the dock keeps its press base and no shadow. Behind all three, the **scroll-edge fade** (`size.scrollEdgeFade`, 132dp) runs from transparent to the page colour (`surface`) at 62 %, then solid to the screen's bottom edge, with no blur and no pointer events: it keeps the dock legible over content without a heavier shadow. It is a legibility fade, not the decorative gradient wash [01-direction.md](01-direction.md#what-pocket-avoids-and-the-default-it-would-otherwise-fall-into) rules out ([Scroll-edge fade](components/system-components.md#scroll-edge-fade)).

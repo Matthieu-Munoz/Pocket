@@ -29,7 +29,7 @@ This follows [What runs where](../../spec/04-v1-scope.md#what-runs-where): offli
 
 ### Android
 
-Four destinations in the [navigation bar](../components/system-components.md#navigation-bar) (D9); the extended [Add button](../components/pocket-controls.md#add-button) _Dépense_ on Home and Activity.
+Four destinations in the floating [navigation dock](../components/system-components.md#navigation-dock), with the [Add button](../components/pocket-controls.md#add-button) (the 56dp brand pocket) beside it on all four tabs, always for a new expense (D9, D38). The top-level header says which month; the dock says where ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md)).
 
 ```
 Launch ─► Setup (first run, resumable) ──► Home
@@ -37,18 +37,21 @@ Launch ─► Setup (first run, resumable) ──► Home
  ┌──────────────┬───────────────────────────┼──────────────────────────┬───────────────────────┐
  Accueil         Activité                    Plan                       Comptes
  │               │                           [Lignes | À venir]         │
- ├ ✻ Réglages    ├ + Dépense ► Add           ├ Lignes                   ├ Virements à faire
- ├ banner ►      ├ row ► Transaction detail  │  ├ line ► Line editor    │  └ C’est fait
- │  Clôture      │   └ Modifier ► Add (edit) │  │   └ Changer pour un   ├ account ► Account detail
- │  Point de la  ├ swipe ► delete + undo     │  │     mois (sheet)      │  ├ Corriger le solde
- │  semaine      ├ search, filters           │  ├ group ► Group editor  │  └ Virement ► Add (virement)
- │  Comptes      └ ⋮ Faire le point          │  ├ ⋮ Ajouter ► menu:     ├ pot ► Pot detail
+ ├ ✻ Réglages    ├ row ► Transaction detail  ├ Lignes                   ├ Virements à faire
+ ├ banner ►      │   └ Modifier ► Add (edit) │  ├ line ► Line editor    │  └ C’est fait
+ │  Clôture      ├ swipe ► delete + undo     │  │   └ Changer pour un   ├ account ► Account detail
+ │  Point de la  ├ search, filters           │  │     mois (sheet)      │  ├ Corriger le solde
+ │  semaine      └ ⋮ Faire le point          │  ├ group ► Group editor  │  └ Virement ► Add (virement)
+ │  Comptes                                  │  ├ ⋮ Ajouter ► menu:     ├ pot ► Pot detail
  ├ hero ► breakdown sheet                    │  │   Nouvelle ligne,     │  └ Payer avec cette poche ► Add
  ├ line row ► Activité (filtered by line)    │  │   Paiement en         └ loan ► Loan detail
  ├ upcoming ► Line editor / Valider sheet    │  │   plusieurs fois,
  ├ Prendre sur une autre ligne ► Move sheet  │  │   Provision, Nouveau groupe
  ├ Hors plan ► Activité (hors plan)          │  └ ↻ ► Abonnements ► Line editor
- └ + Dépense ► Add                           └ À venir ► month row ► Plan (that month)
+ └ month heading ► Choisir un mois           └ À venir ► month row ► Plan (that month)
+
+Beside the dock, on every tab:
+  + (Add button)                               ► Add (new expense)
 
 Outside the tabs:
   Notification « Une dépense aujourd’hui ? »  ► Add
@@ -57,16 +60,16 @@ Outside the tabs:
   Launcher shortcut « Dépense »                ► Add ► Home
 ```
 
-Detail screens push on the stack with predictive back; Add is a modal route that grows out of the Add button ([Transitions between screens](../06-motion-haptics.md#transitions-between-screens)). The navigation bar is hidden on Add, setup, month close and the check-in.
+Detail screens push on the stack with predictive back; Add is a modal route that grows out of the Add button ([Transitions between screens](../06-motion-haptics.md#transitions-between-screens)). The dock and the Add button are hidden on every pushed screen (Add, details, setup, month close, the check-in), because the tabs sit under the root stack; Android back pops them.
 
 ### Web
 
-[Web sidebar](../components/system-components.md#web-sidebar) at expanded widths, [navigation rail](../components/system-components.md#navigation-rail) at medium, bottom navigation bar with the same four items as Android on compact ([Navigation bar](../components/system-components.md#navigation-bar)). On compact, the other pages are reached as on Android: _Réglages_ from Home's `settings` icon, _À venir_ from Plan's segmented button, _Abonnements_ from Plan's `autorenew` icon, and _Rapports_ from Plan's overflow menu (compact web only). The Android app downloads from the sidebar's or rail's _App Android_ item, or below 600px from the _Télécharger l’app Android_ link that ends every page ([Web sidebar](../components/system-components.md#web-sidebar)).
+[Web sidebar](../components/system-components.md#web-sidebar) at expanded widths, [navigation rail](../components/system-components.md#navigation-rail) at medium, on compact the same header and [navigation dock](../components/system-components.md#navigation-dock) as Android, with the same four items and the Add button beside it. On compact, the other pages are reached as on Android: _Réglages_ from Home's `settings` icon, _À venir_ from Plan's segmented button, _Abonnements_ from Plan's `autorenew` icon, and _Rapports_ from Plan's overflow menu (compact web only). The Android app downloads from the sidebar's or rail's _App Android_ item, or below 600px from the _Télécharger l’app Android_ link that ends every page ([Web sidebar](../components/system-components.md#web-sidebar)).
 
 ```
 ┌──────────────────┐
 │ ⌓ pocket         │   mark + wordmark in Encre
-│ [ + Ajouter ]    │ ► the Add button (wide pocket): Add dialog (medium and up), full page on compact
+│ [ + Ajouter ]    │ ► the Add button (wide pocket): Add dialog (medium and up); compact uses the pocket beside the dock, full page
 │                  │
 │ Accueil          │ ► Home: banner, hero, lines, side pane (À venir, Hors plan)
 │ Activité         │ ► list-detail: list │ transaction detail (inline edit)
@@ -93,7 +96,7 @@ Home shows at most one banner, above the hero. Priority, highest first (details 
 3. **Check-in due**: from the reminder time (Sunday 19:00 by default) to the end of Monday, if not done.
 4. **Pending transfers**: one or more _virements à faire_.
 
-Offline on Android is never a banner (the sync status icon says it); offline on web is the app-level banner from [Offline and sync](../patterns.md#offline-and-sync), not a Home banner.
+Offline on Android is never a banner (the header's range line says _hors ligne_); offline on web is the app-level banner from [Offline and sync](../patterns.md#offline-and-sync), not a Home banner.
 
 ## Main flows
 
@@ -202,7 +205,7 @@ The instalment _Ordinateur_ (4 × 300 €, le 8, novembre 2026 to février 2027,
 | `✻` `⌕` `✎` `⊗` `⋮` `↻` | Icons `settings`, `search`, `edit`, `delete`, `more_vert`, `autorenew` (wireframes use text glyphs, never emoji) |
 | `░░░`                   | Highlighter (`pocket.highlight`), one per screen                                                                 |
 | `▓▓▓░░░`                | Progress fill and track. `│////` plan mark then overspend stripes                                                |
-| `[ Label ]`             | Button. `▾` select or menu. `‹ ›` month switcher. `▌…◀` selected row (web)                                       |
+| `[ Label ]`             | Button. `▾` select or menu. `‹ ›` month capsule. `▌…◀` selected row (web)                                        |
 | Annotations             | Right of the frame, after the border                                                                             |
 
 Wireframes show structure and real content, not exact spacing; spacing and sizes come from [04-layout.md](../04-layout.md).
@@ -225,8 +228,8 @@ Settled by the owner in December 2026; the screen files follow them.
 8. **Plan offline on Android:** read-only; only operations, _Valider_ and _C’est fait_ queue.
 9. **Before-Pocket day-to-day total:** one amount is enough (it counts as hors plan in the first month); _Détailler par ligne_ stays optional.
 10. **Activity day totals:** spending only, bills included (expenses − refunds that day), income added as _… entrés_, transfers excluded.
-11. **Plan has no Add button.** The one Add button adds an expense, on Home and Activity. Every expanded group in Plan ends with a visible text button _Ajouter une ligne_ for that group (also in the group header's overflow); the adds that belong to no one group (_Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_) open from its `more_vert` menu ([plan.md](plan.md#android-layout-lines)).
-12. **Home on another month (Android):** the top app bar's way back is the `today` icon button _Revenir à ce mois-ci_; the web keeps the text button _Ce mois-ci_ ([home.md](home.md#android-layout)).
+11. **Plan's adds.** The Add button beside the dock always adds an expense, on Plan too (D38). Every expanded group in Plan ends with a visible text button _Ajouter une ligne_ for that group (also in the group header's overflow); the adds that belong to no one group (_Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_) open from its `more_vert` menu ([plan.md](plan.md#android-layout-lines)).
+12. **Home on another month:** the way back is the back-to-now accessory _Revenir à décembre_ above the dock (Android, web compact); on web medium+ the month row ends with the text button _Revenir à décembre_ (D38, [home.md](home.md#android-layout)).
 13. **Home side pane on web:** 400px from 1200px, 360px from 1100 to 1199px; at 1280px the main column is 536px, so line rows put the bar under the name ([home.md](home.md#web-layout)).
 14. **Start day sheet:** one full-width _Enregistrer_ on Android, no _Annuler_; a dialog with _Annuler_ on web medium+ ([settings.md](settings.md#start-day)).
 15. **Month close buttons on Android:** _Continuer_ and _Clôturer [mois]_ are Medium, full width, always enabled (except offline); no split of the leftover in v1 ([month-close.md](month-close.md)).

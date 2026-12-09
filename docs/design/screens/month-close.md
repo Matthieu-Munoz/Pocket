@@ -12,7 +12,7 @@ Pattern: [Month close](../patterns.md#month-close). Routes: Android `/close/[mon
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | Notification _Novembre est terminé_ / _Clôture-le en 10 secondes._ | The day after the month's last day (5 décembre), if the reminder is on         |
 | Home banner _Clôturer_                                             | Any time a past month is unclosed (priority 2, see [home.md](home.md#banners)) |
-| Home on a past unclosed month: _Clôturer novembre_                 | Browsing back with the month switcher                                          |
+| Home on a past unclosed month: _Clôturer novembre_                 | Browsing back with the month heading or capsule                                |
 | Home on a closed month: _Voir la clôture_                          | Opens the read-only summary                                                    |
 | Ahead / year grid: closed month column header                      | Opens the summary (web)                                                        |
 | Month list: a month marked _Clôturé_ then _Voir la clôture_        |                                                                                |
@@ -146,7 +146,7 @@ Up to three steps, one per screen, in the order of [Month close](../patterns.md#
 - **Negative leftover** (e.g. _−150,00 €_): the title is _Comment couvrir ces 150 € ?_ and the choices become _Garder pour décembre_ (_150 € de moins à dépenser en décembre._) and _Couvrir avec une poche_ (_Un virement à faire de la poche vers le compte courant._). The figure is in ink with the real minus sign, no color.
 - **Zero leftover**: no choice; the step reads _Rien à reporter._ above the close button.
 
-On _Clôturer novembre_: `CONFIRM`, the month switcher's dot turns from a pencil outline to filled ink, snackbar _Novembre clôturé. Virement à faire : 126,40 €._ (_Novembre clôturé_ when nothing goes to a pot), then the screen returns to where it was opened (Home in most cases), where the close banner is gone and, if a pending transfer exists, the pending-transfers banner takes its place.
+On _Clôturer novembre_: `CONFIRM`, a filled `task_alt` appears after the month's name in the header, snackbar _Novembre clôturé. Virement à faire : 126,40 €._ (_Novembre clôturé_ when nothing goes to a pot), then the screen returns to where it was opened (Home in most cases), where the close banner is gone and, if a pending transfer exists, the pending-transfers banner takes its place.
 
 ## Closed month summary
 
@@ -270,7 +270,7 @@ After closing novembre in this example, Home's décembre changes: _Cadeaux_ read
 
 ## Motion
 
-Steps slide in from the right (shared axis X). The closed moment: the month dot fills from pencil outline to ink (spatial.default). No confetti, no highlighter. See [Other changes](../06-motion-haptics.md#other-changes).
+Steps slide in from the right (shared axis X). The closed moment: a filled `task_alt` appears after the month's name in the header (no status dot since D38). No confetti, no highlighter. See [Other changes](../06-motion-haptics.md#other-changes).
 
 ## Accessibility
 
