@@ -22,7 +22,7 @@ Routes:
 
 - Navigation bar _Plan_ (Android), sidebar _Plan_ (web).
 - Home upcoming row → line editor. Activity line header _Modifier la ligne_ → line editor.
-- _Changer pour ce mois seulement_ from Activity or Home → line editor scrolled to overrides, month pre-filled.
+- _Changer pour ce mois seulement_ from Activity or Home → the override sheet with the month fixed (§ Month overrides).
 - Year grid cell → line editor for that line and month. (A Coming months row opens that month's plan on Home, not this screen: [ahead.md](ahead.md).)
 - Subscriptions row → line editor.
 - Setup's lines step reuses the line editor in a compact form ([setup.md](setup.md)).

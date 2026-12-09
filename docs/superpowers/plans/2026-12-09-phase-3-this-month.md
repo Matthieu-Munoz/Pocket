@@ -437,3 +437,114 @@ Merge 3a into `phase-3` (engine-month first). Turn on the `it.todo`s that waited
 ## Orchestrator, after wave 3b
 
 Merge, `pnpm verify --docker` in a clean worktree, the gate checks above (emulator and web screenshots one at a time, by a subagent that returns a verdict), _Outcome of wave 3b_ and _Gate_ sections, then ask the owner before pushing, merging into `main`, deploying (backup first) and publishing the APK.
+
+### Outcome of wave 3b (orchestrator, 9 December)
+
+All three lanes ran in isolated worktrees (`wf_28474178-38a`), with one fix round each, and are merged into `phase-3`. `main` (`865f8e9`, the splash hand-off fix) went in first, as `1564c98`.
+
+- **web-home** (`850e31e`): `b9a4458` Home, validate, skip and move money; `fcc95dd` the line header in Activity, step 6's preview, and setup landing on Home; `bf79ef5` _Valider_ idempotent on retry, and a validated row collapsing only in its own month.
+- **subscriptions** (`02e3eee`):
+  - `2b95bb0` the web page and `5b78ce6` the Android one;
+  - `493b42f`, `52a2a4d` and `e8e94df` the Android line editor (this month's amount, closing in the same tick as the write, every field off while saving);
+  - `f0f06e8` the editor's _Voir tous les abonnements_ link asking before it drops changes.
+- **mobile-home** (`5770a3f`):
+  - `4be7623` the kit;
+  - `34c7723` Home with offline figures, validate, skip and move money;
+  - `24c95a7` and `7666f0a` the 3a editor nits, the line header, and fixes found on the emulator;
+  - `54f6250` the extended Add button;
+  - `fb414a1` _Changer pour ce mois seulement_ writing an override for the month shown.
+
+  Conflicts with subscriptions, which both fixed the same editor nits, were resolved by keeping mobile-home's `RadioGroup` (a hidden spoken legend, `disabled` on the group) and subscriptions' month summary. The helpers neither side used any more were dropped.
+
+**Fixed by the orchestrator after review** (test first; each test failed before its fix):
+
+- `ddf5e85` and `1c38a88`: **moving money is not idempotent** (no client id), so a failure that may have landed (no answer, or a 5xx) closes the dialog or sheet, reloads and says what went wrong, instead of offering _Réessayer_. A 4xx keeps the form, with no _Réessayer_. A skip that may have landed reloads Home, so the row leaves and its undo isn't lost to a second skip. The rule is `mayHaveLanded` in `@pocket/shared` (`api/errors.ts`), used by both apps.
+- `7918fad`: on the web, _Abandonner_ after the line editor's subscriptions link now resets the form. Next keeps Plan's state in a hidden Activity, so Back used to bring the edits back. Mid-save, the link does nothing.
+- `090f39e`: the **Docker image's `next build` failed** on `offline-online.test.ts`, which imports `apps/mobile`, a folder that `turbo prune` leaves out. `next build` now uses `apps/web/tsconfig.build.json` (no tests, no e2e), and `pnpm typecheck` still checks the tests. The Home spec gains the past-month-not-closed state.
+- `470a572`, from the web screenshot review:
+  - hidden tooltips of end-of-row buttons widened a 390px page by 15 to 80px; they now use `TOOLTIPS_END`;
+  - Home before setup showed the Add button; it now marks itself `data-no-add` and the shell's Add buttons step aside;
+  - the zero state now reads its sentence above the figures.
+
+  E2E covers all three.
+
+**Open, not blocking** (follow-ups):
+
+- **Web screenshot review:**
+  - at 390, the hero's summary figures wrap onto two left-aligned lines, where home.md says compact matches Android's two columns;
+  - _À venir_ and _Hors plan_ amounts end about 50px before the line rows' amounts, because the row menu's slot is reserved even when hidden;
+  - the Activity line header has no schedule summary and no _Ajouter_, and _Prendre sur une autre ligne_ is inline rather than in the overflow menu. The plan's Task W3 asked for exactly those two buttons; activity.md asks for more.
+  - Nits: a subscription row drops _prélevé le 20_; a `schedule` icon on overdue rows; _Modifié après clôture_ shown twice (header and hero); the settings icon drops a line at 390 when _Ce mois-ci_ shows.
+- **Review nits not taken:** Home's _Valider_ and move labels as `HOME_COPY` entries; the hero announcing on a month switch; `button.tsx`'s `onNavigate` pass-through; a LineEditor stacked twice on mobile; the lane-wiring tests for `LineActivityScreen`.
+- **Android:** the line editor takes about 1.3 s to close after a save on the dev build, whatever the refresh does. That is the dev build's navigation render; measure it again on a release APK.
+
+**Process:**
+- Isolated worktrees are cut from `main`, not from `phase-3`, so a lane branch can carry `main`'s commits; merge `main` into the phase branch first.
+- The `.claude/workflows/pocket-wave.js` and `.claude/agents/pocket-lane.md` change (isolation) is still waiting for the owner.
+
+---
+
+## Wave 3c: the follow-ups of 3b (orchestrator, 9 December)
+
+The owner asked for every open follow-up of wave 3b to be done before the gate. There are three lanes, one task each. They touch separate files, except `apps/web/e2e/home.spec.ts`, where each lane edits only its own tests. Each lane runs from `phase-3` at the commit that adds this section.
+
+**Answers settled before the wave:**
+
+- **Activity's Add button is extended too.** pocket-controls § Add button lists Home and Activity: _Dépense_, folding to the 56dp pocket on scroll down and extending on scroll up.
+- **Summary figures at web compact (< 600px)** use Android's anatomy: two equal columns, figure above label. They stay start-aligned like the rest of the web card (Hero amount: "start on web"). From 600px up they keep the web's one line.
+- **_Modifié après clôture_ shows once on Home,** in the hero's status line (home.md § States, closed). Home's month switcher doesn't repeat it there; Plan and Activity keep the switcher's.
+- **_Changer pour ce mois seulement_ from Home or Activity opens the override sheet with the month fixed.** plan.md line 25 now agrees with § Month overrides.
+- **A _Valider_ whose answer was lost** keeps one transaction. If the user changed _Montant réel_ before _Réessayer_, the stored row is updated to the new amount, so the edit isn't dropped.
+- **The line editor's close time** is measured on a release build (lane mobile-polish). The dev build's ~1.3 s says nothing about what the owner will see.
+
+## Lane web-home-polish (wave 3c)
+
+**Owns:** `apps/web/src/ui/home/**`, `apps/web/src/ui/system/navigation-shell.tsx` (the sidebar fill only), `packages/shared/src/ui/home.ts` (`HOME_COPY` entries, granted for this lane), `apps/mobile/src/ui/home/HomeSheets.tsx` (switching to the new `HOME_COPY` labels only), and Home's tests in `apps/web/e2e/home.spec.ts` except the line header test.
+
+### Task F1: Home's open findings
+
+- [ ] At compact (< 600px), the summary figures are two equal columns, figure above label (decision above). Test the markup or the E2E layout at 390 and 1440.
+- [ ] _À venir_ and _Hors plan_ amounts end on the same right edge as the line rows' amounts at 390, 600, 1100 and 1440 (04-layout § Alignment). The row menu stays reachable on hover, focus and touch without reserving room when it's hidden. E2E: compare the amounts' right edges.
+- [ ] Overdue upcoming rows carry no `schedule` icon (pocket-components § Upcoming row, past due).
+- [ ] _Modifié après clôture_ shows once on Home (decision above).
+- [ ] At 390, the `settings` icon stays on the month switcher's row when _Ce mois-ci_ shows (closed, past-open and future months).
+- [ ] The hero announces its new value only after the user's own change (validate, skip, move or an undo), never on a month switch (home.md § Accessibility). Unit test the announcement rule.
+- [ ] `HOME_COPY` gets _Montant réel_, _Date_, _Compte_, _Prévu :_ (as a function of the amount), _Montant_ and _Compte pour [mois]_ (moved from `countsForNote`), all from 09-content. Both apps' Valider and move forms use them, with no app copy left.
+- [ ] _Valider_ after a lost answer with a changed _Montant réel_ updates the stored transaction to the new amount (decision above), test first: an E2E like _Réessayer after a lost answer validates once_, with the amount changed between the two tries.
+- [ ] Check in a real browser whether the sidebar's fill stops at 900px on a page taller than the window (the 1440 screenshots show it). If it's real, fix it.
+
+## Lane web-plan-activity (wave 3c)
+
+**Owns:** `apps/web/src/ui/activity/**`, the line header's mount in `apps/web/src/app/(app)/activity/`, `apps/web/src/ui/plan/line-editor.tsx` and its tests, `apps/web/src/ui/system/button.tsx` (`onNavigate`), `apps/web/src/ui/subscriptions/**`, the line header test in `apps/web/e2e/home.spec.ts`, and `apps/web/e2e/subscriptions.spec.ts`.
+
+### Task F2: the line header, the editor's leave guard, subscription rows
+
+- [ ] Activity filtered by a line, on the web, per activity.md § Filtered by a line:
+  - the progress (as now), then the line's schedule summary in pencil (the Plan editor's helper);
+  - the text buttons _Modifier la ligne_ (→ `/plan?line=<id>`) and _Ajouter_ (→ `/add?line=<id>`);
+  - an overflow menu with _Modifier la ligne_, _Changer pour ce mois seulement_ (the override for the month shown; reuse Plan's month-scope edit) and, when the line is over plan, _Prendre sur une autre ligne_. That last one leaves the inline buttons.
+  - The amounts end on one right edge at 1440, and the buttons start on one edge at 390.
+
+  Update the E2E _a line row opens its operations with the line's header_.
+- [ ] The web line editor registers the app-wide leave guard (`useLeaveGuard`, `apps/web/src/ui/pocket/leave-guard.tsx`) while it is dirty and not saving. Every in-app link, Back and Forward then ask, not only _Voir tous les abonnements_. _Abandonner_ still resets the form before leaving: `7918fad`'s E2E must still pass. Then keep `button.tsx`'s `onNavigate` only if something still needs it. E2E: with changes, a sidebar link asks.
+- [ ] A subscription row on the web shows its whole schedule when it fits, for example _Tous les ans, en mars, prélevé le 20_ (subscriptions.md § Web layout). It truncates only when there isn't room.
+
+## Lane mobile-polish (wave 3c)
+
+**Owns:** `apps/mobile/src/ui/activity/**` (LineActivityScreen and the Activity list), `apps/mobile/src/ui/system/AddButton.tsx`, `apps/mobile/src/ui/plan/LineEditorScreen.tsx`, `apps/mobile/src/ui/subscriptions/**` and `apps/mobile/src/app/subscriptions.tsx`. The emulator needs the lock.
+
+### Task F3: Android's open findings
+
+- [ ] Activity's Add button is extended (_Dépense_), folds to the 56dp pocket on scroll down and extends again on scroll up, like Home (decision above).
+- [ ] The extended label is clipped to the pocket while the button folds and extends: nothing shows past its right edge mid-spring.
+- [ ] Wiring tests for `LineActivityScreen`:
+  - _Changer pour ce mois seulement_ opens the OverrideSheet with the month fixed;
+  - saving calls `api.lineOverridesPut({ id, month })` and never patches the line;
+  - offline shows _Disponible en ligne_;
+  - a move that may have landed (`onUncertain`) closes the sheet, refreshes and shows the message.
+- [ ] From `/subscriptions`, opened from a line editor, tapping that same line's row goes back to the editor already open instead of pushing a second one. Tapping another line's row pushes as now. Test first.
+- [ ] Measure the line editor's close after a save on a **release** build on emulator-5554. Hold the lock throughout.
+  - Build it the way the project builds its APK (see `apps/mobile/AGENTS.md` and the README).
+  - Measure from the write's answer to the editor gone, in logs and on screen, 3 tries.
+  - Over 500 ms: find where the time goes and fix it.
+  - Reinstall the dev client afterwards, and say so in the report.
