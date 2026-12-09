@@ -63,6 +63,28 @@ export function addButtonLabelClip(width: number): number {
   return Math.max(0, width - LABEL_LEFT);
 }
 
+export type AddButtonLabelFrame = {
+  /** The box that cuts the label at the pocket's right edge (its width follows the fold). */
+  clip: { top: number; left: number; height: number };
+  /** The row inside it the label centers on: `add`'s line. */
+  room: { top: number; height: number };
+};
+
+/**
+ * Where the extended label is laid out and cut: the clip box is the button's
+ * full height (bar room included), so it cuts the label only at the right;
+ * the label centers on `add`'s 24dp row inside it and, at a large font
+ * scale, overflows that row up and down without being cut (10-accessibility:
+ * font scale up to 200%).
+ */
+export function addButtonLabelFrame(): AddButtonLabelFrame {
+  const shape = addButtonShape(size.fab);
+  return {
+    clip: { top: 0, left: LABEL_LEFT, height: size.fab + shape.barRoom },
+    room: { top: shape.icon.top, height: size.icon },
+  };
+}
+
 /** The extended width for a label `labelWidth` wide: `space.4`, add, `space.3`, label, `space.4`. */
 export function addButtonExtendedWidth(labelWidth: number): number {
   return Math.max(size.fab, addButtonLabelLeft() + labelWidth + space[4]);

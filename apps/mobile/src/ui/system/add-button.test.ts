@@ -1,5 +1,5 @@
 import { brandPocket, pocketPath } from "@pocket/shared";
-import { size, space } from "@pocket/tokens";
+import { size, space, type as typeScale } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { themeFor } from "../theme-map";
 import {
@@ -7,6 +7,7 @@ import {
   addButtonBar,
   addButtonExtendedWidth,
   addButtonLabelClip,
+  addButtonLabelFrame,
   addButtonLabelLeft,
   addButtonLook,
   addButtonPocket,
@@ -132,6 +133,33 @@ describe("addButtonLabelClip (the label stays inside the pocket)", () => {
 
   it("is never negative (the spring undershoots the 56dp pocket)", () => {
     expect(addButtonLabelClip(40)).toBe(0);
+  });
+});
+
+describe("addButtonLabelFrame (the label is cut only at the right)", () => {
+  const shape = addButtonShape(size.fab);
+  const { clip, room } = addButtonLabelFrame();
+  const buttonHeight = size.fab + shape.barRoom;
+
+  it("centers the label on add's line", () => {
+    expect(clip.top + room.top).toBe(shape.icon.top);
+    expect(room.height).toBe(size.icon);
+    expect(clip.left).toBe(addButtonLabelLeft());
+  });
+
+  it("keeps the label whole top and bottom at a 200% font scale (10-accessibility)", () => {
+    // labelLarge at 200%: its line is taller than add's 24dp row.
+    for (const scale of [1, 1.3, 2]) {
+      const line = typeScale.labelLarge.lineHeight * scale;
+      const middle = room.top + room.height / 2;
+      expect(middle - line / 2).toBeGreaterThanOrEqual(0);
+      expect(middle + line / 2).toBeLessThanOrEqual(clip.height);
+    }
+  });
+
+  it("stays inside the button's box (bar room included)", () => {
+    expect(clip.top).toBeGreaterThanOrEqual(0);
+    expect(clip.top + clip.height).toBeLessThanOrEqual(buttonHeight);
   });
 });
 

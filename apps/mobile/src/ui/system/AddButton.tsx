@@ -32,7 +32,7 @@ import {
   addButtonBar,
   addButtonExtendedWidth,
   addButtonLabelClip,
-  addButtonLabelLeft,
+  addButtonLabelFrame,
   addButtonLook,
   addButtonPocket,
   addButtonShape,
@@ -56,6 +56,7 @@ export type AddButtonProps = {
 };
 
 const SHAPE = addButtonShape(size.fab);
+const LABEL = addButtonLabelFrame();
 const WIDTH = springFor(motion.expressive.spatialDefault);
 const FADE = springFor(motion.expressive.effectsFast);
 /** Room the label is measured in: wider than _Dépense_ at any font scale. */
@@ -287,21 +288,23 @@ const styles = StyleSheet.create({
     top: SHAPE.icon.top,
     left: SHAPE.icon.left,
   },
-  // The label centered on add's line, above the arc, cut at the pocket's
-  // right edge (its width follows the fold)...
+  // The label cut at the pocket's right edge (its width follows the fold),
+  // never at the top or bottom: the box is the button's full height...
   labelClip: {
     position: "absolute",
-    top: SHAPE.icon.top,
-    height: size.icon,
-    left: addButtonLabelLeft(),
+    top: LABEL.clip.top,
+    height: LABEL.clip.height,
+    left: LABEL.clip.left,
     overflow: "hidden",
   },
-  // ...and laid out in a wide room inside it, so it measures at its own width.
+  // ...and the label centered on add's line inside it, above the arc, in a
+  // wide room so it measures at its own width. A large font scale overflows
+  // the room up and down, still inside the box.
   labelRoom: {
     position: "absolute",
-    top: 0,
+    top: LABEL.room.top,
     left: 0,
-    height: size.icon,
+    height: LABEL.room.height,
     width: LABEL_ROOM,
     flexDirection: "row",
     alignItems: "center",
