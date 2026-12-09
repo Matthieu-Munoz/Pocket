@@ -7,7 +7,6 @@
 // month fixed (`lineMenu`).
 import {
   budgetMonthOf,
-  type Cents,
   HOME_COPY,
   type Id,
   type IsoDate,
@@ -49,6 +48,7 @@ import { ActivitySkeleton } from "./ActivitySkeleton";
 import { ACTIVITY_COPY as C } from "./copy";
 import { groupByDay } from "./days";
 import { searchContext } from "./filters";
+import { type LineSheet, lineActivityActions } from "./line-actions";
 import {
   type HeaderProgress,
   lineHeaderModel,
@@ -141,8 +141,7 @@ function LineActivity({
   }, [month, bounds, rules, data, older.state, hidden, lineId]);
   const days = useMemo(() => groupByDay(rows ?? [], today), [rows, today]);
   const [menu, setMenu] = useState(false);
-  const [moving, setMoving] = useState(false);
-  const [overriding, setOverriding] = useState(false);
+  const [sheet, setSheet] = useState<LineSheet | null>(null);
   const closed = data.closes.some(
     (c) => c.month === month && c.reopenedAt === null,
   );
@@ -155,11 +154,17 @@ function LineActivity({
   const edit = () =>
     line &&
     router.push({ pathname: "/plan/line/[id]", params: { id: line.id } });
-  // Plan writes go online (the editor's rule): offline, say so.
-  const whenOnline = (go: () => void) => () => {
-    if (!online) snackbar.show({ message: HOME_COPY.onlineOnly });
-    else go();
-  };
+  // Plan writes and moving money go online: offline, say so (line-actions.ts).
+  const actions = lineActivityActions({
+    lineId: line?.id ?? (lineId as Id),
+    online,
+    moveAmount: header?.move ?? null,
+    api,
+    refresh,
+    show: snackbar.show,
+    edit,
+    setSheet,
+  });
 
   const items: ReactElement[] = [];
   if (header) {
@@ -281,43 +286,29 @@ function LineActivity({
           lineMenu({ month, closed, canMove: Boolean(header?.move) }).map(
             ({ label, action }) => ({
               label,
-              onPress:
-                action.kind === "edit"
-                  ? () => edit()
-                  : action.kind === "overrideMonth"
-                    ? whenOnline(() => setOverriding(true))
-                    : whenOnline(() => setMoving(true)),
+              onPress: () => actions.onMenu(action),
             }),
           ),
         ]}
       />
-      {overriding && line ? (
+      {sheet?.kind === "override" && line ? (
         <OverrideSheet
           line={line}
-          month={month}
+          month={sheet.month}
           current={bounds.current}
-          fixed
-          onClose={() => setOverriding(false)}
-          onSave={async (m: MonthKey, amount: Cents) => {
-            await api.lineOverridesPut({
-              params: { id: line.id, month: m },
-              body: { amount },
-            });
-            await refresh().catch(() => {});
-          }}
+          fixed={sheet.fixed}
+          onClose={actions.closeSheet}
+          onSave={actions.saveOverride}
         />
       ) : null}
-      {moving && input && header?.move && line ? (
+      {sheet?.kind === "move" && input && line ? (
         <MoveSheet
           input={input}
           ctx={homeContext(data, today)}
-          target={{ lineId: line.id, amount: header.move }}
-          onClose={() => setMoving(false)}
+          target={{ lineId: line.id, amount: sheet.amount }}
+          onClose={actions.closeSheet}
           onMove={move}
-          onUncertain={(message) => {
-            refresh().catch(() => {});
-            snackbar.show({ message });
-          }}
+          onUncertain={actions.onUncertain}
         />
       ) : null}
     </GestureHandlerRootView>
