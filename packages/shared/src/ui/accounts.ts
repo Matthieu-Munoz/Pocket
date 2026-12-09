@@ -133,6 +133,11 @@ function singular(cents: Cents): boolean {
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
+/** _2 paiements sur 4_; 0 and 1 take the singular: _0 paiement sur 4_, _1 paiement sur 48_. */
+function paymentsOf(made: number, total: number): string {
+  return `${made} ${made < 2 ? "paiement" : "paiements"} sur ${total}`;
+}
+
 /** _juin_ within a year of `ref`, _juin 2028_ beyond. */
 function monthText(month: MonthKey, ref: MonthKey): string {
   const [, m] = parseMonthKey(month);
@@ -405,13 +410,16 @@ export type LoanRowView = {
   spoken: string;
 };
 
-/** A loan in Comptes and its detail (`progress` from `loanProgress`). */
+/**
+ * A loan in Comptes and its detail (`progress` from `loanProgress`).
+ * `current` is the current budget month (`budgetMonthOf(today, rules)`), not
+ * the calendar one: the loan's end month is a budget month.
+ */
 export function loanRowView(
   loan: AccountWithBalance,
   progress: LoanProgress,
-  today: IsoDate,
+  current: MonthKey,
 ): LoanRowView {
-  const current = monthOf(today);
   const { payment, endMonth, made, total, remainingPayments, paidOff } =
     progress;
 
@@ -432,8 +440,7 @@ export function loanRowView(
 
   let count: string | null = null;
   if (paidOff) count = ACCOUNTS_COPY.paidOff;
-  else if (made !== null && total !== null)
-    count = `${made} paiements sur ${total}`;
+  else if (made !== null && total !== null) count = paymentsOf(made, total);
   else if (remainingPayments !== null)
     count =
       remainingPayments === 1
@@ -502,7 +509,7 @@ export type InstalmentSegment = {
   amount: Cents;
   /** paid: the group accent, solid; toPay: hatched pencil. */
   state: "paid" | "toPay";
-  /** The next payment, due this month and not settled: 1.5dp dashed outline. */
+  /** The next payment, due this budget month and not settled: 1.5dp dashed outline. */
   due: boolean;
 };
 
@@ -525,16 +532,21 @@ export type InstalmentView = {
   spoken: string;
 };
 
-/** A _paiement en plusieurs fois_ (`progress` from `instalmentProgress`). */
+/**
+ * A _paiement en plusieurs fois_ (`progress` from `instalmentProgress`).
+ * `opts.current` is the current budget month (`budgetMonthOf(today, rules)`),
+ * not the calendar one nor the month on screen: it places the dashed outline
+ * and drops the year of months less than 12 months away.
+ */
 export function instalmentView(
   progress: InstalmentProgress,
   lineName: string,
   mode: "full" | "compact",
-  opts: { today?: IsoDate } = {},
+  opts: { current?: MonthKey } = {},
 ): InstalmentView {
-  const current = opts.today ? monthOf(opts.today) : null;
+  const current = opts.current ?? null;
   const ref = current ?? progress.payments[0]?.month ?? progress.lastMonth;
-  const count = `${progress.made} paiements sur ${progress.count}`;
+  const count = paymentsOf(progress.made, progress.count);
   const finished = progress.made >= progress.count;
   const lastMonth = monthText(progress.lastMonth, ref);
   const last = finished

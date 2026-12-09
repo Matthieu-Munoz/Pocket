@@ -10,6 +10,7 @@ import type { AccountWithBalance } from "../api/accounts";
 import type { PotWithBalance } from "../api/pots";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { PendingTransfer } from "../domain/transfers";
+import { budgetMonthOf } from "../engine/calendar";
 import type {
   InstalmentProgress,
   LoanProgress,
@@ -48,6 +49,8 @@ const MINUS = "−";
 const m = (s: string) => s as MonthKey;
 const d = (s: string) => s as IsoDate;
 const TODAY = d("2026-12-10");
+/** The budget month of TODAY (months start on the 5th). */
+const CURRENT = m("2026-12");
 const A = X.accounts;
 const P = X.pots;
 const L = X.lines;
@@ -439,7 +442,9 @@ const PRET_AUTO: LoanProgress = {
 
 describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail)", () => {
   it("Prêt auto on the seed", () => {
-    expect(loanRowView(account(A.pretAuto, 324000), PRET_AUTO, TODAY)).toEqual({
+    expect(
+      loanRowView(account(A.pretAuto, 324000), PRET_AUTO, CURRENT),
+    ).toEqual({
       name: "Prêt auto",
       meta: `216${NB}€ par mois, fin en mars 2028`,
       remainingLabel: "Reste à payer",
@@ -471,7 +476,7 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
         projectedEnd: m("2027-12"),
         paidOff: false,
       },
-      TODAY,
+      CURRENT,
     );
     expect(view.meta).toBe(`95${NB}€ par mois, fin en décembre 2027`);
     expect(view.remaining).toBe(`1${NN}235,00${NB}€`);
@@ -483,7 +488,7 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
     const view = loanRowView(
       account(A.pretAuto, 324000),
       { ...PRET_AUTO, made: null, total: null },
-      TODAY,
+      CURRENT,
     );
     expect(view.bar).toBeNull();
     expect(view.count).toBe("15 paiements restants");
@@ -499,7 +504,7 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
           total: null,
           remainingPayments: 1,
         },
-        TODAY,
+        CURRENT,
       ).count,
     ).toBe("1 paiement restant");
   });
@@ -514,7 +519,7 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
         remainingPayments: 1,
         projectedEnd: m("2026-12"),
       },
-      TODAY,
+      CURRENT,
     );
     expect(view.meta).toBe(`216${NB}€ par mois, dernier paiement en décembre`);
     expect(view.rows[2]).toEqual({ label: "Restants", value: "1 paiement" });
@@ -529,7 +534,7 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
         remainingPayments: 0,
         paidOff: true,
       },
-      TODAY,
+      CURRENT,
     );
     expect(view.remaining).toBe(`0,00${NB}€`);
     expect(view.count).toBe("Remboursé");
@@ -545,14 +550,14 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
       loanRowView(
         account(A.pretAuto, 367200),
         { ...PRET_AUTO, remainingPayments: 17, projectedEnd: m("2028-05") },
-        TODAY,
+        CURRENT,
       ).mismatch,
     ).toBe("Au rythme actuel, le prêt finirait en mai 2028.");
     expect(
       loanRowView(
         account(A.pretAuto, 345600),
         { ...PRET_AUTO, remainingPayments: 16, projectedEnd: m("2028-04") },
-        TODAY,
+        CURRENT,
       ).mismatch,
     ).toBeNull();
   });
@@ -571,7 +576,7 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
         projectedEnd: null,
         paidOff: false,
       },
-      TODAY,
+      CURRENT,
     );
     expect(view.meta).toBeNull();
     expect(view.rows).toEqual([]);
@@ -580,12 +585,61 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
     expect(view.spoken).toBe("Prêt auto, reste à payer 3240 euros.");
   });
 
+  it("the current month is the budget month, not the calendar one", () => {
+    // 2 March 2027 with months starting on the 5th: still février 2027.
+    const lastInFebruary = loanRowView(
+      account(A.pretAuto, 21600),
+      {
+        ...PRET_AUTO,
+        endMonth: m("2027-02"),
+        made: 47,
+        remainingPayments: 1,
+        projectedEnd: m("2027-02"),
+      },
+      budgetMonthOf(d("2027-03-02"), W.rules),
+    );
+    expect(lastInFebruary.meta).toBe(
+      `216${NB}€ par mois, dernier paiement en février`,
+    );
+    const endsInMarch = loanRowView(
+      account(A.pretAuto, 43200),
+      {
+        ...PRET_AUTO,
+        endMonth: m("2027-03"),
+        made: 46,
+        remainingPayments: 2,
+        projectedEnd: m("2027-03"),
+      },
+      budgetMonthOf(d("2027-03-02"), W.rules),
+    );
+    expect(endsInMarch.meta).toBe(`216${NB}€ par mois, fin en mars 2027`);
+  });
+
+  it("one payment made: _1 paiement sur 48_", () => {
+    const view = loanRowView(
+      account(A.pretAuto, 1015200),
+      { ...PRET_AUTO, made: 1, remainingPayments: 47 },
+      CURRENT,
+    );
+    expect(view.count).toBe("1 paiement sur 48");
+    expect(view.spoken).toBe(
+      "Prêt auto, reste à payer 10152 euros, 216 euros par mois, fin en mars 2028, 1 paiement sur 48.",
+    );
+    expect(
+      loanRowView(
+        account(A.pretAuto, 1036800),
+        { ...PRET_AUTO, made: 0, remainingPayments: 48 },
+        CURRENT,
+      ).count,
+    ).toBe("0 paiement sur 48");
+  });
+
   it("a due day of 1: _le 1er_", () => {
     expect(
       loanRowView(
         account(A.pretAuto, 324000),
         { ...PRET_AUTO, dueDay: 1 },
-        TODAY,
+        CURRENT,
       ).rows[0],
     ).toEqual({ label: "Mensualité", value: `216${NB}€ le 1er` });
   });
@@ -608,7 +662,7 @@ const ORDINATEUR: InstalmentProgress = {
 describe("instalmentView (pocket-components § Instalment progress)", () => {
   it("Ordinateur in full", () => {
     expect(
-      instalmentView(ORDINATEUR, "Ordinateur", "full", { today: TODAY }),
+      instalmentView(ORDINATEUR, "Ordinateur", "full", { current: CURRENT }),
     ).toEqual({
       title: `Ordinateur${NB}: 2 paiements sur 4`,
       bar: {
@@ -631,7 +685,7 @@ describe("instalmentView (pocket-components § Instalment progress)", () => {
 
   it("compact: _2 paiements sur 4_, no bar", () => {
     const view = instalmentView(ORDINATEUR, "Ordinateur", "compact", {
-      today: TODAY,
+      current: CURRENT,
     });
     expect(view.title).toBe("2 paiements sur 4");
     expect(view.bar).toBeNull();
@@ -639,11 +693,58 @@ describe("instalmentView (pocket-components § Instalment progress)", () => {
 
   it("the next payment due this month and not settled gets the dashed outline", () => {
     const view = instalmentView(ORDINATEUR, "Ordinateur", "full", {
-      today: d("2027-01-08"),
+      current: m("2027-01"),
     });
     expect(
       view.bar?.kind === "segments" && view.bar.segments.map((s) => s.due),
     ).toEqual([false, false, true, false]);
+  });
+
+  it("due this budget month, not this calendar month", () => {
+    // 2 March 2027 with months starting on the 5th: still février 2027.
+    const february: InstalmentProgress = {
+      ...ORDINATEUR,
+      made: 3,
+      paid: 90000,
+      toPay: 30000,
+      payments: ORDINATEUR.payments.map((p) => ({
+        ...p,
+        settled: p.month !== "2027-02",
+      })),
+    };
+    const view = instalmentView(february, "Ordinateur", "full", {
+      current: budgetMonthOf(d("2027-03-02"), W.rules),
+    });
+    expect(
+      view.bar?.kind === "segments" && view.bar.segments.map((s) => s.due),
+    ).toEqual([false, false, false, true]);
+  });
+
+  it("0 and 1 payment made take the singular", () => {
+    const none: InstalmentProgress = {
+      ...ORDINATEUR,
+      made: 0,
+      paid: 0,
+      toPay: 120000,
+      payments: ORDINATEUR.payments.map((p) => ({ ...p, settled: false })),
+    };
+    expect(
+      instalmentView(none, "Ordinateur", "compact", { current: CURRENT }).title,
+    ).toBe("0 paiement sur 4");
+    const one: InstalmentProgress = {
+      ...ORDINATEUR,
+      made: 1,
+      paid: 30000,
+      toPay: 90000,
+      payments: ORDINATEUR.payments.map((p, i) => ({ ...p, settled: i < 1 })),
+    };
+    const view = instalmentView(one, "Ordinateur", "full", {
+      current: CURRENT,
+    });
+    expect(view.title).toBe(`Ordinateur${NB}: 1 paiement sur 4`);
+    expect(view.spoken).toBe(
+      "Ordinateur, 1 paiement sur 4, déjà payé 300 euros, reste à payer 900 euros prévus, dernier paiement en février.",
+    );
   });
 
   it("finished: _Terminé en février_, nothing left to pay", () => {
@@ -655,7 +756,7 @@ describe("instalmentView (pocket-components § Instalment progress)", () => {
       payments: ORDINATEUR.payments.map((p) => ({ ...p, settled: true })),
     };
     const view = instalmentView(done, "Ordinateur", "full", {
-      today: d("2027-02-10"),
+      current: m("2027-02"),
     });
     expect(view.title).toBe(`Ordinateur${NB}: 4 paiements sur 4`);
     expect(view.last).toBe("Terminé en février");
@@ -683,7 +784,7 @@ describe("instalmentView (pocket-components § Instalment progress)", () => {
       },
       "Ordinateur",
       "full",
-      { today: TODAY },
+      { current: CURRENT },
     );
     expect(view.paid).toBe(`Déjà payé 0,00${NB}€`);
     expect(view.toPay).toBe(`Reste à payer 899,99${NB}€`);
@@ -709,7 +810,7 @@ describe("instalmentView (pocket-components § Instalment progress)", () => {
       },
       "Canapé",
       "full",
-      { today: TODAY },
+      { current: CURRENT },
     );
     expect(view.bar).toEqual({ kind: "continuous", made: 2, count: 24 });
     expect(view.last).toBe("Dernier paiement en octobre 2028");
