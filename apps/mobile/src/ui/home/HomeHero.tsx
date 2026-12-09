@@ -495,13 +495,19 @@ const styles = StyleSheet.create({
   wrapped: { alignSelf: "flex-end" },
   measure: { position: "absolute", opacity: 0, left: -9999 },
   centered: { textAlign: "center" },
+  // Side by side, centered; at large font sizes on a narrow screen
+  // _cette semaine_ wraps under _par jour_ (each line centered) rather than
+  // the centered pair overflowing both edges of the card and clipping a
+  // figure (10-accessibility § Text size and zoom).
   summary: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "center",
-    gap: space[6],
+    columnGap: space[6],
+    rowGap: space[3],
     minHeight: 48,
   },
-  summaryColumn: { alignItems: "center", gap: space[1] },
+  summaryColumn: { alignItems: "center", gap: space[1], maxWidth: "100%" },
   button: { marginTop: space[2] },
   odometer: { flexDirection: "row", alignItems: "flex-end" },
   strip: { position: "absolute", top: 0, left: 0, right: 0 },

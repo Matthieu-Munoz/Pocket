@@ -10,6 +10,7 @@ import {
   ACCOUNTS_COPY,
   type AccountKind,
   balancesAsOf,
+  ERROR_MESSAGES,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
@@ -24,6 +25,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccounts } from "@/data/accounts";
 import { useLocalData } from "@/data/local";
+import { refresh } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import { TitleHeader } from "../bars/Headers";
 import { COPY } from "../copy";
@@ -34,6 +36,7 @@ import {
   type MenuItem,
   OverflowMenu,
 } from "../plan/OverflowMenu";
+import { EmptyState } from "../pocket/EmptyState";
 import { useSessionStore } from "../session-store";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
@@ -71,7 +74,7 @@ const NEW_ACCOUNT_KINDS: readonly AccountKind[] = [
 
 export function ComptesScreen() {
   const insets = useSafeAreaInsets();
-  const { data } = useLocalData();
+  const { data, loading, error } = useLocalData();
   const acc = useAccounts();
   const today = deviceToday();
   const model = useMemo(
@@ -133,8 +136,18 @@ export function ComptesScreen() {
     <View style={styles.screen}>
       <Screen header={header} tab="accounts">
         {!model ? (
-          // No cache yet (first launch): skeleton rows until the bootstrap.
-          <ComptesSkeleton />
+          loading ? (
+            // No cache yet (first launch): skeleton rows until the bootstrap.
+            <ComptesSkeleton />
+          ) : (
+            // The first bootstrap failed with nothing cached (patterns §
+            // Errors: whole screen failed, nothing cached).
+            <EmptyState
+              icon="cloud_off"
+              title={error?.message ?? ERROR_MESSAGES.network}
+              action={<RetryButton />}
+            />
+          )
         ) : (
           <ScreenScrollView
             ref={(node) => {
@@ -293,6 +306,24 @@ function NoPots({ onCreate }: { onCreate: () => void }) {
         />
       </View>
     </View>
+  );
+}
+
+/** _Réessayer_ after a failed first load: refetches, loading meanwhile. */
+function RetryButton() {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      variant="text"
+      label={PLAN_COPY.retry}
+      loading={busy}
+      onPress={() => {
+        setBusy(true);
+        refresh()
+          .catch(() => {})
+          .finally(() => setBusy(false));
+      }}
+    />
   );
 }
 

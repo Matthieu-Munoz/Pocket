@@ -49,8 +49,18 @@ const BAR = size.progressBar;
 const SPRING = springFor(motion.standard.spatialDefault);
 /** 1.5dp dashed `pocket.pencilLine` (dash 4, gap 3): pending. */
 const DASH = { width: 1.5, array: "4 3" } as const;
-/** dp at 100 %: a pot name's longest word (_générale_) in `titleMedium`. */
-const TILE_NAME_MIN = 88;
+/**
+ * dp at 100 %: a name's long word (_générale_, _restaurant_) in a 16sp role.
+ * A row's name keeps this width × the font scale; the amount wraps under it
+ * when both don't fit (`styles.split`).
+ */
+const NAME_MIN = 88;
+
+/** A row's name (or its first part) beside the amount: a word's width at least. */
+function useNameMin(): ViewStyle {
+  const { fontScale } = useWindowDimensions();
+  return { minWidth: NAME_MIN * fontScale };
+}
 
 function useRipple() {
   const theme = useTheme();
@@ -372,12 +382,20 @@ export function AccountRowItem({
   const ripple = useRipple();
   const { view } = item;
   const main = muted ? theme.colors.onSurfaceVariant : theme.colors.onSurface;
+  const nameMin = useNameMin();
   const content = (
     <>
       <AccountAvatar icon={item.icon} />
       <View style={styles.rowText}>
-        <View style={styles.rowTop}>
-          <Text style={[textStyle("bodyLarge"), styles.grow, { color: main }]}>
+        <View style={styles.split}>
+          <Text
+            style={[
+              textStyle("bodyLarge"),
+              styles.splitName,
+              nameMin,
+              { color: main },
+            ]}
+          >
             {view.name}
           </Text>
           <Text
@@ -442,7 +460,7 @@ export function PotTile({
   const accent = item.avatar.color
     ? theme.group(item.avatar.color).accent
     : theme.colors.primary;
-  const { fontScale } = useWindowDimensions();
+  const nameMin = useNameMin();
   const tone = (part: keyof typeof POT_TILE_TONES) =>
     toneColor(theme, POT_TILE_TONES[part]);
   const [pressed, setPressed] = useState(false);
@@ -476,15 +494,13 @@ export function PotTile({
         <View style={styles.tileHead}>
           <PotAvatar look={item.avatar} />
           <View style={styles.rowText}>
-            <View style={styles.tileTop}>
+            <View style={styles.split}>
               <Text
                 style={[
                   textStyle("titleMedium"),
-                  styles.tileName,
-                  {
-                    minWidth: TILE_NAME_MIN * fontScale,
-                    color: theme.colors.onSurface,
-                  },
+                  styles.splitName,
+                  nameMin,
+                  { color: theme.colors.onSurface },
                 ]}
               >
                 {view.name}
@@ -584,6 +600,7 @@ export function LoanRowItem({
   const theme = useTheme();
   const ripple = useRipple();
   const muted = theme.colors.onSurfaceVariant;
+  const nameMin = useNameMin();
   const accent = item.accent
     ? theme.group(item.accent).accent
     : theme.colors.primary;
@@ -605,11 +622,12 @@ export function LoanRowItem({
             {v.title}
           </Text>
           {v.bar ? <InstalmentBar bar={v.bar} accent={accent} /> : null}
-          <View style={styles.rowTop}>
+          <View style={styles.split}>
             <Text
               style={[
                 textStyle("bodyMedium"),
-                styles.grow,
+                styles.splitName,
+                nameMin,
                 { color: theme.pocket.ink },
               ]}
             >
@@ -644,8 +662,8 @@ export function LoanRowItem({
     >
       <AccountAvatar icon="request_quote" />
       <View style={[styles.rowText, styles.loanBody]}>
-        <View style={styles.rowTop}>
-          <View style={styles.grow}>
+        <View style={styles.split}>
+          <View style={[styles.splitName, nameMin]}>
             <Text
               style={[
                 textStyle("bodyLarge"),
@@ -713,6 +731,7 @@ export function PendingRow({
   const ripple = useRipple();
   const { view } = item;
   const muted = theme.colors.onSurfaceVariant;
+  const nameMin = useNameMin();
   const [box, onLayout] = useBox();
   return (
     <Animated.View
@@ -757,11 +776,12 @@ export function PendingRow({
         ) : null}
         <SourceAvatar look={item.avatar} />
         <View style={styles.rowText}>
-          <View style={styles.rowTop}>
+          <View style={styles.split}>
             <Text
               style={[
                 textStyle("bodyLarge"),
-                styles.grow,
+                styles.splitName,
+                nameMin,
                 { color: theme.colors.onSurface },
               ]}
             >
@@ -781,9 +801,14 @@ export function PendingRow({
           >
             {view.direction}
           </Text>
-          <View style={styles.pendingFoot}>
+          <View style={[styles.split, styles.pendingFoot]}>
             <Text
-              style={[textStyle("bodySmall"), styles.grow, { color: muted }]}
+              style={[
+                textStyle("bodySmall"),
+                styles.splitName,
+                nameMin,
+                { color: muted },
+              ]}
             >
               {view.age}
             </Text>
@@ -923,14 +948,22 @@ const styles = StyleSheet.create({
     gap: space[4],
   },
   rowText: { flex: 1, minWidth: 0 },
-  rowTop: {
+  // A name beside its amount (or a row's first part beside its trailing
+  // one). The name keeps a word's width (`useNameMin`: `NAME_MIN` × font
+  // scale); at large font sizes on a narrow screen the amount moves under the
+  // name instead of squeezing it to a few letters a line (money is never
+  // ellipsized; 10-accessibility § Text size and zoom).
+  split: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "flex-start",
-    gap: space[2],
+    columnGap: space[2],
   },
+  splitName: { flexGrow: 1, flexShrink: 1, flexBasis: 0, maxWidth: "100%" },
   grow: { flex: 1, minWidth: 0 },
   loanBody: { gap: space[2] },
-  trailingAmount: { alignItems: "flex-end" },
+  // Wrapped under the name, _Reste à payer_ and its amount stay at the end.
+  trailingAmount: { alignItems: "flex-end", marginStart: "auto" },
   tile: {
     marginHorizontal: space[4],
     paddingHorizontal: space[4],
@@ -940,17 +973,6 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   tileHead: { flexDirection: "row", alignItems: "flex-start", gap: space[4] },
-  // The balance (amount.title) beside the name while the name keeps a word's
-  // width (`TILE_NAME_MIN` × font scale); at large font sizes on a narrow
-  // screen it moves under the name instead of squeezing it to a few letters
-  // a line (money is never ellipsized).
-  tileTop: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "flex-start",
-    columnGap: space[2],
-  },
-  tileName: { flexGrow: 1, flexShrink: 1, flexBasis: 0, maxWidth: "100%" },
   tileBody: { gap: space[2], paddingStart: size.avatar + space[4] },
   pendingLine: { flexDirection: "row", alignItems: "center", gap: space[2] },
   pendingOuter: { paddingHorizontal: space[4] },
@@ -963,8 +985,9 @@ const styles = StyleSheet.create({
     borderRadius: corner.medium,
     overflow: "hidden",
   },
-  pendingFoot: { flexDirection: "row", alignItems: "center", gap: space[2] },
-  doneButton: { marginEnd: -space[3] },
+  pendingFoot: { alignItems: "center" },
+  // Wrapped under the age, _C’est fait_ stays at the row's end.
+  doneButton: { marginStart: "auto", marginEnd: -space[3] },
   fact: {
     flexDirection: "row",
     alignItems: "flex-start",

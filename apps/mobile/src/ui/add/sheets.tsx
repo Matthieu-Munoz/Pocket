@@ -83,7 +83,9 @@ export function AddSheet({
         containerColor={theme.colors.surfaceContainerLow}
         scrimColor={withOpacity(theme.colors.scrim, elevation.scrimOpacity)}
       >
-        <RNHostView matchContents>
+        {/* The sheet's width, the content's height (as the other sheets):
+            matching both axes sized the content to its widest child. */}
+        <RNHostView matchContents={{ vertical: true }}>
           <View
             style={[styles.sheet, { paddingBottom: space[4] + insets.bottom }]}
           >
