@@ -110,8 +110,9 @@ function isParked(v: unknown): v is NonNullable<QueueState["parked"]> {
 
 /**
  * Brings the tables to `schema.version`. A database from a newer app (a
- * version above ours) can't be read safely as a cache: it is dropped, and
- * the queue is kept (its rows are checked one by one on load).
+ * version above ours) can't be read safely as a cache: it is dropped, the
+ * queue is kept (its rows are checked one by one on load), no step runs and
+ * the version stays as it is (never lowered: the newer app migrates from it).
  */
 async function migrate(db: SqlDb, schema: LocalSchema): Promise<void> {
   await db.execAsync(SCHEMA);
@@ -120,13 +121,13 @@ async function migrate(db: SqlDb, schema: LocalSchema): Promise<void> {
   );
   const from = rows[0]?.user_version ?? 0;
   if (from === schema.version) return;
+  if (from > schema.version) {
+    await db.runAsync("DELETE FROM cache WHERE key = 'bootstrap'");
+    return;
+  }
   const steps: SchemaStep[] = [];
-  if (from > schema.version) steps.push({ rebuildCache: true });
-  else
-    for (let v = from + 1; v <= schema.version; v++) {
-      const step = schema.steps[v];
-      steps.push(step ?? { rebuildCache: true });
-    }
+  for (let v = from + 1; v <= schema.version; v++)
+    steps.push(schema.steps[v] ?? { rebuildCache: true });
   await db.withTransactionAsync(async () => {
     for (const step of steps) if (step.sql) await db.execAsync(step.sql);
     if (steps.some((step) => step.rebuildCache))
@@ -140,6 +141,7 @@ export function createSqliteStorage(
   schema: LocalSchema = LOCAL_SCHEMA,
 ): Storage {
   let ready: Promise<void> | null = null;
+  let warned = false;
   // A setup that fails is tried again by the next call (a rejected promise
   // kept here would fail every later read and write).
   const init = () => {
@@ -226,6 +228,12 @@ export function createSqliteStorage(
       queue.parked = parkedOk ? parked : null;
 
       if (unreadable.length > 0 || !parkedOk) {
+        if (!warned) {
+          warned = true;
+          console.warn(
+            `pocket: ${unreadable.length + (parkedOk ? 0 : 1)} unreadable queue row(s) set aside in ops_unreadable`,
+          );
+        }
         // Set aside before anything else can save the queue over them.
         await write(async (txn) => {
           for (const row of unreadable) {
@@ -252,6 +260,15 @@ export function createSqliteStorage(
         });
       }
       return queue;
+    },
+
+    async unreadableCount() {
+      await writes;
+      await init();
+      const rows = await db.getAllAsync<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM ops_unreadable",
+      );
+      return rows[0]?.n ?? 0;
     },
 
     saveQueue(queue) {

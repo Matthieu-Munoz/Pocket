@@ -103,9 +103,22 @@ function lastIndexFor(q: QueueState, id: Id): number {
   return q.pending.findLastIndex(isFor(id));
 }
 
-/** What to send, in order: everything pending except failed ops. */
+/**
+ * What to send, in order: everything pending except failed ops and what
+ * follows a failed op of the same transaction (a restore sent while the
+ * delete before it failed would be undone by _Réessayer_). Those wait for
+ * _Réessayer_ or _Supprimer_ on the failure.
+ */
 export function sendable(q: QueueState): SyncOp[] {
-  return q.pending.filter((o) => o.failure === null).map((o) => o.op);
+  const held = new Set<Id>();
+  const ops: SyncOp[] = [];
+  for (const o of q.pending) {
+    const id = txIdOf(o.op);
+    if (o.failure !== null) {
+      if (id !== null) held.add(id);
+    } else if (id === null || !held.has(id)) ops.push(o.op);
+  }
+  return ops;
 }
 
 /**
@@ -258,12 +271,13 @@ export function applyResults(q: QueueState, results: SyncResult[]): QueueState {
 }
 
 /**
- * The server kept failing on these ops without answering for them (a 5xx
- * after the retries): they stop with `reason` until _Réessayer_. The server
- * may have applied them before failing, so they keep counting as possibly
- * there (`earlierAttempt`): a delete of the transaction still goes out.
+ * These ops stop with `reason` until _Réessayer_, without an answer of the
+ * server's for them: it kept failing (a 5xx after the retries), or the phone
+ * couldn't store the queue. One that was attempted may have been applied, so
+ * it keeps counting as possibly there (`earlierAttempt`): a delete of the
+ * transaction still goes out.
  */
-export function failUnanswered(
+export function failOps(
   q: QueueState,
   opIds: Id[],
   reason: string,
@@ -273,7 +287,27 @@ export function failUnanswered(
     ...q,
     pending: q.pending.map((o) =>
       ids.has(o.op.opId) && o.failure === null
-        ? { ...o, failure: reason, earlierAttempt: true }
+        ? {
+            ...o,
+            failure: reason,
+            earlierAttempt: o.earlierAttempt || o.attempted,
+          }
+        : o,
+    ),
+  };
+}
+
+/** Takes back `failOps` for these ops (still failed with `reason`): they go as they were. */
+export function unfailOps(
+  q: QueueState,
+  opIds: ReadonlySet<Id>,
+  reason: string,
+): QueueState {
+  return {
+    ...q,
+    pending: q.pending.map((o) =>
+      opIds.has(o.op.opId) && o.failure === reason
+        ? { ...o, failure: null }
         : o,
     ),
   };

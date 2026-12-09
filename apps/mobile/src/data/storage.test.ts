@@ -1,5 +1,5 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { QueuedOp, QueueState } from "./queue";
 import {
   createSqliteStorage,
@@ -201,6 +201,20 @@ describe("sqlite storage: a bad row never costs the queue", () => {
     ).toEqual([{ list: "pending", op_id: tid("a2"), value: "{" }]);
   });
 
+  it("counts what is set aside, and warns once when rows are moved", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const file = new DatabaseSync(":memory:");
+    const storage = createSqliteStorage(nodeSqlDb(file));
+    expect(await storage.unreadableCount?.()).toBe(0);
+    await storage.saveQueue(queue);
+    file.prepare("UPDATE ops SET value = '{' WHERE op_id = ?").run(tid("a2"));
+    await storage.loadQueue();
+    await storage.loadQueue();
+    expect(await storage.unreadableCount?.()).toBe(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it("a row that parses but isn't an op is set aside too", async () => {
     const file = new DatabaseSync(":memory:");
     const storage = createSqliteStorage(nodeSqlDb(file));
@@ -321,7 +335,8 @@ describe("sqlite storage: the local schema version", () => {
     const storage = createSqliteStorage(nodeSqlDb(file));
     expect(await storage.loadCache()).toBeNull();
     expect(await storage.loadQueue()).toEqual(queue);
-    expect(version(file)).toBe(LOCAL_SCHEMA_VERSION);
+    // Never lowered: the newer app finds its own version again.
+    expect(version(file)).toBe(99);
   });
 
   it("a cached bootstrap that doesn't parse is dropped; the queue stays", async () => {
