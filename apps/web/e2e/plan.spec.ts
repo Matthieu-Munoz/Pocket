@@ -300,9 +300,18 @@ test.describe
       await page.goto("/");
       await expect(page).toHaveURL("/setup/start-day");
 
-      // _Terminer plus tard_ really leaves: Plan, empty, offers to resume.
+      // _Terminer plus tard_ really leaves: Home, empty, offers to resume.
       await page.getByRole("button", { name: "Terminer plus tard" }).click();
-      await expect(page).toHaveURL("/plan");
+      await expect(page).toHaveURL("/");
+      await expect(
+        page.getByText("Prépare ton premier mois", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "Reprendre les premiers pas" }),
+      ).toBeVisible();
+      await expectAccessible(page, "Home, before setup");
+      // Plan, empty, offers it too.
+      await page.goto("/plan");
       await expect(
         page.getByRole("heading", { name: "Ton plan est vide" }),
       ).toBeVisible();
@@ -317,9 +326,9 @@ test.describe
       await expect(
         page.getByRole("link", { name: "Ajouter une dépense" }),
       ).toHaveAttribute("href", "/add");
-      await page.goto("/");
-      await expect(page).toHaveURL("/plan");
       await expectAccessible(page, "Plan, empty");
+      await page.goto("/");
+      await expect(page).toHaveURL("/");
       await page
         .getByRole("link", { name: "Reprendre les premiers pas" })
         .click();
@@ -501,7 +510,7 @@ test.describe
       await page
         .getByRole("button", { name: /^(Continuer|Commencer)$/ })
         .click();
-      await expect(page).toHaveURL(/\/(setup\/already|plan)$/);
+      await expect(page).toHaveURL(/:\d+\/(setup\/already)?$/);
       if (page.url().endsWith("/setup/already")) {
         await expect(
           page.getByRole("heading", {
@@ -509,11 +518,15 @@ test.describe
             name: /^Étape 6 sur 6, Ce qui s’est déjà passé ce mois-ci$/,
           }),
         ).toBeVisible();
+        await expect(
+          page.getByRole("heading", { name: "Reste à dépenser aujourd’hui" }),
+        ).toBeVisible();
         await expectAccessible(page, "setup step 6");
         await shoot(page, "setup-step-6");
         await page.getByRole("button", { name: "Passer" }).click();
       }
-      await expect(page).toHaveURL("/plan");
+      // _Commencer_ and _Passer_ land on Home.
+      await expect(page).toHaveURL("/");
     });
 
     test("Plan for décembre 2026 matches the fixture", async ({

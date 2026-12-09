@@ -7,6 +7,7 @@ import {
   type LineProgressView,
 } from "@pocket/shared";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -59,12 +60,16 @@ export function HomeLineRow({
   view,
   href,
   onMove,
+  actions,
 }: {
   line: Line;
   group: Group | undefined;
   view: LineProgressView;
-  href: string;
+  /** Null: not a link (the line's own header in Activity). */
+  href: string | null;
   onMove: (() => void) | null;
+  /** More buttons after _Prendre sur une autre ligne_. */
+  actions?: ReactNode;
 }) {
   const bar = view.bar;
   const notes = [
@@ -109,7 +114,11 @@ export function HomeLineRow({
 
   return (
     <li className="relative flex gap-4 rounded-small px-4 py-3">
-      <Link href={href} aria-label={view.spoken} className={ROW_TARGET} />
+      {href ? (
+        <Link href={href} aria-label={view.spoken} className={ROW_TARGET} />
+      ) : (
+        <p className="sr-only">{view.spoken}</p>
+      )}
       {group ? (
         <GroupAvatar color={group.color} icon={group.icon} />
       ) : (
@@ -148,17 +157,22 @@ export function HomeLineRow({
             {notes}
           </div>
         ) : null}
-        {onMove ? (
-          <Button
-            variant="text"
-            icon="swap_vert"
-            writes
-            aria-haspopup="dialog"
-            className="relative z-10 -ms-3 self-start"
-            onClick={onMove}
-          >
-            {HOME_COPY.move}
-          </Button>
+        {onMove || actions ? (
+          <div className="relative z-10 flex flex-wrap gap-x-4">
+            {actions}
+            {onMove ? (
+              <Button
+                variant="text"
+                icon="swap_vert"
+                writes
+                aria-haspopup="dialog"
+                className={cx(!actions && "-ms-3")}
+                onClick={onMove}
+              >
+                {HOME_COPY.move}
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </div>
     </li>

@@ -8,9 +8,9 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { finishLaterPatch } from "./setup-steps";
 
 /**
- * _Terminer plus tard_: opens Plan. Before step 1 is done it first marks
+ * _Terminer plus tard_: opens Home. Before step 1 is done it first marks
  * setup as left for later (`finishLaterPatch`), so the app no longer sends
- * the account back to setup and Plan offers _Reprendre les premiers pas_.
+ * the account back to setup and Home offers _Reprendre les premiers pas_.
  */
 export function FinishLaterButton() {
   const router = useRouter();
@@ -23,7 +23,7 @@ export function FinishLaterButton() {
     try {
       const patch = finishLaterPatch(await api.setupGet());
       if (patch) await api.setupPatch({ body: patch });
-      router.push("/plan");
+      router.push("/");
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
     } finally {

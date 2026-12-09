@@ -13,7 +13,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
   // Traces of failed tests; kept out of git (node_modules is ignored).
-  outputDir: "node_modules/.cache/playwright/test-results",
+  // Home's pass keeps its own, so it doesn't wipe the first pass's.
+  outputDir: `node_modules/.cache/playwright/test-results${process.env.E2E_HOME ? "-home" : ""}`,
   use: {
     baseURL,
     locale: "fr-FR",

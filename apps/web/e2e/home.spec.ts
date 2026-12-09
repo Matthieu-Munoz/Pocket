@@ -164,6 +164,28 @@ test("move 20 € from Cadeaux to Sorties, then Annuler", async ({ page }) => {
   );
 });
 
+test("a line row opens its operations with the line's header", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("link", { name: /^Sorties/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/activity\?.*line=/);
+  const header = page.getByRole("region", { name: "Sorties" });
+  await expect(header).toContainText("80,00 €");
+  await expect(header).toContainText("20 € de plus que prévu");
+  await expect(
+    header.getByRole("link", { name: "Modifier la ligne" }),
+  ).toHaveAttribute("href", /\/plan\?line=/);
+  await expect(
+    header.getByRole("button", { name: "Prendre sur une autre ligne" }),
+  ).toBeVisible();
+  await expectAccessible(page, "Activity, filtered by Sorties");
+  await shoot(page, "activity-line");
+});
+
 test("a closed month and a future one", async ({ page }) => {
   await page.goto("/?month=2026-11");
   await expect(hero(page, "Reste du mois")).toBeVisible();
