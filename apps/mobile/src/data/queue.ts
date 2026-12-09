@@ -102,7 +102,7 @@ function queued(op: SyncOp, ctx: QueueContext): QueuedOp {
 }
 
 /** This op is, or may be, on the server, or it replaced one that may be. */
-function mayHaveReached(o: QueuedOp): boolean {
+export function mayHaveReached(o: QueuedOp): boolean {
   return (o.attempted && o.failure === null) || o.earlierAttempt === true;
 }
 
