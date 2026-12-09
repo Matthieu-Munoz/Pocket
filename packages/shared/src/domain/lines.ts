@@ -4,6 +4,8 @@ import { z } from "zod";
 import {
   centsSchema,
   dayOfMonthSchema,
+  hasNoNul,
+  NO_NUL,
   positiveCentsSchema,
   rowFields,
   sortOrderSchema,
@@ -37,7 +39,11 @@ export const DATED_LINE_KINDS: readonly LineKind[] = [
 
 export const lineFields = {
   groupId: idSchema,
-  name: z.string().trim().min(1, { message: M.lineName }),
+  name: z
+    .string()
+    .refine(hasNoNul, NO_NUL)
+    .trim()
+    .min(1, { message: M.lineName }),
   kind: lineKindSchema,
   /** Planned amount per occurrence; per week for a weekly line. */
   amount: positiveCentsSchema,

@@ -2,6 +2,8 @@
 import { z } from "zod";
 import {
   centsSchema,
+  hasNoNul,
+  NO_NUL,
   positiveCentsSchema,
   rowFields,
   sortOrderSchema,
@@ -13,9 +15,13 @@ import { idSchema, monthKeySchema } from "./primitives";
 const potFields = {
   /** The savings account the pot lives in. */
   accountId: idSchema,
-  name: z.string().trim().min(1, { message: SCHEMA_MESSAGES.potName }),
+  name: z
+    .string()
+    .refine(hasNoNul, NO_NUL)
+    .trim()
+    .min(1, { message: SCHEMA_MESSAGES.potName }),
   /** Material Symbols name. */
-  icon: z.string().min(1),
+  icon: z.string().refine(hasNoNul, NO_NUL).min(1),
   startingBalance: centsSchema.min(0, {
     message: SCHEMA_MESSAGES.amountNegative,
   }),

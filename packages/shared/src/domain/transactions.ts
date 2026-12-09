@@ -1,7 +1,13 @@
 // Transactions and tags (roadmap §2.2 `transactions`, `tags`;
 // docs/spec/02-concepts.md#transaction).
 import { z } from "zod";
-import { centsSchema, rowFields, timestampSchema } from "./common";
+import {
+  centsSchema,
+  hasNoNul,
+  NO_NUL,
+  rowFields,
+  timestampSchema,
+} from "./common";
 import {
   DESCRIPTION_MAX,
   SCHEMA_MESSAGES as M,
@@ -27,6 +33,7 @@ export type TransactionSource = z.infer<typeof transactionSourceSchema>;
 
 export const tagNameSchema = z
   .string()
+  .refine(hasNoNul, NO_NUL)
   .trim()
   .min(1)
   .max(TAG_MAX, { message: tooLong(TAG_MAX) });
@@ -47,6 +54,7 @@ const transactionBodyFields = {
   lineId: idSchema.nullable(),
   description: z
     .string()
+    .refine(hasNoNul, NO_NUL)
     .trim()
     .min(1)
     .max(DESCRIPTION_MAX, { message: tooLong(DESCRIPTION_MAX) })
@@ -94,20 +102,21 @@ export function checkTransactionRules(
   }
 }
 
-export const transactionSchema = z
-  .object({
-    ...rowFields,
-    ...transactionBodyFields,
-    /** Before-Pocket entry: counts in the budget, never in a balance. */
-    beforePocket: z.boolean(),
-    source: transactionSourceSchema,
-    /** For automatic and due entries: the month of the line occurrence it settles. */
-    occurrenceMonth: monthKeySchema.nullable(),
-    deletedAt: timestampSchema.nullable(),
-    /** The client's operation id that created or last changed it (sync idempotency). */
-    clientOpId: idSchema.nullable(),
-  })
-  .superRefine(checkTransactionRules);
+export const transactionSchema = z.object({
+  ...rowFields,
+  ...transactionBodyFields,
+  /** Before-Pocket entry: counts in the budget, never in a balance. */
+  beforePocket: z.boolean(),
+  source: transactionSourceSchema,
+  /** For automatic and due entries: the month of the line occurrence it settles. */
+  occurrenceMonth: monthKeySchema.nullable(),
+  deletedAt: timestampSchema.nullable(),
+  /** The client's operation id that created or last changed it (sync idempotency). */
+  clientOpId: idSchema.nullable(),
+});
+// A stored row is parsed without the write rules (`checkTransactionRules`):
+// a foreign key set to null later (a pot deleted under a transfer) must not
+// make a whole response fail to parse. The input schemas below keep them.
 export type Transaction = z.infer<typeof transactionSchema>;
 
 /**

@@ -69,8 +69,9 @@ describe("French messages per rule (09-content § Errors, R14, R35)", () => {
   it("an adjustment of 0 and a transfer without a destination", () => {
     expect(
       first(
-        domain.transactionSchema.safeParse({
+        domain.transactionUpsertSchema.safeParse({
           ...salaire(),
+          clientOpId: undefined,
           type: "adjustment",
           lineId: null,
           amount: 0,
@@ -79,8 +80,9 @@ describe("French messages per rule (09-content § Errors, R14, R35)", () => {
     ).toBe("Le montant ne peut pas être 0");
     expect(
       first(
-        domain.transactionSchema.safeParse({
+        domain.transactionUpsertSchema.safeParse({
           ...salaire(),
+          clientOpId: undefined,
           type: "transfer",
           lineId: null,
         }),
@@ -88,8 +90,9 @@ describe("French messages per rule (09-content § Errors, R14, R35)", () => {
     ).toBe("Choisis le compte de destination");
     expect(
       first(
-        domain.transactionSchema.safeParse({
+        domain.transactionUpsertSchema.safeParse({
           ...salaire(),
+          clientOpId: undefined,
           type: "transfer",
           lineId: null,
           toAccountId: salaire().accountId,

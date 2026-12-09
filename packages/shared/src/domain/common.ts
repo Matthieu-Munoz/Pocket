@@ -33,8 +33,16 @@ export const dayOfMonthSchema = z
 /** `HH:MM`, 24 h. */
 export const timeOfDaySchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
-/** Ordering within a list, owner-controlled. */
-export const sortOrderSchema = z.int().min(0);
+/** Ordering within a list, owner-controlled (a Postgres `integer`). */
+export const sortOrderSchema = z.int().min(0).max(2_147_483_647);
+
+/**
+ * Postgres text can't hold U+0000: free text that carries one is refused
+ * here, as a 400, instead of failing the write with a 500. Chain it right
+ * after `z.string()`: `.refine(hasNoNul, NO_NUL)`.
+ */
+export const hasNoNul = (s: string): boolean => !s.includes("\u0000");
+export const NO_NUL = { message: M.invalidRequest };
 
 /** Columns every table has (roadmap §2.2). */
 export const rowFields = {

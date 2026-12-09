@@ -188,21 +188,23 @@ describe("transaction rules", () => {
   const salaire = () => {
     const t = W.transactions.find((x) => x.id === X.transactions.salaire);
     if (!t) throw new Error("no Salaire");
-    return { ...t };
+    // A write body: the stored row minus what only the server sets.
+    const { clientOpId: _, ...body } = t;
+    return body;
   };
 
   it("the amount is more than 0", () => {
     expect(
-      paths(transactionSchema.safeParse({ ...salaire(), amount: 0 })),
+      paths(transactionUpsertSchema.safeParse({ ...salaire(), amount: 0 })),
     ).toEqual([["amount"]]);
     expect(
-      paths(transactionSchema.safeParse({ ...salaire(), amount: -100 })),
+      paths(transactionUpsertSchema.safeParse({ ...salaire(), amount: -100 })),
     ).toEqual([["amount"]]);
   });
 
   it("an adjustment is signed, never 0", () => {
     expect(
-      transactionSchema.safeParse({
+      transactionUpsertSchema.safeParse({
         ...salaire(),
         type: "adjustment",
         amount: -1240,
@@ -210,7 +212,7 @@ describe("transaction rules", () => {
     ).toBe(true);
     expect(
       paths(
-        transactionSchema.safeParse({
+        transactionUpsertSchema.safeParse({
           ...salaire(),
           type: "adjustment",
           amount: 0,
@@ -221,8 +223,10 @@ describe("transaction rules", () => {
 
   it("a transfer goes somewhere else", () => {
     const t = { ...salaire(), type: "transfer" as const, lineId: null };
-    expect(paths(transactionSchema.safeParse(t))).toEqual([["toAccountId"]]);
-    const same = transactionSchema.safeParse({
+    expect(paths(transactionUpsertSchema.safeParse(t))).toEqual([
+      ["toAccountId"],
+    ]);
+    const same = transactionUpsertSchema.safeParse({
       ...t,
       toAccountId: t.accountId,
     });
@@ -231,7 +235,7 @@ describe("transaction rules", () => {
       "Choisis deux comptes différents",
     );
     expect(
-      transactionSchema.safeParse({
+      transactionUpsertSchema.safeParse({
         ...t,
         accountId: X.accounts.livretA,
         potId: X.pots.voyage,
@@ -244,7 +248,7 @@ describe("transaction rules", () => {
   it("only a transfer has a destination", () => {
     expect(
       paths(
-        transactionSchema.safeParse({
+        transactionUpsertSchema.safeParse({
           ...salaire(),
           toAccountId: X.accounts.livretA,
         }),
@@ -296,5 +300,57 @@ describe("amount messages (09-content, Errors)", () => {
     const r = positiveCentsSchema.safeParse(MAX_CENTS + 1);
     expect(r.error?.issues[0]?.message).toBe("Montant trop élevé");
     expect(centsSchema.safeParse(-MAX_CENTS - 1).success).toBe(false);
+  });
+});
+
+describe("hardening (phase 2 hardening plan, Task C1)", () => {
+  const salaire = () => {
+    const t = W.transactions.find((x) => x.id === X.transactions.salaire);
+    if (!t) throw new Error("no Salaire");
+    // A write body: the stored row minus what only the server sets.
+    const { clientOpId: _, ...body } = t;
+    return body;
+  };
+
+  it("a stored row parses even when a later FK change broke a write rule", () => {
+    // A pot-to-account transfer whose pot was deleted: potId set to null leaves
+    // a transfer to its own account, which a write would refuse.
+    const row = {
+      ...salaire(),
+      type: "transfer" as const,
+      lineId: null,
+      potId: null,
+      toAccountId: salaire().accountId,
+    };
+    expect(
+      transactionSchema.safeParse({ ...row, clientOpId: null }).success,
+    ).toBe(true);
+    expect(transactionUpsertSchema.safeParse(row).success).toBe(false);
+  });
+
+  it("free text with U+0000 is a 400, not a database error", () => {
+    const nul = transactionUpsertSchema.safeParse({
+      ...salaire(),
+      description: "x\u0000",
+    });
+    expect(nul.success).toBe(false);
+    expect(nul.error?.issues[0]?.message).toBe("La requête est invalide.");
+    expect(
+      transactionUpsertSchema.safeParse({ ...salaire(), tags: ["a\u0000"] })
+        .success,
+    ).toBe(false);
+    expect(
+      groupSchema.safeParse({ ...W.groups[0], name: "G\u0000" }).success,
+    ).toBe(false);
+  });
+
+  it("a sort order fits a Postgres integer", () => {
+    const g = W.groups[0];
+    expect(
+      groupSchema.safeParse({ ...g, sortOrder: 2_147_483_647 }).success,
+    ).toBe(true);
+    expect(
+      groupSchema.safeParse({ ...g, sortOrder: 2_147_483_648 }).success,
+    ).toBe(false);
   });
 });

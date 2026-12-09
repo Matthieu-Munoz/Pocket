@@ -47,6 +47,8 @@ export const VALIDATION_MESSAGES = {
 export const CONFLICT_MESSAGES = {
   groupHasLines: "Ce groupe a encore des lignes",
   potNeedsSavingsAccount: "Une poche doit être dans un compte épargne",
+  /** A write that needs the budget months before setup has chosen a start day. */
+  setupNotStarted: "Choisis d’abord le jour de début du mois",
 } as const;
 
 /** Thrown by the API client. `status` is 0 when the request never reached the server. */

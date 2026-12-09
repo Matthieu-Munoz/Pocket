@@ -1,5 +1,6 @@
 // Transactions and tags routes (roadmap §2.4; docs/design/screens/activity.md).
 import { z } from "zod";
+import { hasNoNul, NO_NUL } from "../domain/common";
 import { idSchema, isoDateSchema, monthKeySchema } from "../domain/primitives";
 import {
   TRANSACTION_TYPES,
@@ -28,7 +29,7 @@ export const TRANSACTIONS_PAGE_SIZE = 50;
 export const transactionsListQuerySchema = z.object({
   month: monthKeySchema.optional(),
   /** Description, line, group, tag, account and pot names, amount (`12,40`, `12.40`, `12`). */
-  q: z.string().trim().min(1).optional(),
+  q: z.string().refine(hasNoNul, NO_NUL).trim().min(1).optional(),
   /** _Ligne_: these lines (OR _Hors plan_ when `unplanned` is set too). */
   lineId: queryListSchema(idSchema).optional(),
   /** _Étiquette_: transactions with any of these tags. */
@@ -48,7 +49,7 @@ export const transactionsListQuerySchema = z.object({
   unplanned: queryBoolSchema.optional(),
   /** Soft-deleted ones too (undo, sync). */
   deleted: queryBoolSchema.optional(),
-  cursor: z.string().min(1).optional(),
+  cursor: z.string().refine(hasNoNul, NO_NUL).min(1).optional(),
   /** Default `TRANSACTIONS_PAGE_SIZE`, at most 500. */
   limit: queryIntSchema.optional(),
 });

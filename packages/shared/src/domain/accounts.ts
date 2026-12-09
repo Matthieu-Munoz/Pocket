@@ -2,6 +2,8 @@
 import { z } from "zod";
 import {
   centsSchema,
+  hasNoNul,
+  NO_NUL,
   rowFields,
   sortOrderSchema,
   timestampSchema,
@@ -21,6 +23,7 @@ export type AccountKind = z.infer<typeof accountKindSchema>;
 
 const nameSchema = z
   .string()
+  .refine(hasNoNul, NO_NUL)
   .trim()
   .min(1, { message: SCHEMA_MESSAGES.accountName });
 

@@ -1,7 +1,12 @@
 // Lines routes (roadmap §2.4): CRUD, archive, month overrides, instalment
 // purchases and set-asides (docs/design/screens/plan.md).
 import { z } from "zod";
-import { dayOfMonthSchema, positiveCentsSchema } from "../domain/common";
+import {
+  dayOfMonthSchema,
+  hasNoNul,
+  NO_NUL,
+  positiveCentsSchema,
+} from "../domain/common";
 import {
   frequencySchema,
   lineOverrideSchema,
@@ -32,7 +37,11 @@ export type LinesListResponse = z.infer<typeof linesListResponseSchema>;
 export const instalmentRequestSchema = z
   .object({
     id: idSchema.optional(),
-    name: z.string().trim().min(1, { message: SCHEMA_MESSAGES.lineName }),
+    name: z
+      .string()
+      .refine(hasNoNul, NO_NUL)
+      .trim()
+      .min(1, { message: SCHEMA_MESSAGES.lineName }),
     groupId: idSchema,
     total: positiveCentsSchema,
     count: z.int().min(2).max(120).optional(),
@@ -77,7 +86,11 @@ export const setAsidePotSchema = z.union([
  * `setAsideMonthly`).
  */
 export const setAsideRequestSchema = z.object({
-  billName: z.string().trim().min(1, { message: SCHEMA_MESSAGES.lineName }),
+  billName: z
+    .string()
+    .refine(hasNoNul, NO_NUL)
+    .trim()
+    .min(1, { message: SCHEMA_MESSAGES.lineName }),
   billAmount: positiveCentsSchema,
   frequency: frequencySchema.extract(["every2", "every3", "every6", "yearly"]),
   /** The bill's next occurrence. */
