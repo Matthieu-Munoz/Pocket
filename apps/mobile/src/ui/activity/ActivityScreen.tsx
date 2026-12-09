@@ -6,9 +6,10 @@
 // fetched (`monthRows`). Pull to refresh sends the queue and refetches; a
 // failed refetch is the snackbar _Le serveur ne répond pas. Réessaie dans un
 // moment._ (the cache stays).
-// The Add button sits at the bottom end, above the snackbar. The top app
-// bar holds the sync status icon (when there is something to say), then
-// search.
+// The Add button sits at the bottom end, above the snackbar, extended
+// (_Dépense_) like Home's: it folds to the 56dp pocket on a scroll down and
+// extends on a scroll up (pocket-controls § Add button). The top app bar
+// holds the sync status icon (when there is something to say), then search.
 
 import { PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
@@ -40,7 +41,7 @@ import { EmptyState } from "../pocket/EmptyState";
 import { useSessionSet } from "../session-store";
 import { useSharedMonth } from "../shared-month";
 import { SyncStatusButton } from "../sync/SyncStatusButton";
-import { AddButton } from "../system/AddButton";
+import { AddButton, useScrollFold } from "../system/AddButton";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { PocketHost } from "../system/PocketHost";
@@ -85,6 +86,12 @@ export function ActivityScreen() {
     setFilters(NO_FILTERS);
   }, [setSearchOpen, setFilters]);
   const first = data ? monthBounds(data.rules, today).first : null;
+  // The month's list starts over at the top after search: the button extends.
+  const fold = useScrollFold();
+  const resetFold = fold.reset;
+  useEffect(() => {
+    if (!searching) resetFold();
+  }, [searching, resetFold]);
   return (
     <GestureHandlerRootView style={styles.root}>
       {searching && data && first ? (
@@ -119,6 +126,7 @@ export function ActivityScreen() {
               today={today}
               filters={filters}
               onFilters={setFilters}
+              onScrollY={fold.onScrollY}
             />
           ) : loading ? (
             <Loading />
@@ -136,7 +144,12 @@ export function ActivityScreen() {
           pointerEvents="box-none"
           style={[styles.dock, { bottom: space[4] + snackbar.height }]}
         >
-          <AddButton label={ADD_LABEL} onPress={openAdd} />
+          <AddButton
+            label={ADD_LABEL}
+            onPress={openAdd}
+            extended
+            collapsed={fold.collapsed}
+          />
         </View>
       )}
     </GestureHandlerRootView>
@@ -202,11 +215,14 @@ function MonthView({
   today,
   filters,
   onFilters,
+  onScrollY,
 }: {
   data: LocalData;
   today: IsoDate;
   filters: ActivityFilters;
   onFilters: (f: ActivityFilters) => void;
+  /** The list's scroll, for the Add button's fold. */
+  onScrollY: (y: number) => void;
 }) {
   const rules = useMemo(
     () => rulesOrDefault(data.rules, today),
@@ -309,6 +325,7 @@ function MonthView({
         nestedScrollEnabled
         stickyHeaderIndices={sticky}
         contentContainerStyle={styles.list}
+        onScrollY={onScrollY}
       >
         {items}
       </ScreenScrollView>

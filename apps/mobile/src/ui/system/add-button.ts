@@ -46,9 +46,21 @@ export const COLLAPSE_AFTER_DP = 8;
 const COLLAPSED = brandPocket(size.fab);
 const EXTENDED = { topRadius: 16, depth: size.fab / 4 };
 
+const LABEL_LEFT = space[4] + size.icon + space[3];
+
 /** Where the label starts: after `add`, which stays where the collapsed pocket centers it. */
 export function addButtonLabelLeft(): number {
-  return space[4] + size.icon + space[3];
+  return LABEL_LEFT;
+}
+
+/**
+ * How much of the label shows at `width`: up to the pocket's right edge, so
+ * nothing shows past it while the button folds and extends (the label's
+ * fade is faster than the width, but not over at every frame).
+ */
+export function addButtonLabelClip(width: number): number {
+  "worklet";
+  return Math.max(0, width - LABEL_LEFT);
 }
 
 /** The extended width for a label `labelWidth` wide: `space.4`, add, `space.3`, label, `space.4`. */

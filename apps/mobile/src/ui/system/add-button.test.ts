@@ -6,6 +6,7 @@ import {
   ADD_BUTTON_EXTENDED_LABEL,
   addButtonBar,
   addButtonExtendedWidth,
+  addButtonLabelClip,
   addButtonLabelLeft,
   addButtonLook,
   addButtonPocket,
@@ -108,6 +109,29 @@ describe("the extended Add button", () => {
       width: addButtonShape(56).bar.width,
     });
     expect(addButtonBar(132)).toEqual({ left: 8, width: 116 });
+  });
+});
+
+describe("addButtonLabelClip (the label stays inside the pocket)", () => {
+  const left = addButtonLabelLeft();
+
+  it("ends the label's room at the pocket's right edge at every width", () => {
+    for (const width of [56, 70, 90, 110, 132]) {
+      expect(left + addButtonLabelClip(width)).toBe(width);
+    }
+  });
+
+  it("leaves the whole label showing once extended, and past it in the overshoot", () => {
+    const label = 63;
+    const full = addButtonExtendedWidth(label);
+    expect(addButtonLabelClip(full)).toBeGreaterThanOrEqual(label);
+    expect(addButtonLabelClip(full + 6)).toBeGreaterThan(
+      addButtonLabelClip(full),
+    );
+  });
+
+  it("is never negative (the spring undershoots the 56dp pocket)", () => {
+    expect(addButtonLabelClip(40)).toBe(0);
   });
 });
 
