@@ -19,7 +19,6 @@ import {
   newId,
   type PotWithBalance,
 } from "@pocket/shared";
-import { useRouter } from "next/navigation";
 import {
   type ReactNode,
   useEffect,
@@ -29,6 +28,7 @@ import {
   useState,
 } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
+import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { IconButton } from "@/ui/system/icon-button";
@@ -167,14 +167,10 @@ export function LineEditor({
   // patterns § Required and optional fields: start and end month, the
   // automatic flag, rollover and the default account wait behind it.
   const [moreOptions, setMoreOptions] = useState(false);
-  /**
-   * What leaving does once _Abandonner_ is pressed: Escape, close, or the
-   * link to Abonnements.
-   */
-  const [confirmLeave, setConfirmLeave] = useState<
-    "close" | "escape" | "subscriptions" | null
-  >(null);
-  const router = useRouter();
+  /** What leaving by the editor's own buttons does once _Abandonner_ is pressed. */
+  const [confirmLeave, setConfirmLeave] = useState<"close" | "escape" | null>(
+    null,
+  );
   const [lastAgain, setLastAgain] = useState(false);
   // A new line's id, chosen once per editor: pressing Enregistrer again after
   // a lost response patches the line the first press stored.
@@ -185,7 +181,32 @@ export function LineEditor({
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
-  // Closing the tab or reloading with changes: the browser's own prompt.
+  // Every other way out (any in-app link, Back, Forward) asks through the
+  // app-wide guard (patterns § Leaving unsaved changes). Mid-save nothing
+  // asks: the save then lands on Plan.
+  useLeaveGuard(dirty && !saving);
+
+  const discardChanges = () => {
+    setForm(start);
+    setErrors({});
+    setSubmitted(false);
+  };
+  // Leaving with changes went through _Abandonner_, and Next keeps the page's
+  // state in a hidden Activity, whose effects are cleaned up as it hides:
+  // drop the edits then, or Back would bring them back.
+  const leaving = useRef({ pending: false, discard: discardChanges });
+  useEffect(() => {
+    leaving.current = { pending: dirty && !saving, discard: discardChanges };
+  });
+  useEffect(
+    () => () => {
+      if (leaving.current.pending) leaving.current.discard();
+    },
+    [],
+  );
+
+  // Closing the tab or reloading with changes: the browser's own prompt
+  // (setup's editor has no app-wide guard around it).
   useEffect(() => {
     if (!dirty) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -481,15 +502,10 @@ export function LineEditor({
             <Button
               variant="text"
               href="/subscriptions"
-              // A way out of the form: with changes it asks first (patterns
-              // § Leaving unsaved changes); a new tab keeps the form.
-              onNavigate={(event) => {
-                // Mid-save the form stays: the save then lands on Plan.
-                if (saving) return event.preventDefault();
-                if (!dirty) return;
-                event.preventDefault();
-                setConfirmLeave("subscriptions");
-              }}
+              // A way out of the form like any link: with changes the
+              // app-wide guard asks first. Mid-save it does nothing, so the
+              // save lands on Plan.
+              disabled={saving}
               className="-ms-3 -mt-2 self-start"
             >
               Voir tous les abonnements
@@ -627,17 +643,8 @@ export function LineEditor({
           setConfirmLeave(null);
           if (leave === "escape" && onEscape) {
             // The pane stays: back to the stored values, then the row.
-            setForm(start);
-            setErrors({});
-            setSubmitted(false);
+            discardChanges();
             onEscape();
-          } else if (leave === "subscriptions") {
-            // Next keeps Plan's state in a hidden Activity: drop the edits
-            // here, or Back would bring them back.
-            setForm(start);
-            setErrors({});
-            setSubmitted(false);
-            router.push("/subscriptions");
           } else onClose();
         }}
       />

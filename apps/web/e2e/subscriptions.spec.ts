@@ -121,3 +121,58 @@ test("the editor's link asks before dropping unsaved changes", async ({
   await expect(amount).not.toHaveValue("14,99");
   await expect(amount).toHaveValue("13,49");
 });
+
+test("with changes, a sidebar link and Back ask too, and Abandonner drops them", async ({
+  app: page,
+}) => {
+  // patterns § Leaving unsaved changes: the editor registers the app-wide
+  // guard, so every way out of the form asks, not only its own buttons.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/subscriptions");
+  await page.getByRole("link", { name: /^Netflix,/ }).click();
+  await expect(page).toHaveURL(/\/plan\?line=[0-9a-f-]+$/);
+  const editor = page.getByRole("region", { name: "Détail" });
+  const amount = editor.getByLabel("Montant", { exact: true });
+  await amount.fill("14,99");
+  const discard = page.getByRole("alertdialog", {
+    name: "Abandonner les modifications ?",
+  });
+  const sidebar = page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Activité", exact: true });
+
+  await sidebar.click();
+  await expect(discard).toBeVisible();
+  await expect(page).toHaveURL(/\/plan\?line=/);
+  await discard.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(discard).toBeHidden();
+  await expect(amount).toHaveValue("14,99");
+
+  await page.evaluate(() => history.back());
+  await expect(discard).toBeVisible();
+  await expect(page).toHaveURL(/\/plan\?line=/);
+  await discard.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(discard).toBeHidden();
+  await expect(amount).toHaveValue("14,99");
+
+  // Back, then Abandonner: the step is taken, and the edits are gone.
+  await page.evaluate(() => history.back());
+  await discard.getByRole("button", { name: "Abandonner" }).click();
+  await expect(page).toHaveURL(/\/subscriptions$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/plan\?line=/);
+  await expect(amount).toHaveValue("13,49");
+
+  await amount.fill("14,99");
+  await sidebar.click();
+  await discard.getByRole("button", { name: "Abandonner" }).click();
+  await expect(page).toHaveURL(/\/activity$/);
+  // Nothing kept: back on the line, the stored amount.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/plan\?line=/);
+  await expect(amount).toHaveValue("13,49");
+  // And nothing left registered: leaving again doesn't ask.
+  await sidebar.click();
+  await expect(page).toHaveURL(/\/activity$/);
+  await expect(discard).toHaveCount(0);
+});

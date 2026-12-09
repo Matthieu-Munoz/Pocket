@@ -28,6 +28,19 @@ type LeaveGuard = {
 const LeaveGuardContext = createContext<LeaveGuard | null>(null);
 
 /**
+ * The mounted provider's popstate handler. Window listeners run in the order
+ * they were added, and Next's router adds its own in an effect after
+ * hydration: had the guard's listener gone in from its own effect, Next
+ * would handle Back first (the page changed, and its replaceState reset the
+ * guard's base, so the step measured 0). Added when this module loads, before
+ * Next's, it can stop the event Next must not see.
+ */
+let popStateHandler: ((e: PopStateEvent) => void) | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", (e) => popStateHandler?.(e), true);
+}
+
+/**
  * Leaving unsaved changes on the web (patterns § Leaving unsaved changes):
  * while a screen has registered changes (`useLeaveGuard`), every in-app link
  * click, browser back and forward, and any navigation a screen routes through
@@ -85,14 +98,29 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("click", onClick, true);
   }, [router]);
 
-  // Browser back and forward: the history step is undone at once, the way it
-  // went (Next never sees it), and taken again if the owner abandons.
+  // Browser back and forward. With the Navigation API the step is cancelled
+  // before it happens and taken once the owner abandons. Otherwise (no API,
+  // or a traversal the browser won't let the page cancel) it is undone at
+  // once, the way it went (Next never sees it), and taken again on
+  // _Abandonner_.
   // biome-ignore lint/correctness/useExhaustiveDependencies: isDirty reads a ref
   useEffect(() => {
     const nav = "navigation" in window ? window.navigation : undefined;
     const index = () => {
       const i = nav?.currentEntry?.index ?? -1;
       return i < 0 ? null : i;
+    };
+    const onNavigate = (e: NavigateEvent) => {
+      if (e.navigationType !== "traverse" || !e.cancelable || !isDirty()) {
+        return;
+      }
+      e.preventDefault();
+      const key = e.destination.key;
+      setPending(() => () => {
+        // A rejection only says the step was overtaken: nothing to report.
+        const step = nav?.traverseTo(key);
+        void Promise.allSettled([step?.committed, step?.finished]);
+      });
     };
     const traversal = new TraversalGuard(index(), window.history);
     // Traversals are measured in popstate; pushes and replaces move the base.
@@ -105,11 +133,13 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
       e.stopImmediatePropagation();
       if (result !== "swallow") setPending(() => result.retake);
     };
+    nav?.addEventListener("navigate", onNavigate);
     nav?.addEventListener("currententrychange", onEntryChange);
-    window.addEventListener("popstate", onPopState, true);
+    popStateHandler = onPopState;
     return () => {
+      nav?.removeEventListener("navigate", onNavigate);
       nav?.removeEventListener("currententrychange", onEntryChange);
-      window.removeEventListener("popstate", onPopState, true);
+      if (popStateHandler === onPopState) popStateHandler = null;
     };
   }, []);
 
