@@ -667,4 +667,10 @@ All three lanes ran in isolated worktrees (`wf_f7af4956-27e`, 12 agents). Each h
 - **Before:** production ran `865f8e9`. A standalone backup was taken first (`/opt/pocket-backups/pocket-20261209-141509.sql.gz`) with 1 transaction, 5 lines, 3 accounts, 2 `sync_ops` and 4 migrations. Phase 3 changes nothing in `packages/db`, so there was no new migration.
 - **Deploy of `53a33e1`:** `deploy/deploy.sh` tagged the `865f8e9` images `:previous`, built, and took its own backup (`pocket-20261209-141704.sql.gz`). The migrate step left 4 migrations. The web container was recreated healthy, and `/api/health` reports `{"status":"ok","db":"ok","version":"53a33e1"}`.
 - **After:** the row counts are unchanged. `/`, `/plan`, `/activity`, `/add`, `/accounts`, `/subscriptions` and `/api/bootstrap` answer 200; `/add?edit=<unknown>` answers 404. The web logs show no errors. To roll back, retag `pocket-web:previous` and `pocket-migrate:previous` (deploy/README.md, Rollback).
-- **Not done yet:** the APK, built from `53a33e1` against production. The _Shipped_ line comes after it.
+
+**Shipped** (9 December, on the owner's word):
+
+- Production runs `53a33e1`.
+- The APK was built from `53a33e1` by `deploy/publish-apk.sh` in a clean worktree with no `apps/mobile/.env` (arm64, 45 MB). It is published at `https://pocket.matthieu-mnz.fr/pocket.apk` (200, `application/vnd.android.package-archive`). Its bundle calls `https://pocket.matthieu-mnz.fr` only, and the served file's SHA-256 matches the build (`e0e3bcc352dfdb55…`).
+- **Still open:** the phase gate itself. Home on both apps showing the owner's real _left to spend_, and agreeing, needs the owner's real plan, like the Phase 1 and 2 gates.
+- **Moved to the roadmap:** the follow-ups a later phase picks up are under Phase 4, _Carried from Phase 3_.
