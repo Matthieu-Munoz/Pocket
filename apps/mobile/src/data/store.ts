@@ -21,6 +21,7 @@ import {
   ERROR_MESSAGES,
   type Id,
   newId as makeId,
+  SYNC_BATCH_MAX,
   type SyncResult,
   syncOpSchema,
   type TransactionUpsert,
@@ -45,9 +46,6 @@ import { emptyQueue, type Storage } from "./storage";
 import { applyQueue, type BalanceEngine, type LocalData } from "./view";
 
 const RETRY_DELAYS = [5_000, 30_000, 120_000];
-
-/** The most ops one `POST sync` carries (the server answers 400 above it). */
-export const SYNC_BATCH_MAX = 100;
 
 /** Server errors in a row after which the batch's ops are failed. */
 const SERVER_ERRORS_BEFORE_FAILING = 3;
