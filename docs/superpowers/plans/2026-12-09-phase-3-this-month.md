@@ -548,3 +548,30 @@ The owner asked for every open follow-up of wave 3b to be done before the gate. 
   - Measure from the write's answer to the editor gone, in logs and on screen, 3 tries.
   - Over 500 ms: find where the time goes and fix it.
   - Reinstall the dev client afterwards, and say so in the report.
+
+### Gate checks on `470a572` (orchestrator, 9 December)
+
+**Web screenshots** (subagent review): FAIL on the first pass, with two blocking issues: a 390px page widened by hidden tooltips, and Add shown before setup. Both are fixed in `470a572`, with E2E. The should-fix and nit findings became wave 3c.
+
+**Emulator** (subagent, emulator-5554, server and app pinned to 2026-12-10): PASS on all six checks.
+
+1. The seed's Home equals the server: 785,65 €, 30,21 €, 120,86 €.
+2. In airplane mode, 42,50 € gives 743,15 €, then Électricité at 71,20 € gives 739,95 €. One `POST /api/sync` returned 200, and the server's figure is then 73995 (the phone shows 739,95 €).
+3. _Changer pour ce mois seulement_ at 80 € writes Sorties' 2026-12 override at 8000.
+4. Moving 20 € from Cadeaux to Sorties works, and _Annuler_ deletes both overrides.
+5. A cold start's splash exits into the hero.
+6. A fresh database, then Android setup, gives a Home figure equal to the server's and to the web page (1 955,00 €).
+
+What it found along the way:
+
+- **`apps/mobile/.env`'s `EXPO_PUBLIC_*` win over the shell's**, because Expo SDK 58's dev bundle spreads `.env` over `process.env`. That is why two emulator runs talked to the wrong server. The workaround is to run the server on the port `.env` names, or edit the worktree's `.env`, then check the first `GET /api/bootstrap` in the server log. Putting this in `apps/mobile/AGENTS.md` needs the owner: this session's edit was refused.
+- On Android, `Close sheet` and `Drag handle` come from Material's own resources and follow the device language. The emulator runs in English, so this is not an app bug.
+- Step 6 pre-ticking Salaire is as specified: lines due before today are listed pre-checked (setup.md § Step 6).
+- The override sheet shows no snackbar after a save, as specified: 09-content has a snackbar only for a removed override. The move's snackbar lasts 8 s (`UNDO_MS`). It arrived 1 to 4 s late on the debug build, which is the round trip.
+
+### Task F4 (orchestrator, after wave 3c merges)
+
+- [ ] Android reads "today" through `deviceToday()` everywhere. Add, the transaction screen, Activity and the sync sheet still use `todayIn(…, new Date())`, so under `EXPO_PUBLIC_POCKET_TODAY` an expense was dated 9 December and listed under _Hier_. Add a test that no screen reads the clock directly.
+- [ ] Android line editor: an invalid save scrolls to the first field to fix and focuses it (patterns R14). A new income line with _Reçu le_ empty used to show its error below the fold, and _Enregistrer_ seemed to do nothing.
+- [ ] Reproduce and fix: over-scrolling at the top of Home switched the month to Novembre.
+- [ ] The black gap (2.5 to 7 s) between the native splash and the animated one on the debug build. Check it on the release build that lane mobile-polish makes; fix it if it shows there.
