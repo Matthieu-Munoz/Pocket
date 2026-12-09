@@ -4,7 +4,6 @@
 // home-shared helpers in @pocket/shared (`heroView`, `lineProgressView`,
 // `upcomingView`…); nothing here writes copy but _Compte pour_.
 import {
-  ApiError,
   budgetMonthOf,
   type Cents,
   type DueItem,
@@ -176,15 +175,4 @@ export function countsForNote(
   if (budgetMonthOf(date, rules) === month) return null;
   const [, m] = parseMonthKey(month);
   return `Compte pour ${monthName(m, "long")}`;
-}
-
-/**
- * Whether a failed write may still have reached the database: no answer
- * (`status` 0, or not an `ApiError` at all) or a server error. A write that
- * isn't idempotent (moving money) must not offer a blind _Réessayer_ then:
- * Home reloads its figures instead. A refusal (4xx) wrote nothing.
- */
-export function mayHaveLanded(error: unknown): boolean {
-  if (!(error instanceof ApiError)) return true;
-  return error.status === 0 || error.status >= 500;
 }

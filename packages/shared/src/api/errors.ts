@@ -89,3 +89,14 @@ export class ApiError extends Error {
     this.code = code;
   }
 }
+
+/**
+ * Whether a failed write may still have reached the database: no answer
+ * (`status` 0, or not an `ApiError` at all) or a server error. A write that
+ * isn't idempotent (moving money) must not offer a blind _Réessayer_ then:
+ * the screen reloads its figures instead. A refusal (4xx) wrote nothing.
+ */
+export function mayHaveLanded(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return true;
+  return error.status === 0 || error.status >= 500;
+}

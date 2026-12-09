@@ -9,6 +9,7 @@ import {
   heroView,
   type Id,
   lineProgressView,
+  mayHaveLanded,
   unplannedView,
   upcomingView,
 } from "@pocket/shared";
@@ -31,7 +32,6 @@ import { HomeLineRow, ROW_TARGET } from "./home-line-row";
 import {
   homeHref,
   lineActivityHref,
-  mayHaveLanded,
   planLineHref,
   unplannedActivityHref,
   upcomingItems,

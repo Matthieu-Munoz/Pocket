@@ -387,6 +387,10 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
           target={moving}
           onClose={() => setMoving(null)}
           onMove={(from, amount) => move(moving, from, amount)}
+          onUncertain={(message) => {
+            refresh().catch(() => {});
+            snackbar.show({ message });
+          }}
         />
       ) : null}
       <OverflowMenu

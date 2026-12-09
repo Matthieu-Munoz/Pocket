@@ -314,6 +314,10 @@ function LineActivity({
           target={{ lineId: line.id, amount: header.move }}
           onClose={() => setMoving(false)}
           onMove={move}
+          onUncertain={(message) => {
+            refresh().catch(() => {});
+            snackbar.show({ message });
+          }}
         />
       ) : null}
     </GestureHandlerRootView>

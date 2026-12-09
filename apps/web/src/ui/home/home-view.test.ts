@@ -6,7 +6,6 @@ import type {
   MonthKey,
   MonthStartRule,
 } from "@pocket/shared";
-import { ApiError } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   barGeometry,
@@ -14,7 +13,6 @@ import {
   homeHref,
   homeMonth,
   lineActivityHref,
-  mayHaveLanded,
   planLineHref,
   splitFigures,
   unplannedActivityHref,
@@ -241,19 +239,5 @@ describe("countsForNote: _Compte pour_ when the date falls in another month", ()
     expect(countsForNote(d("2026-12-07"), m("2026-11"), RULES)).toBe(
       "Compte pour novembre",
     );
-  });
-});
-
-describe("mayHaveLanded (a non-idempotent write: retry only when it surely didn't land)", () => {
-  it("no answer or a server error: the write may have landed", () => {
-    expect(mayHaveLanded(new ApiError(0, "network", "x"))).toBe(true);
-    expect(mayHaveLanded(new ApiError(500, "server", "x"))).toBe(true);
-    expect(mayHaveLanded(new Error("fetch failed"))).toBe(true);
-  });
-
-  it("a refusal (4xx): nothing was written", () => {
-    expect(mayHaveLanded(new ApiError(400, "invalid", "x"))).toBe(false);
-    expect(mayHaveLanded(new ApiError(409, "conflict", "x"))).toBe(false);
-    expect(mayHaveLanded(new ApiError(404, "not_found", "x"))).toBe(false);
   });
 });

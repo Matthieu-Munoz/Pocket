@@ -23,6 +23,7 @@ import {
   type Id,
   type IsoDate,
   type MonthInput,
+  mayHaveLanded,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { elevation, space } from "@pocket/tokens";
@@ -275,12 +276,15 @@ export function MoveSheet({
   target,
   onClose,
   onMove,
+  onUncertain,
 }: {
   input: MonthInput;
   ctx: HomeContext;
   target: MoveTarget;
   onClose: () => void;
   onMove: (from: Id, amount: Cents) => Promise<void>;
+  /** The move may have landed (no answer, server error): the sheet closed; reload and say so. */
+  onUncertain: (message: string) => void;
 }) {
   const [selected, setSelected] = useState<Id | null>(null);
   const [asked, setAsked] = useState<Cents | null>(target.amount);
@@ -288,7 +292,6 @@ export function MoveSheet({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const lastClose = useRef<() => void>(() => {});
   const model = moveSheetInput(input, ctx, target, { selected, amount: asked });
   const { view } = model;
   const groupOf = (lineId: Id) => {
@@ -309,7 +312,6 @@ export function MoveSheet({
 
   const save = async (close: () => void) => {
     if (saving) return;
-    lastClose.current = close;
     setFormError(null);
     if (view.amount === null) {
       setError(parseError ?? HOME_COPY.amountRequired);
@@ -321,7 +323,11 @@ export function MoveSheet({
       await onMove(view.selected, view.amount);
       close();
     } catch (e) {
-      setFormError(writeErrorMessage(e));
+      // A move isn't idempotent: sending it again could take the money twice.
+      if (mayHaveLanded(e)) {
+        close();
+        onUncertain(writeErrorMessage(e));
+      } else setFormError(writeErrorMessage(e));
     } finally {
       setSaving(false);
     }
@@ -343,10 +349,7 @@ export function MoveSheet({
       }
     >
       <Subtitle text={view.subtitle} />
-      <FormError
-        message={formError}
-        onRetry={() => void save(lastClose.current)}
-      />
+      <FormError message={formError} />
       <AmountField
         label="Montant"
         value={view.amount}

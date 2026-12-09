@@ -8,6 +8,7 @@ import {
   type MonthKey,
   type MoveSection,
   type MoveSources,
+  mayHaveLanded,
   movedMessage,
   moveSheetView,
   type PlanMoveResponse,
@@ -21,7 +22,6 @@ import { Dialog } from "@/ui/system/dialog";
 import { MoneyField } from "@/ui/system/money-field";
 import { RadioGroup } from "@/ui/system/radio-group";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { mayHaveLanded } from "./home-view";
 import { restoreOverrides } from "./undo";
 
 /** What _Prendre sur une autre ligne_ opens on. */
