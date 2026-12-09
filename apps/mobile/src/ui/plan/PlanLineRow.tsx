@@ -24,6 +24,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { MoneyText } from "../pocket/MoneyText";
 import { Icon, type SymbolName } from "../system/Icon";
@@ -31,9 +32,6 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { GroupAvatar } from "./GroupAvatar";
 import { metaParts } from "./meta-parts";
-
-/** At 130% font scale and above, the amount moves under the name (03-typography § Scaling). */
-const STACK_AT_FONT_SCALE = 1.3;
 
 export function PlanLineRow({
   planned,
@@ -71,7 +69,7 @@ export function PlanLineRow({
   };
 
   const muted = theme.colors.onSurfaceVariant;
-  const stacked = fontScale >= STACK_AT_FONT_SCALE;
+  const stacked = stacksAt(fontScale);
   const amount = (
     <MoneyText
       cents={planned.planned + planned.carried}

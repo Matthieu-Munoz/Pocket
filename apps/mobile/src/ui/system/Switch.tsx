@@ -150,8 +150,11 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
     paddingHorizontal: space[4],
   },
-  text: { flex: 1 },
+  // The label wraps: it shrinks from no minimum width (a bare `flex: 1`
+  // kept its one-line width at 200 % and pushed the track off the screen).
+  text: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
   track: {
+    flexShrink: 0,
     width: size.switchTrackWidth,
     height: SWITCH_TRACK_HEIGHT,
     borderRadius: corner.full,

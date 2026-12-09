@@ -217,7 +217,16 @@ const styles = StyleSheet.create({
     borderWidth: size.focusHalo,
   },
   box: { flexDirection: "row", gap: space[2] },
-  content: { flex: 1, alignSelf: "stretch", justifyContent: "center" },
+  // The value shrinks from no minimum width and wraps (a bare `flex: 1` kept
+  // its one-line width at 200 % and pushed the trailing icon out of the box).
+  content: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    alignSelf: "stretch",
+    justifyContent: "center",
+  },
   below: {
     flexDirection: "row",
     alignItems: "flex-start",

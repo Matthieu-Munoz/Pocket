@@ -110,9 +110,7 @@ export function SelectField<V extends string>({
         }
       >
         {(c) => (
-          <Text numberOfLines={2} style={[body, { color: c.text }]}>
-            {chosen?.label ?? ""}
-          </Text>
+          <Text style={[body, { color: c.text }]}>{chosen?.label ?? ""}</Text>
         )}
       </FieldFrame>
       {/* The menu anchors to the field and opens under it. */}
@@ -182,7 +180,7 @@ function Chevron({ open, color }: { open: boolean; color: string }) {
     opacity: reducedMotion ? turn.value : 0,
   }));
   return (
-    <View>
+    <View style={styles.chevron}>
       <Animated.View style={turning}>
         <Icon name="expand_more" color={color} />
       </Animated.View>
@@ -192,3 +190,8 @@ function Chevron({ open, color }: { open: boolean; color: string }) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // Beside a wrapping value, the chevron keeps its size.
+  chevron: { flexShrink: 0 },
+});

@@ -519,6 +519,7 @@ export function OptionsSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const { height } = useWindowDimensions();
   const [draftTag, setDraftTag] = useState("");
   // The switch on with no pot picked yet shows the pots to pick from.
   const [potOpen, setPotOpen] = useState(pot?.selectedId != null);
@@ -544,103 +545,114 @@ export function OptionsSheet({
   return (
     <AddSheet title={ADD_COPY.moreOptions} onClose={finish}>
       {(close) => (
-        <View style={styles.form}>
-          <TextField
-            label={ADD_COPY.description}
-            value={description}
-            onChangeText={onDescription}
-            placeholder={ADD_COPY.descriptionPlaceholder}
-            autoFocus={focus === "description"}
-            maxLength={200}
-          />
-          <View style={styles.tags}>
-            {tags.map((t) => (
-              <Chip
-                key={t}
-                label={t}
-                onRemove={() => onTags(tags.filter((x) => x !== t))}
-              />
-            ))}
-          </View>
-          <TextField
-            label={ADD_COPY.tags}
-            value={draftTag}
-            onChangeText={setDraftTag}
-            onSubmit={addTag}
-            placeholder={ADD_COPY.tagPlaceholder}
-            autoFocus={focus === "tags"}
-            maxLength={60}
-          />
-          {suggestions.length > 0 ? (
+        <View>
+          {/* At large font sizes the fields outgrow the screen: they scroll,
+              _Terminé_ stays under them. */}
+          <ScrollView
+            testID="options-fields"
+            nestedScrollEnabled
+            style={{ maxHeight: height * 0.6 }}
+            contentContainerStyle={styles.form}
+          >
+            <TextField
+              label={ADD_COPY.description}
+              value={description}
+              onChangeText={onDescription}
+              placeholder={ADD_COPY.descriptionPlaceholder}
+              autoFocus={focus === "description"}
+              maxLength={200}
+            />
             <View style={styles.tags}>
-              {suggestions.map((t) => (
+              {tags.map((t) => (
                 <Chip
                   key={t}
                   label={t}
-                  leading={
-                    <Icon
-                      name="sell"
-                      size={size.iconInline}
-                      color={theme.colors.onSurfaceVariant}
-                    />
-                  }
-                  onPress={() => addTag(t)}
+                  onRemove={() => onTags(tags.filter((x) => x !== t))}
                 />
               ))}
             </View>
-          ) : null}
-          {pot && !refund ? (
-            <>
-              <Switch
-                label={ADD_COPY.payWithPot}
-                checked={potOpen || pot.selectedId !== null}
-                disabled={pot.locked}
-                onChange={(on) => {
-                  setPotOpen(on);
-                  if (!on) pot.onPick(null);
-                }}
-              />
-              {potOpen || pot.selectedId !== null ? (
-                <View style={styles.potRows}>
-                  <PotRows
-                    pots={
-                      pot.locked
-                        ? pot.pots.filter((p) => p.id === pot.selectedId)
-                        : pot.pots
-                    }
-                    selectedId={pot.selectedId}
-                    onPick={(id) => {
-                      if (!pot.locked) pot.onPick(id);
-                    }}
-                  />
-                </View>
-              ) : null}
-            </>
-          ) : null}
-          {refund !== null ? (
-            <Switch
-              label={ADD_COPY.refund}
-              checked={refund}
-              disabled={pot?.locked === true && pot.selectedId !== null}
-              onChange={onRefund}
+            <TextField
+              label={ADD_COPY.tags}
+              value={draftTag}
+              onChangeText={setDraftTag}
+              onSubmit={addTag}
+              placeholder={ADD_COPY.tagPlaceholder}
+              autoFocus={focus === "tags"}
+              maxLength={60}
             />
-          ) : null}
-          <SelectField
-            label={ADD_COPY.countsForLabel}
-            value={countsFor}
-            options={countsForChoices.map((m) => ({
-              value: m,
-              label: ADD_COPY.countsFor(m),
-            }))}
-            onChange={(m) => onCountsFor(m as MonthKey)}
-          />
-          <Button
-            variant="primary"
-            fullWidth
-            label={ADD_COPY.done}
-            // Closing adds a tag typed but not submitted (`finish`).
-            onPress={close}
-          />
+            {suggestions.length > 0 ? (
+              <View style={styles.tags}>
+                {suggestions.map((t) => (
+                  <Chip
+                    key={t}
+                    label={t}
+                    leading={
+                      <Icon
+                        name="sell"
+                        size={size.iconInline}
+                        color={theme.colors.onSurfaceVariant}
+                      />
+                    }
+                    onPress={() => addTag(t)}
+                  />
+                ))}
+              </View>
+            ) : null}
+            {pot && !refund ? (
+              <>
+                <Switch
+                  label={ADD_COPY.payWithPot}
+                  checked={potOpen || pot.selectedId !== null}
+                  disabled={pot.locked}
+                  onChange={(on) => {
+                    setPotOpen(on);
+                    if (!on) pot.onPick(null);
+                  }}
+                />
+                {potOpen || pot.selectedId !== null ? (
+                  <View style={styles.potRows}>
+                    <PotRows
+                      pots={
+                        pot.locked
+                          ? pot.pots.filter((p) => p.id === pot.selectedId)
+                          : pot.pots
+                      }
+                      selectedId={pot.selectedId}
+                      onPick={(id) => {
+                        if (!pot.locked) pot.onPick(id);
+                      }}
+                    />
+                  </View>
+                ) : null}
+              </>
+            ) : null}
+            {refund !== null ? (
+              <Switch
+                label={ADD_COPY.refund}
+                checked={refund}
+                disabled={pot?.locked === true && pot.selectedId !== null}
+                onChange={onRefund}
+              />
+            ) : null}
+            <SelectField
+              label={ADD_COPY.countsForLabel}
+              value={countsFor}
+              options={countsForChoices.map((m) => ({
+                value: m,
+                label: ADD_COPY.countsFor(m),
+              }))}
+              onChange={(m) => onCountsFor(m as MonthKey)}
+            />
+          </ScrollView>
+          <View style={styles.done}>
+            <Button
+              variant="primary"
+              fullWidth
+              label={ADD_COPY.done}
+              // Closing adds a tag typed but not submitted (`finish`).
+              onPress={close}
+            />
+          </View>
         </View>
       )}
     </AddSheet>
@@ -716,5 +728,6 @@ const styles = StyleSheet.create({
   empty: { paddingHorizontal: space[6], paddingVertical: space[4] },
   hidden: { position: "absolute", width: 1, height: 1, opacity: 0 },
   form: { paddingHorizontal: space[4], gap: space[4] },
+  done: { paddingHorizontal: space[4], paddingTop: space[4] },
   tags: { flexDirection: "row", flexWrap: "wrap", columnGap: space[2] },
 });

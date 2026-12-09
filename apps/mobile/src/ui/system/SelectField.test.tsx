@@ -1,0 +1,103 @@
+// The select field at large font sizes (pocket-controls § Text field family:
+// the field grows with text size, never a fixed height; 10-accessibility §
+// Text size and zoom). At 200 % on a 360dp screen _Compte pour décembre_
+// kept its one-line width, ran past the box's end and pushed the chevron
+// out. The value is the box's item that shrinks (it wraps, every line kept),
+// from no minimum width; the chevron never shrinks.
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { device, type HostNode, render, type Tree } from "@/test/native-host";
+
+vi.mock("react-native", () =>
+  import("@/test/native-host").then((m) => m.reactNative),
+);
+vi.mock("react-native-reanimated", async () => {
+  const { View, Text } = await import("@/test/native-host");
+  return {
+    default: { View, Text },
+    ReduceMotion: { Never: "never" },
+    useAnimatedStyle: () => ({}),
+    useSharedValue: (value: unknown) => ({ value }),
+    withSpring: (value: unknown) => value,
+  };
+});
+vi.mock("@expo/ui/jetpack-compose", () => {
+  const Nothing = () => null;
+  return {
+    Box: Nothing,
+    Icon: Nothing,
+    Text: Nothing,
+    DropdownMenuGroup: Nothing,
+    DropdownMenuPopup: Nothing,
+    SelectableDropdownMenuItem: Object.assign(Nothing, {
+      Text: Nothing,
+      TrailingContent: Nothing,
+    }),
+  };
+});
+vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({
+  fillMaxSize: () => ({}),
+}));
+vi.mock("./PocketHost", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    PocketHost: ({ children }: { children: ReactNode }) => (
+      <View>{children}</View>
+    ),
+  };
+});
+vi.mock("./Icon", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    Icon: ({ name }: { name: string }) => <View testID={`icon-${name}`} />,
+    useSymbolSource: () => null,
+  };
+});
+vi.mock("./haptics", () => ({ haptic: () => {} }));
+vi.mock("./useReducedMotion", () => ({ useReducedMotion: () => false }));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
+const { SelectField } = await import("./SelectField");
+
+/** The nearest row holding `node`. */
+function rowOf(tree: Tree, node: HostNode): HostNode {
+  let at = tree.parentOf(node);
+  while (at.style.flexDirection !== "row") at = tree.parentOf(at);
+  return at;
+}
+
+describe.each([1, 2])("The select field at font scale %s", (fontScale) => {
+  beforeEach(() => {
+    device.fontScale = fontScale;
+  });
+
+  it("wraps its value and keeps the chevron in the box", () => {
+    const tree = render(
+      <SelectField
+        label="Compte pour"
+        value="2026-12"
+        options={[{ value: "2026-12", label: "Compte pour décembre" }]}
+        onChange={() => {}}
+      />,
+    );
+    const value = tree.text("Compte pour décembre");
+    // Every line of the value shows: no ellipsis.
+    expect(value.props.numberOfLines).toBeUndefined();
+    const box = rowOf(tree, value);
+    const content = tree.itemIn(box, value);
+    expect(content.style).toMatchObject({
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
+    });
+    const chevron = tree.nodes.find(
+      (n) => n.props.testID === "icon-expand_more",
+    );
+    if (!chevron) throw new Error("no chevron");
+    expect(tree.itemIn(box, chevron).style.flexShrink).toBe(0);
+  });
+});

@@ -1,0 +1,60 @@
+// A switch row at large font sizes (10-accessibility § Text size and zoom):
+// at 200 % on a 360dp screen _Payé avec la poche…_ kept its one-line width
+// and pushed the track past the screen's edge. The label is the row's item
+// that shrinks (it wraps), from no minimum width; the track never shrinks.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { device, render } from "@/test/native-host";
+
+vi.mock("react-native", () =>
+  import("@/test/native-host").then((m) => m.reactNative),
+);
+vi.mock("react-native-reanimated", async () => {
+  const { View, Text } = await import("@/test/native-host");
+  return {
+    default: { View, Text },
+    ReduceMotion: { Never: "never" },
+    useAnimatedStyle: () => ({}),
+    useSharedValue: (value: unknown) => ({ value }),
+    withSpring: (value: unknown) => value,
+  };
+});
+vi.mock("./haptics", () => ({ haptic: () => {} }));
+vi.mock("./Icon", () => ({ Icon: () => null }));
+vi.mock("./useReducedMotion", () => ({ useReducedMotion: () => false }));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
+const { Switch } = await import("./Switch");
+
+describe.each([1, 2])("A switch row at font scale %s", (fontScale) => {
+  beforeEach(() => {
+    device.fontScale = fontScale;
+  });
+
+  it("wraps its label and keeps the track whole, inside the row", () => {
+    const tree = render(
+      <Switch
+        label="Payé avec la poche…"
+        checked={false}
+        onChange={() => {}}
+      />,
+    );
+    const label = tree.text("Payé avec la poche…");
+    const row = tree.nodes.find((n) => n.props.accessibilityRole === "switch");
+    if (!row) throw new Error("no switch row");
+    expect(row.style.flexDirection).toBe("row");
+    const text = tree.itemIn(row, label);
+    expect(text.style).toMatchObject({
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
+    });
+    const track = tree.nodes.find(
+      (n) => n.parent === row.id && n.id !== text.id,
+    );
+    expect(track?.style.flexShrink).toBe(0);
+  });
+});

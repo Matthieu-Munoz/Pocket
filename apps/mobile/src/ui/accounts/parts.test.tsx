@@ -1,8 +1,12 @@
 // Comptes' rows at large font sizes (10-accessibility § Text size and zoom:
-// rows reflow, nothing truncates an amount). A name keeps a long word's width
-// scaled by the font (88dp at 100 %), and the amount (or the row's trailing
-// part) is the row's other item in a row that wraps: when both don't fit it
-// goes under the name instead of squeezing the name to a few letters a line.
+// rows reflow, the amount drops under the label at 130 %+, nothing truncates
+// an amount). The amount (or the row's trailing part) is the row's other item
+// in a row that wraps. From 130 % (Plan's line rows' threshold) the name
+// takes the whole line, so the amount always goes under it. Below, the name
+// keeps a long word's width scaled by the font (88dp at 100 %): when both
+// don't fit the amount goes under the name instead of squeezing the name to
+// a few letters a line. A pending row's foot (its age and _C’est fait_) has
+// no amount: it keeps the word's-width rule at every size.
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { device, render, type Tree } from "@/test/native-host";
@@ -197,30 +201,69 @@ const cases: [string, () => ReactNode, string, string][] = [
   ],
 ];
 
-describe.each([1, 2])("Comptes rows at font scale %s", (fontScale) => {
-  beforeEach(() => {
-    device.fontScale = fontScale;
-  });
+/** The rows whose name and amount stack from 130 % (all but the pending foot). */
+const amountCases = cases.filter(([name]) => name !== "pending row's foot");
+const footCase = cases.filter(([name]) => name === "pending row's foot");
 
-  it.each(cases)(
-    "%s: the name keeps a word's width, the amount wraps under it",
-    (_, element, name, amount) => {
-      const parts = split(render(element()), name, amount);
-      expect(parts.row.style).toMatchObject({
-        flexDirection: "row",
-        flexWrap: "wrap",
-      });
-      expect(parts.name.style).toMatchObject({
-        minWidth: 88 * fontScale,
-        flexGrow: 1,
-        flexShrink: 1,
-        flexBasis: 0,
-        maxWidth: "100%",
-      });
-      // The amount is the row's other item, never shrunk (money is whole).
-      expect(parts.amount).not.toBe(parts.name);
-      expect(parts.amount.style.flexShrink ?? 0).toBe(0);
-      expect(parts.amount.style.flex).toBeUndefined();
-    },
-  );
-});
+function expectSplitRow(parts: ReturnType<typeof split>) {
+  expect(parts.row.style).toMatchObject({
+    flexDirection: "row",
+    flexWrap: "wrap",
+  });
+  expect(parts.name.style).toMatchObject({
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    maxWidth: "100%",
+  });
+  // The amount is the row's other item, never shrunk (money is whole).
+  expect(parts.amount).not.toBe(parts.name);
+  expect(parts.amount.style.flexShrink ?? 0).toBe(0);
+  expect(parts.amount.style.flex).toBeUndefined();
+}
+
+describe.each([1, Math.fround(1.15)])(
+  "Comptes rows at font scale %s",
+  (fontScale) => {
+    beforeEach(() => {
+      device.fontScale = fontScale;
+    });
+
+    it.each(cases)(
+      "%s: the name keeps a word's width, the amount wraps under it when both don't fit",
+      (_, element, name, amount) => {
+        const parts = split(render(element()), name, amount);
+        expectSplitRow(parts);
+        expect(parts.name.style.minWidth).toBeCloseTo(88 * fontScale);
+      },
+    );
+  },
+);
+
+describe.each([Math.fround(1.3), 2])(
+  "Comptes rows at font scale %s",
+  (fontScale) => {
+    beforeEach(() => {
+      device.fontScale = fontScale;
+    });
+
+    it.each(amountCases)(
+      "%s: the amount stacks under the name",
+      (_, element, name, amount) => {
+        const parts = split(render(element()), name, amount);
+        expectSplitRow(parts);
+        // The name takes the whole line: the amount always wraps under it.
+        expect(parts.name.style.minWidth).toBe("100%");
+      },
+    );
+
+    it.each(footCase)(
+      "%s: the age keeps a word's width, the button wraps under it when both don't fit",
+      (_, element, name, amount) => {
+        const parts = split(render(element()), name, amount);
+        expectSplitRow(parts);
+        expect(parts.name.style.minWidth).toBeCloseTo(88 * fontScale);
+      },
+    );
+  },
+);

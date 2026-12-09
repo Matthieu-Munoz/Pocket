@@ -27,6 +27,7 @@ import {
   AccessibilityInfo,
   AppState,
   BackHandler,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -610,7 +611,14 @@ export function AddScreen({ params }: { params: AddParams }) {
         ) : null}
       </View>
 
-      <View style={styles.middle}>
+      {/* At large text sizes (stacked types, two transfer ends) the middle
+          outgrows the space above the keypad: it scrolls, still centered
+          when it fits. */}
+      <ScrollView
+        style={styles.middle}
+        contentContainerStyle={styles.middleContent}
+        keyboardShouldPersistTaps="handled"
+      >
         <AmountEntry
           text={draft.amount}
           prefill={draft.prefill}
@@ -719,7 +727,7 @@ export function AddScreen({ params }: { params: AddParams }) {
         <View style={styles.options}>
           <OptionsRow chips={optionChips} />
         </View>
-      </View>
+      </ScrollView>
 
       <Keypad
         onKey={onKey}
@@ -816,14 +824,16 @@ export function AddScreen({ params }: { params: AddParams }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  // Close stays at the top when the type's segments stack (large text).
   top: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     paddingHorizontal: space[1],
     gap: space[2],
   },
   types: { flex: 1, paddingEnd: space[3] },
-  middle: { flex: 1, justifyContent: "center" },
+  middle: { flex: 1 },
+  middleContent: { flexGrow: 1, justifyContent: "center" },
   ends: { paddingHorizontal: space[4], gap: space[2] },
   options: { marginTop: space[2], marginBottom: space[3] },
   potLine: {
