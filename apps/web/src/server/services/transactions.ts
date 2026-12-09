@@ -425,6 +425,11 @@ async function resolveTags(db: DbOrTx, names: string[]): Promise<Id[]> {
   const sorted = [...byKey.entries()].sort(([a], [b]) =>
     a < b ? -1 : a > b ? 1 : 0,
   );
+  // Residual risk: a sync batch holds the tags its earlier ops created until
+  // the batch commits, so a web PUT creating the same tags in the other order
+  // across two of them can still deadlock with it. Postgres breaks the
+  // deadlock (40P01): the PUT answers a 500, or the sync op is rejected
+  // without a ledger row and its resend applies it.
   await db
     .insert(tags)
     .values(sorted.map(([, name]) => ({ name })))
