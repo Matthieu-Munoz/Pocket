@@ -1,0 +1,13 @@
+# graphify: what the knowledge graph leaves out (gitignored paths are already out)
+# Brand images and generated PNGs: vision extraction of icons adds nothing
+apps/mobile/assets/
+apps/web/src/app/apple-icon.png
+apps/web/src/app/icon.svg
+apps/web/public/
+# Licences, pinned requirements, third-party research notes
+*.txt
+docs/spec/research/
+docs/superpowers/specs/*.html
+docs/superpowers/plans/*.json
+# graphify's own output
+graphify-out/

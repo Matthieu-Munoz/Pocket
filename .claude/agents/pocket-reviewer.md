@@ -12,6 +12,7 @@ The orchestrator gives you the lane's worktree path, its branch, the base branch
 
 ## What to check
 
+0. Use the knowledge graph to find what the diff touches and who depends on it: `graphify query`, `graphify path "<A>" "<B>"`, `graphify explain "<symbol>"` (CLAUDE.md § graphify). Check callers it names that the diff did not update.
 1. `git -C "<worktree>" diff phase-<N>...HEAD` is the change under review. Read it fully.
 2. Plan fit: every step of the lane's tasks is done; every pinned value is in a test; nothing outside the lane's files was edited (contract files above all).
 3. Spec fit: read the spec and design sections the tasks cite. Formulas match `docs/spec/02-concepts.md` exactly; copy matches `docs/design/09-content.md`; tokens only, no raw hex; no red near money.

@@ -53,3 +53,7 @@ scripts/brand/.cache/
 # Playwright
 test-results/
 playwright-report/
+
+# graphify knowledge graph: built in the main checkout, symlinked into lane
+# worktrees by scripts/swarm/lane.sh (no trailing slash, so the symlink matches)
+graphify-out

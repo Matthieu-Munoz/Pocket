@@ -10,3 +10,12 @@ Personal budget app. Monorepo: `apps/web` (Next.js 16, also the API), `apps/mobi
 - CI runs locally only: `pnpm verify` (add `--docker` before a deploy). No GitHub Actions workflows.
 - Never commit `.env*` files except `*.example`.
 - **Each phase runs in its own session, from kick-off to ship, never in the session the owner talks to.** That session first reads the roadmap and the earlier phases' outcomes, so it knows what was done, what comes next and why. The owner's session only coordinates. See `docs/superpowers/phase-sessions.md`.
+
+## graphify
+
+The repo has a knowledge graph of the code and the docs (spec, design, plans) in `graphify-out/` (gitignored). Lane worktrees get it as a symlink to the main checkout's copy (`scripts/swarm/lane.sh`).
+
+- Before a grep, search or source-file read for a codebase question, run `graphify query "<question>"`, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read located. `graphify path "<A>" "<B>"` traces a relationship, `graphify explain "<concept>"` explains one node, `graphify section "<heading>"` prints a Markdown section without opening the file.
+- `graphify-out/GRAPH_REPORT.md` is for broad architecture review only (god nodes, communities, surprising links).
+- The git hooks (`graphify hook install`, local to this machine) rebuild the code part of the graph after every commit, checkout or merge in the main checkout; linked worktrees skip it. After you change docs, or code outside a commit, run `graphify update .` from the main checkout (AST only, free). A doc change needs `/graphify --update` to re-extract its concepts.
+- Missing graph (fresh clone): run `/graphify .` from the main checkout, then `graphify hook install`.

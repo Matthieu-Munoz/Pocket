@@ -74,6 +74,10 @@ cmd_new() {
     psql_dev -c "create database \"$db\""
   fi
 
+  # The graphify knowledge graph lives in the main checkout (gitignored, kept
+  # current by its post-commit hook); lanes query it through a symlink.
+  [[ -d "$ROOT/graphify-out" && ! -e "$dir/graphify-out" ]] && ln -s "$ROOT/graphify-out" "$dir/graphify-out"
+
   local port
   port="$(free_port)"
   write_env "$dir" "postgres://pocket:pocket@localhost:54329/$db" "$port"

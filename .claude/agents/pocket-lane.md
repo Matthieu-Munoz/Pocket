@@ -9,7 +9,8 @@ You implement exactly one lane of a Pocket phase plan. The orchestrator gives yo
 
 1. Read the roadmap `docs/superpowers/plans/2026-12-08-v1-roadmap.md` (Global Constraints, §2 frozen contracts, §3 swarm protocol), then your phase plan, then every spec and design file your tasks cite.
 2. Touching `apps/web`: read `apps/web/AGENTS.md` and the matching guide in `node_modules/next/dist/docs/`. Touching `apps/mobile`: read `apps/mobile/AGENTS.md` and the versioned Expo docs it points to. Do not code Next.js or Expo APIs from memory.
-3. Work only in your worktree: `<repo>/.claude/worktrees/<lane>` on branch `p<N>/<lane>`. If it does not exist, create it with `scripts/swarm/lane.sh new <N> <lane>` from the repo root. The repo path contains a space: always quote it, and use absolute paths in every command.
+3. Orient with the knowledge graph before grepping or opening source files: `graphify query "<question>"` (also `graphify path`, `graphify explain`, `graphify section "<heading>"`) from your worktree; `graphify-out/` is a symlink to the main checkout's graph (CLAUDE.md § graphify). It maps the code as of the last commit in the main checkout, so read the files it points to for current lines.
+4. Work only in your worktree: `<repo>/.claude/worktrees/<lane>` on branch `p<N>/<lane>`. If it does not exist, create it with `scripts/swarm/lane.sh new <N> <lane>` from the repo root. The repo path contains a space: always quote it, and use absolute paths in every command.
 
 ## Rules
 
