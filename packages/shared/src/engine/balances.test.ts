@@ -488,12 +488,8 @@ describe("countsForMonth", () => {
       anchorMonth: "2026-01",
     } as Line;
     // Février's own occurrence (3 March) is clamped to its last day.
-    expect(dueDate(bill, "2026-02" as MonthKey, transition)).toBe(
-      "2026-02-28",
-    );
-    expect(dueDate(bill, "2026-03" as MonthKey, transition)).toBe(
-      "2026-03-03",
-    );
+    expect(dueDate(bill, "2026-02" as MonthKey, transition)).toBe("2026-02-28");
+    expect(dueDate(bill, "2026-03" as MonthKey, transition)).toBe("2026-03-03");
     const paid = tx({
       lineId: X.lines.loyer,
       amount: 78000,
