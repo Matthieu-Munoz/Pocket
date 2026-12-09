@@ -2,7 +2,23 @@
 // pocket-components.md § Money, 10-accessibility.md § Money). Strings are
 // built from digits, not from Intl currency output, which differs across ICU
 // versions (the server, browsers and Hermes would disagree on spaces).
-import type { Cents } from "../money";
+//
+// This module owns the money helpers; `src/money.ts` re-exports them under
+// their historical path (one direction only, no import cycle).
+
+/**
+ * Money is always stored and computed as an integer number of minor units
+ * (cents). Never use floats for amounts.
+ */
+export type Cents = number;
+
+export function toCents(amount: number): Cents {
+  return Math.round(amount * 100);
+}
+
+export function fromCents(cents: Cents): number {
+  return cents / 100;
+}
 
 /** Thousands separator: narrow no-break space. */
 export const NARROW_NBSP = " ";
