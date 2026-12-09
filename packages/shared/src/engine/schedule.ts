@@ -46,7 +46,8 @@ export function occursIn(line: Line, month: MonthKey): boolean {
 /**
  * The amount planned for the month: 0 if it doesn't occur; the override when
  * there is one; weekly lines `Math.round(weekly × days ÷ 7)` plus the override
- * as an extra. Rollover carry not included.
+ * as an extra. Rollover carry not included. An instalment line's last
+ * payment, with no override, is the remainder (`instalmentRemainder`).
  */
 export function plannedAmount(
   line: Line,
@@ -62,8 +63,53 @@ export function plannedAmount(
     const weekly = Math.round((line.amount * days) / 7);
     return Math.max(0, weekly + (override ?? 0));
   }
+  if (override === null && isLastInstalment(line, month)) {
+    return instalmentRemainder(line, ctx);
+  }
   // A negative override only makes sense as a weekly extra; never plan below 0.
   return Math.max(0, override ?? line.amount);
+}
+
+/**
+ * The months of an instalment line's payments: its first `instalmentCount`
+ * occurrences from `startMonth` (one a month for the lines the instalment
+ * route creates), none past `endMonth`. Fewer than the count when the end
+ * month cuts the schedule short; empty for a line without a count.
+ */
+export function instalmentMonths(line: Line): MonthKey[] {
+  const count = line.instalmentCount;
+  if (count === null || count < 1) return [];
+  const months: MonthKey[] = [];
+  // Every frequency occurs at least once a year: 12 months a payment bound the walk.
+  for (let i = 0; months.length < count && i < count * 12 + 12; i += 1) {
+    const month = addMonths(line.startMonth, i);
+    if (line.endMonth !== null && month > line.endMonth) break;
+    if (occursIn(line, month)) months.push(month);
+  }
+  return months;
+}
+
+/** Whether the month is an instalment line's last payment (its count-th occurrence). */
+function isLastInstalment(line: Line, month: MonthKey): boolean {
+  if (line.instalmentCount === null || line.instalmentTotal === null) {
+    return false;
+  }
+  const months = instalmentMonths(line);
+  return months.length === line.instalmentCount && months.at(-1) === month;
+}
+
+/**
+ * The last payment: the total less what the earlier payments plan (each its
+ * override, else the line's amount). 899,99 € in 4 at 225 € → 224,99 €; with
+ * _Chaque paiement_'s overrides on earlier months, still what makes the total.
+ */
+function instalmentRemainder(line: Line, ctx: PlanContext): Cents {
+  const earlier = instalmentMonths(line).slice(0, -1);
+  let planned = 0;
+  for (const month of earlier) {
+    planned += Math.max(0, overrideFor(line, month, ctx) ?? line.amount);
+  }
+  return Math.max(0, (line.instalmentTotal ?? 0) - planned);
 }
 
 /** The month's override amount for the line, or null. */

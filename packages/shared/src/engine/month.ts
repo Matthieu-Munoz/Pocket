@@ -11,6 +11,8 @@ import {
   todayIn,
 } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
+import type { PendingTransfer } from "../domain/transfers";
+import { potBalance } from "./balances";
 import {
   addMonths,
   budgetMonthOf,
@@ -18,6 +20,7 @@ import {
   daysLeft,
   weekOf,
 } from "./calendar";
+import { potCovered } from "./pots";
 import { occursIn, planFor, plannedAmount, plannedIn } from "./schedule";
 import type {
   AutomaticEntry,
@@ -49,13 +52,13 @@ function liveInMonth(input: MonthInput): Transaction[] {
 }
 
 /**
- * What a row adds to spending: expenses minus refunds, nothing when paid
- * from a pot (Phase 4 counts the part a pot couldn't cover), nothing for
- * income, transfers and adjustments.
+ * What a row adds to spending: expenses minus the part a pot pays
+ * (`potCovered`: its live `potRepay`, done or not), refunds back out,
+ * nothing for income, transfers and adjustments. An expense marked pot-paid
+ * with no live repay (deleted, or the pot was empty) counts in full.
  */
-function spendingOf(tx: Transaction): Cents {
-  if (tx.paidFromPotId !== null) return 0;
-  if (tx.type === "expense") return tx.amount;
+function spendingOf(tx: Transaction, pending: PendingTransfer[]): Cents {
+  if (tx.type === "expense") return tx.amount - potCovered(tx, pending);
   if (tx.type === "refund") return -tx.amount;
   return 0;
 }
@@ -63,7 +66,8 @@ function spendingOf(tx: Transaction): Cents {
 /**
  * What a row adds to a dated line's actual: expenses, income and transfers
  * in, refunds back out; adjustments nothing (they still settle the line, as
- * for `isSettled`). Pot-paid bills count as plain bills until Phase 4.
+ * for `isSettled`). The full amount: what a pot pays comes off in
+ * `committed` only (`coveredByLine`), so a due item still shows what was paid.
  */
 function actualOf(tx: Transaction): Cents {
   switch (tx.type) {
@@ -104,6 +108,50 @@ function datedActuals(
   return actuals;
 }
 
+/** Per dated line: the part of its live rows a pot pays (`potCovered`). */
+function coveredByLine(
+  live: Transaction[],
+  lines: Map<string, Line>,
+  pending: PendingTransfer[],
+): Map<string, Cents> {
+  const covered = new Map<string, Cents>();
+  for (const tx of live) {
+    const line = lineOfTx(tx, lines);
+    if (!line || line.kind === "spending" || tx.type !== "expense") continue;
+    const part = potCovered(tx, pending);
+    if (part > 0) covered.set(line.id, (covered.get(line.id) ?? 0) + part);
+  }
+  return covered;
+}
+
+/**
+ * What each pot can still cover today (`balance − owedBack`, as
+ * `potAvailable`), by pot id. A pot's account gives its starting date.
+ *
+ * `potBalance` over `input.transactions`: the pot's whole history, whatever
+ * month it counts for. An input holding only the month's rows sees only the
+ * transfers made in it, and the bill then counts in _committed_ money the
+ * pot already holds.
+ */
+function availableByPot(input: MonthInput): Map<string, Cents> {
+  const startingDates = new Map(
+    input.accounts.map((a) => [a.id, a.startingDate]),
+  );
+  const available = new Map<string, Cents>();
+  for (const pot of input.pots) {
+    const startingDate = startingDates.get(pot.accountId);
+    if (startingDate === undefined) continue;
+    const { balance, owedBack } = potBalance(
+      pot,
+      input.transactions,
+      input.pendingTransfers,
+      startingDate,
+    );
+    available.set(pot.id, balance - owedBack);
+  }
+  return available;
+}
+
 /** The days of today's week (Monday to Sunday) inside the range, from today on. */
 function daysLeftInWeek(range: DateRange, today: IsoDate): number {
   const week = weekOf(today);
@@ -124,18 +172,29 @@ function daysLeftInWeek(range: DateRange, today: IsoDate): number {
  * - expected income: income lines at their actual when settled, else planned,
  *   plus income with no line;
  * - committed: bill and savings lines the same way (a dated line paid in a
- *   month it isn't planned in still counts its actual);
- * - spent: expenses − refunds on spending lines and hors plan, pot-paid left
- *   out; `beforePocketSpent` is the before-Pocket part of it;
+ *   month it isn't planned in still counts its actual), less what a pot
+ *   pays: a settled line its rows' `potCovered`; an unsettled bill paid from
+ *   a pot only what the pot can't cover today, `max(0, planned − available)`,
+ *   bills sharing a pot drawing on it in plan order;
+ * - spent: expenses − refunds on spending lines and hors plan, less what a
+ *   pot pays (`potCovered`); `beforePocketSpent` is the before-Pocket part
+ *   of it;
  * - carried in: every carried entry into the month.
  *
  * _Par jour_ = floor(left ÷ days left), _cette semaine_ = floor(left × days
  * left in this week inside the month ÷ days left); both 0 when left ≤ 0.
+ *
+ * Input: the rows counting for the month, plus, as soon as a bill paid from
+ * a pot isn't settled yet, every live transfer and adjustment touching that
+ * pot (`potId` or `toPotId`), from any month (`PlanContext`: "transactions:
+ * all of them"). Without them the pot's available amount is wrong.
  */
 export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
   const lines = linesById(input);
   const live = liveInMonth(input);
   const actuals = datedActuals(live, lines);
+  const pending = input.pendingTransfers;
+  const covered = coveredByLine(live, lines, pending);
 
   let spent = 0;
   let beforePocketSpent = 0;
@@ -143,7 +202,7 @@ export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
   for (const tx of live) {
     const line = lineOfTx(tx, lines);
     if (line && line.kind !== "spending") continue;
-    const spending = spendingOf(tx);
+    const spending = spendingOf(tx, pending);
     spent += spending;
     if (tx.beforePocket) beforePocketSpent += spending;
     if (!line && tx.type === "income") expectedIncome += tx.amount;
@@ -155,14 +214,32 @@ export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
     if (line.kind === "income") expectedIncome += amount;
     else committed += amount;
   };
+  const settledPart = (lineId: string, actual: Cents) =>
+    actual - (covered.get(lineId) ?? 0);
+  let available: Map<string, Cents> | null = null;
   for (const p of planFor(input.month, input)) {
     if (p.line.kind === "spending") continue;
     counted.add(p.line.id);
-    add(p.line, actuals.get(p.line.id) ?? p.planned + p.carried);
+    const actual = actuals.get(p.line.id);
+    if (actual !== undefined) {
+      add(p.line, settledPart(p.line.id, actual));
+      continue;
+    }
+    const planned = p.planned + p.carried;
+    const potId = p.line.kind === "bill" ? p.line.paidFromPotId : null;
+    if (potId === null || planned <= 0) {
+      add(p.line, planned);
+      continue;
+    }
+    available ??= availableByPot(input);
+    const left = available.get(potId) ?? 0;
+    const fromPot = Math.min(Math.max(left, 0), planned);
+    available.set(potId, left - fromPot);
+    add(p.line, planned - fromPot);
   }
   for (const [lineId, actual] of actuals) {
     const line = lines.get(lineId);
-    if (line && !counted.has(lineId)) add(line, actual);
+    if (line && !counted.has(lineId)) add(line, settledPart(lineId, actual));
   }
 
   const carriedIn = input.carried
@@ -207,12 +284,13 @@ export function lineProgress(
   input: MonthInput,
   today: IsoDate,
 ): LineProgress[] {
+  const pending = input.pendingTransfers;
   const spentByLine = new Map<string, Cents>();
   for (const tx of liveInMonth(input)) {
     if (tx.lineId === null) continue;
     spentByLine.set(
       tx.lineId,
-      (spentByLine.get(tx.lineId) ?? 0) + spendingOf(tx),
+      (spentByLine.get(tx.lineId) ?? 0) + spendingOf(tx, pending),
     );
   }
   const week = weekOf(nearestDay(input.range, today));
@@ -242,6 +320,7 @@ export function lineProgress(
                 movedIn.get(p.line.id) === week.start ? p.override : null,
                 week,
                 input.transactions,
+                pending,
               )
             : null,
       };
@@ -260,12 +339,13 @@ function weekProgress(
   extra: Cents | null,
   week: DateRange,
   transactions: Transaction[],
+  pending: PendingTransfer[],
 ): NonNullable<LineProgress["week"]> {
   let spent = 0;
   for (const tx of transactions) {
     if (tx.deletedAt !== null || tx.lineId !== line.id) continue;
     if (tx.date < week.start || tx.date > week.end) continue;
-    spent += spendingOf(tx);
+    spent += spendingOf(tx, pending);
   }
   const planned = Math.max(0, line.amount + (extra ?? 0));
   return {

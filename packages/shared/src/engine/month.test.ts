@@ -4,6 +4,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import type { Line, LineOverride } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
+import type { PendingTransfer } from "../domain/transfers";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
 import {
@@ -73,6 +74,33 @@ function override(
     amount,
     createdAt: "2026-12-10T18:00:00.000Z",
     updatedAt: "2026-12-10T18:00:00.000Z",
+  };
+}
+
+/** A live, undone potRepay from `potId` (Voyage unless given) for the expense `source`. */
+function repay(
+  source: Transaction,
+  amount: number,
+  potId: Id = X.pots.voyage,
+  extra: Partial<PendingTransfer> = {},
+): PendingTransfer {
+  seq += 1;
+  return {
+    id: `01939a00-0000-7000-8000-${seq.toString(16).padStart(12, "d")}` as Id,
+    kind: "potRepay",
+    fromAccountId: X.accounts.livretA,
+    fromPotId: potId,
+    toAccountId: source.accountId,
+    toPotId: null,
+    amount,
+    sourceTransactionId: source.id,
+    sourceMonth: DEC,
+    doneAt: null,
+    transferTransactionId: null,
+    deletedAt: null,
+    createdAt: "2026-12-10T18:00:00.000Z",
+    updatedAt: "2026-12-10T18:00:00.000Z",
+    ...extra,
   };
 }
 
@@ -243,10 +271,12 @@ describe("month: leftToSpend (phase 3 plan Task E1)", () => {
     });
   });
 
-  it("leaves out an expense paid from a pot", () => {
-    const fromPot = withData({
-      transactions: [tx({ amount: 9000, paidFromPotId: X.pots.voyage })],
-    });
+  it("leaves out an expense its pot covers in full", () => {
+    const paid = tx({ amount: 9000, paidFromPotId: X.pots.voyage });
+    const fromPot = {
+      ...withData({ transactions: [paid] }),
+      pendingTransfers: [...input.pendingTransfers, repay(paid, 9000)],
+    };
     expect(leftToSpend(fromPot, today)).toEqual(GOLDEN);
   });
 
@@ -532,17 +562,25 @@ describe("month: lineProgress (phase 3 plan Task E2)", () => {
   });
 
   it("lowers spent by a refund, leaves out pot-paid and deleted rows", () => {
-    const rows = withData({
-      transactions: [
-        tx({ lineId: L.sorties, type: "refund", amount: 1500 }),
-        tx({ lineId: L.sorties, amount: 9000, paidFromPotId: X.pots.voyage }),
-        tx({
-          lineId: L.sorties,
-          amount: 700,
-          deletedAt: "2026-12-10T19:00:00.000Z",
-        }),
-      ],
+    const paid = tx({
+      lineId: L.sorties,
+      amount: 9000,
+      paidFromPotId: X.pots.voyage,
     });
+    const rows = {
+      ...withData({
+        transactions: [
+          tx({ lineId: L.sorties, type: "refund", amount: 1500 }),
+          paid,
+          tx({
+            lineId: L.sorties,
+            amount: 700,
+            deletedAt: "2026-12-10T19:00:00.000Z",
+          }),
+        ],
+      }),
+      pendingTransfers: [...input.pendingTransfers, repay(paid, 9000)],
+    };
     expect(of(L.sorties, rows)).toMatchObject({ spent: 6500, over: 500 });
   });
 
@@ -1288,17 +1326,246 @@ describe("month: moving money (Phase 3, phase 3 plan Task E4)", () => {
 
 // Phase 4 plan, Task E2 (Decisions, What counts in the month).
 describe("month: pots and loans (Phase 4, engine-pots)", () => {
-  it.todo(
-    "an expense of 250 € (25000) whose potRepay is 180 € (18000): 70 € (7000) counts in spent",
-  );
-  it.todo("the golden figures are unchanged (leftToSpend 78565)");
-  it.todo(
-    "a pot-paid bill settled by 35000 with a potRepay of 35000 adds 0 to committed",
-  );
-  it.todo("the same with a potRepay of 30000 adds 5000 to committed");
-  it.todo(
-    "a pot-paid bill not settled, planned 35000, pot available 35004 adds 0 to committed",
-  );
-  it.todo("the same with the pot available at 30000 adds 5000 to committed");
-  it.todo("lineProgress counts only the uncovered part of a pot-paid expense");
+  const P = X.pots;
+  /** The December input with extra rows and pending transfers. */
+  const withPots = (
+    extra: {
+      transactions?: Transaction[];
+      pendingTransfers?: PendingTransfer[];
+    },
+    base: MonthInput = input,
+  ): MonthInput => ({
+    ...base,
+    transactions: [...base.transactions, ...(extra.transactions ?? [])],
+    pendingTransfers: [
+      ...base.pendingTransfers,
+      ...(extra.pendingTransfers ?? []),
+    ],
+  });
+
+  /** December with Assurance auto (350 €, paid from Provision) due on the 30th. */
+  const insuranceInDecember: MonthInput = {
+    ...input,
+    lines: input.lines.map((l) =>
+      l.id === L.assuranceAuto ? { ...l, anchorMonth: DEC } : l,
+    ),
+  };
+  /** That input with Provision holding `balance` (nothing owed back). */
+  const provisionAt = (balance: number): MonthInput => ({
+    ...insuranceInDecember,
+    pots: insuranceInDecember.pots.map((p) =>
+      p.id === P.provision ? { ...p, startingBalance: balance } : p,
+    ),
+  });
+  const insurancePaid = (amount = 35000) =>
+    tx({
+      amount,
+      lineId: L.assuranceAuto,
+      paidFromPotId: P.provision,
+      source: "automatic",
+    });
+
+  it("an expense of 250 € (25000) whose potRepay is 180 € (18000): 70 € (7000) counts in spent", () => {
+    const expense = tx({ amount: 25000, paidFromPotId: P.voyage });
+    const data = withPots({
+      transactions: [expense],
+      pendingTransfers: [repay(expense, 18000)],
+    });
+    expect(leftToSpend(data, today)).toMatchObject({
+      spent: GOLDEN.spent + 7000,
+      leftToSpend: GOLDEN.leftToSpend - 7000,
+    });
+  });
+
+  it("a done potRepay still covers its expense", () => {
+    const expense = tx({ amount: 25000, paidFromPotId: P.voyage });
+    const data = withPots({
+      transactions: [expense],
+      pendingTransfers: [
+        repay(expense, 18000, P.voyage, {
+          doneAt: "2026-12-10T19:00:00.000Z",
+        }),
+      ],
+    });
+    expect(leftToSpend(data, today).spent).toBe(GOLDEN.spent + 7000);
+  });
+
+  it("deleting its pending transfer makes the whole expense count", () => {
+    const expense = tx({ amount: 25000, paidFromPotId: P.voyage });
+    const data = withPots({
+      transactions: [expense],
+      pendingTransfers: [
+        repay(expense, 18000, P.voyage, {
+          deletedAt: "2026-12-10T19:00:00.000Z",
+        }),
+      ],
+    });
+    expect(leftToSpend(data, today).spent).toBe(GOLDEN.spent + 25000);
+  });
+
+  it("the golden figures are unchanged (leftToSpend 78565)", () => {
+    expect(leftToSpend(input, today)).toEqual(GOLDEN);
+  });
+
+  it("a pot-paid bill settled by 35000 with a potRepay of 35000 adds 0 to committed", () => {
+    const paid = insurancePaid();
+    const data = withPots(
+      {
+        transactions: [paid],
+        pendingTransfers: [repay(paid, 35000, P.provision)],
+      },
+      insuranceInDecember,
+    );
+    expect(leftToSpend(data, today)).toMatchObject({
+      committed: GOLDEN.committed,
+      leftToSpend: GOLDEN.leftToSpend,
+    });
+  });
+
+  it("the same with a potRepay of 30000 adds 5000 to committed", () => {
+    const paid = insurancePaid();
+    const data = withPots(
+      {
+        transactions: [paid],
+        pendingTransfers: [repay(paid, 30000, P.provision)],
+      },
+      insuranceInDecember,
+    );
+    expect(leftToSpend(data, today).committed).toBe(GOLDEN.committed + 5000);
+  });
+
+  it("a settled pot-paid bill whose repay was deleted counts its whole actual", () => {
+    const paid = insurancePaid();
+    const data = withPots(
+      {
+        transactions: [paid],
+        pendingTransfers: [
+          repay(paid, 35000, P.provision, {
+            deletedAt: "2026-12-10T19:00:00.000Z",
+          }),
+        ],
+      },
+      insuranceInDecember,
+    );
+    expect(leftToSpend(data, today).committed).toBe(GOLDEN.committed + 35000);
+  });
+
+  it("a pot-paid bill not settled, planned 35000, pot available 35004 adds 0 to committed", () => {
+    expect(leftToSpend(provisionAt(35004), today).committed).toBe(
+      GOLDEN.committed,
+    );
+  });
+
+  it("the same with the pot available at 30000 adds 5000 to committed", () => {
+    expect(leftToSpend(provisionAt(30000), today).committed).toBe(
+      GOLDEN.committed + 5000,
+    );
+  });
+
+  it("an unsettled pot-paid bill counts what the seed's Provision (116,68 €) can't cover", () => {
+    expect(leftToSpend(insuranceInDecember, today).committed).toBe(
+      GOLDEN.committed + 35000 - 11668,
+    );
+  });
+
+  it("what the pot owes back isn't available to an unsettled bill", () => {
+    const other = tx({ amount: 10000, paidFromPotId: P.provision });
+    const data = withPots(
+      { pendingTransfers: [repay(other, 10000, P.provision)] },
+      provisionAt(35004),
+    );
+    // Available 35004 − 10000 = 25004: 9996 of the bill counts.
+    expect(leftToSpend(data, today).committed).toBe(GOLDEN.committed + 9996);
+  });
+
+  it("an unsettled pot-paid bill sees the pot's money from earlier months (input.transactions holds its whole history)", () => {
+    // Provision from 0, filled by 29,17 € on 29 décembre and 28 janvier;
+    // Assurance auto due in février, not paid yet.
+    const FEB = "2027-02" as MonthKey;
+    const feb = buildMonthInput(W, FEB);
+    const empty: MonthInput = {
+      ...feb,
+      pots: feb.pots.map((p) =>
+        p.id === P.provision ? { ...p, startingBalance: 0 } : p,
+      ),
+      lines: feb.lines.map((l) =>
+        l.id === L.assuranceAuto ? { ...l, anchorMonth: FEB } : l,
+      ),
+    };
+    const filled = (date: string) =>
+      tx({
+        type: "transfer",
+        amount: 2917,
+        date,
+        toAccountId: X.accounts.livretA,
+        toPotId: P.provision,
+      });
+    const funded: MonthInput = {
+      ...empty,
+      transactions: [
+        ...empty.transactions,
+        filled("2026-12-29"),
+        filled("2027-01-28"),
+      ],
+    };
+    const at = "2027-02-10" as IsoDate;
+    expect(leftToSpend(funded, at).committed).toBe(
+      leftToSpend(empty, at).committed - 5834,
+    );
+    expect(leftToSpend(funded, at).committed).toBe(180931);
+  });
+
+  it("two unsettled bills on one pot share what it has, in plan order", () => {
+    const second: Line = {
+      ...(insuranceInDecember.lines.find(
+        (l) => l.id === L.assuranceAuto,
+      ) as Line),
+      id: "01939a00-0000-7000-8000-0000000000c1" as Id,
+      name: "Contrôle technique",
+      amount: 20000,
+      sortOrder: 9,
+    };
+    const data: MonthInput = {
+      ...provisionAt(40000),
+      lines: [...provisionAt(40000).lines, second],
+    };
+    // 35000 + 20000 planned, 40000 available: 15000 counts.
+    expect(leftToSpend(data, today).committed).toBe(GOLDEN.committed + 15000);
+  });
+
+  it("lineProgress counts only the uncovered part of a pot-paid expense", () => {
+    const sorties = tx({
+      amount: 5000,
+      lineId: L.sorties,
+      paidFromPotId: P.voyage,
+    });
+    const courses = tx({
+      amount: 4000,
+      lineId: L.courses,
+      paidFromPotId: P.voyage,
+    });
+    const data = withPots({
+      transactions: [sorties, courses],
+      pendingTransfers: [repay(sorties, 3000), repay(courses, 4000)],
+    });
+    const of = (lineId: Id) =>
+      lineProgress(data, today).find((p) => p.lineId === lineId);
+    expect(of(L.sorties)).toMatchObject({ spent: 8000 + 2000, over: 4000 });
+    expect(of(L.courses)).toMatchObject({
+      spent: 6430,
+      week: { spent: 2200 },
+    });
+  });
+
+  it("a pot-paid expense counts in full on a line until it has a repay", () => {
+    const sorties = tx({
+      amount: 5000,
+      lineId: L.sorties,
+      paidFromPotId: P.voyage,
+    });
+    const data = withPots({ transactions: [sorties] });
+    expect(
+      lineProgress(data, today).find((p) => p.lineId === L.sorties)?.spent,
+    ).toBe(8000 + 5000);
+  });
 });

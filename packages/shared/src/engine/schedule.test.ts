@@ -343,6 +343,57 @@ describe("negative overrides", () => {
   });
 });
 
+// Phase 4 plan, Task E3: the schedule plans an instalment's last payment at
+// the remainder, with no override.
+describe("plannedAmount: instalments (Phase 4, engine-pots)", () => {
+  const months = ["2027-01", "2027-02", "2027-03", "2027-04"] as MonthKey[];
+  const computer = line({
+    kind: "bill",
+    amount: 22500,
+    dueDay: 8,
+    startMonth: "2027-01",
+    endMonth: "2027-04",
+    instalmentTotal: 89999,
+    instalmentCount: 4,
+  });
+  const plans = (l: Line, c = ctx) => months.map((m) => plannedAmount(l, m, c));
+
+  it("899,99 € in 4 plans 225,00 € in janvier–mars and 224,99 € in avril", () => {
+    expect(plans(computer)).toEqual([22500, 22500, 22500, 22499]);
+  });
+
+  it("an override on that last month still wins", () => {
+    const c = { ...ctx, overrides: [override(computer.id, "2027-04", 20000)] };
+    expect(plans(computer, c)).toEqual([22500, 22500, 22500, 20000]);
+  });
+
+  it("an even split plans the same amount every month (Ordinateur, 4 × 300 €)", () => {
+    const ordinateur = fixtureLine(X.lines.ordinateur);
+    expect(
+      ["2026-11", "2026-12", "2027-01", "2027-02"].map((m) =>
+        plannedAmount(ordinateur, m as MonthKey, ctx),
+      ),
+    ).toEqual([30000, 30000, 30000, 30000]);
+    expect(plannedAmount(ordinateur, "2027-03" as MonthKey, ctx)).toBe(0);
+  });
+
+  it("the last month takes what the earlier months' plan leaves of the total (Chaque paiement)", () => {
+    // 350 € as 50 + 100 + 100 + 100: amount 100 €, one override for janvier.
+    const uneven = {
+      ...computer,
+      amount: 10000,
+      instalmentTotal: 35000,
+    };
+    const c = { ...ctx, overrides: [override(computer.id, "2027-01", 5000)] };
+    expect(plans(uneven, c)).toEqual([5000, 10000, 10000, 10000]);
+  });
+
+  it("a line without an instalment count plans its amount in its end month", () => {
+    const plain = { ...computer, instalmentTotal: null, instalmentCount: null };
+    expect(plans(plain)).toEqual([22500, 22500, 22500, 22500]);
+  });
+});
+
 describe("dueDate in a start-day transition", () => {
   // start day 5 until février 2027, 1 from mars 2027: budget month février
   // runs 5 Feb → 28 Feb (24 days) and holds no 3rd, so the bill falls on its

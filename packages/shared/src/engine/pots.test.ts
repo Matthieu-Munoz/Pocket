@@ -1,7 +1,9 @@
-// engine-pots lane (Phase 4). The todos are the Phase 4 plan's Tasks E1, E3
-// and E4, with the seed figures at 2026-12-10.
+// engine-pots lane (Phase 4): the Phase 4 plan's Tasks E1, E3 and E4, with
+// the seed figures at 2026-12-10.
 import { describe, expect, it } from "vitest";
-import type { IsoDate, MonthKey } from "../domain/primitives";
+import type { Line } from "../domain/lines";
+import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import type { Transaction } from "../domain/transactions";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
 import {
@@ -14,7 +16,7 @@ import {
   setAsideProposal,
   spendFromPot,
 } from "./pots";
-import { NotImplementedError } from "./types";
+import type { MonthInput } from "./types";
 
 const voyage = W.pots.find((p) => p.id === X.pots.voyage);
 const pretAuto = W.accounts.find((a) => a.id === X.accounts.pretAuto);
@@ -80,62 +82,421 @@ describe("covering from a pot (Task E1)", () => {
 });
 
 describe("instalments and set-asides (Task E3)", () => {
-  it.todo("setAsideMonthly(35000, 12): 350 € ÷ 12 is 29,17 € (2917)");
-  it.todo(
-    "setAsideProposal(35000, yearly, 2027-07, 2026-08) → { cycleMonths: 12, cycle: 2917, catchUp: null }",
-  );
-  it.todo(
-    "setAsideProposal(35000, yearly, 2027-07, 2027-01) → catchUp { months: 7, monthly: 5000 }",
-  );
-  it.todo("setAsideProposal(…, every3, …) → cycleMonths 3");
-  it.todo(
-    "instalmentProgress(Ordinateur) at 2026-12-10 → { count: 4, made: 2, paid: 60000, toPay: 60000, lastMonth: 2027-02 }",
-  );
+  const JUL = "2027-07" as MonthKey;
+
+  it("setAsideMonthly(35000, 12): 350 € ÷ 12 is 29,17 € (2917)", () => {
+    expect(setAsideMonthly(35000, 12)).toBe(2917);
+  });
+  it("setAsideMonthly rounds up to the cent and divides evenly when it can", () => {
+    expect(setAsideMonthly(35000, 7)).toBe(5000);
+    expect(setAsideMonthly(10000, 3)).toBe(3334);
+    expect(setAsideMonthly(35000, 1)).toBe(35000);
+  });
+  it("setAsideMonthly throws a RangeError for fewer than one month", () => {
+    expect(() => setAsideMonthly(35000, 0)).toThrow(RangeError);
+    expect(() => setAsideMonthly(35000, 1.5)).toThrow(RangeError);
+  });
+
+  it("setAsideProposal(35000, yearly, 2027-07, 2026-08) → { cycleMonths: 12, cycle: 2917, catchUp: null }", () => {
+    expect(
+      setAsideProposal(35000, "yearly", JUL, "2026-08" as MonthKey),
+    ).toEqual({ cycleMonths: 12, cycle: 2917, catchUp: null });
+  });
+  it("setAsideProposal(35000, yearly, 2027-07, 2027-01) → catchUp { months: 7, monthly: 5000 }", () => {
+    expect(
+      setAsideProposal(35000, "yearly", JUL, "2027-01" as MonthKey),
+    ).toEqual({
+      cycleMonths: 12,
+      cycle: 2917,
+      catchUp: { months: 7, monthly: 5000 },
+    });
+  });
+  it("setAsideProposal(…, every3, …) → cycleMonths 3", () => {
+    expect(
+      setAsideProposal(35000, "every3", JUL, "2027-05" as MonthKey),
+    ).toEqual({ cycleMonths: 3, cycle: 11667, catchUp: null });
+    expect(
+      setAsideProposal(35000, "every6", JUL, "2027-05" as MonthKey),
+    ).toEqual({
+      cycleMonths: 6,
+      cycle: 5834,
+      catchUp: { months: 3, monthly: 11667 },
+    });
+    expect(
+      setAsideProposal(35000, "every2", JUL, "2027-06" as MonthKey).cycleMonths,
+    ).toBe(2);
+  });
+  it("setAsideProposal: saving from the bill's own month is a one-month catch-up", () => {
+    expect(setAsideProposal(35000, "yearly", JUL, JUL).catchUp).toEqual({
+      months: 1,
+      monthly: 35000,
+    });
+  });
+  it("setAsideProposal: a first bill before the savings start aims at the next one", () => {
+    // juillet 2027 is gone by septembre: the next bill is juillet 2028, 11 months on.
+    expect(
+      setAsideProposal(35000, "yearly", JUL, "2027-09" as MonthKey),
+    ).toEqual({
+      cycleMonths: 12,
+      cycle: 2917,
+      catchUp: { months: 11, monthly: 3182 },
+    });
+  });
+
+  const withOrdinateur: MonthInput = {
+    ...buildMonthInput(W, "2026-12" as MonthKey),
+    lines: W.lines,
+    transactions: W.transactions,
+  };
+
+  it("instalmentProgress(Ordinateur) at 2026-12-10 → { count: 4, made: 2, paid: 60000, toPay: 60000, lastMonth: 2027-02 }", () => {
+    expect(instalmentProgress(ordinateur, withOrdinateur)).toEqual({
+      count: 4,
+      made: 2,
+      paid: 60000,
+      toPay: 60000,
+      lastMonth: "2027-02",
+      payments: [
+        { month: "2026-11", amount: 30000, settled: true },
+        { month: "2026-12", amount: 30000, settled: true },
+        { month: "2027-01", amount: 30000, settled: false },
+        { month: "2027-02", amount: 30000, settled: false },
+      ],
+    });
+  });
+  it("instalmentProgress reads the line's rows from every month, not only input.month's", () => {
+    // January's input still sees November and December paid; with only
+    // December's rows, November would show as unpaid.
+    const january: MonthInput = {
+      ...buildMonthInput(W, "2027-01" as MonthKey),
+      lines: W.lines,
+      transactions: W.transactions,
+    };
+    expect(instalmentProgress(ordinateur, january)).toMatchObject({
+      made: 2,
+      paid: 60000,
+      toPay: 60000,
+    });
+    const decemberOnly: MonthInput = {
+      ...withOrdinateur,
+      transactions: W.transactions.filter(
+        (t) => t.id !== X.transactions.ordinateurNovembre,
+      ),
+    };
+    expect(instalmentProgress(ordinateur, decemberOnly)).toMatchObject({
+      made: 1,
+      paid: 30000,
+      toPay: 90000,
+    });
+  });
+  it("instalmentProgress: a settled month counts its actual, the rest its plan with the remainder last", () => {
+    const computer: Line = {
+      ...ordinateur,
+      amount: 22500,
+      instalmentTotal: 89999,
+      startMonth: "2026-11" as MonthKey,
+      endMonth: "2027-02" as MonthKey,
+    };
+    const paidLess = W.transactions.map((t) =>
+      t.id === X.transactions.ordinateurNovembre ? { ...t, amount: 22000 } : t,
+    );
+    const deleted = paidLess.map((t) =>
+      t.id === X.transactions.ordinateurDecembre
+        ? { ...t, deletedAt: "2026-12-09T10:00:00.000Z" }
+        : t,
+    );
+    expect(
+      instalmentProgress(computer, {
+        ...withOrdinateur,
+        lines: [computer],
+        transactions: deleted,
+      }),
+    ).toEqual({
+      count: 4,
+      made: 1,
+      paid: 22000,
+      toPay: 22500 + 22500 + 22499,
+      lastMonth: "2027-02",
+      payments: [
+        { month: "2026-11", amount: 22000, settled: true },
+        { month: "2026-12", amount: 22500, settled: false },
+        { month: "2027-01", amount: 22500, settled: false },
+        { month: "2027-02", amount: 22499, settled: false },
+      ],
+    });
+  });
 });
 
 describe("pace and loans (Task E4)", () => {
-  it.todo(
-    "Voyage (1 800 €, 180 € owed back) at 200 €/month reaches 2 820 € (282000) in June 2027: months 6, neededMonthly 23000, reachedIn null",
-  );
-  it.todo(
-    "Voyage at 300 €/month → neededMonthly null, reachedIn the first month at or past 3 000 €",
-  );
-  it.todo(
-    "Provision assurance auto → fromBill Assurance auto, target 35000 in 2027-07, months 8, projectedAtTarget 35004, neededMonthly null",
-  );
-  it.todo("Épargne générale (no target) → monthly 10000, target fields null");
-  it.todo("a target month passed → projectedAtTarget null");
-  it.todo(
-    "loanProgress(Prêt auto, 324000) → payment 21600, endMonth 2028-03, made 33, total 48, remainingPayments 15, projectedEnd 2028-03",
-  );
-  it.todo(
-    "loanProgress(Prêt étudiant, 123500), December not settled → made 23, total 36, remainingPayments 13, projectedEnd 2027-12",
-  );
-  it.todo(
-    "a loan line starting at the first budget month → made and total null",
-  );
-  it.todo("remaining 0 → paidOff true");
-  it.todo("a loan with no bill line → lineId null, payment fields null");
-});
+  const DEC = "2026-12" as MonthKey;
+  const today = W.today as IsoDate;
+  const input = buildMonthInput(W, DEC);
+  const pot = (id: string, balance: number, owedBack = 0) => {
+    const found = W.pots.find((p) => p.id === id);
+    if (!found) throw new Error(`no pot ${id}`);
+    return { ...found, balance, owedBack };
+  };
+  const voyageNow = pot(X.pots.voyage, 180000, 18000);
+  const provisionNow = pot(X.pots.provision, 11668);
+  const epargneNow = pot(X.pots.epargneGenerale, 408000);
+  /** The input with one line changed. */
+  const withLine = (id: string, change: Partial<Line>): MonthInput => ({
+    ...input,
+    lines: input.lines.map((l) => (l.id === id ? { ...l, ...change } : l)),
+  });
 
-describe("pots (Phase 4)", () => {
-  it("is a stub until Phase 4", () => {
-    const pot = { ...voyage, balance: 180000, owedBack: 18000 };
-    const input = buildMonthInput(W, "2026-12" as MonthKey);
-    const today = W.today as IsoDate;
-    const calls = [
-      () => setAsideMonthly(35000, 12),
-      () => potTargetPace(pot, input, today),
-      () =>
-        setAsideProposal(
-          35000,
-          "yearly",
-          "2027-07" as MonthKey,
-          "2026-08" as MonthKey,
-        ),
-      () => loanProgress(pretAuto, input, 324000),
-      () => instalmentProgress(ordinateur, input),
-    ];
-    for (const call of calls) expect(call).toThrow(NotImplementedError);
+  it("Voyage (1 800 €, 180 € owed back) at 200 €/month reaches 2 820 € (282000) in June 2027: months 6, neededMonthly 23000, reachedIn null", () => {
+    expect(potTargetPace(voyageNow, input, today)).toEqual({
+      monthly: 20000,
+      months: 6,
+      targetAmount: 300000,
+      targetMonth: "2027-06",
+      projectedAtTarget: 282000,
+      neededMonthly: 23000,
+      reachedIn: null,
+      fromBill: null,
+    });
+  });
+
+  it("Voyage at 300 €/month → neededMonthly null, reachedIn the first month at or past 3 000 €", () => {
+    const faster = withLine(X.lines.voyage, { amount: 30000 });
+    // 1 620 € + 5 × 300 € = 3 120 € in mai.
+    expect(potTargetPace(voyageNow, faster, today)).toMatchObject({
+      monthly: 30000,
+      months: 6,
+      projectedAtTarget: 342000,
+      neededMonthly: null,
+      reachedIn: "2027-05",
+    });
+  });
+
+  it("Voyage counts December when its savings isn't settled yet", () => {
+    const unsettled = {
+      ...input,
+      transactions: input.transactions.filter(
+        (t) => t.id !== X.transactions.virementVoyage,
+      ),
+    };
+    // 1 600 € in the pot, 180 € owed back: 1 420 € + 7 × 200 € = 2 820 €.
+    expect(
+      potTargetPace(pot(X.pots.voyage, 160000, 18000), unsettled, today),
+    ).toMatchObject({ months: 7, projectedAtTarget: 282000 });
+  });
+
+  it("an override counts in its month; a line that ends before the target stops there", () => {
+    const changed: MonthInput = {
+      ...withLine(X.lines.voyage, { endMonth: "2027-04" as MonthKey }),
+      overrides: [
+        {
+          id: "01939a00-0000-7000-8000-0000000000e1" as Id,
+          lineId: X.lines.voyage,
+          month: "2027-02" as MonthKey,
+          amount: 0,
+          createdAt: "2026-12-10T18:00:00.000Z",
+          updatedAt: "2026-12-10T18:00:00.000Z",
+        },
+      ],
+    };
+    // janvier, mars, avril: 1 620 € + 3 × 200 € = 2 220 €; 1 380 € over 6 months.
+    expect(potTargetPace(voyageNow, changed, today)).toMatchObject({
+      months: 6,
+      projectedAtTarget: 222000,
+      neededMonthly: 23000,
+    });
+  });
+
+  it("Provision assurance auto → fromBill Assurance auto, target 35000 in 2027-07, months 8, projectedAtTarget 35004, neededMonthly null", () => {
+    expect(potTargetPace(provisionNow, input, today)).toEqual({
+      monthly: 2917,
+      months: 8,
+      targetAmount: 35000,
+      targetMonth: "2027-07",
+      projectedAtTarget: 35004,
+      neededMonthly: null,
+      reachedIn: "2027-07",
+      fromBill: X.lines.assuranceAuto,
+    });
+  });
+
+  it("a set-aside pot takes its target from its bill, not its own fields", () => {
+    const noFields = { ...provisionNow, targetAmount: null, targetMonth: null };
+    expect(potTargetPace(noFields, input, today)).toMatchObject({
+      targetAmount: 35000,
+      targetMonth: "2027-07",
+      fromBill: X.lines.assuranceAuto,
+    });
+    // A bill already paid this month aims at its next occurrence.
+    const dueNow = withLine(X.lines.assuranceAuto, {
+      anchorMonth: DEC,
+      amount: 36000,
+    });
+    const paid = {
+      ...dueNow,
+      transactions: [
+        ...dueNow.transactions,
+        {
+          ...(input.transactions[0] as Transaction),
+          id: "01939a00-0000-7000-8000-0000000000e2" as Id,
+          type: "expense",
+          amount: 36000,
+          date: today,
+          countsFor: null,
+          lineId: X.lines.assuranceAuto,
+          paidFromPotId: X.pots.provision,
+          deletedAt: null,
+        } as Transaction,
+      ],
+    };
+    expect(potTargetPace(provisionNow, dueNow, today)).toMatchObject({
+      targetAmount: 36000,
+      targetMonth: DEC,
+      months: 1,
+    });
+    expect(potTargetPace(provisionNow, paid, today)).toMatchObject({
+      targetAmount: 36000,
+      targetMonth: "2027-12",
+    });
+  });
+
+  it("Épargne générale (no target) → monthly 10000, target fields null", () => {
+    expect(potTargetPace(epargneNow, input, today)).toEqual({
+      monthly: 10000,
+      months: 0,
+      targetAmount: null,
+      targetMonth: null,
+      projectedAtTarget: null,
+      neededMonthly: null,
+      reachedIn: null,
+      fromBill: null,
+    });
+  });
+
+  it("a pot no savings line feeds plans 0 a month and needs the whole gap", () => {
+    const noLine = {
+      ...input,
+      lines: input.lines.filter((l) => l.id !== X.lines.voyage),
+    };
+    // (3 000 − 1 620) ÷ 7 months (décembre → juin) = 197,14… → 198 €.
+    expect(potTargetPace(voyageNow, noLine, today)).toMatchObject({
+      monthly: 0,
+      months: 7,
+      projectedAtTarget: 162000,
+      neededMonthly: 19800,
+      reachedIn: null,
+    });
+  });
+
+  it("a target already reached is reached this month", () => {
+    expect(
+      potTargetPace(pot(X.pots.voyage, 320000), input, today),
+    ).toMatchObject({ neededMonthly: null, reachedIn: DEC });
+  });
+
+  it("a target month passed → projectedAtTarget null", () => {
+    const late = { ...voyageNow, targetMonth: "2026-11" as MonthKey };
+    expect(potTargetPace(late, input, today)).toEqual({
+      monthly: 20000,
+      months: 0,
+      targetAmount: 300000,
+      targetMonth: "2026-11",
+      projectedAtTarget: null,
+      neededMonthly: null,
+      reachedIn: null,
+      fromBill: null,
+    });
+  });
+
+  const pretEtudiant = W.accounts.find((a) => a.id === X.accounts.pretEtudiant);
+  if (!pretEtudiant) throw new Error("example world");
+
+  it("loanProgress(Prêt auto, 324000) → payment 21600, endMonth 2028-03, made 33, total 48, remainingPayments 15, projectedEnd 2028-03", () => {
+    expect(loanProgress(pretAuto, input, 324000)).toEqual({
+      lineId: X.lines.pretAuto,
+      payment: 21600,
+      dueDay: 10,
+      endMonth: "2028-03",
+      made: 33,
+      total: 48,
+      remainingPayments: 15,
+      projectedEnd: "2028-03",
+      paidOff: false,
+    });
+  });
+
+  it("loanProgress(Prêt étudiant, 123500), December not settled → made 23, total 36, remainingPayments 13, projectedEnd 2027-12", () => {
+    expect(loanProgress(pretEtudiant, input, 123500)).toEqual({
+      lineId: X.lines.pretEtudiant,
+      payment: 9500,
+      dueDay: 15,
+      endMonth: "2027-12",
+      made: 23,
+      total: 36,
+      remainingPayments: 13,
+      projectedEnd: "2027-12",
+      paidOff: false,
+    });
+  });
+
+  it("a remaining that needs more payments than the schedule ends later than the end month", () => {
+    // 3 240 € + 864 € = 19 payments of 216 € from janvier: juillet 2028.
+    expect(loanProgress(pretAuto, input, 324000 + 86400)).toMatchObject({
+      endMonth: "2028-03",
+      remainingPayments: 19,
+      projectedEnd: "2028-07",
+    });
+    // A part payment rounds up: 3 250 € is 16 payments.
+    expect(loanProgress(pretAuto, input, 325000).remainingPayments).toBe(16);
+  });
+
+  it("a loan line starting at the first budget month → made and total null", () => {
+    const unknownStart = withLine(X.lines.pretAuto, {
+      startMonth: "2026-07" as MonthKey, // the seed's first budget month
+    });
+    expect(loanProgress(pretAuto, unknownStart, 324000)).toMatchObject({
+      made: null,
+      total: null,
+      remainingPayments: 15,
+      projectedEnd: "2028-03",
+    });
+  });
+
+  it("a loan line with no end month → made and total null", () => {
+    const noEnd = withLine(X.lines.pretAuto, { endMonth: null });
+    expect(loanProgress(pretAuto, noEnd, 324000)).toMatchObject({
+      endMonth: null,
+      made: null,
+      total: null,
+      remainingPayments: 15,
+      projectedEnd: "2028-03",
+    });
+  });
+
+  it("remaining 0 → paidOff true", () => {
+    expect(loanProgress(pretAuto, input, 0)).toMatchObject({
+      paidOff: true,
+      remainingPayments: 0,
+      projectedEnd: null,
+      made: 33,
+      total: 48,
+    });
+    expect(loanProgress(pretAuto, input, -500).paidOff).toBe(true);
+  });
+
+  it("a loan with no bill line → lineId null, payment fields null", () => {
+    const noLine = {
+      ...input,
+      lines: input.lines.filter((l) => l.id !== X.lines.pretAuto),
+    };
+    expect(loanProgress(pretAuto, noLine, 324000)).toEqual({
+      lineId: null,
+      payment: null,
+      dueDay: null,
+      endMonth: null,
+      made: null,
+      total: null,
+      remainingPayments: null,
+      projectedEnd: null,
+      paidOff: false,
+    });
   });
 });

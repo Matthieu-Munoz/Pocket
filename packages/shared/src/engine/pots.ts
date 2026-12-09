@@ -4,14 +4,21 @@
 // Phase 4 (engine-pots).
 import type { Account } from "../domain/accounts";
 import type { Line } from "../domain/lines";
-import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
+import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
-import { notImplemented } from "./stub";
+import { addMonths, budgetMonthOf, monthsBetween } from "./calendar";
+import {
+  instalmentMonths,
+  occursIn,
+  plannedAmount,
+  plannedIn,
+} from "./schedule";
 import type {
   InstalmentProgress,
   LoanProgress,
   MonthInput,
+  PlanContext,
   PotPace,
   PotWithBalance,
   SetAsideProposal,
@@ -29,9 +36,16 @@ export function spendFromPot(
   return { fromPot, fromBudget: (amount - fromPot) as Cents };
 }
 
-/** The monthly savings that cover a bill in `months` months, rounded up to the cent (350 € ÷ 12 = 29,17 €). */
+/**
+ * The monthly savings that cover a bill in `months` months, rounded up to
+ * the cent so the pot is never short (350 € ÷ 12 = 29,17 €). Throws a
+ * RangeError for fewer than one whole month.
+ */
 export function setAsideMonthly(billAmount: Cents, months: number): Cents {
-  return notImplemented("pots.setAsideMonthly", billAmount, months);
+  if (!Number.isInteger(months) || months < 1) {
+    throw new RangeError(`A set-aside needs 1 month or more, got ${months}`);
+  }
+  return Math.ceil(billAmount / months) as Cents;
 }
 
 /** What the pot can still cover: its balance minus what it owes back. */
@@ -58,47 +72,346 @@ export function potCovered(tx: Transaction, pending: PendingTransfer[]): Cents {
   return Math.min(tx.amount, repaid) as Cents;
 }
 
+/** How far the month walks look ahead: a bill's next occurrence, a loan's last payment. */
+const MAX_MONTHS_AHEAD = 1200;
+
 /**
- * The pot's savings lines month by month to its target month, from the
- * current budget month of `input` (counted only if not settled yet).
+ * The pot's savings lines month by month to its target month, from today's
+ * budget month (accounts.md § Data, Projection; Phase 4 plan, Pace):
+ *
+ * - the target is the pot's own, except for a set-aside pot (a live bill
+ *   line has it as `paidFromPotId`): that bill's next occurrence from the
+ *   current month (the next one when this month's is settled), its planned
+ *   amount and month, `fromBill` the line;
+ * - the months run from the current month to the target month; the current
+ *   month only when one of the pot's lines planned in it isn't settled (or
+ *   none is planned in it). Each counts every unsettled occurrence of the
+ *   pot's savings lines at its planned amount (overrides included);
+ * - `projectedAtTarget` = available (balance − owed back) + those amounts;
+ *   `neededMonthly` = (target − available) ÷ months, rounded up to the euro,
+ *   when the projection falls short; `reachedIn` the first month the running
+ *   projection reaches the target (the current month when available already
+ *   does), within those months;
+ * - `monthly`: Σ the amounts of the pot's live savings lines not ended yet.
+ *
+ * No target month, or one before the current month: only `monthly` and the
+ * target fields; `months` 0 and the projection null.
+ *
+ * Input: `pot` with its balance from `potBalance` over every row (the
+ * accounts service's, not the month's); `input.transactions` holding the
+ * rows that count for today's budget month (the input of that month, as
+ * `loadMonthInput(db, current, today)` gives, does); the plan whole.
  */
 export function potTargetPace(
   pot: PotWithBalance,
   input: MonthInput,
   today: IsoDate,
 ): PotPace {
-  return notImplemented("pots.potTargetPace", pot, input, today);
+  const current = budgetMonthOf(today, input.rules);
+  const savings = input.lines.filter(
+    (l) => l.kind === "savings" && l.potId === pot.id,
+  );
+  const monthly = savings
+    .filter(
+      (l) =>
+        l.archivedAt === null && (l.endMonth === null || l.endMonth >= current),
+    )
+    .reduce((sum, l) => sum + l.amount, 0);
+  const bill = setAsideTarget(pot, input, current);
+  const targetAmount = bill ? bill.amount : pot.targetAmount;
+  const targetMonth = bill ? bill.month : pot.targetMonth;
+  const pace: PotPace = {
+    monthly,
+    months: 0,
+    targetAmount,
+    targetMonth,
+    projectedAtTarget: null,
+    neededMonthly: null,
+    reachedIn: null,
+    fromBill: bill ? bill.lineId : null,
+  };
+  if (targetMonth === null || targetMonth < current) return pace;
+
+  const settledNow = savings.filter((l) => lineActuals(l, input).has(current));
+  const plannedNow = savings.filter((l) => plannedIn(l, current, input.rules));
+  const allSettled =
+    plannedNow.length > 0 && plannedNow.every((l) => settledNow.includes(l));
+  const first = allSettled ? addMonths(current, 1) : current;
+
+  const available = potAvailable(pot);
+  let running = available;
+  let reachedIn: MonthKey | null =
+    targetAmount !== null && running >= targetAmount ? current : null;
+  let months = 0;
+  for (let month = first; month <= targetMonth; month = addMonths(month, 1)) {
+    months += 1;
+    for (const line of savings) {
+      if (month === current && settledNow.includes(line)) continue;
+      running += plannedAmount(line, month, input);
+    }
+    if (
+      reachedIn === null &&
+      targetAmount !== null &&
+      running >= targetAmount
+    ) {
+      reachedIn = month;
+    }
+  }
+  const short = targetAmount !== null && running < targetAmount;
+  return {
+    ...pace,
+    months,
+    projectedAtTarget: running,
+    neededMonthly:
+      short && targetAmount !== null
+        ? Math.ceil((targetAmount - available) / (Math.max(months, 1) * 100)) *
+          100
+        : null,
+    reachedIn,
+  };
 }
 
-/** A set-aside's proposed monthly amount, and the catch-up when its first bill is sooner than a cycle. */
+/**
+ * A set-aside pot's bill: among the live bill lines paid from the pot, the
+ * earliest next occurrence from `current` (this month's only if not settled
+ * yet), at its planned amount. Null for a pot no bill draws on.
+ */
+function setAsideTarget(
+  pot: PotWithBalance,
+  input: MonthInput,
+  current: MonthKey,
+): { lineId: Id; month: MonthKey; amount: Cents } | null {
+  let found: { lineId: Id; month: MonthKey; amount: Cents } | null = null;
+  for (const line of input.lines) {
+    if (line.kind !== "bill" || line.paidFromPotId !== pot.id) continue;
+    if (line.archivedAt !== null) continue;
+    const settled = lineActuals(line, input);
+    for (let i = 0; i < MAX_MONTHS_AHEAD; i += 1) {
+      const month = addMonths(current, i);
+      if (found !== null && month >= found.month) break;
+      if (line.endMonth !== null && month > line.endMonth) break;
+      if (!plannedIn(line, month, input.rules)) continue;
+      if (i === 0 && settled.has(month)) continue;
+      found = {
+        lineId: line.id,
+        month,
+        amount: plannedAmount(line, month, input),
+      };
+      break;
+    }
+  }
+  return found;
+}
+
+/** Months between two bills, by the set-aside's frequency. */
+const CYCLE_MONTHS = {
+  every2: 2,
+  every3: 3,
+  every6: 6,
+  yearly: 12,
+} as const;
+
+/**
+ * A set-aside's proposed monthly amount (the bill over a full cycle), and
+ * the catch-up when fewer than a cycle's payments fit before the bill:
+ * from `fromMonth` to `billMonth` included, `setAsideMonthly(bill, months)`
+ * (_Pour être prêt en juillet : 50 € par mois pendant 7 mois_). A bill month
+ * before `fromMonth` aims at the bill's next occurrence, a cycle on.
+ */
 export function setAsideProposal(
   billAmount: Cents,
   frequency: "every2" | "every3" | "every6" | "yearly",
   billMonth: MonthKey,
   fromMonth: MonthKey,
 ): SetAsideProposal {
-  return notImplemented(
-    "pots.setAsideProposal",
-    billAmount,
-    frequency,
-    billMonth,
-    fromMonth,
-  );
+  const cycleMonths = CYCLE_MONTHS[frequency];
+  const behind = monthsBetween(billMonth, fromMonth);
+  const firstBill =
+    behind > 0
+      ? addMonths(billMonth, Math.ceil(behind / cycleMonths) * cycleMonths)
+      : billMonth;
+  const months = monthsBetween(fromMonth, firstBill) + 1;
+  return {
+    cycleMonths,
+    cycle: setAsideMonthly(billAmount, cycleMonths),
+    catchUp:
+      months < cycleMonths
+        ? { months, monthly: setAsideMonthly(billAmount, months) }
+        : null,
+  };
 }
 
-/** A loan's progress from its bill line; `remaining` is `loanRemaining`. */
+/**
+ * A loan's progress from its bill line (`loanAccountId`, a live one first);
+ * `remaining` is `loanRemaining`, the current month `input.month`
+ * (pocket-components § Loan row; Phase 4 plan, Loan progress):
+ *
+ * - `total`: the line's occurrences from its start month to its end month;
+ *   `made`: those before the current month, plus the current one if settled.
+ *   Both null when the line has no end month or starts in the first budget
+ *   month (the start is unknown: the bar is hidden);
+ * - `remainingPayments` = ceil(remaining ÷ payment), 0 once paid off;
+ * - `projectedEnd`: the month of the last of those payments, on the line's
+ *   schedule past its end month, from the current month if it isn't
+ *   settled, else the next one;
+ * - `paidOff`: remaining ≤ 0 (_Remboursé_).
+ *
+ * No bill line: every line field null.
+ *
+ * Input: the input of today's budget month (`input.month` is taken as the
+ * current month, whatever `today` is), holding the rows that count for it;
+ * earlier months' rows aren't read. Another month's input counts its own
+ * occurrences as made or not.
+ */
 export function loanProgress(
   loan: Account,
   input: MonthInput,
   remaining: Cents,
 ): LoanProgress {
-  return notImplemented("pots.loanProgress", loan, input, remaining);
+  const paidOff = remaining <= 0;
+  const lines = input.lines.filter(
+    (l) => l.kind === "bill" && l.loanAccountId === loan.id,
+  );
+  const line = lines.find((l) => l.archivedAt === null) ?? lines[0];
+  if (!line) {
+    return {
+      lineId: null,
+      payment: null,
+      dueDay: null,
+      endMonth: null,
+      made: null,
+      total: null,
+      remainingPayments: null,
+      projectedEnd: null,
+      paidOff,
+    };
+  }
+
+  const current = input.month;
+  const settledNow = lineActuals(line, input).has(current);
+  const startKnown = line.startMonth !== firstBudgetMonth(input);
+  let made: number | null = null;
+  let total: number | null = null;
+  if (startKnown && line.endMonth !== null) {
+    total = occurrences(line, line.startMonth, line.endMonth);
+    made =
+      occurrences(line, line.startMonth, addMonths(current, -1)) +
+      (settledNow && occursIn(line, current) ? 1 : 0);
+  }
+
+  const payment = line.amount;
+  const remainingPayments = paidOff
+    ? 0
+    : payment > 0
+      ? Math.ceil(remaining / payment)
+      : null;
+  let projectedEnd: MonthKey | null = null;
+  if (remainingPayments !== null && remainingPayments > 0) {
+    const open = { ...line, endMonth: null };
+    let count = 0;
+    for (let i = settledNow ? 1 : 0; i < MAX_MONTHS_AHEAD; i += 1) {
+      const month = addMonths(current, i);
+      if (!occursIn(open, month)) continue;
+      count += 1;
+      if (count === remainingPayments) {
+        projectedEnd = month;
+        break;
+      }
+    }
+  }
+
+  return {
+    lineId: line.id,
+    payment,
+    dueDay: line.dueDay,
+    endMonth: line.endMonth,
+    made,
+    total,
+    remainingPayments,
+    projectedEnd,
+    paidOff,
+  };
 }
 
-/** An instalment line's payments: settled ones at their actuals, the rest planned. */
+/** The first budget month: the earliest month start rule's. */
+function firstBudgetMonth(ctx: PlanContext): MonthKey | null {
+  let first: MonthKey | null = null;
+  for (const rule of ctx.rules) {
+    if (first === null || rule.fromMonth < first) first = rule.fromMonth;
+  }
+  return first;
+}
+
+/** The line's occurrences from `from` to `to`, both included (0 when `to` is before `from`). */
+function occurrences(line: Line, from: MonthKey, to: MonthKey): number {
+  let count = 0;
+  for (let month = from; month <= to; month = addMonths(month, 1)) {
+    if (occursIn(line, month)) count += 1;
+  }
+  return count;
+}
+
+/**
+ * An instalment line's payments (`instalmentMonths`): a month with a live
+ * row on the line counting for it is settled, at its rows' net (ink, _Déjà
+ * payé_); the others at their planned amount, the last one the remainder
+ * (pencil, _Reste à payer_).
+ *
+ * Input: every live row on the line, from every month of the line (not only
+ * `input.month`'s: the month's input from `loadMonthInput` holds only those,
+ * and its earlier payments would show as unpaid). The month itself isn't
+ * read: a month is settled by its rows, not by today.
+ */
 export function instalmentProgress(
   line: Line,
   input: MonthInput,
 ): InstalmentProgress {
-  return notImplemented("pots.instalmentProgress", line, input);
+  const actuals = lineActuals(line, input);
+  const months = instalmentMonths(line);
+  const payments = months.map((month) => {
+    const actual = actuals.get(month);
+    return actual === undefined
+      ? { month, amount: plannedAmount(line, month, input), settled: false }
+      : { month, amount: actual, settled: true };
+  });
+  let paid = 0;
+  let toPay = 0;
+  let made = 0;
+  for (const p of payments) {
+    if (p.settled) {
+      made += 1;
+      paid += p.amount;
+    } else {
+      toPay += p.amount;
+    }
+  }
+  return {
+    count: line.instalmentCount ?? months.length,
+    made,
+    paid,
+    toPay,
+    lastMonth: months.at(-1) ?? line.endMonth ?? line.startMonth,
+    payments,
+  };
+}
+
+/**
+ * Per budget month, the net of the line's live rows counting for it
+ * (expenses, income and transfers in, refunds out, adjustments nothing, as a
+ * dated line's actual in `month.ts`). Present in the map = settled.
+ */
+function lineActuals(line: Line, input: PlanContext): Map<MonthKey, Cents> {
+  const actuals = new Map<MonthKey, Cents>();
+  for (const tx of input.transactions) {
+    if (tx.deletedAt !== null || tx.lineId !== line.id) continue;
+    const month = tx.countsFor ?? budgetMonthOf(tx.date, input.rules);
+    const amount =
+      tx.type === "refund"
+        ? -tx.amount
+        : tx.type === "adjustment"
+          ? 0
+          : tx.amount;
+    actuals.set(month, (actuals.get(month) ?? 0) + amount);
+  }
+  return actuals;
 }
