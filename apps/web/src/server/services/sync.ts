@@ -21,7 +21,12 @@
 //   nothing and aren't recorded, so the same op can go through once its kind
 //   exists. `due.validate` and `due.skip` go through the due service (phase
 //   3), idempotent by op id like the rest; a closed month is `conflict`.
-// - Automatic entries due by today are logged first (`ensureAutomaticLogged`).
+// - Automatic entries due by today are logged (`ensureAutomaticLogged`) after
+//   the batch commits and before the answer: a skip or a manual expense the
+//   phone queued offline on an automatic line lands first, so the server
+//   doesn't log an occurrence the phone already handled (counted twice, or a
+//   skipped item settled), and ops never reference an automatic row the phone
+//   hasn't seen. The next bootstrap brings the entries.
 // - A batch holds at most SYNC_BATCH_MAX ops (400 above).
 import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
@@ -205,8 +210,17 @@ export async function runSync(
   if (ops.length > SYNC_BATCH_MAX) {
     throw new ServiceError(400, "invalid", SCHEMA_MESSAGES.invalidRequest);
   }
-  // Automatic entries due by today first, so the ops see them (phase 3).
+  const response = await applyBatch(db, ops, opts);
+  // After the ops, never before: see the header (phase 3).
   await ensureAutomaticLogged(db, opts.today);
+  return response;
+}
+
+async function applyBatch(
+  db: Db,
+  ops: readonly SyncOpInput[],
+  opts: { today: IsoDate; lockTimeoutMs?: number },
+): Promise<SyncResponse> {
   if (ops.length === 0) return { results: [] };
   const lockTimeoutMs = opts.lockTimeoutMs ?? SYNC_LOCK_TIMEOUT_MS;
   return db.transaction(async (tx) => {

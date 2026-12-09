@@ -4,7 +4,7 @@
 // deleted entry is never logged again; concurrent calls write one row.
 import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
-import type { IsoDate, MonthKey } from "@pocket/shared";
+import { type Id, type IsoDate, type MonthKey, newId } from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ensureAutomaticLogged } from "./automatic";
@@ -105,6 +105,70 @@ describe("ensureAutomaticLogged", () => {
     const loyer = await automaticRows(L.loyer, DEC);
     expect(loyer).toHaveLength(1);
     expect(loyer[0]?.deletedAt).not.toBeNull();
+  });
+
+  it("a deleted entry stays deleted after the 30-day purge, while its month is open", async () => {
+    await ensureAutomaticLogged(t.db, "2026-12-12" as IsoDate);
+    const [entry] = await automaticRows(L.telephone);
+    if (!entry) throw new Error("no entry");
+    await deleteTransaction(t.db, entry.id);
+    await t.db
+      .update(transactions)
+      .set({ deletedAt: "2026-12-12T10:00:00.000Z" })
+      .where(sql`${transactions.id} = ${entry.id}`);
+
+    // A month later, two bootstraps: the purge runs, then the next call logs.
+    const later = {
+      today: "2027-01-13" as IsoDate,
+      now: new Date("2027-01-13T10:00:00.000Z"),
+    };
+    await getBootstrap(t.db, later);
+    await getBootstrap(t.db, later);
+    expect(await ensureAutomaticLogged(t.db, later.today)).toBe(0);
+    const telephone = await automaticRows(L.telephone, DEC);
+    expect(telephone).toHaveLength(1);
+    expect(telephone[0]?.deletedAt).not.toBeNull();
+  });
+
+  it("the purge keeps only the old rows on a dated line the loop can still reach", async () => {
+    // Budget months start on the 5th; novembre is closed, so décembre
+    // (from 2026-12-05) is the first month the loop reaches.
+    const row = (
+      date: string,
+      lineId: Id | null,
+      countsFor: MonthKey | null = null,
+    ) => ({
+      id: newId(),
+      type: "expense" as const,
+      amount: 1000,
+      date: date as IsoDate,
+      countsFor,
+      accountId: A.compteCourant,
+      lineId,
+      source: "manual" as const,
+      deletedAt: "2026-12-01T10:00:00.000Z",
+    });
+    const gone = [
+      row("2026-12-03", L.telephone), // novembre's, closed
+      row("2026-12-10", null), // no line
+      row("2026-12-10", L.animaux), // a spending line never logs itself
+    ];
+    const kept = [
+      row("2026-12-05", L.telephone), // décembre's first day
+      row("2026-12-03", L.netflix, DEC), // counts for décembre
+    ];
+    await t.db.insert(transactions).values([...gone, ...kept]);
+
+    await getBootstrap(t.db, {
+      today: "2027-01-13" as IsoDate,
+      now: new Date("2027-01-13T10:00:00.000Z"),
+    });
+    const ids = [...gone, ...kept].map((r) => r.id);
+    const left = await t.db
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(sql`${transactions.id} in ${ids}`);
+    expect(left.map((r) => r.id).sort()).toEqual(kept.map((r) => r.id).sort());
   });
 
   it("unopened since 20 October with octobre and novembre not closed: both months get their entries", async () => {
@@ -225,6 +289,50 @@ describe("who calls it first", () => {
       actual: 1599,
       automatic: true,
     });
+  });
+
+  it("POST sync: a skip the phone queued offline is applied before the entry would be logged", async () => {
+    // Offline on 14 December the phone skips Netflix (due the 15th); it syncs on the 16th.
+    const skip = {
+      opId: newId(),
+      kind: "due.skip",
+      body: { lineId: L.netflix, month: DEC },
+    };
+    const res = await runSync(t.db, [skip], { today: "2026-12-16" as IsoDate });
+    expect(res.results).toEqual([{ opId: skip.opId, status: "ok" }]);
+    expect(await automaticRows(L.netflix, DEC)).toHaveLength(0);
+    const summary = await getMonthSummary(t.db, DEC, "2026-12-16" as IsoDate);
+    expect(summary.due.find((d) => d.lineId === L.netflix)).toMatchObject({
+      status: "skipped",
+    });
+  });
+
+  it("POST sync: a manual expense the phone queued offline on an automatic line isn't counted twice", async () => {
+    const id = newId();
+    const upsert = {
+      opId: newId(),
+      kind: "tx.upsert",
+      id,
+      body: {
+        type: "expense",
+        amount: 1599,
+        date: "2026-12-12",
+        accountId: A.compteCourant,
+        lineId: L.telephone,
+      },
+    };
+    const res = await runSync(t.db, [upsert], {
+      today: "2026-12-13" as IsoDate,
+    });
+    expect(res.results).toEqual([{ opId: upsert.opId, status: "ok" }]);
+    expect(await automaticRows(L.telephone, DEC)).toHaveLength(0);
+    const telephone = await t.db
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(
+        sql`${transactions.lineId} = ${L.telephone} and ${transactions.deletedAt} is null and ${transactions.date} >= '2026-12-01'`,
+      );
+    expect(telephone).toEqual([{ id }]);
   });
 
   it("POST sync, even with no op", async () => {
