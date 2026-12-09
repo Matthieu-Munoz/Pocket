@@ -14,7 +14,9 @@ import { MoneyText } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
+import { Menu, type MenuItem } from "@/ui/system/menu";
 import { PocketShape, pocketRadius } from "@/ui/system/pocket-shape";
+import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import type {
   AccountItem,
   InstalmentItem,
@@ -211,8 +213,10 @@ export function InstalmentBar({
   );
 }
 
-const ROW =
-  "state-layer flex w-full items-center gap-4 rounded-medium ps-4 pe-6 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
+/** A row's link, less its end padding (`pe-6`, none before a menu). */
+const ROW_LINK =
+  "state-layer flex w-full items-center gap-4 rounded-medium ps-4 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
+const ROW = `${ROW_LINK} pe-6`;
 
 /** Seen once, said once: the parts hidden from the tree, the sentence read. */
 function Spoken({ text, children }: { text: string; children: ReactNode }) {
@@ -226,28 +230,38 @@ function Spoken({ text, children }: { text: string; children: ReactNode }) {
   );
 }
 
-/** pocket-components § Account row, list variant: 72px, two lines. */
+/**
+ * pocket-components § Account row, list variant: 72px, two lines; the name
+ * wraps (the row grows), the balance is never cut. On web the row ends with
+ * its overflow menu, _Plus d’actions pour Compte courant_, a focus stop of
+ * its own after the row's link.
+ */
 export function AccountRow({
   item,
   selected = false,
+  menu = [],
 }: {
   item: AccountItem;
   selected?: boolean;
+  menu?: readonly MenuItem[];
 }) {
-  return (
+  const withMenu = menu.length > 0;
+  const link = (
     <Link
       href={item.href}
       aria-current={selected ? "page" : undefined}
       className={cx(
-        ROW,
+        ROW_LINK,
         "min-h-list-two-line py-2",
-        selected && "bg-secondary-container",
+        withMenu
+          ? "min-w-0 flex-1"
+          : cx("pe-6", selected && "bg-secondary-container"),
       )}
     >
       <Spoken text={item.view.spoken}>
         <AccountAvatar kind={item.account.kind} selected={selected} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-body-large text-on-surface">
+          <span className="text-body-large text-on-surface">
             {item.view.name}
           </span>
           <span className="text-body-medium text-on-surface-variant">
@@ -257,6 +271,22 @@ export function AccountRow({
         <MoneyText cents={item.account.balance} inRow />
       </Spoken>
     </Link>
+  );
+  if (!withMenu) return link;
+  return (
+    <div
+      className={cx(
+        "flex items-center rounded-medium",
+        selected && "bg-secondary-container",
+      )}
+    >
+      {link}
+      {/* The icon's own inset spaces it from the balance; its tooltip
+          opens end-aligned so it never spills past the window. */}
+      <span className={cx("shrink-0", TOOLTIPS_END)}>
+        <Menu items={menu} label={`Plus d’actions pour ${item.account.name}`} />
+      </span>
+    </div>
   );
 }
 
@@ -347,7 +377,7 @@ export function PotRow({
         <PotAvatar icon={item.pot.icon} color={item.color} />
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="flex items-baseline gap-3">
-            <span className="min-w-0 flex-1 truncate text-body-large text-on-surface">
+            <span className="min-w-0 flex-1 text-body-large text-on-surface">
               {v.name}
             </span>
             <MoneyText cents={item.pot.balance} inRow />

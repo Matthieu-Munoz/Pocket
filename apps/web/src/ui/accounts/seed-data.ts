@@ -13,6 +13,7 @@ import {
 } from "@pocket/shared";
 import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
 import type { AccountsData } from "./accounts-view";
+import { leftoverMonths } from "./history";
 
 export function seedAccountsData(): AccountsData {
   const today = W.today;
@@ -68,5 +69,6 @@ export function seedAccountsData(): AccountsData {
     loans,
     instalments,
     expenses,
+    leftovers: leftoverMonths(W.pendingTransfers),
   };
 }

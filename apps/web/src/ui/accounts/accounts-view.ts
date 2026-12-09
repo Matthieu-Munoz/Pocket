@@ -37,6 +37,7 @@ import {
   scheduleSummary,
   type Transaction,
 } from "@pocket/shared";
+import type { LeftoverMonths } from "./history";
 
 /** The account, pot or loan shown in the detail (pane or page). */
 export type Selection = { kind: "account" | "pot" | "loan"; id: Id } | null;
@@ -65,6 +66,8 @@ export type AccountsData = {
   instalments: Record<Id, InstalmentProgress>;
   /** The pot-paid expenses pending transfers come from. */
   expenses: Record<Id, Pick<Transaction, "description" | "lineId">>;
+  /** Done leftover transfers' months (`leftoverMonths`): _reste de novembre_ in a history. */
+  leftovers: LeftoverMonths;
 };
 
 export const accountHref = (id: Id) => `/accounts/${id}`;

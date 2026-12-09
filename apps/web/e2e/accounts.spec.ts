@@ -112,6 +112,8 @@ async function restore(before: Snapshot) {
 }
 
 async function settle(page: Page) {
+  // No hover left over from the last click: no tooltip in the shots.
+  await page.mouse.move(0, 0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addStyleTag({
     content: "nextjs-portal { display: none !important; }",
@@ -207,12 +209,53 @@ test("the seed figures", async ({ page }) => {
   await expectAccessible(page, "Comptes, seed");
   await shoot(page, "comptes");
 
+  // At 375 the rows' names wrap and nothing, not even a hidden tooltip,
+  // widens the page past the window.
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+  await expect(
+    section(page, "Comptes").getByRole("link", {
+      name: /^Carte titres-restaurant,/,
+    }),
+  ).toContainText("Carte titres-restaurant");
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  // _+ Ajouter ▾_: a labelled menu button, not a second _Ajouter une dépense_.
+  const add = main(page).getByRole("button", { name: "Ajouter", exact: true });
+  await expect(add).toHaveAttribute("aria-haspopup", "menu");
+  await expect(add).toContainText("Ajouter");
+
+  // An account row's own menu, from the keyboard: Corriger le solde opens
+  // the detail's dialog for that account (pocket-components § Account row).
+  const rowMenu = main(page).getByRole("button", {
+    name: "Plus d’actions pour Carte titres-restaurant",
+  });
+  await rowMenu.focus();
+  await page.keyboard.press("Enter");
+  const correct = page.getByRole("menuitem", { name: "Corriger le solde" });
+  await expect(correct).toBeFocused();
+  await expect(
+    page.getByRole("menuitem", { name: "Archiver", exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Enter");
+  const correcting = page.getByRole("dialog");
+  await expect(correcting).toContainText("Carte titres-restaurant");
+  await page.keyboard.press("Escape");
+  await expect(correcting).toBeHidden();
+
   // Livret A's detail: what the pots hold and the rest.
   await livret.click();
   await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
   const inside = main(page).getByRole("region", { name: "Dans ce compte" });
   await expect(inside).toContainText("Non attribué");
   await expect(inside).toContainText("203,32 €");
+  // Each transfer says what it was (accounts.md § Account detail).
+  const history = main(page).getByRole("region", { name: "Historique" });
+  await expect(history).toContainText("reste de novembre");
+  await expect(history).toContainText("Voyage");
+  await expect(history).toContainText("Épargne générale");
   await expectAccessible(page, "Livret A");
   await shoot(page, "account");
 
@@ -237,6 +280,9 @@ test("the seed figures", async ({ page }) => {
   await expect(page).toHaveURL(/\/accounts\/loans\//);
   await expect(main(page)).toContainText("Mensualité");
   await expect(main(page)).toContainText("15 paiements");
+  await expect(
+    main(page).getByRole("region", { name: "Paiements" }),
+  ).toContainText("Compte courant, automatique");
   await expectAccessible(page, "Prêt auto");
   await shoot(page, "loan");
 });
@@ -451,7 +497,9 @@ test("empty pots, no loans and a reached target", async ({ page }) => {
     await page.goto("/accounts");
     await expect(main(page)).toContainText("Pas encore de poche");
     await expect(section(page, "Prêts")).toHaveCount(0);
-    await page.getByRole("button", { name: "Plus d’actions" }).click();
+    await page
+      .getByRole("button", { name: "Plus d’actions", exact: true })
+      .click();
     await expect(
       page.getByRole("menuitem", { name: "Ajouter un prêt" }),
     ).toBeVisible();
