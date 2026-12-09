@@ -652,7 +652,7 @@ async function softDeletePending(
  * `paidFromPotId` to store, and the potRepay change to apply once the row
  * exists (the repay points at it).
  */
-type PotPayment = {
+export type PotPayment = {
   paidFromPotId: Id | null;
   apply: () => Promise<void>;
 };
@@ -662,7 +662,10 @@ const nothing = async () => {};
 async function planPotPayment(
   tx: DbOrTx,
   id: Id,
-  body: TransactionUpsert,
+  body: Pick<
+    TransactionUpsert,
+    "type" | "amount" | "accountId" | "paidFromPotId" | "pendingTransferId"
+  >,
   stored: Row | undefined,
   sourceMonth: MonthKey,
   lockedPots: Map<Id, PotRow>,
@@ -751,6 +754,49 @@ async function planPotPayment(
       }
     },
   };
+}
+
+/**
+ * A new bill row another service inserts itself, keeping its own `source` and
+ * occurrence month (an automatic entry, a validated due item), paid from its
+ * line's pot: its potRepay decided as an upsert's is. Lock the pot first
+ * (`lockPots`, before the write's other locks); store the answered
+ * `paidFromPotId` with the row, then call `apply()` only if this write
+ * inserted it. A pot gone or archived covers nothing, like an empty one: the
+ * bill is stored without it, so logging a due bill never fails on its pot.
+ */
+export async function planBillFromPot(
+  tx: DbOrTx,
+  id: Id,
+  bill: {
+    amount: Cents;
+    accountId: Id;
+    paidFromPotId: Id | null;
+    month: MonthKey;
+    pendingTransferId?: Id;
+  },
+  lockedPots: Map<Id, PotRow>,
+): Promise<PotPayment> {
+  const potId = bill.paidFromPotId;
+  if (potId === null) return { paidFromPotId: null, apply: nothing };
+  const pot = lockedPots.get(potId) ?? (await lockPots(tx, [potId])).get(potId);
+  if (!pot || pot.archivedAt !== null) {
+    return { paidFromPotId: null, apply: nothing };
+  }
+  return planPotPayment(
+    tx,
+    id,
+    {
+      type: "expense",
+      amount: bill.amount,
+      accountId: bill.accountId,
+      paidFromPotId: potId,
+      pendingTransferId: bill.pendingTransferId,
+    },
+    undefined,
+    bill.month,
+    new Map([[pot.id, pot]]),
+  );
 }
 
 /** The pending transfers _C’est fait_ closed with transfer `id`: reopened when it is deleted. */

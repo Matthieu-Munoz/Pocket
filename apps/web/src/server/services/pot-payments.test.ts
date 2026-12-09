@@ -18,6 +18,8 @@ import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import { ServiceError } from "@/server/api";
+import { ensureAutomaticLogged } from "./automatic";
+import { validateDue } from "./due";
 import { getMonthSummary } from "./months";
 import { archivePot } from "./pots";
 import {
@@ -442,5 +444,128 @@ describe("the month counts only what the pot didn't cover", () => {
   );
   it.todo(
     "250 € from Provision (116,68 €) adds 133,32 € to spent (on after engine-pots E2)",
+  );
+});
+
+// A bill line with `paidFromPotId` (a set-aside: Assurance auto from
+// Provision) is paid from its pot when it lands, whether the server logs it
+// (automatic) or the user validates it: the same potRepay as an upsert, so
+// the month it lands in isn't hit (02-concepts § Set-aside; Review Focus 3).
+describe("a pot-paid bill logged automatically or validated writes its potRepay", () => {
+  const L = exampleIds.lines;
+  const dec11 = "2026-12-11" as IsoDate;
+
+  /** Assurance auto falls due on 11 December instead of 30 July. */
+  const dueInDecember = () =>
+    t.db
+      .update(schema.lines)
+      .set({ anchorMonth: DEC, dueDay: 11 })
+      .where(sql`${schema.lines.id} = ${L.assuranceAuto}`);
+
+  const assuranceRows = () =>
+    t.db
+      .select()
+      .from(schema.transactions)
+      .where(sql`${schema.transactions.lineId} = ${L.assuranceAuto}`);
+
+  const validate = (transactionId: Id) =>
+    validateDue(
+      t.db,
+      {
+        lineId: L.assuranceAuto,
+        month: DEC,
+        amount: 35000,
+        accountId: A.compteCourant,
+        date: today,
+        transactionId,
+      },
+      { today },
+    );
+
+  it("logged on its day: 350 € from Provision (116,68 €) repays 11 668, once", async () => {
+    await dueInDecember();
+    await ensureAutomaticLogged(t.db, dec11);
+    await ensureAutomaticLogged(t.db, dec11);
+    const [row, ...others] = await assuranceRows();
+    expect(others).toEqual([]);
+    if (!row) throw new Error("Not logged");
+    expect(row).toMatchObject({
+      source: "automatic",
+      amount: 35000,
+      paidFromPotId: P.provision,
+    });
+    expect(live(await repaysOf(row.id))).toEqual([
+      expect.objectContaining({
+        fromAccountId: A.livretA,
+        fromPotId: P.provision,
+        toAccountId: A.compteCourant,
+        toPotId: null,
+        amount: 11668,
+        sourceMonth: DEC,
+        doneAt: null,
+      }),
+    ]);
+  });
+
+  it("two calls at once: one row, one repay", async () => {
+    await dueInDecember();
+    await Promise.all([
+      ensureAutomaticLogged(t.db, dec11),
+      ensureAutomaticLogged(t.db, dec11),
+    ]);
+    expect(await assuranceRows()).toHaveLength(1);
+    const repays = await t.db
+      .select()
+      .from(schema.pendingTransfers)
+      .where(sql`${schema.pendingTransfers.fromPotId} = ${P.provision}`);
+    expect(live(repays).map((r) => r.amount)).toEqual([11668]);
+  });
+
+  it("from an emptied pot: logged as a plain bill, no repay", async () => {
+    await dueInDecember();
+    await emptyProvision();
+    await ensureAutomaticLogged(t.db, dec11);
+    const [row] = await assuranceRows();
+    if (!row) throw new Error("Not logged");
+    expect(row.paidFromPotId).toBeNull();
+    expect(await repaysOf(row.id)).toEqual([]);
+  });
+
+  it("from an archived pot: logged as a plain bill, and the summary still answers", async () => {
+    await dueInDecember();
+    await archivePot(t.db, P.provision);
+    await getMonthSummary(t.db, DEC, dec11);
+    const [row] = await assuranceRows();
+    if (!row) throw new Error("Not logged");
+    expect(row.paidFromPotId).toBeNull();
+  });
+
+  it("validated: the expense is paid from Provision, once per transactionId", async () => {
+    const id = newId();
+    const first = await validate(id);
+    await validate(id);
+    expect(first.transaction).toMatchObject({
+      source: "due",
+      paidFromPotId: P.provision,
+    });
+    expect(await storedPot(id)).toBe(P.provision);
+    expect(live(await repaysOf(id))).toEqual([
+      expect.objectContaining({ amount: 11668, sourceMonth: DEC }),
+    ]);
+  });
+
+  it("validated from an archived pot: a plain bill", async () => {
+    await archivePot(t.db, P.provision);
+    const id = newId();
+    const res = await validate(id);
+    expect(res.transaction.paidFromPotId).toBeNull();
+    expect(await repaysOf(id)).toEqual([]);
+  });
+
+  it.todo(
+    "a set-aside bill paid in full by its pot adds 0 to committed (on after engine-pots E2)",
+  );
+  it.todo(
+    "Assurance auto validated from Provision (116,68 €) adds only 233,32 € to committed (on after engine-pots E2)",
   );
 });

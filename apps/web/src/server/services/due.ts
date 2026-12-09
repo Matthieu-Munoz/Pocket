@@ -5,7 +5,11 @@
 // - _Valider_ logs the occurrence: `source: "due"`, counting for the item's
 //   month (always, even paid in the next one), occurrence month the same; an
 //   income line logs income, a bill an expense, a savings line a transfer to
-//   its pot's account and pot. Idempotent by the client's `transactionId`: a
+//   its pot's account and pot. A bill with `paidFromPotId` is paid from that
+//   pot (phase 4): its potRepay is written with it through the transactions
+//   service (`planBillFromPot`), for what the pot can cover; an empty or
+//   archived pot covers nothing and the bill is stored plain. Idempotent by
+//   the client's `transactionId`: a
 //   second validate answers the stored row. Early is fine, but the date is
 //   never after today (400 `futureDate`).
 // - _Pas ce mois-ci_ sets the line's override for the month to 0 (created or
@@ -41,7 +45,7 @@ import {
 } from "@/server/api";
 import { refuseClosedMonth } from "./months";
 import { requireRules } from "./settings";
-import { getTransaction } from "./transactions";
+import { getTransaction, lockPots, planBillFromPot } from "./transactions";
 
 const { lines, lineOverrides, pots, transactions } = schema;
 
@@ -101,11 +105,30 @@ export async function putDueValidation(
       const stored = await getTransaction(tx, id);
       if (stored) return { response: { transaction: stored }, created: false };
 
+      // A pot-paid bill's pot first, like every write drawing on a pot.
+      const [seen] = await tx
+        .select({ kind: lines.kind, paidFromPotId: lines.paidFromPotId })
+        .from(lines)
+        .where(sql`${lines.id} = ${body.lineId}`);
+      const lockedPots = await lockPots(tx, [
+        seen?.kind === "bill" ? seen.paidFromPotId : null,
+      ]);
       const line = await dueLine(tx, body.lineId);
       await refuseClosedMonth(tx, body.month);
       if (body.date > opts.today) {
         throw invalid(VALIDATION_MESSAGES.futureDate);
       }
+      const payment = await planBillFromPot(
+        tx,
+        id,
+        {
+          amount: body.amount,
+          accountId: body.accountId,
+          paidFromPotId: line.kind === "bill" ? line.paidFromPotId : null,
+          month: body.month,
+        },
+        lockedPots,
+      );
       const [row] = await tx
         .insert(transactions)
         .values({
@@ -119,8 +142,7 @@ export async function putDueValidation(
           ...(await destination(tx, line, body.accountId)),
           lineId: line.id,
           description: null,
-          // Pot-paid bills are plain bills until Phase 4.
-          paidFromPotId: null,
+          paidFromPotId: payment.paidFromPotId,
           beforePocket: false,
           source: "due",
           occurrenceMonth: body.month,
@@ -128,6 +150,7 @@ export async function putDueValidation(
         })
         .onConflictDoNothing({ target: transactions.id })
         .returning();
+      if (row) await payment.apply();
       // Created by a concurrent identical request: answer that row.
       const transaction = row
         ? { ...row, tags: [] }
