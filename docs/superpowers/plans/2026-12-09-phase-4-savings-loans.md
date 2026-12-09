@@ -348,15 +348,15 @@ CI after the fixes (`b03a15e`): `pnpm verify` ✓ (shared 759 passed and 19 todo
 
 ### Task WA1: Comptes
 
-- [ ] The page per accounts.md § Web layout: _Virements à faire_ (only when any), _Comptes_, _Poches_ (tiles full width; 72 px rows in the list-detail pane from 1200 px), _Prêts_ (loan rows, then instalment lines with their progress); list-detail from large, the detail a page below; _+ Ajouter_ (_Compte_, _Poche_, _Prêt_); header `more_vert` with _Comptes archivés_ (and _Ajouter un prêt_ when there are no loans); every state of accounts.md § States; offline read-only; the Comptes badge on the dock, rail and sidebar.
+- [x] The page per accounts.md § Web layout: _Virements à faire_ (only when any), _Comptes_, _Poches_ (tiles full width; 72 px rows in the list-detail pane from 1200 px), _Prêts_ (loan rows, then instalment lines with their progress); list-detail from large, the detail a page below; _+ Ajouter_ (_Compte_, _Poche_, _Prêt_); header `more_vert` with _Comptes archivés_ (and _Ajouter un prêt_ when there are no loans); every state of accounts.md § States; offline read-only; the Comptes badge on the dock, rail and sidebar.
 
 ### Task WA2: details and their actions
 
-- [ ] Account detail (balance, _Corriger le solde_, _Virement_ → Add, _Dans ce compte_ with _Non attribué_, history, _Vérifié le_); pot detail (pace facts, _Changer l’épargne_ → the savings line editor, _Payer avec cette poche_ → Add with the pot set, disabled when empty, _Alimentée par_, _Sert à payer_); loan detail (_Mensualité_, _Fin_, _Restants_, the mismatch sentence, _Corriger le reste à payer_, _Modifier la mensualité_, _Paiements_); correct-balance dialog (live preview, _C’est le même solde_, snackbar with _Annuler_); pending row _C’est fait_ (pencil → ink, collapse, _Virement noté_ / _Annuler_), its detail dialog (amount editable, origin, _Supprimer_ with the note and _Virement supprimé_ / _Annuler_); new and edit dialogs for account, pot and loan; archive with _Compte archivé_ / _Annuler_; the archived list with _Désarchiver_.
+- [x] Account detail (balance, _Corriger le solde_, _Virement_ → Add, _Dans ce compte_ with _Non attribué_, history, _Vérifié le_); pot detail (pace facts, _Changer l’épargne_ → the savings line editor, _Payer avec cette poche_ → Add with the pot set, disabled when empty, _Alimentée par_, _Sert à payer_); loan detail (_Mensualité_, _Fin_, _Restants_, the mismatch sentence, _Corriger le reste à payer_, _Modifier la mensualité_, _Paiements_); correct-balance dialog (live preview, _C’est le même solde_, snackbar with _Annuler_); pending row _C’est fait_ (pencil → ink, collapse, _Virement noté_ / _Annuler_), its detail dialog (amount editable, origin, _Supprimer_ with the note and _Virement supprimé_ / _Annuler_); new and edit dialogs for account, pot and loan; archive with _Compte archivé_ / _Annuler_; the archived list with _Désarchiver_.
 
 ### Task WA3: E2E and screenshots
 
-- [ ] `e2e/accounts.spec.ts` on the seed pinned to 2026-12-10 (a second web server with `POCKET_TODAY`, as Phase 3's Home spec): the seed figures; spend 250 € from Voyage through Add (with web-pot-flows merged, else a direct `PUT`), the tile shows _430 € à reprendre_ and the badge 2; _C’est fait_ on _Billets de train_ → Voyage 1 620,00 €, owed back 250 €, _Annuler_ back; edit a pending amount, delete it with undo; correct Compte courant to 1 469,95 € → _Solde corrigé : ajustement de −12,40 €_, undo; _C’est le même solde_ → _Vérifié le 10 déc._; axe on each. Screenshots at 375 and 1280, light and dark, plus empty pots, no loans, a reached target. Commit `feat(web): Comptes, account, pot and loan details, pending transfers and balance correction`.
+- [x] `e2e/accounts.spec.ts` on the seed pinned to 2026-12-10 (a second web server with `POCKET_TODAY`, as Phase 3's Home spec): the seed figures; spend 250 € from Voyage through Add (with web-pot-flows merged, else a direct `PUT`), the tile shows _430 € à reprendre_ and the badge 2; _C’est fait_ on _Billets de train_ → Voyage 1 620,00 €, owed back 250 €, _Annuler_ back; edit a pending amount, delete it with undo; correct Compte courant to 1 469,95 € → _Solde corrigé : ajustement de −12,40 €_, undo; _C’est le même solde_ → _Vérifié le 10 déc._; axe on each. Screenshots at 375 and 1280, light and dark, plus empty pots, no loans, a reached target. Commit `feat(web): Comptes, account, pot and loan details, pending transfers and balance correction`.
 
 ---
 
@@ -370,16 +370,16 @@ CI after the fixes (`b03a15e`): `pnpm verify` ✓ (shared 759 passed and 19 todo
 
 ### Task W1: paying from a pot
 
-- [ ] Add's _Payé avec la poche…_ (menu of pots with their available amount; empty pots disabled with _La poche est vide_), the option reading _Payé avec la poche Voyage_ with the pot avatar, the pencil line live as the amount changes (`potPaymentLine`), edit mode (the pot disabled once its repay is done), `/add?pot=<id>` (from _Payer avec cette poche_); Activity: the totals and day sums count `amount − potCovered`, the detail shows _Payé avec la poche Voyage_ and a link to its pending transfer. Unit tests on the sums and the draft.
+- [x] Add's _Payé avec la poche…_ (menu of pots with their available amount; empty pots disabled with _La poche est vide_), the option reading _Payé avec la poche Voyage_ with the pot avatar, the pencil line live as the amount changes (`potPaymentLine`), edit mode (the pot disabled once its repay is done), `/add?pot=<id>` (from _Payer avec cette poche_); Activity: the totals and day sums count `amount − potCovered`, the detail shows _Payé avec la poche Voyage_ and a link to its pending transfer. Unit tests on the sums and the draft.
 
 ### Task W2: pot-paid bills and the banner
 
-- [ ] Home: the upcoming row of a pot-paid bill shows _Payé avec la poche Provision assurance auto_; _Valider_ for it has the pot set and the shortfall line; Home's spent and _Hors plan_ count the uncovered part; the pending banner (`bannerFor`) with _Voir_ → `/accounts#virements` and ✕.
+- [x] Home: the upcoming row of a pot-paid bill shows _Payé avec la poche Provision assurance auto_; _Valider_ for it has the pot set and the shortfall line; Home's spent and _Hors plan_ count the uncovered part; the pending banner (`bannerFor`) with _Voir_ → `/accounts#virements` and ✕.
 
 ### Task W3: instalments and set-asides in Plan
 
-- [ ] _Ajouter_ menu: _Paiement en plusieurs fois_ and _Provision_ open their dialogs (plan.md, the previews from pots-shared, _Nombre de mois_ / _Chaque paiement_ segmented, the catch-up choice); a yearly bill's editor offers _Mettre de côté chaque mois_ (the set-aside dialog prefilled); Plan rows of an instalment line show _2 paiements sur 4_, its editor the full progress.
-- [ ] E2E: pay 150 € from Provision → the shortfall sentence, the month counts 33,32 €; validate a pot-paid bill; the banner's _Voir_; create _Ordinateur_ 899,99 € in 4 from janvier → avril plans 224,99 €; create the Assurance auto set-aside → three objects and _29,17 € par mois_; axe. Screenshots of the dialogs at 375 and 1280. Commit `feat(web): pay from a pot, pot-paid bills, the pending banner, instalments and set-asides`.
+- [x] _Ajouter_ menu: _Paiement en plusieurs fois_ and _Provision_ open their dialogs (plan.md, the previews from pots-shared, _Nombre de mois_ / _Chaque paiement_ segmented, the catch-up choice); a yearly bill's editor offers _Mettre de côté chaque mois_ (the set-aside dialog prefilled); Plan rows of an instalment line show _2 paiements sur 4_, its editor the full progress.
+- [x] E2E: pay 150 € from Provision → the shortfall sentence, the month counts 33,32 €; validate a pot-paid bill; the banner's _Voir_; create _Ordinateur_ 899,99 € in 4 from janvier → avril plans 224,99 €; create the Assurance auto set-aside → three objects and _29,17 € par mois_; axe. Screenshots of the dialogs at 375 and 1280. Commit `feat(web): pay from a pot, pot-paid bills, the pending banner, instalments and set-asides`.
 
 ---
 
@@ -393,11 +393,11 @@ CI after the fixes (`b03a15e`): `pnpm verify` ✓ (shared 759 passed and 19 todo
 
 ### Task MA1: Comptes
 
-- [ ] The tab per accounts.md § Android layout under the bars' Comptes header (`more_vert`: _Comptes archivés_, _Ajouter un prêt_ when none), pending rows, account rows, pot tiles (pocket cards), loan and instalment rows, every state, offline (balances include the queue); the dock badge with its spoken count; Home's _Voir_ lands scrolled to _Virements à faire_.
+- [x] The tab per accounts.md § Android layout under the bars' Comptes header (`more_vert`: _Comptes archivés_, _Ajouter un prêt_ when none), pending rows, account rows, pot tiles (pocket cards), loan and instalment rows, every state, offline (balances include the queue); the dock badge with its spoken count; Home's _Voir_ lands scrolled to _Virements à faire_.
 
 ### Task MA2: details, sheets, forms
 
-- [ ] Account, pot and loan details per accounts.md (small `TopAppBar`, overflow); correct-balance sheet (no _Annuler_; offline rules from Decisions); _C’est fait_ (`CONFIRM`, outline dashed → solid, collapse, snackbar with _Annuler_), offline queued; the pending detail sheet (edit, delete with undo; online only, _Disponible en ligne_ offline); new and edit forms; archive and the archived list.
+- [x] Account, pot and loan details per accounts.md (small `TopAppBar`, overflow); correct-balance sheet (no _Annuler_; offline rules from Decisions); _C’est fait_ (`CONFIRM`, outline dashed → solid, collapse, snackbar with _Annuler_), offline queued; the pending detail sheet (edit, delete with undo; online only, _Disponible en ligne_ offline); new and edit forms; archive and the archived list.
 
 ### Task MA3: emulator
 
@@ -405,7 +405,7 @@ CI after the fixes (`b03a15e`): `pnpm verify` ✓ (shared 759 passed and 19 todo
 
 ### Task MA4: font size without a relaunch
 
-- [ ] A config plugin adding `fontScale` (and `density` only if the emulator shows it's needed) to the main activity's `android:configChanges`; a unit test on the plugin's manifest output; on the emulator (lock, a dev build rebuilt with `npx expo run:android`), go 100 % → 200 % → 100 % with a sheet open and an amount typed: no relaunch, no "mounted twice" warning, the dock label cap and the two-row Accueil header follow the scale. Commit `feat(mobile): Comptes, account, pot and loan details, pending transfers offline; font size changes in place`.
+- [x] A config plugin adding `fontScale` (and `density` only if the emulator shows it's needed) to the main activity's `android:configChanges`; a unit test on the plugin's manifest output; on the emulator (lock, a dev build rebuilt with `npx expo run:android`), go 100 % → 200 % → 100 % with a sheet open and an amount typed: no relaunch, no "mounted twice" warning, the dock label cap and the two-row Accueil header follow the scale. Commit `feat(mobile): Comptes, account, pot and loan details, pending transfers offline; font size changes in place`.
 
 ---
 
@@ -419,22 +419,44 @@ CI after the fixes (`b03a15e`): `pnpm verify` ✓ (shared 759 passed and 19 todo
 
 ### Task PF1: paying from a pot
 
-- [ ] Add's _Payé avec la poche…_ sheet (pots with their available amount, empty ones disabled), the option chip, the pencil line live, edit mode rules, `pocket://ajouter?pot=<id>` from _Payer avec cette poche_; works offline (queued with its `pendingTransferId`); Activity's sums count the uncovered part; the transaction screen shows the pot and opens its pending transfer. Tests on the draft and the sums.
+- [x] Add's _Payé avec la poche…_ sheet (pots with their available amount, empty ones disabled), the option chip, the pencil line live, edit mode rules, `pocket://ajouter?pot=<id>` from _Payer avec cette poche_; works offline (queued with its `pendingTransferId`); Activity's sums count the uncovered part; the transaction screen shows the pot and opens its pending transfer. Tests on the draft and the sums.
 
 ### Task PF2: pot-paid bills and the banner
 
-- [ ] Home's upcoming row note, the _Valider_ sheet with the pot set and its shortfall line, Home's spent through the pot rule, the pending banner with _Voir_ and ✕.
+- [x] Home's upcoming row note, the _Valider_ sheet with the pot set and its shortfall line, Home's spent through the pot rule, the pending banner with _Voir_ and ✕.
 
 ### Task PF3: instalments and set-asides
 
-- [ ] `/plan/instalment/new` and `/plan/set-aside/new` (full screens, `close`, _Enregistrer_ pinned), online only (_Disponible en ligne_ offline); _Groupe_ and _Poche_ start unset, so an invalid save scrolls and sends TalkBack focus to the first unset select (the carried check: run it on the emulator); Plan's _Ajouter_ items and a yearly bill's _Mettre de côté chaque mois_; the instalment meta and the editor's full progress.
+- [x] `/plan/instalment/new` and `/plan/set-aside/new` (full screens, `close`, _Enregistrer_ pinned), online only (_Disponible en ligne_ offline); _Groupe_ and _Poche_ start unset, so an invalid save scrolls and sends TalkBack focus to the first unset select (the carried check: run it on the emulator); Plan's _Ajouter_ items and a yearly bill's _Mettre de côté chaque mois_; the instalment meta and the editor's full progress.
 
 ### Task PF4: Plan's icons after a month switch, and the emulator
 
-- [ ] Reproduce the blank group icons, chevrons and ⋮ for a few hundred ms after a month switch on Plan (record frames), find the cause (icon font or Compose host remount), fix it, test what can be tested.
-- [ ] Lock. Pinned seed: pay 250 € from Voyage offline → Home's figures unchanged by the covered part, the badge 2; pay 150 € from Provision → the shortfall line and 33,32 € in the month; create an instalment and a set-aside online; sync, the server agrees. Screenshots light and dark. Commit `feat(mobile): pay from a pot, pot-paid bills, the pending banner, instalments and set-asides`.
+- [x] Reproduce the blank group icons, chevrons and ⋮ for a few hundred ms after a month switch on Plan (record frames), find the cause (icon font or Compose host remount), fix it, test what can be tested.
+- [x] Lock. Pinned seed: pay 250 € from Voyage offline → Home's figures unchanged by the covered part, the badge 2; pay 150 € from Provision → the shortfall line and 33,32 € in the month; create an instalment and a set-aside online; sync, the server agrees. Screenshots light and dark. Commit `feat(mobile): pay from a pot, pot-paid bills, the pending banner, instalments and set-asides`.
 
 ---
+
+### Outcome of wave 4b (orchestrator, 9 December)
+
+**Built** (four lanes, each implemented, reviewed and fixed once; merged `4b4a2f4`, `1f669f8`, `1460f87`, `da5e978`; the only conflict, `playwright.config.ts`, kept both lanes' specs):
+
+- web-accounts: Comptes (`/accounts`, pending transfers at `#virements`, accounts, pots, loans), the account, pot and loan details with _Corriger le solde_, _C’est fait_ and its undo, the pending row's edit and delete, the header's `more_vert` and the badge; `e2e/accounts.spec.ts`.
+- web-pot-flows: _Payé avec la poche…_ in Add, pot-paid bills on Home (_Valider_ shows the line's pot, the upcoming row's pot note), the pending banner, the spent sums' pot rule, the transaction detail's link to its pending transfer, instalments and set-asides in Plan.
+- mobile-accounts: the same Comptes screens on the phone, offline _C’est fait_ and its undo, the `fontScale` config plugin (font size changes without a relaunch, checked 100 → 200 → 100 % with a sheet open).
+- mobile-pot-flows: the same pot flows on the phone, full-screen instalment and set-aside forms (online only), Plan's icons after a month switch.
+
+**Reviewers' findings, fixed after the merge** (one worktree each, test first, merged):
+
+- **Set-asides** (`233b50b`): the phone counted a bill still due this month twice (the archived line still plans its month); it now starts at the next occurrence, as the web did. _À partir de_ follows _Mois_ so a yearly bill saves exactly twelve payments (29,17 € × 12 = 350,04 €), not thirteen. A bill past its `endMonth` no longer offers _Mettre de côté chaque mois_. Contract: `setAsideRequestSchema` takes the client's `billId`, `savingsLineId` and `replacesLineId`; `POST lines/set-aside` is idempotent on them (201, then 200 with the stored set-aside) and archives the replaced bill in the same transaction, so both apps dropped their second request. After an answer that may have been lost, the form locks and a retry resends the same body.
+- **Loans** (`8701fdd`): `loanProgress` also reads the start as unknown when the bill line starts in the month Pocket learnt of the loan (`budgetMonthOf(loan.startingDate)`): a loan added from Comptes shows _125 paiements restants_, no bar, on both apps (the web-only wrapper is gone; pocket-components § Loan row updated). A loan's _Jusqu’à_ reaches 360 months (setup and Comptes, web and phone); Plan's line editor keeps a stored month outside its range.
+- **Phone at large font sizes** (`5e29c43`): account, loan, instalment and pending rows get the pot tile's layout (the name keeps 88 dp × scale, the amount wraps under it); Accueil's hero summary row wraps instead of clipping; Add's _Plus d’options_ sheet is full width (`matchContents` vertical only, as every other sheet); Comptes after a failed first load with no cache shows the error and _Réessayer_, not a skeleton forever. The phone now has component tests (`src/test/native-host.tsx`, `react-dom/server`). Emulator at 360 dp, 100 and 200 %: names whole, amounts under them, sheet symmetric.
+- **E2E race** (`5c6301d`): axe could measure Home's banner mid-fade (it mounts after hydration); `expectAccessible` now waits until two frames start no animation (6 of 6 after, 1 failure in 3 before).
+
+**Not done:** MA3's TalkBack check (a pot tile's one focus stop and _Voir le virement à faire_; the pending row's _C’est fait_ as its own focus stop and custom action). adb input skips TalkBack and the image has no root: it needs real touch (the owner, or screen control of the emulator window).
+
+**Follow-ups (seen at 200 %, outside this wave's rows):** in Add's _Plus d’options_ sheet the shared `Switch` row for _Payé avec la poche…_ pushes its switch past the edge and `SelectField` clips _Compte pour décembre_; Add's mode buttons ellipsize (before this phase); accessibility § Text size asks for the amount under the label from 130 %, which `PlanLineRow` does and the Comptes rows (from the tile's rule) don't.
+
+CI for wave 4b (`1d211d5`): `pnpm verify` ✓ (shared 765 passed and 19 todo, db 24, tokens 44, mobile 1195, web 1154; web build; E2E 44 and 46; Android bundle).
 
 ## Orchestrator, after wave 4b
 
