@@ -18,7 +18,7 @@ describe("NavigationShell offline (web: online only)", () => {
   it("disables every Add button: the web saves nothing offline", () => {
     const adds =
       html.match(/<button[^>]*aria-label="Ajouter une dépense"[^>]*>/g) ?? [];
-    expect(adds).toHaveLength(3); // sidebar, rail, compact FAB
+    expect(adds).toHaveLength(3); // sidebar, rail, Add beside the dock
     for (const add of adds) expect(add).toContain("disabled");
   });
 

@@ -10,10 +10,15 @@ import {
 import type { GroupColor } from "@pocket/tokens";
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useState } from "react";
+import { MonthCapsule } from "@/ui/bars/month-capsule";
+import {
+  MonthHeading,
+  type MonthNav,
+  monthSteps,
+} from "@/ui/bars/month-heading";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { MoneyText } from "@/ui/pocket/money-text";
-import { MonthSwitcher } from "@/ui/pocket/month-switcher";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
 import { AddButton } from "@/ui/system/add-button";
 import { Button, buttonClasses } from "@/ui/system/button";
@@ -56,7 +61,6 @@ export function Gallery() {
         <div className="mx-auto w-full max-w-[45rem] px-4 pb-28 medium:px-6 expanded:px-8">
           <TopAppBar
             title="Plan"
-            topLevel
             actions={
               <>
                 <IconButton icon="autorenew" label="Abonnements" />
@@ -189,40 +193,45 @@ function Sections() {
 
   return (
     <>
-      <Section title="MonthSwitcher">
-        <MonthSwitcher
-          month={month}
-          current={"2026-12" as MonthKey}
-          min={"2026-07" as MonthKey}
-          max={"2027-12" as MonthKey}
-          today={"2026-12-10" as IsoDate}
-          rules={RULES}
-          closedMonths={
-            ["2026-07", "2026-08", "2026-09", "2026-10"] as MonthKey[]
-          }
-          closed={month < "2026-11"}
-          onChange={setMonth}
-        />
-        <MonthSwitcher
-          month={"2026-10" as MonthKey}
-          current={"2026-12" as MonthKey}
-          min={"2026-07" as MonthKey}
-          max={"2027-12" as MonthKey}
-          today={"2026-12-10" as IsoDate}
-          rules={RULES}
-          closed
-          lateChange={-1200 as Cents}
-          onChange={() => {}}
-        />
-        <MonthSwitcher
-          month={"2027-02" as MonthKey}
-          current={"2026-12" as MonthKey}
-          min={"2026-07" as MonthKey}
-          max={"2027-12" as MonthKey}
-          today={"2026-12-10" as IsoDate}
-          rules={RULES}
-          onChange={() => {}}
-        />
+      <Section title="MonthHeading, MonthCapsule (bars)">
+        {(
+          [
+            ["Current, past, closed (the capsule steps)", month],
+            ["Closed, changed after closing", "2026-10"],
+            ["Future", "2027-02"],
+          ] as const
+        ).map(([caption, shown]) => {
+          const nav: MonthNav = {
+            month: shown as MonthKey,
+            current: "2026-12" as MonthKey,
+            min: "2026-07" as MonthKey,
+            max: "2027-12" as MonthKey,
+            today: "2026-12-10" as IsoDate,
+            rules: RULES,
+            closedMonths: [
+              "2026-07",
+              "2026-08",
+              "2026-09",
+              "2026-10",
+            ] as MonthKey[],
+            closed: shown < "2026-11",
+            lateChange: shown === "2026-10" ? (-1200 as Cents) : null,
+            onChange: shown === month ? setMonth : () => {},
+          };
+          return (
+            <div key={caption} className="flex flex-col gap-1">
+              <span className="text-label-small text-on-surface-variant">
+                {caption}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex min-w-0 flex-1">
+                  <MonthHeading nav={nav} variant="strip" />
+                </div>
+                <MonthCapsule {...monthSteps(nav)} onChange={nav.onChange} />
+              </div>
+            </div>
+          );
+        })}
       </Section>
 
       <Section title="MoneyText">

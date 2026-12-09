@@ -1,0 +1,363 @@
+// The top bar and the navigation dock (bars spec, 2026-12-09) on the example
+// world, the clock pinned to Thursday 10 December 2026 (scripts/e2e.ts's
+// second pass): Home, Activité and Plan at 375 and 1280 px, the dock's
+// reselect, the back-to-now accessory, the spacing against the lab, axe.
+// Read-only: home.spec.ts runs after it on the same world.
+import type { Page } from "@playwright/test";
+import { expect, expectAccessible, test } from "./fixtures";
+
+const COMPACT = { width: 375, height: 812 };
+const WIDE = { width: 1280, height: 900 };
+
+async function settle(page: Page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addStyleTag({
+    content: "nextjs-portal { display: none !important; }",
+  });
+  await page.evaluate(() => document.fonts.ready);
+}
+
+const dock = (page: Page) => page.locator("nav.pocket-dock");
+const box = async (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        top: r.top,
+        bottom: r.bottom,
+        left: r.left,
+        right: r.right,
+        height: r.height,
+        width: r.width,
+      };
+    });
+
+/** Scrolls the window (as far as it goes) and lets the header's toggled state follow. */
+async function scrollTo(page: Page, y: number) {
+  await page.evaluate((top) => window.scrollTo(0, top), y);
+  await page.waitForFunction(
+    (top) =>
+      Math.abs(
+        window.scrollY -
+          Math.min(
+            top,
+            document.documentElement.scrollHeight - window.innerHeight,
+          ),
+      ) < 2,
+    y,
+  );
+  await page.waitForTimeout(150);
+}
+
+/** The selected pill's gaps to the dock's edges (bars spec § Dock, Inner padding). */
+async function pillGaps(page: Page) {
+  return page.evaluate(() => {
+    const dock = document
+      .querySelector("nav.pocket-dock")
+      ?.getBoundingClientRect();
+    const pill = document
+      .querySelector('nav.pocket-dock [aria-current="page"]')
+      ?.getBoundingClientRect();
+    if (!dock || !pill) return null;
+    return {
+      start: pill.left - dock.left,
+      end: dock.right - pill.right,
+      top: pill.top - dock.top,
+      bottom: dock.bottom - pill.bottom,
+    };
+  });
+}
+
+test.describe("compact (375 px)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize(COMPACT);
+  });
+
+  test("Home: the month header, the dock and Add, as the lab draws them", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await settle(page);
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(
+      heading.getByRole("button", {
+        name: "Décembre, du 5 décembre au 4 janvier, en cours. Choisir un mois.",
+      }),
+    ).toBeVisible();
+
+    const nav = dock(page);
+    await expect(nav).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Accueil" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    for (const name of ["Activité", "Plan", "Comptes"])
+      await expect(nav.getByRole("link", { name })).toBeVisible();
+    // No bottom bar any more: one main navigation landmark visible.
+    await expect(
+      page.getByRole("navigation", { name: "Navigation principale" }),
+    ).toHaveCount(1);
+
+    const d = await box(page, "nav.pocket-dock");
+    expect(d.left).toBe(16);
+    expect(d.height).toBe(64);
+    expect(COMPACT.height - d.bottom).toBe(16);
+    const add = await page
+      .getByRole("link", { name: "Ajouter une dépense" })
+      .evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          left: r.left,
+          right: r.right,
+          cy: r.top + r.height / 2,
+          h: r.height,
+        };
+      });
+    expect(add.h).toBe(56);
+    expect(add.left - d.right).toBe(8);
+    expect(COMPACT.width - add.right).toBe(16);
+    expect(Math.abs(add.cy - (d.top + d.height / 2))).toBeLessThanOrEqual(1);
+
+    const header = await box(page, "header.month-header");
+    expect(header.height).toBe(66);
+    // Accueil's pill: 12px from the dock's start, as from its top and bottom.
+    const home = await pillGaps(page);
+    expect(home?.top).toBe(12);
+    expect(home?.bottom).toBe(12);
+    expect(Math.abs((home?.start ?? 0) - 12)).toBeLessThanOrEqual(1);
+    await expectAccessible(page, "Home at 375");
+
+    // Content under it: 56 px, the range hidden.
+    await scrollTo(page, 400);
+    await expect(page.locator("header.month-header")).toHaveAttribute(
+      "data-compact",
+      "",
+    );
+    await expect
+      .poll(async () => (await box(page, "header.month-header")).height)
+      .toBe(56);
+    await expect(
+      page
+        .locator("header.month-header > div")
+        .getByText("5 déc. → 4 janv.", { exact: true })
+        .first(),
+    ).toBeHidden();
+  });
+
+  test("Home: the page's last line clears the dock by 24 px", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await settle(page);
+    // Home streams its sections: wait for the last one before the end.
+    await expect(
+      page.getByRole("link", { name: "Télécharger l’app Android" }),
+    ).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          window.scrollTo({ top: 1e6, behavior: "instant" });
+          const last = document
+            .querySelector("main > p:last-child")
+            ?.getBoundingClientRect();
+          const dock = document
+            .querySelector("nav.pocket-dock")
+            ?.getBoundingClientRect();
+          return last && dock ? Math.round(dock.top - last.bottom) : null;
+        }),
+      )
+      .toBe(24);
+  });
+
+  test("away from now: the accessory 12 px above the dock takes Home back to December", async ({
+    page,
+  }) => {
+    await page.goto("/?month=2026-11");
+    await settle(page);
+    await expect(
+      page.getByRole("button", {
+        name: /^Novembre, .*clôturé\. Choisir un mois\.$/,
+      }),
+    ).toBeVisible();
+    // With room to spare before the capsule, the name is whole, not cut.
+    const cut = await page
+      .locator("header.month-header h1 .truncate")
+      .first()
+      .evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(cut).toBe(false);
+    const back = page.getByRole("link", { name: "Revenir à décembre" });
+    await expect(back).toBeVisible();
+    // It rises into place on arrival: measure once it has settled.
+    await expect
+      .poll(async () => {
+        const a = await box(page, "[data-back-to-now]");
+        const n = await box(page, "nav.pocket-dock");
+        return Math.round((n.top - a.bottom) * 10) / 10;
+      })
+      .toBe(12);
+    const accessory = await box(page, "[data-back-to-now]");
+    expect(accessory.height).toBe(40);
+    expect(
+      Math.abs(accessory.left + accessory.width / 2 - COMPACT.width / 2),
+    ).toBeLessThanOrEqual(1);
+    await expectAccessible(page, "Home away from now at 375");
+    await back.click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator("[data-back-to-now]")).toHaveCount(0);
+  });
+
+  test("the dock's reselect: to the top, then Accueil back to now", async ({
+    page,
+  }) => {
+    await page.goto("/?month=2026-11");
+    await settle(page);
+    await scrollTo(page, 500);
+    const accueil = dock(page).getByRole("link", { name: "Accueil" });
+    await accueil.click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page).toHaveURL(/\?month=2026-11$/);
+    await accueil.click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole("button", { name: /^Décembre, .*en cours\./ }),
+    ).toBeVisible();
+  });
+
+  test("Activité: the title row, the sticky month strip, no Période on the month view", async ({
+    page,
+  }) => {
+    await page.goto("/activity");
+    await settle(page);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Activité" }),
+    ).toBeVisible();
+    expect((await box(page, ".title-row")).height).toBe(56);
+    expect((await box(page, ".month-header")).height).toBeGreaterThanOrEqual(
+      54,
+    );
+    await expect(page.getByRole("button", { name: /^Période/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Ligne/ })).toBeVisible();
+    await expectAccessible(page, "Activité at 375");
+
+    await scrollTo(page, 300);
+    expect((await box(page, ".month-header")).top).toBe(0);
+    await expect(page.locator(".month-header")).toHaveAttribute(
+      "data-scrolled",
+      "",
+    );
+    // Reselect: the current tab scrolls to the top and stays on the month.
+    await dock(page).getByRole("link", { name: "Activité" }).click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page).toHaveURL(/\/activity$/);
+
+    // A search: every month, so the strip goes and Période comes first.
+    await page
+      .getByRole("searchbox", { name: "Rechercher une opération" })
+      .fill("Courses");
+    await expect(page.getByRole("button", { name: /^Période/ })).toBeVisible();
+    await expect(page.locator(".month-header")).toHaveCount(0);
+  });
+
+  test("Plan: a future month in pencil, the strip's chevrons, the accessory back", async ({
+    page,
+  }) => {
+    await page.goto("/plan?month=2027-01");
+    await settle(page);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Plan" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: /^Janvier 2027, .*à venir\. Choisir un mois\.$/,
+      }),
+    ).toBeVisible();
+    await expect(page.locator(".month-pencil").first()).toHaveText(
+      "Janvier 2027",
+    );
+    await expectAccessible(page, "Plan, a future month, at 375");
+    await page.getByRole("link", { name: "Mois précédent" }).click();
+    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page.locator("[data-back-to-now]")).toHaveCount(0);
+    await expect(page.locator(".month-swipe").first()).toHaveText("Décembre");
+  });
+
+  test("Comptes: the title and Soldes au 10 déc.", async ({ page }) => {
+    await page.goto("/accounts");
+    await settle(page);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Comptes" }),
+    ).toBeVisible();
+    await expect(page.getByText("Soldes au 10 déc.")).toBeVisible();
+    // Comptes' pill: 12px from the dock's end, as from its top and bottom.
+    const accounts = await pillGaps(page);
+    expect(accounts?.top).toBe(12);
+    expect(Math.abs((accounts?.end ?? 0) - 12)).toBeLessThanOrEqual(1);
+    await expectAccessible(page, "Comptes at 375");
+  });
+});
+
+test.describe("medium and up (1280 px)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize(WIDE);
+  });
+
+  test("Home: the page header takes the month heading and the capsule; no dock", async ({
+    page,
+  }) => {
+    await page.goto("/?month=2026-10");
+    await settle(page);
+    await expect(dock(page)).toBeHidden();
+    await expect(page.locator("[data-back-to-now]")).toBeHidden();
+    await expect(
+      page.getByRole("heading", { level: 1 }).getByRole("button", {
+        name: /^Octobre, .*clôturé\. Choisir un mois\.$/,
+      }),
+    ).toBeVisible();
+    await expect(page.getByText("task_alt")).toBeVisible();
+    await expectAccessible(page, "Home, a closed month, at 1280");
+    // The month list opens from the heading, without the dot, with words.
+    await page.getByRole("button", { name: /^Octobre, / }).click();
+    const list = page.getByRole("listbox", { name: "Choisir un mois" });
+    await expect(list).toBeVisible();
+    await expect(
+      list.getByRole("option", { name: /^Décembre, .*en cours$/ }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: "Revenir à décembre" }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("Activité: the title, then the month row ending with Revenir à décembre while away", async ({
+    page,
+  }) => {
+    await page.goto("/activity?month=2026-11");
+    await settle(page);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Activité" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Mois suivant" }),
+    ).toBeVisible();
+    await expectAccessible(page, "Activité away from now at 1280");
+    await page.getByRole("link", { name: "Revenir à décembre" }).click();
+    await expect(page).toHaveURL(/\/activity$/);
+    await expect(
+      page.getByRole("link", { name: "Revenir à décembre" }),
+    ).toHaveCount(0);
+  });
+
+  test("Plan: title and month row", async ({ page }) => {
+    await page.goto("/plan");
+    await settle(page);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Plan" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Mois suivant" }),
+    ).toBeVisible();
+    await expectAccessible(page, "Plan at 1280");
+  });
+});

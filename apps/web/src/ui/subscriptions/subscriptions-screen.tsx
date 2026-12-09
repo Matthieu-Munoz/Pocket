@@ -24,7 +24,7 @@ export function SubscriptionsScreen({
 }) {
   return (
     <div className={READING_PAGE}>
-      <TopAppBar title={SUBSCRIPTIONS_COPY.title} topLevel />
+      <TopAppBar title={SUBSCRIPTIONS_COPY.title} />
       {view.kind === "none" ? (
         <EmptyState
           icon="autorenew"

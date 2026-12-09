@@ -32,7 +32,7 @@ async function SubscriptionsContent() {
 function SubscriptionsSkeleton() {
   return (
     <div className={READING_PAGE}>
-      <TopAppBar title={SUBSCRIPTIONS_COPY.title} topLevel />
+      <TopAppBar title={SUBSCRIPTIONS_COPY.title} />
       <div aria-hidden className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
           <div className="h-10 w-56 rounded-small bg-surface-container-high" />

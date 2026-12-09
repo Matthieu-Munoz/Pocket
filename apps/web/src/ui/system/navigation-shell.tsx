@@ -10,10 +10,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { Dock } from "@/ui/bars/dock";
 import { LeaveGuardProvider } from "@/ui/pocket/leave-guard";
 import { useOnline } from "@/ui/pocket/use-online";
 import { AddButton } from "./add-button";
-import { useCollapseOnScroll } from "./collapse-on-scroll";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
@@ -29,20 +29,17 @@ import { PocketGlyph, Wordmark } from "./wordmark";
 const NAV_LABEL = "Navigation principale";
 const SYNC_LABEL = "Synchronisation, pas de connexion";
 
-/** The compact FAB floats on Home and Activity only (pocket-controls § Add button). */
-const FAB_PATHS: readonly string[] = ["/", "/activity"];
-
 /** Where the Add button goes; without either, or offline, it is shown disabled (and flat). */
 type AddAction = { addHref?: string; onAdd?: () => void };
 
 /**
- * The app's navigation at every window class (04-layout § Web): bottom bar
- * below 600px, rail from 600 to 839px, the 248px sidebar from 840px. The
- * current destination carries the yellow indicator; the Add button is the
- * pocket (sidebar button, rail FAB, compact FAB), opening `/add` (the app
- * layout passes `addHref`); without it they show disabled and compact
- * windows have no FAB. The compact FAB, extended with _Dépense_, shows on Home and Activity only,
- * folds on a scroll down and rises over a snackbar.
+ * The app's navigation at every window class (04-layout § Web; bars spec §
+ * Web): the floating dock with Add beside it below 600px, the rail from 600
+ * to 839px, the 248px sidebar from 840px. The current destination carries
+ * the yellow indicator; the Add button is the pocket (sidebar button, rail
+ * FAB, Add beside the dock), opening `/add` (the app layout passes
+ * `addHref`); without it the sidebar's and rail's show disabled and the
+ * dock has none.
  */
 export function NavigationShell({
   children,
@@ -58,8 +55,6 @@ export function NavigationShell({
   const active = activeNavHref(pathname);
   const online = useOnline();
   const [collapsed, setCollapsed] = useState(false);
-  const showFab = Boolean(addHref || onAdd) && FAB_PATHS.includes(pathname);
-  const fabFolded = useCollapseOnScroll(showFab);
   // Focus follows the sidebar's toggle: the button that hid it goes inert
   // with it (WCAG 2.4.3), so focus moves to the one that brings it back.
   const openRef = useRef<HTMLButtonElement>(null);
@@ -108,15 +103,18 @@ export function NavigationShell({
             </div>
           ) : null}
           {banner}
+          {/* Below 600px the last line clears the dock by 24px: the bottom
+            inset + 16 + the dock + 24, and 12 + 40 more while the
+            back-to-now accessory shows (bars spec § Content padding). */}
           <main
             id="contenu"
             tabIndex={-1}
-            className="flex-1 pb-[calc(var(--spacing-navigation-bar)+env(safe-area-inset-bottom))] outline-none medium:pb-0"
+            className="flex-1 pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6))] outline-none has-[[data-back-to-now]]:pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+--spacing(3)+var(--spacing-month-capsule))] medium:pb-0 medium:has-[[data-back-to-now]]:pb-0"
           >
             {children}
             {/* Below 600px there is no sidebar or rail, so the APK link closes
               every page: the phone's browser is where it gets installed. */}
-            <p className="px-4 pt-8 pb-6 text-center medium:hidden">
+            <p className="px-4 pt-8 text-center medium:hidden">
               <a
                 href={APP_DOWNLOAD.href}
                 download
@@ -128,22 +126,7 @@ export function NavigationShell({
           </main>
         </div>
 
-        {/* The compact FAB floats over content, after it in the focus order
-          (R19): Home and Activity only, once Add exists. It rises by a
-          snackbar's height + space.2 while one shows (--snackbar-lift). */}
-        {showFab ? (
-          <div className="fixed end-4 bottom-[calc(var(--spacing-navigation-bar)+1rem+env(safe-area-inset-bottom))] z-30 translate-y-[calc(-1*var(--snackbar-lift,0px))] motion-safe:transition-[translate] motion-safe:duration-(--duration-spatial-default) motion-safe:ease-(--easing-spatial-default) medium:hidden">
-            <AddButton
-              placement="fab"
-              extended
-              collapsed={fabFolded}
-              tooltip="aboveEnd"
-              href={addHref}
-              onClick={onAdd}
-            />
-          </div>
-        ) : null}
-        <BottomBar active={active} />
+        <Dock active={active} addHref={addHref} onAdd={onAdd} />
       </div>
     </LeaveGuardProvider>
   );
@@ -327,7 +310,7 @@ function Rail({
   );
 }
 
-/** Rail and bottom bar item: icon in a 56×32 pill, label under it. */
+/** Rail item: icon in a 56×32 pill, label under it. */
 function IndicatorLink({
   item,
   selected,
@@ -367,23 +350,5 @@ function IndicatorLink({
         {item.label}
       </span>
     </NavLink>
-  );
-}
-
-function BottomBar({ active }: { active: string | null }) {
-  const items = NAV_ITEMS.filter((i) => i.primary);
-  return (
-    <nav
-      aria-label={NAV_LABEL}
-      className="fixed inset-x-0 bottom-0 z-30 bg-surface-container pb-[env(safe-area-inset-bottom)] medium:hidden"
-    >
-      <ul className="grid h-navigation-bar grid-cols-4">
-        {items.map((item) => (
-          <li key={item.href}>
-            <IndicatorLink item={item} selected={active === item.href} />
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 }

@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
 import { EmptyState } from "@/ui/pocket/empty-state";
-import { MonthSwitcher } from "@/ui/pocket/month-switcher";
 import { NavigationShell } from "./navigation-shell";
 import { TOOLTIPS_END } from "./tooltip";
 import { TopAppBar } from "./top-app-bar";
@@ -37,7 +36,8 @@ describe("NavigationShell", () => {
 
   it("has the pocket Add button: Ajouter in the sidebar, the FAB elsewhere, one name", () => {
     expect(html).toMatch(/<button[^>]*>.*?Ajouter<\/button>/);
-    // Sidebar and rail: named Ajouter une dépense, the sidebar's showing Ajouter.
+    // Sidebar and rail: named Ajouter une dépense, the sidebar's showing
+    // Ajouter. Without anywhere to go, the dock has no Add.
     expect(html.split('aria-label="Ajouter une dépense"')).toHaveLength(3);
   });
 
@@ -71,22 +71,38 @@ describe("NavigationShell", () => {
     );
   });
 
-  it("floats the compact FAB on Home and Activity only, once Add has somewhere to go", () => {
-    const fabs = (h: string) => h.split("size-fab").length - 1;
+  it("has no bottom bar and no extended FAB any more (bars spec § Web)", () => {
+    expect(html).not.toContain(">Dépense<");
+    expect(html).not.toContain("h-navigation-bar grid-cols-4");
+  });
+
+  it("puts Add beside the dock on every tab once it has somewhere to go, not on /add", () => {
     const shell = () =>
       renderToStaticMarkup(
-        <NavigationShell onAdd={() => {}}>
+        <NavigationShell addHref="/add">
           <p>Contenu</p>
         </NavigationShell>,
       );
-    expect(fabs(html)).toBe(1); // the rail's, disabled
-    expect(fabs(shell())).toBe(1); // Plan: the rail's only
-    for (const pathname of ["/", "/activity"]) {
+    const adds = (h: string) =>
+      h.split('aria-label="Ajouter une dépense"').length - 1;
+    for (const pathname of ["/", "/activity", "/plan", "/accounts"]) {
       route.pathname = pathname;
-      const withAdd = shell();
-      expect(withAdd, pathname).toContain(">Dépense<");
+      expect(adds(shell()), pathname).toBe(3);
     }
+    route.pathname = "/add";
+    expect(adds(shell())).toBe(2);
     route.pathname = "/plan";
+  });
+
+  it("clears the dock by 24px at the bottom of the page, 52px more with the accessory", () => {
+    const main = /<main[^>]*class="([^"]*)"/.exec(html)?.[1] ?? "";
+    expect(main).toContain(
+      "pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6))]",
+    );
+    expect(main).toContain(
+      "has-[[data-back-to-now]]:pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+--spacing(3)+var(--spacing-month-capsule))]",
+    );
+    expect(main).toContain("medium:pb-0");
   });
 
   it("puts the Add button first in the sidebar's navigation landmark (R19)", () => {
@@ -102,7 +118,7 @@ describe("NavigationShell", () => {
     );
   });
 
-  it("lights the rail and bottom bar pill from anywhere on the item", () => {
+  it("lights the rail's pill from anywhere on the item", () => {
     for (const layer of [
       "group-hover/nav:before:opacity-(--state-layer-hover)",
       "group-focus-visible/nav:before:opacity-(--state-layer-focus)",
@@ -113,11 +129,6 @@ describe("NavigationShell", () => {
 });
 
 describe("TopAppBar", () => {
-  it("never swipes a lone letter: À venir is swiped whole", () => {
-    const html = renderToStaticMarkup(<TopAppBar title="À venir" topLevel />);
-    expect(html).toContain('<span class="title-swipe">À venir</span>');
-  });
-
   it("draws the navigation icon in onSurface and starts the title at 56px after it", () => {
     const html = renderToStaticMarkup(
       <TopAppBar
@@ -132,7 +143,7 @@ describe("TopAppBar", () => {
   });
 
   it("turns surfaceContainer once content is under it, as a toggled state (not scroll-linked)", () => {
-    const html = renderToStaticMarkup(<TopAppBar title="Plan" topLevel />);
+    const html = renderToStaticMarkup(<TopAppBar title="Plan" />);
     expect(html).toMatch(/class="app-bar-scrolled sticky/);
     expect(html).toContain("data-app-bar-flag");
   });
@@ -145,11 +156,10 @@ describe("TopAppBar", () => {
     expect(TOOLTIPS_END).toContain("[&_.pocket-tooltip]:end-0");
   });
 
-  it("swipes the first word on top-level screens only", () => {
-    const top = renderToStaticMarkup(<TopAppBar title="Plan" topLevel />);
-    expect(top).toContain('<span class="title-swipe">Plan</span>');
-    const inner = renderToStaticMarkup(<TopAppBar title="Lignes archivées" />);
-    expect(inner).not.toContain("title-swipe");
+  it("swipes no title any more: yellow is for the hero, the tab and the month (B5)", () => {
+    const html = renderToStaticMarkup(<TopAppBar title="Abonnements" />);
+    expect(html).not.toContain("swipe");
+    expect(html).toContain(">Abonnements</h1>");
   });
 });
 
@@ -186,25 +196,6 @@ describe("Pocket components", () => {
       <EmptyState icon="savings" tone="mimosa" title="La poche est vide" />,
     );
     expect(group).toContain("bg-group-mimosa-fill");
-  });
-
-  it("highlights the current month", () => {
-    const at = {
-      current: "2026-12" as MonthKey,
-      min: "2026-07" as MonthKey,
-      max: "2027-12" as MonthKey,
-      onChange: () => {},
-    };
-    expect(
-      renderToStaticMarkup(
-        <MonthSwitcher {...at} month={"2026-12" as MonthKey} />,
-      ),
-    ).toContain("bg-highlight");
-    expect(
-      renderToStaticMarkup(
-        <MonthSwitcher {...at} month={"2027-01" as MonthKey} />,
-      ),
-    ).not.toContain("bg-highlight");
   });
 
   it("fills group avatars with the group's fill", () => {

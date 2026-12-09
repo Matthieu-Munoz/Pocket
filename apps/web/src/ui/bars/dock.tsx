@@ -1,0 +1,159 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useOnline } from "@/ui/pocket/use-online";
+import { AddButton } from "@/ui/system/add-button";
+import { cx } from "@/ui/system/cx";
+import { Icon } from "@/ui/system/icon";
+import { NAV_ITEMS, type NavItem } from "@/ui/system/nav-items";
+import { PlainTooltip, TOOLTIP_TRIGGER } from "@/ui/system/tooltip";
+import { reselectAction, showsAdd } from "./bars-logic";
+
+export const DOCK_LABEL = "Navigation principale";
+
+/** Where the Add button goes (the app layout passes `addHref`). */
+export type DockAdd = { addHref?: string; onAdd?: () => void };
+
+const reducedMotion = () =>
+  typeof matchMedia === "function" &&
+  matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Below 600px (bars spec § Dock, § Add, § Scroll-edge fade): the floating
+ * dock (64px, 16px from the sides and 16px above the bottom inset) with the
+ * four destinations, the 56px Add pocket 8px after it, its face centred on
+ * the dock's centre line, and the 132px fade behind them. The current tab
+ * is the 40px yellow pill with its label; the others are icon-only links
+ * named by their label, with a plain tooltip. Tapping the current tab
+ * scrolls to the top; at the top, Accueil away from now returns to it.
+ * Add hides where it is already open (`/add`) and over a full-screen form
+ * (`data-full-screen-form`).
+ */
+export function Dock({
+  active,
+  addHref,
+  onAdd,
+}: { active: string | null } & DockAdd) {
+  const pathname = usePathname();
+  const online = useOnline();
+  const items = NAV_ITEMS.filter((i) => i.primary);
+  return (
+    <>
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(var(--spacing-scroll-edge-fade)+env(safe-area-inset-bottom))] bg-linear-to-b from-surface/0 to-surface to-62% medium:hidden"
+      />
+      <div className="fixed inset-x-4 bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 medium:hidden">
+        <nav
+          aria-label={DOCK_LABEL}
+          className="pocket-dock @container h-dock min-w-0 flex-1 overflow-x-auto overscroll-x-contain rounded-full px-1 [scrollbar-width:none]"
+        >
+          <ul className="flex h-full items-center">
+            {items.map((item, index) => {
+              const selected = active === item.href;
+              // The pill sits 12px from every edge of the dock, (64 − 40) ÷ 2:
+              // a selected first or last tab takes 8px more on its edge side,
+              // on top of the dock's 4px (spec § Dock, Inner padding).
+              const edge =
+                index === 0
+                  ? "ps-2"
+                  : index === items.length - 1
+                    ? "pe-2"
+                    : undefined;
+              return (
+                <li
+                  key={item.href}
+                  className={cx(
+                    "flex justify-center",
+                    selected
+                      ? cx("flex-none", edge)
+                      : "min-w-11 flex-1 basis-0",
+                  )}
+                >
+                  <DockLink item={item} selected={selected} />
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        {addHref || onAdd ? (
+          showsAdd(pathname) ? (
+            // The pocket's face (56px) centred on the dock's 64px: 4px from
+            // its bottom edge, less the 3px the face stands on its base. The
+            // bar above it overflows, as drawn.
+            <div
+              className={cx(
+                "flex h-dock items-end [body:has([data-full-screen-form])_&]:hidden",
+                // Offline Add is flat (no base under it): its face sits 4px up.
+                online
+                  ? "pb-[calc(--spacing(1)-var(--spacing-press-depth))]"
+                  : "pb-1",
+              )}
+            >
+              <AddButton
+                placement="fab"
+                tooltip="aboveEnd"
+                href={addHref}
+                onClick={onAdd}
+              />
+            </div>
+          ) : null
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function DockLink({ item, selected }: { item: NavItem; selected: boolean }) {
+  // Reselect (bars spec § Dock): Link calls this for client navigations
+  // only, so a modifier-click still opens a new tab.
+  const onNavigate = (e: { preventDefault: () => void }) => {
+    if (!selected) return;
+    const action = reselectAction({
+      href: item.href,
+      scrollY: window.scrollY,
+      search: window.location.search,
+    });
+    if (action === "navigate") return;
+    e.preventDefault();
+    if (action === "scroll")
+      window.scrollTo({
+        top: 0,
+        behavior: reducedMotion() ? "auto" : "smooth",
+      });
+  };
+  if (selected) {
+    return (
+      <Link
+        href={item.href}
+        aria-current="page"
+        onNavigate={onNavigate}
+        className="state-layer touch-target flex h-dock-indicator items-center gap-1.5 rounded-full bg-nav-indicator ps-3 pe-4 text-on-nav-indicator focus-visible:outline-on-nav-indicator @max-[16rem]:px-3"
+      >
+        <Icon name={item.icon} weight="navigation" filled />
+        {/* A dock narrower than the pill and three 48px tabs (a window
+            under 360px, or zoomed) keeps the name for screen readers only;
+            narrower still, it scrolls sideways rather than run under Add. */}
+        <span className="pocket-dock-label @max-[16rem]:sr-only">
+          {item.label}
+        </span>
+      </Link>
+    );
+  }
+  return (
+    <Link
+      href={item.href}
+      aria-label={item.label}
+      className={cx(
+        TOOLTIP_TRIGGER,
+        // 48px where the dock has it, never under 44px; touch-target keeps
+        // the hit area at 48px past a narrower tab.
+        "state-layer touch-target flex h-12 w-full min-w-11 items-center justify-center rounded-full text-on-surface-variant",
+      )}
+    >
+      <Icon name={item.icon} weight="navigation" />
+      <PlainTooltip label={item.label} placement="above" />
+    </Link>
+  );
+}

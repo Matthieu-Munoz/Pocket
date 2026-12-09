@@ -14,6 +14,7 @@ import { getDb } from "@/server/db";
 import { listAccounts } from "@/server/services/accounts";
 import { listGroups } from "@/server/services/groups";
 import { listLines } from "@/server/services/lines";
+import { listMonths } from "@/server/services/months";
 import { listPots } from "@/server/services/pots";
 import { getSettingsResponse } from "@/server/services/settings";
 import { serverToday } from "@/server/today";
@@ -54,10 +55,19 @@ export async function loadPlanData() {
       ? storedRules
       : [{ fromMonth: monthOf(today), startDay: 1 }];
   const current: MonthKey = budgetMonthOf(today, rules);
+  // Closed months, for the month heading's `task_alt` and the month list's
+  // _Clôturé_ (bars spec § Month states). None before setup's first rule.
+  const closedMonths: MonthKey[] =
+    storedRules.length > 0
+      ? (await listMonths(db, today)).months
+          .filter((m) => m.status === "closed")
+          .map((m) => m.month)
+      : [];
   const first = storedRules[0]?.fromMonth;
   return {
     today,
     settings,
+    closedMonths,
     rules,
     hasRules: storedRules.length > 0,
     current,

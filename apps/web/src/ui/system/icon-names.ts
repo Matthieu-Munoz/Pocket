@@ -40,6 +40,7 @@ export const ICON_NAMES = [
   "checklist",
   "event_repeat",
   "edit_calendar",
+  "task_alt", // a closed month, after its name (bars spec § Month states)
   "splitscreen",
   "sell",
   "notes",

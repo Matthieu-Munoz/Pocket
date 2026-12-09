@@ -334,35 +334,6 @@
 }
 
 /*
- * The highlighter swipe under the first word of a top-level screen's title
- * (rebrand § Surligneur): drawn in left to right once, as the screen
- * arrives (06-motion § Screen arrival, `effects.slow`); never replayed.
- */
-@utility title-swipe {
-  background-image: linear-gradient(
-    var(--color-highlight),
-    var(--color-highlight)
-  );
-  background-repeat: no-repeat;
-  background-position: 0 90%;
-  background-size: 100% 0.42em;
-  padding-inline: 0.08em;
-  margin-inline: -0.08em;
-  box-decoration-break: clone;
-
-  @media (prefers-reduced-motion: no-preference) {
-    animation: title-swipe var(--duration-effects-slow)
-      var(--easing-effects-slow) both;
-  }
-}
-
-@keyframes title-swipe {
-  from {
-    background-size: 0 0.42em;
-  }
-}
-
-/*
  * The switch thumb (06-motion § Touch reactions, Switch): it slides and
  * grows with the fast spatial spring while its colours cross-fade with
  * effects-fast. Reduced motion: the thumb jumps, the colours still fade.
@@ -880,23 +851,132 @@ dialog::backdrop {
 }
 
 /*
+ * The bars (bars spec, 2026-12-09): the month heading's marks, the floating
+ * dock and what sits around it.
+ */
+
+/* The current month's name: the hand-drawn highlighter swipe under it, from
+   44 % to 98 % of the line, 3px past each side, skewed −10° and turned −1.2°
+   (bars spec § Month states). A state, not an arrival: it doesn't draw in. */
+@utility month-swipe {
+  position: relative;
+  z-index: 0;
+  display: inline-block;
+
+  /* biome-ignore lint/style/noDescendingSpecificity: Biome compares this `&` with the state layer's, a different class */
+  &::before {
+    content: "";
+    position: absolute;
+    /* 3px: the lab's overhang and corner, under the smallest corner token. */
+    inset-inline: -0.1875rem;
+    top: 44%;
+    bottom: 2%;
+    z-index: -1;
+    border-radius: 0.1875rem;
+    background-color: var(--color-highlight);
+    transform: skewX(-10deg) rotate(-1.2deg);
+  }
+}
+
+/* A future month's name in pencil: pocket.pencil, slanted −10° (the pencil
+   modifier), keeping the role's own axes (`--name-axes`, ROND 100 on
+   headlines: the month heading sets it). */
+@layer base {
+  :root {
+    --name-axes: "ROND" 0;
+  }
+}
+
+@utility month-pencil {
+  color: var(--color-pencil);
+  font-variation-settings:
+    var(--name-axes), var(--pencil-font-variation-settings);
+}
+
+/* The dock (bars spec § Dock): pocket.object (dark surfaceContainerHigh),
+   level 1 with a 1px inside hairline: outline 22 % light, onSurfaceVariant
+   10 % dark. */
+.pocket-dock {
+  background-color: var(--color-object);
+  box-shadow: var(--elevation-shadow-level1);
+  outline: 1px solid color-mix(in srgb, var(--color-outline) 22%, transparent);
+  outline-offset: -1px;
+
+  @media (prefers-color-scheme: dark) {
+    background-color: var(--color-surface-container-high);
+    box-shadow: 0 1px 2px
+      color-mix(in srgb, var(--color-shadow) 35%, transparent);
+    outline-color: color-mix(
+      in srgb,
+      var(--color-on-surface-variant) 10%,
+      transparent
+    );
+  }
+}
+
+/* The selected tab's label: labelMedium at weight 600, its size capped at
+   1.15 × 12px when the text is scaled up (bars spec § Dock). */
+.pocket-dock-label {
+  /* px on purpose: rem grows with the reader's text size, the cap must not. */
+  font-size: min(var(--text-label-medium), calc(12px * 1.15));
+  line-height: min(var(--text-label-medium--line-height), calc(16px * 1.15));
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The back-to-now accessory rises in: a fade and 10px up on spatial-fast. */
+@media (prefers-reduced-motion: no-preference) {
+  .pocket-accessory {
+    transition:
+      opacity var(--duration-spatial-fast) var(--easing-spatial-fast),
+      translate var(--duration-spatial-fast) var(--easing-spatial-fast);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 0.625rem;
+    }
+  }
+}
+
+/* The compact headers (below `medium`, 37.5rem): Accueil's row eases from 66
+   to 56px once content is under it (ScrollFlags sets data-compact), and
+   Accueil's row and the month strip turn surfaceContainer once content
+   scrolls under them (data-scrolled). */
+@media (width < 37.5rem) {
+  .month-header {
+    transition:
+      min-height var(--duration-spatial-default) var(--easing-spatial-default),
+      background-color var(--duration-effects-default)
+      var(--easing-effects-default);
+
+    &[data-scrolled] {
+      background-color: var(--color-surface-container);
+    }
+  }
+
+  /* Activité's and Plan's title row fades as it scrolls away (offset > 24px). */
+  .title-row {
+    transition: opacity var(--duration-effects-default)
+      var(--easing-effects-default);
+
+    &[data-collapsed] {
+      opacity: 0;
+    }
+  }
+}
+
+/*
  * Forced colors (Windows high contrast; 10-accessibility § Color): system
- * colors throughout. The highlighter (the current month, title swipes, the
- * navigation indicator) becomes Mark / MarkText; a closed month's dot stays
- * filled in CanvasText. Hatches, when they arrive, are CanvasText lines.
+ * colors throughout. The highlighter (the current month's fill and swipe,
+ * the navigation indicator) becomes Mark / MarkText. Hatches, when they arrive, are CanvasText lines.
  */
 @media (forced-colors: active) {
   .bg-highlight,
-  .title-swipe,
+  .month-swipe::before,
   .bg-nav-indicator {
     forced-color-adjust: none;
     background-image: none;
     background-color: Mark;
     color: MarkText;
-  }
-
-  .size-status-dot.bg-ink {
-    forced-color-adjust: none;
-    background-color: CanvasText;
   }
 }

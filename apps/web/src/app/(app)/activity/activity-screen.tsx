@@ -38,11 +38,11 @@ import { type ActivityWorld, rowView } from "@/ui/activity/rows";
 import { spentByGroup } from "@/ui/activity/spent";
 import { TransactionDetail } from "@/ui/activity/transaction-detail";
 import { TransactionRow } from "@/ui/activity/transaction-row";
+import { PageMonthHeader } from "@/ui/bars/month-header";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { MoneyText } from "@/ui/pocket/money-text";
-import { MonthSwitcher } from "@/ui/pocket/month-switcher";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -51,7 +51,6 @@ import { Menu, type MenuItem } from "@/ui/system/menu";
 import { SearchField } from "@/ui/system/search-field";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
-import { TopAppBar } from "@/ui/system/top-app-bar";
 import type { ActivityData } from "./load-activity";
 
 export type ActivityScreenProps = {
@@ -710,8 +709,31 @@ export function ActivityScreen({
         // Below large the detail is the page: its title is an h2 under this one.
         <h1 className="sr-only large:hidden">Activité</h1>
       ) : null}
-      <div className={cx(hasDetail && "max-large:hidden")}>
-        <TopAppBar title="Activité" topLevel />
+      {/* `contents`: the header's rows are children of the page's column,
+          so the month strip stays stuck the whole way down. */}
+      <div className={cx("contents", hasDetail && "max-large:hidden")}>
+        <PageMonthHeader
+          title="Activité"
+          nav={
+            searching
+              ? undefined
+              : {
+                  month: data.month,
+                  current: data.current,
+                  today: data.today,
+                  rules: data.rules,
+                  min: data.min,
+                  max: data.max,
+                  closed: data.closedMonths.includes(data.month),
+                  closedMonths: data.closedMonths,
+                  hrefFor: (m) =>
+                    activityHref({
+                      ...EMPTY_QUERY,
+                      month: m === data.current ? null : m,
+                    }),
+                }
+          }
+        />
       </div>
 
       <div className="large:flex large:gap-8">
@@ -723,23 +745,6 @@ export function ActivityScreen({
             hasDetail && "max-large:hidden",
           )}
         >
-          {searching ? null : (
-            <MonthSwitcher
-              month={data.month}
-              current={data.current}
-              today={data.today}
-              rules={data.rules}
-              min={data.min}
-              max={data.max}
-              hrefFor={(m) =>
-                activityHref({
-                  ...EMPTY_QUERY,
-                  month: m === data.current ? null : m,
-                })
-              }
-              className="mb-2"
-            />
-          )}
           <SearchField
             label="Rechercher une opération"
             value={typed}

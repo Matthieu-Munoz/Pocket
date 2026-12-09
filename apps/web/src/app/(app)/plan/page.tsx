@@ -8,8 +8,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getDb } from "@/server/db";
 import { countLineTransactions } from "@/server/services/lines";
+import { PageMonthHeader } from "@/ui/bars/month-header";
 import { buildPlanView, planContext } from "@/ui/plan/plan-view";
-import { TopAppBar } from "@/ui/system/top-app-bar";
 import { loadPlanData } from "./load-plan";
 import { PlanScreen, type PlanSelection } from "./plan-screen";
 
@@ -87,6 +87,7 @@ async function PlanContent({
       min={data.min}
       max={data.max}
       rules={data.rules}
+      closedMonths={data.closedMonths}
       view={view}
       showNotStarted={showNotStarted}
       archivedView={archivedView}
@@ -112,7 +113,7 @@ async function PlanContent({
 function PlanSkeleton() {
   return (
     <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8">
-      <TopAppBar title="Plan" topLevel />
+      <PageMonthHeader title="Plan" />
       <div aria-hidden className="flex flex-col gap-6">
         <div className="flex gap-6">
           {[0, 1, 2].map((i) => (

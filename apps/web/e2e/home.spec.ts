@@ -266,7 +266,7 @@ test("the hero speaks after the user's change, never on a month switch", async (
   });
 });
 
-/** At 390 the `settings` icon stays on the month switcher's first row. */
+/** At 390 the `settings` icon stays on the capsule's row (bars spec § Header). */
 async function expectSettingsOnSwitcherRow(page: Page) {
   const settings = page.locator("main").getByRole("link", { name: "Réglages" });
   const previous = page.getByRole("link", { name: "Mois précédent" });
@@ -275,7 +275,8 @@ async function expectSettingsOnSwitcherRow(page: Page) {
     settings.boundingBox(),
     previous.boundingBox(),
   ]);
-  expect(a?.y).toBeCloseTo(b?.y ?? -1, 0);
+  const middle = (box: typeof a) => (box ? box.y + box.height / 2 : -1);
+  expect(Math.abs(middle(a) - middle(b))).toBeLessThanOrEqual(1);
 }
 
 test("D’où vient ce chiffre", async ({ page }) => {
@@ -708,7 +709,7 @@ test("a closed month and a future one", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "À venir ce mois-ci" }),
   ).toHaveCount(0);
-  // Shown once, in the hero's status line; the switcher doesn't repeat it.
+  // Shown once, in the hero's status line; the month header doesn't repeat it.
   // (The hero's spoken label, screen-reader only, says it as well.)
   await expect(
     page.getByText(/Modifié après clôture/).and(page.locator(":not(.sr-only)")),
@@ -800,7 +801,7 @@ test("before setup: Prépare ton premier mois", async ({ page }) => {
     await expect(
       page.getByText("Prépare ton premier mois", { exact: true }),
     ).toBeVisible();
-    // home.md § States: no Add button before setup, in the sidebar or as the FAB.
+    // home.md § States: no Add button before setup, in the sidebar or the dock.
     const add = page.getByRole("link", { name: "Ajouter une dépense" });
     await expect(add).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });

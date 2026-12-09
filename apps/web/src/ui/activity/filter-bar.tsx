@@ -22,6 +22,7 @@ import {
   type ActivityQuery,
   chipLabel,
   filterCount,
+  isSearching,
   PERIOD_LABELS,
   PERIODS,
   TYPE_LABELS,
@@ -49,7 +50,9 @@ const toggle = <T,>(list: readonly T[], value: T, on: boolean): T[] =>
 /**
  * The filter chips under the search (activity.md § Search and filters), in
  * one row that scrolls sideways: _Période_, _Ligne_ (with _Hors plan_),
- * _Étiquette_, _Compte_, _Type_. Unset: `expand_more`; set: selected with its
+ * _Étiquette_, _Compte_, _Type_. On the month view the header sets the
+ * period, so _Période_ shows only while a search or a filter is active,
+ * when results cover every month (bars spec, B9 as amended). Unset: `expand_more`; set: selected with its
  * value and `close`, which clears it. _Effacer les filtres_ ends the row once
  * two or more are set.
  */
@@ -94,12 +97,16 @@ export function FilterBar({
     clear: Partial<ActivityQuery>;
     disabled?: boolean;
   }[] = [
-    {
-      filter: "period",
-      name: "Période",
-      values: periodValue,
-      clear: { period: null, from: null, to: null },
-    },
+    ...(isSearching(query)
+      ? [
+          {
+            filter: "period" as const,
+            name: "Période",
+            values: periodValue,
+            clear: { period: null, from: null, to: null },
+          },
+        ]
+      : []),
     {
       filter: "line",
       name: "Ligne",

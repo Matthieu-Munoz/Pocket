@@ -24,6 +24,7 @@ import {
   useTransition,
 } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
+import { PageMonthHeader } from "@/ui/bars/month-header";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
@@ -49,7 +50,6 @@ import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
 import type { PlanView } from "@/ui/plan/plan-view";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { MoneyText } from "@/ui/pocket/money-text";
-import { MonthSwitcher } from "@/ui/pocket/month-switcher";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -73,6 +73,8 @@ export type PlanScreenProps = {
   min: MonthKey;
   max: MonthKey;
   rules: MonthStartRule[];
+  /** Closed months, for the month heading's `task_alt` and the month list. */
+  closedMonths: readonly MonthKey[];
   view: PlanView;
   showNotStarted: boolean;
   archivedView: boolean;
@@ -805,20 +807,27 @@ export function PlanScreen(props: PlanScreenProps) {
         // Below large the editor is the page: its title is an h2 under this one.
         <h1 className="sr-only large:hidden">Plan</h1>
       ) : null}
-      <div className={cx(hasDetail && "max-large:hidden")}>
-        <TopAppBar title="Plan" topLevel actions={<Menu items={pageMenu} />} />
-        <MonthSwitcher
-          month={month}
-          current={current}
-          today={props.today}
-          rules={props.rules}
-          min={props.min}
-          max={props.max}
-          hrefFor={(m) => {
-            const query = new URLSearchParams();
-            if (m !== current) query.set("month", m);
-            const search = query.toString();
-            return search ? `/plan?${search}` : "/plan";
+      {/* `contents`: the header's rows are children of the page's column,
+          so the month strip stays stuck the whole way down. */}
+      <div className={cx("contents", hasDetail && "max-large:hidden")}>
+        <PageMonthHeader
+          title="Plan"
+          actions={<Menu items={pageMenu} />}
+          nav={{
+            month,
+            current,
+            today: props.today,
+            rules: props.rules,
+            min: props.min,
+            max: props.max,
+            closed: props.closedMonths.includes(month),
+            closedMonths: props.closedMonths,
+            hrefFor: (m) => {
+              const query = new URLSearchParams();
+              if (m !== current) query.set("month", m);
+              const search = query.toString();
+              return search ? `/plan?${search}` : "/plan";
+            },
           }}
         />
         {empty ? null : (
@@ -826,7 +835,7 @@ export function PlanScreen(props: PlanScreenProps) {
             summary={view.summary}
             month={month}
             current={current}
-            className="mt-4"
+            className="mt-2 medium:mt-0"
           />
         )}
       </div>
@@ -841,9 +850,12 @@ export function PlanScreen(props: PlanScreenProps) {
         >
           {list}
         </section>
+        {/* Below large the line editor is the page, a full-screen form: Add
+            beside the dock hides over it (ui/bars/dock). */}
         <section
           ref={detailRef}
           aria-label="Détail"
+          data-full-screen-form={hasDetail ? "" : undefined}
           className={cx(
             "min-w-0 flex-1 large:min-w-100 large:border-s large:border-divider large:ps-8",
             !hasDetail && "max-large:hidden",

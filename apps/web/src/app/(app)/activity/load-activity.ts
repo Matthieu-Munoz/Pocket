@@ -19,6 +19,7 @@ import { getDb } from "@/server/db";
 import { listAccounts } from "@/server/services/accounts";
 import { listGroups } from "@/server/services/groups";
 import { listLines } from "@/server/services/lines";
+import { listMonths } from "@/server/services/months";
 import { listPots } from "@/server/services/pots";
 import { getSettingsResponse } from "@/server/services/settings";
 import { listTags } from "@/server/services/tags";
@@ -77,6 +78,14 @@ export async function loadActivity(query: ActivityQuery) {
       ? storedRules
       : [{ fromMonth: monthOf(today), startDay: 1 }];
   const current: MonthKey = budgetMonthOf(today, rules);
+  // Closed months, for the month heading's `task_alt` and the month list's
+  // _Clôturé_ (bars spec § Month states). None before setup's first rule.
+  const closedMonths: MonthKey[] =
+    storedRules.length > 0
+      ? (await listMonths(db, today)).months
+          .filter((m) => m.status === "closed")
+          .map((m) => m.month)
+      : [];
   const month = query.month ?? current;
   const first = storedRules[0]?.fromMonth;
   const ctx = { today, rules, current };
@@ -106,6 +115,7 @@ export async function loadActivity(query: ActivityQuery) {
     today,
     rules,
     current,
+    closedMonths,
     month,
     /** Month switcher range: the first budget month to 12 months ahead. */
     min: first && first < current ? first : current,
