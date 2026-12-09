@@ -196,9 +196,7 @@ function LineEditor({
     (c) => c.month === month && c.reopenedAt === null,
   );
 
-  const [start, setStart] = useState(() =>
-    initialForm(data, line, groupId, current),
-  );
+  const [start] = useState(() => initialForm(data, line, groupId, current));
   const [form, setForm] = useState(start);
   const [errors, setErrors] = useState<LineErrors>({});
   const [submitted, setSubmitted] = useState(false);
@@ -321,16 +319,17 @@ function LineEditor({
           patch: () => api.linesPatch({ params: { id: lineId }, body }),
         });
       }
-      // Saved: nothing left to discard, so the leave guard lets it go.
-      setStart(form);
       haptic("confirm");
     };
     try {
       // Closes on the write (~50 ms); Plan catches up when the refresh lands.
+      // Saved, the editor leaves as it is, every field still off: `leave`
+      // turns the guard off itself, and resetting the form or `saving` here
+      // re-rendered it for a frame or two (fields on, the scope's radios
+      // over _Fréquence_) before the pop.
       await writeThenLeave(write, leave, refreshBehind);
     } catch (error) {
       setFormError(writeErrorMessage(error));
-    } finally {
       setSaving(false);
     }
   };
