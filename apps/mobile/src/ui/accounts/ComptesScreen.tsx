@@ -71,7 +71,7 @@ const NEW_ACCOUNT_KINDS: readonly AccountKind[] = [
 
 export function ComptesScreen() {
   const insets = useSafeAreaInsets();
-  const { data, loading } = useLocalData();
+  const { data } = useLocalData();
   const acc = useAccounts();
   const today = deviceToday();
   const model = useMemo(
@@ -133,9 +133,8 @@ export function ComptesScreen() {
     <View style={styles.screen}>
       <Screen header={header} tab="accounts">
         {!model ? (
-          loading ? (
-            <ComptesSkeleton />
-          ) : null
+          // No cache yet (first launch): skeleton rows until the bootstrap.
+          <ComptesSkeleton />
         ) : (
           <ScreenScrollView
             ref={(node) => {
