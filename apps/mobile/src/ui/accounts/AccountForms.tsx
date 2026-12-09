@@ -37,7 +37,7 @@ import { FormError } from "../plan/FormError";
 import { IconGrid } from "../plan/IconGrid";
 import {
   emptyLineForm,
-  monthOptions,
+  loanEndMonthOptions,
   targetMonthOptions,
   validateLineForm,
 } from "../plan/line-form";
@@ -356,7 +356,7 @@ function AccountForm({
             value={endMonth ?? NO_END}
             options={[
               { value: NO_END, label: C.noEnd },
-              ...monthOptions(current, 0, 120),
+              ...loanEndMonthOptions(current),
             ]}
             errorText={errors.endMonth ?? null}
             disabled={readOnly}

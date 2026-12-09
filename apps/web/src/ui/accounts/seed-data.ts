@@ -6,12 +6,13 @@ import {
   buildMonthInput,
   type Id,
   instalmentProgress,
+  loanProgress,
   loanRemaining,
   potBalance,
   potTargetPace,
 } from "@pocket/shared";
 import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
-import { type AccountsData, comptesLoanProgress } from "./accounts-view";
+import type { AccountsData } from "./accounts-view";
 
 export function seedAccountsData(): AccountsData {
   const today = W.today;
@@ -37,7 +38,7 @@ export function seedAccountsData(): AccountsData {
     paces[pot.id] = potTargetPace(pot, input, today);
   const loans: AccountsData["loans"] = {};
   for (const loan of accounts.filter((a) => a.kind === "loan")) {
-    loans[loan.id] = comptesLoanProgress(loan, input);
+    loans[loan.id] = loanProgress(loan, input, loan.balance);
   }
   const every = { ...input, lines: W.lines, transactions: txs };
   const instalments: AccountsData["instalments"] = {};

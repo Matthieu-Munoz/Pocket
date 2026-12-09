@@ -30,7 +30,7 @@ import {
 import { IconPicker } from "@/ui/plan/icon-picker";
 import {
   emptyLineForm,
-  monthOptions,
+  loanEndMonthOptions,
   targetMonthOptions,
   validateLineForm,
 } from "@/ui/plan/line-form";
@@ -314,7 +314,7 @@ function AccountForm({
     group: newId(),
     line: newId(),
   }));
-  const ends = monthOptions(data.current, 0, 120);
+  const ends = loanEndMonthOptions(data.current);
 
   const loanLine = (groupId: string) =>
     validateLineForm({
@@ -322,7 +322,7 @@ function AccountForm({
         groupId,
         kind: "bill",
         // The month Pocket learns of the loan: its start is unknown there
-        // (`comptesLoanProgress`), and no open month before it gets a
+        // (`loanProgress`), and no open month before it gets a
         // payment planned or logged.
         startMonth: data.current,
         defaultAccountId: data.defaultAccountId,

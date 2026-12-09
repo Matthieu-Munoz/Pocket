@@ -19,7 +19,7 @@ import {
 } from "@/ui/plan/form-feedback";
 import {
   emptyLineForm,
-  monthOptions,
+  loanEndMonthOptions,
   validateLineForm,
 } from "@/ui/plan/line-form";
 import { MoneyText } from "@/ui/pocket/money-text";
@@ -239,7 +239,7 @@ function AccountForm({
     group: newId(),
     line: newId(),
   }));
-  const ends = monthOptions(data.current, 0, 120);
+  const ends = loanEndMonthOptions(data.current);
 
   const loanLine = (groupId: string) => {
     const form = {
