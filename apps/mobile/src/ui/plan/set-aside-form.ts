@@ -14,13 +14,18 @@
 import {
   type AccountWithBalance,
   addMonths,
+  budgetMonthOf,
   type Cents,
   capitalize,
+  dueDate,
   FREQUENCY_LABELS,
   type Group,
   type Id,
+  type IsoDate,
   type Line,
   type MonthKey,
+  type MonthStartRule,
+  mayHaveLanded,
   monthsBetween,
   type Pot,
   SCHEMA_MESSAGES,
@@ -28,6 +33,7 @@ import {
   type SetAsideRequest,
   setAsideProposal,
   setAsideSummary,
+  type Transaction,
 } from "@pocket/shared";
 import { CHOOSE_GROUP, newPotIn } from "./copy";
 import { readWhole } from "./instalment-form";
@@ -57,6 +63,11 @@ export type SetAsideForm = {
   frequency: SetAsideFrequency;
   /** The bill's next occurrence (_Mois_). */
   billMonth: MonthKey | null;
+  /**
+   * The first month _Mois_ offers: this month, or the next one when the
+   * bill the form starts from is settled (or due) this month.
+   */
+  firstBillMonth: MonthKey;
   /** _Prélevé le_, as typed. */
   billDueDay: string;
   /** The bill's group. */
@@ -100,6 +111,7 @@ export function emptySetAsideForm(current: MonthKey): SetAsideForm {
     billAmountError: null,
     frequency: "yearly",
     billMonth: null,
+    firstBillMonth: current,
     billDueDay: "",
     groupId: null,
     pot: null,
@@ -123,20 +135,58 @@ function nextOccurrence(
     : anchor;
 }
 
-/** A non-monthly bill's set-aside, started from the bill; null for other lines. */
+/** What `setAsideFromBill` reads to tell whether this month's bill is behind us. */
+export type SetAsideFromBillContext = {
+  current: MonthKey;
+  today: IsoDate;
+  rules: MonthStartRule[];
+  transactions: readonly Pick<
+    Transaction,
+    "lineId" | "deletedAt" | "countsFor" | "date"
+  >[];
+};
+
+/**
+ * Whether the bill's occurrence this month is behind us: a live row on it
+ * counts for this month, or its due date has come (an automatic bill logs
+ * itself by then; a manual one is due). The set-aside then starts from the
+ * next occurrence, so the new bill never pays this month's a second time.
+ */
+function settledThisMonth(line: Line, ctx: SetAsideFromBillContext): boolean {
+  const logged = ctx.transactions.some(
+    (tx) =>
+      tx.lineId === line.id &&
+      tx.deletedAt === null &&
+      (tx.countsFor ?? budgetMonthOf(tx.date, ctx.rules)) === ctx.current,
+  );
+  if (logged) return true;
+  const due = dueDate(line, ctx.current, ctx.rules);
+  return due !== null && due <= ctx.today;
+}
+
+/**
+ * A non-monthly bill's set-aside, started from the bill; null for other
+ * lines. _Mois_ is the bill's next occurrence not settled yet: this month's,
+ * or the next cycle's when this month's is behind us.
+ */
 export function setAsideFromBill(
   line: Line,
-  current: MonthKey,
+  ctx: SetAsideFromBillContext,
 ): SetAsideForm | null {
   if (!offersSetAside(line)) return null;
   const frequency = line.frequency as SetAsideFrequency;
+  const cycle = CYCLE[frequency];
   const anchor = line.anchorMonth ?? line.startMonth;
+  const { current } = ctx;
+  const next = nextOccurrence(anchor, cycle, current);
+  const behind = next === current && settledThisMonth(line, ctx);
   return {
     ...emptySetAsideForm(current),
     billName: line.name,
     billAmount: line.amount,
     frequency,
-    billMonth: nextOccurrence(anchor, CYCLE[frequency], current),
+    billMonth: behind ? addMonths(current, cycle) : next,
+    firstBillMonth: behind ? addMonths(current, 1) : current,
     billDueDay: line.dueDay === null ? "" : String(line.dueDay),
     groupId: line.groupId,
     fromBill: line.id,
@@ -154,13 +204,17 @@ export function offersSetAside(line: Line): boolean {
   );
 }
 
-/** _Mois_: the bill's next occurrence, within one cycle from this month. */
+/**
+ * _Mois_: the bill's next occurrence, within one cycle from `first` (this
+ * month, or the next one when the bill the form starts from is settled this
+ * month: `SetAsideForm.firstBillMonth`).
+ */
 export function billMonthOptions(
-  current: MonthKey,
+  first: MonthKey,
   frequency: SetAsideFrequency,
   selected: MonthKey | null,
 ): { value: MonthKey; label: string }[] {
-  const options = monthOptions(current, 0, CYCLE[frequency] - 1);
+  const options = monthOptions(first, 0, CYCLE[frequency] - 1);
   if (selected !== null && !options.some((o) => o.value === selected)) {
     options.push({
       value: selected,
@@ -367,4 +421,103 @@ export function validateSetAside(
       savingsDueDay: day as number,
     },
   };
+}
+
+type SetAsideLines = readonly Pick<
+  Line,
+  "id" | "kind" | "name" | "paidFromPotId"
+>[];
+
+/**
+ * A set-aside sent whose answer was lost: its body, and the bills already
+ * paid from its pot before it went (so a new one can be told apart).
+ */
+export type SetAsideSent = { body: SetAsideRequest; billsOnPot: Id[] };
+
+function potIdOf(body: SetAsideRequest): Id | null {
+  return "potId" in body.pot ? body.pot.potId : (body.pot.newPot.id ?? null);
+}
+
+function billsPaidFrom(potId: Id | null, lines: SetAsideLines): Id[] {
+  return lines
+    .filter((l) => l.kind === "bill" && l.paidFromPotId === potId)
+    .map((l) => l.id);
+}
+
+/**
+ * Whether a set-aside whose answer was lost is on the server: its new pot
+ * exists, or a bill of that name paid from its pot appeared since it went.
+ */
+export function setAsideLanded(
+  sent: SetAsideSent,
+  server: {
+    pots: readonly Pick<Pot, "id">[];
+    lines: SetAsideLines;
+  },
+): boolean {
+  const { pot, billName } = sent.body;
+  if ("newPot" in pot) return server.pots.some((p) => p.id === pot.newPot.id);
+  return server.lines.some(
+    (l) =>
+      l.kind === "bill" &&
+      l.paidFromPotId === pot.potId &&
+      l.name === billName &&
+      !sent.billsOnPot.includes(l.id),
+  );
+}
+
+/** Where a set-aside's save stands across _Réessayer_ (kept by the screen). */
+export type SetAsideSaveState = {
+  /** The set-aside is on the server: a retry only archives the bill. */
+  created: boolean;
+  /** Sent, and the answer lost (no connection, a 5xx): it may be there. */
+  sent: SetAsideSent | null;
+};
+
+/**
+ * The screen's save: creates the set-aside once, then archives the bill it
+ * started from. The route isn't idempotent (no client ids for the bill and
+ * the savings line), so after an answer that may have landed the retry
+ * reloads the server's data first and only sends again when the set-aside
+ * isn't there: never two bills and two savings lines, and never a new pot's
+ * id refused forever.
+ */
+export async function saveSetAside(
+  body: SetAsideRequest,
+  fromBill: Id | null,
+  state: SetAsideSaveState,
+  deps: {
+    /** The local lines now (the bills already on the pot). */
+    lines: SetAsideLines;
+    post(body: SetAsideRequest): Promise<unknown>;
+    archive(id: Id): Promise<unknown>;
+    /** Fetches the server's data again (throws when it can't). */
+    reload(): Promise<{
+      pots: readonly Pick<Pot, "id">[];
+      lines: SetAsideLines;
+    }>;
+  },
+): Promise<void> {
+  if (!state.created) {
+    let lines = deps.lines;
+    if (state.sent) {
+      const server = await deps.reload();
+      if (setAsideLanded(state.sent, server)) state.created = true;
+      else {
+        state.sent = null;
+        lines = server.lines;
+      }
+    }
+    if (!state.created) {
+      const sent = { body, billsOnPot: billsPaidFrom(potIdOf(body), lines) };
+      try {
+        await deps.post(body);
+      } catch (error) {
+        if (mayHaveLanded(error)) state.sent = sent;
+        throw error;
+      }
+      state.created = true;
+    }
+  }
+  if (fromBill) await deps.archive(fromBill);
 }

@@ -282,30 +282,60 @@ export function setupPrompt(
  * Home's one banner (home.md § Banners): sync failed, then the pending
  * transfers (_180 € à reprendre de la poche Voyage_, _2 virements à faire_;
  * _Voir_ opens Comptes there). The month close and the check-in come in
- * Phases 5 and 6. ✕ hides one until its state changes: `dismissKey` is what
- * the screen keeps, and a banner whose key is the dismissed one stays away.
+ * Phases 5 and 6. ✕ hides one until its own state changes: the sync-failed
+ * banner until its count changes, the pending one until the set of pending
+ * transfers changes. Each kind keeps its own dismissed key
+ * (`BannersDismissed`), so closing one never brings the other back.
  */
 export function homeBanner(
   data: Pick<LocalData, "pendingTransfers">,
   ctx: Pick<HomeContext, "pots">,
-  state: { failed: number; dismissed: string | null },
-): { banner: HomeBanner; dismissKey: string } | null {
-  const failedKey = `failed:${state.failed}`;
-  const pendingKey = `pending:${pendingTransfersKey(data.pendingTransfers)}`;
+  state: { failed: number; dismissed: BannersDismissed },
+): ShownBanner | null {
+  const failedKey = String(state.failed);
+  const pendingKey = pendingTransfersKey(data.pendingTransfers);
   const banner = bannerFor({
     syncFailed:
-      state.failed > 0 && state.dismissed !== failedKey ? state.failed : 0,
+      state.failed > 0 && state.dismissed.syncFailed !== failedKey
+        ? state.failed
+        : 0,
     monthToClose: null,
     checkIn: null,
     pendingTransfers:
-      state.dismissed === pendingKey ? [] : data.pendingTransfers,
+      state.dismissed.pending === pendingKey ? [] : data.pendingTransfers,
     pots: ctx.pots,
   });
   if (!banner) return null;
-  return {
-    banner,
-    dismissKey: banner.kind === "syncFailed" ? failedKey : pendingKey,
-  };
+  return banner.kind === "syncFailed"
+    ? { banner, slot: "syncFailed", dismissKey: failedKey }
+    : { banner, slot: "pending", dismissKey: pendingKey };
+}
+
+/** Per banner kind, the state its ✕ was pressed on (null: never closed). */
+export type BannersDismissed = {
+  /** The failed count when closed. */
+  syncFailed: string | null;
+  /** `pendingTransfersKey` of the set when closed. */
+  pending: string | null;
+};
+
+export const NONE_DISMISSED: BannersDismissed = {
+  syncFailed: null,
+  pending: null,
+};
+
+export type ShownBanner = {
+  banner: HomeBanner;
+  slot: keyof BannersDismissed;
+  dismissKey: string;
+};
+
+/** ✕ on the banner shown: only its own kind's key changes. */
+export function dismissBanner(
+  dismissed: BannersDismissed,
+  shown: ShownBanner,
+): BannersDismissed {
+  return { ...dismissed, [shown.slot]: shown.dismissKey };
 }
 
 // ---- the Valider sheet ----

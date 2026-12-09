@@ -76,12 +76,15 @@ import { HomeHero } from "./HomeHero";
 import { LineRow, SectionTitle, UnplannedRow, UpcomingRow } from "./HomeRows";
 import { BreakdownSheet, MoveSheet, ValidateSheet } from "./HomeSheets";
 import {
+  type BannersDismissed,
+  dismissBanner,
   type HomeModel,
   type HomeUpcomingRow,
   homeBanner,
   homeContext,
   homeModel,
   type MoveTarget,
+  NONE_DISMISSED,
   setupPrompt,
   summaryFromInput,
 } from "./home-model";
@@ -177,7 +180,8 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const [validating, setValidating] = useState<HomeUpcomingRow | null>(null);
   const [menu, setMenu] = useState<HomeUpcomingRow | null>(null);
   const [moving, setMoving] = useState<MoveTarget | null>(null);
-  const [bannerDismissed, setBannerDismissed] = useState<string | null>(null);
+  const [bannerDismissed, setBannerDismissed] =
+    useState<BannersDismissed>(NONE_DISMISSED);
   const { pots } = useAccounts();
 
   const failed = syncCounts(status, data.delivery).failed;
@@ -309,7 +313,9 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
                     ? openPendingTransfers()
                     : settle(retrySync())
                 }
-                onClose={() => setBannerDismissed(shown?.dismissKey ?? null)}
+                onClose={() => {
+                  if (shown) setBannerDismissed((d) => dismissBanner(d, shown));
+                }}
               />
             ) : null}
             {model ? (

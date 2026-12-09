@@ -23,10 +23,12 @@ import {
 import { applyQueue, type LocalData } from "@/data/view";
 import {
   countsForText,
+  dismissBanner,
   homeBanner,
   homeContext,
   homeModel,
   moveSheetInput,
+  NONE_DISMISSED,
   setupPrompt,
   summaryFromInput,
   validateDefaults,
@@ -253,32 +255,62 @@ describe("pots on Home (Phase 4: pot-paid bills, the banner, the pot rule)", () 
   it("the pending banner: one pot payment names its pot; a sync failure wins", () => {
     const data = local();
     const ctx = homeContext(data, TODAY);
-    const shown = homeBanner(data, ctx, { failed: 0, dismissed: null });
+    const shown = homeBanner(data, ctx, {
+      failed: 0,
+      dismissed: NONE_DISMISSED,
+    });
     expect(shown?.banner.headline).toBe("180 € à reprendre de la poche Voyage");
     expect(shown?.banner.action).toBe("Voir");
-    expect(shown?.dismissKey).toBe(
-      `pending:${pendingTransfersKey(data.pendingTransfers)}`,
-    );
-    const failed = homeBanner(data, ctx, { failed: 2, dismissed: null });
+    expect(shown && dismissBanner(NONE_DISMISSED, shown)).toEqual({
+      syncFailed: null,
+      pending: pendingTransfersKey(data.pendingTransfers),
+    });
+    const failed = homeBanner(data, ctx, {
+      failed: 2,
+      dismissed: NONE_DISMISSED,
+    });
     expect(failed?.banner.kind).toBe("syncFailed");
   });
 
   it("✕ hides it until the transfers change", () => {
     const data = local();
     const ctx = homeContext(data, TODAY);
-    const key = homeBanner(data, ctx, {
+    const shown = homeBanner(data, ctx, {
       failed: 0,
-      dismissed: null,
-    })?.dismissKey;
-    expect(
-      homeBanner(data, ctx, { failed: 0, dismissed: key ?? null }),
-    ).toBeNull();
+      dismissed: NONE_DISMISSED,
+    });
+    const dismissed = shown ? dismissBanner(NONE_DISMISSED, shown) : null;
+    expect(dismissed).not.toBeNull();
+    if (!dismissed) return;
+    expect(homeBanner(data, ctx, { failed: 0, dismissed })).toBeNull();
     const more = local(potPaid);
     const again = homeBanner(more, homeContext(more, TODAY), {
       failed: 0,
-      dismissed: key ?? null,
+      dismissed,
     });
     expect(again?.banner.headline).toBe("2 virements à faire");
+  });
+
+  it("each banner keeps its own ✕: closing one never brings the other back (review)", () => {
+    // 2 failed ops and Billets de train pending.
+    const data = local();
+    const ctx = homeContext(data, TODAY);
+    let dismissed = NONE_DISMISSED;
+    const close = () => {
+      const shown = homeBanner(data, ctx, { failed: 2, dismissed });
+      if (shown) dismissed = dismissBanner(dismissed, shown);
+      return shown?.banner.kind ?? null;
+    };
+    expect(close()).toBe("syncFailed");
+    expect(close()).toBe("pendingTransfers");
+    // Same count, same transfers: neither comes back.
+    expect(homeBanner(data, ctx, { failed: 2, dismissed })).toBeNull();
+    // The count changes: the sync-failed banner is back, the pending one not.
+    expect(homeBanner(data, ctx, { failed: 3, dismissed })?.banner.kind).toBe(
+      "syncFailed",
+    );
+    // The failures clear: the pending one stays away until its set changes.
+    expect(homeBanner(data, ctx, { failed: 0, dismissed })).toBeNull();
   });
 });
 

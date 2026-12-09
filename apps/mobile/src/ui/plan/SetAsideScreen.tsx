@@ -52,6 +52,8 @@ import {
   type SetAsideErrors,
   type SetAsideForm,
   type SetAsideFrequency,
+  type SetAsideSaveState,
+  saveSetAside,
   setAsideFromBill,
   summaryOf,
   validateSetAside,
@@ -74,21 +76,28 @@ function SetAsideEditor({
   const { colors } = useTheme();
   const online = useOnline();
   const today = deviceToday();
-  const current = budgetMonthOf(today, rulesOrDefault(data.rules, today));
+  const rules = rulesOrDefault(data.rules, today);
+  const current = budgetMonthOf(today, rules);
   const [start] = useState<SetAsideForm>(() => {
     const bill = billId ? data.lines.find((l) => l.id === billId) : undefined;
-    return (
-      (bill ? setAsideFromBill(bill, current) : null) ??
-      emptySetAsideForm(current)
-    );
+    const fromBill = bill
+      ? setAsideFromBill(bill, {
+          current,
+          today,
+          rules,
+          transactions: data.transactions,
+        })
+      : null;
+    return fromBill ?? emptySetAsideForm(current);
   });
   const [form, setForm] = useState<SetAsideForm>(start);
   const [errors, setErrors] = useState<SetAsideErrors>({});
   const [submitted, setSubmitted] = useState(false);
-  // Chosen once: the new pot's id, and whether the set-aside already landed
-  // (a retry after the bill's archive failed doesn't create it twice).
+  // Chosen once: the new pot's id, and where the save stands (a retry after
+  // the bill's archive failed, or after an answer lost, doesn't create the
+  // set-aside twice: `saveSetAside`).
   const [potId] = useState(newId);
-  const created = useRef(false);
+  const saved = useRef<SetAsideSaveState>({ created: false, sent: null });
   const scrollRef = useRef<ScrollViewInstance>(null);
   const anchors = useFieldAnchors(scrollRef);
   const save = usePlanFormSave(JSON.stringify(start) !== JSON.stringify(form));
@@ -124,12 +133,14 @@ function SetAsideEditor({
     }
     setErrors({});
     void save.run(async () => {
-      if (!created.current) {
-        await api.linesSetAside({ body: result.body });
-        created.current = true;
-      }
-      if (form.fromBill)
-        await api.linesArchive({ params: { id: form.fromBill } });
+      await saveSetAside(result.body, form.fromBill, saved.current, {
+        lines: data.lines,
+        post: (body) => api.linesSetAside({ body }),
+        archive: (id) => api.linesArchive({ params: { id } }),
+        // The server's own lines and pots (the cache is fetched again once
+        // the screen has gone, as after every Plan form).
+        reload: () => api.bootstrap(),
+      });
       haptic("confirm");
     });
   };
@@ -188,7 +199,7 @@ function SetAsideEditor({
               label={C.month}
               value={form.billMonth}
               options={billMonthOptions(
-                current,
+                form.firstBillMonth,
                 form.frequency,
                 form.billMonth,
               )}
