@@ -10,9 +10,15 @@ import {
 
 export type { SyncState, SyncStatus } from "./store";
 
-/** Send the queue now (it also goes by itself after each save, when the network returns and on foreground). */
+/**
+ * Send the queue now (it also goes by itself after each save, when the
+ * network returns and on foreground): the sync sheet's _Réessayer_, so the
+ * failed ops on no transaction go again with it (a skip failed by server
+ * errors, which no row shows and no row's `retryFailed` could reach when no
+ * transaction failed).
+ */
 export function syncNow(): Promise<void> {
-  return dataStore().syncNow();
+  return dataStore().retryUnattached();
 }
 
 /**

@@ -407,6 +407,29 @@ export function unfailOps(
   };
 }
 
+/** The failed ops `which` picks go again, under new op ids. */
+function retryWhere(
+  q: QueueState,
+  which: (o: QueuedOp) => boolean,
+  ctx: QueueContext,
+): QueueState {
+  return {
+    ...q,
+    pending: q.pending.map((o) =>
+      o.failure !== null && which(o)
+        ? {
+            ...o,
+            op: { ...o.op, opId: ctx.newId() },
+            attempted: false,
+            failure: null,
+          }
+        : o,
+    ),
+  };
+}
+
+const unattached = (o: QueuedOp) => txIdOf(o.op) === null;
+
 /**
  * _Réessayer_: the failed ops of this transaction go again, under new op ids,
  * with the failed ops that are on no transaction (a skip failed by server
@@ -417,19 +440,16 @@ export function retryFailed(
   id: Id,
   ctx: QueueContext,
 ): QueueState {
-  return {
-    ...q,
-    pending: q.pending.map((o) =>
-      (isFor(id)(o) || txIdOf(o.op) === null) && o.failure !== null
-        ? {
-            ...o,
-            op: { ...o.op, opId: ctx.newId() },
-            attempted: false,
-            failure: null,
-          }
-        : o,
-    ),
-  };
+  return retryWhere(q, (o) => isFor(id)(o) || unattached(o), ctx);
+}
+
+/**
+ * _Réessayer_ in the sync sheet when no row failed: the failed ops on no
+ * transaction (a skip failed by server errors) go again, under new op ids.
+ * A failed transaction op waits for its own row's _Réessayer_.
+ */
+export function retryUnattached(q: QueueState, ctx: QueueContext): QueueState {
+  return retryWhere(q, unattached, ctx);
 }
 
 /**

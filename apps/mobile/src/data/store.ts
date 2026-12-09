@@ -60,6 +60,7 @@ import {
   type QueuedOp,
   type QueueState,
   retryFailed,
+  retryUnattached,
   sendable,
   skipState,
   undoDelete,
@@ -199,6 +200,12 @@ export type DataStore = {
   /** _Réessayer_ on a failed row: its failed ops go again (storage is read and saved first, offline too). */
   retryFailed(id: Id): Promise<void>;
   discardFailed(id: Id): Promise<void>;
+  /**
+   * _Réessayer_ in the sync sheet: the failed ops on no transaction (a skip
+   * failed by server errors, which no row shows) go again, then the queue is
+   * sent. Resolves once that send is over.
+   */
+  retryUnattached(): Promise<void>;
   /**
    * _Réessayer_ while `storageTrouble`: reads and stores the queue again,
    * offline too (the ops it had failed go back to queued), then sends if
@@ -814,6 +821,13 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     undoDelete: (id) => mutate((q, ctx) => undoDelete(q, id, ctx)),
     retryFailed: (id) => mutate((q, ctx) => retryFailed(q, id, ctx)),
     discardFailed: (id) => mutate((q, ctx) => discardFailed(q, id, ctx)),
+    async retryUnattached() {
+      await start();
+      queue = retryUnattached(queue, context());
+      emit();
+      await persistQueue();
+      await syncNow();
+    },
     async retryStorage() {
       await start();
       await persistQueue();

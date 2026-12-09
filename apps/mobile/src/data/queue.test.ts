@@ -19,6 +19,7 @@ import {
   type QueueContext,
   type QueueState,
   retryFailed,
+  retryUnattached,
   sendable,
   skipState,
   txIdOf,
@@ -720,6 +721,28 @@ describe("due.skip in the queue", () => {
     expect(sendable(q)).toEqual([]);
     q = retryFailed(q, ON_SERVER, ctx);
     expect(q.pending[0]?.failure).toBeNull();
+    expect(sendable(q).map((op) => op.kind)).toEqual(["due.skip"]);
+  });
+
+  it("retryUnattached sends a failed skip again with no row to retry, under a new op id", () => {
+    const ctx = context();
+    let q = markAttempted(enqueueSkip(emptyQueue(), skipBody(), ctx), [
+      tid("a1"),
+    ]);
+    q = enqueueUpsert(q, NEW, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a2")]);
+    q = failOps(q, [tid("a1"), tid("a2")], ERROR_MESSAGES.server);
+    q = retryUnattached(q, ctx);
+    expect(q.pending.map((o) => [o.op.opId, o.failure])).toEqual([
+      [tid("a3"), null],
+      // A transaction's failed op waits for its row's Réessayer.
+      [tid("a2"), ERROR_MESSAGES.server],
+    ]);
+    expect(q.pending[0]).toMatchObject({
+      attempted: false,
+      earlierAttempt: true,
+    });
+    expect(skipState(q, skipBody())).toBe("mayBeOnServer");
     expect(sendable(q).map((op) => op.kind)).toEqual(["due.skip"]);
   });
 });

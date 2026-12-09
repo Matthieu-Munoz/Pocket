@@ -1521,6 +1521,32 @@ describe("due items and moving money", () => {
     expect(previous).toBe(1599);
   });
 
+  it("a skip failed by three 5xx, alone in its batch, goes again with the sheet's Réessayer (no failed row)", async () => {
+    const store = await cachedStore();
+    server.setMode(new ApiError(503, "server", "x"));
+    await store.skipDue({ lineId: TEL, month: DEC });
+    await flush();
+    await clock.fire();
+    await clock.fire();
+    expect(server.batches).toHaveLength(3);
+    expect(store.getStatus()).toEqual({
+      state: "failed",
+      queued: 0,
+      failed: 1,
+    });
+    // No transaction row is failed: the sheet has no id to retry.
+    expect(store.getLocal().data?.failures).toEqual({});
+    // Kept as the person chose it while it waits (the status says failed).
+    expect(override(store, TEL)?.amount).toBe(0);
+
+    server.setMode("ok");
+    await store.retryUnattached();
+    await flush();
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+    expect(server.overrides.get(`${TEL}:${DEC}`)?.amount).toBe(0);
+    expect((await storage.loadQueue()).pending).toEqual([]);
+  });
+
   it("undoSkip before sending drops the queued skip and calls nothing", async () => {
     const store = await cachedStore();
     store.setOnline(false);

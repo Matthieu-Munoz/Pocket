@@ -154,7 +154,13 @@ function apply(
   }
 }
 
-/** The overrides with the queued skips (sent, then pending) applied: 0 for the line and month. */
+/**
+ * The overrides with the queued skips (sent, then pending) applied: 0 for the
+ * line and month. A skip failed by server errors still counts, as a failed
+ * transaction still shows: it is the person's choice, the sync status says
+ * _failed_ and the sheet's _Réessayer_ sends it again (`retryUnattached`).
+ * One the server refused has left the queue (the item is due again).
+ */
 function skipped(b: BootstrapResponse, queue: QueueState): LineOverride[] {
   let overrides = b.overrides;
   for (const queued of [...queue.sent, ...queue.pending]) {

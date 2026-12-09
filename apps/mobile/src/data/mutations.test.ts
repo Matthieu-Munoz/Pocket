@@ -34,6 +34,7 @@ store.setOnline(false);
 vi.mock("./device", () => ({ dataStore: () => store }));
 
 const mutations = await import("./mutations");
+const sync = await import("./sync");
 
 describe("mutations", () => {
   it("save, delete and undo reach the queue the screens read", async () => {
@@ -121,5 +122,14 @@ describe("due mutations", () => {
     await expect(mutations.undoMove([])).rejects.toMatchObject({
       code: "network",
     });
+  });
+});
+
+describe("sync", () => {
+  it("syncNow (the sheet's Réessayer) sends the failed ops on no transaction again first", async () => {
+    const retry = vi.spyOn(store, "retryUnattached");
+    await sync.syncNow();
+    expect(retry).toHaveBeenCalledOnce();
+    retry.mockRestore();
   });
 });
