@@ -2,22 +2,39 @@
 
 import { fitSegments, joinSegments } from "@pocket/shared";
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { useFitDrop } from "@/ui/plan/use-fit-drop";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
 import type { SubscriptionItem } from "./subscriptions-view";
 
+/** True once the page's web fonts have loaded (false on the server). */
+function useFontsReady(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void document.fonts?.ready.then(() => {
+      if (live) setReady(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return ready;
+}
+
 /**
  * One subscription (subscriptions.md § Web layout; pocket-components § Line
  * row, plan variant): a link to the line in Plan. Expanded: one 40px line,
  * the name, the schedule summary in pencil, then the usual amount and its
- * unit (_29,99 € par an (2,50 € par mois)_). Medium and compact, as Android:
- * the name and the amount, then the summary and the unit. The summary drops
- * whole segments to fit (bounds, mode, day, months), never an ellipsis. One
- * focus stop named by the shared spoken sentence, which keeps the full
- * schedule.
+ * unit (_29,99 € par an (2,50 € par mois)_), two spaces' worth (8px) apart,
+ * so the 720px page holds _Tous les ans, en mars, prélevé le 20_ whole.
+ * Medium and compact, as Android: the name and the amount, then the summary
+ * and the unit. The summary shows whole when it fits and drops whole
+ * segments only when it doesn't (bounds, mode, day, months), never an
+ * ellipsis. One focus stop named by the shared spoken sentence, which keeps
+ * the full schedule.
  */
 export function SubscriptionRowLink({
   item,
@@ -30,7 +47,14 @@ export function SubscriptionRowLink({
   const { row, group } = item;
   const metaRef = useRef<HTMLSpanElement>(null);
   const droppable = row.segments.filter((s) => s.kind !== "frequency").length;
-  const drop = useFitDrop(metaRef, droppable, row.summary);
+  // Fitted again once the web fonts are in: a fit measured in the fallback
+  // font would otherwise keep its drops though the box never changed width.
+  const fonts = useFontsReady();
+  const drop = useFitDrop(
+    metaRef,
+    droppable,
+    `${row.summary}${fonts ? "" : " (fallback)"}`,
+  );
   const summary = joinSegments(fitSegments(row.segments, drop));
 
   return (
@@ -39,7 +63,7 @@ export function SubscriptionRowLink({
         href={`/plan?line=${row.lineId}`}
         className={cx(
           "state-layer grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 rounded-small px-4 py-3 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
-          "expanded:min-h-10 expanded:grid-cols-[auto_auto_minmax(0,1fr)_auto] expanded:gap-x-3 expanded:py-1",
+          "expanded:min-h-10 expanded:grid-cols-[auto_auto_minmax(0,1fr)_auto] expanded:gap-x-2 expanded:py-1",
         )}
       >
         {/* Named from its content (WCAG 2.5.3, label in name): what is
@@ -50,16 +74,17 @@ export function SubscriptionRowLink({
               color={group.color}
               icon={group.icon}
               size="dense"
-              className="row-span-2 self-center expanded:row-span-1"
+              className="row-span-2 self-center expanded:row-span-1 expanded:me-1"
             />
           ) : (
-            <span className="row-span-2 size-avatar-dense expanded:row-span-1" />
+            <span className="row-span-2 size-avatar-dense expanded:row-span-1 expanded:me-1" />
           )}
           <span className="col-start-2 row-start-1 min-w-0 text-body-large text-on-surface">
             {row.name}
           </span>
           <span
             ref={metaRef}
+            data-schedule
             className="col-start-2 row-start-2 min-w-0 overflow-hidden whitespace-nowrap text-body-medium text-pencil expanded:col-start-3 expanded:row-start-1"
           >
             {summary}

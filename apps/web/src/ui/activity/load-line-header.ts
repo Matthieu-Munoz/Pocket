@@ -1,7 +1,7 @@
 // The header of Activity filtered by one line (activity.md § Filtered by a
 // line): that line's progress for the month asked for (the current one
-// otherwise), and the sources of _Prendre sur une autre ligne_ when it is
-// over its plan. Server only.
+// otherwise), its schedule in the Plan editor's words, and the sources of
+// _Prendre sur une autre ligne_ when it is over its plan. Server only.
 import "server-only";
 import {
   homeMonthKind,
@@ -22,6 +22,7 @@ import { getSettingsResponse } from "@/server/services/settings";
 import { serverToday } from "@/server/today";
 import { homeMonth } from "@/ui/home/home-view";
 import type { LineHeaderData } from "./line-header";
+import { lineHeaderSchedule } from "./line-header-view";
 
 export async function loadLineHeader(
   lineId: Id,
@@ -79,6 +80,11 @@ export async function loadLineHeader(
     kind,
     progress,
     line,
+    schedule: lineHeaderSchedule(line, {
+      month: info.month,
+      current,
+      rules,
+    }),
     group: [...groups, ...archivedGroups].find((g) => g.id === line.groupId),
     move,
     lines: lines.map((l) => ({

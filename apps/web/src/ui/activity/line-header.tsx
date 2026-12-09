@@ -9,12 +9,18 @@ import {
   lineProgressView,
   type MonthKey,
 } from "@pocket/shared";
-import { useId } from "react";
+import { useRouter } from "next/navigation";
+import { useId, useState, useTransition } from "react";
+import { api } from "@/lib/api";
 import type { MoveOffer } from "@/ui/home/home-data";
 import { HomeLineRow } from "@/ui/home/home-line-row";
 import { planLineHref } from "@/ui/home/home-view";
 import { type MoveLine, useMoveMoney } from "@/ui/home/move-dialog";
+import { OverrideDialog } from "@/ui/plan/overrides-section";
 import { Button } from "@/ui/system/button";
+import { Menu, type MenuItem } from "@/ui/system/menu";
+import { TOOLTIPS_END } from "@/ui/system/tooltip";
+import { addHref, LINE_HEADER_COPY, lineHeaderMenu } from "./line-header-view";
 
 export type LineHeaderData = {
   month: MonthKey;
@@ -22,6 +28,8 @@ export type LineHeaderData = {
   kind: HomeMonthKind;
   progress: LineProgress;
   line: Line;
+  /** The Plan editor's sentence: _35 € chaque semaine, soit 155 € en décembre_. */
+  schedule: string;
   group: Group | undefined;
   /** _Prendre sur une autre ligne_, when the line is over its plan. */
   move: MoveOffer | null;
@@ -30,11 +38,18 @@ export type LineHeaderData = {
 
 /**
  * Activity filtered by one line (activity.md § Filtered by a line): the
- * line's progress for the month as on Home, then _Modifier la ligne_ and,
- * when it is over, _Prendre sur une autre ligne_.
+ * line's progress for the month as on Home, its schedule summary in pencil,
+ * the text buttons _Modifier la ligne_ and _Ajouter_, and the overflow menu:
+ * _Modifier la ligne_, _Changer pour ce mois seulement_ (Plan's month
+ * override, the month fixed) and, when over plan, _Prendre sur une autre
+ * ligne_. Like the rows under it, the amounts end before the 48px slot that
+ * holds the `more_vert`, so they share one right edge.
  */
 export function LineHeader({ data }: { data: LineHeaderData }) {
   const titleId = useId();
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [overriding, setOverriding] = useState(false);
   const view = lineProgressView(data.progress, data.line, {
     kind: data.kind,
     month: data.month,
@@ -45,43 +60,87 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
     lines: data.lines,
   });
   const offer = data.move;
+  const editHref = planLineHref(data.line.id, data.month, data.current);
+
+  const menu: MenuItem[] = lineHeaderMenu({
+    closed: data.kind === "closed",
+    canMove: offer !== null,
+  }).map(({ label, action, writes }) => {
+    if (action === "edit") return { label, icon: "edit", href: editHref };
+    if (action === "overrideMonth") {
+      return {
+        label,
+        icon: "edit_calendar",
+        writes,
+        onSelect: () => setOverriding(true),
+      };
+    }
+    return {
+      label,
+      icon: "swap_vert",
+      writes,
+      onSelect: () => {
+        if (!offer) return;
+        move.open({
+          target: { id: offer.target ?? data.line.id, name: data.line.name },
+          over: offer.over,
+          sources: offer.sources,
+        });
+      },
+    };
+  });
+
   return (
-    <section aria-labelledby={titleId} className="mt-2 mb-2">
+    <section aria-labelledby={titleId} className="relative mt-2 mb-2">
       <h2 id={titleId} className="sr-only">
         {data.line.name}
       </h2>
-      <ul className="-mx-4">
+      {/* The rows' 48px end slot, where their `more_vert` shows. */}
+      <ul className="me-8">
         <HomeLineRow
           line={data.line}
           group={data.group}
           view={view}
           href={null}
-          onMove={
-            offer
-              ? () =>
-                  move.open({
-                    target: {
-                      id: offer.target ?? data.line.id,
-                      name: data.line.name,
-                    },
-                    over: offer.over,
-                    sources: offer.sources,
-                  })
-              : null
-          }
+          onMove={null}
           actions={
-            <Button
-              variant="text"
-              icon="edit"
-              href={planLineHref(data.line.id, data.month, data.current)}
-              className="-ms-3"
-            >
-              {HOME_COPY.editLine}
-            </Button>
+            <>
+              <p className="basis-full pt-1 text-body-medium text-pencil">
+                {data.schedule}
+              </p>
+              {/* One box, so the buttons start on one edge when they wrap. */}
+              <div className="-ms-3 flex flex-wrap gap-x-2">
+                <Button variant="text" icon="edit" href={editHref}>
+                  {HOME_COPY.editLine}
+                </Button>
+                <Button variant="text" icon="add" href={addHref(data.line.id)}>
+                  {LINE_HEADER_COPY.add}
+                </Button>
+              </div>
+            </>
           }
         />
       </ul>
+      <div className={`absolute end-1 top-1 ${TOOLTIPS_END}`}>
+        <Menu items={menu} label={`Plus d’actions pour ${data.line.name}`} />
+      </div>
       {move.dialog}
+      <OverrideDialog
+        open={overriding}
+        fixed
+        line={data.line}
+        month={data.month}
+        current={data.current}
+        onClose={() => setOverriding(false)}
+        onSave={async (month, amount) => {
+          await api.lineOverridesPut({
+            params: { id: data.line.id, month },
+            body: { amount },
+          });
+          setOverriding(false);
+          startTransition(() => router.refresh());
+        }}
+      />
     </section>
   );
 }

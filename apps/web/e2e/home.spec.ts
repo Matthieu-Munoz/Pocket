@@ -605,15 +605,99 @@ test("a line row opens its operations with the line's header", async ({
     .first()
     .click();
   await expect(page).toHaveURL(/\/activity\?.*line=/);
+  const lineId = new URL(page.url()).searchParams.get("line");
+  // activity.md § Filtered by a line: the progress, then the schedule in
+  // pencil, then Modifier la ligne and Ajouter.
   const header = page.getByRole("region", { name: "Sorties" });
   await expect(header).toContainText("80,00 €");
   await expect(header).toContainText("20 € de plus que prévu");
+  await expect(header).toContainText("60 € tous les mois");
   await expect(
     header.getByRole("link", { name: "Modifier la ligne" }),
-  ).toHaveAttribute("href", /\/plan\?line=/);
+  ).toHaveAttribute("href", `/plan?line=${lineId}`);
+  await expect(header.getByRole("link", { name: "Ajouter" })).toHaveAttribute(
+    "href",
+    `/add?line=${lineId}`,
+  );
+  // Prendre sur une autre ligne lives in the overflow menu, not inline.
   await expect(
     header.getByRole("button", { name: "Prendre sur une autre ligne" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
+  const more = header.getByRole("button", {
+    name: "Plus d’actions pour Sorties",
+  });
+  await more.click();
+  // (Each item's text starts with its icon's ligature.)
+  await expect(page.getByRole("menuitem")).toHaveText([
+    /Modifier la ligne$/,
+    /Changer pour ce mois seulement$/,
+    /Prendre sur une autre ligne$/,
+  ]);
+  await page
+    .getByRole("menuitem", { name: "Prendre sur une autre ligne" })
+    .click();
+  const moveDialog = page.getByRole("dialog");
+  await expect(moveDialog.getByLabel("Montant")).toHaveValue("20");
+  await page.keyboard.press("Escape");
+  await expect(moveDialog).toBeHidden();
+
+  // Changer pour ce mois seulement: Plan's month override, décembre fixed.
+  await more.click();
+  await page
+    .getByRole("menuitem", { name: "Changer pour ce mois seulement" })
+    .click();
+  const sheet = page.getByRole("dialog", {
+    name: "Changer pour ce mois seulement",
+  });
+  await expect(sheet.getByLabel("Mois")).toBeDisabled();
+  await expect(sheet.getByLabel("Mois")).toHaveValue("2026-12");
+  await expectAccessible(page, "Activity, Changer pour ce mois seulement");
+  await sheet.getByLabel("Montant").fill("80");
+  await sheet.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(sheet).toBeHidden();
+  try {
+    await expect(header).toContainText("sur 80 €");
+    await expect(header).not.toContainText("de plus que prévu");
+  } finally {
+    // The golden figures again, for the tests after this one.
+    const removed = await page.request.delete(
+      `/api/lines/${lineId}/overrides/2026-12`,
+    );
+    expect(removed.ok(), await removed.text()).toBe(true);
+  }
+  await page.reload();
+  await expect(header).toContainText("20 € de plus que prévu");
+
+  // The header's amounts, the day totals and the rows' amounts share one
+  // right edge (04-layout § Alignment).
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const right = async (locator: Locator) => {
+    const box = await locator.boundingBox();
+    return (box?.x ?? 0) + (box?.width ?? 0);
+  };
+  const edges = [
+    await right(header.getByText("80,00 €", { exact: true })),
+    await right(
+      page.getByRole("heading", { name: /^Hier,/ }).getByText("38,00 €"),
+    ),
+    await right(
+      page
+        .getByRole("option", { name: /^Sorties, 38 euros/ })
+        .getByText("38,00 €"),
+    ),
+  ];
+  for (const edge of edges) expect(edge).toBeCloseTo(edges[0] ?? 0, 0);
+
+  // At 390 the two buttons wrap and start on one edge.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const edit = await header
+    .getByRole("link", { name: "Modifier la ligne" })
+    .boundingBox();
+  const add = await header.getByRole("link", { name: "Ajouter" }).boundingBox();
+  expect(add?.y ?? 0).toBeGreaterThan(edit?.y ?? 0);
+  expect(add?.x).toBeCloseTo(edit?.x ?? -1, 0);
+  await page.setViewportSize({ width: 1280, height: 900 });
+
   await expectAccessible(page, "Activity, filtered by Sorties");
   await shoot(page, "activity-line");
 });

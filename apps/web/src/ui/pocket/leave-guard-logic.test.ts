@@ -113,6 +113,89 @@ describe("TraversalGuard (browser back and forward with unsaved changes)", () =>
     expect(h.calls).toEqual([1]);
   });
 
+  describe("with the Navigation API's navigate event", () => {
+    /**
+     * A browser with entries 0..last at `index`: each traversal fires
+     * navigate (cancelable or not), then, unless the guard cancelled it,
+     * moves and fires popstate. The page's own go() is queued, as the
+     * browser runs it later, and is cancelable (page-initiated).
+     */
+    const browser = (index: number, last: number) => {
+      const b = {
+        index,
+        dirty: false,
+        calls: [] as number[],
+        queued: [] as number[],
+        guard: undefined as unknown as TraversalGuard,
+        traverse(delta: number, cancelable: boolean) {
+          if (
+            b.guard.cancels({ navigationType: "traverse", cancelable }, b.dirty)
+          )
+            return "cancelled" as const;
+          b.index = Math.min(last, Math.max(0, b.index + delta));
+          return b.guard.popped(b.index, b.dirty);
+        },
+        go(delta: number) {
+          b.calls.push(delta);
+          b.queued.push(delta);
+        },
+        /** Runs the page's queued go() calls, in order. */
+        flush() {
+          const results = [];
+          while (b.queued.length > 0) {
+            results.push(b.traverse(b.queued.shift() as number, true));
+          }
+          return results;
+        },
+      };
+      b.guard = new TraversalGuard(index, b);
+      return b;
+    };
+
+    it("cancels a cancelable Back or Forward while dirty, and nothing else", () => {
+      const b = browser(1, 1);
+      const back = { navigationType: "traverse", cancelable: true };
+      expect(b.guard.cancels(back, true)).toBe(true);
+      expect(b.guard.cancels(back, false)).toBe(false);
+      expect(b.guard.cancels({ ...back, cancelable: false }, true)).toBe(false);
+      expect(b.guard.cancels({ ...back, navigationType: "push" }, true)).toBe(
+        false,
+      );
+    });
+
+    it("lets its own undo of an uncancelable Back through, then asks again on the next Back", () => {
+      // /subscriptions (0) → /plan?line=1 (1), dirty; a Back the page can't cancel.
+      const b = browser(1, 1);
+      b.dirty = true;
+      const asked = b.traverse(-1, false);
+      expect(typeof asked).toBe("object");
+      expect(b.calls).toEqual([1]);
+      // The undo is page-initiated, so cancelable: the guard must not cancel it.
+      expect(b.flush()).toEqual(["swallow"]);
+      expect(b.index).toBe(1);
+      // Continuer l’édition: the next Back still asks, and is undone again.
+      expect(typeof b.traverse(-1, false)).toBe("object");
+      expect(b.flush()).toEqual(["swallow"]);
+      expect(b.index).toBe(1);
+      // Abandonner: the step is taken again, and lands on /subscriptions.
+      if (typeof asked !== "object") throw new Error("expected a question");
+      asked.retake();
+      expect(b.flush()).toEqual(["pass"]);
+      expect(b.index).toBe(0);
+    });
+
+    it("lets its own retake through even if a screen is still dirty", () => {
+      const b = browser(1, 1);
+      b.dirty = true;
+      const asked = b.traverse(-1, false);
+      b.flush();
+      if (typeof asked !== "object") throw new Error("expected a question");
+      asked.retake();
+      expect(b.flush()).toEqual(["pass"]);
+      expect(b.index).toBe(0);
+    });
+  });
+
   it("falls back to undoing a Back when the browser gives no index", () => {
     const h = history(0, 1);
     const guard = new TraversalGuard(null, h);
