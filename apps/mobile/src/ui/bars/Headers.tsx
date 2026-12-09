@@ -202,7 +202,16 @@ export function HomeHeader({
       </View>
     );
   return (
-    <Animated.View style={[styles.row, styles.homeRow, rowStyle]}>
+    <Animated.View
+      style={[
+        styles.row,
+        styles.homeRow,
+        // The spec's 4dp end leaves room for the last icon button's own
+        // padding; with no action the capsule keeps the 16dp margin.
+        actions ? null : styles.noActions,
+        rowStyle,
+      ]}
+    >
       {heading(layout.showRange)}
       {capsule}
       {actionRow}
@@ -225,19 +234,21 @@ export function MonthStripHeader({
   const h = useMonthHeader(model);
   const collapsed = useScrollState(titleRowCollapsed);
   // The row's own height, measured while it shows (larger at 200 % text).
-  const [natural, setNatural] = useState<number>(size.topAppBarCompact);
+  // A shared value, so the animated style's closure never changes (one
+  // that does re-runs during render and reads `open`).
+  const natural = useSharedValue<number>(size.topAppBarCompact);
   const open = useSharedValue(1);
   useEffect(() => {
     const to = collapsed ? 0 : 1;
     open.value = reduced ? to : withSpring(to, EASE);
   }, [collapsed, reduced, open]);
   const titleStyle = useAnimatedStyle(() => ({
-    height: natural * open.value,
+    height: natural.value * open.value,
     opacity: open.value,
   }));
   const onTitleLayout = (e: LayoutChangeEvent) => {
     const h = Math.ceil(e.nativeEvent.layout.height);
-    if (h > 0 && h !== natural) setNatural(h);
+    if (h > 0) natural.value = h;
   };
   return (
     <View>
@@ -333,6 +344,7 @@ const styles = StyleSheet.create({
     gap: space["1half"],
   },
   titleOnly: { minHeight: size.monthHeader },
+  noActions: { paddingEnd: space[4] },
   bigHeader: { paddingBottom: space[2] },
   secondRow: {
     flexDirection: "row",

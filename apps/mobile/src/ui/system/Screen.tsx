@@ -134,13 +134,11 @@ export function Screen({
     },
   );
 
-  const bar = barColors(theme);
+  // Plain strings in the closure: a new object each render would re-run the
+  // style during render, which reads `scrolled`.
+  const { rest, scrolled: under } = barColors(theme);
   const barStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(
-      scrolled.value,
-      [0, 1],
-      [bar.rest, bar.scrolled],
-    ),
+    backgroundColor: interpolateColor(scrolled.value, [0, 1], [rest, under]),
   }));
 
   const scroll = useMemo<ScreenScroll>(
