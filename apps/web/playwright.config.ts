@@ -22,19 +22,29 @@ export default defineConfig({
   },
   // plan.spec.ts needs the fresh database (it runs Premiers pas) and leaves
   // the example plan behind; the other specs run on that plan, after it.
-  projects: [
-    {
-      name: "first-run",
-      testMatch: ["open.spec.ts", "plan.spec.ts"],
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "chromium",
-      testIgnore: ["open.spec.ts", "plan.spec.ts"],
-      dependencies: ["first-run"],
-      use: { ...devices["Desktop Chrome"] },
-    },
-  ],
+  // home.spec.ts runs in a second pass (scripts/e2e.ts sets E2E_HOME) on the
+  // seeded example world with the clock pinned to 10 December 2026.
+  projects: process.env.E2E_HOME
+    ? [
+        {
+          name: "home",
+          testMatch: ["home.spec.ts"],
+          use: { ...devices["Desktop Chrome"] },
+        },
+      ]
+    : [
+        {
+          name: "first-run",
+          testMatch: ["open.spec.ts", "plan.spec.ts"],
+          use: { ...devices["Desktop Chrome"] },
+        },
+        {
+          name: "chromium",
+          testIgnore: ["open.spec.ts", "plan.spec.ts", "home.spec.ts"],
+          dependencies: ["first-run"],
+          use: { ...devices["Desktop Chrome"] },
+        },
+      ],
   webServer: {
     command: `pnpm exec next dev --port ${port}`,
     url: `${baseURL}/api/health`,

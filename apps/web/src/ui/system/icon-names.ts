@@ -36,6 +36,7 @@ export const ICON_NAMES = [
   "view_week",
   "pending",
   "event_available",
+  "event_busy",
   "checklist",
   "event_repeat",
   "edit_calendar",

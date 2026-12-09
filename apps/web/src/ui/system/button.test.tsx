@@ -38,6 +38,30 @@ describe("buttonClasses", () => {
     );
   });
 
+  it("recolours a text button for a brand surface (pocket-controls § On a brand surface)", () => {
+    const c = classes(buttonClasses({ variant: "text", tone: "onBrand" }));
+    expect(c).toContain("text-on-brand");
+    expect(c).toContain("focus-visible:outline-on-brand");
+    expect(c).not.toContain("text-primary");
+    // Still a text button: no base, the touch target of its own.
+    expect(c).not.toContain("press");
+    expect(c).toContain("touch-target");
+  });
+
+  it("keeps the on-brand label readable when disabled", () => {
+    const c = classes(
+      buttonClasses({ variant: "text", tone: "onBrand", disabled: true }),
+    );
+    expect(c).toContain("disabled:text-on-brand/38");
+    expect(c).not.toContain("disabled:text-on-surface/38");
+  });
+
+  it("ignores the on-brand tone on pills: a pill never goes on the brand card", () => {
+    const c = classes(buttonClasses({ variant: "primary", tone: "onBrand" }));
+    expect(c).toContain("bg-primary");
+    expect(c).not.toContain("text-on-brand");
+  });
+
   it("no longer morphs: pills stay pills", () => {
     expect(classes(buttonClasses({ variant: "primary" }))).not.toContain(
       "morph",
@@ -50,6 +74,15 @@ describe("Button", () => {
     const html = renderToStaticMarkup(<Button writes>Enregistrer</Button>);
     expect(html).toContain("data-writes");
     expect(html).toContain("press-base-primary");
+  });
+
+  it("renders the on-brand text button with its tone", () => {
+    const html = renderToStaticMarkup(
+      <Button variant="text" tone="onBrand">
+        Prendre sur une autre ligne
+      </Button>,
+    );
+    expect(html).toContain("text-on-brand");
   });
 
   it("renders a disabled button flat", () => {
