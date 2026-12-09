@@ -2,8 +2,7 @@
 // case and accents ignored, and amounts read with the French parser. The
 // server's SQL (`translate(…)`) and the phone's offline search both fold text
 // with SEARCH_FOLD, so a query finds the same rows on both.
-import type { Cents } from "../money";
-import { parseMoney } from "./money";
+import { type Cents, parseMoney } from "./money";
 
 /**
  * Lower-case characters and what they fold to. Upper-case forms fold the
