@@ -543,7 +543,6 @@ export async function putTransaction(
   opts: UpsertOptions,
 ): Promise<{ response: TransactionResponse; created: boolean }> {
   const body = validate(transactionUpsertSchema, input);
-  if (body.date > opts.today) throw invalid(VALIDATION_MESSAGES.futureDate);
 
   return mapWriteErrors(() =>
     db.transaction(async (tx) => {
@@ -582,6 +581,11 @@ export async function putTransaction(
       const tagIds = await resolveTags(tx, body.tags);
 
       let stored = await lockRow(tx, id);
+      // No future dates, except the one a row already has: a correct-balance
+      // adjustment dated on an account's later starting date stays editable.
+      if (body.date > opts.today && stored?.date !== body.date) {
+        throw invalid(VALIDATION_MESSAGES.futureDate);
+      }
       let created = false;
       if (!stored) {
         const [row] = await tx

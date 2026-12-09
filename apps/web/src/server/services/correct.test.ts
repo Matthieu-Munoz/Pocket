@@ -10,6 +10,7 @@ import {
   type Id,
   type IsoDate,
   newId,
+  VALIDATION_MESSAGES,
 } from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -18,6 +19,7 @@ import { listAccounts } from "./accounts";
 import { insertBaselineWorld } from "./baseline.fixture";
 import { correctBalance } from "./correct";
 import { listPots } from "./pots";
+import { runSync } from "./sync";
 import { getTransaction, upsertTransaction } from "./transactions";
 
 const A = exampleIds.accounts;
@@ -169,6 +171,66 @@ describe("correctBalance", () => {
     const again = await correct(A.especes, { balance: 12345 });
     expect(again.transaction).toBeNull();
     expect(await adjustments()).toHaveLength(1);
+  });
+
+  it("that adjustment, dated after today, can still be edited (PUT and sync) while its date stays", async () => {
+    await t.db
+      .update(schema.accounts)
+      .set({ startingDate: "2026-12-15" as IsoDate })
+      .where(sql`${schema.accounts.id} = ${A.especes}`);
+    const { transaction } = await correct(A.especes, { balance: 12345 });
+    if (!transaction) throw new Error("No adjustment");
+    const edit = (description: string) => ({
+      type: "adjustment" as const,
+      amount: transaction.amount,
+      date: transaction.date,
+      countsFor: transaction.countsFor,
+      accountId: A.especes,
+      potId: null,
+      toAccountId: null,
+      toPotId: null,
+      lineId: null,
+      description,
+      paidFromPotId: null,
+      tags: [],
+    });
+
+    const put = await upsertTransaction(t.db, transaction.id, edit("Caisse"), {
+      today,
+    });
+    expect(put.transaction).toMatchObject({
+      date: "2026-12-15",
+      description: "Caisse",
+    });
+
+    const opId = newId();
+    const { results } = await runSync(
+      t.db,
+      [
+        {
+          opId,
+          kind: "tx.upsert",
+          id: transaction.id,
+          body: edit("Tirelire"),
+        },
+      ],
+      { today },
+    );
+    expect(results).toEqual([{ opId, status: "ok" }]);
+    expect((await getTransaction(t.db, transaction.id))?.description).toBe(
+      "Tirelire",
+    );
+
+    // Moving it to another future date is still refused.
+    const moved = await rejection(
+      upsertTransaction(
+        t.db,
+        transaction.id,
+        { ...edit("Tirelire"), date: "2026-12-16" as IsoDate },
+        { today },
+      ),
+    );
+    expect(moved.message).toBe(VALIDATION_MESSAGES.futureDate);
   });
 
   it("the same balance answers transaction null and saves nothing", async () => {
