@@ -114,7 +114,12 @@ test.describe("compact (375 px)", () => {
     await expect
       .poll(async () => (await box(page, "header.month-header")).height)
       .toBe(56);
-    await expect(page.getByText("5 déc. → 4 janv.")).toBeHidden();
+    await expect(
+      page
+        .locator("header.month-header > div")
+        .getByText("5 déc. → 4 janv.", { exact: true })
+        .first(),
+    ).toBeHidden();
   });
 
   test("Home: the page's last line clears the dock by 24 px", async ({
@@ -122,17 +127,25 @@ test.describe("compact (375 px)", () => {
   }) => {
     await page.goto("/");
     await settle(page);
-    await scrollTo(page, 100_000);
-    const gap = await page.evaluate(() => {
-      const last = document
-        .querySelector("main > p:last-child")
-        ?.getBoundingClientRect();
-      const top = document
-        .querySelector("nav.pocket-dock")
-        ?.getBoundingClientRect();
-      return last && top ? top.top - last.bottom : null;
-    });
-    expect(Math.round(gap ?? 0)).toBe(24);
+    // Home streams its sections: wait for the last one before the end.
+    await expect(
+      page.getByRole("link", { name: "Télécharger l’app Android" }),
+    ).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          window.scrollTo({ top: 1e6, behavior: "instant" });
+          const last = document
+            .querySelector("main > p:last-child")
+            ?.getBoundingClientRect();
+          const dock = document
+            .querySelector("nav.pocket-dock")
+            ?.getBoundingClientRect();
+          return last && dock ? Math.round(dock.top - last.bottom) : null;
+        }),
+      )
+      .toBe(24);
   });
 
   test("away from now: the accessory 12 px above the dock takes Home back to December", async ({

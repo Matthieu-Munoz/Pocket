@@ -45,7 +45,9 @@ beforeEach(() => {
 describe("HomeHeader (bars spec § Header, Accueil)", () => {
   it("makes the month heading the page's h1, a button that opens the month list", () => {
     const html = home();
-    expect(html).toMatch(/<h1[^>]*><button[^>]*aria-haspopup="listbox"/);
+    expect(html).toMatch(
+      /<h1[^>]*><span[^>]*><button[^>]*aria-haspopup="listbox"/,
+    );
     expect(headingButton(html)).toContain(
       'aria-label="Décembre, du 5 décembre au 4 janvier, en cours. Choisir un mois."',
     );
@@ -70,6 +72,19 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
     const html = home();
     expect(html).toMatch(
       /max-medium:group-data-compact\/mh:hidden[^>]*>5 déc\. → 4 janv\./,
+    );
+  });
+
+  it("keeps the short range out of the labelled button (axe label-content-name-mismatch)", () => {
+    const html = home();
+    const button = html.slice(
+      html.indexOf('<button type="button" aria-haspopup="listbox"'),
+    );
+    const inside = button.slice(0, button.indexOf("</button>"));
+    expect(inside).toContain("Décembre");
+    expect(inside).not.toContain("5 déc.");
+    expect(html).toMatch(
+      /<\/button><span aria-hidden="true"[^>]*>5 déc\. → 4 janv\./,
     );
   });
 
