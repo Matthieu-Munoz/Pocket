@@ -104,10 +104,12 @@ function lastIndexFor(q: QueueState, id: Id): number {
 }
 
 /**
- * What to send, in order: everything pending except failed ops and what
- * follows a failed op of the same transaction (a restore sent while the
- * delete before it failed would be undone by _Réessayer_). Those wait for
- * _Réessayer_ or _Supprimer_ on the failure.
+ * What to send, in order: everything pending except failed ops and the
+ * upserts and restores that follow a failed op of the same transaction (a
+ * restore sent while the delete before it failed would be undone by
+ * _Réessayer_). Those wait for _Réessayer_ or _Supprimer_ on the failure. A
+ * `tx.delete` always goes: it supersedes the failed ops before it, which
+ * leave with it once it settles (`applyResults`).
  */
 export function sendable(q: QueueState): SyncOp[] {
   const held = new Set<Id>();
@@ -116,7 +118,8 @@ export function sendable(q: QueueState): SyncOp[] {
     const id = txIdOf(o.op);
     if (o.failure !== null) {
       if (id !== null) held.add(id);
-    } else if (id === null || !held.has(id)) ops.push(o.op);
+    } else if (id === null || o.op.kind === "tx.delete" || !held.has(id))
+      ops.push(o.op);
   }
   return ops;
 }

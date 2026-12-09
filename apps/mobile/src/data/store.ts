@@ -343,10 +343,16 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
    */
   async function persistQueue(): Promise<boolean> {
     if (!(await ensureQueue())) return false;
-    const saved = await storage.saveQueue(queue).then(
-      () => true,
-      () => false,
-    );
+    // The ops failed by storage are stored as they were, in the same save.
+    const unfail = new Set(storageFailed);
+    const saved = await storage
+      .saveQueue(
+        unfail.size > 0 ? unfailOps(queue, unfail, STORAGE_FAILURE) : queue,
+      )
+      .then(
+        () => true,
+        () => false,
+      );
     if (!saved) {
       markStorageFailures();
       emit();
@@ -354,13 +360,11 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     }
     const was = storageTrouble;
     storageTrouble = false;
-    if (storageFailed.size > 0) {
-      queue = unfailOps(queue, storageFailed, STORAGE_FAILURE);
-      storageFailed.clear();
-      emit();
-      return persistQueue();
+    if (unfail.size > 0) {
+      queue = unfailOps(queue, unfail, STORAGE_FAILURE);
+      for (const id of unfail) storageFailed.delete(id);
     }
-    if (was) emit();
+    if (was || unfail.size > 0) emit();
     return true;
   }
 
@@ -393,8 +397,12 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   /** One `POST sync` of the next `SYNC_BATCH_MAX` sendable ops. */
   async function sendOnce(): Promise<void> {
     if (!online) return;
-    // Storage in trouble (or the queue unread): read and store it first.
-    if ((storageTrouble || !queueLoaded) && !(await persistQueue())) return;
+    // Storage in trouble (or the queue unread): read and store it first;
+    // if it still fails, the backoff timer tries again.
+    if ((storageTrouble || !queueLoaded) && !(await persistQueue())) {
+      scheduleRetry();
+      return;
+    }
     if (bootstrapping) {
       sendAfterBootstrap = true;
       return;
@@ -409,7 +417,10 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     emit();
     try {
       // The mark not stored: a crash would lose it and reuse the op id.
-      if (!(await persistQueue())) return;
+      if (!(await persistQueue())) {
+        scheduleRetry();
+        return;
+      }
       const { results } = await api.sync({ body: { ops } });
       queue = applyResults(queue, results.map(settledResult));
       unreachable = false;
