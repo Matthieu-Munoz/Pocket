@@ -488,7 +488,7 @@ The owner asked to close everything still open, then ship. Each fix below was ma
 
 **APK:** built from `1c254dd` by `deploy/publish-apk.sh` in a clean worktree with no `apps/mobile/.env` (45 MB), published at `https://pocket.matthieu-mnz.fr/pocket.apk` (200, `application/vnd.android.package-archive`); the served file's SHA-256 matches the build (`5e99126dbc10a7cd…`). Its bundle's API host is `https://pocket.matthieu-mnz.fr`; the only `localhost:8081` string is Expo's dev-server fallback (`expo/build/utils/getDevServer.native.js`). It carries the `fontScale` config change.
 
-**Still open:** the phase gate itself, the owner's trip fund and both loans showing the right figures in production. Production holds one pot (_Vacances 2026_, empty) and no loan yet: the owner enters them.
+**Owner gate, checked in production after the ship** (the owner asked the session to do it): the trip fund is the owner's _Vacances 2026_ (Compte épargne, target 500 € in juin 2027, balance 0, no savings line yet). Comptes shows _0,00 € sur 500 € (objectif juin)_ and its spoken label; the pot detail shows _Pour juin, il faudrait 72 € par mois_ (50 000 ÷ 7 months, rounded up to the euro: right). **Loans: still open.** Production has no loan account, and the session doesn't enter figures it doesn't know (no test data in production): the gate's loans need the owner's real loans (name, what's left to pay, the monthly payment, its day, the end month), or the owner's word that there are none.
 
 **Moved to the roadmap** (Phase 5, _Carried from Phase 4_): the two medium Dependabot alerts (`minimatch`, through `pnpm-lock.yaml`); a font-size change made right after a live display-size change waits for a relaunch (seen on the emulator only).
 
