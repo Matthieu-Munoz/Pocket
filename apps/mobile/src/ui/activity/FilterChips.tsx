@@ -5,6 +5,10 @@
 // sheet. _Effacer les filtres_ ends the row once two or more are set.
 // _Période_ applies and closes when chosen; the multi-select sheets apply
 // with _Appliquer_ at their bottom (patterns § Pickers; `filter-sheet.ts`).
+// The month view's row leaves _Période_ out (`withPeriod={false}`): the
+// header's month strip sets the period there (bars spec B9, as amended).
+// It comes first again in search and while a filter is set, where the
+// results cover every month.
 import {
   ModalBottomSheet,
   type ModalBottomSheetRef,
@@ -30,8 +34,8 @@ import { RadioGroup } from "../system/RadioGroup";
 import { useTheme } from "../theme";
 import { ACTIVITY_COPY as C } from "./copy";
 import {
-  CHIP_ORDER,
   type ChipKey,
+  chipsShown,
   cleared,
   hasApply,
   isSet,
@@ -71,10 +75,13 @@ export function FilterChips({
   filters,
   ctx,
   onChange,
+  withPeriod = true,
 }: {
   filters: ActivityFilters;
   ctx: SearchContext;
   onChange: (f: ActivityFilters) => void;
+  /** _Période_ first in the row (search); false under the month strip. */
+  withPeriod?: boolean;
 }) {
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const labels = chipLabels(filters, ctx);
@@ -88,7 +95,7 @@ export function FilterChips({
         style={styles.strip}
         contentContainerStyle={styles.row}
       >
-        {CHIP_ORDER.map((key) => {
+        {chipsShown(withPeriod).map((key) => {
           const set = isSet(filters, key);
           return (
             <Chip

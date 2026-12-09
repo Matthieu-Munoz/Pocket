@@ -40,7 +40,7 @@ export default function Kit() {
   if (!__DEV__) return <Redirect href="/" />;
   return (
     // A top-level bar, to show the medium flexible bar collapsing on scroll.
-    <Screen title="Kit" topLevel>
+    <Screen title="Kit">
       <ScreenScrollView contentContainerStyle={styles.page}>
         <Gallery />
       </ScreenScrollView>

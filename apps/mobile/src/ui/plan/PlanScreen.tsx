@@ -1,4 +1,6 @@
-// The Plan tab (plan.md § Android layout: lines). The month switcher, the
+// The Plan tab (plan.md § Android layout: lines; bars spec § Header,
+// Activité and Plan). The header: the title row with `autorenew` and
+// `more_vert`, collapsing on scroll, over the sticky month strip. Then the
 // month's summary figures, then the groups with their totals and their
 // lines. A line opens its editor; each group ends with _Ajouter une ligne_
 // and has its own overflow (_Modifier le groupe_, _Ajouter une ligne_,
@@ -11,7 +13,7 @@
 //
 // Motion (06-motion-haptics): nothing for the first 300 ms of a load, then
 // the skeleton; the content arrives (`Arrival`); a month change slides the
-// content under the switcher along the shared axis in the direction of time
+// content under the header along the shared axis in the direction of time
 // (reduced: a cross-fade); a group's rows fade in and out while the groups
 // below move (reduced: rows fade only).
 import {
@@ -20,6 +22,7 @@ import {
   TextButton,
 } from "@expo/ui/jetpack-compose";
 import {
+  backToNowLabel,
   type Group,
   type IsoDate,
   type MonthKey,
@@ -28,8 +31,8 @@ import {
 } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   type EntryAnimationsValues,
   type ExitAnimationsValues,
@@ -47,6 +50,10 @@ import { api } from "@/data/api";
 import { useLocalData } from "@/data/local";
 import { useMonthFigures } from "@/data/month";
 import { refresh } from "@/data/sync";
+import { useBackToNow } from "../bars/chrome";
+import { MonthStripHeader } from "../bars/Headers";
+import { MonthNote } from "../bars/MonthNote";
+import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
 import { springFor } from "../motion";
 import { EmptyState } from "../pocket/EmptyState";
@@ -56,14 +63,13 @@ import { useSharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { PocketHost } from "../system/PocketHost";
-import { Screen } from "../system/Screen";
+import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { ArrivalScope, Arrive } from "./Arrival";
 import { monthDirection, SKELETON_AFTER_MS } from "./choreography";
 import { addLineIn, notStartedYet, PLAN_COPY } from "./copy";
 import { EmptyGroup, GroupHeader } from "./GroupHeader";
-import { MonthNote, MonthSwitcher } from "./MonthSwitcher";
 import { BAR_MENU_ANCHOR, type MenuItem, OverflowMenu } from "./OverflowMenu";
 import { PlanLineRow } from "./PlanLineRow";
 import { PlanSkeleton } from "./PlanSkeleton";
@@ -72,10 +78,12 @@ import { groupArchiveAsk, groupDeletable } from "./plan-actions";
 import { archiveGroupTitle } from "./plan-copy";
 import {
   buildPlanContext,
+  type MonthBounds,
   monthBounds,
   type PlanSource,
   planNeedsOnline,
   planView,
+  rulesOrDefault,
 } from "./plan-data";
 import { useOnline, writeErrorMessage } from "./useOnline";
 import { type PlanState, usePlan } from "./usePlan";
@@ -103,42 +111,91 @@ export function PlanScreen() {
   const { state, retry } = usePlan();
   const insets = useSafeAreaInsets();
   const guard = useGuard();
+  const { data } = useLocalData();
   const [menuOpen, setMenuOpen] = useState(false);
+  const ready = state.status === "ready" ? state : null;
+  const rules = useMemo(
+    () => (ready ? rulesOrDefault(ready.source.rules, ready.today) : null),
+    [ready],
+  );
+  const bounds = useMemo(
+    () => (ready ? monthBounds(ready.source.rules, ready.today) : null),
+    [ready],
+  );
+  // Shared with Activity for the session (patterns § Month navigation).
+  const [picked, setPicked] = useSharedMonth();
+  const month =
+    bounds && picked && picked >= bounds.first && picked <= bounds.last
+      ? picked
+      : (bounds?.current ?? null);
+  const closed = useMemo(
+    () => closedMonths(data?.closes ?? []),
+    [data?.closes],
+  );
+  useBackToNow(
+    "plan",
+    ready && rules && bounds && month !== bounds.current
+      ? backToNowLabel(ready.today, rules)
+      : null,
+    () => setPicked(null),
+  );
+  const actions = (
+    <>
+      {/* Readable offline: Abonnements reads the cache. */}
+      <IconButton
+        icon="autorenew"
+        label={PLAN_COPY.subscriptions}
+        onPress={() => router.push("/subscriptions")}
+      />
+      {ready ? (
+        <IconButton
+          icon="more_vert"
+          label={PLAN_COPY.moreActions}
+          onPress={() => setMenuOpen(true)}
+        />
+      ) : null}
+    </>
+  );
   return (
     <View style={styles.root}>
       <Screen
-        title={COPY.tabs.plan}
-        topLevel
-        actions={
-          <>
-            {/* Readable offline: Abonnements reads the cache. */}
-            <IconButton
-              icon="autorenew"
-              label={PLAN_COPY.subscriptions}
-              onPress={() => router.push("/subscriptions")}
+        tab="plan"
+        title={ready ? undefined : COPY.tabs.plan}
+        actions={ready ? undefined : actions}
+        header={
+          ready && rules && bounds && month ? (
+            <MonthStripHeader
+              title={COPY.tabs.plan}
+              actions={actions}
+              model={{
+                month,
+                today: ready.today,
+                rules,
+                bounds,
+                closed,
+                onChange: setPicked,
+              }}
             />
-            {state.status === "ready" ? (
-              <IconButton
-                icon="more_vert"
-                label={PLAN_COPY.moreActions}
-                onPress={() => setMenuOpen(true)}
-              />
-            ) : null}
-          </>
+          ) : undefined
         }
       >
         {state.status === "loading" ? (
           <Loading />
         ) : state.status === "error" ? (
           <ErrorState state={state} retry={retry} />
-        ) : (
-          <PlanContent source={state.source} today={state.today} />
-        )}
+        ) : bounds && month ? (
+          <PlanContent
+            source={state.source}
+            today={state.today}
+            bounds={bounds}
+            month={month}
+          />
+        ) : null}
       </Screen>
       <OverflowMenu
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
+        anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarCompact }]}
         groups={[
           [
             { label: PLAN_COPY.newLine, onPress: guard(() => newLine()) },
@@ -259,25 +316,19 @@ function sharedAxis(axis: SharedValue<number>, reduced: boolean) {
 function PlanContent({
   source,
   today,
+  bounds,
+  month,
 }: {
   source: PlanSource;
   today: IsoDate;
+  bounds: MonthBounds;
+  month: MonthKey;
 }) {
   const reduced = useReducedMotion();
   const { data } = useLocalData();
   const guard = useGuard();
   const snackbar = useSnackbar();
-  const bounds = useMemo(
-    () => monthBounds(source.rules, today),
-    [source, today],
-  );
   const ctx = useMemo(() => buildPlanContext(source, today), [source, today]);
-  // Shared with Activity for the session (patterns § Month navigation).
-  const [picked, setPicked] = useSharedMonth();
-  const month =
-    picked && picked >= bounds.first && picked <= bounds.last
-      ? picked
-      : bounds.current;
   const [revealed, setRevealed] = useState<MonthKey | null>(null);
   // Older than the cache: the server's summary gives its amounts online.
   const needsOnline = planNeedsOnline(month, source, today);
@@ -307,10 +358,19 @@ function PlanContent({
   const [opened, setOpened] = useState<string | null>(null);
   const axis = useSharedValue(0);
   const slide = sharedAxis(axis, reduced);
-  // Content that didn't come from the switcher (the first, or a month set
-  // elsewhere) mounts with no entering animation at all: an empty custom one
-  // left Plan's first content laid out but invisible on Android.
-  const [slides, setSlides] = useState(false);
+  // The first content mounts with no entering animation at all: an empty
+  // custom one left Plan's first content laid out but invisible on Android.
+  // A month change while Plan shows (the header, the accessory) slides.
+  const shown = useRef(month);
+  const slides = useRef(false);
+  if (shown.current !== month) {
+    axis.value = monthDirection(shown.current, month);
+    slides.current = true;
+    shown.current = month;
+    // A new month: no group was just opened in it (state adjusted while
+    // rendering, React's pattern for a changed prop).
+    if (opened !== null) setOpened(null);
+  }
 
   if (view.empty) {
     return (
@@ -406,12 +466,6 @@ function PlanContent({
     ];
   };
 
-  const changeMonth = (next: MonthKey) => {
-    axis.value = monthDirection(month, next);
-    setSlides(true);
-    setOpened(null);
-    setPicked(next);
-  };
   const toggle = (groupId: string) => {
     if (collapsedGroups.has(groupId)) {
       collapsedGroups.delete(groupId);
@@ -431,8 +485,8 @@ function PlanContent({
         )
       : null;
 
-  // Arrival order, top to bottom: switcher (0), figures (1), then the
-  // headers and rows as they show.
+  // Arrival order, top to bottom: figures (1), then the headers and rows as
+  // they show.
   const order = new Map<string, number>();
   for (const section of view.sections) {
     order.set(section.group.id, order.size + 2);
@@ -440,7 +494,7 @@ function PlanContent({
     for (const p of section.lines) order.set(p.line.id, order.size + 2);
   }
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScreenScrollView>
       {archiveAsk ? (
         <ConfirmDialog
           title={archiveGroupTitle(archiveAsk.group.name, archiveAsk.lines)}
@@ -455,18 +509,9 @@ function PlanContent({
         />
       ) : null}
       <ArrivalScope>
-        <Arrive index={0}>
-          <MonthSwitcher
-            month={month}
-            today={today}
-            bounds={bounds}
-            rules={ctx.rules}
-            onChange={changeMonth}
-          />
-        </Arrive>
         <Animated.View
           key={month}
-          entering={slides ? slide.entering : undefined}
+          entering={slides.current ? slide.entering : undefined}
           exiting={slide.exiting}
         >
           {resume ? (
@@ -572,7 +617,7 @@ function PlanContent({
           ) : null}
         </Animated.View>
       </ArrivalScope>
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 
@@ -660,8 +705,6 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     paddingStart: space[4] + size.avatarChip + space[2] - space[4],
   },
-  // Lists end with `space.20` (04-layout § Android compact window).
-  content: { paddingBottom: space[20] },
   footer: {
     alignItems: "flex-start",
     paddingHorizontal: space[1],

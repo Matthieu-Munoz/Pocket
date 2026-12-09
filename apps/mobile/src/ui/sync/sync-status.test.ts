@@ -4,6 +4,7 @@ import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
 import { joinParts, rowContext } from "../activity/days";
 import {
   pendingRows,
+  rangeSyncView,
   sheetNotice,
   sheetRetry,
   sheetRowOpens,
@@ -323,5 +324,72 @@ describe("storage trouble while offline: the sheet and Réessayer stay reachable
   });
   it("the sheet stays open with nothing to list", () => {
     expect(syncSheetOpen(true, 0, status)).toBe(true);
+  });
+});
+
+describe("rangeSyncView: the segment at the end of the range line (bars spec § Sync status in the range line)", () => {
+  it("says nothing online with nothing pending", () => {
+    expect(rangeSyncView({ state: "idle", queued: 0, failed: 0 })).toBeNull();
+  });
+
+  it("offline: cloud_off _hors ligne_, text only while nothing waits", () => {
+    expect(rangeSyncView({ state: "offline", queued: 0, failed: 0 })).toEqual({
+      icon: "cloud_off",
+      text: "hors ligne",
+      error: false,
+      opensSheet: false,
+    });
+  });
+
+  it("offline with a queue: _hors ligne · 2 en attente_, which opens the sheet", () => {
+    expect(rangeSyncView({ state: "offline", queued: 2, failed: 0 })).toEqual({
+      icon: "cloud_off",
+      text: "hors ligne · 2 en attente",
+      error: false,
+      opensSheet: true,
+    });
+  });
+
+  it("sending: sync _envoi…_, nothing on tap", () => {
+    expect(rangeSyncView({ state: "sending", queued: 1, failed: 0 })).toEqual({
+      icon: "sync",
+      text: "envoi…",
+      error: false,
+      opensSheet: false,
+    });
+  });
+
+  it("failed: sync_problem _3 non envoyées_ in error, which opens the sheet", () => {
+    expect(rangeSyncView({ state: "failed", queued: 0, failed: 3 })).toEqual({
+      icon: "sync_problem",
+      text: "3 non envoyées",
+      error: true,
+      opensSheet: true,
+    });
+    expect(rangeSyncView({ state: "failed", queued: 0, failed: 1 })?.text).toBe(
+      "1 non envoyée",
+    );
+  });
+
+  it("failed with nothing to count (the phone's storage): the component's name, never _0_", () => {
+    expect(rangeSyncView({ state: "failed", queued: 0, failed: 0 })).toEqual({
+      icon: "sync_problem",
+      text: "Synchronisation",
+      error: true,
+      opensSheet: true,
+    });
+    expect(
+      rangeSyncView({
+        state: "offline",
+        queued: 0,
+        failed: 2,
+        storageTrouble: true,
+      }),
+    ).toEqual({
+      icon: "sync_problem",
+      text: "2 non envoyées",
+      error: true,
+      opensSheet: true,
+    });
   });
 });

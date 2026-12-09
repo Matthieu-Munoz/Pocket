@@ -46,11 +46,14 @@ export function useHideBottomChrome(tab: TabName, hidden: boolean): void {
   }, [tab, hidden]);
 }
 
-/** What tapping the tab again does while it's the current one. */
-export function useReselect(tab: TabName, onReselect: () => void): void {
+/** What tapping the tab again does while it's the current one (none: null). */
+export function useReselect(tab: TabName | null, onReselect: () => void): void {
   const latest = useRef(onReselect);
   latest.current = onReselect;
-  useEffect(() => reselectHandlers.set(tab, () => latest.current()), [tab]);
+  useEffect(
+    () => (tab ? reselectHandlers.set(tab, () => latest.current()) : undefined),
+    [tab],
+  );
 }
 
 /** The tab's scroll content bottom padding (dock.ts `contentBottomPadding`). */

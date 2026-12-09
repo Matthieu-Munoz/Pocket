@@ -1,13 +1,19 @@
-// What the sync status icon shows (pocket-components § Sync status; patterns
-// § Sync status; 09-content § Offline and sync), pure. Android only: an icon
-// in Home's and Activity's top app bars, present only when there is
-// something to say, with a count badge (queued `primary`, failed `error`).
+// What the sync status says (pocket-components § Sync status; patterns
+// § Sync status; 09-content § Offline and sync; bars spec § Sync status in
+// the range line), pure. Android only: a segment at the end of the header's
+// range line (`rangeSyncView`), present only when there is something to
+// say; `syncStatusView` keeps the full spoken words and the counts.
 // Queued or failed operations open the sheet _Pas encore envoyées_; offline
 // with nothing queued, or sending, a tap shows the plain tooltip.
 //
 // Singular forms (_1 opération pas encore envoyée_, _1 opération n’a pas pu
 // être envoyée._) follow 09-content's plurals; the doc only lists the plural.
-import { DEVICE_MESSAGES, type Id, type Transaction } from "@pocket/shared";
+import {
+  DEVICE_MESSAGES,
+  type Id,
+  rangeSyncText,
+  type Transaction,
+} from "@pocket/shared";
 import type { SyncStatus } from "@/data/sync";
 import {
   type MetaPart,
@@ -95,6 +101,57 @@ export function syncStatusView(s: SyncStatus): SyncStatusView | null {
         spinning: false,
         opensSheet: true,
       };
+  }
+}
+
+export type RangeSyncView = {
+  icon: "cloud_off" | "sync" | "sync_problem";
+  /** The words after the range's ` · ` (`rangeSyncText`). */
+  text: string;
+  /** Failed: the icon in `error`. */
+  error: boolean;
+  /** A tap opens _Pas encore envoyées_. */
+  opensSheet: boolean;
+};
+
+/**
+ * The range line's sync segment (bars spec § Sync status in the range
+ * line), which replaces the app-bar icon: none online with nothing
+ * pending; _hors ligne_ (_· 2 en attente_, which opens the sheet); _envoi…_
+ * after 300 ms of sending; _3 non envoyées_ in error, which opens the sheet.
+ * With nothing to count (the phone's storage failing before anything was
+ * queued) the failed segment says the component's name, never _0_.
+ */
+export function rangeSyncView(s: SyncStatus): RangeSyncView | null {
+  const failed = (): RangeSyncView => ({
+    icon: "sync_problem",
+    text:
+      s.failed > 0
+        ? rangeSyncText({ state: "failed", failed: s.failed })
+        : SYNC_COPY.name,
+    error: true,
+    opensSheet: true,
+  });
+  if (s.storageTrouble && s.state !== "sending") return failed();
+  switch (s.state) {
+    case "idle":
+      return null;
+    case "offline":
+      return {
+        icon: "cloud_off",
+        text: rangeSyncText({ state: "offline", queued: s.queued }),
+        error: false,
+        opensSheet: s.queued > 0,
+      };
+    case "sending":
+      return {
+        icon: "sync",
+        text: rangeSyncText({ state: "sending" }),
+        error: false,
+        opensSheet: false,
+      };
+    case "failed":
+      return failed();
   }
 }
 
