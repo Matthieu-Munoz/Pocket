@@ -1,7 +1,7 @@
 "use client";
 
 import { pressLook } from "@pocket/shared";
-import Link from "next/link";
+import Link, { type LinkProps } from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "./cx";
@@ -54,6 +54,11 @@ export type ButtonProps = Omit<
   fullWidth?: boolean;
   /** Renders a link styled as the button. */
   href?: string;
+  /**
+   * With `href`: the link's client-side navigation, which may cancel it
+   * (`preventDefault`), as a form with unsaved changes does.
+   */
+  onNavigate?: LinkProps["onNavigate"];
 };
 
 /**
@@ -107,6 +112,7 @@ export function Button({
   destructive = false,
   fullWidth = false,
   href,
+  onNavigate,
   className,
   disabled,
   type = "button",
@@ -155,6 +161,7 @@ export function Button({
     return (
       <Link
         href={href}
+        onNavigate={onNavigate}
         className={classes}
         onKeyDown={keys.onKeyDown}
         onKeyUp={keys.onKeyUp}

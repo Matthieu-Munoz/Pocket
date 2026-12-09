@@ -19,6 +19,7 @@ import {
   newId,
   type PotWithBalance,
 } from "@pocket/shared";
+import { useRouter } from "next/navigation";
 import {
   type ReactNode,
   useEffect,
@@ -166,10 +167,14 @@ export function LineEditor({
   // patterns § Required and optional fields: start and end month, the
   // automatic flag, rollover and the default account wait behind it.
   const [moreOptions, setMoreOptions] = useState(false);
-  /** What leaving does once _Abandonner_ is pressed: Escape or close. */
-  const [confirmLeave, setConfirmLeave] = useState<"close" | "escape" | null>(
-    null,
-  );
+  /**
+   * What leaving does once _Abandonner_ is pressed: Escape, close, or the
+   * link to Abonnements.
+   */
+  const [confirmLeave, setConfirmLeave] = useState<
+    "close" | "escape" | "subscriptions" | null
+  >(null);
+  const router = useRouter();
   const [lastAgain, setLastAgain] = useState(false);
   // A new line's id, chosen once per editor: pressing Enregistrer again after
   // a lost response patches the line the first press stored.
@@ -476,6 +481,13 @@ export function LineEditor({
             <Button
               variant="text"
               href="/subscriptions"
+              // A way out of the form: with changes it asks first (patterns
+              // § Leaving unsaved changes); a new tab keeps the form.
+              onNavigate={(event) => {
+                if (!dirty) return;
+                event.preventDefault();
+                setConfirmLeave("subscriptions");
+              }}
               className="-ms-3 -mt-2 self-start"
             >
               Voir tous les abonnements
@@ -617,7 +629,8 @@ export function LineEditor({
             setErrors({});
             setSubmitted(false);
             onEscape();
-          } else onClose();
+          } else if (leave === "subscriptions") router.push("/subscriptions");
+          else onClose();
         }}
       />
     </div>

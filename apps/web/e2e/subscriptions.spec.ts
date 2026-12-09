@@ -83,3 +83,34 @@ test("a row opens its line in Plan, whose editor links back", async ({
   await expect(page).toHaveURL(/\/subscriptions$/);
   await expect(page.getByText(`31,98${NB}€ par mois`)).toBeVisible();
 });
+
+test("the editor's link asks before dropping unsaved changes", async ({
+  app: page,
+}) => {
+  // patterns § Leaving unsaved changes: the helper link leaves the form like
+  // the close button does, so with changes it asks once.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/subscriptions");
+  await page.getByRole("link", { name: /^Netflix,/ }).click();
+  await expect(page).toHaveURL(/\/plan\?line=[0-9a-f-]+$/);
+  const editor = page.getByRole("region", { name: "Détail" });
+  const amount = editor.getByLabel("Montant", { exact: true });
+  await amount.fill("14,99");
+  const link = editor.getByRole("link", { name: "Voir tous les abonnements" });
+  const discard = page.getByRole("alertdialog", {
+    name: "Abandonner les modifications ?",
+  });
+
+  await link.click();
+  await expect(discard).toBeVisible();
+  await expect(page).toHaveURL(/\/plan\?line=/);
+  await discard.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(discard).toBeHidden();
+  await expect(amount).toHaveValue("14,99");
+
+  await link.click();
+  await discard.getByRole("button", { name: "Abandonner" }).click();
+  await expect(page).toHaveURL(/\/subscriptions$/);
+  // Nothing was saved: the totals are still the seed's.
+  await expect(page.getByText(`31,98${NB}€ par mois`)).toBeVisible();
+});
