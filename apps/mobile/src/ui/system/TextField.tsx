@@ -25,6 +25,7 @@ import {
   selectionColor,
   showPlaceholder,
 } from "./field-colors";
+import { useFieldFocus } from "./field-focus";
 
 export type TextFieldProps = {
   label: string;
@@ -106,6 +107,7 @@ export function TextField({
 }: TextFieldProps) {
   const theme = useTheme();
   const input = useRef<TextInputInstance>(null);
+  const focusTarget = useFieldFocus();
   useImperativeHandle(ref, () => input.current as TextInputInstance, []);
   const { fontScale } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
@@ -137,7 +139,10 @@ export function TextField({
     >
       {(c) => (
         <TextInput
-          ref={input}
+          ref={(el) => {
+            input.current = el;
+            focusTarget?.(el);
+          }}
           {...inputProps}
           value={value}
           defaultValue={defaultValue}

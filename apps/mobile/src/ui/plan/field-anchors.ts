@@ -14,3 +14,11 @@ export function revealOffset(at: {
 }): number {
   return Math.max(0, at.scrolled + at.fieldTop - at.viewTop - at.margin);
 }
+
+/**
+ * Where accessibility focus goes: the field's own control (its input or
+ * select), which TalkBack can focus, else the anchor's wrapper.
+ */
+export function focusOf<T>(anchor: { control: T | undefined; wrapper: T }): T {
+  return anchor.control ?? anchor.wrapper;
+}

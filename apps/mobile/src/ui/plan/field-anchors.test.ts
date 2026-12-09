@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { revealOffset } from "./field-anchors";
+import { focusOf, revealOffset } from "./field-anchors";
 
 // An invalid save (patterns R14) brings the first field to fix into view: a
 // required _Reçu le_ below the fold used to leave Enregistrer doing nothing
@@ -22,5 +22,13 @@ describe("revealOffset", () => {
     expect(
       revealOffset({ fieldTop: 40, viewTop: 64, scrolled: 0, margin: 16 }),
     ).toBe(0);
+  });
+});
+
+describe("focusOf", () => {
+  it("focuses the field's own control, the wrapper only when it has none", () => {
+    // TalkBack can't focus the anchor's plain View (the F4 emulator check).
+    expect(focusOf({ control: "input", wrapper: "view" })).toBe("input");
+    expect(focusOf({ control: undefined, wrapper: "view" })).toBe("view");
   });
 });

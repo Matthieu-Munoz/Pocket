@@ -14,10 +14,12 @@ import {
   type ScrollViewInstance,
   View,
 } from "react-native";
-import { revealOffset } from "./field-anchors";
+import { FieldFocus } from "../system/field-focus";
+import { focusOf, revealOffset } from "./field-anchors";
 
 type Registry = {
   register: (name: string, view: HostInstance | null) => void;
+  registerControl: (name: string, control: HostInstance | null) => void;
 };
 
 const Anchors = createContext<Registry | null>(null);
@@ -42,9 +44,13 @@ export function FieldAnchor({
   children: ReactNode;
 }) {
   const registry = useContext(Anchors);
+  const control = useCallback(
+    (el: HostInstance | null) => registry?.registerControl(name, el),
+    [registry, name],
+  );
   return (
     <View ref={(view) => registry?.register(name, view)} collapsable={false}>
-      {children}
+      <FieldFocus.Provider value={control}>{children}</FieldFocus.Provider>
     </View>
   );
 }
@@ -57,12 +63,17 @@ export function FieldAnchor({
  */
 export function useFieldAnchors(scroll: RefObject<ScrollViewInstance | null>) {
   const views = useRef(new Map<string, HostInstance>());
+  const controls = useRef(new Map<string, HostInstance>());
   const scrolled = useRef(0);
   const registry = useMemo<Registry>(
     () => ({
       register: (name, view) => {
         if (view) views.current.set(name, view);
         else views.current.delete(name);
+      },
+      registerControl: (name, control) => {
+        if (control) controls.current.set(name, control);
+        else controls.current.delete(name);
       },
     }),
     [],
@@ -86,7 +97,10 @@ export function useFieldAnchors(scroll: RefObject<ScrollViewInstance | null>) {
             }),
             animated: true,
           });
-          AccessibilityInfo.sendAccessibilityEvent(field, "focus");
+          AccessibilityInfo.sendAccessibilityEvent(
+            focusOf({ control: controls.current.get(name), wrapper: field }),
+            "focus",
+          );
         });
       });
     },

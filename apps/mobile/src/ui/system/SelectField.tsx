@@ -27,6 +27,7 @@ import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { FieldFrame } from "./FieldFrame";
+import { useFieldFocus } from "./field-focus";
 import { haptic } from "./haptics";
 import { Icon, useSymbolSource } from "./Icon";
 import { PocketHost } from "./PocketHost";
@@ -67,6 +68,7 @@ export function SelectField<V extends string>({
 }: SelectFieldProps<V>) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
+  const focusTarget = useFieldFocus();
   const chosen = options.find((o) => o.value === value) ?? null;
   const body = textStyle("bodyLarge");
   const item = textStyle("labelLarge");
@@ -75,6 +77,7 @@ export function SelectField<V extends string>({
 
   return (
     <Pressable
+      ref={focusTarget}
       onPress={() => setOpen(true)}
       disabled={disabled}
       accessibilityRole="combobox"
