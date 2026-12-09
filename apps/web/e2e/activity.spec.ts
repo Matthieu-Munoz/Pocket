@@ -366,3 +366,27 @@ test("Annuler after a later filter change keeps the current URL", async ({
   await page.waitForTimeout(500);
   await expect(page).toHaveURL(/\/activity\?q=Pharm$/);
 });
+
+test("Annuler after leaving Activity restores without pulling you back", async ({
+  page,
+}) => {
+  await page.goto("/activity");
+  const list = page.getByRole("region", { name: "Liste" });
+  await expect(list.getByRole("option")).toHaveCount(3);
+  await page.locator(`[id="operation-${PHARMACIE}"]`).focus();
+  await page.keyboard.press("Delete");
+  await expect(page.getByText("Dépense supprimée")).toBeVisible();
+
+  await page.getByRole("link", { name: "Plan", exact: true }).click();
+  await expect(page).toHaveURL(/\/plan$/);
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect
+    .poll(async () => {
+      const r = await page.request.get("/api/transactions?q=Pharmacie");
+      return ((await r.json()) as { transactions: unknown[] }).transactions
+        .length;
+    })
+    .toBe(1);
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/plan$/);
+});

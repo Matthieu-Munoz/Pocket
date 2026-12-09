@@ -71,6 +71,17 @@ const SEARCH_FOCUS = "search";
 /** The CSS anchor a row's `more_vert` is placed against. */
 const rowAnchor = (id: string) => `--operation-${id}`;
 
+/** Whether the live URL is `href` (Activity's list), whichever row it selects. */
+function showsList(href: string): boolean {
+  const key = (url: URL) => {
+    url.searchParams.delete("tx");
+    url.searchParams.sort();
+    return `${url.pathname}?${url.searchParams}`;
+  };
+  const origin = window.location.origin;
+  return key(new URL(window.location.href)) === key(new URL(href, origin));
+}
+
 type Section = { key: string; title: string | null; days: DayGroup[] };
 /** No second page loaded: one array, so the memos that read it hold. */
 const NO_ROWS: readonly Transaction[] = [];
@@ -86,11 +97,6 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
    * the stale prop (patterns § Pickers: multi-select applies live on web).
    */
   const [latest, setLatest] = useOptimistic(query);
-  /** `latest` for callbacks that run later (a snackbar's _Annuler_). */
-  const latestRef = useRef(latest);
-  useEffect(() => {
-    latestRef.current = latest;
-  }, [latest]);
   const headingId = useId();
   const searching = data.searching;
   const world: ActivityWorld = useMemo(
@@ -280,14 +286,11 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
         return next;
       });
       setMarked(tx.id);
-      // From large the restored operation is selected again, unless the
-      // filters changed since: then the URL stays as it is now.
-      const now = latestRef.current;
-      const sameList =
-        activityHref({ ...now, tx: null }) ===
-        activityHref({ ...asked, tx: null });
-      if (isLarge() && sameList && now.tx !== tx.id) {
-        go({ ...now, tx: tx.id as Id });
+      // From large the restored operation is selected again, but only while
+      // the live URL still shows the list it was deleted from: after a
+      // filter change, or once on another screen, the URL stays as it is.
+      if (isLarge() && showsList(activityHref({ ...asked, tx: null }))) {
+        go({ ...asked, tx: tx.id as Id });
       }
       refresh();
     } catch (error) {
