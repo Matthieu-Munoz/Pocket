@@ -13,25 +13,8 @@ import {
   overrideMonthOptions,
   targetMonthOptions,
   validateLineForm,
-  withDisabled,
   yearlyAnchor,
 } from "./line-form";
-
-describe("withDisabled (after wave 3a: every field off while a save runs)", () => {
-  const options = [
-    { value: "bill", label: "Charge" },
-    { value: "income", label: "Revenu", disabled: true },
-  ];
-  it("turns every option off while read only", () => {
-    expect(withDisabled(options, true).map((o) => o.disabled)).toEqual([
-      true,
-      true,
-    ]);
-  });
-  it("leaves the options as they were otherwise", () => {
-    expect(withDisabled(options, false)).toBe(options);
-  });
-});
 
 const DEC = "2026-12" as MonthKey;
 const G = exampleIds.groups;

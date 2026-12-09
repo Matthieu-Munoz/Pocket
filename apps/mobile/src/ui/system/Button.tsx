@@ -18,13 +18,18 @@ import {
 import Svg, { Path } from "react-native-svg";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
-import { BUTTON_METRICS, type ButtonVariant, buttonLook } from "./button-look";
+import {
+  BUTTON_METRICS,
+  type ButtonTone,
+  type ButtonVariant,
+  buttonLook,
+} from "./button-look";
 import { Icon, type SymbolName } from "./Icon";
 import { PressBase } from "./PressBase";
 import { BUTTON_TARGET } from "./target-layout";
 import { useReducedMotion } from "./useReducedMotion";
 
-export type { ButtonVariant };
+export type { ButtonTone, ButtonVariant };
 
 export type ButtonProps = {
   variant: ButtonVariant;
@@ -33,6 +38,8 @@ export type ButtonProps = {
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
+  /** `onBrand`: a text button on the hero card (pocket-controls § On a brand surface). */
+  tone?: ButtonTone;
   /** Full width (Android forms and sheets). Default false. */
   fullWidth?: boolean;
   /** When the visible label isn't enough (_Ajouter une ligne dans Logement_). */
@@ -48,13 +55,14 @@ export function Button({
   onPress,
   disabled = false,
   loading = false,
+  tone = "default",
   fullWidth = false,
   accessibilityLabel,
   style,
   testID,
 }: ButtonProps) {
   const theme = useTheme();
-  const look = buttonLook(variant, theme, disabled);
+  const look = buttonLook(variant, theme, disabled, tone);
   const labelStyle = textStyle("labelLarge");
   const reduced = useReducedMotion();
   const progress = reduced ? (

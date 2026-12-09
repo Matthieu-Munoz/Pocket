@@ -14,6 +14,13 @@ import { setBackgroundColorAsync } from "expo-system-ui";
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
+import {
+  HOME_READY_CAP_MS,
+  homeReady,
+  opensOnHome,
+  splashGate,
+} from "@/ui/home/home-ready";
+import { useSessionStore } from "@/ui/session-store";
 import { useFirstRun } from "@/ui/setup/useFirstRun";
 import { watchBackground } from "@/ui/shared-month";
 import { AnimatedSplash } from "@/ui/splash/AnimatedSplash";
@@ -51,6 +58,11 @@ function RootNavigator() {
   );
   const [splashDone, setSplashDone] = useState(mode === "skip");
   const [held, setHeld] = useState(DEV_HOLD_MS > 0);
+  // Home is the first screen unless a link opened another (the Add
+  // shortcut skips the splash altogether).
+  const [homeFirst] = useState(() => opensOnHome(getLinkingURL()));
+  const [isHomeReady] = useSessionStore(homeReady);
+  const [timedOut, setTimedOut] = useState(false);
   // Activity and Plan's month goes back to the current one after 30 minutes
   // in the background (patterns § Month navigation).
   useEffect(() => watchBackground(AppState), []);
@@ -61,10 +73,20 @@ function RootNavigator() {
     const timer = setTimeout(() => setHeld(false), DEV_HOLD_MS);
     return () => clearTimeout(timer);
   }, [held]);
-  // Nothing is read before the first screen today, so the app is ready at
-  // once: the splash plays its first drop and leaves without looping. Home's
-  // first data will gate this in Phase 3.
-  const ready = !held;
+  useEffect(() => {
+    if (splashDone) return;
+    const timer = setTimeout(() => setTimedOut(true), HOME_READY_CAP_MS);
+    return () => clearTimeout(timer);
+  }, [splashDone]);
+  // Home's first figures gate the splash, which then flies into the hero
+  // (rebrand plan Task O7 Step 5); never longer than the cap.
+  const { ready, awaitTarget } = splashGate({
+    mode,
+    homeFirst,
+    homeReady: isHomeReady,
+    held,
+    timedOut,
+  });
   // Once the splash has left, the window under the screens is the page, not
   // the splash picture it starts with (plugins/splash-handoff.js).
   const surface = theme.colors.surface;
@@ -100,9 +122,8 @@ function RootNavigator() {
         <AnimatedSplash
           mode={mode === "still" ? "still" : "animate"}
           ready={ready}
-          // No first screen has a brand surface yet: Home's hero registers
-          // one in Phase 3. Until then the splash cross-fades out.
-          awaitTarget={false}
+          // Home's hero registers itself as the brand surface to fly into.
+          awaitTarget={awaitTarget}
           onDone={() => setSplashDone(true)}
         />
       )}

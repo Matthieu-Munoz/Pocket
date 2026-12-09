@@ -1,7 +1,9 @@
 // _Changer pour un mois_ (plan.md § Month overrides): a sheet with the month
 // (defaults to the month shown in Plan) and the amount, the usual amount in
 // pencil as its hint. A weekly line asks for an extra for that month,
-// positive or negative, on top of the weekly amount.
+// positive or negative, on top of the weekly amount. From outside Plan
+// (Activity filtered by a line) it is _Changer pour ce mois seulement_, with
+// the month fixed (`fixed`).
 import {
   type Cents,
   formatMoney,
@@ -22,12 +24,15 @@ export function OverrideSheet({
   line,
   month,
   current,
+  fixed = false,
   onClose,
   onSave,
 }: {
   line: Line;
   month: MonthKey;
   current: MonthKey;
+  /** _Changer pour ce mois seulement_: the month shown, not a choice. */
+  fixed?: boolean;
   onClose: () => void;
   onSave: (month: MonthKey, amount: Cents) => Promise<void>;
 }) {
@@ -62,7 +67,7 @@ export function OverrideSheet({
 
   return (
     <FormSheet
-      title={C.changeForMonth}
+      title={fixed ? C.thisMonthOnly : C.changeForMonth}
       dirty={dirty && !saving}
       onClose={onClose}
       action={(close) => (
@@ -81,7 +86,7 @@ export function OverrideSheet({
         label={C.month}
         value={m}
         options={overrideMonthOptions(current, month)}
-        disabled={saving}
+        disabled={saving || fixed}
         onChange={setM}
       />
       <AmountField

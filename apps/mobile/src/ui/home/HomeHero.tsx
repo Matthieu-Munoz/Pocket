@@ -1,0 +1,509 @@
+// Home's hero (pocket-components § Hero amount, § Summary figures; home.md
+// § States): the Encre pocket card, the screen's one brand surface, with the
+// label, the figure and, for the current month, per day and this week. The
+// words and states come from the home-shared `heroView`.
+//
+// - The figure: ink digits on the Surligneur swipe (positive current month),
+//   `pocket.onBrand` on the card (zero, negative, past months), slanted
+//   pencil (`brandPencil`) for a future month's margin. Shrink-to-fit: the
+//   size steps down 2sp at a time to 44sp from a full-size measure.
+// - The number settles (06-motion-haptics § The signature moment): after a
+//   write made on the phone each digit column rolls like an odometer,
+//   rightmost first, `stagger-digit` apart (expressive spatial spring); a
+//   sync or a month change cross-fades it. Reduced motion: a cross-fade.
+//   A polite announcement gives the new value once.
+// - The swipe draws in once on arrival (a clip from its start edge) and
+//   follows the figure's width; it fades when the hero turns zero or
+//   negative.
+// - The label and figure are one button (_Voir le détail_) for the
+//   breakdown; per day and this week a second one, read after it. The only
+//   button on the card is a text button in `pocket.onBrand`.
+// - The card registers itself as the splash's exit target.
+import { type HeroView, HOME_COPY, type MonthKey } from "@pocket/shared";
+import { corner, motion, space, type } from "@pocket/tokens";
+import { useIsFocused } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  Pressable,
+  StyleSheet,
+  Text,
+  type TextLayoutEvent,
+  View,
+} from "react-native";
+import Animated, {
+  FadeIn,
+  LinearTransition,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from "react-native-reanimated";
+import { textStyle } from "../fonts";
+import { springFor } from "../motion";
+import { swipeReveal } from "../pocket/highlight";
+import { useSplashTarget, type ViewInstance } from "../splash/target";
+import { Button } from "../system/Button";
+import { PocketShape } from "../system/PocketShape";
+import { useReducedMotion } from "../system/useReducedMotion";
+import { useTheme } from "../theme";
+import { fitSize, heroPartsOf } from "./hero-parts";
+import { type HeroState, heroChange, rollColumns } from "./visuals";
+
+const HERO = type.amount.hero;
+const CENTS = type.amount.heroCents;
+const ROLL = springFor(motion.expressive.spatialDefault);
+/** Cross-fades are opacity only: they play under reduced motion too. */
+const FADE_IN = FadeIn.springify()
+  .dampingRatio(motion.expressive.effectsDefault.dampingRatio)
+  .stiffness(motion.expressive.effectsDefault.stiffness)
+  .reduceMotion(ReduceMotion.Never);
+const SLOW = {
+  ...springFor(motion.expressive.effectsSlow),
+  reduceMotion: ReduceMotion.Never,
+};
+/** The roll's time budget (06 § The signature moment: 700 ms). */
+const ROLL_MS = 700;
+
+export function HomeHero({
+  hero,
+  month,
+  writeKey,
+  onDetails,
+  onMove,
+  splashTarget,
+}: {
+  hero: HeroView;
+  month: MonthKey;
+  /** Changes with each write made on the phone (it rolls the figure). */
+  writeKey: string;
+  onDetails: (part: "figure" | "division") => void;
+  onMove: () => void;
+  /** Register the card as the splash's exit target. */
+  splashTarget: boolean;
+}) {
+  const theme = useTheme();
+  const { pocket } = theme;
+  const reduced = useReducedMotion();
+  const focused = useIsFocused();
+  const card = useRef<ViewInstance | null>(null);
+  useSplashTarget(card, splashTarget ? pocket.brand : "transparent");
+
+  // ---- what changed ----
+  const state: HeroState = { month, amount: hero.amount, key: writeKey };
+  const shown = useRef<{ state: HeroState; text: string } | null>(null);
+  const [motionState, setMotion] = useState<{
+    kind: "roll" | "fade" | "none";
+    from: string;
+    id: number;
+  }>({ kind: "none", from: hero.text, id: 0 });
+  const pending = useRef<"roll" | "fade" | null>(null);
+
+  // Runs when the figure, the month or the phone's writes change; focus and
+  // reduced motion are read as they are then.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the hero's state
+  useEffect(() => {
+    const before = shown.current;
+    const change = heroChange(before?.state ?? null, state);
+    const from = before?.text ?? hero.text;
+    shown.current = { state, text: hero.text };
+    if (change === "none") return;
+    if (before && before.state.amount !== hero.amount)
+      AccessibilityInfo.announceForAccessibility(hero.spoken);
+    const kind = change === "roll" && !reduced ? "roll" : "fade";
+    if (!focused) {
+      // Played when Home shows again (Add collapsing back).
+      pending.current = kind;
+      setMotion((m) => ({ kind: "none", from, id: m.id }));
+      return;
+    }
+    setMotion((m) => ({ kind, from, id: m.id + 1 }));
+  }, [hero.text, hero.amount, month, writeKey]);
+
+  useEffect(() => {
+    if (!focused || pending.current === null) return;
+    const kind = pending.current;
+    pending.current = null;
+    setMotion((m) => ({ kind, from: m.from, id: m.id + 1 }));
+  }, [focused]);
+
+  useEffect(() => {
+    if (motionState.kind !== "roll") return;
+    const timer = setTimeout(
+      () => setMotion((m) => ({ ...m, kind: "none" })),
+      ROLL_MS + motion.stagger.digit * 8,
+    );
+    return () => clearTimeout(timer);
+  }, [motionState]);
+
+  // ---- shrink to fit ----
+  const [natural, setNatural] = useState<{ text: string; width: number }>({
+    text: "",
+    width: 0,
+  });
+  const [room, setRoom] = useState(0);
+  const fontSize = fitSize(
+    natural.text === hero.text ? natural.width : 0,
+    room - 2 * space[3],
+  );
+  const wrap =
+    natural.text === hero.text &&
+    fontSize === HERO.minFontSize &&
+    natural.width * (fontSize / HERO.fontSize) > room - 2 * space[3];
+  const scale = fontSize / HERO.fontSize;
+
+  // ---- the swipe ----
+  const swiped = hero.look === "swipe";
+  const swipeOpacity = useSharedValue(swiped ? 1 : 0);
+  const reveal = useSharedValue(reduced ? 1 : 0);
+  const [figureWidth, setFigureWidth] = useState(0);
+  useEffect(() => {
+    swipeOpacity.value = withSpring(swiped ? 1 : 0, SLOW);
+    if (swiped && !reduced) {
+      reveal.value = 0;
+      reveal.value = withSpring(1, SLOW);
+    } else reveal.value = 1;
+  }, [swiped, reduced, swipeOpacity, reveal]);
+  const swipeStyle = useAnimatedStyle(() => ({
+    opacity: swipeOpacity.value,
+    width: swipeReveal(reveal.value, figureWidth),
+  }));
+
+  const figureColor =
+    hero.look === "swipe"
+      ? pocket.onHeroSwipe
+      : hero.look === "pencil"
+        ? pocket.brandPencil
+        : pocket.onBrand;
+  const euroFont =
+    hero.look === "pencil" ? "PocketNum-PencilLarge" : "PocketHero-SemiBold";
+  const centsFont =
+    hero.look === "pencil" ? "PocketNum-PencilLarge" : "PocketHero-Medium";
+  const parts = heroPartsOf(hero.text);
+  const euroStyle = {
+    fontFamily: euroFont,
+    fontSize: HERO.fontSize * scale,
+    lineHeight: HERO.lineHeight * scale,
+    letterSpacing: HERO.letterSpacing,
+    color: figureColor,
+    fontVariant: ["tabular-nums" as const],
+  };
+  const centsStyle = {
+    fontFamily: centsFont,
+    fontSize: CENTS.fontSize * scale,
+    letterSpacing: 0,
+  };
+
+  const figure =
+    motionState.kind === "roll" ? (
+      <Odometer
+        key={motionState.id}
+        from={motionState.from}
+        to={hero.text}
+        euroStyle={euroStyle}
+        centsStyle={{ ...centsStyle, lineHeight: euroStyle.lineHeight }}
+        euroLength={parts.euros.length}
+      />
+    ) : (
+      <Animated.View
+        key={`${month}-${motionState.id}`}
+        entering={motionState.kind === "fade" ? FADE_IN : undefined}
+      >
+        <Text style={euroStyle}>
+          {parts.euros}
+          {wrap ? "" : <Text style={centsStyle}>{parts.rest}</Text>}
+        </Text>
+        {wrap ? (
+          <Text style={[euroStyle, centsStyle, styles.wrapped]}>
+            {parts.rest}
+          </Text>
+        ) : null}
+      </Animated.View>
+    );
+
+  const brandText = (role: "bodyLarge" | "bodyMedium") => [
+    textStyle(role),
+    styles.centered,
+    { color: pocket.brandPencil },
+  ];
+
+  return (
+    <PocketShape tone="brand" topRadius={corner.large} style={styles.card}>
+      <View
+        ref={card}
+        collapsable={false}
+        style={styles.content}
+        onLayout={(e) => setRoom(e.nativeEvent.layout.width - 2 * space[4])}
+      >
+        {/* Measures the figure at full size, unseen, for shrink-to-fit. */}
+        <Text
+          style={[euroStyle, styles.measure, { fontSize: HERO.fontSize }]}
+          onTextLayout={(e: TextLayoutEvent) => {
+            const width = e.nativeEvent.lines.reduce(
+              (w, l) => Math.max(w, l.width),
+              0,
+            );
+            if (natural.text !== hero.text || natural.width !== width)
+              setNatural({ text: hero.text, width });
+          }}
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+        >
+          {parts.euros}
+          <Text style={{ ...centsStyle, fontSize: CENTS.fontSize }}>
+            {parts.rest}
+          </Text>
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={hero.spoken}
+          accessibilityHint={hero.hint}
+          accessibilityLiveRegion="polite"
+          onPress={() => onDetails("figure")}
+          style={styles.figureButton}
+        >
+          <Text
+            accessibilityRole="header"
+            style={[textStyle("labelLarge"), { color: pocket.onBrand }]}
+          >
+            {hero.label}
+          </Text>
+          <Animated.View
+            layout={
+              reduced
+                ? undefined
+                : LinearTransition.springify()
+                    .dampingRatio(motion.standard.spatialFast.dampingRatio)
+                    .stiffness(motion.standard.spatialFast.stiffness)
+            }
+            onLayout={(e) => setFigureWidth(e.nativeEvent.layout.width)}
+            style={styles.figure}
+          >
+            <Animated.View
+              style={[
+                styles.swipe,
+                { backgroundColor: pocket.heroSwipe },
+                swipeStyle,
+              ]}
+            />
+            {figure}
+          </Animated.View>
+        </Pressable>
+        {hero.sentence ? (
+          <Text style={brandText("bodyLarge")}>{hero.sentence}</Text>
+        ) : null}
+        {hero.status ? (
+          <Text style={brandText("bodyLarge")}>{hero.status}</Text>
+        ) : null}
+        {hero.lateChange ? (
+          <Text style={brandText("bodyMedium")}>{hero.lateChange}</Text>
+        ) : null}
+        {hero.summary ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hero.summary.spoken}
+            accessibilityHint={hero.hint}
+            onPress={() => onDetails("division")}
+            style={styles.summary}
+          >
+            <SummaryFigure
+              figure={hero.summary.perDay}
+              label={HOME_COPY.perDay}
+              id={motionState.id}
+            />
+            {hero.summary.week ? (
+              <SummaryFigure
+                figure={hero.summary.week}
+                label={HOME_COPY.thisWeek}
+                id={motionState.id}
+              />
+            ) : null}
+          </Pressable>
+        ) : null}
+        {hero.button === "move" ? (
+          <View style={styles.button}>
+            <Button
+              variant="text"
+              tone="onBrand"
+              label={HOME_COPY.move}
+              onPress={onMove}
+            />
+          </View>
+        ) : null}
+      </View>
+    </PocketShape>
+  );
+}
+
+/** _30,21 €_ over _par jour_: cross-fades to a new value, never rolls. */
+function SummaryFigure({
+  figure,
+  label,
+  id,
+}: {
+  figure: string;
+  label: string;
+  id: number;
+}) {
+  const { pocket } = useTheme();
+  const amount = type.amount.title;
+  return (
+    <View style={styles.summaryColumn}>
+      <Animated.Text
+        key={`${figure}-${id}`}
+        entering={FADE_IN}
+        style={{
+          fontFamily: "PocketNum-SemiBold",
+          fontSize: amount.fontSize,
+          lineHeight: amount.lineHeight,
+          letterSpacing: amount.letterSpacing,
+          fontVariant: ["tabular-nums"],
+          color: pocket.onBrand,
+        }}
+      >
+        {figure}
+      </Animated.Text>
+      <Text style={[textStyle("bodyMedium"), { color: pocket.brandPencil }]}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+type FigureStyle = {
+  fontFamily: string;
+  fontSize: number;
+  lineHeight: number;
+  letterSpacing: number;
+  color: string;
+  fontVariant: "tabular-nums"[];
+};
+
+/** The odometer: one column per digit, still characters between them. */
+function Odometer({
+  from,
+  to,
+  euroStyle,
+  centsStyle,
+  euroLength,
+}: {
+  from: string;
+  to: string;
+  euroStyle: FigureStyle;
+  centsStyle: { fontFamily: string; fontSize: number; lineHeight: number };
+  euroLength: number;
+}) {
+  const cols = rollColumns(from, to);
+  return (
+    <View
+      style={styles.odometer}
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+    >
+      {cols.map((col, i) => {
+        const style =
+          i < euroLength ? euroStyle : { ...euroStyle, ...centsStyle };
+        if (col.to === null || col.from === null)
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: columns are positions
+            <Text key={i} style={style}>
+              {col.char}
+            </Text>
+          );
+        return (
+          <DigitColumn
+            // biome-ignore lint/suspicious/noArrayIndexKey: columns are positions
+            key={i}
+            from={col.from}
+            to={col.to}
+            order={col.order}
+            style={style}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+function DigitColumn({
+  from,
+  to,
+  order,
+  style,
+}: {
+  from: number;
+  to: number;
+  order: number;
+  style: FigureStyle;
+}) {
+  const h = style.lineHeight;
+  const y = useSharedValue(-from * h);
+  useEffect(() => {
+    y.value = withDelay(
+      order * motion.stagger.digit,
+      withSpring(-to * h, ROLL),
+    );
+  }, [to, h, order, y]);
+  const strip = useAnimatedStyle(() => ({
+    transform: [{ translateY: y.value }],
+  }));
+  return (
+    <View style={{ height: h, overflow: "hidden" }}>
+      {/* The column's width is its widest digit (tabular figures). */}
+      <Text style={[style, styles.hidden]}>0</Text>
+      <Animated.View style={[styles.strip, strip]}>
+        {DIGITS.map((d) => (
+          <Text key={d} style={style}>
+            {d}
+          </Text>
+        ))}
+      </Animated.View>
+    </View>
+  );
+}
+
+const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+const styles = StyleSheet.create({
+  card: { alignSelf: "stretch", marginHorizontal: space[4] },
+  content: {
+    alignItems: "center",
+    paddingTop: space[6],
+    paddingBottom: space[12],
+    paddingHorizontal: space[4],
+  },
+  figureButton: { alignItems: "center", minHeight: 48 },
+  figure: {
+    alignSelf: "center",
+    marginTop: space[2],
+    marginBottom: space[5],
+    paddingHorizontal: space[3],
+    paddingVertical: space[2],
+  },
+  swipe: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    transform: [{ rotate: "-2deg" }],
+    borderTopLeftRadius: corner.small,
+    borderBottomLeftRadius: corner.small,
+    borderTopRightRadius: corner.medium,
+    borderBottomRightRadius: corner.medium,
+  },
+  wrapped: { alignSelf: "flex-end" },
+  measure: { position: "absolute", opacity: 0, left: -9999 },
+  centered: { textAlign: "center" },
+  summary: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: space[6],
+    minHeight: 48,
+  },
+  summaryColumn: { alignItems: "center", gap: space[1] },
+  button: { marginTop: space[2] },
+  odometer: { flexDirection: "row", alignItems: "flex-end" },
+  strip: { position: "absolute", top: 0, left: 0, right: 0 },
+  hidden: { opacity: 0 },
+});

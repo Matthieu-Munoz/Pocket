@@ -34,7 +34,6 @@ import {
   type LineErrors,
   type LineForm,
   monthOptions,
-  withDisabled,
 } from "./line-form";
 
 const KIND_OPTIONS: { value: LineKind; label: string }[] = [
@@ -138,13 +137,15 @@ export function LineFields({
       <TextField
         label={C.name}
         value={form.name}
+        readOnly={readOnly}
         disabled={readOnly}
         errorText={errors.name ?? null}
         onChangeText={(name) => set({ name })}
       />
       <RadioGroup<LineKind>
         legend={C.kind}
-        options={withDisabled(KIND_OPTIONS, readOnly)}
+        disabled={readOnly}
+        options={KIND_OPTIONS}
         value={form.kind}
         onChange={(kind) =>
           set({

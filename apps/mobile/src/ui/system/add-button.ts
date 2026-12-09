@@ -34,6 +34,90 @@ export type AddButtonShape = {
   icon: { top: number; left: number };
 };
 
+/** The extended button's visible label (pocket-controls § Add button). */
+export const ADD_BUTTON_EXTENDED_LABEL = "Dépense";
+
+/** It folds after a scroll down of more than 8dp (pocket-controls § Add button § Behaviour). */
+export const COLLAPSE_AFTER_DP = 8;
+
+// The collapsed pocket is the brand pocket; the extended one the pocket card
+// at 56dp: top corners 16, arc a quarter of the height (pocket-controls §
+// Add button § Anatomy).
+const COLLAPSED = brandPocket(size.fab);
+const EXTENDED = { topRadius: 16, depth: size.fab / 4 };
+
+/** Where the label starts: after `add`, which stays where the collapsed pocket centers it. */
+export function addButtonLabelLeft(): number {
+  return space[4] + size.icon + space[3];
+}
+
+/** The extended width for a label `labelWidth` wide: `space.4`, add, `space.3`, label, `space.4`. */
+export function addButtonExtendedWidth(labelWidth: number): number {
+  return Math.max(size.fab, addButtonLabelLeft() + labelWidth + space[4]);
+}
+
+function r3(v: number): number {
+  "worklet";
+  return Math.round(v * 1000) / 1000;
+}
+
+/**
+ * The pocket at `width`, `progress` from collapsed (0) to extended (1): the
+ * shared `pocketPath`, redrawn at each width with the top corners and the
+ * arc between the brand pocket's and the pocket card's. A worklet copy of
+ * `pocketPath` (the test holds it to the shared one), so the UI thread can
+ * draw every frame of the fold.
+ */
+export function addButtonPocket(width: number, progress: number): string {
+  "worklet";
+  const h = size.fab;
+  const r =
+    COLLAPSED.topRadius + (EXTENDED.topRadius - COLLAPSED.topRadius) * progress;
+  const want = COLLAPSED.depth + (EXTENDED.depth - COLLAPSED.depth) * progress;
+  const depth = Math.min(want, h - r);
+  const rx = width / 2;
+  const side = h - depth;
+  return [
+    `M${r3(r)} 0`,
+    `L${r3(width - r)} 0`,
+    `A${r3(r)} ${r3(r)} 0 0 1 ${r3(width)} ${r3(r)}`,
+    `L${r3(width)} ${r3(side)}`,
+    `A${r3(rx)} ${r3(depth)} 0 0 1 ${r3(rx)} ${r3(h)}`,
+    `A${r3(rx)} ${r3(depth)} 0 0 1 0 ${r3(side)}`,
+    `L0 ${r3(r)}`,
+    `A${r3(r)} ${r3(r)} 0 0 1 ${r3(r)} 0Z`,
+  ].join("");
+}
+
+/** The bar at `width`: inset 6 % from each side, as on the collapsed pocket. */
+export function addButtonBar(width: number): { left: number; width: number } {
+  "worklet";
+  const inset = Math.round(width * 0.06);
+  return { left: inset, width: width - 2 * inset };
+}
+
+export type ScrollFold = {
+  collapsed: boolean;
+  lastY: number;
+  /** Where the current scroll down started. */
+  anchorY: number;
+};
+
+/**
+ * The fold once the list scrolled to `y`: folded after more than 8dp down
+ * from where the scroll down started; extended on any scroll up and at the
+ * top (the pull-to-refresh overscroll included).
+ */
+export function scrollFold(state: ScrollFold, y: number): ScrollFold {
+  if (y <= 0) return { collapsed: false, lastY: y, anchorY: 0 };
+  if (y < state.lastY) return { collapsed: false, lastY: y, anchorY: y };
+  return {
+    collapsed: state.collapsed || y - state.anchorY > COLLAPSE_AFTER_DP,
+    lastY: y,
+    anchorY: state.anchorY,
+  };
+}
+
 export function addButtonShape(side: number): AddButtonShape {
   const barRoom = space[3];
   const height = space[2];

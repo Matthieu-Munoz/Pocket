@@ -84,7 +84,6 @@ import {
   lineBody,
   lineFormFromLine,
   validateLineForm,
-  withDisabled,
 } from "./line-form";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "./OverflowMenu";
 import { OverrideSheet } from "./OverrideSheet";
@@ -504,7 +503,10 @@ function LineEditor({
                 // No heading: the amount field right above names it, and
                 // patterns § Editing plan amounts from a month gives none.
                 <RadioGroup<AmountScope>
-                  options={withDisabled(SCOPE_OPTIONS, readOnly)}
+                  legend={C.amount}
+                  legendHidden
+                  disabled={readOnly}
+                  options={SCOPE_OPTIONS}
                   value={scope}
                   onChange={(next) => {
                     if (!readOnly) setScope(next);

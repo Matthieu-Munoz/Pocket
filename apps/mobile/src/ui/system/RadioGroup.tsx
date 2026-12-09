@@ -5,7 +5,7 @@
 // a group without one (the line editor's amount scope, right under the field
 // it qualifies) shows no heading.
 import { corner, motion, size, space } from "@pocket/tokens";
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   ReduceMotion,
@@ -13,7 +13,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import { textStyle } from "../fonts";
+import { amountTextStyle, textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -38,12 +38,26 @@ export type RadioOption<V extends string> = {
   label: string;
   description?: string;
   icon?: SymbolName;
+  /** A leading mark after the ring (an avatar), decorative. */
+  leading?: ReactNode;
+  /** A trailing figure, right-aligned in pencil (_105 € disponibles_). */
+  trailing?: string;
+  /** The option's spoken label when the visible one isn't enough. */
+  spoken?: string;
   disabled?: boolean;
 };
 
 export type RadioGroupProps<V extends string> = {
-  /** The heading, shown and spoken; left out when the field above already says it. */
-  legend?: string;
+  legend: string;
+  /** A line under the legend (`bodySmall`, `onSurfaceVariant`). */
+  supportingText?: string;
+  /**
+   * The legend is spoken but not drawn, when the field just above already
+   * names the choice (the line editor's scope under _Montant_).
+   */
+  legendHidden?: boolean;
+  /** Every option disabled (a save running). */
+  disabled?: boolean;
   options: readonly RadioOption<V>[];
   value: V | null;
   onChange: (value: V) => void;
@@ -53,6 +67,9 @@ export type RadioGroupProps<V extends string> = {
 
 export function RadioGroup<V extends string>({
   legend,
+  supportingText,
+  legendHidden = false,
+  disabled = false,
   options,
   value,
   onChange,
@@ -67,18 +84,29 @@ export function RadioGroup<V extends string>({
       testID={testID}
       style={styles.group}
     >
-      {legend ? (
+      {legendHidden ? null : (
         <Text
           importantForAccessibility="no"
           style={[textStyle("labelLarge"), { color: theme.colors.onSurface }]}
         >
           {legend}
         </Text>
+      )}
+      {supportingText ? (
+        <Text
+          importantForAccessibility="no"
+          style={[
+            textStyle("bodySmall"),
+            { color: theme.colors.onSurfaceVariant },
+          ]}
+        >
+          {supportingText}
+        </Text>
       ) : null}
       {options.map((option) => (
         <Radio
           key={option.value}
-          option={option}
+          option={disabled ? { ...option, disabled: true } : option}
           selected={option.value === value}
           onSelect={() => {
             if (option.value === value) return;
@@ -140,7 +168,7 @@ function Radio<V extends string>({
       onPress={onSelect}
       disabled={disabled}
       accessibilityRole="radio"
-      accessibilityLabel={option.label}
+      accessibilityLabel={option.spoken ?? option.label}
       accessibilityHint={option.description}
       accessibilityState={{ checked: selected, disabled }}
       android_ripple={{
@@ -163,6 +191,7 @@ function Radio<V extends string>({
       {option.icon ? (
         <Icon name={option.icon} color={theme.colors.onSurfaceVariant} />
       ) : null}
+      {option.leading ?? null}
       <View style={styles.text}>
         <Text style={[textStyle("bodyLarge"), { color: text }]}>
           {option.label}
@@ -178,6 +207,17 @@ function Radio<V extends string>({
           </Text>
         ) : null}
       </View>
+      {option.trailing ? (
+        <Text
+          style={[
+            amountTextStyle("small", "planned"),
+            styles.trailing,
+            { color: theme.pocket.pencil },
+          ]}
+        >
+          {option.trailing}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -207,6 +247,8 @@ const styles = StyleSheet.create({
   },
   dot: { width: DOT, height: DOT, borderRadius: corner.full },
   text: { flex: 1, paddingVertical: space[2] },
+  // A long name and its figure share the row: the figure wraps, right-aligned.
+  trailing: { flexShrink: 1, maxWidth: "45%", textAlign: "right" },
   error: {
     flexDirection: "row",
     alignItems: "center",

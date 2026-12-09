@@ -1,7 +1,6 @@
-// Placeholder until its screen lands: Home (Phase 3). Home's bar has no
-// title text, so the placeholder has none either (R5).
-import { PlaceholderScreen } from "@/ui/pocket/Placeholder";
+// The Home tab (home.md): how much can I still spend this month?
+import { HomeScreen } from "@/ui/home/HomeScreen";
 
 export default function HomeTab() {
-  return <PlaceholderScreen icon="home" />;
+  return <HomeScreen />;
 }
