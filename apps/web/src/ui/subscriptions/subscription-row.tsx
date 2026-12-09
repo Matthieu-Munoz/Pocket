@@ -1,0 +1,86 @@
+"use client";
+
+import { fitSegments, joinSegments } from "@pocket/shared";
+import Link from "next/link";
+import { useRef } from "react";
+import { GroupAvatar } from "@/ui/plan/group-avatar";
+import { useFitDrop } from "@/ui/plan/use-fit-drop";
+import { MoneyText } from "@/ui/pocket/money-text";
+import { cx } from "@/ui/system/cx";
+import type { SubscriptionItem } from "./subscriptions-view";
+
+/**
+ * One subscription (subscriptions.md § Web layout; pocket-components § Line
+ * row, plan variant): a link to the line in Plan. Expanded: one 40px line,
+ * the name, the schedule summary in pencil, then the usual amount and its
+ * unit (_29,99 € par an (2,50 € par mois)_). Medium and compact, as Android:
+ * the name and the amount, then the summary and the unit. The summary drops
+ * whole segments to fit (bounds, mode, day, months), never an ellipsis. One
+ * focus stop named by the shared spoken sentence, which keeps the full
+ * schedule.
+ */
+export function SubscriptionRowLink({
+  item,
+  cents,
+}: {
+  item: SubscriptionItem;
+  /** The usual amount (the row's pencil figure). */
+  cents: number;
+}) {
+  const { row, group } = item;
+  const metaRef = useRef<HTMLSpanElement>(null);
+  const droppable = row.segments.filter((s) => s.kind !== "frequency").length;
+  const drop = useFitDrop(metaRef, droppable, row.summary);
+  const summary = joinSegments(fitSegments(row.segments, drop));
+
+  return (
+    <li>
+      <Link
+        href={`/plan?line=${row.lineId}`}
+        className={cx(
+          "state-layer grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 rounded-small px-4 py-3 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+          "expanded:min-h-10 expanded:grid-cols-[auto_auto_minmax(0,1fr)_auto] expanded:gap-x-3 expanded:py-1",
+        )}
+      >
+        {/* Named from its content (WCAG 2.5.3, label in name): what is
+            seen is hidden from the tree, the spoken sentence is read. */}
+        <span aria-hidden="true" className="contents">
+          {group ? (
+            <GroupAvatar
+              color={group.color}
+              icon={group.icon}
+              size="dense"
+              className="row-span-2 self-center expanded:row-span-1"
+            />
+          ) : (
+            <span className="row-span-2 size-avatar-dense expanded:row-span-1" />
+          )}
+          <span className="col-start-2 row-start-1 min-w-0 text-body-large text-on-surface">
+            {row.name}
+          </span>
+          <span
+            ref={metaRef}
+            className="col-start-2 row-start-2 min-w-0 overflow-hidden whitespace-nowrap text-body-medium text-pencil expanded:col-start-3 expanded:row-start-1"
+          >
+            {summary}
+          </span>
+          <span className="col-start-3 row-start-1 justify-self-end whitespace-nowrap expanded:col-start-4">
+            <MoneyText cents={cents} style="pencil" inRow />
+            <span className="hidden text-body-medium text-pencil expanded:inline">
+              {` ${row.unit}`}
+            </span>
+          </span>
+          <span className="col-start-3 row-start-2 justify-self-end whitespace-nowrap text-body-medium text-pencil expanded:hidden">
+            {row.unit}
+          </span>
+          {row.usual ? (
+            <span className="col-span-2 col-start-2 row-start-3 text-body-medium text-on-surface-variant expanded:col-span-3 expanded:row-start-2">
+              {row.usual}
+            </span>
+          ) : null}
+        </span>
+        <span className="sr-only">{row.spoken}</span>
+      </Link>
+    </li>
+  );
+}

@@ -472,6 +472,14 @@ export function LineEditor({
               checked={form.subscription}
               onChange={(subscription) => update({ subscription })}
             />
+            {/* The switch's helper (subscriptions.md § Entry points). */}
+            <Button
+              variant="text"
+              href="/subscriptions"
+              className="-ms-3 -mt-2 self-start"
+            >
+              Voir tous les abonnements
+            </Button>
             <Switch
               label="Payé avec une poche"
               checked={form.paidFromPotId !== null}
