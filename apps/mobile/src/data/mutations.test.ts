@@ -126,10 +126,20 @@ describe("due mutations", () => {
 });
 
 describe("sync", () => {
-  it("syncNow (the sheet's Réessayer) sends the failed ops on no transaction again first", async () => {
+  it("retrySync (the sheet's Réessayer) sends the failed ops on no transaction again first", async () => {
     const retry = vi.spyOn(store, "retryUnattached");
-    await sync.syncNow();
+    await sync.retrySync();
     expect(retry).toHaveBeenCalledOnce();
     retry.mockRestore();
+  });
+
+  it("syncNow sends the queue without retrying failed ops (they wait for Réessayer)", async () => {
+    const retry = vi.spyOn(store, "retryUnattached");
+    const send = vi.spyOn(store, "syncNow");
+    await sync.syncNow();
+    expect(send).toHaveBeenCalledOnce();
+    expect(retry).not.toHaveBeenCalled();
+    retry.mockRestore();
+    send.mockRestore();
   });
 });

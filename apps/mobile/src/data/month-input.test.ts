@@ -2,12 +2,13 @@ import {
   type BootstrapResponse,
   budgetMonthRange,
   buildMonthInput,
+  leftToSpend,
   type MonthInput,
 } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
 import { monthFiguresState, monthInputFor } from "./month-input";
-import { enqueueUpsert, type QueueContext } from "./queue";
+import { enqueueUpsert, enqueueValidate, type QueueContext } from "./queue";
 import { emptyQueue } from "./storage";
 import {
   bootstrapFixture,
@@ -188,16 +189,49 @@ describe("monthInputFor", () => {
     expect(monthInputFor(local, month("2026-11"), TODAY)).toBeNull();
   });
 
-  // Turned on by the orchestrator once engine-month is merged (Task E1's golden figures).
-  it.todo(
-    "leftToSpend(monthInputFor(example bootstrap, 2026-12, 2026-12-10), 2026-12-10).leftToSpend = 78565",
-  );
-  it.todo(
-    "with a queued 42,50 € Courses expense today, leftToSpend = 74315 (78565 − 4250)",
-  );
-  it.todo(
-    "with Électricité validated at 71,20 € in the queue, committed = 152085 and leftToSpend = 78245",
-  );
+  // Task E1's golden figures, through the phone's input (turned on after engine-month merged).
+  it("leftToSpend(monthInputFor(example bootstrap, 2026-12, 2026-12-10), 2026-12-10).leftToSpend = 78565", () => {
+    const local = applyQueue(bootstrapFixture(), emptyQueue());
+    const input = monthInputFor(local, DEC, TODAY);
+    if (!input) throw new Error("no month input");
+    expect(leftToSpend(input, TODAY)).toMatchObject({
+      expectedIncome: 258000,
+      carriedIn: 1800,
+      committed: 151765,
+      spent: 29470,
+      leftToSpend: 78565,
+      perDay: 3021,
+      leftThisWeek: 12086,
+    });
+  });
+
+  it("with a queued 42,50 € Courses expense today, leftToSpend = 74315 (78565 − 4250)", () => {
+    const input = monthInputFor(withQueuedExpense(), DEC, TODAY);
+    if (!input) throw new Error("no month input");
+    expect(leftToSpend(input, TODAY).leftToSpend).toBe(74315);
+  });
+
+  it("with Électricité validated at 71,20 € in the queue, committed = 152085 and leftToSpend = 78245", () => {
+    const b = bootstrapFixture();
+    const q = enqueueValidate(
+      emptyQueue(),
+      {
+        lineId: ids.lines.electricite,
+        month: DEC,
+        amount: 7120,
+        accountId: ids.accounts.compteCourant,
+        date: TODAY,
+        transactionId: tid(50),
+      },
+      context(b),
+    );
+    const input = monthInputFor(applyQueue(b, q), DEC, TODAY);
+    if (!input) throw new Error("no month input");
+    expect(leftToSpend(input, TODAY)).toMatchObject({
+      committed: 152085,
+      leftToSpend: 78245,
+    });
+  });
 });
 
 describe("monthFiguresState", () => {
