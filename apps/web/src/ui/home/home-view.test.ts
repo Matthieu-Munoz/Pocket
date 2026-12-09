@@ -256,6 +256,22 @@ describe("heroVoice: the hero speaks only after the user's own change", () => {
     expect(heroVoiceStart(DEC, "785,65").said).toBe("");
   });
 
+  it("a server answer that keeps the figure ends the wait (a move between spending lines)", () => {
+    let v = heroVoiceStart(DEC, "785,65");
+    v = heroVoice(v, changed);
+    v = heroVoice(v, shown(DEC, "785,65"));
+    v = heroVoice(v, { kind: "answered" });
+    expect(v).toEqual({
+      month: DEC,
+      text: "785,65",
+      expecting: false,
+      said: "",
+    });
+    // A later figure nobody here changed stays silent.
+    v = heroVoice(v, shown(DEC, "770,00"));
+    expect(v.said).toBe("");
+  });
+
   it("says the new figure once after a validate, skip, move or undo", () => {
     let v = heroVoiceStart(DEC, "785,65");
     v = heroVoice(v, changed);
@@ -343,16 +359,31 @@ describe("validateCorrection: a retry keeps the user's last edit", () => {
     });
   });
 
-  it("keeps a changed date and account too, still counting for the item's month", () => {
+  it("keeps a changed date too, still counting for the item's month", () => {
     const fix = validateCorrection(stored, {
       amount: 7120,
       date: d("2026-12-09"),
-      accountId: DEFAULT,
+      accountId: ACCOUNT,
     });
-    expect(fix).toMatchObject({
-      date: "2026-12-09",
-      accountId: DEFAULT,
-      countsFor: "2026-12",
-    });
+    expect(fix).toMatchObject({ date: "2026-12-09", countsFor: "2026-12" });
+  });
+
+  it("never moves the row to another account (due/validate checks those, a plain upsert doesn't)", () => {
+    // A savings line's pot in account B: validating from B is refused as
+    // transferSameAccount, which PUT /api/transactions wouldn't catch.
+    expect(
+      validateCorrection(stored, {
+        amount: stored.amount,
+        date: stored.date,
+        accountId: DEFAULT,
+      }),
+    ).toBeNull();
+    expect(
+      validateCorrection(stored, {
+        amount: 7490,
+        date: stored.date,
+        accountId: DEFAULT,
+      }),
+    ).toMatchObject({ amount: 7490, accountId: ACCOUNT });
   });
 });

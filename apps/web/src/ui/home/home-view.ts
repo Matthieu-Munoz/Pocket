@@ -194,7 +194,9 @@ export type HeroVoice = {
 
 export type HeroVoiceEvent =
   | { kind: "changed" }
-  | { kind: "shown"; month: MonthKey; text: string };
+  | { kind: "shown"; month: MonthKey; text: string }
+  /** A new answer from the server: whatever it says, the wait is over. */
+  | { kind: "answered" };
 
 export function heroVoiceStart(month: MonthKey, text: string): HeroVoice {
   return { month, text, expecting: false, said: "" };
@@ -202,6 +204,9 @@ export function heroVoiceStart(month: MonthKey, text: string): HeroVoice {
 
 export function heroVoice(state: HeroVoice, event: HeroVoiceEvent): HeroVoice {
   if (event.kind === "changed") return { ...state, expecting: true };
+  // Comes after `shown` for the same answer: a figure the change didn't
+  // move (a move between spending lines) mustn't leave the next one spoken.
+  if (event.kind === "answered") return { ...state, expecting: false };
   const { month, text } = event;
   // Another month: a new page to read, not a change to announce.
   if (month !== state.month) return heroVoiceStart(month, text);
@@ -212,8 +217,8 @@ export function heroVoice(state: HeroVoice, event: HeroVoiceEvent): HeroVoice {
 
 /**
  * A _Valider_ retried after a lost answer finds the row the first try made
- * (same `transactionId`). When the form changed since (_Montant réel_, the
- * date or the account), the upsert that rewrites the stored row with them,
+ * (same `transactionId`). When the form changed since (_Montant réel_ or the
+ * date), the upsert that rewrites the stored row with them, its account kept,
  * everything else kept (it still counts for the item's month); null when
  * there is nothing to change (wave 3c decision).
  */
@@ -221,19 +226,15 @@ export function validateCorrection(
   stored: Transaction,
   form: { amount: Cents; date: IsoDate; accountId: Id },
 ): TransactionUpsert | null {
-  if (
-    stored.amount === form.amount &&
-    stored.date === form.date &&
-    stored.accountId === form.accountId
-  ) {
-    return null;
-  }
+  // The account stays the stored one: a plain upsert skips due/validate's
+  // checks (a pot's own account, transferSameAccount).
+  if (stored.amount === form.amount && stored.date === form.date) return null;
   return {
     type: stored.type,
     amount: form.amount,
     date: form.date,
     countsFor: stored.countsFor,
-    accountId: form.accountId,
+    accountId: stored.accountId,
     potId: stored.potId,
     toAccountId: stored.toAccountId,
     toPotId: stored.toPotId,

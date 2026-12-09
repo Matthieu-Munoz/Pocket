@@ -101,6 +101,11 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   useEffect(() => {
     hear({ kind: "shown", month, text: hero.spoken });
   }, [month, hero.spoken]);
+  // Each server answer (a new `summary`), after `shown` above has seen it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fires per answer
+  useEffect(() => {
+    hear({ kind: "answered" });
+  }, [summary]);
 
   const move = useMoveMoney({
     month,
