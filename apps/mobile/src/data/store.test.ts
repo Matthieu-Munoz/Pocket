@@ -400,7 +400,7 @@ describe("sending the queue", () => {
     store.setOnline(true);
     await flush();
     expect(server.batches.map((b) => b.length)).toEqual([100, 50]);
-    expect(server.batches.flat().map((op) => op.id)).toEqual(
+    expect(server.batches.flat().map((op) => "id" in op && op.id)).toEqual(
       Array.from({ length: 150 }, (_, i) => tid(`c${i + 1}`)),
     );
     expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
