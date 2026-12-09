@@ -9,6 +9,7 @@ import {
   type IsoDate,
   type MonthStartRule,
   NBSP,
+  newId,
 } from "@pocket/shared";
 import { useId, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
@@ -25,6 +26,17 @@ export type ValidateTarget = {
   line: { id: Id; name: string; defaultAccountId: Id | null };
   /** _Valider Électricité_. */
   title: string;
+};
+
+export type ValidateBody = {
+  amount: Cents;
+  date: IsoDate;
+  accountId: Id;
+  /**
+   * Made once per form: _Réessayer_ and a second submit send the same id, so
+   * the server answers the transaction a lost answer already made.
+   */
+  transactionId: Id;
 };
 
 /**
@@ -49,11 +61,7 @@ export function ValidateDialog({
   accounts: { id: Id; name: string }[];
   defaultAccountId: Id | null;
   onClose: () => void;
-  onValidate: (body: {
-    amount: Cents;
-    date: IsoDate;
-    accountId: Id;
-  }) => Promise<void>;
+  onValidate: (body: ValidateBody) => Promise<void>;
 }) {
   return (
     <Dialog
@@ -93,11 +101,7 @@ function ValidateForm({
   accounts: { id: Id; name: string }[];
   defaultAccountId: Id | null;
   onCancel: () => void;
-  onValidate: (body: {
-    amount: Cents;
-    date: IsoDate;
-    accountId: Id;
-  }) => Promise<void>;
+  onValidate: (body: ValidateBody) => Promise<void>;
 }) {
   const uid = useId();
   const invalid = useInvalidSubmit();
@@ -112,6 +116,7 @@ function ValidateForm({
     start.accountId ?? accounts[0]?.id ?? null,
   );
   const [saving, setSaving] = useState(false);
+  const [transactionId] = useState<Id>(newId);
   const [formError, setFormError] = useState<string | null>(null);
   const note = countsForNote(date, target.item.month, rules);
 
@@ -126,7 +131,7 @@ function ValidateForm({
     if (accountId === null) return;
     setSaving(true);
     try {
-      await onValidate({ amount, date, accountId });
+      await onValidate({ amount, date, accountId, transactionId });
     } catch (error) {
       setFormError(apiErrorMessage(error));
     } finally {

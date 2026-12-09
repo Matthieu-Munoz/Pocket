@@ -9,7 +9,6 @@ import {
   heroView,
   type Id,
   lineProgressView,
-  newId,
   unplannedView,
   upcomingView,
 } from "@pocket/shared";
@@ -39,7 +38,11 @@ import {
 import { useMoveMoney } from "./move-dialog";
 import { restoreOverrides } from "./undo";
 import { UpcomingRow } from "./upcoming-row";
-import { ValidateDialog, type ValidateTarget } from "./validate-dialog";
+import {
+  type ValidateBody,
+  ValidateDialog,
+  type ValidateTarget,
+} from "./validate-dialog";
 
 /** Ink, then the row collapses (06 § Pencil → ink), then the hero settles. */
 const CONFIRM_MS =
@@ -73,7 +76,10 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const [, startTransition] = useTransition();
   const refresh = () => startTransition(() => router.refresh());
   const [validating, setValidating] = useState<ValidateTarget | null>(null);
-  const [confirmed, setConfirmed] = useState<ReadonlySet<Id>>(new Set());
+  // Validated rows, by line and month: Next keeps this state across `?month=`,
+  // so a line's row in another month must not read as validated.
+  const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(new Set());
+  const dueKey = (item: DueItem) => `${item.lineId}-${item.month}`;
 
   const lineOf = (id: Id) => data.lines.find((l) => l.id === id);
   const groupOf = (groupId: Id | undefined) =>
@@ -110,10 +116,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
   // ---- validate and skip ----
 
-  const validate = async (
-    item: DueItem,
-    body: { amount: number; date: string; accountId: Id },
-  ) => {
+  const validate = async (item: DueItem, body: ValidateBody) => {
     const line = lineOf(item.lineId as Id);
     const { transaction } = await api.dueValidate({
       body: {
@@ -122,20 +125,22 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         amount: body.amount,
         date: body.date as DueItem["dueDate"],
         accountId: body.accountId,
-        transactionId: newId(),
+        // One id per _Valider_ form: a retry after a lost answer gets the
+        // transaction the first call made, not a second one.
+        transactionId: body.transactionId,
       },
     });
     setValidating(null);
-    setConfirmed((s) => new Set(s).add(item.lineId as Id));
+    setConfirmed((s) => new Set(s).add(dueKey(item)));
     setTimeout(refresh, reducedMotion() ? 0 : CONFIRM_MS);
-    snackbar.show(dueValidatedMessage(line?.name ?? "", body.amount), {
+    snackbar.show(dueValidatedMessage(line?.name ?? "", transaction.amount), {
       label: HOME_COPY.undo,
       onAction: () => {
         void api.transactionsDelete({ params: { id: transaction.id } }).then(
           () => {
             setConfirmed((s) => {
               const next = new Set(s);
-              next.delete(item.lineId as Id);
+              next.delete(dueKey(item));
               return next;
             });
             refresh();
@@ -314,7 +319,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                         view={view}
                         href={editHref}
                         showValidate={kind !== "future"}
-                        confirmed={confirmed.has(item.lineId as Id)}
+                        confirmed={confirmed.has(dueKey(item))}
                         anchor={`--due${item.lineId.replace(/-/g, "")}`}
                         onValidate={() => openValidate(item)}
                         menu={menu}

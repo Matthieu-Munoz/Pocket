@@ -116,6 +116,106 @@ test("validate Électricité at 71,20 €, then Annuler", async ({ page }) => {
   await expect(row(page, "À venir ce mois-ci", "Électricité")).toBeVisible();
 });
 
+/**
+ * Runs `body`, then deletes the validations (`source = 'due'`) it left, so
+ * the next test starts from the golden figures whatever happened. Hands
+ * `body` a count of the live (not deleted) due transactions it added for a
+ * line's month.
+ */
+async function withDueCleanup(
+  body: (
+    dueCount: (line: string, month: string) => Promise<number>,
+  ) => Promise<void>,
+) {
+  const db = createDb(String(process.env.DATABASE_URL));
+  const ids = async () =>
+    (
+      await db.execute<{ id: string }>(
+        sql`select id from transactions where source = 'due'`,
+      )
+    ).map((r) => r.id);
+  const before = new Set(await ids());
+  try {
+    await body(async (line, month) => {
+      const rows = await db.execute<{ id: string }>(
+        sql`select t.id from transactions t
+            join lines l on l.id = t.line_id
+            where t.source = 'due' and t.deleted_at is null
+              and l.name = ${line}
+              and t.occurrence_month = ${month}`,
+      );
+      return rows.filter((r) => !before.has(r.id)).length;
+    });
+  } finally {
+    for (const id of await ids()) {
+      if (before.has(id)) continue;
+      await db.execute(
+        sql`delete from transaction_tags where transaction_id = ${id}`,
+      );
+      await db.execute(sql`delete from transactions where id = ${id}`);
+    }
+    await db.$client.end();
+  }
+}
+
+test("Réessayer after a lost answer validates once", async ({ page }) => {
+  await withDueCleanup(async (dueCount) => {
+    // The first POST reaches the server and commits, but its answer is lost.
+    let lost = false;
+    await page.route("**/api/due/validate", async (route) => {
+      if (lost) return route.continue();
+      lost = true;
+      await route.fetch();
+      await route.abort("failed");
+    });
+    await page.goto("/");
+    await row(page, "À venir ce mois-ci", "Électricité")
+      .getByRole("button", { name: /^Valider/ })
+      .click();
+    const dialog = page.getByRole("dialog", { name: /Valider/ });
+    await dialog.getByLabel("Montant réel").fill("71,20");
+    await dialog.getByRole("button", { name: "Valider" }).click();
+    const retry = dialog.getByRole("button", { name: "Réessayer" });
+    await expect(retry).toBeVisible();
+    expect(await dueCount("Électricité", "2026-12")).toBe(1);
+
+    await retry.click();
+    await expect(dialog).toBeHidden();
+    await expect(snackbar(page)).toContainText("Électricité validée : 71,20 €");
+    await expectHero(page, "782,45 €");
+    expect(await dueCount("Électricité", "2026-12")).toBe(1);
+
+    // Annuler removes the one transaction there is.
+    await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+    await expectHero(page, "785,65 €");
+    expect(await dueCount("Électricité", "2026-12")).toBe(0);
+  });
+});
+
+test("a validated row stays collapsed only in its own month", async ({
+  page,
+}) => {
+  await withDueCleanup(async () => {
+    await page.goto("/");
+    await row(page, "À venir ce mois-ci", "Électricité")
+      .getByRole("button", { name: /^Valider/ })
+      .click();
+    const dialog = page.getByRole("dialog", { name: /Valider/ });
+    await dialog.getByRole("button", { name: "Valider" }).click();
+    await expect(dialog).toBeHidden();
+    await expectHero(page, "785,65 €");
+    await expect(row(page, "À venir ce mois-ci", "Électricité")).toHaveCount(0);
+
+    // The same page, another month: janvier's Électricité is still due.
+    await page.getByRole("link", { name: "Mois suivant" }).click();
+    await expect(page).toHaveURL(/\?month=2027-01/);
+    await expect(hero(page, "Marge prévue")).toBeVisible();
+    const janvier = row(page, "À venir ce mois-ci", "Électricité");
+    await expect(janvier).toBeVisible();
+    await expect(janvier).toHaveCSS("opacity", "1");
+  });
+});
+
 test("skip Provision assurance auto, then Annuler", async ({ page }) => {
   await page.goto("/");
   const provision = row(page, "À venir ce mois-ci", "Provision assurance auto");
