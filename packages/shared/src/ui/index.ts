@@ -11,9 +11,13 @@ export {
   isGroupIcon,
 } from "./group-icons";
 export {
+  backToNowLabel,
+  balancesAsOf,
   type MonthSwitcherOptions,
   type MonthSwitcherText,
   monthSwitcherText,
+  type RangeSyncState,
+  rangeSyncText,
 } from "./month-switcher";
 export {
   dayLabel,

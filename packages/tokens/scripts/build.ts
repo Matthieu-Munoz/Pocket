@@ -312,7 +312,7 @@ function readModel(root: Node) {
   // Pocket's spacing scale is Tailwind's (4px steps): the web uses Tailwind's
   // own numbers, so check instead of emitting --spacing-N.
   for (const [k, v] of Object.entries(space)) {
-    const step = k === "half" ? 0.5 : Number(k);
+    const step = k === "half" ? 0.5 : k === "1half" ? 1.5 : Number(k);
     if (v !== step * 4)
       throw new Error(
         `tokens.json: space.${k} = ${v} no longer matches Tailwind's 4px scale`,

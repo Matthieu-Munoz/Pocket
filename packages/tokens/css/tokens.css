@@ -193,6 +193,15 @@
   --spacing-badge: 1rem;
   --spacing-badge-dot: 0.375rem;
   --spacing-status-dot: 0.5rem;
+  --spacing-dock: 4rem;
+  --spacing-dock-indicator: 2.5rem;
+  --spacing-month-header: 4.125rem;
+  --spacing-top-app-bar-compact: 3.5rem;
+  --spacing-month-strip: 3.375rem;
+  --spacing-month-capsule: 2.5rem;
+  --spacing-month-capsule-button-width: 2.75rem;
+  --spacing-month-capsule-button-height: 2.375rem;
+  --spacing-scroll-edge-fade: 8.25rem;
   --spacing-avatar-dense: 2rem;
   --spacing-avatar-chip: 1.5rem;
   --spacing-empty-state-icon: 2.5rem;

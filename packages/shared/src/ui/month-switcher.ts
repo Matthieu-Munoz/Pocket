@@ -14,7 +14,12 @@ import {
   budgetMonthRange,
   type MonthStartRule,
 } from "../engine/calendar";
-import { capitalize, formatRange, spokenRange } from "../format/dates";
+import {
+  capitalize,
+  formatDayMonth,
+  formatRange,
+  spokenRange,
+} from "../format/dates";
 import { formatMoney, NBSP, spokenMoney } from "../format/money";
 import type { Cents } from "../money";
 import { monthWords } from "./schedule";
@@ -43,12 +48,19 @@ export type MonthSwitcherOptions = {
   lateChange?: Cents | null;
   /** The title opens the month list (default); false for the static variant in the month close flow. */
   menu?: boolean;
+  /**
+   * The range line's sync segment (`rangeSyncText`), spoken after the state:
+   * _…, en cours, hors ligne. Choisir un mois._ (bars spec § Sync status in
+   * the range line).
+   */
+  status?: string | null;
 };
 
 /** Pocket copy (pocket-components § Month switcher; 09-content § Component copy). */
 const COPY = {
   current: "en cours",
   closed: "clôturé",
+  upcoming: "à venir",
   choose: "Choisir un mois.",
   future: `Mois à venir${NBSP}: seulement le plan.`,
   lateChange: `Modifié après clôture${NBSP}:`,
@@ -65,7 +77,12 @@ export function monthSwitcherText(
   rules: MonthStartRule[],
   opts: MonthSwitcherOptions = {},
 ): MonthSwitcherText {
-  const { closed = false, lateChange = null, menu = true } = opts;
+  const {
+    closed = false,
+    lateChange = null,
+    menu = true,
+    status = null,
+  } = opts;
   const current = budgetMonthOf(today, rules);
   const title = capitalize(monthWords(month, current));
   const budget = budgetMonthRange(month, rules);
@@ -81,10 +98,12 @@ export function monthSwitcherText(
   if (range !== null) parts.push(spokenRange(budget));
   if (closed) parts.push(COPY.closed);
   else if (isCurrent) parts.push(COPY.current);
+  else if (isFuture) parts.push(COPY.upcoming);
   if (changed)
     parts.push(
       `${COPY.lateChangeSpoken} ${spokenMoney(lateChange, { sign: "ledger" })}`,
     );
+  if (status) parts.push(status);
   const spoken = `${parts.join(", ")}.${menu ? ` ${COPY.choose}` : ""}`;
 
   const note = isFuture
@@ -94,4 +113,45 @@ export function monthSwitcherText(
       : null;
 
   return { title, range, spoken, isCurrent, isFuture, note };
+}
+
+/**
+ * _Revenir à décembre_: the back-to-now accessory above the dock, and the
+ * web's text button at medium and up (bars spec § Back-to-now accessory).
+ */
+export function backToNowLabel(
+  today: IsoDate,
+  rules: MonthStartRule[],
+): string {
+  const current = budgetMonthOf(today, rules);
+  return `Revenir à ${monthWords(current, current)}`;
+}
+
+/** _Soldes au 10 déc._: Comptes' subtitle (bars spec § Header, Comptes). */
+export function balancesAsOf(today: IsoDate): string {
+  return `Soldes au ${formatDayMonth(today)}`;
+}
+
+/** The sync state as the range line shows it (bars spec § Sync status in the range line). */
+export type RangeSyncState =
+  | { state: "offline"; queued: number }
+  | { state: "sending" }
+  | { state: "failed"; failed: number };
+
+/**
+ * The words after the range's ` · `: _hors ligne_, _hors ligne · 2 en
+ * attente_, _envoi…_, _3 non envoyées_. The same words are spoken in the
+ * heading's label.
+ */
+export function rangeSyncText(s: RangeSyncState): string {
+  switch (s.state) {
+    case "offline":
+      return s.queued > 0
+        ? `hors ligne · ${s.queued} en attente`
+        : "hors ligne";
+    case "sending":
+      return "envoi…";
+    case "failed":
+      return s.failed === 1 ? "1 non envoyée" : `${s.failed} non envoyées`;
+  }
 }

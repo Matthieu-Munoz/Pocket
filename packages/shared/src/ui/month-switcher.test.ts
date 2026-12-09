@@ -4,7 +4,12 @@
 import { describe, expect, it } from "vitest";
 import type { IsoDate, MonthKey } from "../domain/primitives";
 import type { MonthStartRule } from "../engine/calendar";
-import { monthSwitcherText } from "./month-switcher";
+import {
+  backToNowLabel,
+  balancesAsOf,
+  monthSwitcherText,
+  rangeSyncText,
+} from "./month-switcher";
 
 const m = (s: string) => s as MonthKey;
 const d = (s: string) => s as IsoDate;
@@ -71,7 +76,7 @@ describe("monthSwitcherText (pocket-components § Month switcher)", () => {
       "Décembre, en cours. Choisir un mois.",
     );
     expect(monthSwitcherText(m("2027-01"), TODAY, FIFTH).spoken).toBe(
-      "Janvier 2027, du 5 janvier au 4 février. Choisir un mois.",
+      "Janvier 2027, du 5 janvier au 4 février, à venir. Choisir un mois.",
     );
   });
 
@@ -117,5 +122,40 @@ describe("monthSwitcherText (pocket-components § Month switcher)", () => {
       isFuture: true,
       note: "Mois à venir : seulement le plan.",
     });
+  });
+});
+
+describe("the bars' header words (bars spec 2026-12-09)", () => {
+  it("speaks the range line's sync segment after the state", () => {
+    expect(
+      monthSwitcherText(m("2026-12"), TODAY, FIFTH, { status: "hors ligne" })
+        .spoken,
+    ).toBe(
+      "Décembre, du 5 décembre au 4 janvier, en cours, hors ligne. Choisir un mois.",
+    );
+  });
+
+  it("names the way back after the current month", () => {
+    expect(backToNowLabel(TODAY, FIFTH)).toBe("Revenir à décembre");
+    // 3 January is still in December's budget month.
+    expect(backToNowLabel(d("2027-01-03"), FIFTH)).toBe("Revenir à décembre");
+    expect(backToNowLabel(d("2027-01-05"), FIFTH)).toBe("Revenir à janvier");
+  });
+
+  it("dates Comptes' balances", () => {
+    expect(balancesAsOf(TODAY)).toBe("Soldes au 10 déc.");
+    expect(balancesAsOf(d("2027-01-01"))).toBe("Soldes au 1er janv.");
+  });
+
+  it("words each sync state", () => {
+    expect(rangeSyncText({ state: "offline", queued: 0 })).toBe("hors ligne");
+    expect(rangeSyncText({ state: "offline", queued: 2 })).toBe(
+      "hors ligne · 2 en attente",
+    );
+    expect(rangeSyncText({ state: "sending" })).toBe("envoi…");
+    expect(rangeSyncText({ state: "failed", failed: 1 })).toBe("1 non envoyée");
+    expect(rangeSyncText({ state: "failed", failed: 3 })).toBe(
+      "3 non envoyées",
+    );
   });
 });

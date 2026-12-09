@@ -947,6 +947,7 @@ export const space = {
   16: 64,
   20: 80,
   half: 2,
+  "1half": 6,
 } as const;
 
 /** Corner radii in dp. `full` is a pill. */
@@ -996,6 +997,15 @@ export const size = {
   badge: 16,
   badgeDot: 6,
   statusDot: 8,
+  dock: 64,
+  dockIndicator: 40,
+  monthHeader: 66,
+  topAppBarCompact: 56,
+  monthStrip: 54,
+  monthCapsule: 40,
+  monthCapsuleButtonWidth: 44,
+  monthCapsuleButtonHeight: 38,
+  scrollEdgeFade: 132,
   avatarDense: 32,
   avatarChip: 24,
   emptyStateIcon: 40,
