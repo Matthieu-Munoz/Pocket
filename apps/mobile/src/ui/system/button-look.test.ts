@@ -69,6 +69,38 @@ describe("buttonLook", () => {
   });
 });
 
+describe("buttonLook on a brand surface (pocket-controls § On a brand surface)", () => {
+  it("recolours the text button's label and state layer in pocket.onBrand", () => {
+    expect(buttonLook("text", light, false, "onBrand")).toEqual({
+      container: null,
+      content: pocket.light.onBrand,
+      border: null,
+      stateLayer: pocket.light.onBrand,
+    });
+    expect(buttonLook("text", dark, false, "onBrand").content).toBe(
+      pocket.dark.onBrand,
+    );
+  });
+
+  it("dims onBrand when disabled, never the grey that vanishes on the blue", () => {
+    expect(buttonLook("text", light, true, "onBrand")).toEqual({
+      container: null,
+      content: withOpacity(
+        pocket.light.onBrand,
+        motion.stateLayer.disabledContent,
+      ),
+      border: null,
+      stateLayer: null,
+    });
+  });
+
+  it("keeps the default look when the tone is default", () => {
+    expect(buttonLook("text", light, false, "default")).toEqual(
+      buttonLook("text", light, false),
+    );
+  });
+});
+
 describe("BUTTON_METRICS (pocket-controls § Buttons, Sizes: small)", () => {
   it("pads every variant space.4 at the start and end, with or without an icon", () => {
     expect(BUTTON_METRICS.paddingHorizontal).toBe(space[4]);

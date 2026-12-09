@@ -75,6 +75,11 @@ export type ScreenProps = {
   navIcon?: "back" | "close";
   /** The bar's actions (icon buttons, a status icon), in their order. */
   actions?: ReactNode;
+  /**
+   * A bar title that is a control, not text (Home's month switcher,
+   * patterns § Month navigation). Replaces `title` in the bar.
+   */
+  titleContent?: ReactNode;
   children?: ReactNode;
 };
 
@@ -94,6 +99,7 @@ export function Screen({
   onBack,
   navIcon = "back",
   actions,
+  titleContent,
   children,
 }: ScreenProps) {
   const theme = useTheme();
@@ -163,7 +169,7 @@ export function Screen({
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
       <Animated.View style={[{ paddingTop: insets.top }, barStyle]}>
-        {title !== undefined || onBack || actions ? (
+        {title !== undefined || onBack || actions || titleContent ? (
           <PocketHost matchContents={{ vertical: true }} style={styles.bar}>
             <TopAppBar
               windowInsets={{ start: 0, top: 0, end: 0, bottom: 0 }}
@@ -194,7 +200,11 @@ export function Screen({
                 </TopAppBar.Actions>
               ) : null}
               <TopAppBar.Title>
-                {expanded && title ? (
+                {titleContent ? (
+                  <RNHostView matchContents>
+                    <View>{titleContent}</View>
+                  </RNHostView>
+                ) : expanded && title ? (
                   <RNHostView matchContents>
                     {/* The large title is the screen's heading for TalkBack. */}
                     <Animated.View

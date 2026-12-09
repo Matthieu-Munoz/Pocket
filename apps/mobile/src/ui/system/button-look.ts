@@ -14,6 +14,13 @@ export const BUTTON_METRICS = {
 
 export type ButtonVariant = "primary" | "secondary" | "tonal" | "text";
 
+/**
+ * `onBrand`: a text button on a brand surface (the Home hero card,
+ * pocket-controls § On a brand surface): label, icon and state layer in
+ * `pocket.onBrand`. Only the text variant takes it.
+ */
+export type ButtonTone = "default" | "onBrand";
+
 export type ButtonLook = {
   container: string | null;
   content: string;
@@ -27,8 +34,25 @@ export function buttonLook(
   variant: ButtonVariant,
   theme: Pick<Theme, "colors" | "pocket">,
   disabled: boolean,
+  tone: ButtonTone = "default",
 ): ButtonLook {
   const c = theme.colors;
+  if (tone === "onBrand" && variant === "text") {
+    const onBrand = theme.pocket.onBrand;
+    return disabled
+      ? {
+          container: null,
+          content: withOpacity(onBrand, motion.stateLayer.disabledContent),
+          border: null,
+          stateLayer: null,
+        }
+      : {
+          container: null,
+          content: onBrand,
+          border: null,
+          stateLayer: onBrand,
+        };
+  }
   if (disabled) {
     const container = withOpacity(
       c.onSurface,
