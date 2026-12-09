@@ -484,6 +484,8 @@ export function LineEditor({
               // A way out of the form: with changes it asks first (patterns
               // § Leaving unsaved changes); a new tab keeps the form.
               onNavigate={(event) => {
+                // Mid-save the form stays: the save then lands on Plan.
+                if (saving) return event.preventDefault();
                 if (!dirty) return;
                 event.preventDefault();
                 setConfirmLeave("subscriptions");
@@ -629,8 +631,14 @@ export function LineEditor({
             setErrors({});
             setSubmitted(false);
             onEscape();
-          } else if (leave === "subscriptions") router.push("/subscriptions");
-          else onClose();
+          } else if (leave === "subscriptions") {
+            // Next keeps Plan's state in a hidden Activity: drop the edits
+            // here, or Back would bring them back.
+            setForm(start);
+            setErrors({});
+            setSubmitted(false);
+            router.push("/subscriptions");
+          } else onClose();
         }}
       />
     </div>

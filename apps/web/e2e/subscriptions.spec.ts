@@ -113,4 +113,11 @@ test("the editor's link asks before dropping unsaved changes", async ({
   await expect(page).toHaveURL(/\/subscriptions$/);
   // Nothing was saved: the totals are still the seed's.
   await expect(page.getByText(`31,98${NB}€ par mois`)).toBeVisible();
+
+  // And nothing was kept: back on the line, the form shows the stored amount
+  // (Next keeps the Plan route's state in a hidden Activity).
+  await page.goBack();
+  await expect(page).toHaveURL(/\/plan\?line=/);
+  await expect(amount).not.toHaveValue("14,99");
+  await expect(amount).toHaveValue("13,49");
 });
