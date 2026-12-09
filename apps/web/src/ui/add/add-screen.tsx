@@ -4,6 +4,7 @@ import {
   addDays,
   budgetMonthOf,
   capitalize,
+  createApiClient,
   type Id,
   type IsoDate,
   type MonthKey,
@@ -25,7 +26,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { api, apiErrorMessage, trackedFetch } from "@/lib/api";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { FormError } from "@/ui/plan/form-feedback";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
@@ -113,6 +114,20 @@ const TYPE_OPTIONS = {
 const OFFLINE_NOTE =
   "Pas de connexion. Les modifications ne sont pas enregistrées.";
 
+/**
+ * A save the server doesn't answer gives up after 15 s: the form becomes
+ * editable again with _Le serveur ne répond pas…_ (patterns § Saving states;
+ * the aborted fetch is the client's `network` error). A retry sends the
+ * same id: the PUT is an idempotent upsert.
+ */
+const SAVE_TIMEOUT_MS = 15_000;
+const saveApi = createApiClient({
+  baseUrl: "",
+  fetch: trackedFetch((url, init) =>
+    fetch(url, { ...init, signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) }),
+  ),
+});
+
 /** The fields in the form's order, for focus after an invalid save. */
 const FIELD_ORDER: readonly AddField[] = [
   "amount",
@@ -157,7 +172,22 @@ export type AddScreenProps = {
  * keypad. Saving closes Add; a new operation shows its snackbar with
  * _Annuler_ (which deletes it), an edit shows nothing (R3).
  */
-export function AddScreen({ data, params, container }: AddScreenProps) {
+export function AddScreen(props: AddScreenProps) {
+  // Add once it has left stays mounted, hidden in its route's <Activity>
+  // (cacheComponents). Shown again (browser Forward), it starts afresh:
+  // never the old draft, its id, or a second leave.
+  const [fresh, setFresh] = useState(0);
+  return (
+    <AddForm key={fresh} {...props} onStale={() => setFresh((n) => n + 1)} />
+  );
+}
+
+function AddForm({
+  data,
+  params,
+  container,
+  onStale,
+}: AddScreenProps & { onStale: () => void }) {
   const router = useRouter();
   const snackbar = useSnackbar();
   const online = useOnline();
@@ -244,10 +274,20 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
   const prefill = prefillFor(draft, chips, frozen.planned);
   const title = addTitle(draft, edit !== null);
 
-  // Leaving: after the guard has seen `dirty` go false (effects run in order).
+  // Leaving: after the guard has seen `dirty` go false (effects run in order),
+  // once: effects run again when <Activity> shows Add again.
+  const left = useRef(false);
   useEffect(() => {
-    if (closing) closing();
+    if (!closing || left.current) return;
+    left.current = true;
+    closing();
   }, [closing]);
+  const stale = useRef(onStale);
+  stale.current = onStale;
+  // Runs on mount and each time <Activity> shows Add again.
+  useLayoutEffect(() => {
+    if (left.current) stale.current();
+  }, []);
 
   const leave = (after?: () => void) => {
     setClosing(() => () => {
@@ -320,7 +360,7 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
     }
     setSaving(true);
     try {
-      await api.transactionsUpsert({ params: { id }, body: result.body });
+      await saveApi.transactionsUpsert({ params: { id }, body: result.body });
       if (edit) {
         leave();
       } else {

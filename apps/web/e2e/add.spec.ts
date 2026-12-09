@@ -183,6 +183,65 @@ test.describe
         .toBe(false);
     });
 
+    test("Forward to Add after a save opens a fresh Add, leaving nothing twice", async ({
+      app: page,
+    }) => {
+      const dialog = await openAdd(page);
+      await page.keyboard.type("2,22");
+      await dialog.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page).toHaveURL(/\/plan$/);
+      await expect(page.getByText("Dépense enregistrée")).toHaveCount(1);
+
+      await page.goForward();
+      await expect(page).toHaveURL(/\/add$/);
+      await expect(dialog).toBeVisible();
+      await expect(
+        dialog.getByRole("textbox", { name: /^Montant/ }),
+      ).toHaveValue("");
+      await page.waitForTimeout(1_000);
+      await expect(page).toHaveURL(/\/add$/);
+      await expect(dialog).toBeVisible();
+      await expect(page.getByText("Dépense enregistrée")).toHaveCount(1);
+      const saved = (await transactions(page)).filter((t) => t.amount === 222);
+      expect(saved).toHaveLength(1);
+
+      await dialog.getByRole("button", { name: "Fermer" }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page).toHaveURL(/\/plan$/);
+      for (const t of saved) {
+        await page.request.delete(`/api/transactions/${t.id}`);
+      }
+    });
+
+    test("a save the server never answers gives up after 15 s", async ({
+      app: page,
+    }) => {
+      test.setTimeout(60_000);
+      // The PUT never gets an answer.
+      await page.route("**/api/transactions/*", async (route) => {
+        if (route.request().method() === "PUT") return;
+        await route.continue();
+      });
+      const dialog = await openAdd(page);
+      await page.keyboard.type("4,44");
+      await dialog.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(dialog.locator('button[aria-busy="true"]')).toBeVisible();
+      // patterns § Saving states: the form stays, with its values, and says so.
+      await expect(
+        dialog.getByText("Le serveur ne répond pas. Réessaie dans un moment."),
+      ).toBeVisible({ timeout: 20_000 });
+      await expect(dialog.locator('button[aria-busy="true"]')).toHaveCount(0);
+      await expect(
+        dialog.getByRole("textbox", { name: /^Montant/ }),
+      ).toHaveValue("4,44");
+      await page.unroute("**/api/transactions/*");
+      // Fermer works again.
+      await dialog.getByRole("button", { name: "Fermer" }).click();
+      await page.getByRole("button", { name: "Abandonner" }).click();
+      await expect(dialog).toBeHidden();
+    });
+
     test("a transfer from Compte courant into Voyage", async ({
       app: page,
     }) => {
