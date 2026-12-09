@@ -70,6 +70,40 @@ test("the totals, the rows by monthly equivalent, the footer, axe", async ({
   await shoot(page, "subscriptions");
 });
 
+test("a row shows its whole schedule when it fits, and drops segments only when it doesn't", async ({
+  app: page,
+}) => {
+  // subscriptions.md § Web layout: at 1440 only the mode drops from
+  // Stockage en ligne's schedule; nothing is ever cut mid-segment.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/subscriptions");
+  await page.evaluate(() => document.fonts.ready);
+  // What is seen (the spoken sentence keeps the full schedule).
+  const schedule = (name: string) =>
+    page
+      .getByRole("link", { name: new RegExp(`^${name},`) })
+      .locator("[data-schedule]");
+  await expect(schedule("Téléphone")).toHaveText(
+    "Tous les mois, prélevé le 12, automatique",
+  );
+  await expect(schedule("Stockage en ligne")).toHaveText(
+    "Tous les ans, en mars, prélevé le 20",
+  );
+
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...document.querySelectorAll("main li a > span > span")].every(
+            (el) => el.scrollWidth <= el.clientWidth,
+          ),
+        ),
+      )
+      .toBe(true);
+  }
+});
+
 test("a row opens its line in Plan, whose editor links back", async ({
   app: page,
 }) => {
