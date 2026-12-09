@@ -5,6 +5,7 @@
 import { schema } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
+  CONFLICT_MESSAGES,
   ERROR_MESSAGES,
   type IsoDate,
   type MonthKey,
@@ -68,11 +69,11 @@ const invalid400 = {
   code: "invalid",
   message: ERROR_MESSAGES.invalid,
 };
-const conflict409 = {
+const conflict409 = (message: string) => ({
   status: 409,
   code: "conflict",
-  message: ERROR_MESSAGES.invalid,
-};
+  message,
+});
 
 describe("a transaction's pots sit in its accounts", () => {
   it("a transfer from Compte courant with potId Voyage is a 400", async () => {
@@ -138,7 +139,9 @@ describe("the default account is never a loan", () => {
     const error = await rejection(
       patchAccount(t.db, A.compteCourant, { kind: "loan" }),
     );
-    expect(error).toMatchObject(conflict409);
+    expect(error).toMatchObject(
+      conflict409(CONFLICT_MESSAGES.defaultAccountLoan),
+    );
   });
 });
 
@@ -156,14 +159,18 @@ describe("an account with transactions keeps loan or not-loan", () => {
     const error = await rejection(
       patchAccount(t.db, A.pretAuto, { kind: "current" }),
     );
-    expect(error).toMatchObject(conflict409);
+    expect(error).toMatchObject(
+      conflict409(CONFLICT_MESSAGES.accountKindLocked),
+    );
   });
 
   it("a non-loan with transactions can't become a loan", async () => {
     const error = await rejection(
       patchAccount(t.db, A.carteTitresRestaurant, { kind: "loan" }),
     );
-    expect(error).toMatchObject(conflict409);
+    expect(error).toMatchObject(
+      conflict409(CONFLICT_MESSAGES.accountKindLocked),
+    );
   });
 
   it("an account without transactions can", async () => {

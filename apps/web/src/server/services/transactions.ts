@@ -485,8 +485,7 @@ async function mapWriteErrors<T>(write: () => Promise<T>): Promise<T> {
   } catch (error) {
     if (isForeignKeyViolation(error)) throw notFound();
     if (isUniqueViolation(error, "transactions_automatic_occurrence_key")) {
-      // 09-content has no sentence for it yet (hardening plan, Decisions).
-      throw conflict(ERROR_MESSAGES.invalid);
+      throw conflict(CONFLICT_MESSAGES.automaticEntryExists);
     }
     throw error;
   }

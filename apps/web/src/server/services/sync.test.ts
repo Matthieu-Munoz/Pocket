@@ -5,6 +5,7 @@
 import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
+  CONFLICT_MESSAGES,
   ERROR_MESSAGES,
   type Id,
   type IsoDate,
@@ -34,6 +35,8 @@ import { getTransaction, upsertTransaction } from "./transactions";
 // Ids whose upsert throws a plain Error (a bug, a lost connection): not a
 // ServiceError, not a Postgres data or constraint error.
 const failing = vi.hoisted(() => new Set<string>());
+// Ids whose upsert throws this Postgres-shaped error (drizzle wraps it in `cause`).
+const pgFailing = vi.hoisted(() => new Map<string, string>());
 vi.mock("./transactions", async (importOriginal) => {
   const real = await importOriginal<typeof import("./transactions")>();
   return {
@@ -43,6 +46,12 @@ vi.mock("./transactions", async (importOriginal) => {
     ): ReturnType<typeof real.upsertTransaction> => {
       if (failing.has(args[1])) {
         return Promise.reject(new Error("Connection terminated"));
+      }
+      const code = pgFailing.get(args[1]);
+      if (code) {
+        return Promise.reject(
+          Object.assign(new Error("Failed query"), { cause: { code } }),
+        );
       }
       return real.upsertTransaction(...args);
     },
@@ -63,6 +72,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   failing.clear();
+  pgFailing.clear();
   await insertBaselineWorld(t.db);
 });
 
@@ -317,7 +327,7 @@ async function automaticPair(): Promise<{ deleted: Id; live: Id }> {
 }
 
 describe("runSync: one bad op never fails the batch", () => {
-  it("a Postgres constraint violation is rejected as a conflict, recorded, and the batch goes on", async () => {
+  it("a second live automatic entry is rejected as a conflict, recorded, and the batch goes on", async () => {
     const { deleted } = await automaticPair();
     const first = newId();
     const third = newId();
@@ -329,7 +339,7 @@ describe("runSync: one bad op never fails the batch", () => {
         opId: ops[1]?.opId,
         status: "rejected",
         code: "conflict",
-        reason: ERROR_MESSAGES.invalid,
+        reason: CONFLICT_MESSAGES.automaticEntryExists,
       },
       { opId: ops[2]?.opId, status: "ok" },
     ]);
@@ -349,10 +359,34 @@ describe("runSync: one bad op never fails the batch", () => {
         opId: op.opId,
         status: "rejected",
         code: "conflict",
-        reason: ERROR_MESSAGES.invalid,
+        reason: CONFLICT_MESSAGES.automaticEntryExists,
       },
     ]);
     expect(await getTransaction(t.db, deleted)).toEqual(before);
+  });
+
+  it("other Postgres data and constraint errors are rejected and recorded: conflict for 23505 and 23503, invalid for the rest", async () => {
+    const cases = [
+      ["23505", "conflict"],
+      ["23503", "conflict"],
+      ["23514", "invalid"],
+      ["22P02", "invalid"],
+    ] as const;
+    const ops = cases.map(([code]) => {
+      const op = upsert(newId());
+      pgFailing.set(op.id, code);
+      return op;
+    });
+    const { results } = await sync(ops);
+    expect(results).toEqual(
+      ops.map((op, i) => ({
+        opId: op.opId,
+        status: "rejected",
+        code: cases[i]?.[1],
+        reason: ERROR_MESSAGES.invalid,
+      })),
+    );
+    expect(await ledger()).toHaveLength(ops.length);
   });
 
   it("an op that throws anything else is rejected without a ledger row; a resend applies it", async () => {

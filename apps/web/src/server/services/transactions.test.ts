@@ -3,7 +3,7 @@
 import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
-  ERROR_MESSAGES,
+  CONFLICT_MESSAGES,
   type Id,
   type IsoDate,
   type MonthKey,
@@ -360,7 +360,7 @@ describe("automatic entries: one live per line and occurrence", () => {
     expect(error).toMatchObject({
       status: 409,
       code: "conflict",
-      message: ERROR_MESSAGES.invalid,
+      message: CONFLICT_MESSAGES.automaticEntryExists,
     });
     expect(await getTransaction(t.db, deleted)).toEqual(before);
   });
@@ -374,7 +374,11 @@ describe("automatic entries: one live per line and occurrence", () => {
         body({ amount: 7000, date: "2026-12-05", lineId: L.electricite }),
       ),
     );
-    expect(error).toMatchObject({ status: 409, code: "conflict" });
+    expect(error).toMatchObject({
+      status: 409,
+      code: "conflict",
+      message: CONFLICT_MESSAGES.automaticEntryExists,
+    });
     expect(await getTransaction(t.db, deleted)).toEqual(before);
   });
 });

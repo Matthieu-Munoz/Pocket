@@ -7,7 +7,6 @@ import {
   accountCreateSchema,
   accountPatchSchema,
   CONFLICT_MESSAGES,
-  ERROR_MESSAGES,
   type Id,
   newId,
 } from "@pocket/shared";
@@ -105,10 +104,11 @@ export async function patchAccount(
     if (pot) throw conflict(CONFLICT_MESSAGES.potNeedsSavingsAccount);
   }
   if (patch.kind && (patch.kind === "loan") !== (current.kind === "loan")) {
-    // Hardening plan, Decisions: 09-content has no sentence for these yet.
     if (patch.kind === "loan") {
       const { defaultAccountId } = await ensureSettings(db);
-      if (defaultAccountId === id) throw conflict(ERROR_MESSAGES.invalid);
+      if (defaultAccountId === id) {
+        throw conflict(CONFLICT_MESSAGES.defaultAccountLoan);
+      }
     }
     // A loan's transactions mean what is owed; anything else's, what is held.
     const [used] = await db
@@ -118,7 +118,7 @@ export async function patchAccount(
         sql`${transactions.accountId} = ${id} or ${transactions.toAccountId} = ${id}`,
       )
       .limit(1);
-    if (used) throw conflict(ERROR_MESSAGES.invalid);
+    if (used) throw conflict(CONFLICT_MESSAGES.accountKindLocked);
   }
   const [row] = await db
     .update(accounts)

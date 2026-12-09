@@ -5,6 +5,7 @@ import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
   type ApiRouteName,
   apiRoutes,
+  CONFLICT_MESSAGES,
   ERROR_MESSAGES,
   newId,
   POCKET_TIME_ZONE,
@@ -226,7 +227,12 @@ describe("automatic entries", () => {
     const res = await call("transactionsRestore", { id: deleted });
     expect(res).toEqual({
       status: 409,
-      json: { error: { code: "conflict", message: ERROR_MESSAGES.invalid } },
+      json: {
+        error: {
+          code: "conflict",
+          message: CONFLICT_MESSAGES.automaticEntryExists,
+        },
+      },
     });
   });
 });
