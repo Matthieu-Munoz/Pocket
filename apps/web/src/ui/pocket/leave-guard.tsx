@@ -110,10 +110,9 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
       const i = nav?.currentEntry?.index ?? -1;
       return i < 0 ? null : i;
     };
+    const traversal = new TraversalGuard(index(), window.history);
     const onNavigate = (e: NavigateEvent) => {
-      if (e.navigationType !== "traverse" || !e.cancelable || !isDirty()) {
-        return;
-      }
+      if (!traversal.cancels(e, isDirty())) return;
       e.preventDefault();
       const key = e.destination.key;
       setPending(() => () => {
@@ -122,7 +121,6 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
         void Promise.allSettled([step?.committed, step?.finished]);
       });
     };
-    const traversal = new TraversalGuard(index(), window.history);
     // Traversals are measured in popstate; pushes and replaces move the base.
     const onEntryChange = (e: NavigationCurrentEntryChangeEvent) => {
       if (e.navigationType !== "traverse") traversal.moved(index());

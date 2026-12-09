@@ -50,6 +50,22 @@ export class TraversalGuard {
     private readonly history: { go(delta: number): void },
   ) {}
 
+  /**
+   * The Navigation API's navigate event, which comes before the step's
+   * popstate: true when the guard cancels the step there and asks. The
+   * guard's own steps (undoing a step it couldn't cancel, or retaking it on
+   * _Abandonner_) are page-initiated, so cancelable, and always go through:
+   * cancelling the undo would leave the URL on the other entry with the
+   * screen still showing, and the guard no longer asking.
+   */
+  cancels(
+    step: { navigationType: string; cancelable: boolean },
+    dirty: boolean,
+  ): boolean {
+    if (this.restoring || this.leaving) return false;
+    return step.navigationType === "traverse" && step.cancelable && dirty;
+  }
+
   /** A push, replace or reload landed on the entry at `index`. */
   moved(index: number | null): void {
     this.at = index;
