@@ -105,6 +105,52 @@ describe("changing the start day", () => {
     expect(next).toContainEqual(rule("2027-02", 1));
   });
 
+  it("a second change during the transition month keeps its dates (5 → 1, then 15)", () => {
+    const first = changeStartDay(
+      [rule("2026-01", 5)],
+      d("2026-01-10"),
+      1,
+    );
+    expect(budgetMonthRange(m("2026-02"), first)).toEqual({
+      start: "2026-02-05",
+      end: "2026-02-28",
+      days: 24,
+    });
+    // 10 February: février is the current (transition) month.
+    const second = changeStartDay(first, d("2026-02-10"), 15);
+    expect(budgetMonthRange(m("2026-02"), second)).toEqual({
+      start: "2026-02-05",
+      end: "2026-02-28",
+      days: 24,
+    });
+    expect(second).toContainEqual(rule("2026-03", 1));
+    expect(second).toContainEqual(rule("2026-04", 15));
+    expect(budgetMonthRange(m("2026-03"), second)).toEqual({
+      start: "2026-03-01",
+      end: "2026-04-14",
+      days: 45,
+    });
+  });
+
+  it("a second change during a long transition month keeps its dates (1 → 28, then 15)", () => {
+    const first = changeStartDay(
+      [rule("2026-01", 1)],
+      d("2026-01-10"),
+      28,
+    );
+    // 10 March is still in février (1 Feb → 27 Mar).
+    expect(budgetMonthOf(d("2026-03-10"), first)).toBe("2026-02");
+    const second = changeStartDay(first, d("2026-03-10"), 15);
+    expect(budgetMonthRange(m("2026-02"), second)).toEqual({
+      start: "2026-02-01",
+      end: "2026-03-27",
+      days: 55,
+    });
+    expect(budgetMonthOf(d("2026-03-10"), second)).toBe("2026-02");
+    expect(second).toContainEqual(rule("2026-03", 28));
+    expect(second).toContainEqual(rule("2026-04", 15));
+  });
+
   it("rejects a start day outside 1–31", () => {
     expect(() => changeStartDay(R5, d("2026-12-10"), 0)).toThrow();
     expect(() => changeStartDay(R5, d("2026-12-10"), 32)).toThrow();
