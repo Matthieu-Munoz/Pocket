@@ -26,6 +26,7 @@ import Animated, {
 import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
 import { DayHeader } from "../activity/DayHeader";
 import { TransactionRow } from "../activity/TransactionRow";
+import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { Button } from "../system/Button";
@@ -51,14 +52,21 @@ const SPRING = springFor(motion.standard.spatialDefault);
 const DASH = { width: 1.5, array: "4 3" } as const;
 /**
  * dp at 100 %: a name's long word (_générale_, _restaurant_) in a 16sp role.
- * A row's name keeps this width × the font scale; the amount wraps under it
- * when both don't fit (`styles.split`).
+ * Below 130 % a row's name keeps this width × the font scale; the amount
+ * wraps under it when both don't fit (`styles.split`).
  */
 const NAME_MIN = 88;
 
-/** A row's name (or its first part) beside the amount: a word's width at least. */
-function useNameMin(): ViewStyle {
+/**
+ * A row's name (or its first part) beside its amount. From 130 % the name
+ * takes the whole line, so the amount stacks under it (03-typography §
+ * Scaling, as Plan's line rows); below, a word's width at least. `amount:
+ * false` for a part that isn't an amount (a pending row's age beside _C’est
+ * fait_): the word's width at every size.
+ */
+function useNameMin({ amount = true }: { amount?: boolean } = {}): ViewStyle {
   const { fontScale } = useWindowDimensions();
+  if (amount && stacksAt(fontScale)) return { minWidth: "100%" };
   return { minWidth: NAME_MIN * fontScale };
 }
 
@@ -732,6 +740,7 @@ export function PendingRow({
   const { view } = item;
   const muted = theme.colors.onSurfaceVariant;
   const nameMin = useNameMin();
+  const footMin = useNameMin({ amount: false });
   const [box, onLayout] = useBox();
   return (
     <Animated.View
@@ -806,7 +815,7 @@ export function PendingRow({
               style={[
                 textStyle("bodySmall"),
                 styles.splitName,
-                nameMin,
+                footMin,
                 { color: muted },
               ]}
             >
@@ -949,9 +958,10 @@ const styles = StyleSheet.create({
   },
   rowText: { flex: 1, minWidth: 0 },
   // A name beside its amount (or a row's first part beside its trailing
-  // one). The name keeps a word's width (`useNameMin`: `NAME_MIN` × font
-  // scale); at large font sizes on a narrow screen the amount moves under the
-  // name instead of squeezing it to a few letters a line (money is never
+  // one). From 130 % the name takes the whole line and the amount stacks
+  // under it; below, the name keeps a word's width (`useNameMin`: `NAME_MIN`
+  // × font scale) and the amount moves under it only when both don't fit,
+  // instead of squeezing the name to a few letters a line (money is never
   // ellipsized; 10-accessibility § Text size and zoom).
   split: {
     flexDirection: "row",
