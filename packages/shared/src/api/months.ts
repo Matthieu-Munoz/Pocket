@@ -138,20 +138,35 @@ export const dueSkipRequestSchema = z.object({
 });
 export type DueSkipRequest = z.infer<typeof dueSkipRequestSchema>;
 
-export const dueSkipResponseSchema = z.object({ override: lineOverrideSchema });
+export const dueSkipResponseSchema = z.object({
+  override: lineOverrideSchema,
+  /** The month's override before the skip (null: none), so undo puts it back. */
+  previous: centsSchema.nullable(),
+});
 export type DueSkipResponse = z.infer<typeof dueSkipResponseSchema>;
 
 /** _Prendre sur une autre ligne_ (engine `moveMoney`). */
 export const planMoveRequestSchema = z.object({
   month: monthKeySchema,
   fromLineId: idSchema,
-  toLineId: idSchema,
+  /** Null: the move from a negative hero (the shortfall itself), which only lowers the source's plan. */
+  toLineId: idSchema.nullable(),
   amount: positiveCentsSchema,
 });
 export type PlanMoveRequest = z.infer<typeof planMoveRequestSchema>;
 
+/** A touched line's override before a move (amount null: it had none). */
+export const previousOverrideSchema = z.object({
+  lineId: idSchema,
+  month: monthKeySchema,
+  amount: centsSchema.nullable(),
+});
+export type PreviousOverride = z.infer<typeof previousOverrideSchema>;
+
 export const planMoveResponseSchema = z.object({
   overrides: z.array(lineOverrideSchema),
+  /** What undo puts back through `PUT`/`DELETE lines/:id/overrides/:month`. */
+  previous: z.array(previousOverrideSchema),
 });
 export type PlanMoveResponse = z.infer<typeof planMoveResponseSchema>;
 

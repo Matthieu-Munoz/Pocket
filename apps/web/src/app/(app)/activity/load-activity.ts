@@ -11,10 +11,8 @@ import {
   type MonthKey,
   type MonthStartRule,
   monthOf,
-  POCKET_TIME_ZONE,
   type Transaction,
   type TransactionsListQuery,
-  todayIn,
 } from "@pocket/shared";
 import { io } from "next/cache";
 import { getDb } from "@/server/db";
@@ -30,6 +28,7 @@ import {
   MAX_LIST_LIMIT,
   transactionsForMonths,
 } from "@/server/services/transactions";
+import { serverToday } from "@/server/today";
 import {
   type ActivityQuery,
   isSearching,
@@ -48,7 +47,7 @@ export async function loadActivity(query: ActivityQuery) {
   // Request-time only: today and the stored rows, never the build's.
   await io();
   const db = getDb();
-  const today: IsoDate = todayIn(POCKET_TIME_ZONE, new Date());
+  const today: IsoDate = serverToday();
   const [
     { settings, rules: storedRules },
     groups,

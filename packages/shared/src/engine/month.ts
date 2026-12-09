@@ -11,6 +11,7 @@ import type {
   LineOverrideChange,
   LineProgress,
   MonthInput,
+  MoveSources,
   PlanContext,
 } from "./types";
 
@@ -58,13 +59,27 @@ export function subscriptionTotals(
 /**
  * _Prendre sur une autre ligne_: the overrides to write for this month. A
  * monthly line gets its new planned amount; a weekly line an extra on top of
- * weekly × days ÷ 7.
+ * weekly × days ÷ 7. `to` is null for the move from a negative hero: only the
+ * source's override is written.
  */
 export function moveMoney(
   input: MonthInput,
   from: Id,
-  to: Id,
+  to: Id | null,
   amount: Cents,
 ): LineOverrideChange[] {
   return notImplemented("month.moveMoney", input, from, to, amount);
+}
+
+/**
+ * The lines money can be taken from for `target` this month: spending lines
+ * with room (never the target itself), then unsettled savings lines due this
+ * month; bills never. `target.lineId` null (a negative hero): savings only.
+ */
+export function moveSources(
+  input: MonthInput,
+  today: IsoDate,
+  target: { lineId: Id | null; amount: Cents },
+): MoveSources {
+  return notImplemented("month.moveSources", input, today, target);
 }
