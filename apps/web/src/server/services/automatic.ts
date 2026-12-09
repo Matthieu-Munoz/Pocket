@@ -10,7 +10,10 @@
 //   its due date, at the planned amount, counting for its occurrence month,
 //   on the line's default account or else the settings' one (none: not
 //   logged). Savings lines log a transfer into their pot (none: not logged).
-//   Pot-paid bills are plain bills until Phase 4, as for a validated item.
+//   A bill with `paidFromPotId` is paid from that pot (phase 4): its potRepay
+//   is written with it through the transactions service (`planBillFromPot`),
+//   for what the pot can cover; an empty, archived or gone pot covers
+//   nothing and the bill is logged plain.
 // - The engine skips an occurrence with any row on its line for the month,
 //   soft-deleted ones included (`loadMonthInput` brings them), so a deleted
 //   entry is never logged again: it comes back as _À valider_. Bootstrap's
@@ -34,6 +37,7 @@ import {
 import type { DbOrTx } from "@/server/api";
 import { firstBudgetMonth, loadWithRules } from "./months";
 import { listRules } from "./settings";
+import { lockPots, planBillFromPot } from "./transactions";
 
 const { monthCloses, transactions } = schema;
 
@@ -83,28 +87,47 @@ export async function ensureAutomaticLogged(
       const accountId = entry.accountId ?? fallbackAccount;
       if (accountId === null) continue;
       if (entry.type === "transfer" && entry.toAccountId === null) continue;
-      const rows = await db
-        .insert(transactions)
-        .values({
-          id: newId(),
-          type: entry.type,
-          amount: entry.amount,
-          date: entry.date,
-          countsFor: entry.occurrenceMonth,
-          accountId,
-          potId: null,
-          toAccountId: entry.toAccountId,
-          toPotId: entry.toPotId,
-          lineId: entry.lineId,
-          description: null,
-          paidFromPotId: null,
-          beforePocket: false,
-          source: "automatic",
-          occurrenceMonth: entry.occurrenceMonth,
-        })
-        // The partial unique index: a concurrent call already wrote it.
-        .onConflictDoNothing()
-        .returning({ id: transactions.id });
+      const id = newId();
+      const rows = await db.transaction(async (tx) => {
+        // A pot-paid bill: its pot locked first, its repay planned as an
+        // upsert's and written only if this call logs the row.
+        const payFrom = entry.type === "expense" ? entry.paidFromPotId : null;
+        const payment = await planBillFromPot(
+          tx,
+          id,
+          {
+            amount: entry.amount,
+            accountId,
+            paidFromPotId: payFrom,
+            month: entry.occurrenceMonth,
+          },
+          await lockPots(tx, [payFrom]),
+        );
+        const inserted = await tx
+          .insert(transactions)
+          .values({
+            id,
+            type: entry.type,
+            amount: entry.amount,
+            date: entry.date,
+            countsFor: entry.occurrenceMonth,
+            accountId,
+            potId: null,
+            toAccountId: entry.toAccountId,
+            toPotId: entry.toPotId,
+            lineId: entry.lineId,
+            description: null,
+            paidFromPotId: payment.paidFromPotId,
+            beforePocket: false,
+            source: "automatic",
+            occurrenceMonth: entry.occurrenceMonth,
+          })
+          // The partial unique index: a concurrent call already wrote it.
+          .onConflictDoNothing()
+          .returning({ id: transactions.id });
+        if (inserted.length > 0) await payment.apply();
+        return inserted;
+      });
       written += rows.length;
     }
   }

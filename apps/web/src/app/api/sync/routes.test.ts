@@ -94,10 +94,11 @@ describe("POST sync", () => {
         },
       },
       { opId: newId(), kind: "tx.delete", id: newId() },
-      // A kind the server doesn't handle yet (due.* are applied since phase 3).
+      // A kind the server doesn't know (due.* are applied since phase 3,
+      // transfer.done since phase 4).
       {
         opId: newId(),
-        kind: "transfer.done",
+        kind: "transfer.teleport",
         id: newId(),
         body: { date: today() },
       },

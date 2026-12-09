@@ -33,6 +33,7 @@ import {
   monthClosedMessage,
   planFor,
   planSummary,
+  potCovered,
   type UnplannedSummary,
   weekOf,
 } from "@pocket/shared";
@@ -215,17 +216,23 @@ export async function listMonths(
   return { months };
 }
 
-/** _Hors plan_: expenses − refunds with no line this month (pot-paid left out), and how many expenses. */
+/**
+ * _Hors plan_: expenses − refunds with no line this month, and how many
+ * expenses. A pot-paid expense counts only what its pot didn't cover
+ * (`potCovered`, phase 4); one its pot covers whole isn't counted.
+ */
 function unplannedOf(input: MonthInput): UnplannedSummary {
   const lineIds = new Set(input.lines.map((l) => l.id));
   let amount = 0;
   let count = 0;
   for (const tx of input.transactions) {
-    if (tx.deletedAt !== null || tx.paidFromPotId !== null) continue;
+    if (tx.deletedAt !== null) continue;
     if (tx.lineId !== null && lineIds.has(tx.lineId)) continue;
     if (countedMonth(tx, input.rules) !== input.month) continue;
     if (tx.type === "expense") {
-      amount += tx.amount;
+      const uncovered = tx.amount - potCovered(tx, input.pendingTransfers);
+      if (uncovered <= 0) continue;
+      amount += uncovered;
       count += 1;
     } else if (tx.type === "refund") {
       amount -= tx.amount;

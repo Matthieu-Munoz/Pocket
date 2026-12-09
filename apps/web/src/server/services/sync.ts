@@ -16,11 +16,13 @@
 //     `rejected` `conflict` (23505, 23503) or `invalid`, recorded;
 //   - anything else (a deadlock, a lost connection, a bug) answers `rejected`
 //     `invalid` without a ledger row, so a resend tries it again.
-// - Kinds not implemented yet (`transfer.done`), unknown kinds and ops their
-//   schema refuses answer `invalid` without reaching the service; they write
-//   nothing and aren't recorded, so the same op can go through once its kind
-//   exists. `due.validate` and `due.skip` go through the due service (phase
-//   3), idempotent by op id like the rest; a closed month is `conflict`.
+// - Unknown kinds and ops their schema refuses answer `invalid` without
+//   reaching the service; they write nothing and aren't recorded, so the
+//   same op can go through once its kind exists. `due.validate` and
+//   `due.skip` go through the due service (phase 3), idempotent by op id like
+//   the rest; a closed month is `conflict`. `transfer.done` (_C’est fait_,
+//   phase 4) goes through the transfers service; a deleted pending transfer
+//   is `not_found`.
 // - Automatic entries due by today are logged (`ensureAutomaticLogged`) after
 //   the batch commits and before the answer: a skip or a manual expense the
 //   phone queued offline on an automatic line lands first, so the server
@@ -52,6 +54,7 @@ import {
   restoreTransaction,
   upsertTransaction,
 } from "./transactions";
+import { markTransferDone } from "./transfers";
 
 const { syncOps } = schema;
 
@@ -70,6 +73,7 @@ const SUPPORTED_KINDS = new Set<string>([
   "tx.restore",
   "due.validate",
   "due.skip",
+  "transfer.done",
 ]);
 
 /**
@@ -95,7 +99,8 @@ type TxOp = Extract<
       | "tx.delete"
       | "tx.restore"
       | "due.validate"
-      | "due.skip";
+      | "due.skip"
+      | "transfer.done";
   }
 >;
 
@@ -119,6 +124,8 @@ async function write(db: DbOrTx, op: TxOp, today: IsoDate): Promise<void> {
     await restoreTransaction(db, op.id, { clientOpId: op.opId });
   } else if (op.kind === "due.validate") {
     await validateDue(db, op.body, { today, clientOpId: op.opId });
+  } else if (op.kind === "transfer.done") {
+    await markTransferDone(db, op.id, op.body, { today, clientOpId: op.opId });
   } else {
     await skipDue(db, op.body, { today });
   }
