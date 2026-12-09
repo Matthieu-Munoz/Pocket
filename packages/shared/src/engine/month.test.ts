@@ -2,7 +2,7 @@
 // "Proven by", roadmap §4 Phases 3 and 4, and the golden test of roadmap §2.3.
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { LineOverride } from "../domain/lines";
-import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
 import {
@@ -11,9 +11,14 @@ import {
   leftToSpend,
   lineProgress,
   moveMoney,
+  moveSources,
   subscriptionTotals,
 } from "./month";
-import { type AutomaticEntry, NotImplementedError } from "./types";
+import {
+  type AutomaticEntry,
+  type MoveSources,
+  NotImplementedError,
+} from "./types";
 
 const DEC = "2026-12" as MonthKey;
 const today = W.today as IsoDate;
@@ -112,6 +117,42 @@ describe("month: automatic entries and moved money (types live now, figures in P
       Pick<LineOverride, "lineId" | "month" | "amount">[]
     >();
   });
+
+  // Phase 3 K1: a move from a negative hero has no target line.
+  it("moveMoney takes a null target (the move from a negative hero)", () => {
+    expectTypeOf(moveMoney).parameter(2).toEqualTypeOf<Id | null>();
+  });
+
+  it("moveSources answers the two source sections and the preselected line", () => {
+    expectTypeOf(moveSources).returns.toEqualTypeOf<MoveSources>();
+    expectTypeOf<MoveSources>().toEqualTypeOf<{
+      spending: { lineId: Id; room: Cents }[];
+      savings: { lineId: Id; room: Cents }[];
+      preselected: Id | null;
+    }>();
+  });
+});
+
+describe("month: moving money (Phase 3, phase 3 plan Task E4)", () => {
+  it.todo(
+    "moveMoney(Coiffeur → Sorties, 2000) = overrides Coiffeur 500 and Sorties 8000 for 2026-12",
+  );
+  it.todo(
+    "moveMoney into Courses (weekly) writes an extra override of +2000, the weekly amount 3500 unchanged",
+  );
+  it.todo(
+    "moveMoney adjusts a line's existing override instead of adding a second one",
+  );
+  it.todo(
+    "moveMoney with to = null writes only the source's override (savings line lowered by the amount)",
+  );
+  it.todo(
+    "moveSources for Sorties 2000 at 2026-12-10: spending Cadeaux 10500 (preselected), Courses 9070, Carburant 3000, Animaux 2710, Coiffeur 2500; savings Provision assurance auto 2917",
+  );
+  it.todo("moveSources never offers bill lines, nor the target itself");
+  it.todo(
+    "moveSources with lineId null (negative hero) offers only unsettled savings lines due this month",
+  );
 });
 
 describe("month: pots and loans (Phase 4, engine-pots)", () => {
@@ -132,6 +173,8 @@ describe("month", () => {
       () => automaticToLog(input, today),
       () => subscriptionTotals(input.lines, DEC, input),
       () => moveMoney(input, X.lines.coiffeur, X.lines.sorties, 2000),
+      () =>
+        moveSources(input, today, { lineId: X.lines.sorties, amount: 2000 }),
     ];
     for (const call of calls) expect(call).toThrow(NotImplementedError);
   });
