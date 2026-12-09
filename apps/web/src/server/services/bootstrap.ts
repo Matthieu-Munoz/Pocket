@@ -4,7 +4,8 @@
 // (undo), and those counting for a later month (a salary paid early); the
 // plan, accounts and pots come whole, archived rows included, so the phone can
 // name what older transactions point at. In the same snapshot, first:
-// soft-deleted transactions older than 30 days are deleted for good and
+// soft-deleted transactions older than 30 days are deleted for good (except
+// those on a dated line in a month automatic entries still reach: phase 3) and
 // `sync_ops` rows older than 90 days are pruned. Before the start day the
 // bundle has no months and no transactions.
 import "server-only";
@@ -18,6 +19,7 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { listOrder, pgCode } from "@/server/api";
+import { automaticReach, ensureAutomaticLogged } from "./automatic";
 import {
   loadBalanceInputs,
   withAccountBalances,
@@ -61,6 +63,8 @@ export async function getBootstrap(
     now: Date;
   },
 ): Promise<BootstrapResponse> {
+  // Automatic entries due by today first, so the bundle holds them (phase 3).
+  await ensureAutomaticLogged(db, opts.today);
   // Two bootstraps at once may purge the same rows or create the settings
   // row together: under repeatable read the later one fails to serialize
   // (40001), or Postgres breaks a deadlock (40P01); it simply runs again on a
@@ -88,14 +92,18 @@ async function readBundle(
   // other, and with the purge and the settings row made just before.
   return db.transaction(
     async (tx) => {
-      await purgeDeletedBefore(tx, ago(PURGE_AFTER_DAYS));
+      // A deleted automatic entry's row stays while its month can still be
+      // filled in: without it the entry would be logged again (phase 3).
+      const rules = await listRules(tx);
+      await purgeDeletedBefore(tx, ago(PURGE_AFTER_DAYS), {
+        keepLineRowsFrom: await automaticReach(tx, rules),
+      });
       await tx
         .delete(syncOps)
         .where(
           sql`${syncOps.receivedAt} < ${ago(SYNC_OPS_KEPT_DAYS).toISOString()}::timestamptz`,
         );
       const settings = await ensureSettings(tx);
-      const rules = await listRules(tx);
       // Before setup's start day there is no budget month: nothing to cache yet.
       const months: MonthKey[] = [];
       let transactions: Transaction[] = [];

@@ -1,0 +1,272 @@
+// Months and the Home bundle (roadmap §2.3 MonthInput, §2.4 months; phase 3
+// plan, Task A1 and Decisions).
+//
+// - `loadMonthInput` builds the engine's MonthInput from the database: the
+//   plan whole (archived rows included, overrides with their `updatedAt`, so
+//   a moved extra shows on its week), and the transactions that count for the
+//   month, soft-deleted ones included (a deleted automatic entry is never
+//   logged again), plus the rows dated in the month's week nearest to today,
+//   whichever month they count for (a week straddling two budget months).
+// - The first budget month is the earliest `month_start_rules.fromMonth`;
+//   `GET months` lists from it to 12 months after the current one.
+// - A month is closed when it has a close that wasn't reopened. Its late
+//   change is the sum of the `lateChange` carried entries it sent on (null
+//   when none).
+import "server-only";
+import { type Db, schema, sql } from "@pocket/db";
+import {
+  addMonths,
+  budgetMonthOf,
+  budgetMonthRange,
+  type CarriedEntry,
+  type Cents,
+  dueItems,
+  type IsoDate,
+  leftToSpend,
+  lineProgress,
+  type MonthClose,
+  type MonthInput,
+  type MonthKey,
+  type MonthStartRule,
+  type MonthSummary,
+  type MonthsListResponse,
+  monthClosedMessage,
+  planFor,
+  planSummary,
+  type UnplannedSummary,
+  weekOf,
+} from "@pocket/shared";
+import { conflict, type DbOrTx, listOrder, notFound } from "@/server/api";
+// automatic.ts reads month inputs from here too; both use the other only inside functions.
+import { ensureAutomaticLogged } from "./automatic";
+import { requireRules } from "./settings";
+import { countedMonth, transactionsForMonths } from "./transactions";
+
+const {
+  accounts,
+  pots,
+  groups,
+  lines,
+  lineOverrides,
+  pendingTransfers,
+  carriedEntries,
+  monthCloses,
+} = schema;
+
+/** The first budget month: the earliest rule's (rules come oldest first). */
+export function firstBudgetMonth(rules: MonthStartRule[]): MonthKey {
+  const first = rules[0];
+  if (!first) throw new Error("No month start rule");
+  return first.fromMonth;
+}
+
+/** Today, or the range's day nearest to it (the engine's week for a month that doesn't hold today). */
+function nearestDay(range: { start: IsoDate; end: IsoDate }, today: IsoDate) {
+  if (today < range.start) return range.start;
+  if (today > range.end) return range.end;
+  return today;
+}
+
+/**
+ * The engine's input for `month`, as of `today` (which decides the week whose
+ * rows come along). 409 `setupNotStarted` before setup's start day.
+ */
+export async function loadMonthInput(
+  db: DbOrTx,
+  month: MonthKey,
+  today: IsoDate,
+): Promise<MonthInput> {
+  const rules = await requireRules(db);
+  return loadWithRules(db, rules, month, today);
+}
+
+/** `loadMonthInput` with the rules already read (they decide the month's dates). */
+export async function loadWithRules(
+  db: DbOrTx,
+  rules: MonthStartRule[],
+  month: MonthKey,
+  today: IsoDate,
+): Promise<MonthInput> {
+  const range = budgetMonthRange(month, rules);
+  const week = weekOf(nearestDay(range, today));
+  // The week spans at most the month and one neighbour: read those months'
+  // rows and keep the month's own and the week's.
+  const months = [
+    ...new Set([
+      budgetMonthOf(week.start, rules),
+      month,
+      budgetMonthOf(week.end, rules),
+    ]),
+  ];
+  const rows = await transactionsForMonths(db, months, rules);
+  const transactions = rows.filter(
+    (tx) =>
+      countedMonth(tx, rules) === month ||
+      (tx.date >= week.start && tx.date <= week.end),
+  );
+
+  return {
+    month,
+    range,
+    rules,
+    groups: await db
+      .select()
+      .from(groups)
+      .orderBy(...listOrder(groups)),
+    lines: await db
+      .select()
+      .from(lines)
+      .orderBy(...listOrder(lines)),
+    overrides: await db
+      .select()
+      .from(lineOverrides)
+      .orderBy(lineOverrides.lineId, lineOverrides.month),
+    transactions,
+    carried: await listCarried(db),
+    pendingTransfers: await db
+      .select()
+      .from(pendingTransfers)
+      .orderBy(pendingTransfers.createdAt, pendingTransfers.id),
+    pots: await db
+      .select()
+      .from(pots)
+      .orderBy(...listOrder(pots)),
+    accounts: await db
+      .select()
+      .from(accounts)
+      .orderBy(...listOrder(accounts)),
+    closes: await listCloses(db),
+  };
+}
+
+function listCarried(db: DbOrTx): Promise<CarriedEntry[]> {
+  return db
+    .select()
+    .from(carriedEntries)
+    .orderBy(carriedEntries.intoMonth, carriedEntries.createdAt);
+}
+
+function listCloses(db: DbOrTx): Promise<MonthClose[]> {
+  return db.select().from(monthCloses).orderBy(monthCloses.month);
+}
+
+/** The month's close that wasn't reopened, if any. */
+function activeClose(
+  closes: MonthClose[],
+  month: MonthKey,
+): MonthClose | undefined {
+  return closes.find((c) => c.month === month && c.reopenedAt === null);
+}
+
+/** Whether `month` has a close that wasn't reopened (validate, skip and move refuse it). */
+export async function isMonthClosed(
+  db: DbOrTx,
+  month: MonthKey,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: monthCloses.id })
+    .from(monthCloses)
+    .where(
+      sql`${monthCloses.month} = ${month} and ${monthCloses.reopenedAt} is null`,
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
+/**
+ * 409 _Novembre est clôturé : ses montants ne changeront pas._ when `month`
+ * is closed: validate, skip and move money can't change a closed month.
+ */
+export async function refuseClosedMonth(
+  db: DbOrTx,
+  month: MonthKey,
+): Promise<void> {
+  if (await isMonthClosed(db, month)) throw conflict(monthClosedMessage(month));
+}
+
+/** _Modifié après clôture_: the late changes `month` sent on; null when none. */
+function lateChangeOf(carried: CarriedEntry[], month: MonthKey): Cents | null {
+  const late = carried.filter(
+    (c) => c.reason === "lateChange" && c.fromMonth === month,
+  );
+  return late.length === 0 ? null : late.reduce((s, c) => s + c.amount, 0);
+}
+
+/** GET months: the first budget month to 12 after today's, with dates and status. */
+export async function listMonths(
+  db: DbOrTx,
+  today: IsoDate,
+): Promise<MonthsListResponse> {
+  const rules = await requireRules(db);
+  const closes = await listCloses(db);
+  const carried = await listCarried(db);
+  const current = budgetMonthOf(today, rules);
+  const last = addMonths(current, 12);
+  const months: MonthsListResponse["months"] = [];
+  for (let m = firstBudgetMonth(rules); m <= last; m = addMonths(m, 1)) {
+    months.push({
+      month: m,
+      range: budgetMonthRange(m, rules),
+      status: activeClose(closes, m) ? "closed" : "open",
+      current: m === current,
+      lateChange: lateChangeOf(carried, m),
+    });
+  }
+  return { months };
+}
+
+/** _Hors plan_: expenses − refunds with no line this month (pot-paid left out), and how many expenses. */
+function unplannedOf(input: MonthInput): UnplannedSummary {
+  const lineIds = new Set(input.lines.map((l) => l.id));
+  let amount = 0;
+  let count = 0;
+  for (const tx of input.transactions) {
+    if (tx.deletedAt !== null || tx.paidFromPotId !== null) continue;
+    if (tx.lineId !== null && lineIds.has(tx.lineId)) continue;
+    if (countedMonth(tx, input.rules) !== input.month) continue;
+    if (tx.type === "expense") {
+      amount += tx.amount;
+      count += 1;
+    } else if (tx.type === "refund") {
+      amount -= tx.amount;
+    }
+  }
+  return { amount, count };
+}
+
+/**
+ * GET months/:month/summary: the Home bundle. 404 for a month before the
+ * first budget month; 409 `setupNotStarted` before setup's start day. Read
+ * in one snapshot, so the figures agree with each other.
+ */
+export async function getMonthSummary(
+  db: Db,
+  month: MonthKey,
+  today: IsoDate,
+): Promise<MonthSummary> {
+  // Automatic entries due by today first, so the figures count them as logged.
+  await ensureAutomaticLogged(db, today);
+  return db.transaction(
+    async (tx) => {
+      const rules = await requireRules(tx);
+      if (month < firstBudgetMonth(rules)) throw notFound();
+      const input = await loadWithRules(tx, rules, month, today);
+      const close = activeClose(input.closes, month) ?? null;
+      return {
+        month,
+        range: input.range,
+        status: close ? "closed" : "open",
+        current: month === budgetMonthOf(today, rules),
+        today,
+        figures: leftToSpend(input, today),
+        plannedMargin: planSummary(planFor(month, input)).margin,
+        lines: lineProgress(input, today),
+        due: dueItems(input, today),
+        unplanned: unplannedOf(input),
+        close,
+        lateChange: lateChangeOf(input.carried, month),
+      };
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
+}
