@@ -8,6 +8,7 @@ import {
   type AddData,
   addTitle,
   chipLabel,
+  leaveBy,
   likelyByMode,
   lineChips,
   parseSide,
@@ -181,5 +182,47 @@ describe("the picker (_Toutes les lignes_)", () => {
       "Électricité",
     ]);
     expect(pickerGroups(data, "income", "")).toHaveLength(1);
+  });
+});
+
+describe("leaveBy (add.md § Routes)", () => {
+  const origin = "https://pocket.test";
+  it("a dialog goes back to the page underneath", () => {
+    expect(
+      leaveBy({ container: "dialog", referrer: "", origin, canGoBack: true }),
+    ).toBe("back");
+  });
+  it("a page opened from the app goes back", () => {
+    expect(
+      leaveBy({
+        container: "page",
+        referrer: `${origin}/activity`,
+        origin,
+        canGoBack: true,
+      }),
+    ).toBe("back");
+  });
+  it("a new tab (nothing to go back to) replaces, even from the app", () => {
+    expect(
+      leaveBy({
+        container: "page",
+        referrer: `${origin}/activity`,
+        origin,
+        canGoBack: false,
+      }),
+    ).toBe("replace");
+    expect(
+      leaveBy({ container: "dialog", referrer: "", origin, canGoBack: false }),
+    ).toBe("replace");
+  });
+  it("a page from elsewhere replaces", () => {
+    expect(
+      leaveBy({
+        container: "page",
+        referrer: "https://example.org/",
+        origin,
+        canGoBack: true,
+      }),
+    ).toBe("replace");
   });
 });

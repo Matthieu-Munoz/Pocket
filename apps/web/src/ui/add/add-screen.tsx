@@ -47,6 +47,7 @@ import {
   type AddData,
   addContext,
   addTitle,
+  leaveBy,
   likelyByMode,
   lineChips,
   parseSide,
@@ -782,10 +783,13 @@ function goBack(
   container: "dialog" | "page",
   edit: Transaction | null,
 ) {
-  const sameOrigin =
-    typeof document !== "undefined" &&
-    document.referrer.startsWith(window.location.origin);
-  if (container === "dialog" || sameOrigin) {
+  const how = leaveBy({
+    container,
+    referrer: document.referrer,
+    origin: window.location.origin,
+    canGoBack: canGoBack(),
+  });
+  if (how === "back") {
     // The page underneath shows the change once it's back.
     const onPop = () => {
       window.removeEventListener("popstate", onPop);
@@ -796,6 +800,12 @@ function goBack(
     return;
   }
   router.replace(edit ? `/activity?tx=${edit.id}` : "/plan");
+}
+
+/** Whether this tab has an entry to go back to (a new tab has none). */
+function canGoBack(): boolean {
+  const nav = (window as { navigation?: { canGoBack?: boolean } }).navigation;
+  return nav?.canGoBack ?? window.history.length > 1;
 }
 
 function monthLabel(m: MonthKey): string {

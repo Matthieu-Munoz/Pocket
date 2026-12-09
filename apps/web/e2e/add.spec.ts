@@ -33,6 +33,17 @@ async function transactions(page: Page): Promise<Tx[]> {
   return body.transactions.filter((t) => t.deletedAt === null);
 }
 
+/** An account to write on: the first one that isn't a loan. */
+async function firstAccount(page: Page): Promise<string> {
+  const response = await page.request.get("/api/accounts");
+  const { accounts } = (await response.json()) as {
+    accounts: { id: string; kind: string }[];
+  };
+  const account = accounts.find((a) => a.kind !== "loan");
+  if (!account) throw new Error("no account");
+  return account.id;
+}
+
 async function openAdd(page: Page) {
   await page.goto("/plan");
   await page.getByRole("link", { name: "Ajouter une dépense" }).click();
@@ -263,6 +274,42 @@ test.describe
       expect(
         (await transactions(page)).find((t) => t.id === expense.id)?.amount,
       ).toBe(1350);
+    });
+
+    test("an unknown edit is an HTTP 404; the page is titled Ajouter", async ({
+      page,
+    }) => {
+      for (const edit of [
+        "00000000-0000-4000-8000-0000000000ff",
+        "not-an-id",
+      ]) {
+        const response = await page.request.get(`/add?edit=${edit}`);
+        expect(response.status(), edit).toBe(404);
+      }
+      const known = await page.request.put(
+        "/api/transactions/00000000-0000-4000-8000-0000000000fe",
+        {
+          data: {
+            type: "expense",
+            amount: 101,
+            date: today,
+            accountId: await firstAccount(page),
+          },
+        },
+      );
+      expect(known.ok(), await known.text()).toBe(true);
+      expect(
+        (
+          await page.request.get(
+            "/add?edit=00000000-0000-4000-8000-0000000000fe",
+          )
+        ).status(),
+      ).toBe(200);
+      await page.request.delete(
+        "/api/transactions/00000000-0000-4000-8000-0000000000fe",
+      );
+      await page.goto("/add");
+      await expect(page).toHaveTitle("Ajouter – Pocket");
     });
 
     test("compact: a full page with the keypad", async ({ app: page }) => {

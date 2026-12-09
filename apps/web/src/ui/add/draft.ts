@@ -431,7 +431,14 @@ export function validateDraft(
     toPotId: transfer ? draft.toPotId : null,
     lineId: draft.lineId,
     description: description === "" ? null : description,
-    paidFromPotId: null,
+    // Add has no pot field: an edit keeps the original's pot while the
+    // expense stays an expense on that pot's account.
+    paidFromPotId:
+      original?.paidFromPotId &&
+      type === "expense" &&
+      draft.accountId === original.accountId
+        ? original.paidFromPotId
+        : null,
     tags: draft.tags.map((t) => t.trim()).filter((t) => t !== ""),
   } satisfies TransactionUpsert;
 

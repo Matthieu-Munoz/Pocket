@@ -527,3 +527,51 @@ describe("edit mode (add.md § Edit mode)", () => {
     });
   });
 });
+
+describe("the account when the default can't pay (hardening Decisions)", () => {
+  const archived = {
+    ...ctx,
+    accounts: ctx.accounts.map((a) =>
+      a.id === A.compteCourant
+        ? { ...a, archivedAt: "2026-12-01T00:00:00.000Z" }
+        : a,
+    ),
+  };
+  it.each([
+    ["archived", archived, A.livretA],
+    ["a loan", { ...ctx, defaultAccountId: A.pretAuto }, A.compteCourant],
+    ["null", { ...ctx, defaultAccountId: null }, A.compteCourant],
+  ] as const)("default %s: the first open non-loan account", (_, c, want) => {
+    expect(newDraft(c as AddContext).accountId).toBe(want);
+  });
+});
+
+describe("edit mode keeps an expense paid from a pot", () => {
+  const fromPot = tx({
+    accountId: A.livretA,
+    lineId: null,
+    paidFromPotId: P.provision,
+  });
+
+  it("an edited amount keeps paidFromPotId", () => {
+    const d = setAmountText(draftFromTransaction(fromPot, ctx), "20");
+    const r = validateDraft(d, ctx, { original: fromPot });
+    expect(r.ok && r.body).toMatchObject({
+      amount: 2000,
+      accountId: A.livretA,
+      paidFromPotId: P.provision,
+    });
+  });
+
+  it("another account, or an income, drops it (the pot is the account's)", () => {
+    const start = draftFromTransaction(fromPot, ctx);
+    const moved = validateDraft(pickAccount(start, A.compteCourant), ctx, {
+      original: fromPot,
+    });
+    expect(moved.ok && moved.body.paidFromPotId).toBe(null);
+    const income = validateDraft(setType(start, "income", ctx), ctx, {
+      original: fromPot,
+    });
+    expect(income.ok && income.body.paidFromPotId).toBe(null);
+  });
+});
