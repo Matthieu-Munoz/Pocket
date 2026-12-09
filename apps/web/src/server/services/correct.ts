@@ -11,6 +11,9 @@
 //   adjustment instead of adding one: the difference is taken from the
 //   balance without it. When nothing is left to adjust, it is deleted (soft)
 //   and the answer is `transaction: null`.
+// - Every correction sets the account's `checkedOn` to today (_Vérifié le_,
+//   phase 4), adjustment or not; undoing it (deleting the adjustment) leaves
+//   that date.
 import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
 import {
@@ -122,7 +125,15 @@ export async function correctBalance(
       await deleteTransaction(tx, previous.id);
     }
 
-    const [withBalance] = await withAccountBalances(tx, [account]);
+    // _Vérifié le_: checked today, adjusted or not (phase 4 plan, Decisions).
+    const [checked] = await tx
+      .update(accounts)
+      .set({ checkedOn: opts.today })
+      .where(sql`${accounts.id} = ${account.id}`)
+      .returning();
+    if (!checked) throw notFound();
+
+    const [withBalance] = await withAccountBalances(tx, [checked]);
     if (!withBalance) throw new Error(`Account ${account.id} has no balance`);
     return { transaction, account: withBalance };
   });

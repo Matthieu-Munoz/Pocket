@@ -20,7 +20,11 @@ import { insertBaselineWorld } from "./baseline.fixture";
 import { correctBalance } from "./correct";
 import { listPots } from "./pots";
 import { runSync } from "./sync";
-import { getTransaction, upsertTransaction } from "./transactions";
+import {
+  deleteTransaction,
+  getTransaction,
+  upsertTransaction,
+} from "./transactions";
 
 const A = exampleIds.accounts;
 const P = exampleIds.pots;
@@ -308,5 +312,53 @@ describe("correctBalance", () => {
     );
     expect(error.status).toBe(400);
     expect(error.code).toBe("invalid");
+  });
+});
+
+// _Vérifié le_ (phase 4 plan, Task A3; Decisions: Vérifié le): a correction
+// records the day the balance was checked, with or without an adjustment.
+describe("checked on", () => {
+  async function checkedOn(accountId: Id) {
+    const [row] = await t.db
+      .select({ checkedOn: schema.accounts.checkedOn })
+      .from(schema.accounts)
+      .where(sql`${schema.accounts.id} = ${accountId}`);
+    return row?.checkedOn ?? null;
+  }
+
+  it("the same balance: transaction null, checkedOn today", async () => {
+    expect(await checkedOn(A.compteCourant)).toBeNull();
+    const current = await balanceOf(A.compteCourant);
+    const res = await correct(A.compteCourant, { balance: current ?? 0 });
+    expect(res.transaction).toBeNull();
+    expect(res.account.checkedOn).toBe(today);
+    expect(await checkedOn(A.compteCourant)).toBe(today);
+  });
+
+  it("with a gap: the adjustment, and checkedOn today", async () => {
+    const res = await correct(A.compteCourant, { balance: 146995 });
+    expect(res.transaction).toMatchObject({ type: "adjustment" });
+    expect(res.account.checkedOn).toBe(today);
+    expect(await checkedOn(A.compteCourant)).toBe(today);
+  });
+
+  it("a pot's correction checks its account", async () => {
+    const res = await correct(A.livretA, { balance: 181000, potId: P.voyage });
+    expect(res.account.checkedOn).toBe(today);
+  });
+
+  it("an account starting after today is checked today, not on its starting date", async () => {
+    await t.db
+      .update(schema.accounts)
+      .set({ startingDate: "2026-12-15" as IsoDate })
+      .where(sql`${schema.accounts.id} = ${A.especes}`);
+    const res = await correct(A.especes, { balance: 12345 });
+    expect(res.account.checkedOn).toBe(today);
+  });
+
+  it("undoing a correction (deleting its adjustment) leaves checkedOn", async () => {
+    const res = await correct(A.compteCourant, { balance: 146995 });
+    await deleteTransaction(t.db, res.transaction?.id as Id);
+    expect(await checkedOn(A.compteCourant)).toBe(today);
   });
 });

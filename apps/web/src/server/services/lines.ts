@@ -4,13 +4,22 @@
 // Deleting a line keeps its transactions with `lineId: null` (hors plan) and
 // drops its overrides (foreign keys: set null and cascade, roadmap §2.5).
 // Archiving only sets `archivedAt`; the engine decides which months still
-// count it (phase 1 plan, Decisions: archive).
+// count it (phase 1 plan, Decisions: archive). Instalment purchases and
+// set-asides (phase 4) create their lines (and a set-aside its pot) in one
+// transaction.
 import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
 import {
+  addMonths,
+  CONFLICT_MESSAGES,
   ERROR_MESSAGES,
   type Id,
+  type InstalmentRequest,
+  type InstalmentResponse,
+  instalmentRequestSchema,
+  instalmentSchedule,
   type Line,
+  type LineCreate,
   type LineOverride,
   type LinesListResponse,
   lineCreateSchema,
@@ -20,11 +29,15 @@ import {
   type MonthKey,
   monthKeySchema,
   newId,
+  type Pot,
+  type SetAsideResponse,
+  setAsideRequestSchema,
   VALIDATION_MESSAGES,
 } from "@pocket/shared";
 import type { z } from "zod";
 import {
   archivedFilter,
+  conflict,
   type DbOrTx,
   invalid,
   isForeignKeyViolation,
@@ -36,7 +49,7 @@ import {
 } from "@/server/api";
 import { type Created, createOnce } from "./create-once";
 
-const { lines, lineOverrides, transactions } = schema;
+const { lines, lineOverrides, pots, transactions } = schema;
 
 /** A write pointing at a group, pot or account that doesn't exist: 404. */
 async function orNotFound<T>(write: () => Promise<T>): Promise<T> {
@@ -156,26 +169,239 @@ export async function createLineOnce(
     find: (id) =>
       db.query.lines.findFirst({ where: (r, { eq }) => eq(r.id, id) }),
     create: async () => {
-      return orNotFound(() =>
-        db.transaction(async (tx) => {
-          const group = await tx.query.groups.findFirst({
-            columns: { id: true },
-            where: (g, { eq }) => eq(g.id, body.groupId),
-          });
-          if (!group) throw notFound();
-          await checkLoanAccount(tx, body.loanAccountId);
-          const sortOrder =
-            body.sortOrder ?? (await defaultPlace(tx, body.groupId, body));
-          const [row] = await tx
-            .insert(lines)
-            .values({ ...body, id: body.id ?? newId(), sortOrder })
-            .returning();
-          if (!row) throw new Error("Insert returned no row");
-          return row;
-        }),
-      );
+      return orNotFound(() => db.transaction((tx) => insertLine(tx, body)));
     },
   });
+}
+
+/** Inserts a checked line in its group's default place (or `sortOrder`): 404 for an unknown group. */
+async function insertLine(tx: DbOrTx, body: LineCreate): Promise<Line> {
+  const group = await tx.query.groups.findFirst({
+    columns: { id: true },
+    where: (g, { eq }) => eq(g.id, body.groupId),
+  });
+  if (!group) throw notFound();
+  await checkLoanAccount(tx, body.loanAccountId);
+  const sortOrder =
+    body.sortOrder ?? (await defaultPlace(tx, body.groupId, body));
+  const [row] = await tx
+    .insert(lines)
+    .values({ ...body, id: body.id ?? newId(), sortOrder })
+    .returning();
+  if (!row) throw new Error("Insert returned no row");
+  return row;
+}
+
+// ---- instalment purchases and set-asides (phase 4) ----
+
+/**
+ * The bill line's amount and the overrides an instalment purchase needs.
+ * `count` mode: `ceil(total ÷ count)` each and no override (the schedule
+ * plans the last month at the remainder); a split the ceil rule can't honour
+ * (2,00 € in 120) is a 400. `payments` mode: the most frequent payment (ties:
+ * the first) and one override per month whose payment differs from it, and
+ * the last month's too when it differs from the schedule's remainder.
+ */
+function instalmentPlan(body: InstalmentRequest): {
+  amount: number;
+  count: number;
+  overrides: { month: MonthKey; amount: number }[];
+} {
+  if (body.payments === undefined) {
+    let schedule: number[];
+    try {
+      schedule = instalmentSchedule(body.total, body.count ?? 0);
+    } catch (error) {
+      if (error instanceof RangeError) throw invalid(ERROR_MESSAGES.invalid);
+      throw error;
+    }
+    return {
+      amount: schedule[0] ?? body.total,
+      count: schedule.length,
+      overrides: [],
+    };
+  }
+  const payments = body.payments;
+  const seen = new Map<number, number>();
+  for (const p of payments) seen.set(p, (seen.get(p) ?? 0) + 1);
+  let amount = payments[0] ?? body.total;
+  for (const p of payments) {
+    if ((seen.get(p) ?? 0) > (seen.get(amount) ?? 0)) amount = p;
+  }
+  const last = payments.length - 1;
+  const remainder = body.total - amount * last;
+  const overrides = payments.flatMap((p, i) =>
+    p !== amount || (i === last && p !== remainder)
+      ? [{ month: addMonths(body.firstMonth, i), amount: p }]
+      : [],
+  );
+  return { amount, count: payments.length, overrides };
+}
+
+async function overridesOf(db: DbOrTx, lineId: Id): Promise<LineOverride[]> {
+  return db
+    .select()
+    .from(lineOverrides)
+    .where(sql`${lineOverrides.lineId} = ${lineId}`)
+    .orderBy(lineOverrides.month);
+}
+
+/**
+ * POST lines/instalment: the bill line (automatic, from `firstMonth` to its
+ * last payment) and its overrides, in one transaction. Idempotent by `id`:
+ * `created` says whether this call wrote it (201) or found it (200).
+ */
+export async function createInstalmentOnce(
+  db: Db,
+  input: z.input<typeof instalmentRequestSchema>,
+): Promise<{ response: InstalmentResponse; created: boolean }> {
+  const body = validate(instalmentRequestSchema, input);
+  const plan = instalmentPlan(body);
+  const line = validate(lineCreateSchema, {
+    id: body.id,
+    groupId: body.groupId,
+    name: body.name,
+    kind: "bill",
+    amount: plan.amount,
+    frequency: "monthly",
+    anchorMonth: body.firstMonth,
+    dueDay: body.dueDay,
+    startMonth: body.firstMonth,
+    endMonth: addMonths(body.firstMonth, plan.count - 1),
+    automatic: true,
+    defaultAccountId: body.accountId,
+    instalmentTotal: body.total,
+    instalmentCount: plan.count,
+  });
+  const { row, created } = await createOnce({
+    id: body.id,
+    table: "lines",
+    find: async (id) => {
+      const stored = await db.query.lines.findFirst({
+        where: (r, { eq }) => eq(r.id, id),
+      });
+      return stored
+        ? { line: stored, overrides: await overridesOf(db, id) }
+        : undefined;
+    },
+    create: () =>
+      orNotFound(() =>
+        db.transaction(async (tx) => {
+          const stored = await insertLine(tx, line);
+          if (plan.overrides.length > 0) {
+            await tx
+              .insert(lineOverrides)
+              .values(plan.overrides.map((o) => ({ lineId: stored.id, ...o })));
+          }
+          return { line: stored, overrides: await overridesOf(tx, stored.id) };
+        }),
+      ),
+  });
+  return { response: row, created };
+}
+
+/** createInstalmentOnce without the created flag. */
+export async function createInstalment(
+  db: Db,
+  input: z.input<typeof instalmentRequestSchema>,
+): Promise<InstalmentResponse> {
+  return (await createInstalmentOnce(db, input)).response;
+}
+
+/**
+ * POST lines/set-aside, all or nothing in one transaction: the pot (the
+ * given one, or a new one in a savings account: 409 otherwise) with its
+ * target set to the bill's next occurrence; the bill line, automatic, paid
+ * from the pot; the savings line feeding the pot (named after it), from
+ * `fromMonth`, not automatic. An unknown pot, group or account is a 404.
+ */
+export async function createSetAside(
+  db: Db,
+  input: z.input<typeof setAsideRequestSchema>,
+): Promise<SetAsideResponse> {
+  const body = validate(setAsideRequestSchema, input);
+  const target = { targetAmount: body.billAmount, targetMonth: body.billMonth };
+  return orNotFound(() =>
+    db.transaction(async (tx) => {
+      let pot: Pot;
+      if ("potId" in body.pot) {
+        const potId = body.pot.potId;
+        const [found] = await tx
+          .select()
+          .from(pots)
+          .where(sql`${pots.id} = ${potId}`)
+          .for("no key update");
+        if (!found) throw notFound();
+        if (found.archivedAt !== null) throw invalid(ERROR_MESSAGES.invalid);
+        const [updated] = await tx
+          .update(pots)
+          .set(target)
+          .where(sql`${pots.id} = ${potId}`)
+          .returning();
+        if (!updated) throw notFound();
+        pot = updated;
+      } else {
+        const fresh = body.pot.newPot;
+        const account = await tx.query.accounts.findFirst({
+          columns: { kind: true },
+          where: (a, { eq }) => eq(a.id, fresh.accountId),
+        });
+        if (!account) throw notFound();
+        if (account.kind !== "savings") {
+          throw conflict(CONFLICT_MESSAGES.potNeedsSavingsAccount);
+        }
+        const sortOrder =
+          fresh.sortOrder ??
+          (await nextSortOrder(
+            tx,
+            pots,
+            sql`${pots.accountId} = ${fresh.accountId}`,
+          ));
+        const [created] = await tx
+          .insert(pots)
+          .values({ ...fresh, ...target, id: fresh.id ?? newId(), sortOrder })
+          .returning();
+        if (!created) throw new Error("Insert returned no row");
+        pot = created;
+      }
+
+      const bill = await insertLine(
+        tx,
+        validate(lineCreateSchema, {
+          groupId: body.billGroupId,
+          name: body.billName,
+          kind: "bill",
+          amount: body.billAmount,
+          frequency: body.frequency,
+          anchorMonth: body.billMonth,
+          dueDay: body.billDueDay,
+          // Like the example's Assurance auto: counted from the first saving
+          // (the earlier of the two months; MonthKeys sort as strings).
+          startMonth: [body.fromMonth, body.billMonth].sort()[0],
+          automatic: true,
+          defaultAccountId: body.accountId,
+          paidFromPotId: pot.id,
+        }),
+      );
+      const savings = await insertLine(
+        tx,
+        validate(lineCreateSchema, {
+          groupId: body.savingsGroupId,
+          name: pot.name,
+          kind: "savings",
+          amount: body.monthlyAmount,
+          frequency: "monthly",
+          anchorMonth: body.fromMonth,
+          dueDay: body.savingsDueDay,
+          startMonth: body.fromMonth,
+          automatic: false,
+          defaultAccountId: body.accountId,
+          potId: pot.id,
+        }),
+      );
+      return { bill, savings, pot };
+    }),
+  );
 }
 
 /** createLineOnce without the created flag. */
