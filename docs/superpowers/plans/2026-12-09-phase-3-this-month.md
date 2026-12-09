@@ -565,7 +565,7 @@ The owner asked for every open follow-up of wave 3b to be done before the gate. 
 
 What it found along the way:
 
-- **`apps/mobile/.env`'s `EXPO_PUBLIC_*` win over the shell's**, because Expo SDK 58's dev bundle spreads `.env` over `process.env`. That is why two emulator runs talked to the wrong server. The workaround is to run the server on the port `.env` names, or edit the worktree's `.env`, then check the first `GET /api/bootstrap` in the server log. Putting this in `apps/mobile/AGENTS.md` needs the owner: this session's edit was refused.
+- **`apps/mobile/.env`'s `EXPO_PUBLIC_*` win over the shell's**, because Expo SDK 58's dev bundle spreads `.env` over `process.env`. That is why two emulator runs talked to the wrong server. The workaround is to run the server on the port `.env` names, or edit the worktree's `.env`, then check the first `GET /api/bootstrap` in the server log. It is in `apps/mobile/AGENTS.md` since `47f5dc0`.
 - On Android, `Close sheet` and `Drag handle` come from Material's own resources and follow the device language. The emulator runs in English, so this is not an app bug.
 - Step 6 pre-ticking Salaire is as specified: lines due before today are listed pre-checked (setup.md § Step 6).
 - The override sheet shows no snackbar after a save, as specified: 09-content has a snackbar only for a removed override. The move's snackbar lasts 8 s (`UNDO_MS`). It arrived 1 to 4 s late on the debug build, which is the round trip.
@@ -650,7 +650,7 @@ All three lanes ran in isolated worktrees (`wf_f7af4956-27e`, 12 agents). Each h
 
 - After a month switch on Plan, the group icons, chevrons and ⋮ show as blank circles for a few hundred ms before they fill in. These changes didn't cause it, and it needs its own look.
 - Focus on a required select after an invalid save can't be exercised: every select the editor validates comes pre-filled (Groupe, Vers la poche). The code path is the same as for text fields.
-- The `apps/mobile/AGENTS.md` note on `.env` precedence needs the owner: this session's edit was refused.
+- ~~The `apps/mobile/AGENTS.md` note on `.env` precedence needs the owner: this session's edit was refused.~~ Done in `47f5dc0` (owner's session, 9 December).
 
 **Needs the owner before ship:**
 
