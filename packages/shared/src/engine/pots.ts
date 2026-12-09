@@ -96,6 +96,11 @@ const MAX_MONTHS_AHEAD = 1200;
  *
  * No target month, or one before the current month: only `monthly` and the
  * target fields; `months` 0 and the projection null.
+ *
+ * Input: `pot` with its balance from `potBalance` over every row (the
+ * accounts service's, not the month's); `input.transactions` holding the
+ * rows that count for today's budget month (the input of that month, as
+ * `loadMonthInput(db, current, today)` gives, does); the plan whole.
  */
 export function potTargetPace(
   pot: PotWithBalance,
@@ -252,6 +257,11 @@ export function setAsideProposal(
  * - `paidOff`: remaining ≤ 0 (_Remboursé_).
  *
  * No bill line: every line field null.
+ *
+ * Input: the input of today's budget month (`input.month` is taken as the
+ * current month, whatever `today` is), holding the rows that count for it;
+ * earlier months' rows aren't read. Another month's input counts its own
+ * occurrences as made or not.
  */
 export function loanProgress(
   loan: Account,
@@ -346,6 +356,11 @@ function occurrences(line: Line, from: MonthKey, to: MonthKey): number {
  * row on the line counting for it is settled, at its rows' net (ink, _Déjà
  * payé_); the others at their planned amount, the last one the remainder
  * (pencil, _Reste à payer_).
+ *
+ * Input: every live row on the line, from every month of the line (not only
+ * `input.month`'s: the month's input from `loadMonthInput` holds only those,
+ * and its earlier payments would show as unpaid). The month itself isn't
+ * read: a month is settled by its rows, not by today.
  */
 export function instalmentProgress(
   line: Line,

@@ -164,6 +164,31 @@ describe("instalments and set-asides (Task E3)", () => {
       ],
     });
   });
+  it("instalmentProgress reads the line's rows from every month, not only input.month's", () => {
+    // January's input still sees November and December paid; with only
+    // December's rows, November would show as unpaid.
+    const january: MonthInput = {
+      ...buildMonthInput(W, "2027-01" as MonthKey),
+      lines: W.lines,
+      transactions: W.transactions,
+    };
+    expect(instalmentProgress(ordinateur, january)).toMatchObject({
+      made: 2,
+      paid: 60000,
+      toPay: 60000,
+    });
+    const decemberOnly: MonthInput = {
+      ...withOrdinateur,
+      transactions: W.transactions.filter(
+        (t) => t.id !== X.transactions.ordinateurNovembre,
+      ),
+    };
+    expect(instalmentProgress(ordinateur, decemberOnly)).toMatchObject({
+      made: 1,
+      paid: 30000,
+      toPay: 90000,
+    });
+  });
   it("instalmentProgress: a settled month counts its actual, the rest its plan with the remainder last", () => {
     const computer: Line = {
       ...ordinateur,

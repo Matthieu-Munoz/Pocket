@@ -1478,6 +1478,43 @@ describe("month: pots and loans (Phase 4, engine-pots)", () => {
     expect(leftToSpend(data, today).committed).toBe(GOLDEN.committed + 9996);
   });
 
+  it("an unsettled pot-paid bill sees the pot's money from earlier months (input.transactions holds its whole history)", () => {
+    // Provision from 0, filled by 29,17 € on 29 décembre and 28 janvier;
+    // Assurance auto due in février, not paid yet.
+    const FEB = "2027-02" as MonthKey;
+    const feb = buildMonthInput(W, FEB);
+    const empty: MonthInput = {
+      ...feb,
+      pots: feb.pots.map((p) =>
+        p.id === P.provision ? { ...p, startingBalance: 0 } : p,
+      ),
+      lines: feb.lines.map((l) =>
+        l.id === L.assuranceAuto ? { ...l, anchorMonth: FEB } : l,
+      ),
+    };
+    const filled = (date: string) =>
+      tx({
+        type: "transfer",
+        amount: 2917,
+        date,
+        toAccountId: X.accounts.livretA,
+        toPotId: P.provision,
+      });
+    const funded: MonthInput = {
+      ...empty,
+      transactions: [
+        ...empty.transactions,
+        filled("2026-12-29"),
+        filled("2027-01-28"),
+      ],
+    };
+    const at = "2027-02-10" as IsoDate;
+    expect(leftToSpend(funded, at).committed).toBe(
+      leftToSpend(empty, at).committed - 5834,
+    );
+    expect(leftToSpend(funded, at).committed).toBe(180931);
+  });
+
   it("two unsettled bills on one pot share what it has, in plan order", () => {
     const second: Line = {
       ...(insuranceInDecember.lines.find(

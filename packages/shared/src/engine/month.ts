@@ -127,6 +127,11 @@ function coveredByLine(
 /**
  * What each pot can still cover today (`balance − owedBack`, as
  * `potAvailable`), by pot id. A pot's account gives its starting date.
+ *
+ * `potBalance` over `input.transactions`: the pot's whole history, whatever
+ * month it counts for. An input holding only the month's rows sees only the
+ * transfers made in it, and the bill then counts in _committed_ money the
+ * pot already holds.
  */
 function availableByPot(input: MonthInput): Map<string, Cents> {
   const startingDates = new Map(
@@ -178,6 +183,11 @@ function daysLeftInWeek(range: DateRange, today: IsoDate): number {
  *
  * _Par jour_ = floor(left ÷ days left), _cette semaine_ = floor(left × days
  * left in this week inside the month ÷ days left); both 0 when left ≤ 0.
+ *
+ * Input: the rows counting for the month, plus, as soon as a bill paid from
+ * a pot isn't settled yet, every live transfer and adjustment touching that
+ * pot (`potId` or `toPotId`), from any month (`PlanContext`: "transactions:
+ * all of them"). Without them the pot's available amount is wrong.
  */
 export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
   const lines = linesById(input);
