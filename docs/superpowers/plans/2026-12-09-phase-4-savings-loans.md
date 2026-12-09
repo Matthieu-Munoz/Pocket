@@ -401,7 +401,7 @@ CI after the fixes (`b03a15e`): `pnpm verify` ✓ (shared 759 passed and 19 todo
 
 ### Task MA3: emulator
 
-- [ ] Lock. Seeded lane database, server and app pinned to 2026-12-10: Comptes equals the web's figures; airplane mode on, _C’est fait_ on _Billets de train_ → Voyage 1 620,00 €, the badge clears, _Annuler_ then again; airplane mode off, one sync, the server agrees; TalkBack on a pot tile and a pending row (custom actions). Screenshots light and dark, 360 dp, 200 %.
+- [x] Lock. Seeded lane database, server and app pinned to 2026-12-10: Comptes equals the web's figures; airplane mode on, _C’est fait_ on _Billets de train_ → Voyage 1 620,00 €, the badge clears, _Annuler_ then again; airplane mode off, one sync, the server agrees; TalkBack on a pot tile and a pending row (custom actions). Screenshots light and dark, 360 dp, 200 %.
 
 ### Task MA4: font size without a relaunch
 
@@ -452,11 +452,29 @@ CI after the fixes (`b03a15e`): `pnpm verify` ✓ (shared 759 passed and 19 todo
 - **Phone at large font sizes** (`5e29c43`): account, loan, instalment and pending rows get the pot tile's layout (the name keeps 88 dp × scale, the amount wraps under it); Accueil's hero summary row wraps instead of clipping; Add's _Plus d’options_ sheet is full width (`matchContents` vertical only, as every other sheet); Comptes after a failed first load with no cache shows the error and _Réessayer_, not a skeleton forever. The phone now has component tests (`src/test/native-host.tsx`, `react-dom/server`). Emulator at 360 dp, 100 and 200 %: names whole, amounts under them, sheet symmetric.
 - **E2E race** (`5c6301d`): axe could measure Home's banner mid-fade (it mounts after hydration); `expectAccessible` now waits until two frames start no animation (6 of 6 after, 1 failure in 3 before).
 
-**Not done:** MA3's TalkBack check (a pot tile's one focus stop and _Voir le virement à faire_; the pending row's _C’est fait_ as its own focus stop and custom action). adb input skips TalkBack and the image has no root: it needs real touch (the owner, or screen control of the emulator window).
+**Not done at the merge (closed in the Gate below):** MA3's TalkBack check (a pot tile's one focus stop and _Voir le virement à faire_; the pending row's _C’est fait_ as its own focus stop and custom action). adb input skips TalkBack and the image has no root: it needs real touch (the owner, or screen control of the emulator window).
 
-**Follow-ups (seen at 200 %, outside this wave's rows):** in Add's _Plus d’options_ sheet the shared `Switch` row for _Payé avec la poche…_ pushes its switch past the edge and `SelectField` clips _Compte pour décembre_; Add's mode buttons ellipsize (before this phase); accessibility § Text size asks for the amount under the label from 130 %, which `PlanLineRow` does and the Comptes rows (from the tile's rule) don't.
+**Follow-ups at the merge (closed in the Gate below):** in Add's _Plus d’options_ sheet the shared `Switch` row for _Payé avec la poche…_ pushes its switch past the edge and `SelectField` clips _Compte pour décembre_; Add's mode buttons ellipsize (before this phase); accessibility § Text size asks for the amount under the label from 130 %, which `PlanLineRow` does and the Comptes rows (from the tile's rule) don't.
 
 CI for wave 4b (`1d211d5`): `pnpm verify` ✓ (shared 765 passed and 19 todo, db 24, tokens 44, mobile 1195, web 1154; web build; E2E 44 and 46; Android bundle).
+
+### Gate (orchestrator, 9 December)
+
+The owner asked to close everything still open, then ship. Each fix below was made test first in its own worktree and merged into `phase-4`.
+
+**Closed before the ship:**
+
+- **Phone at large font sizes** (`a2fc5ea`, `be3c180`, `310d64e`): the shared `Switch` row and `FieldFrame`/`SelectField` wrap instead of pushing the switch or chevron off screen; _Plus d’options_ scrolls its fields; segmented buttons never cut a label (the check is dropped when it doesn't fit, so Add reads _Dépense_ whole on a 360 dp phone; from 130 % they stack); Comptes rows, the pot tile, pot pickers and Plan's summary put the amount under the name from 130 % (`ui/font-scale.ts` `stacksAt`, which compares to the hundredth: Android reports 130 % as 1.2999999523); the description field is multi-line and its placeholder is never cut.
+- **Web Comptes** (`7edf9d6`): each transfer in a history names where it went (the savings line, _reste de [mois]_, or the pot); a labelled _+ Ajouter ▾_ menu; a `more_vert` on account rows (_Corriger le solde_, _Archiver_); names wrap at 375; the loan's _automatique_ with its ↯. Decided: Comptes at 1280 with nothing selected keeps one column (no totals pane; patterns.md § List-detail updated); same-day rows keep Activity's newest-first order rather than the drawing's.
+- **Phone history** (`9982240`): the same transfer rule, now one function in `@pocket/shared` (`transferHistoryText`) used by both apps; history titles wrap (Activity's rows keep their one line, per 03-typography).
+
+**Checks:**
+
+- Web screenshots of Comptes and the account, pot and loan details at 375 and 1280, light and dark, reviewed by a subagent: every seed figure right, no blocking issue; its six minor findings are the web fixes above.
+- Emulator, by a subagent on the merged fixes, seed pinned to 10 December: Comptes equals the web; airplane mode on, 250 € from Voyage (Compte courant 1 232,35 €, 430 € à reprendre, badge 2, Home's banner _2 virements à faire_, left to spend unchanged at 785,65 €), then _C’est fait_ on the 180 € (Compte courant 1 412,35 €, Livret A 6 020,00 €, Voyage 1 620,00 €, badge 1); airplane mode off, one `POST /api/sync` (200), the server equals the phone; font 100 → 200 → 100 % live, same process, a sheet open and 42 € typed kept; at 360 dp the fixes above.
+- **TalkBack** (TalkBack 17, real touches through the emulator console, speech read from _Display speech output_): the Voyage tile is one focus stop, speaks its balance, target, pace and _250 euros à reprendre_, and its Actions menu lists _Voir le virement à faire_ (it opens the transfer's sheet); the pending row is one stop with _C’est fait_ in its Actions menu, and _C’est fait_ is also its own focus stop.
+- Screenshots: the session scratchpad's `gate-web/`, `gate-web-fix/`, `fix-4b/`, `fix-4c/`, `gate-emu/`.
+- **CI:** `pnpm verify --docker` ✓ in a clean worktree at `feca009` (shared 772 passed and 19 todo, db 24, tokens 44, mobile 1253, web 1167; web build; E2E 44 and 46; Android bundle; both production images built, migrated on a throwaway Postgres, `/api/health` ok).
 
 ## Orchestrator, after wave 4b
 
