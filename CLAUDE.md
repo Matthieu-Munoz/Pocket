@@ -9,3 +9,4 @@ Personal budget app. Monorepo: `apps/web` (Next.js 16, also the API), `apps/mobi
 - Add Expo packages with `npx expo install <pkg>` from `apps/mobile`, not `pnpm add`.
 - CI runs locally only: `pnpm verify` (add `--docker` before a deploy). No GitHub Actions workflows.
 - Never commit `.env*` files except `*.example`.
+- **Each phase runs in its own session, from kick-off to ship, never in the session the owner talks to.** That session first reads the roadmap and the earlier phases' outcomes, so it knows what was done, what comes next and why. The owner's session only coordinates. See `docs/superpowers/phase-sessions.md`.
