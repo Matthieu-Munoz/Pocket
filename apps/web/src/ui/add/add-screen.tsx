@@ -207,7 +207,13 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
     // React bubbles `cancel` up the component tree: Escape on a dialog
     // inside Add (the discard dialog, the line picker) is theirs.
     if (event.target !== event.currentTarget) return;
-    if (!dirty || saving) return;
+    // Read-only while saving (patterns § Saving states): Escape waits too,
+    // or the snackbar and its _Annuler_ would be lost.
+    if (saving) {
+      event.preventDefault();
+      return;
+    }
+    if (!dirty) return;
     event.preventDefault();
     setConfirmLeave(true);
   };
@@ -338,6 +344,7 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
   };
 
   const askToLeave = () => {
+    if (saving) return;
     if (dirty) setConfirmLeave(true);
     else leave();
   };

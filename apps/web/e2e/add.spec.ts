@@ -132,6 +132,46 @@ test.describe
         .toBe(false);
     });
 
+    test("nothing leaves while the save is in flight", async ({
+      app: page,
+    }) => {
+      // The server holds the save until the test lets it go.
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/api/transactions/*", async (route) => {
+        if (route.request().method() === "PUT") await held;
+        await route.continue();
+      });
+      const dialog = await openAdd(page);
+      await page.keyboard.type("3,33");
+      await dialog.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(dialog.locator('button[aria-busy="true"]')).toBeVisible();
+
+      // Read-only while saving (patterns § Saving states): Fermer, Annuler
+      // and Escape do nothing, nothing asks to abandon.
+      await dialog.getByRole("button", { name: "Fermer" }).click();
+      await dialog.getByRole("button", { name: "Annuler" }).click();
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
+      await expect(dialog).toBeVisible();
+      await expect(page.getByRole("alertdialog")).toHaveCount(0);
+      await expect(page).toHaveURL(/\/add$/);
+
+      release();
+      await expect(dialog).toBeHidden();
+      await expect(page).toHaveURL(/\/plan$/);
+      await expect(page.getByText("Dépense enregistrée")).toBeVisible();
+      await page.unroute("**/api/transactions/*");
+      await page.getByRole("button", { name: "Annuler" }).click();
+      await expect
+        .poll(async () =>
+          (await transactions(page)).some((t) => t.amount === 333),
+        )
+        .toBe(false);
+    });
+
     test("a transfer from Compte courant into Voyage", async ({
       app: page,
     }) => {
