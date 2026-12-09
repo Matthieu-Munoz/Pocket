@@ -107,6 +107,8 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     key: string;
     rows: Transaction[];
     cursor: string | null;
+    /** The server data these pages continue: a refresh reloads them. */
+    after: ActivityData;
   } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const extra = more?.key === requestKey ? more.rows : NO_ROWS;
@@ -372,20 +374,56 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       const page = await api.transactionsList({
         query: { ...data.request, cursor },
       });
-      setMore((prev) => ({
-        key: requestKey,
-        rows: [
-          ...(prev?.key === requestKey ? prev.rows : []),
-          ...page.transactions,
-        ],
-        cursor: page.nextCursor,
-      }));
+      setMore((prev) =>
+        // A refresh landed meanwhile: its own reload replaces these pages.
+        prev && prev.key === requestKey && prev.after !== data
+          ? prev
+          : {
+              key: requestKey,
+              rows: [
+                ...(prev?.key === requestKey ? prev.rows : []),
+                ...page.transactions,
+              ],
+              cursor: page.nextCursor,
+              after: data,
+            },
+      );
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
     } finally {
       setLoadingMore(false);
     }
-  }, [cursor, loadingMore, data.request, requestKey, snackbar]);
+  }, [cursor, loadingMore, data, requestKey, snackbar]);
+  // The server data changed under the loaded pages (an add, an edit, a
+  // delete, a refresh): load as many rows again after the new first page,
+  // so the list and the summary count the same rows. The old pages stay
+  // shown until then.
+  useEffect(() => {
+    if (!more || more.key !== requestKey || more.after === data) return;
+    const wanted = more.rows.length;
+    let cancelled = false;
+    void (async () => {
+      const rows: Transaction[] = [];
+      let next = data.nextCursor;
+      while (next && rows.length < wanted) {
+        const page = await api.transactionsList({
+          query: { ...data.request, cursor: next },
+        });
+        if (cancelled) return;
+        rows.push(...page.transactions);
+        next = page.nextCursor;
+      }
+      if (!cancelled) {
+        setMore({ key: requestKey, rows, cursor: next, after: data });
+      }
+    })().catch(() => {
+      // The next page loads again as the list scrolls.
+      if (!cancelled) setMore(null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [more, data, requestKey]);
   useEffect(() => {
     const el = sentinel.current;
     if (!el || !cursor) return;
