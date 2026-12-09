@@ -223,7 +223,7 @@ The **keypad** stays with the Add lanes (it is a Pocket component of one screen)
 
 - **Wordmark**: may now be drawn in _Encre_ on the page, or in white on a brand surface. On a brand surface, the pocket mark beside it keeps its yellow bar. The rule "never in Encre" is removed (blue no longer means only "tappable": a wordmark is clearly not a button).
 - **App icon**: unchanged.
-- **Splash**: background becomes _Encre_ (light) and the deep ink page color (dark); the white pocket with the yellow bar in the middle, as on the app icon. The assets are regenerated with `pnpm brand`. On Android the static splash hands over to the animated splash below on its first frame.
+- **Splash**: background becomes _Encre_ (light) and the deep ink page color (dark); the white pocket in the middle, open (without its yellow bar: the animated splash closes it), placed where the app icon's mark would be. The assets are regenerated with `pnpm brand`. On Android the static splash hands over to the animated splash below on its first frame.
 - **Favicon**: unchanged.
 - **Material Symbols Rounded**: unchanged (weight 400, 500 in navigation, fill on selection).
 
@@ -233,7 +233,7 @@ The **keypad** stays with the Add lanes (it is a Pocket component of one screen)
 
 ### The animated splash (Android)
 
-The splash is also the loader. Its first frame is the static splash exactly (same mark, size, position and background), so the hand-over from the native splash can't be seen.
+The splash is also the loader. Its first frame is the static splash exactly (the open pocket, same size, position and background), so the hand-over from the native splash can't be seen. The native splash goes as soon as the app starts, onto a window background that draws the same picture (`apps/mobile/plugins/splash-handoff.js`): Android drops a native splash the app doesn't take over within 2 s, which showed black until the app's code was running (always in a development build).
 
 **The loop (2.2 s, repeats while the app loads).** The mark starts open: the white pocket without its yellow bar.
 
@@ -248,15 +248,17 @@ The splash is also the loader. Its first frame is the static splash exactly (sam
 
 The drawing area leaves room under the pocket for the dip and the spring, so the pocket's bottom is never cut, at any moment and on any screen size.
 
-**Ready.** When the app is ready (its first screen has what it needs; since login was retired on 8 December 2026 nothing is read first, so today the splash leaves at once, and Home's first data will gate it in Phase 3), the loop fast-forwards to "coin in, bar closed" within 200 ms from wherever it is (a coin in flight finishes its fall faster; a bar mid-wipe draws back in). Startup is never held back to finish a loop.
+**The first drop always plays** (0–0.95 s): every launch shows the coin dropping in and the bar closing once, even when the app is ready sooner (owner's call, 9 December 2026: the static splash is the open pocket, so the mark is never left open).
+
+**Ready.** When the app is ready (its first screen has what it needs; since login was retired on 8 December 2026 nothing is read first, so today the splash leaves right after the first drop, and Home's first data will gate it in Phase 3), the loop fast-forwards to "coin in, bar closed" within 200 ms from wherever it is (a coin in flight finishes its fall faster; a bar mid-wipe draws back in). Beyond the first drop, startup is never held back to finish a loop.
 
 **Exit.** The background then shrinks into the next screen's brand surface (`expressive.spatialDefault`): Home's hero card once Home exists (it was the login screen's Encre top half until login was retired). Until a screen has a brand surface the splash cross-fades out (`standard.effectsDefault`). The mark moves and scales with the surface it shrinks into, or fades with it.
 
-**Skipped.** Opened from the Add shortcut (`pocket://ajouter`), there is no animated splash: the native splash hides as soon as the app is ready and the keypad keeps its 1.5 s budget.
+**Skipped.** Opened from the Add shortcut (`pocket://ajouter`), there is no animated splash: the keypad draws over the splash picture as soon as it renders and keeps its 1.5 s budget.
 
-**Reduced motion.** The closed mark shows still (no coin, no dip, no wipe) and the splash cross-fades out when ready.
+**Reduced motion.** The open pocket shows still, as the static splash left it (no coin, no bar drawing in, no dip, no wipe), and the splash cross-fades out when ready.
 
-No haptics and no sound. Android only (the web has no splash). The loop is the one exception to principle 7 (_quiet until touched_): it moves by itself because it says the app is working, and it lasts only as long as the wait.
+No haptics and no sound. Android only (the web has no splash). The loop is the one exception to principle 7 (_quiet until touched_): it moves by itself because it says the app is working, and it lasts only as long as the wait (and at least the first drop).
 
 ### Accessibility
 
