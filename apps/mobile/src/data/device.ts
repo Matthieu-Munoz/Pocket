@@ -3,7 +3,6 @@
 // (AppState). Screens don't import this file: they use local.ts, mutations.ts
 // and sync.ts.
 import {
-  type ApiClient,
   createApiClient,
   type FetchLike,
   type ResponseLike,
@@ -15,7 +14,7 @@ import { API_URL } from "./api";
 import { isOnline } from "./network";
 import { createSqliteStorage } from "./sqlite-storage";
 import { createMemoryStorage, type Storage } from "./storage";
-import { createDataStore, type DataStore } from "./store";
+import { createDataStore, type DataStore, type StoreApi } from "./store";
 
 const DB_NAME = "pocket.db";
 /** A sync or bootstrap with no answer after this counts as a network failure (the batch is resent). */
@@ -49,8 +48,8 @@ const fetchWithTimeout: FetchLike = async (url, init) => {
   }
 };
 
-/** Sync and bootstrap calls, with a timeout. */
-const syncApi: Pick<ApiClient, "sync" | "bootstrap"> = createApiClient({
+/** The store's calls (sync, bootstrap, the online plan writes, the month fetch), with a timeout. */
+const syncApi: StoreApi = createApiClient({
   baseUrl: API_URL,
   fetch: fetchWithTimeout,
 });

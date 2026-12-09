@@ -14,14 +14,31 @@
 // - An error the server answers (a 5xx, an unreadable answer) is not offline:
 //   it shows as sending while it backs off 5 s, then 30 s, and the third in a
 //   row fails that batch's ops (_Réessayer_ sends them again).
+// - Due items (plan 2026-12-09): _Valider_ and _Pas ce mois-ci_ are queued
+//   like transactions. Moving money and the undo of a skip already sent are
+//   plan edits: online only (patterns.md § Offline and sync), written through
+//   the API, then shown at once by patching the cached overrides until the
+//   next bootstrap.
 import {
   type ApiClient,
   ApiError,
   type BootstrapResponse,
+  type Cents,
   DEVICE_MESSAGES,
+  type DueSkipRequest,
+  type DueValidateRequest,
+  dueSkipRequestSchema,
+  dueValidateRequestSchema,
   ERROR_MESSAGES,
   type Id,
+  type LineOverride,
+  type MonthKey,
+  type MonthSummary,
   newId as makeId,
+  type PlanMoveRequest,
+  type PlanMoveResponse,
+  type PreviousOverride,
+  planMoveRequestSchema,
   SYNC_BATCH_MAX,
   type SyncResult,
   syncOpSchema,
@@ -31,8 +48,11 @@ import {
 import {
   applyResults,
   discardFailed,
+  dropSkips,
   enqueueDelete,
+  enqueueSkip,
   enqueueUpsert,
+  enqueueValidate,
   failOps,
   forgetSent,
   markAttempted,
@@ -41,6 +61,7 @@ import {
   type QueueState,
   retryFailed,
   sendable,
+  skipState,
   undoDelete,
   unfailOps,
 } from "./queue";
@@ -115,9 +136,20 @@ type Timers = {
   clearTimeout(handle: unknown): void;
 };
 
+/** The routes the store calls: sync and bootstrap, and the online-only plan writes and month fetch. */
+export type StoreApi = Pick<
+  ApiClient,
+  | "sync"
+  | "bootstrap"
+  | "planMove"
+  | "lineOverridesPut"
+  | "lineOverridesDelete"
+  | "monthSummary"
+>;
+
 export type DataStoreDeps = {
   storage: Storage;
-  api: Pick<ApiClient, "sync" | "bootstrap">;
+  api: StoreApi;
   newId?: () => Id;
   now?: () => Date;
   timers?: Timers;
@@ -138,6 +170,32 @@ export type DataStore = {
   ): Promise<{ queuedOffline: boolean }>;
   deleteTransaction(id: Id): Promise<void>;
   undoDelete(id: Id): Promise<void>;
+  /**
+   * _Valider_ a due item: queued as the create of a new transaction (its id
+   * is returned; undo is `deleteTransaction` / `undoDelete`). Throws an
+   * `ApiError` `invalid` when the body breaks the contract.
+   */
+  validateDue(
+    body: Omit<DueValidateRequest, "transactionId">,
+  ): Promise<{ transactionId: Id; queuedOffline: boolean }>;
+  /** _Pas ce mois-ci_: queued; `previous` is the month's override before it (null: none), for undo. */
+  skipDue(
+    body: DueSkipRequest,
+  ): Promise<{ previous: Cents | null; queuedOffline: boolean }>;
+  /**
+   * Undo a skip: one still only on the phone leaves the queue; otherwise the
+   * override is put back online (`previous`, or deleted when null). Throws
+   * the network `ApiError` offline.
+   */
+  undoSkip(body: DueSkipRequest, previous: Cents | null): Promise<void>;
+  /** _Prendre sur une autre ligne_, online only: throws the network `ApiError` offline, queuing nothing. */
+  moveMoney(body: PlanMoveRequest): Promise<PlanMoveResponse>;
+  /** Puts each override back as it was before a move (online only). */
+  undoMove(previous: PreviousOverride[]): Promise<void>;
+  /** A month's Home bundle from the server (online only: throws the network `ApiError` offline). */
+  monthSummary(month: MonthKey): Promise<MonthSummary>;
+  /** Connected, and the last sync reached the server. */
+  isOnline(): boolean;
   /** _Réessayer_ on a failed row: its failed ops go again (storage is read and saved first, offline too). */
   retryFailed(id: Id): Promise<void>;
   discardFailed(id: Id): Promise<void>;
@@ -162,6 +220,40 @@ function toApiError(error: unknown): ApiError {
   return error instanceof ApiError
     ? error
     : new ApiError(0, "network", ERROR_MESSAGES.network);
+}
+
+/** What an online-only call throws while the phone is offline. */
+function offlineError(): ApiError {
+  return new ApiError(0, "network", ERROR_MESSAGES.network);
+}
+
+/** A body checked against its contract, or the `ApiError` `invalid` with the French message. */
+function checked<T>(
+  result:
+    | { success: true; data: T }
+    | { success: false; error: { issues: { message: string }[] } },
+): T {
+  if (result.success) return result.data;
+  throw new ApiError(
+    0,
+    "invalid",
+    result.error.issues[0]?.message ?? ERROR_MESSAGES.invalid,
+  );
+}
+
+/** Overrides with these set (by line and month), or removed where `amount` is null. */
+function withOverrides(
+  overrides: LineOverride[],
+  changes: (LineOverride | (PreviousOverride & { amount: null }))[],
+): LineOverride[] {
+  let next = overrides;
+  for (const change of changes) {
+    const same = (o: LineOverride) =>
+      o.lineId === change.lineId && o.month === change.month;
+    next = next.filter((o) => !same(o));
+    if (change.amount !== null) next = [...next, change as LineOverride];
+  }
+  return next;
 }
 
 /**
@@ -585,6 +677,46 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     return run;
   }
 
+  const isOnline = () => online && !unreachable;
+
+  /**
+   * After an online plan write: shows its overrides at once by patching the
+   * cache (kept for the next launch), then fetches a bootstrap. One already
+   * on its way may predate the write, so the fetch waits for it and goes
+   * again.
+   */
+  async function patchOverrides(
+    changes: Parameters<typeof withOverrides>[1],
+  ): Promise<void> {
+    if (cache) {
+      cache = { ...cache, overrides: withOverrides(cache.overrides, changes) };
+      emit();
+      await storage.saveCache(cache).catch(noop);
+    }
+    const running = refreshing;
+    void (running ? running.catch(noop).then(refresh) : refresh()).catch(noop);
+  }
+
+  /** Each override back to `amount` (PUT), or deleted when null (DELETE; already gone is fine). */
+  async function restoreOverrides(previous: PreviousOverride[]) {
+    const done: Parameters<typeof withOverrides>[1] = [];
+    for (const p of previous) {
+      const params = { id: p.lineId, month: p.month };
+      if (p.amount === null) {
+        await api.lineOverridesDelete({ params }).catch((error: unknown) => {
+          if (!(error instanceof ApiError && error.code === "not_found"))
+            throw error;
+        });
+        done.push({ ...p, amount: null });
+      } else {
+        done.push(
+          await api.lineOverridesPut({ params, body: { amount: p.amount } }),
+        );
+      }
+    }
+    return done;
+  }
+
   return {
     start,
     getLocal: () => local,
@@ -613,6 +745,71 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       await mutate((q, ctx) => enqueueUpsert(q, id, checked.data, ctx));
       return { queuedOffline };
     },
+    async validateDue(body) {
+      const transactionId = newId();
+      const valid = checked(
+        dueValidateRequestSchema.safeParse({ ...body, transactionId }),
+      );
+      const queuedOffline = !isOnline();
+      await mutate((q, ctx) =>
+        enqueueValidate(q, { ...valid, transactionId }, ctx),
+      );
+      return { transactionId, queuedOffline };
+    },
+
+    async skipDue(body) {
+      const valid = checked(dueSkipRequestSchema.safeParse(body));
+      await start();
+      // The server's override before the skip: the cache has it.
+      const previous =
+        cache?.overrides.find(
+          (o) => o.lineId === valid.lineId && o.month === valid.month,
+        )?.amount ?? null;
+      const queuedOffline = !isOnline();
+      await mutate((q, ctx) => enqueueSkip(q, valid, ctx));
+      return { previous, queuedOffline };
+    },
+
+    async undoSkip(body, previous) {
+      await start();
+      if (skipState(queue, body) === "unsent") {
+        await mutate((q) => dropSkips(q, body));
+        return;
+      }
+      if (!isOnline()) throw offlineError();
+      // A skip on its way lands first, so the restore comes after it.
+      await syncNow();
+      const done = await restoreOverrides([
+        { lineId: body.lineId, month: body.month, amount: previous },
+      ]);
+      queue = dropSkips(queue, body);
+      emit();
+      await persistQueue();
+      await patchOverrides(done);
+    },
+
+    async moveMoney(body) {
+      const valid = checked(planMoveRequestSchema.safeParse(body));
+      await start();
+      if (!isOnline()) throw offlineError();
+      const answer = await api.planMove({ body: valid });
+      await patchOverrides(answer.overrides);
+      return answer;
+    },
+
+    async undoMove(previous) {
+      await start();
+      if (!isOnline()) throw offlineError();
+      await patchOverrides(await restoreOverrides(previous));
+    },
+
+    async monthSummary(month) {
+      if (!isOnline()) throw offlineError();
+      return api.monthSummary({ params: { month } });
+    },
+
+    isOnline,
+
     deleteTransaction: (id) => mutate((q, ctx) => enqueueDelete(q, id, ctx)),
     undoDelete: (id) => mutate((q, ctx) => undoDelete(q, id, ctx)),
     retryFailed: (id) => mutate((q, ctx) => retryFailed(q, id, ctx)),
