@@ -9,7 +9,7 @@ import type {
   LineOverride,
   MonthKey,
 } from "@pocket/shared";
-import { monthWords } from "@pocket/shared";
+import { formatMoney, monthWords } from "@pocket/shared";
 import { type LineBody, type LineForm, lineBody } from "./line-form";
 
 /** _Changer pour ce mois seulement_ / _Changer pour tous les mois_. */
@@ -108,6 +108,21 @@ export function overrideDefaultMonth(
   current: MonthKey,
 ): MonthKey {
   return month < current ? current : month;
+}
+
+/**
+ * The editor's live sentence while _Changer pour ce mois seulement_ is
+ * chosen: the save writes one month's amount, so the summary says that month
+ * and not the line's schedule (_780 € d’habitude, 820 € en février_,
+ * 09-content § Screen copy).
+ */
+export function monthScopeSummary(
+  usual: Cents,
+  amount: Cents,
+  month: MonthKey,
+  current: MonthKey,
+): string {
+  return `${formatMoney(usual)} d’habitude, ${formatMoney(amount)} en ${monthWords(month, current)}`;
 }
 
 /** _Montant différent pour décembre_ (09-content § Plan vocabulary). */

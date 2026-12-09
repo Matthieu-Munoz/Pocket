@@ -244,6 +244,13 @@ export function formChanged(start: LineForm, now: LineForm): boolean {
   return JSON.stringify(lineBody(start)) !== JSON.stringify(lineBody(now));
 }
 
+/** A radio group's options, every one off while the form is read only (saving, offline). */
+export function withDisabled<
+  O extends { value: string; label: string; disabled?: boolean },
+>(options: readonly O[], readOnly: boolean): readonly O[] {
+  return readOnly ? options.map((o) => ({ ...o, disabled: true })) : options;
+}
+
 /** Month picker options: _Décembre 2026_ from `before` months back to `after` ahead. */
 export function monthOptions(
   around: MonthKey,

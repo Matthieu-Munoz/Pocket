@@ -4,8 +4,9 @@
 // live schedule summary; the fields; for an edited line the scope of a
 // changed amount (patterns § Editing plan amounts from a month) and
 // _Montants différents_ with _Changer pour un mois_; _Enregistrer_ pinned at
-// the bottom. Writes go online through the API, then the cache is fetched
-// again (`refresh`). Offline, Plan is read only: every write control is off
+// the bottom. Writes go online through the API; the editor leaves as soon as
+// the server has the write and the cache is fetched again behind it
+// (`refreshBehind`). Offline, Plan is read only: every write control is off
 // with _Pas de connexion. Le plan se modifie en ligne._
 import {
   AlertDialog,
@@ -57,11 +58,13 @@ import {
   amountScopeDefault,
   dropsOverrides,
   lineOverridesOf,
+  monthScopeSummary,
   overrideAmountLabel,
   overrideDefaultMonth,
   scopedSave,
   shownScope,
 } from "./editor-scope";
+import { makeRefreshBehind, writeThenLeave } from "./editor-writes";
 import { FormError } from "./FormError";
 import { invalidAnnouncement, invalidFields } from "./form-errors";
 import { kindForGroup } from "./group-style";
@@ -75,6 +78,7 @@ import {
   lineBody,
   lineFormFromLine,
   validateLineForm,
+  withDisabled,
 } from "./line-form";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "./OverflowMenu";
 import { OverrideSheet } from "./OverrideSheet";
@@ -82,6 +86,11 @@ import { countLineOperations, recreateLineBody } from "./plan-actions";
 import { deleteLineBody, deleteLineTitle } from "./plan-copy";
 import { monthBounds, rulesOrDefault } from "./plan-data";
 import { useOnline, writeErrorMessage } from "./useOnline";
+
+const SCOPE_OPTIONS: { value: AmountScope; label: string }[] = [
+  { value: "month", label: C.thisMonthOnly },
+  { value: "all", label: C.allMonths },
+];
 
 const FIELD_ORDER: readonly LineField[] = [
   "name",
@@ -93,6 +102,10 @@ const FIELD_ORDER: readonly LineField[] = [
   "potId",
   "endMonth",
 ];
+
+/** One chain for the editor's refreshes, so an undo never shares a stale fetch. */
+const refreshBehind = makeRefreshBehind(refresh);
+const noop = () => {};
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -233,17 +246,21 @@ function LineEditor({
     }
   };
 
+  // _Changer pour ce mois seulement_ writes one month: the sentence says so.
+  const monthOnly = scopeShown && scope === "month";
   const summary =
-    form.amount !== null
-      ? editorSummary(
-          {
-            ...lineBody(form),
-            amount: form.amount,
-            dueDay: Number.parseInt(form.dueDay, 10) || null,
-          } as unknown as Parameters<typeof editorSummary>[0],
-          { month, current, rules },
-        )
-      : null;
+    form.amount !== null && monthOnly && start.amount !== null
+      ? monthScopeSummary(start.amount, form.amount, month, current)
+      : form.amount !== null
+        ? editorSummary(
+            {
+              ...lineBody(form),
+              amount: form.amount,
+              dueDay: Number.parseInt(form.dueDay, 10) || null,
+            } as unknown as Parameters<typeof editorSummary>[0],
+            { month, current, rules },
+          )
+        : null;
 
   const leave = () => setLeaving(() => goBack);
 
@@ -263,7 +280,7 @@ function LineEditor({
     }
     setErrors({});
     setSaving(true);
-    try {
+    const write = async () => {
       if (line) {
         const split = scopedSave(start, form, scopeShown ? scope : null, month);
         if (split.patchLine)
@@ -283,10 +300,13 @@ function LineEditor({
           patch: () => api.linesPatch({ params: { id: lineId }, body }),
         });
       }
+      // Saved: nothing left to discard, so the leave guard lets it go.
       setStart(form);
       haptic("confirm");
-      await refresh().catch(() => {});
-      leave();
+    };
+    try {
+      // Closes on the write (~50 ms); Plan catches up when the refresh lands.
+      await writeThenLeave(write, leave, refreshBehind);
     } catch (error) {
       setFormError(writeErrorMessage(error));
     } finally {
@@ -296,16 +316,18 @@ function LineEditor({
 
   const archive = async (target: Line) => {
     try {
-      await api.linesArchive({ params: { id: target.id } });
-      await refresh().catch(() => {});
-      leave();
+      await writeThenLeave(
+        () => api.linesArchive({ params: { id: target.id } }),
+        leave,
+        refreshBehind,
+      );
       snackbar.show({
         message: C.lineArchived,
         action: {
           label: C.undo,
           onPress: () => {
             api.linesUnarchive({ params: { id: target.id } }).then(
-              () => refresh().catch(() => {}),
+              () => refreshBehind().catch(noop),
               (e) => snackbar.show({ message: writeErrorMessage(e) }),
             );
           },
@@ -320,9 +342,11 @@ function LineEditor({
   const remove = async (target: Line, withUndo: boolean) => {
     const saved = overrides;
     try {
-      await api.linesDelete({ params: { id: target.id } });
-      await refresh().catch(() => {});
-      leave();
+      await writeThenLeave(
+        () => api.linesDelete({ params: { id: target.id } }),
+        leave,
+        refreshBehind,
+      );
       if (!withUndo) return;
       snackbar.show({
         message: C.lineDeleted,
@@ -342,7 +366,7 @@ function LineEditor({
                 ),
               )
               .then(
-                () => refresh().catch(() => {}),
+                () => refreshBehind().catch(noop),
                 (e) => snackbar.show({ message: writeErrorMessage(e) }),
               );
           },
@@ -368,7 +392,7 @@ function LineEditor({
       await api.lineOverridesDelete({
         params: { id: target.id, month: o.month },
       });
-      await refresh().catch(() => {});
+      void refreshBehind().catch(noop);
       snackbar.show({
         message: overrideRemoved(monthWords(o.month, current)),
         action: {
@@ -380,7 +404,7 @@ function LineEditor({
                 body: { amount: o.amount },
               })
               .then(
-                () => refresh().catch(() => {}),
+                () => refreshBehind().catch(noop),
                 (e) => snackbar.show({ message: writeErrorMessage(e) }),
               );
           },
@@ -446,12 +470,10 @@ function LineEditor({
             }
             afterAmount={
               scopeShown ? (
+                // No heading: the amount field right above names it, and
+                // patterns § Editing plan amounts from a month gives none.
                 <RadioGroup<AmountScope>
-                  legend={C.amount}
-                  options={[
-                    { value: "month", label: C.thisMonthOnly },
-                    { value: "all", label: C.allMonths },
-                  ]}
+                  options={withDisabled(SCOPE_OPTIONS, readOnly)}
                   value={scope}
                   onChange={(next) => {
                     if (!readOnly) setScope(next);
@@ -551,7 +573,7 @@ function LineEditor({
               params: { id: line.id, month: m },
               body: { amount },
             });
-            await refresh().catch(() => {});
+            void refreshBehind().catch(noop);
           }}
         />
       ) : null}

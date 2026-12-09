@@ -1,7 +1,9 @@
 // Pocket's radio group (pocket-controls § Radio button): 20dp rings with a
 // 2dp border; the chosen one Encre with a 10dp dot that scales in on
 // spring.spatial.fast (06-motion § Touch reactions). Reduced motion: the dot
-// cross-fades at full size. TalkBack hears a radio group named by `legend`.
+// cross-fades at full size. TalkBack hears a radio group named by `legend`;
+// a group without one (the line editor's amount scope, right under the field
+// it qualifies) shows no heading.
 import { corner, motion, size, space } from "@pocket/tokens";
 import { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -40,7 +42,8 @@ export type RadioOption<V extends string> = {
 };
 
 export type RadioGroupProps<V extends string> = {
-  legend: string;
+  /** The heading, shown and spoken; left out when the field above already says it. */
+  legend?: string;
   options: readonly RadioOption<V>[];
   value: V | null;
   onChange: (value: V) => void;
@@ -64,12 +67,14 @@ export function RadioGroup<V extends string>({
       testID={testID}
       style={styles.group}
     >
-      <Text
-        importantForAccessibility="no"
-        style={[textStyle("labelLarge"), { color: theme.colors.onSurface }]}
-      >
-        {legend}
-      </Text>
+      {legend ? (
+        <Text
+          importantForAccessibility="no"
+          style={[textStyle("labelLarge"), { color: theme.colors.onSurface }]}
+        >
+          {legend}
+        </Text>
+      ) : null}
       {options.map((option) => (
         <Radio
           key={option.value}

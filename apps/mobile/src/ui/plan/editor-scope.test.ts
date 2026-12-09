@@ -4,6 +4,7 @@ import {
   amountScopeDefault,
   dropsOverrides,
   lineOverridesOf,
+  monthScopeSummary,
   overrideAmountLabel,
   overrideDefaultMonth,
   scheduleChanged,
@@ -240,5 +241,29 @@ describe("overrides of a line", () => {
     expect(overrideAmountLabel(m("2026-12"), m("2026-12"))).toBe(
       "Montant différent pour décembre",
     );
+  });
+});
+
+describe("monthScopeSummary (after wave 3a: _ce mois seulement_)", () => {
+  it("describes the month's amount, never _tous les mois_ (09-content: _[montant] d’habitude, [montant] en [mois]_)", () => {
+    const text = monthScopeSummary(
+      78000 as Cents,
+      82000 as Cents,
+      m("2027-02"),
+      m("2027-01"),
+    );
+    expect(text).toBe("780 € d’habitude, 820 € en février");
+    expect(text).not.toMatch(/tous les mois/);
+  });
+
+  it("names another year's month with its year", () => {
+    expect(
+      monthScopeSummary(
+        1349 as Cents,
+        1599 as Cents,
+        m("2027-07"),
+        m("2026-12"),
+      ),
+    ).toBe("13,49 € d’habitude, 15,99 € en juillet 2027");
   });
 });
