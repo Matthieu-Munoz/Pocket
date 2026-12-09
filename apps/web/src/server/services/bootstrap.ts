@@ -63,14 +63,15 @@ export async function getBootstrap(
 ): Promise<BootstrapResponse> {
   // Two bootstraps at once may purge the same rows or create the settings
   // row together: under repeatable read the later one fails to serialize
-  // (40001) and simply runs again on a fresh snapshot.
+  // (40001), or Postgres breaks a deadlock (40P01); it simply runs again on a
+  // fresh snapshot.
   for (let attempt = 1; ; attempt++) {
     try {
       return await readBundle(db, opts);
     } catch (error) {
-      if (pgCode(error) !== "40001" || attempt >= BOOTSTRAP_ATTEMPTS) {
-        throw error;
-      }
+      const code = pgCode(error);
+      const retry = code === "40001" || code === "40P01";
+      if (!retry || attempt >= BOOTSTRAP_ATTEMPTS) throw error;
     }
   }
 }

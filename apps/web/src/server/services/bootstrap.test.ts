@@ -207,6 +207,30 @@ describe("getBootstrap", () => {
     }
   });
 
+  it("a bootstrap that hits a deadlock (40P01) runs again", async () => {
+    // The ledger prune fails once with 40P01: a sequence isn't rolled back.
+    await t.db.execute(sql`create sequence bootstrap_deadlock_once`);
+    await t.db.execute(sql`
+      create function bootstrap_deadlock_once() returns trigger language plpgsql as $$
+      begin
+        if nextval('bootstrap_deadlock_once') = 1 then
+          raise exception 'deadlock detected' using errcode = '40P01';
+        end if;
+        return null;
+      end $$`);
+    await t.db.execute(sql`
+      create trigger bootstrap_deadlock_once before delete on sync_ops
+      for each statement execute function bootstrap_deadlock_once()`);
+    try {
+      const b = await bootstrap();
+      expect(b.months).toHaveLength(13);
+    } finally {
+      await t.db.execute(sql`drop trigger bootstrap_deadlock_once on sync_ops`);
+      await t.db.execute(sql`drop function bootstrap_deadlock_once()`);
+      await t.db.execute(sql`drop sequence bootstrap_deadlock_once`);
+    }
+  });
+
   it("purges first the rows soft-deleted more than 30 days ago", async () => {
     const old = newId();
     const recent = newId();
