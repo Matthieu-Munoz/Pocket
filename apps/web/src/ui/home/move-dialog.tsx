@@ -45,10 +45,13 @@ export function useMoveMoney({
   month,
   kind,
   lines,
+  onChanged,
 }: {
   month: MonthKey;
   kind: HomeMonthKind;
   lines: readonly MoveLine[];
+  /** A move or its undo was sent (Home's hero then says its new figure). */
+  onChanged?: () => void;
 }) {
   const router = useRouter();
   const snackbar = useSnackbar();
@@ -57,6 +60,7 @@ export function useMoveMoney({
   const refresh = () => startTransition(() => router.refresh());
 
   const undo = (response: PlanMoveResponse) => {
+    onChanged?.();
     void restoreOverrides(api, response.previous).then(refresh, (error) =>
       snackbar.show(apiErrorMessage(error)),
     );
@@ -91,11 +95,13 @@ export function useMoveMoney({
           lines={lines}
           onCancel={() => setRequest(null)}
           onUncertain={(message) => {
+            onChanged?.();
             setRequest(null);
             refresh();
             snackbar.show(message);
           }}
           onMoved={(response, amount, from) => {
+            onChanged?.();
             setRequest(null);
             refresh();
             snackbar.show(
@@ -242,7 +248,7 @@ function MoveForm({
       {invalid.region}
       <MoneyField
         id={`${uid}-amount`}
-        label="Montant"
+        label={HOME_COPY.amount}
         value={amount}
         readOnly={saving}
         errorText={amountError}

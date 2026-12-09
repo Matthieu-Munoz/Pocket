@@ -1,20 +1,22 @@
 // Home's pure decisions on the web (home.md): which month the page shows,
 // where its rows lead, the geometry of a line's bar, what _À venir_ lists
-// and what the _Valider_ popover starts with. The words come from the
-// home-shared helpers in @pocket/shared (`heroView`, `lineProgressView`,
-// `upcomingView`…); nothing here writes copy but _Compte pour_.
+// what the _Valider_ popover starts with, when the hero speaks and what a
+// retried _Valider_ rewrites. The words come from the home-shared helpers in
+// @pocket/shared (`heroView`, `lineProgressView`, `upcomingView`,
+// `HOME_COPY`…); nothing here writes copy.
 import {
   budgetMonthOf,
   type Cents,
   type DueItem,
+  HOME_COPY,
   type Id,
   type IsoDate,
   type MonthInfo,
   type MonthKey,
   type MonthStartRule,
   monthKeySchema,
-  monthName,
-  parseMonthKey,
+  type Transaction,
+  type TransactionUpsert,
 } from "@pocket/shared";
 
 /** Home's URL for a month: `/` for the current one. */
@@ -173,6 +175,71 @@ export function countsForNote(
   rules: MonthStartRule[],
 ): string | null {
   if (budgetMonthOf(date, rules) === month) return null;
-  const [, m] = parseMonthKey(month);
-  return `Compte pour ${monthName(m, "long")}`;
+  return HOME_COPY.countsFor(month);
+}
+
+/**
+ * What the hero's polite live region says (home.md § Accessibility): the new
+ * figure once after the user's own change (validate, skip, move or an undo:
+ * `changed`), never on arrival or a month switch. `shown` is each render's
+ * month and figure; `said` is the region's text.
+ */
+export type HeroVoice = {
+  month: MonthKey;
+  text: string;
+  /** The user changed something; the next new figure is theirs to hear. */
+  expecting: boolean;
+  said: string;
+};
+
+export type HeroVoiceEvent =
+  | { kind: "changed" }
+  | { kind: "shown"; month: MonthKey; text: string };
+
+export function heroVoiceStart(month: MonthKey, text: string): HeroVoice {
+  return { month, text, expecting: false, said: "" };
+}
+
+export function heroVoice(state: HeroVoice, event: HeroVoiceEvent): HeroVoice {
+  if (event.kind === "changed") return { ...state, expecting: true };
+  const { month, text } = event;
+  // Another month: a new page to read, not a change to announce.
+  if (month !== state.month) return heroVoiceStart(month, text);
+  // The refresh hasn't brought a new figure (yet): keep waiting.
+  if (text === state.text) return state;
+  return { month, text, expecting: false, said: state.expecting ? text : "" };
+}
+
+/**
+ * A _Valider_ retried after a lost answer finds the row the first try made
+ * (same `transactionId`). When the form changed since (_Montant réel_, the
+ * date or the account), the upsert that rewrites the stored row with them,
+ * everything else kept (it still counts for the item's month); null when
+ * there is nothing to change (wave 3c decision).
+ */
+export function validateCorrection(
+  stored: Transaction,
+  form: { amount: Cents; date: IsoDate; accountId: Id },
+): TransactionUpsert | null {
+  if (
+    stored.amount === form.amount &&
+    stored.date === form.date &&
+    stored.accountId === form.accountId
+  ) {
+    return null;
+  }
+  return {
+    type: stored.type,
+    amount: form.amount,
+    date: form.date,
+    countsFor: stored.countsFor,
+    accountId: form.accountId,
+    potId: stored.potId,
+    toAccountId: stored.toAccountId,
+    toPotId: stored.toPotId,
+    lineId: stored.lineId,
+    description: stored.description,
+    paidFromPotId: stored.paidFromPotId,
+    tags: stored.tags,
+  };
 }

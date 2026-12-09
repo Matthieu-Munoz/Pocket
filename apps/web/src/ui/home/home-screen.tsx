@@ -16,7 +16,7 @@ import {
 import { motion } from "@pocket/tokens";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useReducer, useState, useTransition } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { EmptyState } from "@/ui/pocket/empty-state";
@@ -32,11 +32,14 @@ import { HeroCard } from "./hero-card";
 import { HERO_MOVE, type HomeMonth } from "./home-data";
 import { HomeLineRow, ROW_TARGET } from "./home-line-row";
 import {
+  heroVoice,
+  heroVoiceStart,
   homeHref,
   lineActivityHref,
   planLineHref,
   unplannedActivityHref,
   upcomingItems,
+  validateCorrection,
 } from "./home-view";
 import { useMoveMoney } from "./move-dialog";
 import { restoreOverrides } from "./undo";
@@ -88,6 +91,17 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const groupOf = (groupId: Id | undefined) =>
     data.groups.find((g) => g.id === groupId);
   const provisions = new Set(data.provisions);
+  const hero = heroView({ ...summary, kind, pots: data.pots });
+  // The hero's live region: the new figure after the user's own change only.
+  const [voice, hear] = useReducer(
+    heroVoice,
+    heroVoiceStart(month, hero.spoken),
+  );
+  const changed = () => hear({ kind: "changed" });
+  useEffect(() => {
+    hear({ kind: "shown", month, text: hero.spoken });
+  }, [month, hero.spoken]);
+
   const move = useMoveMoney({
     month,
     kind,
@@ -96,6 +110,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
       name: l.name,
       provision: provisions.has(l.id as Id),
     })),
+    onChanged: changed,
   });
   const openMove = (key: string) => {
     const offer = data.moves[key];
@@ -108,7 +123,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     });
   };
 
-  const hero = heroView({ ...summary, kind, pots: data.pots });
   const breakdown =
     kind === "current" || kind === "pastOpen"
       ? breakdownRows(summary.figures, month, { kind })
@@ -121,7 +135,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
   const validate = async (item: DueItem, body: ValidateBody) => {
     const line = lineOf(item.lineId as Id);
-    const { transaction } = await api.dueValidate({
+    const validated = await api.dueValidate({
       body: {
         lineId: item.lineId,
         month: item.month,
@@ -133,12 +147,23 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         transactionId: body.transactionId,
       },
     });
+    // A retry may find the first try's row: rewrite it with the form's
+    // values if the user changed them in between (wave 3c decision).
+    const correction = validateCorrection(validated.transaction, body);
+    const { transaction } = correction
+      ? await api.transactionsUpsert({
+          params: { id: validated.transaction.id },
+          body: correction,
+        })
+      : validated;
+    changed();
     setValidating(null);
     setConfirmed((s) => new Set(s).add(dueKey(item)));
     setTimeout(refresh, reducedMotion() ? 0 : CONFIRM_MS);
     snackbar.show(dueValidatedMessage(line?.name ?? "", transaction.amount), {
       label: HOME_COPY.undo,
       onAction: () => {
+        changed();
         void api.transactionsDelete({ params: { id: transaction.id } }).then(
           () => {
             setConfirmed((s) => {
@@ -160,10 +185,12 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
       const { previous } = await api.dueSkip({
         body: { lineId: item.lineId, month: item.month },
       });
+      changed();
       refresh();
       snackbar.show(dueSkippedMessage(line?.name ?? ""), {
         label: HOME_COPY.undo,
         onAction: () => {
+          changed();
           void restoreOverrides(api, [
             { lineId: item.lineId, month: item.month, amount: previous },
           ]).then(refresh, (error) => snackbar.show(apiErrorMessage(error)));
@@ -172,7 +199,10 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     } catch (error) {
       // The skip may have landed with its answer lost: reload, so a skipped
       // row leaves instead of inviting a second skip that would lose the undo.
-      if (mayHaveLanded(error)) refresh();
+      if (mayHaveLanded(error)) {
+        changed();
+        refresh();
+      }
       snackbar.show(apiErrorMessage(error));
     }
   };
@@ -200,8 +230,12 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
   return (
     <div className="mx-auto w-full px-4 pb-24 medium:max-w-160 medium:px-6 expanded:px-8 min-[68.75rem]:max-w-none">
-      <header className="flex items-center gap-2 pt-2 medium:pt-10 medium:pb-6">
+      {/* items-start: when the switcher wraps (_Ce mois-ci_ on a second row
+          at 390), `settings` stays on its first row, beside the chevrons. */}
+      <header className="flex items-start gap-2 pt-2 medium:pt-10 medium:pb-6">
         <h1 className="sr-only">{monthTitle(month, current)}</h1>
+        {/* No `lateChange`: Home says _Modifié après clôture_ once, in the
+            hero's status line (wave 3c); Plan and Activity keep the switcher's. */}
         <MonthSwitcher
           month={month}
           current={current}
@@ -213,7 +247,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
           closedMonths={data.months
             .filter((m) => m.status === "closed")
             .map((m) => m.month)}
-          lateChange={info.lateChange}
           hrefFor={(m) => homeHref(m, current)}
           className="min-w-0 flex-1"
         />
@@ -231,6 +264,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
             view={hero}
             breakdown={breakdown}
             month={month}
+            announcement={voice.said}
             onMove={() => openMove(HERO_MOVE)}
           />
 
@@ -368,8 +402,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                   >
                     {unplanned.amount}
                   </span>
-                  {/* The upcoming rows' menu width, so the amounts line up. */}
-                  <span aria-hidden className="-me-2 w-12 shrink-0" />
                 </li>
               </ul>
             </section>

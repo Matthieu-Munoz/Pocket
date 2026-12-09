@@ -653,14 +653,15 @@ describe("upcomingView (Upcoming row)", () => {
     );
   });
 
-  it("due date passed: Prévu le 10, à valider", () => {
+  it("due date passed: Prévu le 10, à valider, with no icon", () => {
     const v = upcomingView(
       dueOf(L.electricite),
       line(L.electricite),
       d("2026-12-11"),
     );
     expect(v.meta).toBe("Prévu le 10, à valider");
-    expect(v.icon).toBe("schedule");
+    // A passed date isn't late in Pocket's voice: no `schedule` (pocket-components § Upcoming row).
+    expect(v.icon).toBeNull();
     expect(v.validate).toBe(true);
     expect(v.spoken).toBe(
       "Électricité, 68 euros prévus, prévu le 10 décembre, à valider.",
@@ -980,5 +981,17 @@ describe("HOME_COPY", () => {
       amountRequired: "Indique un montant",
       onlineOnly: "Disponible en ligne",
     });
+  });
+
+  it("holds the Valider and move form labels (09-content)", () => {
+    expect(HOME_COPY.realAmount).toBe("Montant réel");
+    expect(HOME_COPY.amount).toBe("Montant");
+    expect(HOME_COPY.date).toBe("Date");
+    expect(HOME_COPY.account).toBe("Compte");
+    expect(HOME_COPY.planned(6800)).toBe(`Prévu${NB}: 68${NB}€`);
+    expect(HOME_COPY.planned(2917)).toBe(`Prévu${NB}: 29,17${NB}€`);
+    expect(HOME_COPY.countsFor("2026-11" as MonthKey)).toBe(
+      "Compte pour novembre",
+    );
   });
 });
