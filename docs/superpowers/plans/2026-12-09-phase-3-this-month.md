@@ -479,6 +479,7 @@ All three lanes ran in isolated worktrees (`wf_28474178-38a`), with one fix roun
 - **Android:** the line editor takes about 1.3 s to close after a save on the dev build, whatever the refresh does. That is the dev build's navigation render; measure it again on a release APK.
 
 **Process:**
+
 - Isolated worktrees are cut from `main`, not from `phase-3`, so a lane branch can carry `main`'s commits; merge `main` into the phase branch first.
 - The `.claude/workflows/pocket-wave.js` and `.claude/agents/pocket-lane.md` change (isolation) is still waiting for the owner.
 
