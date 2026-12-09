@@ -307,6 +307,10 @@ function PlanContent({
   const [opened, setOpened] = useState<string | null>(null);
   const axis = useSharedValue(0);
   const slide = sharedAxis(axis, reduced);
+  // Content that didn't come from the switcher (the first, or a month set
+  // elsewhere) mounts with no entering animation at all: an empty custom one
+  // left Plan's first content laid out but invisible on Android.
+  const [slides, setSlides] = useState(false);
 
   if (view.empty) {
     return (
@@ -404,6 +408,7 @@ function PlanContent({
 
   const changeMonth = (next: MonthKey) => {
     axis.value = monthDirection(month, next);
+    setSlides(true);
     setOpened(null);
     setPicked(next);
   };
@@ -461,7 +466,7 @@ function PlanContent({
         </Arrive>
         <Animated.View
           key={month}
-          entering={slide.entering}
+          entering={slides ? slide.entering : undefined}
           exiting={slide.exiting}
         >
           {resume ? (
