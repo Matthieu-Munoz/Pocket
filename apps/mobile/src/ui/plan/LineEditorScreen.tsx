@@ -551,7 +551,7 @@ function LineEditor({
               }
             />
           </FieldAnchors>
-          {line && offersSetAside(line) ? (
+          {line && offersSetAside(line, current) ? (
             <View style={styles.textButton}>
               <Button
                 variant="text"

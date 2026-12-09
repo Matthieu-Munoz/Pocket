@@ -309,99 +309,172 @@ export async function createInstalment(
 }
 
 /**
+ * The set-aside stored under the request's `billId`: its bill, the pot the
+ * bill is paid from, and the savings line (`savingsLineId`, else the latest
+ * one feeding the pot). Undefined when no line has that id; a 404 when the
+ * set-aside it made is no longer whole (its pot or savings line deleted).
+ */
+async function findSetAside(
+  db: DbOrTx,
+  billId: Id,
+  savingsLineId: Id | undefined,
+): Promise<SetAsideResponse | undefined> {
+  const bill = await db.query.lines.findFirst({
+    where: (l, { eq }) => eq(l.id, billId),
+  });
+  if (!bill) return undefined;
+  const potId = bill.paidFromPotId;
+  if (potId === null) throw notFound();
+  const pot = await db.query.pots.findFirst({
+    where: (p, { eq }) => eq(p.id, potId),
+  });
+  const savings = await db.query.lines.findFirst({
+    where: (l, { and, eq }) =>
+      savingsLineId
+        ? eq(l.id, savingsLineId)
+        : and(eq(l.potId, potId), eq(l.kind, "savings")),
+    orderBy: (l, { desc }) => [desc(l.createdAt)],
+  });
+  if (!pot || !savings) throw notFound();
+  return { bill, savings, pot };
+}
+
+/**
  * POST lines/set-aside, all or nothing in one transaction: the pot (the
  * given one, or a new one in a savings account: 409 otherwise) with its
  * target set to the bill's next occurrence; the bill line, automatic, paid
  * from the pot; the savings line feeding the pot (named after it), from
- * `fromMonth`, not automatic. An unknown pot, group or account is a 404.
+ * `fromMonth`, not automatic; and `replacesLineId` archived (`archiveLine`,
+ * as its route does). An unknown pot, group, account or line is a 404.
+ *
+ * Idempotent by `billId`, like an instalment by `id`: the same ids again
+ * (even with another body) return the stored set-aside and write nothing;
+ * `created` says whether this call wrote it (201) or found it (200).
  */
+export async function createSetAsideOnce(
+  db: Db,
+  input: z.input<typeof setAsideRequestSchema>,
+): Promise<{ response: SetAsideResponse; created: boolean }> {
+  const body = validate(setAsideRequestSchema, input);
+  const target = { targetAmount: body.billAmount, targetMonth: body.billMonth };
+  const { row, created } = await createOnce({
+    id: body.billId,
+    // A replay racing the first write loses on the new pot or the lines.
+    table: ["lines", "pots"],
+    find: (billId) => findSetAside(db, billId, body.savingsLineId),
+    create: () =>
+      orNotFound(() =>
+        db.transaction(async (tx) => {
+          let pot: Pot;
+          if ("potId" in body.pot) {
+            const potId = body.pot.potId;
+            const [found] = await tx
+              .select()
+              .from(pots)
+              .where(sql`${pots.id} = ${potId}`)
+              .for("no key update");
+            if (!found) throw notFound();
+            if (found.archivedAt !== null) {
+              throw invalid(ERROR_MESSAGES.invalid);
+            }
+            const [updated] = await tx
+              .update(pots)
+              .set(target)
+              .where(sql`${pots.id} = ${potId}`)
+              .returning();
+            if (!updated) throw notFound();
+            pot = updated;
+          } else {
+            const fresh = body.pot.newPot;
+            const account = await tx.query.accounts.findFirst({
+              columns: { kind: true },
+              where: (a, { eq }) => eq(a.id, fresh.accountId),
+            });
+            if (!account) throw notFound();
+            if (account.kind !== "savings") {
+              throw conflict(CONFLICT_MESSAGES.potNeedsSavingsAccount);
+            }
+            const sortOrder =
+              fresh.sortOrder ??
+              (await nextSortOrder(
+                tx,
+                pots,
+                sql`${pots.accountId} = ${fresh.accountId}`,
+              ));
+            const [inserted] = await tx
+              .insert(pots)
+              .values({
+                ...fresh,
+                ...target,
+                id: fresh.id ?? newId(),
+                sortOrder,
+              })
+              .returning();
+            if (!inserted) throw new Error("Insert returned no row");
+            pot = inserted;
+          }
+
+          const bill = await insertLine(
+            tx,
+            validate(lineCreateSchema, {
+              id: body.billId,
+              groupId: body.billGroupId,
+              name: body.billName,
+              kind: "bill",
+              amount: body.billAmount,
+              frequency: body.frequency,
+              anchorMonth: body.billMonth,
+              dueDay: body.billDueDay,
+              // Like the example's Assurance auto: counted from the first
+              // saving (the earlier of the two months; MonthKeys sort as
+              // strings).
+              startMonth: [body.fromMonth, body.billMonth].sort()[0],
+              automatic: true,
+              defaultAccountId: body.accountId,
+              paidFromPotId: pot.id,
+            }),
+          );
+          const savings = await insertLine(
+            tx,
+            validate(lineCreateSchema, {
+              id: body.savingsLineId,
+              groupId: body.savingsGroupId,
+              name: pot.name,
+              kind: "savings",
+              amount: body.monthlyAmount,
+              frequency: "monthly",
+              anchorMonth: body.fromMonth,
+              dueDay: body.savingsDueDay,
+              startMonth: body.fromMonth,
+              automatic: false,
+              defaultAccountId: body.accountId,
+              potId: pot.id,
+            }),
+          );
+          // The bill's own line: archived with the set-aside or not at all,
+          // so the bill is never planned twice.
+          if (body.replacesLineId) await archiveLine(tx, body.replacesLineId);
+          // Read back as a replay will (a savings line placed in the bill's
+          // group may have moved it down).
+          return (
+            (await findSetAside(tx, bill.id, savings.id)) ?? {
+              bill,
+              savings,
+              pot,
+            }
+          );
+        }),
+      ),
+  });
+  return { response: row, created };
+}
+
+/** createSetAsideOnce without the created flag. */
 export async function createSetAside(
   db: Db,
   input: z.input<typeof setAsideRequestSchema>,
 ): Promise<SetAsideResponse> {
-  const body = validate(setAsideRequestSchema, input);
-  const target = { targetAmount: body.billAmount, targetMonth: body.billMonth };
-  return orNotFound(() =>
-    db.transaction(async (tx) => {
-      let pot: Pot;
-      if ("potId" in body.pot) {
-        const potId = body.pot.potId;
-        const [found] = await tx
-          .select()
-          .from(pots)
-          .where(sql`${pots.id} = ${potId}`)
-          .for("no key update");
-        if (!found) throw notFound();
-        if (found.archivedAt !== null) throw invalid(ERROR_MESSAGES.invalid);
-        const [updated] = await tx
-          .update(pots)
-          .set(target)
-          .where(sql`${pots.id} = ${potId}`)
-          .returning();
-        if (!updated) throw notFound();
-        pot = updated;
-      } else {
-        const fresh = body.pot.newPot;
-        const account = await tx.query.accounts.findFirst({
-          columns: { kind: true },
-          where: (a, { eq }) => eq(a.id, fresh.accountId),
-        });
-        if (!account) throw notFound();
-        if (account.kind !== "savings") {
-          throw conflict(CONFLICT_MESSAGES.potNeedsSavingsAccount);
-        }
-        const sortOrder =
-          fresh.sortOrder ??
-          (await nextSortOrder(
-            tx,
-            pots,
-            sql`${pots.accountId} = ${fresh.accountId}`,
-          ));
-        const [created] = await tx
-          .insert(pots)
-          .values({ ...fresh, ...target, id: fresh.id ?? newId(), sortOrder })
-          .returning();
-        if (!created) throw new Error("Insert returned no row");
-        pot = created;
-      }
-
-      const bill = await insertLine(
-        tx,
-        validate(lineCreateSchema, {
-          groupId: body.billGroupId,
-          name: body.billName,
-          kind: "bill",
-          amount: body.billAmount,
-          frequency: body.frequency,
-          anchorMonth: body.billMonth,
-          dueDay: body.billDueDay,
-          // Like the example's Assurance auto: counted from the first saving
-          // (the earlier of the two months; MonthKeys sort as strings).
-          startMonth: [body.fromMonth, body.billMonth].sort()[0],
-          automatic: true,
-          defaultAccountId: body.accountId,
-          paidFromPotId: pot.id,
-        }),
-      );
-      const savings = await insertLine(
-        tx,
-        validate(lineCreateSchema, {
-          groupId: body.savingsGroupId,
-          name: pot.name,
-          kind: "savings",
-          amount: body.monthlyAmount,
-          frequency: "monthly",
-          anchorMonth: body.fromMonth,
-          dueDay: body.savingsDueDay,
-          startMonth: body.fromMonth,
-          automatic: false,
-          defaultAccountId: body.accountId,
-          potId: pot.id,
-        }),
-      );
-      return { bill, savings, pot };
-    }),
-  );
+  return (await createSetAsideOnce(db, input)).response;
 }
 
 /** createLineOnce without the created flag. */
@@ -473,7 +546,7 @@ export async function deleteLine(db: Db, id: Id): Promise<void> {
 }
 
 /** Repeated archiving keeps the first archive time. */
-export async function archiveLine(db: Db, id: Id): Promise<Line> {
+export async function archiveLine(db: DbOrTx, id: Id): Promise<Line> {
   const [row] = await db
     .update(lines)
     .set({

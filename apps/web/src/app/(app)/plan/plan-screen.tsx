@@ -57,7 +57,7 @@ import type { PlanView } from "@/ui/plan/plan-view";
 import { SetAsideDialog } from "@/ui/plan/set-aside-dialog";
 import {
   emptySetAsideForm,
-  SET_ASIDE_FREQUENCIES,
+  offersSetAside,
   type SetAsideForm,
   setAsideFromBill,
 } from "@/ui/plan/set-aside-form";
@@ -154,11 +154,8 @@ export function PlanScreen(props: PlanScreenProps) {
     lines: number;
   } | null>(null);
   const [instalmentOpen, setInstalmentOpen] = useState(false);
-  /** The set-aside dialog's starting form, and the bill it replaces (_Mettre de côté chaque mois_). */
-  const [setAside, setSetAside] = useState<{
-    form: SetAsideForm;
-    replaces: Line | null;
-  } | null>(null);
+  /** The set-aside dialog's starting form (from a bill: _Mettre de côté chaque mois_). */
+  const [setAside, setSetAside] = useState<SetAsideForm | null>(null);
   const [deleteAsk, setDeleteAsk] = useState<{
     line: Line;
     count: number;
@@ -257,17 +254,9 @@ export function PlanScreen(props: PlanScreenProps) {
     setInstalmentOpen(false);
     go(href({ line: line.id }));
   };
-  const onSetAsideSaved = async (made: SetAsideResponse) => {
-    const replaces = setAside?.replaces ?? null;
-    // The bill's own line is now the set-aside's: the old one is archived
-    // (its history stays), so the bill isn't planned twice.
-    if (replaces) {
-      try {
-        await api.linesArchive({ params: { id: replaces.id } });
-      } catch (error) {
-        fail(error);
-      }
-    }
+  // From a bill, the request archives the bill's own line in the same write
+  // (`replacesLineId`; its history stays), so the bill isn't planned twice.
+  const onSetAsideSaved = (made: SetAsideResponse) => {
     setSetAside(null);
     go(href({ line: made.bill.id }));
   };
@@ -665,8 +654,7 @@ export function PlanScreen(props: PlanScreenProps) {
       {
         label: "Provision",
         icon: "add",
-        onSelect: () =>
-          setSetAside({ form: emptySetAsideForm(setAsideCtx), replaces: null }),
+        onSelect: () => setSetAside(emptySetAsideForm(setAsideCtx)),
       },
       { label: "Nouveau groupe", icon: "add", onSelect: newGroup },
       { label: "Lignes archivées", icon: "archive", href: "/plan?archived=1" },
@@ -842,14 +830,9 @@ export function PlanScreen(props: PlanScreenProps) {
     const { line, transactionCount } = selection;
     const progress = instalments.get(line.id);
     const lineGroup = groups.find((g) => g.id === line.groupId);
-    // plan.md § Set-aside: a non-monthly bill not yet paid from a pot.
-    const canSetAside =
-      online &&
-      line.archivedAt === null &&
-      line.kind === "bill" &&
-      line.paidFromPotId === null &&
-      line.instalmentCount === null &&
-      (SET_ASIDE_FREQUENCIES as readonly string[]).includes(line.frequency);
+    // plan.md § Set-aside: a non-monthly bill not yet paid from a pot, with
+    // an occurrence left.
+    const canSetAside = online && offersSetAside(line, current);
     detail = (
       <LineEditor
         key={`${line.id}-${line.updatedAt}`}
@@ -878,12 +861,7 @@ export function PlanScreen(props: PlanScreenProps) {
             variant="text"
             icon="savings"
             className="mt-4 self-start"
-            onClick={() =>
-              setSetAside({
-                form: setAsideFromBill(line, setAsideCtx),
-                replaces: line,
-              })
-            }
+            onClick={() => setSetAside(setAsideFromBill(line, setAsideCtx))}
           >
             Mettre de côté chaque mois
           </Button>
@@ -991,7 +969,7 @@ export function PlanScreen(props: PlanScreenProps) {
         onSaved={onInstalmentSaved}
       />
       <SetAsideDialog
-        initial={setAside?.form ?? null}
+        initial={setAside}
         ctx={setAsideCtx}
         onClose={() => setSetAside(null)}
         onSaved={onSetAsideSaved}

@@ -17,8 +17,9 @@ import { Select } from "@/ui/system/select";
 import { TextField } from "@/ui/system/text-field";
 import { DiscardDialog } from "./discard-dialog";
 import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
-import { monthOptions } from "./line-form";
 import {
+  billMonthOptions,
+  fromMonthOptions,
   potSelectValue,
   SET_ASIDE_FIELDS,
   SET_ASIDE_FREQUENCIES,
@@ -27,6 +28,9 @@ import {
   type SetAsideField,
   type SetAsideForm,
   type SetAsideFrequency,
+  type SetAsideIds,
+  type SetAsideSaveState,
+  sendSetAside,
   setAsideFormView,
   setSetAsideBill,
   setSetAsidePot,
@@ -45,7 +49,7 @@ export type SetAsideDialogProps = {
   initial: SetAsideForm | null;
   ctx: SetAsideContext;
   onClose: () => void;
-  /** The bill, the savings line and the pot made. */
+  /** The bill, the savings line and the pot made (and the bill's own line archived). */
   onSaved: (made: SetAsideResponse) => Promise<void> | void;
 };
 
@@ -53,7 +57,8 @@ export type SetAsideDialogProps = {
  * _Provision_ (plan.md § Set-aside (provision)): the bill, its pot (an
  * existing one or _Nouvelle poche dans …_), _À mettre de côté_ proposed from
  * the cycle (or the catch-up, to pick), _depuis_, and _Pocket crée :_ the
- * objects `POST lines/set-aside` makes.
+ * objects `POST lines/set-aside` makes (archiving the bill's own line in the
+ * same write, from _Mettre de côté chaque mois_).
  */
 export function SetAsideDialog(props: SetAsideDialogProps) {
   return (
@@ -80,12 +85,22 @@ function SetAsideDialogForm({
   const formId = useId();
   const fieldId = (f: SetAsideField) => `${formId}-${f}`;
   const formRef = useRef<HTMLFormElement>(null);
-  // Once per dialog: a retry after a lost answer reuses the pot.
-  const [potId] = useState<Id>(newId);
+  // Once per dialog: a retry after a lost answer names the same pot, bill
+  // and savings line, which the server returns instead of writing twice.
+  const [ids] = useState<SetAsideIds>(() => ({
+    potId: newId() as Id,
+    billId: newId() as Id,
+    savingsLineId: newId() as Id,
+  }));
   const [form, setForm] = useState<SetAsideForm>(initial);
   const [errors, setErrors] = useState<SetAsideErrors>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // An answer lost (no connection, a 5xx): the set-aside may be on the
+  // server, so the fields lock and _Réessayer_ sends the same body.
+  const saved = useRef<SetAsideSaveState>({ sent: null });
+  const [locked, setLocked] = useState(false);
+  const readOnly = saving || locked;
   const [confirmLeave, setConfirmLeave] = useState(false);
   const invalid = useInvalidSubmit();
 
@@ -109,8 +124,8 @@ function SetAsideDialogForm({
   const payingAccounts = ctx.accounts.filter(
     (a) => a.kind !== "loan" && a.archivedAt === null,
   );
-  const months = monthOptions(form.firstBillMonth, 0, 24);
-  const fromMonths = monthOptions(ctx.current, 12, 12);
+  const months = billMonthOptions(form);
+  const fromMonths = fromMonthOptions(form);
   // The catch-up is a choice (plan.md): the cycle's figure or the catch-up's.
   const pick =
     view.catchUp && form.monthly === view.catchUp.monthly ? "catchUp" : "cycle";
@@ -118,7 +133,7 @@ function SetAsideDialogForm({
   const save = async () => {
     if (saving) return;
     setFormError(null);
-    const result = validateSetAsideForm(form, ctx, potId);
+    const result = validateSetAsideForm(form, ctx, ids);
     if (!result.ok) {
       setErrors(result.errors);
       invalid.report(
@@ -129,9 +144,14 @@ function SetAsideDialogForm({
     setErrors({});
     setSaving(true);
     try {
+      const made = await sendSetAside(result.body, saved.current, (body) =>
+        api.linesSetAside({ body }),
+      );
+      setLocked(false);
       // The dialog stays saving until the screen is done with what was made.
-      await onSaved(await api.linesSetAside({ body: result.body }));
+      await onSaved(made);
     } catch (error) {
+      setLocked(saved.current.sent !== null);
       setFormError(apiErrorMessage(error));
     } finally {
       setSaving(false);
@@ -156,7 +176,7 @@ function SetAsideDialogForm({
         label={"Pour quelle charge\u202f?"}
         value={form.billName}
         autoComplete="off"
-        readOnly={saving}
+        readOnly={readOnly}
         errorText={errors.billName}
         onChange={(event) =>
           update({ ...form, billName: event.target.value }, ["billName"])
@@ -166,7 +186,7 @@ function SetAsideDialogForm({
         id={fieldId("billAmount")}
         label="Montant"
         value={form.billAmount}
-        readOnly={saving}
+        readOnly={readOnly}
         errorText={errors.billAmount}
         onValueChange={(billAmount, billAmountError) =>
           update(setSetAsideBill(form, { billAmount, billAmountError }), [
@@ -179,7 +199,7 @@ function SetAsideDialogForm({
         label="Fréquence"
         options={FREQUENCY_OPTIONS}
         value={form.frequency}
-        readOnly={saving}
+        readOnly={readOnly}
         onChange={(event) =>
           update(
             setSetAsideBill(form, {
@@ -193,7 +213,7 @@ function SetAsideDialogForm({
         label="Mois"
         options={months}
         value={form.billMonth}
-        readOnly={saving}
+        readOnly={readOnly}
         onChange={(event) =>
           update(
             setSetAsideBill(form, {
@@ -210,7 +230,7 @@ function SetAsideDialogForm({
         inputMode="numeric"
         autoComplete="off"
         short
-        readOnly={saving}
+        readOnly={readOnly}
         supportingText="du mois"
         errorText={errors.billDueDay}
         onChange={(event) =>
@@ -227,7 +247,7 @@ function SetAsideDialogForm({
           ...liveGroups.map((g) => ({ value: g.id, label: g.name })),
         ]}
         value={form.billGroupId}
-        readOnly={saving}
+        readOnly={readOnly}
         errorText={errors.billGroupId}
         onChange={(event) =>
           update({ ...form, billGroupId: event.target.value }, ["billGroupId"])
@@ -238,7 +258,7 @@ function SetAsideDialogForm({
           label="Compte"
           options={payingAccounts.map((a) => ({ value: a.id, label: a.name }))}
           value={form.accountId ?? payingAccounts[0]?.id ?? ""}
-          readOnly={saving}
+          readOnly={readOnly}
           onChange={(event) =>
             update({ ...form, accountId: event.target.value || null }, [])
           }
@@ -249,7 +269,7 @@ function SetAsideDialogForm({
         label="Poche"
         options={view.potOptions}
         value={potSelectValue(form)}
-        readOnly={saving}
+        readOnly={readOnly}
         errorText={errors.pot}
         onChange={(event) =>
           update(setSetAsidePot(form, event.target.value), ["pot"])
@@ -260,7 +280,7 @@ function SetAsideDialogForm({
         label="À mettre de côté"
         supportingText="par mois"
         value={form.monthly}
-        readOnly={saving}
+        readOnly={readOnly}
         errorText={errors.monthly}
         onValueChange={(monthly) =>
           update({ ...form, monthly, monthlyTyped: true }, ["monthly"])
@@ -271,10 +291,15 @@ function SetAsideDialogForm({
           legend="À mettre de côté"
           value={pick}
           options={[
-            { value: "cycle", label: view.proposed },
-            { value: "catchUp", label: view.catchUp.text },
+            { value: "cycle", label: view.proposed, disabled: readOnly },
+            {
+              value: "catchUp",
+              label: view.catchUp.text,
+              disabled: readOnly,
+            },
           ]}
           onChange={(value) =>
+            readOnly ||
             update(
               {
                 ...form,
@@ -294,7 +319,7 @@ function SetAsideDialogForm({
         label="depuis"
         options={fromMonths}
         value={form.fromMonth}
-        readOnly={saving}
+        readOnly={readOnly}
         onChange={(event) =>
           update(
             setSetAsideBill(form, {

@@ -6,6 +6,7 @@ import {
   type Id,
   instalmentRequestSchema,
   type Line,
+  monthsBetween,
   type SetAsideRequest,
   setAsideRequestSchema,
 } from "@pocket/shared";
@@ -32,9 +33,11 @@ import {
   offersSetAside,
   potOptions,
   type SetAsideForm,
+  type SetAsideSaveState,
   saveSetAside,
   savingsGroupFor,
   setAsideFromBill,
+  setSetAsideBill,
   summaryOf,
   validateSetAside,
 } from "./set-aside-form";
@@ -182,6 +185,7 @@ describe("the instalment progress", () => {
 
 describe("the set-aside form (plan.md § Set-aside (provision))", () => {
   const b = bootstrapFixture();
+  const IDS = { potId: tid(9), billId: tid(10), savingsLineId: tid(11) };
   const assurance: SetAsideForm = {
     ...emptySetAsideForm(month("2026-08")),
     billName: "Assurance auto",
@@ -235,7 +239,7 @@ describe("the set-aside form (plan.md § Set-aside (provision))", () => {
       groups: b.groups,
       lines: b.lines,
       defaultAccountId: ids.accounts.compteCourant,
-      newPotId: tid(9),
+      ids: IDS,
     });
     expect(result.ok ? null : result.fields).toEqual([
       "billName",
@@ -253,10 +257,12 @@ describe("the set-aside form (plan.md § Set-aside (provision))", () => {
       groups: b.groups,
       lines: b.lines,
       defaultAccountId: ids.accounts.compteCourant,
-      newPotId: tid(9),
+      ids: IDS,
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
+    // A new set-aside replaces no line.
+    expect("replacesLineId" in result.body).toBe(false);
     expect(result.body).toMatchObject({
       billName: "Assurance auto",
       billAmount: 35000,
@@ -267,6 +273,8 @@ describe("the set-aside form (plan.md § Set-aside (provision))", () => {
       savingsGroupId: ids.groups.epargne,
       monthlyAmount: 2917,
       fromMonth: "2026-08",
+      billId: tid(10),
+      savingsLineId: tid(11),
       pot: {
         newPot: {
           id: tid(9),
@@ -286,13 +294,8 @@ describe("the set-aside form (plan.md § Set-aside (provision))", () => {
       ...(b.lines.find((l) => l.id === ids.lines.assuranceAuto) as Line),
       paidFromPotId: null,
     };
-    expect(offersSetAside(yearly)).toBe(true);
-    const form = setAsideFromBill(yearly, {
-      current: DEC,
-      today: date("2026-12-10"),
-      rules: b.rules,
-      transactions: b.transactions,
-    });
+    expect(offersSetAside(yearly, DEC)).toBe(true);
+    const form = setAsideFromBill(yearly, DEC);
     expect(form).toMatchObject({
       billName: yearly.name,
       billAmount: yearly.amount,
@@ -303,18 +306,41 @@ describe("the set-aside form (plan.md § Set-aside (provision))", () => {
       fromBill: yearly.id,
       pot: null,
     });
+    // It replaces the bill's own line, in the same request.
+    const result = form
+      ? validateSetAside(
+          { ...form, pot: `pot:${ids.pots.voyage}` },
+          {
+            groups: b.groups,
+            lines: b.lines,
+            defaultAccountId: ids.accounts.compteCourant,
+            ids: IDS,
+          },
+        )
+      : null;
+    expect(result?.ok && result.body).toMatchObject({
+      billId: tid(10),
+      savingsLineId: tid(11),
+      replacesLineId: yearly.id,
+    });
     const loyer = b.lines.find((l) => l.id === ids.lines.loyer) as Line;
-    expect(offersSetAside(loyer)).toBe(false);
+    expect(offersSetAside(loyer, DEC)).toBe(false);
     expect(
       offersSetAside(
         b.lines.find((l) => l.id === ids.lines.assuranceAuto) as Line,
+        DEC,
       ),
     ).toBe(false);
   });
 
-  describe("Réessayer after an answer lost (review: never created twice)", () => {
+  describe("Réessayer after an answer lost (review: one request, never written twice)", () => {
     const voyage = ids.pots.voyage as Id;
-    const bodyFor = (pot: SetAsideRequest["pot"]): SetAsideRequest => ({
+    const bodyFor = (
+      fields: Partial<SetAsideRequest> = {},
+    ): SetAsideRequest => ({
+      billId: tid(10),
+      savingsLineId: tid(11),
+      replacesLineId: ids.lines.assuranceAuto as Id,
       billName: "Assurance auto",
       billAmount: c(35000),
       frequency: "yearly",
@@ -323,132 +349,74 @@ describe("the set-aside form (plan.md § Set-aside (provision))", () => {
       billGroupId: ids.groups.transport as Id,
       savingsGroupId: ids.groups.epargne as Id,
       accountId: ids.accounts.compteCourant as Id,
-      pot,
+      pot: { potId: voyage },
       monthlyAmount: c(2917),
       fromMonth: month("2026-08"),
       savingsDueDay: 30,
+      ...fields,
     });
-    // A server that commits every POST, then (the first time) loses its answer.
-    const server = (lostAnswers: number) => {
-      const s = {
-        pots: b.pots.map((p) => ({ ...p })),
-        lines: b.lines.map((l) => ({ ...l })),
-        posts: 0,
-        archived: [] as Id[],
-        lost: lostAnswers,
+    // A server idempotent on billId that commits every POST, then (the first
+    // `lost` times) loses its answer.
+    const server = (lost: number) => {
+      const s = { sent: [] as SetAsideRequest[], made: new Set<Id>(), lost };
+      const post = async (body: SetAsideRequest) => {
+        s.sent.push(body);
+        if (body.billId) s.made.add(body.billId);
+        if (s.lost > 0) {
+          s.lost -= 1;
+          throw new ApiError(0, "network", "lost");
+        }
+        return {};
       };
-      let n = 100;
-      const deps = {
-        lines: b.lines,
-        async post(body: SetAsideRequest) {
-          if ("newPot" in body.pot) {
-            const id = body.pot.newPot.id as Id;
-            if (s.pots.some((p) => p.id === id))
-              throw new ApiError(400, "invalid", "pot exists");
-            s.pots.push({
-              ...(s.pots[0] as (typeof s.pots)[number]),
-              id,
-              name: body.pot.newPot.name,
-            });
-          }
-          const potId =
-            "potId" in body.pot ? body.pot.potId : (body.pot.newPot.id as Id);
-          s.posts += 1;
-          s.lines.push({
-            ...(b.lines.find((l) => l.id === ids.lines.loyer) as Line),
-            id: tid(++n),
-            name: body.billName,
-            paidFromPotId: potId,
-          });
-          if (s.lost > 0) {
-            s.lost -= 1;
-            throw new ApiError(0, "network", "lost");
-          }
-          return {};
-        },
-        async archive(id: Id) {
-          s.archived.push(id);
-        },
-        async reload() {
-          return { pots: s.pots, lines: s.lines };
-        },
-      };
-      return { s, deps };
-    };
-    const lostThenRetry = async (body: SetAsideRequest) => {
-      const { s, deps } = server(1);
-      const state = { created: false, sent: null };
-      await expect(
-        saveSetAside(body, ids.lines.assuranceAuto as Id, state, deps),
-      ).rejects.toThrow("lost");
-      await saveSetAside(body, ids.lines.assuranceAuto as Id, state, deps);
-      return s;
+      return { s, post };
     };
 
-    it("into an existing pot: one bill, the retry only archives the old one", async () => {
-      const s = await lostThenRetry(bodyFor({ potId: voyage }));
-      expect(s.posts).toBe(1);
-      expect(
-        s.lines.filter(
-          (l) => l.paidFromPotId === voyage && l.name === "Assurance auto",
-        ),
-      ).toHaveLength(1);
-      expect(s.archived).toEqual([ids.lines.assuranceAuto]);
-    });
-
-    it("into a new pot: the retry finds the pot instead of failing on it forever", async () => {
-      const s = await lostThenRetry(
-        bodyFor({
-          newPot: {
-            id: tid(9),
-            accountId: ids.accounts.livretA as Id,
-            name: "Provision assurance auto",
-            icon: "savings",
-            startingBalance: c(0),
-          },
-        }),
+    it("no answer: the retry sends the same body, ids and replaced line included, and no second archive", async () => {
+      const { s, post } = server(1);
+      const state: SetAsideSaveState = { sent: null };
+      await expect(saveSetAside(bodyFor(), state, post)).rejects.toThrow(
+        "lost",
       );
-      expect(s.posts).toBe(1);
-      expect(s.archived).toEqual([ids.lines.assuranceAuto]);
-    });
-
-    it("an answer that says it didn't land (4xx): the retry sends it again", async () => {
-      const { s, deps } = server(0);
-      const state = { created: false, sent: null };
-      const failing = {
-        ...deps,
-        post: async () => {
-          throw new ApiError(400, "invalid", "nope");
-        },
-      };
-      const body = bodyFor({ potId: voyage });
-      await expect(saveSetAside(body, null, state, failing)).rejects.toThrow();
+      await saveSetAside(bodyFor(), state, post);
+      expect(s.sent).toEqual([bodyFor(), bodyFor()]);
+      expect(s.made.size).toBe(1);
       expect(state.sent).toBeNull();
-      await saveSetAside(body, null, state, deps);
-      expect(s.posts).toBe(1);
     });
 
-    it("lost, and it never landed: the retry checks, then sends it once", async () => {
-      const { s, deps } = server(0);
-      const state = { created: false, sent: null };
-      const body = bodyFor({ potId: voyage });
+    it("no answer locks the form: a retry after an edit still sends the first body", async () => {
+      const { s, post } = server(1);
+      const state: SetAsideSaveState = { sent: null };
+      await expect(saveSetAside(bodyFor(), state, post)).rejects.toThrow();
+      expect(state.sent).toEqual(bodyFor());
+      await saveSetAside(bodyFor({ billAmount: c(60000) }), state, post);
+      expect(s.sent.map((b) => b.billAmount)).toEqual([35000, 35000]);
+    });
+
+    it("a 5xx locks it too; an answer that says it didn't land (4xx) unlocks it", async () => {
+      const state: SetAsideSaveState = { sent: null };
       await expect(
-        saveSetAside(body, null, state, {
-          ...deps,
-          post: async () => {
-            throw new ApiError(503, "unavailable", "down");
-          },
+        saveSetAside(bodyFor(), state, async () => {
+          throw new ApiError(503, "unavailable", "down");
         }),
       ).rejects.toThrow();
-      await saveSetAside(body, null, state, deps);
-      expect(s.posts).toBe(1);
-      expect(state.created).toBe(true);
+      expect(state.sent).not.toBeNull();
+      await expect(
+        saveSetAside(bodyFor(), state, async () => {
+          throw new ApiError(400, "invalid", "nope");
+        }),
+      ).rejects.toThrow();
+      expect(state.sent).toBeNull();
+      const { s, post } = server(0);
+      await saveSetAside(bodyFor({ billAmount: c(60000) }), state, post);
+      expect(s.sent.map((b) => b.billAmount)).toEqual([60000]);
     });
   });
 
   describe("from a bill whose occurrence falls this month (review: never a second payment)", () => {
     // Assurance auto, yearly, anchored in juillet, due the 5th; the owner
-    // opens its editor on 10 juillet 2027.
+    // opens its editor in juillet 2027. The bill's own line, archived with
+    // the set-aside, still plans juillet (archivedBefore): this juillet is
+    // its, paid or not, and the set-aside starts at the next one.
     const JUL = month("2027-07");
     const yearly: Line = {
       ...(b.lines.find((l) => l.id === ids.lines.assuranceAuto) as Line),
@@ -457,25 +425,9 @@ describe("the set-aside form (plan.md § Set-aside (provision))", () => {
       startMonth: month("2026-07"),
       dueDay: 5,
     };
-    const logged = {
-      lineId: yearly.id,
-      deletedAt: null,
-      countsFor: JUL,
-      date: date("2027-07-05"),
-    };
-    const at = (
-      line: Line,
-      transactions: Parameters<typeof setAsideFromBill>[1]["transactions"],
-    ) =>
-      setAsideFromBill(line, {
-        current: JUL,
-        today: date("2027-07-10"),
-        rules: b.rules,
-        transactions,
-      });
 
     it("already logged this month: starts from next juillet, at 29,17 € a month, not the whole bill", () => {
-      const form = at({ ...yearly, dueDay: 30 }, [logged]);
+      const form = setAsideFromBill({ ...yearly, dueDay: 30 }, JUL);
       expect(form?.billMonth).toBe("2028-07");
       expect(form && monthlyOf(form)).toBe(2917);
       expect(
@@ -487,16 +439,103 @@ describe("the set-aside form (plan.md § Set-aside (provision))", () => {
     });
 
     it("its due day has passed (due or logged by now): next juillet too", () => {
-      expect(at(yearly, [])?.billMonth).toBe("2028-07");
+      expect(setAsideFromBill(yearly, JUL)?.billMonth).toBe("2028-07");
     });
 
-    it("still to come this month, nothing logged: this juillet", () => {
-      const form = at({ ...yearly, dueDay: 30 }, [
-        { ...logged, deletedAt: "2027-07-06T08:00:00.000Z" },
-        { ...logged, countsFor: month("2026-07"), date: date("2026-07-05") },
-      ]);
-      expect(form?.billMonth).toBe("2027-07");
-      expect(form?.firstBillMonth).toBe("2027-07");
+    it("still to come this month, nothing logged: next juillet too", () => {
+      const form = setAsideFromBill({ ...yearly, dueDay: 30 }, JUL);
+      expect(form?.billMonth).toBe("2028-07");
+      expect(form?.firstBillMonth).toBe("2027-08");
+    });
+  });
+
+  // The spec's example (plan.md § Set-aside, 02-concepts § Set-aside):
+  // Assurance auto, 350 € yearly, due 30 juillet, set up in juillet 2026
+  // once this juillet's bill is the old line's: 29,17 € a month from août,
+  // twelve payments (350,04 €) ready for 30 juillet 2027.
+  describe("one cycle is exactly one cycle (review)", () => {
+    const JUL = month("2026-07");
+    const yearly: Line = {
+      ...(b.lines.find((l) => l.id === ids.lines.assuranceAuto) as Line),
+      paidFromPotId: null,
+      anchorMonth: month("2025-07"),
+      startMonth: month("2025-07"),
+    };
+
+    it("from the bill in juillet: twelve payments of 29,17 € from août (350,04 €), not thirteen", () => {
+      const form = setAsideFromBill(yearly, JUL);
+      if (!form) throw new Error("no form");
+      expect(form.billMonth).toBe("2027-07");
+      expect(form.fromMonth).toBe("2026-08");
+      expect(monthlyOf(form)).toBe(2917);
+      const payments = monthsBetween(form.fromMonth, form.billMonth ?? JUL) + 1;
+      expect(payments).toBe(12);
+      expect((monthlyOf(form) ?? 0) * payments).toBe(35004);
+    });
+
+    it("Mois moved a whole cycle on: depuis follows to the month after this one", () => {
+      const start = { ...emptySetAsideForm(JUL), billAmount: c(35000) };
+      const later = setSetAsideBill(start, { billMonth: month("2027-07") });
+      expect(later.fromMonth).toBe("2026-08");
+      expect(monthlyOf(later)).toBe(2917);
+      expect(
+        setSetAsideBill(later, { billMonth: month("2027-06") }).fromMonth,
+      ).toBe(JUL);
+    });
+
+    it("a depuis the owner picked stays when Mois moves", () => {
+      const picked = setSetAsideBill(emptySetAsideForm(JUL), {
+        fromMonth: month("2026-10"),
+      });
+      expect(
+        setSetAsideBill(picked, { billMonth: month("2027-07") }).fromMonth,
+      ).toBe("2026-10");
+    });
+  });
+
+  describe("a bill that ends (review: endMonth)", () => {
+    const yearly: Line = {
+      ...(b.lines.find((l) => l.id === ids.lines.assuranceAuto) as Line),
+      paidFromPotId: null,
+      anchorMonth: month("2026-03"),
+      startMonth: month("2026-03"),
+    };
+
+    it("no occurrence left (it ends before the next one): no Mettre de côté chaque mois", () => {
+      expect(offersSetAside(yearly, DEC)).toBe(true);
+      const ended = { ...yearly, endMonth: month("2027-02") };
+      expect(offersSetAside(ended, DEC)).toBe(false);
+      expect(setAsideFromBill(ended, DEC)).toBeNull();
+      expect(
+        offersSetAside({ ...yearly, endMonth: month("2027-03") }, DEC),
+      ).toBe(true);
+    });
+
+    it("Mois never offers a month after its end", () => {
+      const form = setAsideFromBill(
+        { ...yearly, frequency: "every6", endMonth: month("2027-04") },
+        DEC,
+      );
+      if (!form) throw new Error("no form");
+      expect(form.billMonth).toBe("2027-03");
+      expect(form.lastBillMonth).toBe("2027-04");
+      expect(
+        billMonthOptions(
+          form.firstBillMonth,
+          form.frequency,
+          form.billMonth,
+          form.lastBillMonth,
+        ).map((o) => o.value),
+      ).toEqual(["2027-01", "2027-02", "2027-03", "2027-04"]);
+    });
+
+    it("a bill not started yet: its first occurrence", () => {
+      const later = {
+        ...yearly,
+        anchorMonth: month("2028-03"),
+        startMonth: month("2028-03"),
+      };
+      expect(setAsideFromBill(later, DEC)?.billMonth).toBe("2028-03");
     });
   });
 

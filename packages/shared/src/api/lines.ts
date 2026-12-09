@@ -84,8 +84,20 @@ export const setAsidePotSchema = z.union([
  * _Provision_: a non-monthly bill paid from a pot, and the savings line that
  * fills the pot (`monthlyAmount` from `fromMonth`, proposed by the engine's
  * `setAsideMonthly`).
+ *
+ * Idempotent by the client's `billId` (with `savingsLineId` and a new pot's
+ * `newPot.id`), like `POST lines/instalment` by `id`: the same ids again
+ * return the stored set-aside without writing. `replacesLineId` (the bill's
+ * own line, _Mettre de côté chaque mois_) is archived in the same
+ * transaction, so the set-aside and the archive land together or not at all.
  */
 export const setAsideRequestSchema = z.object({
+  /** The bill line's id, chosen by the client. */
+  billId: idSchema.optional(),
+  /** The savings line's id, chosen by the client. */
+  savingsLineId: idSchema.optional(),
+  /** The line the set-aside's bill replaces: archived with it. */
+  replacesLineId: idSchema.optional(),
   billName: z
     .string()
     .refine(hasNoNul, NO_NUL)
