@@ -16,9 +16,12 @@
 //     `rejected` `conflict` (23505, 23503) or `invalid`, recorded;
 //   - anything else (a deadlock, a lost connection, a bug) answers `rejected`
 //     `invalid` without a ledger row, so a resend tries it again.
-// - Kinds not implemented yet (`transfer.done`), unknown kinds and ops their schema refuses answer `invalid` without
-//   reaching the service; they write nothing and aren't recorded, so the same
-//   op can go through once its kind exists.
+// - Kinds not implemented yet (`transfer.done`), unknown kinds and ops their
+//   schema refuses answer `invalid` without reaching the service; they write
+//   nothing and aren't recorded, so the same op can go through once its kind
+//   exists. `due.validate` and `due.skip` go through the due service (phase
+//   3), idempotent by op id like the rest; a closed month is `conflict`.
+// - Automatic entries due by today are logged first (`ensureAutomaticLogged`).
 // - A batch holds at most SYNC_BATCH_MAX ops (400 above).
 import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
