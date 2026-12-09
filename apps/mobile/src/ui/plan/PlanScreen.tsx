@@ -29,10 +29,10 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import { useSharedMonth } from "../activity/session";
 import { COPY } from "../copy";
 import { springFor } from "../motion";
 import { EmptyState } from "../pocket/EmptyState";
+import { useSharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { Screen } from "../system/Screen";
 import { ArrivalScope, Arrive } from "./Arrival";

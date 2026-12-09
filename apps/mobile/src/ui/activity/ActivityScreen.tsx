@@ -38,6 +38,7 @@ import { MonthNote, MonthSwitcher } from "../plan/MonthSwitcher";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { useSessionSet } from "../session-store";
+import { useSharedMonth } from "../shared-month";
 import { SyncStatusButton } from "../sync/SyncStatusButton";
 import { AddButton } from "../system/AddButton";
 import { Button } from "../system/Button";
@@ -60,11 +61,7 @@ import { pushDays } from "./list-items";
 import { isOlderMonth, monthRows } from "./month-rows";
 import { openAdd, openPlan } from "./routes";
 import { SearchView } from "./SearchView";
-import {
-  useSessionFilters,
-  useSessionSearchOpen,
-  useSharedMonth,
-} from "./session";
+import { useSessionFilters, useSessionSearchOpen } from "./session";
 import { useDelete } from "./useDelete";
 import { hiddenFetched, useOlderMonth } from "./useOlderMonth";
 

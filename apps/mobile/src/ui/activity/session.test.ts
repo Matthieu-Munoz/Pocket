@@ -10,7 +10,7 @@ const navigate = vi.fn();
 vi.mock("expo-router", () => ({ router: { navigate, push: vi.fn() } }));
 
 const { openPlan } = await import("./routes");
-const { sharedMonth } = await import("./session");
+const { sharedMonth } = await import("../shared-month");
 
 const jan = "2027-01" as MonthKey;
 
