@@ -5,8 +5,9 @@
 // changed amount (patterns § Editing plan amounts from a month) and
 // _Montants différents_ with _Changer pour un mois_; _Enregistrer_ pinned at
 // the bottom. Writes go online through the API; the editor leaves as soon as
-// the server has the write and the cache is fetched again behind it
-// (`refreshBehind`). Offline, Plan is read only: every write control is off
+// the server has the write, and the cache is fetched again once it has gone
+// (`refreshBehind`, `leaveGate`). A month's amount set or deleted shows in
+// _Montants différents_ at once, before the refresh lands. Offline, Plan is read only: every write control is off
 // with _Pas de connexion. Le plan se modifie en ligne._
 import {
   AlertDialog,
@@ -57,14 +58,19 @@ import {
   type AmountScope,
   amountScopeDefault,
   dropsOverrides,
-  lineOverridesOf,
   monthScopeSummary,
   overrideAmountLabel,
   overrideDefaultMonth,
   scopedSave,
   shownScope,
 } from "./editor-scope";
-import { makeRefreshBehind, writeThenLeave } from "./editor-writes";
+import {
+  leaveGate,
+  makeRefreshBehind,
+  type OverrideEdit,
+  overridesWithEdits,
+  writeThenLeave,
+} from "./editor-writes";
 import { FormError } from "./FormError";
 import { invalidAnnouncement, invalidFields } from "./form-errors";
 import { kindForGroup } from "./group-style";
@@ -208,6 +214,13 @@ function LineEditor({
   const [discard, setDiscard] = useState<(() => void) | null>(null);
   // A new line's id, chosen once: a second press after a lost answer patches it.
   const [newLineId] = useState(newId);
+  // Month overrides written from here, shown before the refresh brings them.
+  const [overrideEdits, setOverrideEdits] = useState<OverrideEdit[]>([]);
+  // The month whose override is being deleted: its button is off meanwhile.
+  const [removing, setRemoving] = useState<MonthKey | null>(null);
+  // The refresh after a write that closes the editor starts once it has gone.
+  const [afterGone] = useState(leaveGate);
+  useEffect(() => () => afterGone.gone(), [afterGone]);
   const offerScope = line
     ? amountScopeDefault({
         frequency: line.frequency,
@@ -223,7 +236,9 @@ function LineEditor({
     line !== null && shownScope(offerScope, start, form) !== null;
   const readOnly = saving || !online;
   const dirty = formChanged(start, form);
-  const overrides = line ? lineOverridesOf(line.id, data.overrides) : [];
+  const overrides = line
+    ? overridesWithEdits(line.id, data.overrides, overrideEdits)
+    : [];
   const shownOverrides = dropsOverrides(start, form) ? [] : overrides;
 
   // Leaving with changes asks once (patterns § Leaving unsaved changes).
@@ -262,7 +277,12 @@ function LineEditor({
           )
         : null;
 
-  const leave = () => setLeaving(() => goBack);
+  const leave = (then?: () => void) => {
+    if (then) afterGone.arm(then);
+    setLeaving(() => goBack);
+  };
+  const editOverride = (edit: OverrideEdit) =>
+    setOverrideEdits((edits) => [...edits, edit]);
 
   const save = async () => {
     if (saving || !online) return;
@@ -388,10 +408,14 @@ function LineEditor({
   };
 
   const removeOverride = async (target: Line, o: LineOverride) => {
+    if (removing) return;
+    setRemoving(o.month);
     try {
       await api.lineOverridesDelete({
         params: { id: target.id, month: o.month },
       });
+      // Gone from the list now; the cache follows when the refresh lands.
+      editOverride({ month: o.month, override: null });
       void refreshBehind().catch(noop);
       snackbar.show({
         message: overrideRemoved(monthWords(o.month, current)),
@@ -404,7 +428,10 @@ function LineEditor({
                 body: { amount: o.amount },
               })
               .then(
-                () => refreshBehind().catch(noop),
+                (back) => {
+                  editOverride({ month: o.month, override: back });
+                  return refreshBehind().catch(noop);
+                },
                 (e) => snackbar.show({ message: writeErrorMessage(e) }),
               );
           },
@@ -412,6 +439,8 @@ function LineEditor({
       });
     } catch (error) {
       snackbar.show({ message: writeErrorMessage(error) });
+    } finally {
+      setRemoving(null);
     }
   };
 
@@ -510,7 +539,7 @@ function LineEditor({
                   <IconButton
                     icon="delete"
                     label={C.remove}
-                    disabled={!online}
+                    disabled={!online || removing === o.month}
                     onPress={() => void removeOverride(line, o)}
                   />
                 </View>
@@ -570,10 +599,12 @@ function LineEditor({
           current={current}
           onClose={() => setOverrideOpen(false)}
           onSave={async (m: MonthKey, amount: Cents) => {
-            await api.lineOverridesPut({
+            const stored = await api.lineOverridesPut({
               params: { id: line.id, month: m },
               body: { amount },
             });
+            // In the list as the sheet closes; the cache follows.
+            editOverride({ month: m, override: stored });
             void refreshBehind().catch(noop);
           }}
         />
