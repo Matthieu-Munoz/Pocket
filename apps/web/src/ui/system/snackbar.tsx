@@ -64,7 +64,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(2))] max-medium:[:root:has([data-back-to-now])_&]:bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(3)+var(--spacing-month-capsule)+--spacing(2))] z-40 grid justify-items-center medium:start-[calc(var(--spacing-navigation-rail)+1.5rem)] medium:bottom-6 medium:justify-items-start expanded:start-[calc(var(--spacing-web-sidebar)+1.5rem)] [&>*]:col-start-1 [&>*]:row-start-1"
+        className="pointer-events-none fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(2)+var(--dock-lift))] max-medium:[:root:has([data-back-to-now])_&]:bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(3)+var(--spacing-month-capsule)+--spacing(2)+var(--dock-lift))] z-40 grid justify-items-center medium:start-[calc(var(--spacing-navigation-rail)+1.5rem)] medium:bottom-6 medium:justify-items-start expanded:start-[calc(var(--spacing-web-sidebar)+1.5rem)] [&>*]:col-start-1 [&>*]:row-start-1"
       >
         {leaving ? (
           <Snackbar

@@ -109,7 +109,7 @@ export function NavigationShell({
           <main
             id="contenu"
             tabIndex={-1}
-            className="flex-1 pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6))] outline-none has-[[data-back-to-now]]:pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+--spacing(3)+var(--spacing-month-capsule))] medium:pb-0 medium:has-[[data-back-to-now]]:pb-0"
+            className="flex-1 pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+var(--dock-lift))] outline-none has-[[data-back-to-now]]:pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+--spacing(3)+var(--spacing-month-capsule)+var(--dock-lift))] medium:pb-0 medium:has-[[data-back-to-now]]:pb-0"
           >
             {children}
             {/* Below 600px there is no sidebar or rail, so the APK link closes

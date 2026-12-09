@@ -44,10 +44,12 @@ export function Dock({
         aria-hidden
         className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(var(--spacing-scroll-edge-fade)+env(safe-area-inset-bottom))] bg-linear-to-b from-surface/0 to-surface to-62% medium:hidden"
       />
-      <div className="fixed inset-x-4 bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 medium:hidden">
+      {/* Under 284px (200 % text on a phone) the dock and Add can't share a
+          row: Add wraps above the dock's end, and the dock takes the width. */}
+      <div className="fixed inset-x-4 bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] z-30 flex flex-wrap-reverse items-center justify-end gap-x-2 gap-y-3 medium:hidden">
         <nav
           aria-label={DOCK_LABEL}
-          className="pocket-dock @container h-dock min-w-0 flex-1 overflow-x-auto overscroll-x-contain rounded-full px-1 [scrollbar-width:none]"
+          className="pocket-dock @container h-dock min-w-0 flex-1 basis-47 rounded-full px-1"
         >
           <ul className="flex h-full items-center">
             {items.map((item, index) => {
@@ -57,9 +59,9 @@ export function Dock({
               // on top of the dock's 4px (spec § Dock, Inner padding).
               const edge =
                 index === 0
-                  ? "ps-2"
+                  ? "@min-[12rem]:ps-2"
                   : index === items.length - 1
-                    ? "pe-2"
+                    ? "@min-[12rem]:pe-2"
                     : undefined;
               return (
                 <li
@@ -68,7 +70,9 @@ export function Dock({
                     "flex justify-center",
                     selected
                       ? cx("flex-none", edge)
-                      : "min-w-11 flex-1 basis-0",
+                      : // Under 12rem the icons share what's left; the
+                        // touch target keeps each one 48px to the finger.
+                        "min-w-11 flex-1 basis-0 @max-[12rem]:min-w-0",
                   )}
                 >
                   <DockLink item={item} selected={selected} />
@@ -149,7 +153,7 @@ function DockLink({ item, selected }: { item: NavItem; selected: boolean }) {
         TOOLTIP_TRIGGER,
         // 48px where the dock has it, never under 44px; touch-target keeps
         // the hit area at 48px past a narrower tab.
-        "state-layer touch-target flex h-12 w-full min-w-11 items-center justify-center rounded-full text-on-surface-variant",
+        "state-layer touch-target flex h-12 w-full min-w-11 @max-[12rem]:min-w-0 items-center justify-center rounded-full text-on-surface-variant",
       )}
     >
       <Icon name={item.icon} weight="navigation" />

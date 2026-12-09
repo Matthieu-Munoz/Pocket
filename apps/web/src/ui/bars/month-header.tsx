@@ -57,7 +57,8 @@ function Capsule({ nav, className }: { nav: MonthNav; className?: string }) {
  * capsule and the actions; once content is under it, it eases to 56px, the
  * name to titleLarge, the range hides and it turns surfaceContainer. When
  * the text is large (the row narrower than 22rem), the capsule goes to a
- * second row. From 600px: the page header, name in headlineLarge, the
+ * second row with the actions, so the name keeps the whole first row.
+ * From 600px: the page header, name in headlineLarge, the
  * capsule at the end of the row before the actions, then _Revenir à
  * décembre_ while away (no dock there to carry the accessory).
  */
@@ -78,17 +79,17 @@ export function HomeHeader({
       >
         <ScrollFlags />
         <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-1.5 @max-[22rem]:grid-cols-[minmax(0,1fr)_auto] @max-[22rem]:gap-y-2 @max-[22rem]:py-1">
-          <h1 className="col-start-1 row-start-1 flex min-w-0">
+          <h1 className="col-start-1 row-start-1 flex min-w-0 @max-[22rem]:col-span-2">
             <MonthHeading nav={nav} variant="home" />
           </h1>
-          <div className="col-start-2 row-start-1 flex items-center gap-2 @max-[22rem]:col-span-2 @max-[22rem]:col-start-1 @max-[22rem]:row-start-2 @max-[22rem]:justify-self-end">
+          <div className="col-start-2 row-start-1 flex items-center gap-2 @max-[22rem]:col-start-1 @max-[22rem]:row-start-2 @max-[22rem]:justify-self-end">
             <Capsule nav={nav} />
             <BackToNowButton nav={nav} />
           </div>
           {actions ? (
             <div
               className={cx(
-                "col-start-3 row-start-1 flex items-center @max-[22rem]:col-start-2",
+                "col-start-3 row-start-1 flex items-center @max-[22rem]:col-start-2 @max-[22rem]:row-start-2",
                 TOOLTIPS_END,
               )}
             >
@@ -147,7 +148,7 @@ export function PageMonthHeader({
         <>
           <div
             className={cx(
-              "month-header group/mh sticky top-0 z-30 flex min-h-month-strip flex-wrap items-center gap-x-2 bg-surface ps-4 pe-2 pb-1.5 medium:static medium:bg-transparent medium:px-0 medium:pb-6",
+              "month-header group/mh sticky top-0 z-30 flex min-h-month-strip flex-wrap items-center gap-x-2 bg-surface ps-4 pe-4 pb-1.5 medium:static medium:bg-transparent medium:px-0 medium:pb-6",
               BLEED,
             )}
           >

@@ -22,10 +22,10 @@ describe("Dock (bars spec § Dock)", () => {
   it("is the main navigation landmark: 64px, fully round, 4px inner padding, below 600px only", () => {
     const html = dock();
     expect(html).toMatch(
-      /<nav aria-label="Navigation principale" class="pocket-dock @container h-dock[^"]*rounded-full px-1/,
+      /<nav aria-label="Navigation principale" class="pocket-dock @container h-dock[^"]*basis-47[^"]*rounded-full px-1/,
     );
     expect(html).toMatch(
-      /class="fixed inset-x-4 bottom-\[calc\(--spacing\(4\)\+env\(safe-area-inset-bottom\)\)\][^"]*gap-2[^"]*medium:hidden"/,
+      /class="fixed inset-x-4 bottom-\[calc\(--spacing\(4\)\+env\(safe-area-inset-bottom\)\)\][^"]*flex-wrap-reverse[^"]*gap-x-2[^"]*medium:hidden"/,
     );
   });
 
@@ -71,9 +71,9 @@ describe("Dock (bars spec § Dock)", () => {
   it("insets a selected first or last pill 12px from the dock's edge: 8px more on that side", () => {
     // Spec § Dock, Inner padding: (64 − 40) ÷ 2 on every side.
     const [home] = cells(dock("/"));
-    expect(home).toMatch(/flex-none ps-2"/);
+    expect(home).toMatch(/flex-none @min-\[12rem\]:ps-2"/);
     const accounts = cells(dock("/accounts"))[3];
-    expect(accounts).toMatch(/flex-none pe-2"/);
+    expect(accounts).toMatch(/flex-none @min-\[12rem\]:pe-2"/);
     const activity = cells(dock("/activity"))[1];
     expect(activity).toMatch(/flex-none"/);
     for (const other of cells(dock("/")).slice(1))

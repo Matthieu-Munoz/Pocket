@@ -361,3 +361,46 @@ test.describe("medium and up (1280 px)", () => {
     await expectAccessible(page, "Plan at 1280");
   });
 });
+
+// A 375px phone at 200 % text lays out 188 CSS px wide.
+test.describe("large text (188 px)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 188, height: 406 });
+  });
+
+  test("the name keeps its row; every tab shows; Add wraps above the dock", async ({
+    page,
+  }) => {
+    await page.goto("/?month=2026-11");
+    await settle(page);
+    // The capsule and the actions take the second row, so the name is whole.
+    const cut = await page
+      .locator("header.month-header h1 .truncate")
+      .first()
+      .evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(cut).toBe(false);
+    // The dock never scrolls sideways: all four tabs are inside it.
+    const n = await box(page, "nav.pocket-dock");
+    expect(n.left).toBe(16);
+    expect(n.right).toBe(188 - 16);
+    for (const name of ["Activité", "Plan", "Comptes"]) {
+      const t = await page
+        .locator("nav.pocket-dock")
+        .getByRole("link", { name })
+        .boundingBox();
+      expect(t?.x ?? -1).toBeGreaterThanOrEqual(n.left);
+      expect((t?.x ?? 0) + (t?.width ?? 999)).toBeLessThanOrEqual(n.right);
+    }
+    // Add sits above the dock's end, 12px up.
+    const add = await box(page, "[data-add-button]");
+    expect(add.right).toBeLessThanOrEqual(188 - 16);
+    expect(add.bottom).toBeLessThan(n.top);
+    // The accessory rises over Add's line, 12px above it.
+    await expect
+      .poll(async () => {
+        const a = await box(page, "[data-back-to-now]");
+        return Math.round(n.top - 76 - a.bottom);
+      })
+      .toBe(12);
+  });
+});

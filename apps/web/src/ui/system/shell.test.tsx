@@ -97,10 +97,10 @@ describe("NavigationShell", () => {
   it("clears the dock by 24px at the bottom of the page, 52px more with the accessory", () => {
     const main = /<main[^>]*class="([^"]*)"/.exec(html)?.[1] ?? "";
     expect(main).toContain(
-      "pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6))]",
+      "pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+var(--dock-lift))]",
     );
     expect(main).toContain(
-      "has-[[data-back-to-now]]:pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+--spacing(3)+var(--spacing-month-capsule))]",
+      "has-[[data-back-to-now]]:pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+--spacing(3)+var(--spacing-month-capsule)+var(--dock-lift))]",
     );
     expect(main).toContain("medium:pb-0");
   });

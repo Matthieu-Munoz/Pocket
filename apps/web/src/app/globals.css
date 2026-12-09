@@ -893,6 +893,18 @@ dialog::backdrop {
     var(--name-axes), var(--pencil-font-variation-settings);
 }
 
+/* Under 284px (a phone at 200 % text) Add wraps above the dock's end
+   (dock.tsx): what floats over the dock, and the page's end, rise by Add's
+   line, the dock's 64px plus the 12px between them. */
+:root {
+  --dock-lift: 0px;
+}
+@media (width < 284px) {
+  :root {
+    --dock-lift: calc(var(--spacing-dock) + 0.75rem);
+  }
+}
+
 /* The dock (bars spec § Dock): pocket.object (dark surfaceContainerHigh),
    level 1 with a 1px inside hairline: outline 22 % light, onSurfaceVariant
    10 % dark. */

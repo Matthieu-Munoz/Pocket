@@ -154,6 +154,7 @@ At 360 dp the dock is 264 dp wide (360 − 2 × 16 − 56 − 8). The selected p
 ### Web
 
 - **Compact (< 600 px):** the same header and dock as Android, built in HTML and CSS. The sticky header is `position: sticky`. The dock, Add, accessory and fade are `position: fixed`. The bottom bar and the extended FAB go. The _Télécharger l’app Android_ link stays at the end of the page, above the dock's padding.
+- **Compact at 200 % text (under 284 CSS px, a phone with its text doubled):** web zoom shrinks the layout width, unlike Android's font scale, so two fallbacks apply (spacing pass). Accueil's header gives the name the whole first row and puts the capsule and the actions on the second. Add wraps above the dock's end, 12 px up, and the dock takes the full width between its 16 px margins. Its icon tabs may drop under 44 px there, with the touch target kept at 48 px, and the selected pill shows its icon alone. The accessory, the snackbar and the content's bottom padding rise by Add's line (64 + 12 px). The dock never scrolls sideways.
 - **Medium and up (≥ 600 px):** the rail (600 to 839) and sidebar (840+) stay as they are.
   - The page header takes the month heading in `headlineLarge` with the range under it in `bodyMedium`, and the capsule at the end of the heading's row, before the actions.
   - On Activité and Plan, the page title (`headlineLarge`, no swipe) stays first, and the month row (name `titleLarge` + range + capsule) comes under it.
