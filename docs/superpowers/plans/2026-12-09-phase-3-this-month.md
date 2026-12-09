@@ -1,6 +1,6 @@
 # Phase 3: This month (M3) Implementation Plan
 
-> **For agentic workers:** one lane per agent, in its own worktree, using the swarm protocol in [roadmap §3](2026-12-08-v1-roadmap.md#3-swarm-protocol) and `.claude/agents/pocket-lane.md`. Each lane implements only its own section below. Steps use checkbox (`- [ ]`) syntax. Orient with `graphify query` before reading code (CLAUDE.md § graphify).
+> **For agentic workers:** one lane per agent, in its own worktree, using the swarm protocol in [roadmap §3](2026-12-08-v1-roadmap.md#3-swarm-protocol) and `.claude/agents/pocket-lane.md`. Each lane implements only its own section below. Steps use checkbox (`- [x]`) syntax. Orient with `graphify query` before reading code (CLAUDE.md § graphify).
 
 **Goal:** Home answers "how much can I still spend this month?" on the web and on Android, with the same figures online and offline: _Reste à dépenser_, per day, this week, line progress, what's still due (validate or skip it), hors plan, moving money between lines, the subscriptions page; automatic lines log themselves on the server; Android gets setup and Plan editing.
 
@@ -77,10 +77,10 @@ Gate: `pnpm verify --docker` green in a clean worktree; the web E2E covers Home 
 
 **Files:** `packages/shared/src/api/months.ts`, `packages/shared/src/engine/{month.ts,month.test.ts,types.ts,index.ts}`, the messages module and 09-content § Errors (`monthClosed`), `apps/web/src/server/today.ts` and the routes that read today, `apps/web/src/instrumentation.ts` (the production refusal), roadmap §2.3 and the Phase 3 card.
 
-- [ ] **Step 1:** the schema changes in Decisions, with a round-trip test in `api/routes.test.ts` (a move with `toLineId: null` parses; a response without `previous` doesn't).
-- [ ] **Step 2:** `moveSources` stub (throws `NotImplementedError`), `MoveSources` type, its `it.todo` list (Task E4's cases); `moveMoney`'s `to: Id | null`.
-- [ ] **Step 3:** `serverToday` with tests (override honoured in test, ignored without the variable, a malformed value refused at start, refused with `NODE_ENV=production`); routes switched; the existing E2E still green with `POCKET_TODAY` unset.
-- [ ] **Step 4:** `pnpm --filter @pocket/shared test`, `pnpm --filter @pocket/web test`, `pnpm typecheck`, `pnpm lint`. Commit `feat: phase 3 contracts: move from the hero, undo data, move sources, monthClosed, a pinned today for tests`.
+- [x] **Step 1:** the schema changes in Decisions, with a round-trip test in `api/routes.test.ts` (a move with `toLineId: null` parses; a response without `previous` doesn't).
+- [x] **Step 2:** `moveSources` stub (throws `NotImplementedError`), `MoveSources` type, its `it.todo` list (Task E4's cases); `moveMoney`'s `to: Id | null`.
+- [x] **Step 3:** `serverToday` with tests (override honoured in test, ignored without the variable, a malformed value refused at start, refused with `NODE_ENV=production`); routes switched; the existing E2E still green with `POCKET_TODAY` unset.
+- [x] **Step 4:** `pnpm --filter @pocket/shared test`, `pnpm --filter @pocket/web test`, `pnpm typecheck`, `pnpm lint`. Commit `feat: phase 3 contracts: move from the hero, undo data, move sources, monthClosed, a pinned today for tests`.
 
 ### Outcome of wave K (orchestrator, 9 December)
 
@@ -215,23 +215,23 @@ What changed from this plan during the wave:
 
 ### Task E1: left to spend
 
-- [ ] **Step 1:** turn on the golden `it.todo`s: `leftToSpend(buildMonthInput(exampleWorld, "2026-12"), "2026-12-10")` = `{ expectedIncome: 258000, carriedIn: 1800, committed: 151765, spent: 29470, beforePocketSpent: 0, leftToSpend: 78565, perDay: 3021, leftThisWeek: 12086, daysLeft: 26, daysLeftInWeek: 4 }`; Ordinateur left out. Add: zero → perDay and leftThisWeek 0; negative (−4800) → both 0; last day of the month → perDay = leftToSpend; a settled bill counts its actual (Électricité validated at 71,20 € → committed 152085); income with no line adds; a refund lowers spent; transfers and adjustments change nothing except a transfer settling a savings line (counted in committed, not in spent); a before-Pocket entry counts, and a before-Pocket hors plan expense of 27670 gives `beforePocketSpent: 27670` (income and bills entered at step 6 don't count in it); a row counting for another month is ignored.
-- [ ] **Step 2:** implement. `pnpm --filter @pocket/shared test`.
+- [x] **Step 1:** turn on the golden `it.todo`s: `leftToSpend(buildMonthInput(exampleWorld, "2026-12"), "2026-12-10")` = `{ expectedIncome: 258000, carriedIn: 1800, committed: 151765, spent: 29470, beforePocketSpent: 0, leftToSpend: 78565, perDay: 3021, leftThisWeek: 12086, daysLeft: 26, daysLeftInWeek: 4 }`; Ordinateur left out. Add: zero → perDay and leftThisWeek 0; negative (−4800) → both 0; last day of the month → perDay = leftToSpend; a settled bill counts its actual (Électricité validated at 71,20 € → committed 152085); income with no line adds; a refund lowers spent; transfers and adjustments change nothing except a transfer settling a savings line (counted in committed, not in spent); a before-Pocket entry counts, and a before-Pocket hors plan expense of 27670 gives `beforePocketSpent: 27670` (income and bills entered at step 6 don't count in it); a row counting for another month is ignored.
+- [x] **Step 2:** implement. `pnpm --filter @pocket/shared test`.
 
 ### Task E2: line progress
 
-- [ ] **Step 1:** tests: spending lines only, in plan order; Courses `planned 15500, spent 6430, week {start "2026-12-07", end "2026-12-13", planned 3500, spent 2200, over 0}`; Sorties `planned 6000, spent 8000, over 2000`; Cadeaux `planned 15000, carried 3000` (rollover carry from the `carried_entries` row with `lineId` Cadeaux and reason `rollover`); Coiffeur `spent 0`; an extra override moved into Courses raises `planned` and `week.planned` by the extra for this week only; Review Focus 1: start day 5; at today 2027-01-04 `leftToSpend(décembre).daysLeftInWeek` = 1; at today 2027-01-05 with Courses spending 1000 on 2027-01-04, janvier's Courses `week.spent` = 1000 and its month `spent` = 0, and décembre's month `spent` includes the 1000.
-- [ ] **Step 2:** implement.
+- [x] **Step 1:** tests: spending lines only, in plan order; Courses `planned 15500, spent 6430, week {start "2026-12-07", end "2026-12-13", planned 3500, spent 2200, over 0}`; Sorties `planned 6000, spent 8000, over 2000`; Cadeaux `planned 15000, carried 3000` (rollover carry from the `carried_entries` row with `lineId` Cadeaux and reason `rollover`); Coiffeur `spent 0`; an extra override moved into Courses raises `planned` and `week.planned` by the extra for this week only; Review Focus 1: start day 5; at today 2027-01-04 `leftToSpend(décembre).daysLeftInWeek` = 1; at today 2027-01-05 with Courses spending 1000 on 2027-01-04, janvier's Courses `week.spent` = 1000 and its month `spent` = 0, and décembre's month `spent` includes the 1000.
+- [x] **Step 2:** implement.
 
 ### Task E3: due items and automatic entries
 
-- [ ] **Step 1:** tests on the example world at 2026-12-10: `dueItems` lists Électricité `due` (automatic false, planned 6800), Téléphone (12th), Netflix (15th), Prêt étudiant (15th) `upcoming` automatic, Provision assurance auto `upcoming` (28th, à valider), Loyer and Salaire `settled` with their actuals; an override 0 → `skipped`; validating early (a transaction before the due date) settles. `automaticToLog` at 2026-12-12 → Téléphone only (not Loyer, already logged); its `accountId` is the line's default or null; a deleted automatic entry for the month → nothing to log and `dueItems` gives `due`, `automatic: false`; a line without an occurrence this month, archived, or with planned 0 → nothing.
-- [ ] **Step 2:** implement per Decisions.
+- [x] **Step 1:** tests on the example world at 2026-12-10: `dueItems` lists Électricité `due` (automatic false, planned 6800), Téléphone (12th), Netflix (15th), Prêt étudiant (15th) `upcoming` automatic, Provision assurance auto `upcoming` (28th, à valider), Loyer and Salaire `settled` with their actuals; an override 0 → `skipped`; validating early (a transaction before the due date) settles. `automaticToLog` at 2026-12-12 → Téléphone only (not Loyer, already logged); its `accountId` is the line's default or null; a deleted automatic entry for the month → nothing to log and `dueItems` gives `due`, `automatic: false`; a line without an occurrence this month, archived, or with planned 0 → nothing.
+- [x] **Step 2:** implement per Decisions.
 
 ### Task E4: subscriptions and moving money
 
-- [ ] **Step 1:** tests: `subscriptionTotals` on the example → `{ monthly: 3198, yearly: 38375 }`; overrides ignored; an end month inside the next 12 months counts only its remaining occurrences; archived lines out. `moveMoney`: 2000 Coiffeur → Sorties = `[{Coiffeur, 2026-12, 500}, {Sorties, 2026-12, 8000}]`; into Courses → an override of +2000 extra on Courses, weekly amount unchanged; an existing override is the base; `to: null` → only the source's override. `moveSources` for Sorties 2000 at 2026-12-10: spending sorted by room, Cadeaux 10500 (preselected), Courses 9070, Carburant 3000, Animaux 2710, Coiffeur 2500; savings Provision assurance auto 2917; no bill lines; the target itself excluded; with `lineId: null` (negative hero) only savings.
-- [ ] **Step 2:** implement. Commit `feat(shared): this month's figures, due items, automatic entries, subscriptions and moving money`.
+- [x] **Step 1:** tests: `subscriptionTotals` on the example → `{ monthly: 3198, yearly: 38375 }`; overrides ignored; an end month inside the next 12 months counts only its remaining occurrences; archived lines out. `moveMoney`: 2000 Coiffeur → Sorties = `[{Coiffeur, 2026-12, 500}, {Sorties, 2026-12, 8000}]`; into Courses → an override of +2000 extra on Courses, weekly amount unchanged; an existing override is the base; `to: null` → only the source's override. `moveSources` for Sorties 2000 at 2026-12-10: spending sorted by room, Cadeaux 10500 (preselected), Courses 9070, Carburant 3000, Animaux 2710, Coiffeur 2500; savings Provision assurance auto 2917; no bill lines; the target itself excluded; with `lineId: null` (negative hero) only savings.
+- [x] **Step 2:** implement. Commit `feat(shared): this month's figures, due items, automatic entries, subscriptions and moving money`.
 
 ---
 
@@ -253,8 +253,8 @@ What changed from this plan during the wave:
 
 ### Task H1: helpers
 
-- [ ] **Step 1:** tests from home.md's and subscriptions.md's examples, one per string above, including U+202F/U+00A0 placement and `−` (U+2212); the hero for each of the 11 states in home.md § States that Phase 3 shows.
-- [ ] **Step 2:** implement; a string missing from 09-content is a contract change request, not invented. Commit `feat(shared): Home and subscriptions wording both apps share`.
+- [x] **Step 1:** tests from home.md's and subscriptions.md's examples, one per string above, including U+202F/U+00A0 placement and `−` (U+2212); the hero for each of the 11 states in home.md § States that Phase 3 shows.
+- [x] **Step 2:** implement; a string missing from 09-content is a contract change request, not invented. Commit `feat(shared): Home and subscriptions wording both apps share`.
 
 ---
 
@@ -284,23 +284,23 @@ listSubscriptions(db, today: IsoDate): Promise<SubscriptionsResponse>
 
 ### Task A1: month input, list and summary
 
-- [ ] **Step 1:** integration tests (`createTestDb()`, `seedExampleWorld`): `loadMonthInput(db, "2026-12", "2026-12-10")` equals `buildMonthInput(exampleWorld, "2026-12")` field by field (ids and amounts); `getMonthSummary` for `2026-12` has the golden `figures` (`it.todo` until the merge), lines in plan order, due by date, `unplanned {amount 4250, count 3}`; `listMonths` has the first budget month to 12 ahead with status and `lateChange` (novembre −1200); a month before setup's first month → 404; before setup's start day → 409 `setupNotStarted`.
-- [ ] **Step 2:** implement the services and `GET months`, `GET months/[month]/summary` (`today` read once in the route).
+- [x] **Step 1:** integration tests (`createTestDb()`, `seedExampleWorld`): `loadMonthInput(db, "2026-12", "2026-12-10")` equals `buildMonthInput(exampleWorld, "2026-12")` field by field (ids and amounts); `getMonthSummary` for `2026-12` has the golden `figures` (`it.todo` until the merge), lines in plan order, due by date, `unplanned {amount 4250, count 3}`; `listMonths` has the first budget month to 12 ahead with status and `lateChange` (novembre −1200); a month before setup's first month → 404; before setup's start day → 409 `setupNotStarted`.
+- [x] **Step 2:** implement the services and `GET months`, `GET months/[month]/summary` (`today` read once in the route).
 
 ### Task A2: automatic materialization
 
-- [ ] **Step 1:** tests: at 2026-12-12 Téléphone is logged once (source automatic, occurrence `2026-12`, dated 2026-12-12, 1599, its account); two `ensureAutomaticLogged` at once (`Promise.all`) → one row; a deleted entry is never re-logged; with the app unopened since 2026-10-20 and novembre and octobre not closed, both months get their entries; no account anywhere → nothing logged; `GET bootstrap` and `POST sync` call it first.
-- [ ] **Step 2:** implement per Decisions.
+- [x] **Step 1:** tests: at 2026-12-12 Téléphone is logged once (source automatic, occurrence `2026-12`, dated 2026-12-12, 1599, its account); two `ensureAutomaticLogged` at once (`Promise.all`) → one row; a deleted entry is never re-logged; with the app unopened since 2026-10-20 and novembre and octobre not closed, both months get their entries; no account anywhere → nothing logged; `GET bootstrap` and `POST sync` call it first.
+- [x] **Step 2:** implement per Decisions.
 
 ### Task A3: validate and skip, routes and sync kinds
 
-- [ ] **Step 1:** tests: `POST due/validate` for Électricité 7120 → one `expense` per Decisions, 201 then 200 on the same `transactionId`; novembre's salary validated on 2026-12-07 with novembre open → `countsFor "2026-11"`; a savings line → a transfer into its pot; a closed month → 409 `monthClosed`; a date after today → 400 `futureDate`. `POST due/skip` → override 0 with `previous` (null, or the earlier override). Sync: `due.validate` and `due.skip` ops applied through the same services, idempotent by `opId`, a closed month answered `rejected` `conflict`.
-- [ ] **Step 2:** implement; replace the `unsupported` answer for these two kinds. Commit.
+- [x] **Step 1:** tests: `POST due/validate` for Électricité 7120 → one `expense` per Decisions, 201 then 200 on the same `transactionId`; novembre's salary validated on 2026-12-07 with novembre open → `countsFor "2026-11"`; a savings line → a transfer into its pot; a closed month → 409 `monthClosed`; a date after today → 400 `futureDate`. `POST due/skip` → override 0 with `previous` (null, or the earlier override). Sync: `due.validate` and `due.skip` ops applied through the same services, idempotent by `opId`, a closed month answered `rejected` `conflict`.
+- [x] **Step 2:** implement; replace the `unsupported` answer for these two kinds. Commit.
 
 ### Task A4: move and subscriptions
 
-- [ ] **Step 1:** tests: `POST plan/move` Coiffeur → Sorties 2000 writes the two overrides of Task E4 with `previous` both null; again on top adjusts them; into Courses writes the extra; `toLineId: null` from a savings line; an amount above the source's room (`moveSources`) → 400 `invalid`; a closed month → 409 `monthClosed`; bills as source → 400. `GET subscriptions` → the three lines and `{monthly 3198, yearly 38375}`.
-- [ ] **Step 2:** implement. `pnpm --filter @pocket/web test`. Commit `feat(web): months, Home bundle, due items, automatic entries, moving money and subscriptions API`.
+- [x] **Step 1:** tests: `POST plan/move` Coiffeur → Sorties 2000 writes the two overrides of Task E4 with `previous` both null; again on top adjusts them; into Courses writes the extra; `toLineId: null` from a savings line; an amount above the source's room (`moveSources`) → 400 `invalid`; a closed month → 409 `monthClosed`; bills as source → 400. `GET subscriptions` → the three lines and `{monthly 3198, yearly 38375}`.
+- [x] **Step 2:** implement. `pnpm --filter @pocket/web test`. Commit `feat(web): months, Home bundle, due items, automatic entries, moving money and subscriptions API`.
 
 ---
 
@@ -328,17 +328,17 @@ undoMove(previous: PlanMoveResponse["previous"]): Promise<void>
 
 ### Task D1: due ops in the queue (pure)
 
-- [ ] **Step 1:** `queue.test.ts` additions: a `due.validate` carries its `transactionId` and counts as that transaction's create (an unsent validate then a delete removes both; undo restores it); a `due.skip` of the same line and month replaces a queued one; undo of an unsent skip drops it.
-- [ ] **Step 2:** `apply.test.ts`: a queued validate adds the transaction of Decisions (delivery `queued`); a queued skip adds or replaces the override with 0. Implement.
+- [x] **Step 1:** `queue.test.ts` additions: a `due.validate` carries its `transactionId` and counts as that transaction's create (an unsent validate then a delete removes both; undo restores it); a `due.skip` of the same line and month replaces a queued one; undo of an unsent skip drops it.
+- [x] **Step 2:** `apply.test.ts`: a queued validate adds the transaction of Decisions (delivery `queued`); a queued skip adds or replaces the override with 0. Implement.
 
 ### Task D2: mutations
 
-- [ ] Tests with the fake API and in-memory storage: `validateDue` offline queues one op and the local data shows the transaction; resent after a timeout → one row (the server's ledger); `undoSkip` after sending calls `PUT …/overrides/[month]` with `previous`, or `DELETE` when null; `moveMoneyOnline` offline throws without queueing; `undoMove` puts each previous value back. Implement.
+- [x] Tests with the fake API and in-memory storage: `validateDue` offline queues one op and the local data shows the transaction; resent after a timeout → one row (the server's ledger); `undoSkip` after sending calls `PUT …/overrides/[month]` with `previous`, or `DELETE` when null; `moveMoneyOnline` offline throws without queueing; `undoMove` puts each previous value back. Implement.
 
 ### Task D3: the month input
 
-- [ ] **Step 1:** tests: from a bootstrap built from the example world (a fixture helper turning `exampleWorld` into a `BootstrapResponse`), `monthInputFor(local, "2026-12", "2026-12-10")` equals `buildMonthInput` field by field; with a queued 42,50 € expense the input holds it; today 2027-01-04 the input holds this week's janvier rows; a past month outside the 13 → null; a future month builds from the plan. `it.todo` (orchestrator turns on): `leftToSpend` of that input = 78565, and 74315 after the queued expense.
-- [ ] **Step 2:** implement `monthInputFor` and `useMonthFigures` (cached month: local; otherwise `monthSummary` online, `offline` state when not connected), and `deviceToday()` (Decisions) with a test that the override is ignored outside `__DEV__`; switch the `todayIn` call sites inside `data/**` to it (mobile-home switches the screens' in 3b; mobile-plan-setup's files aren't touched here). Commit `feat(mobile): the month input, due operations and month fetch`.
+- [x] **Step 1:** tests: from a bootstrap built from the example world (a fixture helper turning `exampleWorld` into a `BootstrapResponse`), `monthInputFor(local, "2026-12", "2026-12-10")` equals `buildMonthInput` field by field; with a queued 42,50 € expense the input holds it; today 2027-01-04 the input holds this week's janvier rows; a past month outside the 13 → null; a future month builds from the plan. `it.todo` (orchestrator turns on): `leftToSpend` of that input = 78565, and 74315 after the queued expense.
+- [x] **Step 2:** implement `monthInputFor` and `useMonthFigures` (cached month: local; otherwise `monthSummary` online, `offline` state when not connected), and `deviceToday()` (Decisions) with a test that the override is ignored outside `__DEV__`; switch the `todayIn` call sites inside `data/**` to it (mobile-home switches the screens' in 3b; mobile-plan-setup's files aren't touched here). Commit `feat(mobile): the month input, due operations and month fetch`.
 
 ---
 
@@ -352,14 +352,14 @@ undoMove(previous: PlanMoveResponse["previous"]): Promise<void>
 
 ### Task P1: setup
 
-- [ ] **Step 1:** pure step logic in `ui/setup/*.ts` with tests (mirror the web's where it is pure): which step to resume from `settings.setupStep`; step 6 skipped on the budget month's first day (five steps shown); lines due before today pre-checked, due today unchecked, later ones absent; the step-6 body for `setupBeforePocket`.
-- [ ] **Step 2:** the six screens per setup.md § Android, writes online through `api` (offline: _Pas de connexion. Les premiers pas se font en ligne._), save failures at the top of the form with _Réessayer_ (R13), _Commencer_ → `refresh()` then Home. An unfinished setup opens `/setup/<step>` on launch, and bootstrap's empty `months` (wave 2c) shows no figures, never a crash.
+- [x] **Step 1:** pure step logic in `ui/setup/*.ts` with tests (mirror the web's where it is pure): which step to resume from `settings.setupStep`; step 6 skipped on the budget month's first day (five steps shown); lines due before today pre-checked, due today unchecked, later ones absent; the step-6 body for `setupBeforePocket`.
+- [x] **Step 2:** the six screens per setup.md § Android, writes online through `api` (offline: _Pas de connexion. Les premiers pas se font en ligne._), save failures at the top of the form with _Réessayer_ (R13), _Commencer_ → `refresh()` then Home. An unfinished setup opens `/setup/<step>` on launch, and bootstrap's empty `months` (wave 2c) shows no figures, never a crash.
 
 ### Task P2: Plan editing
 
-- [ ] **Step 1:** pure draft logic for the line and group editors with tests (kind rules: weekly only for spending, due day for dated kinds, a savings line needs a pot; _Changer pour ce mois seulement_ / _pour tous les mois_ defaults per patterns § Editing plan amounts from a month; switching to or from weekly drops overrides).
-- [ ] **Step 2:** the line editor screen, the group editor sheet, _Changer pour un mois_, archive and delete flows per plan.md § Android, online writes then `refresh()`; offline every write control disabled with _Disponible en ligne_ / _Pas de connexion. Le plan se modifie en ligne._. Plan reads lines and overrides from the cache for any month (a plan needs no transactions); a past month outside the cache shows its actuals from `useMonthFigures` (mobile-month-data) once 3a is merged, and _Disponible en ligne_ until then.
-- [ ] **Step 3:** emulator (lock): a fresh lane database → setup on the phone to the end, timed; screenshots light and dark of each step, Plan, the line editor and the group sheet. Commit `feat(mobile): setup on Android and Plan editing`.
+- [x] **Step 1:** pure draft logic for the line and group editors with tests (kind rules: weekly only for spending, due day for dated kinds, a savings line needs a pot; _Changer pour ce mois seulement_ / _pour tous les mois_ defaults per patterns § Editing plan amounts from a month; switching to or from weekly drops overrides).
+- [x] **Step 2:** the line editor screen, the group editor sheet, _Changer pour un mois_, archive and delete flows per plan.md § Android, online writes then `refresh()`; offline every write control disabled with _Disponible en ligne_ / _Pas de connexion. Le plan se modifie en ligne._. Plan reads lines and overrides from the cache for any month (a plan needs no transactions); a past month outside the cache shows its actuals from `useMonthFigures` (mobile-month-data) once 3a is merged, and _Disponible en ligne_ until then.
+- [x] **Step 3:** emulator (lock): a fresh lane database → setup on the phone to the end, timed; screenshots light and dark of each step, Plan, the line editor and the group sheet. Commit `feat(mobile): setup on Android and Plan editing`.
 
 ---
 
@@ -379,20 +379,20 @@ Merge 3a into `phase-3` (engine-month first). Turn on the `it.todo`s that waited
 
 ### Task W1: Home
 
-- [ ] **Step 1:** the page per home.md § Web layout from `getMonthSummary`: month switcher with _Ce mois-ci_, hero (brand pocket, swipe, `onBrand` text button), per day and this week, _Dépenses courantes_ rows (bar inline from a 600px main column), _À venir ce mois-ci_ and _Hors plan_ in the side pane from 1100px, under the main column below; every state of home.md § States except the Phase 5 buttons (Decisions); empty before setup → _Prépare ton premier mois_ / _Reprendre les premiers pas_; offline per patterns.
-- [ ] **Step 2:** the breakdown popover (hero is a button _Voir le détail_), rows linking to Plan and Activity; line rows → `/activity?line=<id>&month=`; Hors plan → Activity filtered to _Hors plan_; upcoming row → `/plan?line=<id>`.
+- [x] **Step 1:** the page per home.md § Web layout from `getMonthSummary`: month switcher with _Ce mois-ci_, hero (brand pocket, swipe, `onBrand` text button), per day and this week, _Dépenses courantes_ rows (bar inline from a 600px main column), _À venir ce mois-ci_ and _Hors plan_ in the side pane from 1100px, under the main column below; every state of home.md § States except the Phase 5 buttons (Decisions); empty before setup → _Prépare ton premier mois_ / _Reprendre les premiers pas_; offline per patterns.
+- [x] **Step 2:** the breakdown popover (hero is a button _Voir le détail_), rows linking to Plan and Activity; line rows → `/activity?line=<id>&month=`; Hors plan → Activity filtered to _Hors plan_; upcoming row → `/plan?line=<id>`.
 
 ### Task W2: validate, skip, move
 
-- [ ] _Valider_ popover per patterns § À valider (_Montant réel_ prefilled, _Prévu : 68 €_, date, account, _Compte pour_ when it applies), snackbar _Électricité validée : 71,20 €_ with _Annuler_; the row's `more_vert` menu (_Valider_, _Pas ce mois-ci_ with undo, _Modifier la ligne_); the move-money dialog from an overspent row and from a negative hero, sources from `moveSources`, capped, snackbar with _Annuler_ restoring `previous`. Due confirmed and bar motions per 06 (reduced motion respected).
+- [x] _Valider_ popover per patterns § À valider (_Montant réel_ prefilled, _Prévu : 68 €_, date, account, _Compte pour_ when it applies), snackbar _Électricité validée : 71,20 €_ with _Annuler_; the row's `more_vert` menu (_Valider_, _Pas ce mois-ci_ with undo, _Modifier la ligne_); the move-money dialog from an overspent row and from a negative hero, sources from `moveSources`, capped, snackbar with _Annuler_ restoring `previous`. Due confirmed and bar motions per 06 (reduced motion respected).
 
 ### Task W3: line header, step 6, landing
 
-- [ ] Activity filtered by one line shows its progress header with _Modifier la ligne_ and _Prendre sur une autre ligne_ (activity.md § Filtered by a line); `/setup/already` shows _Reste à dépenser aujourd’hui_ from `leftToSpend` over the checked entries; _Commencer_ lands on `/`; Plan's R37 section removed; tests on any pure logic.
+- [x] Activity filtered by one line shows its progress header with _Modifier la ligne_ and _Prendre sur une autre ligne_ (activity.md § Filtered by a line); `/setup/already` shows _Reste à dépenser aujourd’hui_ from `leftToSpend` over the checked entries; _Commencer_ lands on `/`; Plan's R37 section removed; tests on any pure logic.
 
 ### Task W4: E2E and screenshots
 
-- [ ] `e2e/home.spec.ts` on the seed with the clock at 2026-12-10: the golden figures; validate Électricité at 71,20 € → hero 782,45 €, _Annuler_ back to 785,65 €; skip Provision assurance auto and undo; move 20 € Cadeaux → Sorties and undo; axe on each state visited. Screenshots compact and expanded, light and dark, plus zero, negative, closed (novembre), future (janvier). Commit `feat(web): Home, validate, skip and move money`.
+- [x] `e2e/home.spec.ts` on the seed with the clock at 2026-12-10: the golden figures; validate Électricité at 71,20 € → hero 782,45 €, _Annuler_ back to 785,65 €; skip Provision assurance auto and undo; move 20 € Cadeaux → Sorties and undo; axe on each state visited. Screenshots compact and expanded, light and dark, plus zero, negative, closed (novembre), future (janvier). Commit `feat(web): Home, validate, skip and move money`.
 
 ---
 
@@ -406,17 +406,17 @@ Merge 3a into `phase-3` (engine-month first). Turn on the `it.todo`s that waited
 
 ### Task MH1: Home
 
-- [ ] **Step 1:** the tab per home.md § Android layout from the engine over `useMonthFigures`: the month switcher as the bar's title, `today` icon on another month, sync status icon, the sync-failed banner, hero with swipe and `onBrand` button, summary figures, line rows, upcoming rows, Hors plan, the extended Add button collapsing on scroll, pull to refresh; every Phase 3 state; empty before setup → `/setup`.
-- [ ] **Step 2:** the number settles after a save from Add (and a validate), per 06 (reduced motion: cross-fade), polite announcement of the new value; `CONFIRM` on _Valider_, `SEGMENT_TICK` on month switch.
-- [ ] **Step 3:** the hero calls `useSplashTarget`; `_layout.tsx` passes `awaitTarget` when the first screen is Home, and Home's first figures set `ready`.
+- [x] **Step 1:** the tab per home.md § Android layout from the engine over `useMonthFigures`: the month switcher as the bar's title, `today` icon on another month, sync status icon, the sync-failed banner, hero with swipe and `onBrand` button, summary figures, line rows, upcoming rows, Hors plan, the extended Add button collapsing on scroll, pull to refresh; every Phase 3 state; empty before setup → `/setup`.
+- [x] **Step 2:** the number settles after a save from Add (and a validate), per 06 (reduced motion: cross-fade), polite announcement of the new value; `CONFIRM` on _Valider_, `SEGMENT_TICK` on month switch.
+- [x] **Step 3:** the hero calls `useSplashTarget`; `_layout.tsx` passes `awaitTarget` when the first screen is Home, and Home's first figures set `ready`.
 
 ### Task MH2: sheets
 
-- [ ] Taps per home.md § Interactions: a line row and _Hors plan_ → Activity filtered for the month, an upcoming row → `/plan/line/[id]`. Breakdown sheet; _Valider_ sheet (decimal keyboard, _Prévu_ in pencil, snackbar with _Annuler_), the long-press menu with _Pas ce mois-ci_ and undo; move-money sheet (online only, _Disponible en ligne_ offline); line header in Activity filtered by a line; step 6's _Reste à dépenser aujourd’hui_.
+- [x] Taps per home.md § Interactions: a line row and _Hors plan_ → Activity filtered for the month, an upcoming row → `/plan/line/[id]`. Breakdown sheet; _Valider_ sheet (decimal keyboard, _Prévu_ in pencil, snackbar with _Annuler_), the long-press menu with _Pas ce mois-ci_ and undo; move-money sheet (online only, _Disponible en ligne_ offline); line header in Activity filtered by a line; step 6's _Reste à dépenser aujourd’hui_.
 
 ### Task MH3: emulator
 
-- [ ] Lock. On the lane's seeded database, server and app both pinned to 2026-12-10 (`POCKET_TODAY`, `EXPO_PUBLIC_POCKET_TODAY`): Home's figures equal the web's; airplane mode on, log 42,50 € → 743,15 €, validate Électricité at 71,20 € → 739,95 €; airplane mode off, sync, the server's summary equals the phone's; a cold start's splash flies into the hero. Screenshots light and dark, the states. Commit `feat(mobile): Home with offline figures, validate, skip and move money`.
+- [x] Lock. On the lane's seeded database, server and app both pinned to 2026-12-10 (`POCKET_TODAY`, `EXPO_PUBLIC_POCKET_TODAY`): Home's figures equal the web's; airplane mode on, log 42,50 € → 743,15 €, validate Électricité at 71,20 € → 739,95 €; airplane mode off, sync, the server's summary equals the phone's; a cold start's splash flies into the hero. Screenshots light and dark, the states. Commit `feat(mobile): Home with offline figures, validate, skip and move money`.
 
 ---
 
@@ -430,7 +430,7 @@ Merge 3a into `phase-3` (engine-month first). Turn on the `it.todo`s that waited
 
 ### Task S1: both pages
 
-- [ ] Web `/subscriptions` (720px reading page, rows link to `/plan?line=<id>`) and Android `/subscriptions` (pushed from Plan, rows open the line editor), totals then rows sorted by monthly equivalent, the footer sentence, the end-month note, loading, none and offline states; E2E on the seed (_31,98 € par mois_, _383,75 € par an_, _3 abonnements_, axe); emulator screenshots light and dark (lock). Commit `feat: subscriptions on the web and Android`.
+- [x] Web `/subscriptions` (720px reading page, rows link to `/plan?line=<id>`) and Android `/subscriptions` (pushed from Plan, rows open the line editor), totals then rows sorted by monthly equivalent, the footer sentence, the end-month note, loading, none and offline states; E2E on the seed (_31,98 € par mois_, _383,75 € par an_, _3 abonnements_, axe); emulator screenshots light and dark (lock). Commit `feat: subscriptions on the web and Android`.
 
 ---
 
@@ -504,15 +504,15 @@ The owner asked for every open follow-up of wave 3b to be done before the gate. 
 
 ### Task F1: Home's open findings
 
-- [ ] At compact (< 600px), the summary figures are two equal columns, figure above label (decision above). Test the markup or the E2E layout at 390 and 1440.
-- [ ] _À venir_ and _Hors plan_ amounts end on the same right edge as the line rows' amounts at 390, 600, 1100 and 1440 (04-layout § Alignment). The row menu stays reachable on hover, focus and touch without reserving room when it's hidden. E2E: compare the amounts' right edges.
-- [ ] Overdue upcoming rows carry no `schedule` icon (pocket-components § Upcoming row, past due).
-- [ ] _Modifié après clôture_ shows once on Home (decision above).
-- [ ] At 390, the `settings` icon stays on the month switcher's row when _Ce mois-ci_ shows (closed, past-open and future months).
-- [ ] The hero announces its new value only after the user's own change (validate, skip, move or an undo), never on a month switch (home.md § Accessibility). Unit test the announcement rule.
-- [ ] `HOME_COPY` gets _Montant réel_, _Date_, _Compte_, _Prévu :_ (as a function of the amount), _Montant_ and _Compte pour [mois]_ (moved from `countsForNote`), all from 09-content. Both apps' Valider and move forms use them, with no app copy left.
-- [ ] _Valider_ after a lost answer with a changed _Montant réel_ updates the stored transaction to the new amount (decision above), test first: an E2E like _Réessayer after a lost answer validates once_, with the amount changed between the two tries.
-- [ ] Check in a real browser whether the sidebar's fill stops at 900px on a page taller than the window (the 1440 screenshots show it). If it's real, fix it.
+- [x] At compact (< 600px), the summary figures are two equal columns, figure above label (decision above). Test the markup or the E2E layout at 390 and 1440.
+- [x] _À venir_ and _Hors plan_ amounts end on the same right edge as the line rows' amounts at 390, 600, 1100 and 1440 (04-layout § Alignment). The row menu stays reachable on hover, focus and touch without reserving room when it's hidden. E2E: compare the amounts' right edges.
+- [x] Overdue upcoming rows carry no `schedule` icon (pocket-components § Upcoming row, past due).
+- [x] _Modifié après clôture_ shows once on Home (decision above).
+- [x] At 390, the `settings` icon stays on the month switcher's row when _Ce mois-ci_ shows (closed, past-open and future months).
+- [x] The hero announces its new value only after the user's own change (validate, skip, move or an undo), never on a month switch (home.md § Accessibility). Unit test the announcement rule.
+- [x] `HOME_COPY` gets _Montant réel_, _Date_, _Compte_, _Prévu :_ (as a function of the amount), _Montant_ and _Compte pour [mois]_ (moved from `countsForNote`), all from 09-content. Both apps' Valider and move forms use them, with no app copy left.
+- [x] _Valider_ after a lost answer with a changed _Montant réel_ updates the stored transaction to the new amount (decision above), test first: an E2E like _Réessayer after a lost answer validates once_, with the amount changed between the two tries.
+- [x] Check in a real browser whether the sidebar's fill stops at 900px on a page taller than the window (the 1440 screenshots show it). If it's real, fix it.
 
 ## Lane web-plan-activity (wave 3c)
 
@@ -520,15 +520,15 @@ The owner asked for every open follow-up of wave 3b to be done before the gate. 
 
 ### Task F2: the line header, the editor's leave guard, subscription rows
 
-- [ ] Activity filtered by a line, on the web, per activity.md § Filtered by a line:
+- [x] Activity filtered by a line, on the web, per activity.md § Filtered by a line:
   - the progress (as now), then the line's schedule summary in pencil (the Plan editor's helper);
   - the text buttons _Modifier la ligne_ (→ `/plan?line=<id>`) and _Ajouter_ (→ `/add?line=<id>`);
   - an overflow menu with _Modifier la ligne_, _Changer pour ce mois seulement_ (the override for the month shown; reuse Plan's month-scope edit) and, when the line is over plan, _Prendre sur une autre ligne_. That last one leaves the inline buttons.
   - The amounts end on one right edge at 1440, and the buttons start on one edge at 390.
 
   Update the E2E _a line row opens its operations with the line's header_.
-- [ ] The web line editor registers the app-wide leave guard (`useLeaveGuard`, `apps/web/src/ui/pocket/leave-guard.tsx`) while it is dirty and not saving. Every in-app link, Back and Forward then ask, not only _Voir tous les abonnements_. _Abandonner_ still resets the form before leaving: `7918fad`'s E2E must still pass. Then keep `button.tsx`'s `onNavigate` only if something still needs it. E2E: with changes, a sidebar link asks.
-- [ ] A subscription row on the web shows its whole schedule when it fits, for example _Tous les ans, en mars, prélevé le 20_ (subscriptions.md § Web layout). It truncates only when there isn't room.
+- [x] The web line editor registers the app-wide leave guard (`useLeaveGuard`, `apps/web/src/ui/pocket/leave-guard.tsx`) while it is dirty and not saving. Every in-app link, Back and Forward then ask, not only _Voir tous les abonnements_. _Abandonner_ still resets the form before leaving: `7918fad`'s E2E must still pass. Then keep `button.tsx`'s `onNavigate` only if something still needs it. E2E: with changes, a sidebar link asks.
+- [x] A subscription row on the web shows its whole schedule when it fits, for example _Tous les ans, en mars, prélevé le 20_ (subscriptions.md § Web layout). It truncates only when there isn't room.
 
 ## Lane mobile-polish (wave 3c)
 
@@ -536,15 +536,15 @@ The owner asked for every open follow-up of wave 3b to be done before the gate. 
 
 ### Task F3: Android's open findings
 
-- [ ] Activity's Add button is extended (_Dépense_), folds to the 56dp pocket on scroll down and extends again on scroll up, like Home (decision above).
-- [ ] The extended label is clipped to the pocket while the button folds and extends: nothing shows past its right edge mid-spring.
-- [ ] Wiring tests for `LineActivityScreen`:
+- [x] Activity's Add button is extended (_Dépense_), folds to the 56dp pocket on scroll down and extends again on scroll up, like Home (decision above).
+- [x] The extended label is clipped to the pocket while the button folds and extends: nothing shows past its right edge mid-spring.
+- [x] Wiring tests for `LineActivityScreen`:
   - _Changer pour ce mois seulement_ opens the OverrideSheet with the month fixed;
   - saving calls `api.lineOverridesPut({ id, month })` and never patches the line;
   - offline shows _Disponible en ligne_;
   - a move that may have landed (`onUncertain`) closes the sheet, refreshes and shows the message.
-- [ ] From `/subscriptions`, opened from a line editor, tapping that same line's row goes back to the editor already open instead of pushing a second one. Tapping another line's row pushes as now. Test first.
-- [ ] Measure the line editor's close after a save on a **release** build on emulator-5554. Hold the lock throughout.
+- [x] From `/subscriptions`, opened from a line editor, tapping that same line's row goes back to the editor already open instead of pushing a second one. Tapping another line's row pushes as now. Test first.
+- [x] Measure the line editor's close after a save on a **release** build on emulator-5554. Hold the lock throughout.
   - Build it the way the project builds its APK (see `apps/mobile/AGENTS.md` and the README).
   - Measure from the write's answer to the editor gone, in logs and on screen, 3 tries.
   - Over 500 ms: find where the time goes and fix it.
@@ -654,13 +654,13 @@ All three lanes ran in isolated worktrees (`wf_f7af4956-27e`, 12 agents). Each h
 
 **Needs the owner before ship:**
 
-- the push of `phase-3`;
-- the merge into `main`;
-- the deploy, after a production backup on pocket-vps if a migration is destructive;
-- the APK;
+- ~~the push of `phase-3`;~~ done;
+- ~~the merge into `main`;~~ done;
+- ~~the deploy, after a production backup on pocket-vps if a migration is destructive;~~ done, see _Deployed_;
+- ~~the APK;~~ done, see _Shipped_;
 - ~~the `.claude/` isolation change for `pocket-wave.js` and `pocket-lane.md`, which this session can't write.~~ Done in `a0abf99`.
 
-**Merged** (9 December, on the owner's word): `phase-3` was pushed, and `main` was fast-forwarded to `17989f8`, as phase 2 was. The production backup, deploy, APK and production check are still to do; the _Shipped_ line comes after them.
+**Merged** (9 December, on the owner's word): `phase-3` was pushed, and `main` was fast-forwarded to `17989f8`, as phase 2 was. The production backup, deploy, APK and production check followed (below).
 
 **Deployed** (9 December, 15:17 Paris, on the owner's word):
 
@@ -673,4 +673,12 @@ All three lanes ran in isolated worktrees (`wf_f7af4956-27e`, 12 agents). Each h
 - Production runs `53a33e1`.
 - The APK was built from `53a33e1` by `deploy/publish-apk.sh` in a clean worktree with no `apps/mobile/.env` (arm64, 45 MB). It is published at `https://pocket.matthieu-mnz.fr/pocket.apk` (200, `application/vnd.android.package-archive`). Its bundle calls `https://pocket.matthieu-mnz.fr` only, and the served file's SHA-256 matches the build (`e0e3bcc352dfdb55…`).
 - **Still open:** the phase gate itself. Home on both apps showing the owner's real _left to spend_, and agreeing, needs the owner's real plan, like the Phase 1 and 2 gates.
-- **Moved to the roadmap:** the follow-ups a later phase picks up are under Phase 4, _Carried from Phase 3_.
+- **Moved to the roadmap:** the follow-ups a later phase picks up are under Phase 4, _Carried from Phase 3_, along with what the Decisions hand on (Home's banners and hero buttons, the reopen after a purge).
+- **Task boxes:** every task box in this plan was ticked at close (61 of them). Where a task went differently from its card, the _Outcome_ sections say how.
+- **Cleaned up** (9 December):
+  - the 11 lane worktrees, with `scripts/swarm/lane.sh rm`, which dropped each lane's database;
+  - the 18 workflow worktrees of waves 3a, 3b and 3c, with their `worktree-wf_*` branches. The last one held only two logs of a passing web test run (904 tests), so nothing was kept;
+  - the 11 `p3/*` branches, all merged into `main`;
+  - the scratch CI worktree.
+
+  `phase-3` stays, locally and on origin, as `phase-1` and `phase-2` did. No Phase 3 container, volume, port, `adb reverse` or emulator lock is left. `pocket-test-pg` is `pnpm verify`'s shared test database, not a lane's.
