@@ -247,20 +247,142 @@ function weekProgress(
   };
 }
 
-/** Dated lines' occurrences this month, by due date: upcoming, due, settled or skipped. */
+/**
+ * Dated lines' occurrences this month (income, bills, savings planned in the
+ * month), by due date then plan order:
+ *
+ * - `settled`: a live row on the line counts for the month; `actual` is
+ *   their net, `transactionId` the earliest of them;
+ * - `skipped`: planned at 0 (_Pas ce mois-ci_) and not settled;
+ * - `due`: the due date is today or past; `upcoming`: after today.
+ *
+ * `automatic` is the line's flag, except for an unsettled occurrence that
+ * will never log itself: any row on the line for the month, live or deleted
+ * (a deleted automatic entry), or an archived line. It then shows _À valider_.
+ */
 export function dueItems(input: MonthInput, today: IsoDate): DueItem[] {
-  return notImplemented("month.dueItems", input, today);
+  const lines = linesById(input);
+  const live = liveInMonth(input);
+  const actuals = datedActuals(live, lines);
+  const touched = touchedLines(input);
+  const first = new Map<string, Transaction>();
+  for (const tx of [...live].sort(byDateThenCreation)) {
+    if (tx.lineId !== null && !first.has(tx.lineId)) first.set(tx.lineId, tx);
+  }
+
+  return datedPlan(input).map(({ line, planned, dueDate }) => {
+    const actual = actuals.get(line.id);
+    const base = {
+      lineId: line.id,
+      kind: line.kind,
+      month: input.month,
+      dueDate,
+      planned,
+    };
+    if (actual !== undefined) {
+      return {
+        ...base,
+        actual,
+        status: "settled" as const,
+        automatic: line.automatic,
+        transactionId: first.get(line.id)?.id ?? null,
+      };
+    }
+    return {
+      ...base,
+      actual: null,
+      status: unsettledStatus(planned, dueDate, today),
+      automatic: logsItself(line, touched),
+      transactionId: null,
+    };
+  });
 }
 
 /**
  * Automatic lines due by today with no entry this month, live or deleted (a
- * deleted one comes back as a due item, never re-logged silently).
+ * deleted one comes back as a due item, never re-logged silently): not
+ * archived, planned above 0. By due date, then plan order.
  */
 export function automaticToLog(
   input: MonthInput,
   today: IsoDate,
 ): AutomaticEntry[] {
-  return notImplemented("month.automaticToLog", input, today);
+  const touched = touchedLines(input);
+  const potAccount = new Map(input.pots.map((p) => [p.id, p.accountId]));
+  return datedPlan(input)
+    .filter(
+      ({ line, planned, dueDate }) =>
+        logsItself(line, touched) && planned > 0 && dueDate <= today,
+    )
+    .map(({ line, planned, dueDate }) => ({
+      lineId: line.id,
+      occurrenceMonth: input.month,
+      date: dueDate,
+      type: ENTRY_TYPE[line.kind as Exclude<Line["kind"], "spending">],
+      amount: planned,
+      accountId: line.defaultAccountId,
+      toAccountId:
+        line.kind === "savings" && line.potId !== null
+          ? (potAccount.get(line.potId) ?? null)
+          : null,
+      toPotId: line.kind === "savings" ? line.potId : null,
+      paidFromPotId: line.kind === "bill" ? line.paidFromPotId : null,
+    }));
+}
+
+const ENTRY_TYPE = {
+  bill: "expense",
+  income: "income",
+  savings: "transfer",
+} as const satisfies Record<
+  Exclude<Line["kind"], "spending">,
+  AutomaticEntry["type"]
+>;
+
+/** The month's dated occurrences, by due date then plan order. */
+function datedPlan(
+  input: MonthInput,
+): { line: Line; planned: Cents; dueDate: IsoDate }[] {
+  const dated: { line: Line; planned: Cents; dueDate: IsoDate }[] = [];
+  for (const p of planFor(input.month, input)) {
+    if (p.line.kind === "spending" || p.dueDate === null) continue;
+    dated.push({ line: p.line, planned: p.planned, dueDate: p.dueDate });
+  }
+  // Array.prototype.sort is stable: plan order stays within a day.
+  return dated.sort((a, b) =>
+    a.dueDate === b.dueDate ? 0 : a.dueDate < b.dueDate ? -1 : 1,
+  );
+}
+
+function unsettledStatus(
+  planned: Cents,
+  dueDate: IsoDate,
+  today: IsoDate,
+): Exclude<DueItem["status"], "settled"> {
+  if (planned === 0) return "skipped";
+  return dueDate <= today ? "due" : "upcoming";
+}
+
+/** Lines with any row for the month, live or deleted. */
+function touchedLines(input: MonthInput): Set<string> {
+  const ids = new Set<string>();
+  for (const tx of input.transactions) {
+    if (tx.lineId !== null && monthOfTx(tx, input) === input.month) {
+      ids.add(tx.lineId);
+    }
+  }
+  return ids;
+}
+
+/** Whether the occurrence will log itself: automatic, live line, no row this month. */
+function logsItself(line: Line, touched: Set<string>): boolean {
+  return line.automatic && line.archivedAt === null && !touched.has(line.id);
+}
+
+function byDateThenCreation(a: Transaction, b: Transaction): number {
+  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
 /** Subscription lines: what they cost per month and per year. */

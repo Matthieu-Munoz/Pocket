@@ -17,6 +17,7 @@ import {
 } from "./month";
 import {
   type AutomaticEntry,
+  type DueItem,
   type MoveSources,
   NotImplementedError,
 } from "./types";
@@ -560,6 +561,333 @@ describe("month: lineProgress (phase 3 plan Task E2)", () => {
   });
 });
 
+describe("month: dueItems (phase 3 plan Task E3)", () => {
+  const T = X.transactions;
+  const item = (
+    lineId: Id,
+    kind: DueItem["kind"],
+    dueDate: string,
+    planned: number,
+    rest: Pick<DueItem, "status" | "automatic"> &
+      Partial<Pick<DueItem, "actual" | "transactionId">>,
+  ): DueItem => ({
+    lineId,
+    kind,
+    month: DEC,
+    dueDate: dueDate as IsoDate,
+    planned,
+    actual: null,
+    transactionId: null,
+    ...rest,
+  });
+  const settled = (actual: number, transactionId: Id, automatic = false) => ({
+    status: "settled" as const,
+    automatic,
+    actual,
+    transactionId,
+  });
+  const find = (items: DueItem[], lineId: Id) =>
+    items.find((i) => i.lineId === lineId);
+
+  it("lists December's dated lines by due date, then plan order, on 10 décembre", () => {
+    expect(dueItems(input, today)).toEqual([
+      item(L.loyer, "bill", "2026-12-05", 78000, settled(78000, T.loyer, true)),
+      item(
+        L.voyage,
+        "savings",
+        "2026-12-05",
+        20000,
+        settled(20000, T.virementVoyage),
+      ),
+      item(
+        L.epargneGenerale,
+        "savings",
+        "2026-12-05",
+        10000,
+        settled(10000, T.virementEpargneGenerale),
+      ),
+      item(
+        L.salaire,
+        "income",
+        "2026-12-05",
+        240000,
+        settled(240000, T.salaire),
+      ),
+      item(
+        L.titresRestaurant,
+        "income",
+        "2026-12-05",
+        18000,
+        settled(18000, T.titresRestaurant),
+      ),
+      item(L.electricite, "bill", "2026-12-10", 6800, {
+        status: "due",
+        automatic: false,
+      }),
+      item(
+        L.pretAuto,
+        "bill",
+        "2026-12-10",
+        21600,
+        settled(21600, T.pretAuto, true),
+      ),
+      item(L.telephone, "bill", "2026-12-12", 1599, {
+        status: "upcoming",
+        automatic: true,
+      }),
+      item(L.netflix, "bill", "2026-12-15", 1349, {
+        status: "upcoming",
+        automatic: true,
+      }),
+      item(L.pretEtudiant, "bill", "2026-12-15", 9500, {
+        status: "upcoming",
+        automatic: true,
+      }),
+      item(L.provision, "savings", "2026-12-28", 2917, {
+        status: "upcoming",
+        automatic: false,
+      }),
+    ]);
+  });
+
+  it("gives a line planned at 0 (Pas ce mois-ci) as skipped", () => {
+    const skipped = withData({ overrides: [override(L.electricite, 0)] });
+    expect(find(dueItems(skipped, today), L.electricite)).toMatchObject({
+      planned: 0,
+      status: "skipped",
+      actual: null,
+    });
+  });
+
+  it("settled wins over skipped", () => {
+    const paid = tx({ lineId: L.electricite, amount: 7120, source: "due" });
+    const both = withData({
+      overrides: [override(L.electricite, 0)],
+      transactions: [paid],
+    });
+    expect(find(dueItems(both, today), L.electricite)).toMatchObject({
+      status: "settled",
+      actual: 7120,
+      transactionId: paid.id,
+    });
+  });
+
+  it("validating early settles: Provision assurance auto paid on the 10th, due the 28th", () => {
+    const early = tx({
+      type: "transfer",
+      amount: 2917,
+      lineId: L.provision,
+      toAccountId: X.accounts.livretA,
+      toPotId: X.pots.provision,
+      source: "due",
+    });
+    expect(
+      find(dueItems(withData({ transactions: [early] }), today), L.provision),
+    ).toMatchObject({
+      status: "settled",
+      actual: 2917,
+      transactionId: early.id,
+    });
+  });
+
+  it("an automatic line due today and not logged yet is due, still automatic", () => {
+    expect(
+      find(dueItems(input, "2026-12-12" as IsoDate), L.telephone),
+    ).toMatchObject({ status: "due", automatic: true });
+  });
+
+  it("a deleted entry makes the occurrence due and à valider", () => {
+    const deleted = tx({
+      lineId: L.telephone,
+      amount: 1599,
+      date: "2026-12-12",
+      source: "automatic",
+      occurrenceMonth: DEC,
+      deletedAt: "2026-12-12T09:00:00.000Z",
+    });
+    const items = dueItems(
+      withData({ transactions: [deleted] }),
+      "2026-12-12" as IsoDate,
+    );
+    expect(find(items, L.telephone)).toMatchObject({
+      status: "due",
+      automatic: false,
+      actual: null,
+      transactionId: null,
+    });
+  });
+
+  it("a line archived this month still shows, à valider (it is never logged)", () => {
+    const archived = {
+      ...input,
+      lines: input.lines.map((l) =>
+        l.id === L.telephone
+          ? { ...l, archivedAt: "2026-12-08T10:00:00.000Z" }
+          : l,
+      ),
+    };
+    expect(
+      find(dueItems(archived, "2026-12-12" as IsoDate), L.telephone),
+    ).toMatchObject({ status: "due", automatic: false });
+  });
+
+  it("leaves out lines that don't occur this month and spending lines", () => {
+    const ids = dueItems(input, today).map((i) => i.lineId);
+    expect(ids).not.toContain(L.stockageEnLigne); // yearly, in March
+    expect(ids).not.toContain(L.assuranceAuto); // yearly, in July
+    expect(ids).not.toContain(L.courses);
+  });
+
+  it("counts a row by the month it counts for", () => {
+    // Novembre's Électricité paid late, on the 6th, counting for novembre.
+    const late = tx({
+      lineId: L.electricite,
+      amount: 7000,
+      date: "2026-12-06",
+      countsFor: "2026-11" as MonthKey,
+    });
+    expect(
+      find(dueItems(withData({ transactions: [late] }), today), L.electricite),
+    ).toMatchObject({ status: "due" });
+  });
+});
+
+describe("month: automaticToLog (phase 3 plan Task E3)", () => {
+  const dec12 = "2026-12-12" as IsoDate;
+  const telephone: AutomaticEntry = {
+    lineId: L.telephone,
+    occurrenceMonth: DEC,
+    date: "2026-12-12" as IsoDate,
+    type: "expense",
+    amount: 1599,
+    accountId: X.accounts.compteCourant,
+    toAccountId: null,
+    toPotId: null,
+    paidFromPotId: null,
+  };
+
+  it("logs Téléphone on 12 décembre, not Loyer nor Prêt auto (already logged)", () => {
+    expect(automaticToLog(input, dec12)).toEqual([telephone]);
+  });
+
+  it("logs nothing before a due date, and on 15 décembre by due date then plan order", () => {
+    expect(automaticToLog(input, today)).toEqual([]);
+    expect(
+      automaticToLog(input, "2026-12-15" as IsoDate).map((e) => e.lineId),
+    ).toEqual([L.telephone, L.netflix, L.pretEtudiant]);
+  });
+
+  it("logs the month's planned amount, override included", () => {
+    const raised = withData({ overrides: [override(L.telephone, 1999)] });
+    expect(automaticToLog(raised, dec12)).toEqual([
+      { ...telephone, amount: 1999 },
+    ]);
+  });
+
+  it("never re-logs a deleted entry", () => {
+    const deleted = tx({
+      lineId: L.telephone,
+      amount: 1599,
+      date: "2026-12-12",
+      source: "automatic",
+      occurrenceMonth: DEC,
+      deletedAt: "2026-12-12T09:00:00.000Z",
+    });
+    expect(
+      automaticToLog(withData({ transactions: [deleted] }), dec12),
+    ).toEqual([]);
+  });
+
+  it("logs nothing for a line logged by hand this month", () => {
+    const manual = tx({
+      lineId: L.telephone,
+      amount: 1599,
+      date: "2026-12-11",
+    });
+    expect(automaticToLog(withData({ transactions: [manual] }), dec12)).toEqual(
+      [],
+    );
+  });
+
+  it("logs nothing for an archived line or one planned at 0", () => {
+    const archived = {
+      ...input,
+      lines: input.lines.map((l) =>
+        l.id === L.telephone
+          ? { ...l, archivedAt: "2026-12-08T10:00:00.000Z" }
+          : l,
+      ),
+    };
+    expect(automaticToLog(archived, dec12)).toEqual([]);
+    const skipped = withData({ overrides: [override(L.telephone, 0)] });
+    expect(automaticToLog(skipped, dec12)).toEqual([]);
+  });
+
+  it("logs nothing for a line without an occurrence this month", () => {
+    // Stockage en ligne is yearly in March: nothing in décembre, even late.
+    expect(
+      automaticToLog(input, "2027-01-04" as IsoDate).map((e) => e.lineId),
+    ).not.toContain(L.stockageEnLigne);
+  });
+
+  it("an automatic savings line logs a transfer into its pot", () => {
+    const automatic = {
+      ...input,
+      lines: input.lines.map((l) =>
+        l.id === L.provision ? { ...l, automatic: true } : l,
+      ),
+    };
+    expect(
+      automaticToLog(automatic, "2026-12-28" as IsoDate).find(
+        (e) => e.lineId === L.provision,
+      ),
+    ).toEqual({
+      lineId: L.provision,
+      occurrenceMonth: DEC,
+      date: "2026-12-28",
+      type: "transfer",
+      amount: 2917,
+      accountId: X.accounts.compteCourant,
+      toAccountId: X.accounts.livretA,
+      toPotId: X.pots.provision,
+      paidFromPotId: null,
+    });
+  });
+
+  it("an automatic income line logs income", () => {
+    const automatic = {
+      ...input,
+      lines: input.lines.map((l) =>
+        l.id === L.salaire ? { ...l, automatic: true } : l,
+      ),
+      transactions: input.transactions.filter((t) => t.lineId !== L.salaire),
+    };
+    expect(
+      automaticToLog(automatic, today).find((e) => e.lineId === L.salaire),
+    ).toMatchObject({
+      type: "income",
+      amount: 240000,
+      date: "2026-12-05",
+      toAccountId: null,
+      toPotId: null,
+    });
+  });
+
+  it("a set-aside bill logs as paid from its pot (Assurance auto, 30 juillet)", () => {
+    const july = buildMonthInput(W, "2027-07" as MonthKey);
+    expect(
+      automaticToLog(july, "2027-07-30" as IsoDate).find(
+        (e) => e.lineId === L.assuranceAuto,
+      ),
+    ).toMatchObject({
+      occurrenceMonth: "2027-07",
+      type: "expense",
+      amount: 35000,
+      paidFromPotId: X.pots.provision,
+    });
+  });
+});
+
 describe("month: automatic entries and moved money (types live now, figures in Phase 3)", () => {
   // A line's default account is optional (lineCreateSchema defaults it to
   // null) and the account-wide default lives in settings, outside MonthInput.
@@ -567,7 +895,7 @@ describe("month: automatic entries and moved money (types live now, figures in P
     expectTypeOf<AutomaticEntry["accountId"]>().toEqualTypeOf<Id | null>();
   });
 
-  it.skip("an automatic bill with no default account is logged with accountId null", () => {
+  it("an automatic bill with no default account is logged with accountId null", () => {
     const noDefault = {
       ...input,
       lines: input.lines.map((l) =>
@@ -646,8 +974,6 @@ describe("month: pots and loans (Phase 4, engine-pots)", () => {
 describe("month", () => {
   it("is a stub until Phase 3", () => {
     const calls = [
-      () => dueItems(input, today),
-      () => automaticToLog(input, today),
       () => subscriptionTotals(input.lines, DEC, input),
       () => moveMoney(input, X.lines.coiffeur, X.lines.sorties, 2000),
       () =>
