@@ -1,5 +1,5 @@
 // Pots and accounts agree (hardening plan, Decisions): a transaction's pots
-// sit in its accounts, the default account is never a loan, an account with
+// sit in its accounts (a pot payment excepted, phase 4), the default account is never a loan, an account with
 // transactions can't move between loan and another kind, and a line's pot and
 // loan account are what they say.
 import { schema, sql } from "@pocket/db";
@@ -18,6 +18,7 @@ import type { z } from "zod";
 import { ServiceError } from "@/server/api";
 import { createAccount, patchAccount } from "./accounts";
 import { createLine, patchLine } from "./lines";
+import { archivePot } from "./pots";
 import { patchSettings } from "./settings";
 import { upsertTransaction } from "./transactions";
 import { insertExampleWorld } from "./transactions.fixture";
@@ -100,7 +101,19 @@ describe("a transaction's pots sit in its accounts", () => {
     expect(error).toMatchObject(invalid400);
   });
 
-  it("an expense paid from a pot outside its account is a 400", async () => {
+  // Phase 4 (settled with the owner): a savings account can't pay a card, so
+  // a pot payment can be on any account; the rule stays for potId and toPotId.
+  it("an expense paid from a pot outside its account is fine", async () => {
+    const res = await put({
+      accountId: A.compteCourant,
+      paidFromPotId: P.voyage,
+    });
+    expect(res.transaction.accountId).toBe(A.compteCourant);
+    expect(res.transaction.paidFromPotId).toBe(P.voyage);
+  });
+
+  it("an expense paid from an archived pot is a 400", async () => {
+    await archivePot(t.db, P.voyage);
     const error = await rejection(
       put({ accountId: A.compteCourant, paidFromPotId: P.voyage }),
     );

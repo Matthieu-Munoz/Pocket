@@ -17,12 +17,29 @@
 // - The writes take a handle or an open transaction (`DbOrTx`). Given a
 //   transaction (POST sync), each write runs in a savepoint: a rejected one
 //   rolls back alone and the caller's transaction goes on.
+// - Paying from a pot (phase 4 plan, Decisions: what a pot payment writes):
+//   this service is the only code that creates or moves a `potRepay`. An
+//   expense with `paidFromPotId` gets one, in the same database transaction,
+//   for what the pot can cover (`spendFromPot` over its available amount,
+//   leaving out the expense's own repay); an empty pot covers nothing and the
+//   expense is stored without the pot. So an expense has `paidFromPotId`
+//   exactly when it has a live `potRepay`, done or not. Once that repay is
+//   done the expense's pot can't change (409). Deleting the expense deletes
+//   its undone repay with the same `deleted_at`; restoring it brings those
+//   back, re-checked against what the pot has then.
+// - Deleting a transfer that _C’est fait_ wrote reopens its pending transfer
+//   (`doneAt` back to null); restoring it closes it again.
+// - Locks, always in this order: the pots a write draws on (`for no key
+//   update`, in id order), the transaction row, its pending transfers. Two
+//   payments from one pot run one after the other, and no two writes wait on
+//   each other in a circle.
 import "server-only";
 import { schema, sql } from "@pocket/db";
 import {
   amountQuery,
   budgetMonthOf,
   budgetMonthRange,
+  type Cents,
   CONFLICT_MESSAGES,
   ERROR_MESSAGES,
   type Id,
@@ -31,8 +48,13 @@ import {
   isoDateSchema,
   type MonthKey,
   type MonthStartRule,
+  newId,
+  type PendingTransfer,
+  potAvailable,
+  potBalance,
   SCHEMA_MESSAGES,
   SEARCH_FOLD,
+  spendFromPot,
   TRANSACTIONS_PAGE_SIZE,
   type Transaction,
   type TransactionNote,
@@ -57,10 +79,19 @@ import {
 import { isUniqueViolation } from "./create-once";
 import { requireRules } from "./settings";
 
-const { transactions, transactionTags, tags, lines, monthCloses, pots } =
-  schema;
+const {
+  transactions,
+  transactionTags,
+  tags,
+  lines,
+  monthCloses,
+  pots,
+  pendingTransfers,
+  accounts,
+} = schema;
 
 type Row = typeof transactions.$inferSelect;
+type PotRow = typeof pots.$inferSelect;
 type SQL = ReturnType<typeof sql>;
 
 /** `(a, b, c)` for an `in` clause. */
@@ -497,21 +528,21 @@ async function mapWriteErrors<T>(write: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Each pot sits in its account (hardening plan, Decisions): `potId` and
- * `paidFromPotId` in `accountId`, `toPotId` in `toAccountId`. 400 when one
- * doesn't; an unknown pot is a 404.
+ * Each pot sits in its account (hardening plan, Decisions): `potId` in
+ * `accountId`, `toPotId` in `toAccountId`. 400 when one doesn't; an unknown
+ * pot is a 404. `paidFromPotId` can be in any account (phase 4, settled with
+ * the owner: a savings account can't pay a card); `planPotPayment` checks it.
  */
 async function checkPots(
   db: DbOrTx,
   body: Pick<
     TransactionUpsert,
-    "accountId" | "potId" | "paidFromPotId" | "toAccountId" | "toPotId"
+    "accountId" | "potId" | "toAccountId" | "toPotId"
   >,
 ): Promise<void> {
   const wanted = (
     [
       [body.potId, body.accountId],
-      [body.paidFromPotId, body.accountId],
       [body.toPotId, body.toAccountId],
     ] as const
   ).filter((pair): pair is readonly [Id, Id | null] => pair[0] !== null);
@@ -527,6 +558,257 @@ async function checkPots(
     if (owner === undefined) throw notFound();
     if (owner !== accountId) throw invalid(ERROR_MESSAGES.invalid);
   }
+}
+
+// ---- pots: what they can cover, and the potRepay of a pot-paid expense ----
+
+/**
+ * Locks the pots a write draws on, `for no key update` in id order (first of
+ * the write's locks: see the header), and answers them by id. Unknown ids are
+ * left out. `no key update` serializes the writes that draw on a pot without
+ * blocking the foreign-key checks of writes that only name it.
+ */
+export async function lockPots(
+  db: DbOrTx,
+  ids: readonly (Id | null | undefined)[],
+): Promise<Map<Id, PotRow>> {
+  const wanted = [
+    ...new Set(ids.filter((id): id is Id => typeof id === "string")),
+  ].sort();
+  if (wanted.length === 0) return new Map();
+  const rows = await db
+    .select()
+    .from(pots)
+    .where(sql`${pots.id} in ${list(wanted)}`)
+    .orderBy(pots.id)
+    .for("no key update");
+  return new Map(rows.map((r) => [r.id, r]));
+}
+
+/**
+ * What the pot can still cover (`potAvailable`: balance − owed back) as
+ * stored now, leaving out the pending transfers `excluding` names (the
+ * write's own repay). Read under the pot's lock (`lockPots`).
+ */
+export async function availableIn(
+  db: DbOrTx,
+  pot: PotRow,
+  excluding: readonly Id[] = [],
+): Promise<Cents> {
+  const moved = await db
+    .select()
+    .from(transactions)
+    .where(
+      sql`${transactions.deletedAt} is null and not ${transactions.beforePocket} and (${transactions.potId} = ${pot.id} or ${transactions.toPotId} = ${pot.id})`,
+    );
+  const owed = await db
+    .select()
+    .from(pendingTransfers)
+    .where(
+      sql`${pendingTransfers.fromPotId} = ${pot.id} and ${pendingTransfers.doneAt} is null and ${pendingTransfers.deletedAt} is null`,
+    );
+  const [account] = await db
+    .select({ startingDate: accounts.startingDate })
+    .from(accounts)
+    .where(sql`${accounts.id} = ${pot.accountId}`);
+  if (!account) throw new Error(`Pot ${pot.id}: no account ${pot.accountId}`);
+  const balance = potBalance(
+    pot,
+    // Tags don't move money.
+    moved.map((r) => ({ ...r, tags: [] })),
+    owed.filter((p) => !excluding.includes(p.id)),
+    account.startingDate,
+  );
+  return potAvailable({ ...pot, ...balance });
+}
+
+/** The expense's potRepay rows, deleted ones included, locked (after its own row). */
+function repaysOf(db: DbOrTx, id: Id): Promise<PendingTransfer[]> {
+  return db
+    .select()
+    .from(pendingTransfers)
+    .where(
+      sql`${pendingTransfers.sourceTransactionId} = ${id} and ${pendingTransfers.kind} = 'potRepay'`,
+    )
+    .orderBy(pendingTransfers.createdAt, pendingTransfers.id)
+    .for("update");
+}
+
+/** Soft-deletes the pending transfers, all with the same `deletedAt`. */
+async function softDeletePending(
+  db: DbOrTx,
+  ids: readonly Id[],
+  deletedAt: string,
+): Promise<void> {
+  if (ids.length === 0) return;
+  await db
+    .update(pendingTransfers)
+    .set({ deletedAt })
+    .where(sql`${pendingTransfers.id} in ${list(ids)}`);
+}
+
+/**
+ * The expense's pot payment, decided before its row is written: the
+ * `paidFromPotId` to store, and the potRepay change to apply once the row
+ * exists (the repay points at it).
+ */
+type PotPayment = {
+  paidFromPotId: Id | null;
+  apply: () => Promise<void>;
+};
+
+const nothing = async () => {};
+
+async function planPotPayment(
+  tx: DbOrTx,
+  id: Id,
+  body: TransactionUpsert,
+  stored: Row | undefined,
+  sourceMonth: MonthKey,
+  lockedPots: Map<Id, PotRow>,
+): Promise<PotPayment> {
+  const wanted = body.paidFromPotId;
+  if (wanted !== null && body.type !== "expense") {
+    // Only an expense is paid from a pot.
+    throw invalid(ERROR_MESSAGES.invalid);
+  }
+  const repays = stored ? await repaysOf(tx, id) : [];
+  // The invariant keeps at most one live repay per expense.
+  const current = repays.find((r) => r.deletedAt === null);
+
+  // Done: the money has moved; the pot stays (its amount may still change,
+  // the budget sees min(amount, repay)).
+  if (current && current.doneAt !== null) {
+    if (wanted !== current.fromPotId) throw conflict(ERROR_MESSAGES.invalid);
+    return { paidFromPotId: wanted, apply: nothing };
+  }
+  const dropCurrent = async () => {
+    if (current) await softDeletePending(tx, [current.id], nowIso());
+  };
+  if (wanted === null) return { paidFromPotId: null, apply: dropCurrent };
+
+  const pot = lockedPots.get(wanted);
+  if (!pot) throw notFound();
+  // An archived pot can't be chosen; an expense already on it stays editable.
+  if (pot.archivedAt !== null && stored?.paidFromPotId !== wanted) {
+    throw invalid(ERROR_MESSAGES.invalid);
+  }
+  const own = current && current.fromPotId === wanted ? [current.id] : [];
+  const available = await availableIn(tx, pot, own);
+  const covered = spendFromPot(available, body.amount).fromPot;
+  // An empty pot covers nothing: no repay, and the expense isn't pot-paid.
+  if (covered <= 0) return { paidFromPotId: null, apply: dropCurrent };
+
+  const fields = {
+    fromAccountId: pot.accountId,
+    fromPotId: pot.id,
+    toAccountId: body.accountId,
+    toPotId: null,
+    amount: covered,
+    sourceMonth,
+  };
+  // The live repay moves; else the one the client named, or the one deleted
+  // with the expense (a replay of its upsert), comes back.
+  const target =
+    current ??
+    repays.find((r) => r.id === body.pendingTransferId && r.doneAt === null) ??
+    (stored?.deletedAt
+      ? repays.find((r) => r.deletedAt === stored.deletedAt && !r.doneAt)
+      : undefined);
+  return {
+    paidFromPotId: pot.id,
+    apply: async () => {
+      if (target) {
+        const same =
+          target.deletedAt === null &&
+          (Object.keys(fields) as (keyof typeof fields)[]).every(
+            (k) => fields[k] === target[k],
+          );
+        if (!same) {
+          await tx
+            .update(pendingTransfers)
+            .set({ ...fields, deletedAt: null })
+            .where(sql`${pendingTransfers.id} = ${target.id}`);
+        }
+        return;
+      }
+      const row = {
+        kind: "potRepay" as const,
+        ...fields,
+        sourceTransactionId: id,
+        doneAt: null,
+        transferTransactionId: null,
+        deletedAt: null,
+      };
+      const inserted = await tx
+        .insert(pendingTransfers)
+        .values({ id: body.pendingTransferId ?? newId(), ...row })
+        .onConflictDoNothing({ target: pendingTransfers.id })
+        .returning({ id: pendingTransfers.id });
+      // The client's id names another row: this one gets a new id.
+      if (inserted.length === 0) {
+        await tx.insert(pendingTransfers).values({ id: newId(), ...row });
+      }
+    },
+  };
+}
+
+/** The pending transfers _C’est fait_ closed with transfer `id`: reopened when it is deleted. */
+async function reopenDoneBy(db: DbOrTx, id: Id): Promise<void> {
+  await db
+    .update(pendingTransfers)
+    .set({ doneAt: null })
+    .where(
+      sql`${pendingTransfers.transferTransactionId} = ${id} and ${pendingTransfers.doneAt} is not null and ${pendingTransfers.deletedAt} is null`,
+    );
+}
+
+/** ...and closed again when it comes back. */
+async function closeAgainBy(db: DbOrTx, id: Id): Promise<void> {
+  await db
+    .update(pendingTransfers)
+    .set({ doneAt: nowIso() })
+    .where(
+      sql`${pendingTransfers.transferTransactionId} = ${id} and ${pendingTransfers.doneAt} is null and ${pendingTransfers.deletedAt} is null`,
+    );
+}
+
+/**
+ * A restored expense's repays deleted with it come back, each re-checked
+ * against what its pot has now (never more than the expense); one the pot
+ * can no longer cover stays deleted. Answers the `paidFromPotId` to store.
+ */
+async function restoreRepays(
+  tx: DbOrTx,
+  row: Row,
+  deletedAt: string,
+  lockedPots: Map<Id, PotRow>,
+): Promise<Id | null> {
+  const deletedWith = (await repaysOf(tx, row.id)).filter(
+    (r) => r.deletedAt === deletedAt && r.doneAt === null,
+  );
+  if (deletedWith.length === 0) return row.paidFromPotId;
+  let paidFrom: Id | null = null;
+  for (const repay of deletedWith) {
+    const pot =
+      repay.fromPotId === null
+        ? undefined
+        : (lockedPots.get(repay.fromPotId) ??
+          (await lockPots(tx, [repay.fromPotId])).get(repay.fromPotId));
+    if (!pot || paidFrom !== null) continue;
+    const available = await availableIn(tx, pot);
+    const amount = spendFromPot(
+      available,
+      Math.min(repay.amount, row.amount) as Cents,
+    ).fromPot;
+    if (amount <= 0) continue;
+    await tx
+      .update(pendingTransfers)
+      .set({ deletedAt: null, amount })
+      .where(sql`${pendingTransfers.id} = ${repay.id}`);
+    paidFrom = pot.id;
+  }
+  return paidFrom;
 }
 
 export type UpsertOptions = {
@@ -552,6 +834,8 @@ export async function putTransaction(
   return mapWriteErrors(() =>
     db.transaction(async (tx) => {
       const rules = await requireRules(tx);
+      // The pot it is paid from first: two payments from one pot run in turn.
+      const lockedPots = await lockPots(tx, [body.paidFromPotId]);
       await checkPots(tx, body);
       const notes: TransactionNote[] = [];
 
@@ -591,6 +875,20 @@ export async function putTransaction(
       if (body.date > opts.today && stored?.date !== body.date) {
         throw invalid(VALIDATION_MESSAGES.futureDate);
       }
+      const plan = (found: Row | undefined) =>
+        planPotPayment(
+          tx,
+          id,
+          body,
+          found,
+          countedMonth(values, rules),
+          lockedPots,
+        );
+      let payment = await plan(stored);
+      values.paidFromPotId = payment.paidFromPotId;
+      // A deleted transfer brought back by this write closes again what it closed.
+      const revivesTransfer =
+        stored?.deletedAt != null && body.type === "transfer";
       let created = false;
       if (!stored) {
         const [row] = await tx
@@ -612,6 +910,9 @@ export async function putTransaction(
           // Created by a concurrent identical request: edit that row instead.
           stored = await lockRow(tx, id);
           if (!stored) throw new Error(`Transaction ${id} vanished`);
+          // It may have its repay already.
+          payment = await plan(stored);
+          values.paidFromPotId = payment.paidFromPotId;
         }
       }
 
@@ -636,6 +937,8 @@ export async function putTransaction(
           await setTags(tx, id, tagIds);
         }
       }
+      await payment.apply();
+      if (revivesTransfer) await closeAgainBy(tx, id);
 
       notes.push(...(await closedNote(tx, months)));
       const [transaction] = await withTags(tx, [row]);
@@ -675,14 +978,31 @@ async function setDeletedIn(
     // Before the start day first: a delete answered not_found would count as
     // done on the phone, while setupNotStarted is retried after setup.
     const rules = await requireRules(tx);
+    // A restore may re-check a repay against its pot: that pot is locked
+    // first, like every write drawing on a pot (see the header).
+    let lockedPots = new Map<Id, PotRow>();
+    if (!deleted) {
+      const [peek] = await tx
+        .select({ paidFromPotId: transactions.paidFromPotId })
+        .from(transactions)
+        .where(sql`${transactions.id} = ${id}`);
+      lockedPots = await lockPots(tx, [peek?.paidFromPotId]);
+    }
     const stored = await lockRow(tx, id);
     if (!stored) throw notFound();
     let row = stored;
     if ((stored.deletedAt !== null) !== deleted) {
+      const deletedAt = deleted ? nowIso() : null;
+      // Restored: its repays deleted with it come back, if the pot still can.
+      const paidFromPotId =
+        stored.deletedAt === null
+          ? stored.paidFromPotId
+          : await restoreRepays(tx, stored, stored.deletedAt, lockedPots);
       const [updated] = await tx
         .update(transactions)
         .set({
-          deletedAt: deleted ? nowIso() : null,
+          deletedAt,
+          paidFromPotId,
           // A delete or restore from the web keeps the op id that wrote the row.
           ...(clientOpId !== undefined ? { clientOpId } : {}),
         })
@@ -690,6 +1010,20 @@ async function setDeletedIn(
         .returning();
       if (!updated) throw notFound();
       row = updated;
+      if (deletedAt !== null) {
+        // Its undone repay goes with it, at the same time; a done one stays.
+        const undone = (await repaysOf(tx, id)).filter(
+          (r) => r.deletedAt === null && r.doneAt === null,
+        );
+        await softDeletePending(
+          tx,
+          undone.map((r) => r.id),
+          deletedAt,
+        );
+        await reopenDoneBy(tx, id);
+      } else {
+        await closeAgainBy(tx, id);
+      }
     }
     const notes = await closedNote(tx, [countedMonth(row, rules)]);
     const [transaction] = await withTags(tx, [row]);
