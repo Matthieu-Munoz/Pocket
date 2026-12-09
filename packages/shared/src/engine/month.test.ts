@@ -453,6 +453,73 @@ describe("month: lineProgress (phase 3 plan Task E2)", () => {
     });
   });
 
+  describe("the extra shows on the week it was moved in only", () => {
+    // patterns § The move-money flow: "later weeks keep their usual figure".
+    // The week of the move is the Europe/Paris week of the override's
+    // updatedAt, held inside the month's range.
+    const movedAt = (at: string, month: MonthKey = DEC) => ({
+      ...override(L.courses, 2000, month),
+      createdAt: at,
+      updatedAt: at,
+    });
+
+    it("a later week of the month keeps the weekly 35 €", () => {
+      const extra = withData({
+        overrides: [movedAt("2026-12-10T18:00:00.000Z")],
+      });
+      expect(of(L.courses, extra, "2026-12-17" as IsoDate)).toMatchObject({
+        planned: 17500,
+        week: { start: "2026-12-14", end: "2026-12-20", planned: 3500 },
+      });
+    });
+
+    it("an earlier week doesn't show an extra moved later", () => {
+      const extra = withData({
+        overrides: [movedAt("2026-12-17T18:00:00.000Z")],
+      });
+      expect(of(L.courses, extra)?.week?.planned).toBe(3500);
+      expect(of(L.courses, extra, "2026-12-17" as IsoDate)?.week?.planned).toBe(
+        5500,
+      );
+    });
+
+    it("reads the week of the move in Europe/Paris", () => {
+      // Sunday 13 décembre 23:30 UTC is Monday the 14th, 00:30 in Paris.
+      const extra = withData({
+        overrides: [movedAt("2026-12-13T23:30:00.000Z")],
+      });
+      expect(of(L.courses, extra)?.week?.planned).toBe(3500);
+      expect(of(L.courses, extra, "2026-12-14" as IsoDate)?.week?.planned).toBe(
+        5500,
+      );
+    });
+
+    it("an extra moved before the month shows on its first week", () => {
+      const january = withData(
+        { overrides: [movedAt("2026-12-10T18:00:00.000Z", JAN)] },
+        buildMonthInput(W, JAN),
+      );
+      expect(of(L.courses, january)?.week).toMatchObject({
+        start: "2027-01-04",
+        planned: 5500,
+      });
+      expect(
+        of(L.courses, january, "2027-01-12" as IsoDate)?.week?.planned,
+      ).toBe(3500);
+    });
+
+    it("an extra moved after the month shows on its last week", () => {
+      const late = withData({
+        overrides: [movedAt("2027-01-20T18:00:00.000Z")],
+      });
+      expect(of(L.courses, late, "2027-01-20" as IsoDate)?.week).toMatchObject({
+        start: "2027-01-04",
+        planned: 5500,
+      });
+      expect(of(L.courses, late)?.week?.planned).toBe(3500);
+    });
+  });
+
   it("a weekly line over its week shows the week's overspend", () => {
     const busy = withData({
       transactions: [tx({ lineId: L.courses, amount: 2100 })],

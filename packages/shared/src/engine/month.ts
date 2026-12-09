@@ -2,7 +2,14 @@
 // #line-progress, #rollover, #lines-on-their-day). Implemented in Phase 3
 // (engine-month); the pot and loan parts in Phase 4 (engine-pots).
 import type { Line } from "../domain/lines";
-import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
+import {
+  type Cents,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  POCKET_TIME_ZONE,
+  todayIn,
+} from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import {
   addMonths,
@@ -186,9 +193,15 @@ export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
  *
  * The week is today's, Monday to Sunday, across budget months: its spending
  * is every row on the line dated in it, whichever month it counts for, and
- * its plan the weekly amount plus this month's extra (the override). For a
- * month that doesn't hold today, the week of the month's day nearest to
- * today (its last day for a past month, its first for a future one).
+ * its plan the weekly amount. For a month that doesn't hold today, the week
+ * of the month's day nearest to today (its last day for a past month, its
+ * first for a future one).
+ *
+ * This month's extra (the override) shows on the week it was moved in only;
+ * later and earlier weeks keep the weekly amount (patterns § The move-money
+ * flow). That week is the Europe/Paris week of the override's `updatedAt`,
+ * held inside the month's range the same way: an extra moved before the
+ * month shows on its first week, one moved after it on its last.
  */
 export function lineProgress(
   input: MonthInput,
@@ -203,6 +216,13 @@ export function lineProgress(
     );
   }
   const week = weekOf(nearestDay(input.range, today));
+  const movedIn = new Map<string, IsoDate>();
+  for (const o of input.overrides) {
+    // The first match, as `planFor` reads the override.
+    if (o.month !== input.month || movedIn.has(o.lineId)) continue;
+    const day = todayIn(POCKET_TIME_ZONE, new Date(o.updatedAt));
+    movedIn.set(o.lineId, weekOf(nearestDay(input.range, day)).start);
+  }
 
   return planFor(input.month, input)
     .filter((p) => p.line.kind === "spending")
@@ -217,7 +237,12 @@ export function lineProgress(
         over: Math.max(0, spent - planned),
         week:
           p.line.frequency === "weekly"
-            ? weekProgress(p.line, p.override, week, input.transactions)
+            ? weekProgress(
+                p.line,
+                movedIn.get(p.line.id) === week.start ? p.override : null,
+                week,
+                input.transactions,
+              )
             : null,
       };
     });
