@@ -5,6 +5,13 @@
 // press. The pill moves to a new tab on `spring.spatial.fast` (width and
 // position), the icon fills on `spring.effects.default`. A tablist of tabs
 // with `selected`. Widths come from `dockGeometry` (dock.ts).
+//
+// Comptes carries a count badge for the _virements à faire_ (system-
+// components § Badges; Phase 4): `primary` / `onPrimary` (never red), on the
+// icon's top-end corner, _9+_ above 9, its count in the tab's name
+// (_Comptes, 2 virements à faire_). Drawn here rather than with Expo UI's
+// `BadgedBox`: the dock is an RN view, its icons RN glyphs.
+import { comptesBadge } from "@pocket/shared";
 import { corner, elevation, motion, size, space, type } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import {
@@ -20,7 +27,10 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  ZoomIn,
 } from "react-native-reanimated";
+import { useAccounts } from "@/data/accounts";
+import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { usePlainTooltip } from "../system/Tooltip";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -61,6 +71,7 @@ export function Dock({
   const look = dockLook(theme);
   const { width, fontScale } = useWindowDimensions();
   const reduced = useReducedMotion();
+  const badge = comptesBadge(useAccounts().pending);
   // Each label's width as drawn (at the capped scale), measured off screen.
   const [labels, setLabels] = useState<Partial<Record<TabName, number>>>({});
   const index = Math.max(
@@ -114,6 +125,11 @@ export function Dock({
           label={tab.label}
           icon={tab.icon as GlyphName}
           selected={i === index}
+          badge={
+            tab.name === "accounts" && badge.label !== null && badge.spoken
+              ? { label: badge.label, spoken: badge.spoken }
+              : null
+          }
           frame={frames[i] ?? { x: 0, width: g.other }}
           inset={
             i !== index
@@ -162,6 +178,7 @@ function DockTab({
   label,
   icon,
   selected,
+  badge,
   frame,
   inset,
   hitSlop,
@@ -175,6 +192,8 @@ function DockTab({
   label: string;
   icon: GlyphName;
   selected: boolean;
+  /** Comptes' count: drawn on the icon, said in the tab's name. */
+  badge: { label: string; spoken: string } | null;
   frame: { x: number; width: number };
   /** A selected end tab's pill keeps 12dp from the dock's edge. */
   inset: { start: number; end: number };
@@ -201,7 +220,7 @@ function DockTab({
         onLongPress={selected ? undefined : show}
         hitSlop={hitSlop > 0 ? { left: hitSlop, right: hitSlop } : undefined}
         accessibilityRole="tab"
-        accessibilityLabel={label}
+        accessibilityLabel={badge ? badge.spoken : label}
         accessibilityState={{ selected }}
         android_ripple={{ color: look.pressed, foreground: true }}
         style={[
@@ -215,11 +234,14 @@ function DockTab({
         ]}
       >
         {tooltip}
-        <Glyph
-          name={icon}
-          filled={selected}
-          color={selected ? look.onPill : look.icon}
-        />
+        <View>
+          <Glyph
+            name={icon}
+            filled={selected}
+            color={selected ? look.onPill : look.icon}
+          />
+          {badge ? <CountBadge label={badge.label} reduced={reduced} /> : null}
+        </View>
         {selected ? (
           <Animated.Text
             entering={reduced ? undefined : LABEL_IN}
@@ -235,7 +257,46 @@ function DockTab({
   );
 }
 
+/** A large (count) badge on a 24dp icon's top-end corner (decorative: the tab says it). */
+function CountBadge({ label, reduced }: { label: string; reduced: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <Animated.View
+      key={label}
+      entering={reduced ? FadeIn : ZoomIn.springify()}
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      style={[styles.badge, { backgroundColor: colors.primary }]}
+    >
+      <Text
+        maxFontSizeMultiplier={DOCK_LABEL_SCALE_CAP}
+        style={[
+          textStyle("labelSmall"),
+          styles.badgeText,
+          { color: colors.onPrimary },
+        ]}
+      >
+        {label}
+      </Text>
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
+  badge: {
+    position: "absolute",
+    // M3: the top `space.1` above the icon's, the start 12dp before its end.
+    top: -space[1],
+    start: size.icon - space[3],
+    minWidth: size.badge,
+    height: size.badge,
+    paddingHorizontal: space[1],
+    borderRadius: corner.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: { textAlign: "center" },
   dock: {
     height: size.dock,
     borderRadius: corner.full,
