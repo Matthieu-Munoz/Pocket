@@ -130,7 +130,7 @@ test("compact keypad: at most three interactions after the amount", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  // The compact FAB shows on Activity (and Home).
+  // The dock's Add shows on Activity (and Home).
   await page.goto("/activity");
   const dialog = await openAdd(page);
   for (const key of ["6", "Virgule", "4", "2"]) {

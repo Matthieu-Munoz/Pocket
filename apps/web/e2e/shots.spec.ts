@@ -8,7 +8,7 @@ import { expect, test } from "./fixtures";
 const SHOTS = "/private/tmp/pocket-shots/rb-web";
 
 async function settle(page: Page) {
-  // Arrival motion shows its end state (the title swipe drawn in full).
+  // Arrival motion shows its end state (the month name's highlighter drawn in full).
   await page.emulateMedia({ reducedMotion: "reduce" });
   // Next's dev badge is not part of the app.
   await page.addStyleTag({
