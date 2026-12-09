@@ -121,7 +121,7 @@ describe("month: the golden test (roadmap §2.3, example world, today 2026-12-10
     });
   });
 
-  it.skip("Courses plans 155,00 € this month, 22,00 € spent this week", () => {
+  it("Courses plans 155,00 € this month, 22,00 € spent this week", () => {
     const courses = lineProgress(input, today).find(
       (p) => p.lineId === X.lines.courses,
     );
@@ -399,14 +399,165 @@ describe("month: leftToSpend (phase 3 plan Task E1)", () => {
   });
 });
 
-describe("month (Phase 3)", () => {
-  it.todo("Sorties shows 20 € over: planned 6000, spent 8000, over 2000");
-  it.todo(
-    "moving 20 € (2000) from Coiffeur to Sorties writes overrides Coiffeur 5,00 € (500) and Sorties 80,00 € (8000)",
-  );
-  it.todo(
-    "moving money into Courses writes an extra override for the month, the weekly amount (3500) unchanged",
-  );
+describe("month: lineProgress (phase 3 plan Task E2)", () => {
+  const JAN = "2027-01" as MonthKey;
+  const progress = (data = input, at = today) => lineProgress(data, at);
+  const of = (lineId: Id, data = input, at = today) =>
+    progress(data, at).find((p) => p.lineId === lineId);
+
+  it("lists spending lines only, in plan order", () => {
+    expect(progress().map((p) => p.lineId)).toEqual([
+      L.courses,
+      L.carburant,
+      L.sorties,
+      L.coiffeur,
+      L.animaux,
+      L.cadeaux,
+    ]);
+  });
+
+  it("Sorties shows 20 € over: planned 6000, spent 8000, over 2000", () => {
+    expect(of(L.sorties)).toEqual({
+      lineId: L.sorties,
+      planned: 6000,
+      carried: 0,
+      spent: 8000,
+      over: 2000,
+      week: null,
+    });
+  });
+
+  it("Cadeaux plans 150 €, 30 € of it carried from novembre", () => {
+    expect(of(L.cadeaux)).toEqual({
+      lineId: L.cadeaux,
+      planned: 15000,
+      carried: 3000,
+      spent: 4500,
+      over: 0,
+      week: null,
+    });
+  });
+
+  it("Coiffeur has spent nothing", () => {
+    expect(of(L.coiffeur)).toMatchObject({ planned: 2500, spent: 0, over: 0 });
+  });
+
+  it("an extra moved into Courses raises the month and this week by the extra", () => {
+    const extra = withData({ overrides: [override(L.courses, 2000)] });
+    expect(of(L.courses, extra)).toMatchObject({
+      planned: 17500,
+      spent: 6430,
+      week: { planned: 5500, spent: 2200, over: 0 },
+    });
+  });
+
+  it("a weekly line over its week shows the week's overspend", () => {
+    const busy = withData({
+      transactions: [tx({ lineId: L.courses, amount: 2100 })],
+    });
+    expect(of(L.courses, busy)?.week).toMatchObject({
+      planned: 3500,
+      spent: 4300,
+      over: 800,
+    });
+  });
+
+  it("lowers spent by a refund, leaves out pot-paid and deleted rows", () => {
+    const rows = withData({
+      transactions: [
+        tx({ lineId: L.sorties, type: "refund", amount: 1500 }),
+        tx({ lineId: L.sorties, amount: 9000, paidFromPotId: X.pots.voyage }),
+        tx({
+          lineId: L.sorties,
+          amount: 700,
+          deletedAt: "2026-12-10T19:00:00.000Z",
+        }),
+      ],
+    });
+    expect(of(L.sorties, rows)).toMatchObject({ spent: 6500, over: 500 });
+  });
+
+  it("counts a before-Pocket entry on the line", () => {
+    const firstMonth = withData({
+      transactions: [
+        tx({
+          lineId: L.coiffeur,
+          amount: 1800,
+          beforePocket: true,
+          date: "2026-12-06",
+        }),
+      ],
+    });
+    expect(of(L.coiffeur, firstMonth)).toMatchObject({ spent: 1800 });
+  });
+
+  it("the line totals and hors plan add up to leftToSpend's spent", () => {
+    const lines = progress().reduce((sum, p) => sum + p.spent, 0);
+    const horsPlan = 1400 + 2110 + 740;
+    expect(lines + horsPlan).toBe(leftToSpend(input, today).spent);
+  });
+
+  describe("Review Focus 1: a week straddling two budget months (start day 5)", () => {
+    // Monday 4 janvier is décembre's last day; Tuesday 5 janvier janvier's first.
+    const monday = tx({
+      lineId: L.courses,
+      amount: 1000,
+      date: "2027-01-04",
+      createdAt: "2027-01-04T18:00:00.000Z",
+      updatedAt: "2027-01-04T18:00:00.000Z",
+    });
+    const tuesday = "2027-01-05" as IsoDate;
+    const december = withData({ transactions: [monday] });
+    const january = withData(
+      { transactions: [monday] },
+      buildMonthInput(W, JAN),
+    );
+
+    it("on Monday the 4th, décembre's week has 1 day left", () => {
+      expect(leftToSpend(input, "2027-01-04" as IsoDate).daysLeftInWeek).toBe(
+        1,
+      );
+    });
+
+    it("on Tuesday the 5th, janvier's Courses week holds Monday's 10 €, its month doesn't", () => {
+      expect(of(L.courses, january, tuesday)).toEqual({
+        lineId: L.courses,
+        planned: 15500, // 35 × 31 ÷ 7: janvier runs 5 Jan → 4 Feb
+        carried: 0,
+        spent: 0,
+        over: 0,
+        week: {
+          start: "2027-01-04",
+          end: "2027-01-10",
+          planned: 3500,
+          spent: 1000,
+          over: 0,
+        },
+      });
+      expect(leftToSpend(january, tuesday).spent).toBe(0);
+    });
+
+    it("décembre's month counts Monday's 10 €", () => {
+      expect(of(L.courses, december, tuesday)?.spent).toBe(6430 + 1000);
+      expect(leftToSpend(december, tuesday).spent).toBe(29470 + 1000);
+    });
+  });
+
+  it("a month that isn't today's shows the week of its nearest day", () => {
+    // Janvier seen on 10 décembre: its first week, 4 → 10 janvier.
+    expect(of(L.courses, buildMonthInput(W, JAN))?.week).toEqual({
+      start: "2027-01-04",
+      end: "2027-01-10",
+      planned: 3500,
+      spent: 0,
+      over: 0,
+    });
+    // Décembre seen on 20 janvier: its last week, 4 → 10 janvier.
+    expect(of(L.courses, input, "2027-01-20" as IsoDate)?.week).toMatchObject({
+      start: "2027-01-04",
+      end: "2027-01-10",
+    });
+  });
 });
 
 describe("month: automatic entries and moved money (types live now, figures in Phase 3)", () => {
@@ -495,7 +646,6 @@ describe("month: pots and loans (Phase 4, engine-pots)", () => {
 describe("month", () => {
   it("is a stub until Phase 3", () => {
     const calls = [
-      () => lineProgress(input, today),
       () => dueItems(input, today),
       () => automaticToLog(input, today),
       () => subscriptionTotals(input.lines, DEC, input),

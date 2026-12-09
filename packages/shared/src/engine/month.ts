@@ -175,12 +175,76 @@ export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
   };
 }
 
-/** Spending lines in plan order: planned (rollover and overrides included) vs spent, and the week for weekly lines. */
+/**
+ * Spending lines in plan order: planned (rollover carry and overrides
+ * included) vs spent this month, and for weekly lines the week.
+ *
+ * The week is today's, Monday to Sunday, across budget months: its spending
+ * is every row on the line dated in it, whichever month it counts for, and
+ * its plan the weekly amount plus this month's extra (the override). For a
+ * month that doesn't hold today, the week of the month's day nearest to
+ * today (its last day for a past month, its first for a future one).
+ */
 export function lineProgress(
   input: MonthInput,
   today: IsoDate,
 ): LineProgress[] {
-  return notImplemented("month.lineProgress", input, today);
+  const spentByLine = new Map<string, Cents>();
+  for (const tx of liveInMonth(input)) {
+    if (tx.lineId === null) continue;
+    spentByLine.set(
+      tx.lineId,
+      (spentByLine.get(tx.lineId) ?? 0) + spendingOf(tx),
+    );
+  }
+  const week = weekOf(nearestDay(input.range, today));
+
+  return planFor(input.month, input)
+    .filter((p) => p.line.kind === "spending")
+    .map((p) => {
+      const planned = p.planned + p.carried;
+      const spent = spentByLine.get(p.line.id) ?? 0;
+      return {
+        lineId: p.line.id,
+        planned,
+        carried: p.carried,
+        spent,
+        over: Math.max(0, spent - planned),
+        week:
+          p.line.frequency === "weekly"
+            ? weekProgress(p.line, p.override, week, input.transactions)
+            : null,
+      };
+    });
+}
+
+/** Today, or the range's day nearest to it. */
+function nearestDay(range: DateRange, today: IsoDate): IsoDate {
+  if (today < range.start) return range.start;
+  if (today > range.end) return range.end;
+  return today;
+}
+
+function weekProgress(
+  line: Line,
+  extra: Cents | null,
+  week: DateRange,
+  transactions: Transaction[],
+): NonNullable<LineProgress["week"]> {
+  let spent = 0;
+  for (const tx of transactions) {
+    if (tx.deletedAt !== null || tx.lineId !== line.id) continue;
+    if (tx.date < week.start || tx.date > week.end) continue;
+    spent += spendingOf(tx);
+  }
+  const planned = Math.max(0, line.amount + (extra ?? 0));
+  return {
+    start: week.start,
+    end: week.end,
+    planned,
+    spent,
+    over: Math.max(0, spent - planned),
+  };
 }
 
 /** Dated lines' occurrences this month, by due date: upcoming, due, settled or skipped. */
