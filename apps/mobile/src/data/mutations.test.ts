@@ -23,6 +23,10 @@ const store = createDataStore({
     lineOverridesPut: vi.fn(),
     lineOverridesDelete: vi.fn(),
     monthSummary: vi.fn(),
+    transfersUpdate: vi.fn(),
+    transfersDelete: vi.fn(),
+    transfersRestore: vi.fn(),
+    accountsCorrect: vi.fn(),
   },
   engine: {
     accountBalance: (a) => a.startingBalance,
@@ -122,6 +126,50 @@ describe("due mutations", () => {
     await expect(mutations.undoMove([])).rejects.toMatchObject({
       code: "network",
     });
+  });
+});
+
+describe("pot mutations", () => {
+  const PENDING = ids.pendingTransfers.voyageBilletsDeTrain;
+
+  it("markTransferDone queues the transfer (never in the future); undoTransferDone takes it back", async () => {
+    const dones = async () =>
+      (await storage.loadQueue()).pending
+        .map((o) => o.op)
+        .filter((op) => op.kind === "transfer.done");
+    const { transactionId, queuedOffline } = await mutations.markTransferDone(
+      PENDING,
+      date("2099-01-28"),
+    );
+    expect(queuedOffline).toBe(true);
+    expect(await dones()).toMatchObject([
+      { id: PENDING, body: { date: deviceToday(), transactionId } },
+    ]);
+    await mutations.undoTransferDone(transactionId);
+    expect(await dones()).toEqual([]);
+  });
+
+  it("the online-only pending writes throw offline", async () => {
+    for (const call of [
+      () => mutations.updatePendingOnline(PENDING, 15000),
+      () => mutations.deletePendingOnline(PENDING),
+      () => mutations.restorePendingOnline(PENDING),
+    ])
+      await expect(call()).rejects.toMatchObject({ code: "network" });
+  });
+
+  it("correctBalance offline queues an adjustment (of a pot too)", async () => {
+    const livret = ids.accounts.livretA;
+    const { queuedOffline } = await mutations.correctBalance(livret, 621000);
+    expect(queuedOffline).toBe(true);
+    await mutations.correctBalance(livret, 1, ids.pots.voyage);
+    const ops = (await storage.loadQueue()).pending
+      .map((o) => o.op)
+      .filter((op) => op.kind === "tx.upsert" && op.body.type === "adjustment");
+    expect(ops).toMatchObject([
+      { kind: "tx.upsert", body: { type: "adjustment", potId: null } },
+      { kind: "tx.upsert", body: { potId: ids.pots.voyage } },
+    ]);
   });
 });
 

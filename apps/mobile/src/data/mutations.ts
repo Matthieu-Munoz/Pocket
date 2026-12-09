@@ -7,6 +7,8 @@ import type {
   DueSkipRequest,
   DueValidateRequest,
   Id,
+  IsoDate,
+  PendingTransfer,
   PlanMoveRequest,
   PlanMoveResponse,
   TransactionUpsert,
@@ -119,4 +121,64 @@ export function undoMove(
   previous: PlanMoveResponse["previous"],
 ): Promise<void> {
   return dataStore().undoMove(previous);
+}
+
+// Pots and pending transfers (Phase 4 plan, Decisions). A pot-paid expense
+// goes through `saveTransaction`: the store gives it the id of its repay
+// (`pendingTransferId`, kept across edits).
+
+/**
+ * _C’est fait_: queued (works offline) as a transfer from the pending row's
+ * pot or account, dated `date` (today at the latest: a transaction is never
+ * in the future). The row is done at once; undo with `undoTransferDone`.
+ */
+export function markTransferDone(
+  pendingId: Id,
+  date: IsoDate,
+): Promise<{ transactionId: Id; queuedOffline: boolean }> {
+  const today = deviceToday();
+  return dataStore().markTransferDone(pendingId, date > today ? today : date);
+}
+
+/** _Annuler_ after _C’est fait_: its transfer is deleted (the delete rules of Phase 2), which reopens the row. */
+export function undoTransferDone(transactionId: Id): Promise<void> {
+  return dataStore().deleteTransaction(transactionId);
+}
+
+/** A pending transfer's amount (online only: offline it rejects with the network `ApiError`, _Disponible en ligne_). */
+export function updatePendingOnline(
+  id: Id,
+  amount: Cents,
+): Promise<PendingTransfer> {
+  return dataStore().updatePending(id, amount);
+}
+
+/** _Supprimer_ on a pending transfer (online only); a pot payment's expense then counts in its month. */
+export function deletePendingOnline(id: Id): Promise<PendingTransfer> {
+  return dataStore().deletePending(id);
+}
+
+/** _Annuler_ after `deletePendingOnline` (online only). */
+export function restorePendingOnline(id: Id): Promise<PendingTransfer> {
+  return dataStore().restorePending(id);
+}
+
+/**
+ * _Corriger le solde_ of an account, or of one of its pots: online through
+ * the route (it sets _Vérifié le_; the same balance writes no adjustment,
+ * `transactionId: null`); offline, the gap from the phone's balance is
+ * queued as an adjustment dated today. The same balance offline rejects with
+ * the network `ApiError` (_Disponible en ligne_).
+ */
+export function correctBalance(
+  accountId: Id,
+  balance: Cents,
+  potId?: Id,
+): Promise<{ transactionId: Id | null; queuedOffline: boolean }> {
+  return dataStore().correctBalance({
+    accountId,
+    balance,
+    ...(potId === undefined ? {} : { potId }),
+    today: deviceToday(),
+  });
 }
