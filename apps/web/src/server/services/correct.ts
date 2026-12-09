@@ -93,8 +93,8 @@ export async function correctBalance(
 
     // Balances count from the account's starting date: on an account that
     // starts after today, an adjustment dated today wouldn't count.
-    const date =
-      account.startingDate > opts.today ? account.startingDate : opts.today;
+    const startsLater = account.startingDate > opts.today;
+    const date = startsLater ? account.startingDate : opts.today;
 
     let transaction: Transaction | null = null;
     if (difference !== 0) {

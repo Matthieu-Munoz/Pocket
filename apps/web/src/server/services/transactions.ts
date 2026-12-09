@@ -145,6 +145,24 @@ export async function transactionsForMonths(
   return withTags(db, rows);
 }
 
+/**
+ * Every transaction counting for a month after `month`, soft-deleted ones
+ * included, newest first. Dates are never in the future, so these are a few
+ * days old at most: a salary counting for next month (hardening plan,
+ * Decisions: bootstrap carries next month).
+ */
+export async function transactionsCountingAfter(
+  db: DbOrTx,
+  month: MonthKey,
+): Promise<Transaction[]> {
+  const rows = await db
+    .select()
+    .from(transactions)
+    .where(sql`${transactions.countsFor} > ${month}`)
+    .orderBy(...NEWEST_FIRST);
+  return withTags(db, rows);
+}
+
 // ---- listing and search ----
 
 const NEWEST_FIRST = [
