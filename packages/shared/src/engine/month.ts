@@ -3,7 +3,15 @@
 // (engine-month); the pot and loan parts in Phase 4 (engine-pots).
 import type { Line } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
-import { notImplemented } from "./stub";
+import type { Transaction } from "../domain/transactions";
+import {
+  addMonths,
+  budgetMonthOf,
+  type DateRange,
+  daysLeft,
+  weekOf,
+} from "./calendar";
+import { occursIn, planFor, plannedAmount, plannedIn } from "./schedule";
 import type {
   AutomaticEntry,
   DueItem,
@@ -15,52 +23,408 @@ import type {
   PlanContext,
 } from "./types";
 
+// ---- membership and amounts ----
+
 /**
- * Left to spend = expected income + carried in − committed − spent; per day
- * and left this week as in the roadmap's rounding rules.
+ * The month a transaction belongs to: its `countsFor`, else the budget month
+ * of its date. `input.transactions` may hold other months' rows (this week's
+ * days in the previous month), so every formula decides membership here.
  */
-export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
-  return notImplemented("month.leftToSpend", input, today);
+function monthOfTx(tx: Transaction, input: MonthInput): MonthKey {
+  return tx.countsFor ?? budgetMonthOf(tx.date, input.rules);
 }
 
-/** Spending lines in plan order: planned (rollover and overrides included) vs spent, and the week for weekly lines. */
+/** Live rows that count for the input's month. */
+function liveInMonth(input: MonthInput): Transaction[] {
+  return input.transactions.filter(
+    (tx) => tx.deletedAt === null && monthOfTx(tx, input) === input.month,
+  );
+}
+
+/**
+ * What a row adds to spending: expenses minus refunds, nothing when paid
+ * from a pot (Phase 4 counts the part a pot couldn't cover), nothing for
+ * income, transfers and adjustments.
+ */
+function spendingOf(tx: Transaction): Cents {
+  if (tx.paidFromPotId !== null) return 0;
+  if (tx.type === "expense") return tx.amount;
+  if (tx.type === "refund") return -tx.amount;
+  return 0;
+}
+
+/**
+ * What a row adds to a dated line's actual: expenses, income and transfers
+ * in, refunds back out; adjustments nothing (they still settle the line, as
+ * for `isSettled`). Pot-paid bills count as plain bills until Phase 4.
+ */
+function actualOf(tx: Transaction): Cents {
+  switch (tx.type) {
+    case "expense":
+    case "income":
+    case "transfer":
+      return tx.amount;
+    case "refund":
+      return -tx.amount;
+    case "adjustment":
+      return 0;
+  }
+}
+
+/** The line a row is on, or undefined for hors plan (no line, or a line not in the input). */
+function lineOfTx(tx: Transaction, lines: Map<string, Line>): Line | undefined {
+  return tx.lineId === null ? undefined : lines.get(tx.lineId);
+}
+
+function linesById(input: MonthInput): Map<string, Line> {
+  return new Map(input.lines.map((l) => [l.id, l]));
+}
+
+/**
+ * Per dated line (income, bill, savings) with a live row counting for the
+ * month: the net of those rows. Present in the map = settled.
+ */
+function datedActuals(
+  live: Transaction[],
+  lines: Map<string, Line>,
+): Map<string, Cents> {
+  const actuals = new Map<string, Cents>();
+  for (const tx of live) {
+    const line = lineOfTx(tx, lines);
+    if (!line || line.kind === "spending") continue;
+    actuals.set(line.id, (actuals.get(line.id) ?? 0) + actualOf(tx));
+  }
+  return actuals;
+}
+
+/** The days of today's week (Monday to Sunday) inside the range, from today on. */
+function daysLeftInWeek(range: DateRange, today: IsoDate): number {
+  const week = weekOf(today);
+  // IsoDate strings compare in date order (Math.min/max would read them as numbers).
+  let { start, end } = week;
+  if (range.start > start) start = range.start;
+  if (range.end < end) end = range.end;
+  if (start > end) return 0;
+  return daysLeft({ start, end }, today);
+}
+
+// ---- the figures ----
+
+/**
+ * Left to spend = expected income + carried in − committed − spent
+ * (docs/spec/02-concepts.md#left-to-spend-this-month-one-pool):
+ *
+ * - expected income: income lines at their actual when settled, else planned,
+ *   plus income with no line;
+ * - committed: bill and savings lines the same way (a dated line paid in a
+ *   month it isn't planned in still counts its actual);
+ * - spent: expenses − refunds on spending lines and hors plan, pot-paid left
+ *   out; `beforePocketSpent` is the before-Pocket part of it;
+ * - carried in: every carried entry into the month.
+ *
+ * _Par jour_ = floor(left ÷ days left), _cette semaine_ = floor(left × days
+ * left in this week inside the month ÷ days left); both 0 when left ≤ 0.
+ */
+export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
+  const lines = linesById(input);
+  const live = liveInMonth(input);
+  const actuals = datedActuals(live, lines);
+
+  let spent = 0;
+  let beforePocketSpent = 0;
+  let expectedIncome = 0;
+  for (const tx of live) {
+    const line = lineOfTx(tx, lines);
+    if (line && line.kind !== "spending") continue;
+    const spending = spendingOf(tx);
+    spent += spending;
+    if (tx.beforePocket) beforePocketSpent += spending;
+    if (!line && tx.type === "income") expectedIncome += tx.amount;
+  }
+
+  let committed = 0;
+  const counted = new Set<string>();
+  const add = (line: Line, amount: Cents) => {
+    if (line.kind === "income") expectedIncome += amount;
+    else committed += amount;
+  };
+  for (const p of planFor(input.month, input)) {
+    if (p.line.kind === "spending") continue;
+    counted.add(p.line.id);
+    add(p.line, actuals.get(p.line.id) ?? p.planned + p.carried);
+  }
+  for (const [lineId, actual] of actuals) {
+    const line = lines.get(lineId);
+    if (line && !counted.has(lineId)) add(line, actual);
+  }
+
+  const carriedIn = input.carried
+    .filter((c) => c.intoMonth === input.month)
+    .reduce((sum, c) => sum + c.amount, 0);
+
+  const left = expectedIncome + carriedIn - committed - spent;
+  const days = daysLeft(input.range, today);
+  const weekDays = daysLeftInWeek(input.range, today);
+  const positive = left > 0 && days > 0;
+  return {
+    expectedIncome,
+    carriedIn,
+    committed,
+    spent,
+    beforePocketSpent,
+    leftToSpend: left,
+    perDay: positive ? Math.floor(left / days) : 0,
+    leftThisWeek: positive ? Math.floor((left * weekDays) / days) : 0,
+    daysLeft: days,
+    daysLeftInWeek: weekDays,
+  };
+}
+
+/**
+ * Spending lines in plan order: planned (rollover carry and overrides
+ * included) vs spent this month, and for weekly lines the week.
+ *
+ * The week is today's, Monday to Sunday, across budget months: its spending
+ * is every row on the line dated in it, whichever month it counts for, and
+ * its plan the weekly amount plus this month's extra (the override). For a
+ * month that doesn't hold today, the week of the month's day nearest to
+ * today (its last day for a past month, its first for a future one).
+ */
 export function lineProgress(
   input: MonthInput,
   today: IsoDate,
 ): LineProgress[] {
-  return notImplemented("month.lineProgress", input, today);
+  const spentByLine = new Map<string, Cents>();
+  for (const tx of liveInMonth(input)) {
+    if (tx.lineId === null) continue;
+    spentByLine.set(
+      tx.lineId,
+      (spentByLine.get(tx.lineId) ?? 0) + spendingOf(tx),
+    );
+  }
+  const week = weekOf(nearestDay(input.range, today));
+
+  return planFor(input.month, input)
+    .filter((p) => p.line.kind === "spending")
+    .map((p) => {
+      const planned = p.planned + p.carried;
+      const spent = spentByLine.get(p.line.id) ?? 0;
+      return {
+        lineId: p.line.id,
+        planned,
+        carried: p.carried,
+        spent,
+        over: Math.max(0, spent - planned),
+        week:
+          p.line.frequency === "weekly"
+            ? weekProgress(p.line, p.override, week, input.transactions)
+            : null,
+      };
+    });
 }
 
-/** Dated lines' occurrences this month, by due date: upcoming, due, settled or skipped. */
+/** Today, or the range's day nearest to it. */
+function nearestDay(range: DateRange, today: IsoDate): IsoDate {
+  if (today < range.start) return range.start;
+  if (today > range.end) return range.end;
+  return today;
+}
+
+function weekProgress(
+  line: Line,
+  extra: Cents | null,
+  week: DateRange,
+  transactions: Transaction[],
+): NonNullable<LineProgress["week"]> {
+  let spent = 0;
+  for (const tx of transactions) {
+    if (tx.deletedAt !== null || tx.lineId !== line.id) continue;
+    if (tx.date < week.start || tx.date > week.end) continue;
+    spent += spendingOf(tx);
+  }
+  const planned = Math.max(0, line.amount + (extra ?? 0));
+  return {
+    start: week.start,
+    end: week.end,
+    planned,
+    spent,
+    over: Math.max(0, spent - planned),
+  };
+}
+
+/**
+ * Dated lines' occurrences this month (income, bills, savings planned in the
+ * month), by due date then plan order:
+ *
+ * - `settled`: a live row on the line counts for the month; `actual` is
+ *   their net, `transactionId` the earliest of them;
+ * - `skipped`: planned at 0 (_Pas ce mois-ci_) and not settled;
+ * - `due`: the due date is today or past; `upcoming`: after today.
+ *
+ * `automatic` is the line's flag, except for an unsettled occurrence that
+ * will never log itself: any row on the line for the month, live or deleted
+ * (a deleted automatic entry), or an archived line. It then shows _À valider_.
+ */
 export function dueItems(input: MonthInput, today: IsoDate): DueItem[] {
-  return notImplemented("month.dueItems", input, today);
+  const lines = linesById(input);
+  const live = liveInMonth(input);
+  const actuals = datedActuals(live, lines);
+  const touched = touchedLines(input);
+  const first = new Map<string, Transaction>();
+  for (const tx of [...live].sort(byDateThenCreation)) {
+    if (tx.lineId !== null && !first.has(tx.lineId)) first.set(tx.lineId, tx);
+  }
+
+  return datedPlan(input).map(({ line, planned, dueDate }) => {
+    const actual = actuals.get(line.id);
+    const base = {
+      lineId: line.id,
+      kind: line.kind,
+      month: input.month,
+      dueDate,
+      planned,
+    };
+    if (actual !== undefined) {
+      return {
+        ...base,
+        actual,
+        status: "settled" as const,
+        automatic: line.automatic,
+        transactionId: first.get(line.id)?.id ?? null,
+      };
+    }
+    return {
+      ...base,
+      actual: null,
+      status: unsettledStatus(planned, dueDate, today),
+      automatic: logsItself(line, touched),
+      transactionId: null,
+    };
+  });
 }
 
 /**
  * Automatic lines due by today with no entry this month, live or deleted (a
- * deleted one comes back as a due item, never re-logged silently).
+ * deleted one comes back as a due item, never re-logged silently): not
+ * archived, planned above 0. By due date, then plan order.
  */
 export function automaticToLog(
   input: MonthInput,
   today: IsoDate,
 ): AutomaticEntry[] {
-  return notImplemented("month.automaticToLog", input, today);
+  const touched = touchedLines(input);
+  const potAccount = new Map(input.pots.map((p) => [p.id, p.accountId]));
+  return datedPlan(input)
+    .filter(
+      ({ line, planned, dueDate }) =>
+        logsItself(line, touched) && planned > 0 && dueDate <= today,
+    )
+    .map(({ line, planned, dueDate }) => ({
+      lineId: line.id,
+      occurrenceMonth: input.month,
+      date: dueDate,
+      type: ENTRY_TYPE[line.kind as Exclude<Line["kind"], "spending">],
+      amount: planned,
+      accountId: line.defaultAccountId,
+      toAccountId:
+        line.kind === "savings" && line.potId !== null
+          ? (potAccount.get(line.potId) ?? null)
+          : null,
+      toPotId: line.kind === "savings" ? line.potId : null,
+      paidFromPotId: line.kind === "bill" ? line.paidFromPotId : null,
+    }));
 }
 
-/** Subscription lines: what they cost per month and per year. */
-export function subscriptionTotals(
-  lines: Line[],
-  month: MonthKey,
-  ctx: PlanContext,
-): { monthly: Cents; yearly: Cents } {
-  return notImplemented("month.subscriptionTotals", lines, month, ctx);
+const ENTRY_TYPE = {
+  bill: "expense",
+  income: "income",
+  savings: "transfer",
+} as const satisfies Record<
+  Exclude<Line["kind"], "spending">,
+  AutomaticEntry["type"]
+>;
+
+/** The month's dated occurrences, by due date then plan order. */
+function datedPlan(
+  input: MonthInput,
+): { line: Line; planned: Cents; dueDate: IsoDate }[] {
+  const dated: { line: Line; planned: Cents; dueDate: IsoDate }[] = [];
+  for (const p of planFor(input.month, input)) {
+    if (p.line.kind === "spending" || p.dueDate === null) continue;
+    dated.push({ line: p.line, planned: p.planned, dueDate: p.dueDate });
+  }
+  // Array.prototype.sort is stable: plan order stays within a day.
+  return dated.sort((a, b) =>
+    a.dueDate === b.dueDate ? 0 : a.dueDate < b.dueDate ? -1 : 1,
+  );
+}
+
+function unsettledStatus(
+  planned: Cents,
+  dueDate: IsoDate,
+  today: IsoDate,
+): Exclude<DueItem["status"], "settled"> {
+  if (planned === 0) return "skipped";
+  return dueDate <= today ? "due" : "upcoming";
+}
+
+/** Lines with any row for the month, live or deleted. */
+function touchedLines(input: MonthInput): Set<string> {
+  const ids = new Set<string>();
+  for (const tx of input.transactions) {
+    if (tx.lineId !== null && monthOfTx(tx, input) === input.month) {
+      ids.add(tx.lineId);
+    }
+  }
+  return ids;
+}
+
+/** Whether the occurrence will log itself: automatic, live line, no row this month. */
+function logsItself(line: Line, touched: Set<string>): boolean {
+  return line.automatic && line.archivedAt === null && !touched.has(line.id);
+}
+
+function byDateThenCreation(a: Transaction, b: Transaction): number {
+  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
 /**
- * _Prendre sur une autre ligne_: the overrides to write for this month. A
- * monthly line gets its new planned amount; a weekly line an extra on top of
- * weekly × days ÷ 7. `to` is null for the move from a negative hero: only the
+ * Subscription lines (active bills with _Abonnement_ on; archived ones out):
+ * _par an_ = Σ amount × occurrences in the 12 months from `month` (an ended
+ * line counts none, one ending or starting within them only its own),
+ * _par mois_ = round(par an ÷ 12). Overrides are ignored: the totals describe
+ * the usual cost (subscriptions.md § Data).
+ */
+export function subscriptionTotals(
+  lines: Line[],
+  month: MonthKey,
+  _ctx: PlanContext,
+): { monthly: Cents; yearly: Cents } {
+  let yearly = 0;
+  for (const line of lines) {
+    if (line.kind !== "bill" || !line.subscription) continue;
+    if (line.archivedAt !== null) continue;
+    for (let i = 0; i < 12; i += 1) {
+      if (occursIn(line, addMonths(month, i))) yearly += line.amount;
+    }
+  }
+  return { monthly: Math.round(yearly / 12), yearly };
+}
+
+/**
+ * _Prendre sur une autre ligne_: the overrides to write for the input's
+ * month, the source first. A monthly line gets its new planned amount (the
+ * month's override, else its amount, ∓ the amount); a weekly line an extra on
+ * top of weekly × days ÷ 7 (the existing extra ∓ the amount), its weekly
+ * amount untouched. `to` is null for the move from a negative hero: only the
  * source's override is written.
+ *
+ * Throws a RangeError for an amount that isn't positive whole cents, a move
+ * to the line itself, or one that would plan the source below 0 (callers cap
+ * the amount at the source's room from `moveSources`), and an Error for a
+ * line not in the input.
  */
 export function moveMoney(
   input: MonthInput,
@@ -68,18 +432,102 @@ export function moveMoney(
   to: Id | null,
   amount: Cents,
 ): LineOverrideChange[] {
-  return notImplemented("month.moveMoney", input, from, to, amount);
+  if (!Number.isInteger(amount) || amount <= 0) {
+    throw new RangeError(`A move must be positive whole cents, got ${amount}`);
+  }
+  if (from === to) throw new RangeError("A line can't take from itself");
+  const changes = [shifted(input, lineIn(input, from), -amount)];
+  if (to !== null) changes.push(shifted(input, lineIn(input, to), amount));
+  return changes;
+}
+
+function lineIn(input: MonthInput, id: Id): Line {
+  const line = input.lines.find((l) => l.id === id);
+  if (!line) throw new Error(`No line ${id} in the month's input`);
+  return line;
+}
+
+/** The line's override for the input's month after adding `delta` to its plan. */
+function shifted(
+  input: MonthInput,
+  line: Line,
+  delta: Cents,
+): LineOverrideChange {
+  const { month } = input;
+  const existing =
+    input.overrides.find((o) => o.lineId === line.id && o.month === month)
+      ?.amount ?? null;
+  let amount: Cents;
+  let plannedAfter: Cents;
+  if (line.frequency === "weekly") {
+    amount = (existing ?? 0) + delta;
+    const weekly = plannedIn(line, month, input.rules)
+      ? Math.round((line.amount * input.range.days) / 7)
+      : 0;
+    plannedAfter = weekly + amount;
+  } else {
+    amount = plannedAmount(line, month, input) + delta;
+    plannedAfter = amount;
+  }
+  if (plannedAfter < 0) {
+    throw new RangeError(
+      `Moving ${-delta} would plan ${line.id} below 0 in ${month}`,
+    );
+  }
+  return { lineId: line.id, month, amount };
 }
 
 /**
- * The lines money can be taken from for `target` this month: spending lines
- * with room (never the target itself), then unsettled savings lines due this
- * month; bills never. `target.lineId` null (a negative hero): savings only.
+ * The lines money can be taken from for `target` this month (patterns.md §
+ * The move-money flow):
+ *
+ * - spending: lines with room, never the target, largest room first (plan
+ *   order on ties). Room = planned (carry included) − spent, at most the
+ *   line's own plan: a rollover carry stays in the pool, since the override
+ *   can't go below 0;
+ * - savings: unsettled savings lines planned above 0 this month, in plan
+ *   order, their room the planned amount;
+ * - bills never, nor archived lines. `target.lineId` null (a negative hero):
+ *   savings only, since moving between spending lines can't change the pool.
+ *
+ * `preselected` is the source with the most room (spending first on a tie),
+ * null when there is none.
  */
 export function moveSources(
   input: MonthInput,
   today: IsoDate,
   target: { lineId: Id | null; amount: Cents },
 ): MoveSources {
-  return notImplemented("month.moveSources", input, today, target);
+  const archived = new Set(
+    input.lines.filter((l) => l.archivedAt !== null).map((l) => l.id),
+  );
+  const spending =
+    target.lineId === null
+      ? []
+      : lineProgress(input, today)
+          .filter((p) => p.lineId !== target.lineId && !archived.has(p.lineId))
+          .map((p) => ({
+            lineId: p.lineId,
+            room: Math.min(p.planned - p.spent, p.planned - p.carried),
+          }))
+          .filter((s) => s.room > 0)
+          .sort((a, b) => b.room - a.room);
+
+  const settled = datedActuals(liveInMonth(input), linesById(input));
+  const savings = planFor(input.month, input)
+    .filter(
+      (p) =>
+        p.line.kind === "savings" &&
+        p.line.id !== target.lineId &&
+        p.line.archivedAt === null &&
+        p.planned > 0 &&
+        !settled.has(p.line.id),
+    )
+    .map((p) => ({ lineId: p.line.id, room: p.planned }));
+
+  let best: { lineId: Id; room: Cents } | null = null;
+  for (const source of [...spending, ...savings]) {
+    if (best === null || source.room > best.room) best = source;
+  }
+  return { spending, savings, preselected: best?.lineId ?? null };
 }
