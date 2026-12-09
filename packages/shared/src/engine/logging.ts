@@ -32,6 +32,13 @@ export type LikelyLine = {
 /** Days of use the ranking looks back over, today included. */
 const RECENCY_DAYS = 30;
 
+/**
+ * lcm(7…36): every day's weight `1 ÷ (1 + daysAgo ÷ 7)` = `7 ÷ (7 + daysAgo)`
+ * is a whole number of `7 ÷ RECENCY_DENOMINATOR`, so weights are summed exactly
+ * (as bigint) and equal fractions tie.
+ */
+const RECENCY_DENOMINATOR = 144_403_552_893_600n;
+
 /** The kind whose lines can be due in each mode (refunds settle nothing). */
 const DUE_KIND: Record<LikelyMode, LineKind | null> = {
   expense: "bill",
@@ -88,7 +95,7 @@ export function likelyLines(input: {
         likely: { line, due, planned: p.planned },
         rank,
         dueDate: p.dueDate,
-        weight: use.get(line.id) ?? 0,
+        weight: use.get(line.id) ?? 0n,
       },
     ];
   });
@@ -101,7 +108,7 @@ export function likelyLines(input: {
       }
       return a.rank - b.rank;
     }
-    if (a.weight !== b.weight) return b.weight - a.weight;
+    if (a.weight !== b.weight) return a.weight < b.weight ? 1 : -1;
     return a.rank - b.rank;
   });
   return candidates.map((c) => c.likely);
@@ -132,30 +139,21 @@ function offered(
 
 /**
  * Recency-weighted use per line id: Σ 1 ÷ (1 + daysAgo ÷ 7) over the last 30
- * days. Counted per day first, then summed in day order, so the weight doesn't
- * depend on the transactions' order (the server's and the phone's differ) and
- * equal use gives exactly equal weights.
+ * days, scaled by `RECENCY_DENOMINATOR ÷ 7` so every term is a whole bigint.
+ * The sum is exact: it doesn't depend on the transactions' order (the
+ * server's and the phone's differ), and equal fractions (7/12 + 7/36 and 7/9)
+ * give equal weights, so plan order decides on both apps.
  */
-function recentUse(txs: Transaction[], today: IsoDate): Map<string, number> {
-  const perDay = new Map<string, number[]>();
+function recentUse(txs: Transaction[], today: IsoDate): Map<string, bigint> {
+  const use = new Map<string, bigint>();
   for (const tx of txs) {
     if (tx.deletedAt !== null || tx.beforePocket || tx.lineId === null) {
       continue;
     }
     const daysAgo = diffDays(tx.date, today);
     if (daysAgo < 0 || daysAgo >= RECENCY_DAYS) continue;
-    const counts =
-      perDay.get(tx.lineId) ?? new Array<number>(RECENCY_DAYS).fill(0);
-    counts[daysAgo] = (counts[daysAgo] ?? 0) + 1;
-    perDay.set(tx.lineId, counts);
-  }
-  const use = new Map<string, number>();
-  for (const [lineId, counts] of perDay) {
-    let weight = 0;
-    counts.forEach((n, daysAgo) => {
-      weight += n / (1 + daysAgo / 7);
-    });
-    use.set(lineId, weight);
+    const term = RECENCY_DENOMINATOR / BigInt(7 + daysAgo);
+    use.set(tx.lineId, (use.get(tx.lineId) ?? 0n) + term);
   }
   return use;
 }
