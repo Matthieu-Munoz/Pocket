@@ -23,13 +23,14 @@ export default defineConfig({
   },
   // plan.spec.ts needs the fresh database (it runs Premiers pas) and leaves
   // the example plan behind; the other specs run on that plan, after it.
-  // home.spec.ts runs in a second pass (scripts/e2e.ts sets E2E_HOME) on the
-  // seeded example world with the clock pinned to 10 December 2026.
+  // home.spec.ts and bars.spec.ts run in a second pass (scripts/e2e.ts sets
+  // E2E_HOME) on the seeded example world with the clock pinned to 10
+  // December 2026.
   projects: process.env.E2E_HOME
     ? [
         {
           name: "home",
-          testMatch: ["home.spec.ts"],
+          testMatch: ["bars.spec.ts", "home.spec.ts"],
           use: { ...devices["Desktop Chrome"] },
         },
       ]
@@ -41,7 +42,12 @@ export default defineConfig({
         },
         {
           name: "chromium",
-          testIgnore: ["open.spec.ts", "plan.spec.ts", "home.spec.ts"],
+          testIgnore: [
+            "open.spec.ts",
+            "plan.spec.ts",
+            "home.spec.ts",
+            "bars.spec.ts",
+          ],
           dependencies: ["first-run"],
           use: { ...devices["Desktop Chrome"] },
         },

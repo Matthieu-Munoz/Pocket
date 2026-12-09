@@ -171,8 +171,12 @@ export function MonthHeading({
             mark={monthMark(month, current, closed)}
           />
         </span>
+        {/* The label says the dates in words (_du 5 décembre au 4 janvier_):
+            the short form is for the eye only, so the visible name stays the
+            start of the accessible one (WCAG 2.5.3). */}
         {rangeLine ? (
           <span
+            aria-hidden
             className={cx(
               "max-w-full truncate text-on-surface-variant",
               styles.range,
