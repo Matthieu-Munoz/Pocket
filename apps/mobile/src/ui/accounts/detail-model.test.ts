@@ -36,6 +36,19 @@ function rows(history: HistoryDay[] | undefined) {
   );
 }
 
+/** A transaction's row: its first line and its second (null: none), as shown. */
+function second(history: HistoryDay[] | undefined, id: string) {
+  const row = (history ?? [])
+    .flatMap((day) => day.rows)
+    .find((r) => r.tx.id === id);
+  if (!row) return null;
+  const [line] = row.text.lines;
+  return {
+    primary: row.text.primary,
+    second: line && line.length > 0 ? line.map((p) => p.text).join(", ") : null,
+  };
+}
+
 describe("accountDetail", () => {
   it("Livret A: its balance, _Dans ce compte_ with _Non attribué_", () => {
     const data = local();
@@ -70,6 +83,64 @@ describe("accountDetail", () => {
       cents: 20000,
       sign: "ledger",
     });
+  });
+
+  it("Livret A's history names each transfer on its second line (accounts.md § Account detail)", () => {
+    const data = local();
+    const d = accountDetail(data, accounts(data), ids.accounts.livretA, TODAY);
+    const T = ids.transactions;
+    expect(second(d?.history, T.virementResteNovembre)).toEqual({
+      primary: "Virement depuis Compte courant",
+      second: "reste de novembre",
+    });
+    expect(second(d?.history, T.virementVoyage)).toEqual({
+      primary: "Virement depuis Compte courant",
+      second: "Voyage",
+    });
+    expect(second(d?.history, T.virementEpargneGenerale)).toEqual({
+      primary: "Virement depuis Compte courant",
+      second: "Épargne générale",
+    });
+    // The second line is spoken too, before the day.
+    const reste = d?.history
+      .flatMap((day) => day.rows)
+      .find((r) => r.tx.id === T.virementResteNovembre);
+    expect(plain(reste?.text.spoken)).toBe(
+      "Virement depuis Compte courant, plus 126 euros 40, reste de novembre, lundi 7 décembre.",
+    );
+  });
+
+  it("Compte courant's history: never the name the first line already says", () => {
+    const data = local();
+    const d = accountDetail(
+      data,
+      accounts(data),
+      ids.accounts.compteCourant,
+      TODAY,
+    );
+    const T = ids.transactions;
+    expect(second(d?.history, T.virementVoyage)).toEqual({
+      primary: "Virement vers Voyage",
+      second: null,
+    });
+    expect(second(d?.history, T.virementResteNovembre)).toEqual({
+      primary: "Virement vers Voyage",
+      second: "reste de novembre",
+    });
+  });
+
+  it("a transfer with no done leftover behind it names the pot it went into", () => {
+    const data = local((b) => {
+      b.pendingTransfers = b.pendingTransfers.map((p) =>
+        p.transferTransactionId === ids.transactions.virementResteNovembre
+          ? { ...p, doneAt: null, transferTransactionId: null }
+          : p,
+      );
+    });
+    const d = accountDetail(data, accounts(data), ids.accounts.livretA, TODAY);
+    expect(
+      second(d?.history, ids.transactions.virementResteNovembre)?.second,
+    ).toBe("Voyage");
   });
 
   it("Compte courant: no _Dans ce compte_; an expense is −, a transfer out −", () => {
@@ -147,6 +218,22 @@ describe("potDetail", () => {
       "Assurance auto, 350 € en juillet",
     ]);
     expect(d?.fedBy.map((l) => plain(l.amount))).toEqual(["29,17 € par mois"]);
+  });
+});
+
+describe("potDetail's history", () => {
+  it("Voyage: the leftover it received, never its own name again", () => {
+    const data = local();
+    const d = potDetail(data, accounts(data), ids.pots.voyage, TODAY);
+    const T = ids.transactions;
+    expect(second(d?.history, T.virementResteNovembre)).toEqual({
+      primary: "Virement depuis Compte courant",
+      second: "reste de novembre",
+    });
+    expect(second(d?.history, T.virementVoyage)).toEqual({
+      primary: "Virement depuis Compte courant",
+      second: null,
+    });
   });
 });
 

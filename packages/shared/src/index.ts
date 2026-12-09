@@ -8,6 +8,8 @@ export { type Cents, fromCents, toCents } from "./money";
 export * from "./ui";
 // Lane pots-shared (phase 4): the wording Comptes, pots, loans and pending transfers share.
 export * from "./ui/accounts";
+// A transfer's two lines in an account's or pot's history (web and Android).
+export * from "./ui/history";
 // Lane home-shared (phase 3): the wording Home and Abonnements share.
 export * from "./ui/home";
 export * from "./ui/subscriptions";

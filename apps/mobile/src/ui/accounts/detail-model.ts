@@ -1,7 +1,10 @@
 // What the account, pot and loan details show (accounts.md § Account detail,
 // § Pot detail, § Loan detail), from the phone's data with the queue applied.
 // Pure. History rows reuse Activity's row text (`rowText`) with the amount
-// signed both ways for the balance shown (+ in, − out: 03-typography § Money).
+// signed both ways for the balance shown (+ in, − out: 03-typography § Money);
+// a transfer's two lines are the web's (`transferHistoryText`: _Virement
+// depuis Compte courant_, then the savings line, _reste de novembre_ or the
+// pot it went into, then its description).
 import {
   ACCOUNT_KIND_LABELS,
   type AccountWithBalance,
@@ -9,12 +12,14 @@ import {
   checkedNote,
   formatMoney,
   formatMonth,
+  type HistorySubject,
   type Id,
   type IsoDate,
   joinSegments,
   type Line,
   type LoanProgress,
   type LoanRowView,
+  leftoverMonths,
   loanProgress,
   loanRowView,
   type MonthKey,
@@ -29,12 +34,14 @@ import {
   scheduleSegments,
   spokenMoney,
   type Transaction,
+  transferHistoryText,
 } from "@pocket/shared";
 import type { AccountsData, PotWithAvailable } from "@/data/accounts-data";
 import type { LocalData } from "@/data/view";
 import { ACTIVITY_COPY } from "../activity/copy";
 import {
   groupByDay,
+  metaLine,
   type RowText,
   rowContext,
   rowText,
@@ -56,21 +63,21 @@ export const HISTORY_MAX = 100;
 export type HistoryRow = { tx: Transaction; text: RowText };
 export type HistoryDay = { key: string; label: string; rows: HistoryRow[] };
 
-/** "Virement depuis" (accounts.md § Copy: _Virement depuis Compte courant_). */
-const TRANSFER_FROM = "Virement depuis";
-
 /**
- * Days of rows, newest first, each with its signed move (`delta`, null:
- * not on this balance) and, for a transfer coming in, _Virement depuis …_.
+ * Days of rows, newest first, each with its signed move (`delta`, null: not
+ * on this balance). In an account's or pot's history (given its subject) a transfer
+ * reads as on the web: where it came from or went, then what it was.
  */
 function history(
   data: LocalData,
   today: IsoDate,
   delta: (tx: Transaction) => Cents | null,
-  incomingFrom?: (tx: Transaction) => string | null,
+  subject?: HistorySubject,
 ): HistoryDay[] {
   const rules = rulesOrDefault(data.rules, today);
   const ctx = rowContext({ ...data, rules }, today);
+  // The queue applied: a leftover done offline names its month at once.
+  const leftovers = leftoverMonths(data.pendingTransfers);
   const shown = data.transactions
     .filter((tx) => tx.deletedAt === null && delta(tx) !== null)
     .sort((a, b) =>
@@ -83,17 +90,33 @@ function history(
     key: day.key,
     label: day.label,
     rows: day.transactions.map((tx) => {
-      const base = rowText(tx, ctx, data.delivery[tx.id]);
+      const delivery = data.delivery[tx.id];
+      const base = rowText(tx, ctx, delivery);
       const cents = delta(tx) ?? 0;
-      const from = incomingFrom?.(tx) ?? null;
-      const primary = from ? `${TRANSFER_FROM} ${from}` : base.primary;
+      let { primary, lines } = base;
+      // The transfer's second line, said before the day as the web says it.
+      let said: string[] = [];
+      if (tx.type === "transfer" && subject) {
+        const transfer = transferHistoryText(tx, subject, data, leftovers);
+        primary = transfer.primary;
+        said = transfer.secondary;
+        const line = metaLine(said, tx, ctx, delivery);
+        lines = line.length > 0 ? [line] : [];
+      }
+      const spoken = [
+        primary,
+        spokenMoney(cents, { sign: "ledger" }),
+        ...said,
+        spokenDay(tx.date, today),
+      ];
       return {
         tx,
         text: {
           ...base,
           primary,
+          lines,
           amount: { cents, sign: "ledger", neutral: false },
-          spoken: `${primary}, ${spokenMoney(cents, { sign: "ledger" })}, ${spokenDay(tx.date, today)}.`,
+          spoken: `${spoken.join(", ")}.`,
         },
       };
     }),
@@ -133,15 +156,6 @@ export function potDelta(tx: Transaction, potId: Id): Cents | null {
   }
   if (tx.type === "adjustment" && tx.potId === potId) return tx.amount;
   return null;
-}
-
-/** A transfer's source as words: the pot it left, else its account. */
-function sourceName(tx: Transaction, data: LocalData): string | null {
-  if (tx.potId !== null) {
-    const pot = data.pots.find((p) => p.id === tx.potId);
-    if (pot) return pot.name;
-  }
-  return data.accounts.find((a) => a.id === tx.accountId)?.name ?? null;
 }
 
 // ---- account ----
@@ -201,17 +215,10 @@ export function accountDetail(
     isDefault: account.id === data.settings.defaultAccountId,
     checked: checkedNote(acc.checkedOn[account.id] ?? null),
     inAccount,
-    history: history(
-      data,
-      today,
-      (tx) => accountDelta(tx, account.id),
-      (tx) =>
-        tx.type === "transfer" &&
-        tx.toAccountId === account.id &&
-        tx.accountId !== account.id
-          ? sourceName(tx, data)
-          : null,
-    ),
+    history: history(data, today, (tx) => accountDelta(tx, account.id), {
+      kind: "account",
+      id: account.id,
+    }),
   };
 }
 
@@ -310,15 +317,10 @@ export function potDetail(
       .map((p) => pendingItem(p, data, current)),
     fedBy,
     pays,
-    history: history(
-      data,
-      today,
-      (tx) => potDelta(tx, pot.id),
-      (tx) =>
-        tx.type === "transfer" && tx.toPotId === pot.id && tx.potId !== pot.id
-          ? sourceName(tx, data)
-          : null,
-    ),
+    history: history(data, today, (tx) => potDelta(tx, pot.id), {
+      kind: "pot",
+      id: pot.id,
+    }),
     current,
   };
 }
