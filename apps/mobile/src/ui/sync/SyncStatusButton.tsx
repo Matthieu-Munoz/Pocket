@@ -60,8 +60,8 @@ export function SyncStatusButton({ data }: { data: LocalData }) {
     [data, hidden],
   );
   useEffect(() => {
-    if (sheet && !syncSheetOpen(sheet, rows.length)) setSheet(false);
-  }, [sheet, rows.length]);
+    if (sheet && !syncSheetOpen(sheet, rows.length, status)) setSheet(false);
+  }, [sheet, rows.length, status]);
 
   if (!view) return null;
   return (
@@ -71,7 +71,12 @@ export function SyncStatusButton({ data }: { data: LocalData }) {
         onPress={view.opensSheet ? () => setSheet(true) : undefined}
       />
       {sheet ? (
-        <SyncSheet data={data} rows={rows} onClose={() => setSheet(false)} />
+        <SyncSheet
+          data={data}
+          rows={rows}
+          status={status}
+          onClose={() => setSheet(false)}
+        />
       ) : null}
     </>
   );

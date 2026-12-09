@@ -29,6 +29,8 @@ export type SyncStatusView = {
 };
 
 export const SYNC_COPY = {
+  /** 09-content: the component's name (web sidebar item). */
+  name: "Synchronisation",
   offline: "Pas de connexion",
   sending: "Synchronisation…",
   sheetTitle: "Pas encore envoyées",
@@ -74,10 +76,13 @@ export function syncStatusView(s: SyncStatus): SyncStatusView | null {
         opensSheet: false,
       };
     case "failed":
+      // The phone's storage failing before anything was queued: no count
+      // to give, the component's name (_Synchronisation_), and the sheet
+      // still offers _Réessayer_.
       return {
         icon: "sync_problem",
-        label: couldNotSend(s.failed),
-        badge: { count: s.failed, tone: "error" },
+        label: s.failed > 0 ? couldNotSend(s.failed) : SYNC_COPY.name,
+        badge: s.failed > 0 ? { count: s.failed, tone: "error" } : null,
         spinning: false,
         opensSheet: true,
       };
@@ -161,9 +166,32 @@ export function syncRowText(row: PendingRow, ctx: RowContext): RowText {
 
 /**
  * The sheet stays open while its rows are there, a retry's send included
- * (the icon is `sync` then, which opens no sheet), and closes once nothing
- * is left to list.
+ * (the icon is `sync` then, which opens no sheet), and while the status is
+ * failed (to offer _Réessayer_); it closes once nothing is left.
  */
-export function syncSheetOpen(open: boolean, rows: number): boolean {
-  return open && rows > 0;
+export function syncSheetOpen(
+  open: boolean,
+  rows: number,
+  status: SyncStatus,
+): boolean {
+  return open && (rows > 0 || status.state === "failed");
+}
+
+/**
+ * _Réessayer_: shown when a row failed or the status is failed (the phone's
+ * storage failing leaves rows queued under a failed status). It sends the
+ * failed rows again (`failedIds`), then triggers a sync, which retries the
+ * storage too.
+ */
+export function sheetRetry(
+  status: SyncStatus,
+  rows: readonly PendingRow[],
+): { shown: boolean; failedIds: Id[] } {
+  const failedIds = rows
+    .filter((r) => r.delivery === "failed")
+    .map((r) => r.tx.id);
+  return {
+    shown: failedIds.length > 0 || status.state === "failed",
+    failedIds,
+  };
 }

@@ -1,6 +1,7 @@
 // The sheet _Pas encore envoyées_ (pocket-components § Sync status; patterns
 // § Sync status): the operations still on the phone as transaction rows,
-// failed ones first, with _Réessayer_ when any failed. A queued delete is a
+// failed ones first, with _Réessayer_ when any failed or the status is
+// failed (`sheetRetry`). A queued delete is a
 // row that says _dépense supprimée_ (`syncRowText`). A row opens its
 // transaction screen (where a failed one shows its reason); a deletion
 // doesn't. The sheet stays open while _Réessayer_ sends.
@@ -18,24 +19,33 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalData } from "@/data/local";
 import { retryFailed } from "@/data/mutations";
+import { type SyncStatus, syncNow } from "@/data/sync";
 import { rowContext } from "../activity/days";
 import { openTransaction } from "../activity/routes";
 import { TransactionRow } from "../activity/TransactionRow";
 import { textStyle } from "../fonts";
 import { rulesOrDefault } from "../plan/plan-data";
+import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { PocketHost } from "../system/PocketHost";
 import { useTheme } from "../theme";
-import { type PendingRow, SYNC_COPY, syncRowText } from "./sync-status";
+import {
+  type PendingRow,
+  SYNC_COPY,
+  sheetRetry,
+  syncRowText,
+} from "./sync-status";
 
 export function SyncSheet({
   data,
   rows,
+  status,
   onClose,
 }: {
   data: LocalData;
   /** `pendingRows`: one per transaction, deletions marked. */
   rows: PendingRow[];
+  status: SyncStatus;
   onClose: () => void;
 }) {
   const { colors } = useTheme();
@@ -48,15 +58,18 @@ export function SyncSheet({
       rowContext({ ...data, rules: rulesOrDefault(data.rules, today) }, today),
     [data, today],
   );
-  const failed = rows.filter((r) => r.delivery === "failed");
+  const retryAction = sheetRetry(status, rows);
   // Full height minus the status bar, the handle's 48dp and the title's row.
   const maxHeight =
     height - insets.top - size.touchTarget - size.topAppBarSmall;
 
   const retry = () => {
     setRetrying(true);
-    void Promise.all(failed.map((r) => retryFailed(r.tx.id))).finally(() =>
-      setRetrying(false),
+    settle(
+      Promise.all(retryAction.failedIds.map((id) => retryFailed(id))).then(() =>
+        syncNow(),
+      ),
+      { always: () => setRetrying(false) },
     );
   };
 
@@ -98,7 +111,7 @@ export function SyncSheet({
                   }
                 />
               ))}
-              {failed.length > 0 ? (
+              {retryAction.shown ? (
                 <View style={styles.actions}>
                   <Button
                     variant="text"

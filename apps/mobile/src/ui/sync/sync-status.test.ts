@@ -4,6 +4,7 @@ import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
 import { joinParts, rowContext } from "../activity/days";
 import {
   pendingRows,
+  sheetRetry,
   syncRowText,
   syncSheetOpen,
   syncStatusView,
@@ -58,6 +59,14 @@ describe("syncStatusView", () => {
     expect(
       syncStatusView({ state: "failed", queued: 0, failed: 1 })?.label,
     ).toBe("1 opération n’a pas pu être envoyée.");
+    // The phone's storage failing before anything was queued: no count to give.
+    expect(syncStatusView({ state: "failed", queued: 0, failed: 0 })).toEqual({
+      icon: "sync_problem",
+      label: "Synchronisation",
+      badge: null,
+      spinning: false,
+      opensSheet: true,
+    });
   });
 });
 
@@ -132,9 +141,41 @@ describe("the sheet tells the truth (U4): a queued delete is shown as a deletion
 describe("syncSheetOpen (U4)", () => {
   it("stays open while a retry is sending, closes once nothing is left", () => {
     // Réessayer tapped: the status turns to sending, the row is still there.
-    expect(syncSheetOpen(true, 1)).toBe(true);
+    const sending = { state: "sending", queued: 1, failed: 0 } as const;
+    expect(syncSheetOpen(true, 1, sending)).toBe(true);
     // Sent: the row leaves.
-    expect(syncSheetOpen(true, 0)).toBe(false);
-    expect(syncSheetOpen(false, 1)).toBe(false);
+    const idle = { state: "idle", queued: 0, failed: 0 } as const;
+    expect(syncSheetOpen(true, 0, idle)).toBe(false);
+    expect(syncSheetOpen(false, 1, sending)).toBe(false);
+  });
+
+  it("stays open on a failed status with nothing to list, to offer Réessayer", () => {
+    const failed = { state: "failed", queued: 0, failed: 0 } as const;
+    expect(syncSheetOpen(true, 0, failed)).toBe(true);
+  });
+});
+
+describe("sheetRetry: Réessayer whenever the status failed", () => {
+  const row = (id: string, delivery: "queued" | "failed") => ({
+    tx: { id } as unknown as Transaction,
+    delivery,
+    deleted: false,
+  });
+  it("retries the failed rows", () => {
+    const status = { state: "failed", queued: 1, failed: 1 } as const;
+    expect(
+      sheetRetry(status, [row("a", "failed"), row("b", "queued")]),
+    ).toEqual({ shown: true, failedIds: ["a"] });
+  });
+  it("the phone's storage failing: failed status, rows still queued, Réessayer still shows", () => {
+    const status = { state: "failed", queued: 0, failed: 2 } as const;
+    expect(sheetRetry(status, [row("a", "queued")])).toEqual({
+      shown: true,
+      failedIds: [],
+    });
+  });
+  it("offline with a queue: nothing to retry", () => {
+    const status = { state: "offline", queued: 1, failed: 0 } as const;
+    expect(sheetRetry(status, [row("a", "queued")]).shown).toBe(false);
   });
 });
