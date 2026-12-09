@@ -9,6 +9,13 @@
 // être envoyée._) follow 09-content's plurals; the doc only lists the plural.
 import type { Id, Transaction } from "@pocket/shared";
 import type { SyncStatus } from "@/data/sync";
+import {
+  type MetaPart,
+  type RowContext,
+  type RowText,
+  rowText,
+} from "../activity/days";
+import { deletedMessage } from "../activity/detail";
 
 export type SyncStatusView = {
   icon: "cloud_off" | "sync" | "sync_problem";
@@ -82,12 +89,81 @@ const newestFirst = (a: Transaction, b: Transaction) =>
     ? b.date.localeCompare(a.date)
     : b.createdAt.localeCompare(a.createdAt);
 
-/** The sheet's rows: failed ones first, then the queued, newest first in each. */
-export function pendingTransactions(
+export type PendingRow = {
+  tx: Transaction;
+  delivery: "queued" | "failed";
+  /** A queued (or failed) delete: listed as _Dépense supprimée_ / _Opération supprimée_. */
+  deleted: boolean;
+};
+
+/**
+ * The sheet's rows, one per transaction with an operation still on the
+ * phone: failed ones first, then the queued, newest first in each. A delete
+ * is listed as a deletion, for a cached row (`deletedAt`) and for a row
+ * fetched from an older month alike (`lookup`, deleted when `hidden`). A
+ * transaction the phone can't name (a fetched row from an earlier session)
+ * is left out.
+ */
+export function pendingRows(
   txs: readonly Transaction[],
   delivery: Record<Id, "sent" | "queued" | "failed">,
-): Transaction[] {
-  const failed = txs.filter((t) => delivery[t.id] === "failed");
-  const queued = txs.filter((t) => delivery[t.id] === "queued");
-  return [...failed.sort(newestFirst), ...queued.sort(newestFirst)];
+  lookup: (id: Id) => Transaction | undefined,
+  hidden: ReadonlySet<Id>,
+): PendingRow[] {
+  const cached = new Map(txs.map((t) => [t.id, t]));
+  const rows: PendingRow[] = [];
+  for (const [id, state] of Object.entries(delivery) as [
+    Id,
+    "sent" | "queued" | "failed",
+  ][]) {
+    if (state === "sent") continue;
+    const own = cached.get(id);
+    const tx = own ?? lookup(id);
+    if (!tx) continue;
+    const deleted = own ? own.deletedAt !== null : hidden.has(id);
+    rows.push({ tx, delivery: state, deleted });
+  }
+  const failed = rows.filter((r) => r.delivery === "failed");
+  const queued = rows.filter((r) => r.delivery === "queued");
+  const order = (a: PendingRow, b: PendingRow) => newestFirst(a.tx, b.tx);
+  return [...failed.sort(order), ...queued.sort(order)];
+}
+
+const lowerFirst = (text: string) =>
+  text.charAt(0).toLocaleLowerCase("fr-FR") + text.slice(1);
+
+/** A row's text in the sheet; a deletion says so before its delivery marker. */
+export function syncRowText(row: PendingRow, ctx: RowContext): RowText {
+  const text = rowText(row.tx, ctx, row.delivery);
+  if (!row.deleted) return text;
+  const words = deletedMessage(row.tx);
+  const mark: MetaPart = {
+    text: lowerFirst(words),
+    icon: null,
+    iconFirst: false,
+    tone: "default",
+  };
+  const last = text.lines.at(-1) ?? [];
+  const marker = last.findIndex(
+    (p) => p.icon === "sync" || p.icon === "sync_problem",
+  );
+  const at = marker === -1 ? last.length : marker;
+  const lines = [
+    ...text.lines.slice(0, -1),
+    [...last.slice(0, at), mark, ...last.slice(at)],
+  ];
+  const spoken = text.spoken.replace(
+    /, (pas encore envoyée|pas envoyée)\.$/,
+    `, ${lowerFirst(words)}, $1.`,
+  );
+  return { ...text, lines, spoken };
+}
+
+/**
+ * The sheet stays open while its rows are there, a retry's send included
+ * (the icon is `sync` then, which opens no sheet), and closes once nothing
+ * is left to list.
+ */
+export function syncSheetOpen(open: boolean, rows: number): boolean {
+  return open && rows > 0;
 }

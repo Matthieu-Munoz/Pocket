@@ -7,7 +7,7 @@
 // shows the plain tooltip with the label. A state change is announced
 // politely (offline, failed), never while sending.
 import { corner, motion, size, space } from "@pocket/tokens";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Pressable,
@@ -25,14 +25,16 @@ import Animated, {
 } from "react-native-reanimated";
 import type { LocalData } from "@/data/local";
 import { useSyncStatus } from "@/data/sync";
+import { fetchedTransaction, hiddenFetched } from "../activity/useOlderMonth";
 import { textStyle } from "../fonts";
+import { useSessionSet } from "../session-store";
 import { Icon } from "../system/Icon";
 import { usePlainTooltip } from "../system/Tooltip";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { SyncSheet } from "./SyncSheet";
-import { syncStatusView } from "./sync-status";
+import { pendingRows, syncSheetOpen, syncStatusView } from "./sync-status";
 
 export function SyncStatusButton({ data }: { data: LocalData }) {
   const status = useSyncStatus();
@@ -49,10 +51,17 @@ export function SyncStatusButton({ data }: { data: LocalData }) {
       AccessibilityInfo.announceForAccessibility(view.label);
   }, [status.state, view]);
 
-  // The sheet closes once there's nothing left to list.
+  // The sheet stays open while a retry sends, and closes once there's
+  // nothing left to list.
+  const hidden = useSessionSet(hiddenFetched);
+  const rows = useMemo(
+    () =>
+      pendingRows(data.transactions, data.delivery, fetchedTransaction, hidden),
+    [data, hidden],
+  );
   useEffect(() => {
-    if (sheet && !view?.opensSheet) setSheet(false);
-  }, [sheet, view?.opensSheet]);
+    if (sheet && !syncSheetOpen(sheet, rows.length)) setSheet(false);
+  }, [sheet, rows.length]);
 
   if (!view) return null;
   return (
@@ -61,7 +70,9 @@ export function SyncStatusButton({ data }: { data: LocalData }) {
         view={view}
         onPress={view.opensSheet ? () => setSheet(true) : undefined}
       />
-      {sheet ? <SyncSheet data={data} onClose={() => setSheet(false)} /> : null}
+      {sheet ? (
+        <SyncSheet data={data} rows={rows} onClose={() => setSheet(false)} />
+      ) : null}
     </>
   );
 }

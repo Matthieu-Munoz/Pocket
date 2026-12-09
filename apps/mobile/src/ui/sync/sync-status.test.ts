@@ -1,6 +1,13 @@
 import type { Id, Transaction } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { pendingTransactions, syncStatusView } from "./sync-status";
+import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
+import { joinParts, rowContext } from "../activity/days";
+import {
+  pendingRows,
+  syncRowText,
+  syncSheetOpen,
+  syncStatusView,
+} from "./sync-status";
 
 describe("syncStatusView", () => {
   it("hides when everything is sent and online", () => {
@@ -54,26 +61,80 @@ describe("syncStatusView", () => {
   });
 });
 
-describe("pendingTransactions", () => {
-  const tx = (id: string, date: string, createdAt: string) =>
-    ({ id, date, createdAt, deletedAt: null }) as unknown as Transaction;
-  it("lists the queued and failed transactions, failed first, then newest first", () => {
-    const txs = [
-      tx("a", "2026-12-08", "2026-12-08T10:00:00Z"),
-      tx("b", "2026-12-09", "2026-12-09T10:00:00Z"),
-      tx("c", "2026-12-07", "2026-12-07T10:00:00Z"),
-      tx("d", "2026-12-10", "2026-12-10T10:00:00Z"),
-    ];
-    const delivery = {
-      a: "queued",
-      b: "queued",
-      c: "failed",
-      d: "sent",
-    } as Record<Id, "sent" | "queued" | "failed">;
-    expect(pendingTransactions(txs, delivery).map((t) => t.id)).toEqual([
-      "c",
-      "b",
-      "a",
-    ]);
+describe("the sheet tells the truth (U4): a queued delete is shown as a deletion", () => {
+  const b = bootstrapFixture();
+  const ctx = rowContext(b);
+  const croquettes = b.transactions.find(
+    (t) => t.id === ids.transactions.croquettes,
+  );
+  if (!croquettes) throw new Error("fixture");
+  const deleted = { ...croquettes, deletedAt: "2026-12-10T09:00:00.000Z" };
+  const old = {
+    ...croquettes,
+    id: tid("old"),
+    date: "2025-06-10",
+  } as Transaction;
+  const none = () => undefined;
+
+  it("a queued delete of a cached row is listed as a deletion", () => {
+    const rows = pendingRows(
+      [deleted],
+      { [deleted.id]: "queued" } as Record<Id, "queued">,
+      none,
+      new Set(),
+    );
+    expect(rows).toEqual([{ tx: deleted, delivery: "queued", deleted: true }]);
+    const [row] = rows;
+    if (!row) throw new Error("row");
+    const text = syncRowText(row, ctx);
+    expect(joinParts(text.lines.at(-1) ?? [])).toBe(
+      "Croquettes, dépense supprimée, pas encore envoyée",
+    );
+    expect(text.spoken).toContain("dépense supprimée, pas encore envoyée");
+  });
+
+  it("a queued delete of a fetched older-month row is counted the same way", () => {
+    const rows = pendingRows(
+      b.transactions,
+      { [old.id]: "queued" } as Record<Id, "queued">,
+      (id) => (id === old.id ? old : undefined),
+      new Set([old.id]),
+    );
+    expect(rows).toEqual([{ tx: old, delivery: "queued", deleted: true }]);
+  });
+
+  it("a fetched row brought back (restore queued) is an ordinary row", () => {
+    const rows = pendingRows(
+      b.transactions,
+      { [old.id]: "queued" } as Record<Id, "queued">,
+      (id) => (id === old.id ? old : undefined),
+      new Set(),
+    );
+    expect(rows).toEqual([{ tx: old, delivery: "queued", deleted: false }]);
+  });
+
+  it("failed first, then queued; rows it can't name are left out", () => {
+    const failed = { ...croquettes, id: tid("f") };
+    const rows = pendingRows(
+      [deleted, failed],
+      {
+        [deleted.id]: "queued",
+        [failed.id]: "failed",
+        [tid("unknown")]: "queued",
+      } as Record<Id, "queued" | "failed">,
+      none,
+      new Set(),
+    );
+    expect(rows.map((r) => r.tx.id)).toEqual([failed.id, deleted.id]);
+  });
+});
+
+describe("syncSheetOpen (U4)", () => {
+  it("stays open while a retry is sending, closes once nothing is left", () => {
+    // Réessayer tapped: the status turns to sending, the row is still there.
+    expect(syncSheetOpen(true, 1)).toBe(true);
+    // Sent: the row leaves.
+    expect(syncSheetOpen(true, 0)).toBe(false);
+    expect(syncSheetOpen(false, 1)).toBe(false);
   });
 });

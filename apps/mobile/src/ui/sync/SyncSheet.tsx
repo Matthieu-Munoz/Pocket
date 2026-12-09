@@ -1,7 +1,9 @@
 // The sheet _Pas encore envoyées_ (pocket-components § Sync status; patterns
 // § Sync status): the operations still on the phone as transaction rows,
-// failed ones first, with _Réessayer_ when any failed. A row opens its
-// transaction screen (where a failed one shows its reason).
+// failed ones first, with _Réessayer_ when any failed. A queued delete is a
+// row that says _dépense supprimée_ (`syncRowText`). A row opens its
+// transaction screen (where a failed one shows its reason); a deletion
+// doesn't. The sheet stays open while _Réessayer_ sends.
 import { ModalBottomSheet, RNHostView } from "@expo/ui/jetpack-compose";
 import { POCKET_TIME_ZONE, todayIn } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
@@ -16,7 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalData } from "@/data/local";
 import { retryFailed } from "@/data/mutations";
-import { rowContext, rowText } from "../activity/days";
+import { rowContext } from "../activity/days";
 import { openTransaction } from "../activity/routes";
 import { TransactionRow } from "../activity/TransactionRow";
 import { textStyle } from "../fonts";
@@ -24,13 +26,16 @@ import { rulesOrDefault } from "../plan/plan-data";
 import { Button } from "../system/Button";
 import { PocketHost } from "../system/PocketHost";
 import { useTheme } from "../theme";
-import { pendingTransactions, SYNC_COPY } from "./sync-status";
+import { type PendingRow, SYNC_COPY, syncRowText } from "./sync-status";
 
 export function SyncSheet({
   data,
+  rows,
   onClose,
 }: {
   data: LocalData;
+  /** `pendingRows`: one per transaction, deletions marked. */
+  rows: PendingRow[];
   onClose: () => void;
 }) {
   const { colors } = useTheme();
@@ -43,15 +48,14 @@ export function SyncSheet({
       rowContext({ ...data, rules: rulesOrDefault(data.rules, today) }, today),
     [data, today],
   );
-  const rows = pendingTransactions(data.transactions, data.delivery);
-  const failed = rows.filter((t) => data.delivery[t.id] === "failed");
+  const failed = rows.filter((r) => r.delivery === "failed");
   // Full height minus the status bar, the handle's 48dp and the title's row.
   const maxHeight =
     height - insets.top - size.touchTarget - size.topAppBarSmall;
 
   const retry = () => {
     setRetrying(true);
-    void Promise.all(failed.map((t) => retryFailed(t.id))).finally(() =>
+    void Promise.all(failed.map((r) => retryFailed(r.tx.id))).finally(() =>
       setRetrying(false),
     );
   };
@@ -61,6 +65,10 @@ export function SyncSheet({
       <ModalBottomSheet
         onDismissRequest={onClose}
         containerColor={colors.surfaceContainerLow}
+        // Opens at its full height, like the filter sheets (no half-open
+        // start: RN views in an RNHostView stop taking taps once dragged
+        // from partially expanded).
+        skipPartiallyExpanded
       >
         <RNHostView matchContents={{ vertical: true }}>
           <View>
@@ -75,14 +83,19 @@ export function SyncSheet({
               {SYNC_COPY.sheetTitle}
             </Text>
             <ScrollView style={{ maxHeight }}>
-              {rows.map((tx) => (
+              {rows.map((row) => (
                 <TransactionRow
-                  key={tx.id}
-                  text={rowText(tx, ctx, data.delivery[tx.id])}
-                  onPress={() => {
-                    onClose();
-                    openTransaction(tx.id);
-                  }}
+                  key={row.tx.id}
+                  text={syncRowText(row, ctx)}
+                  // A deletion has no transaction screen left to open.
+                  onPress={
+                    row.deleted
+                      ? undefined
+                      : () => {
+                          onClose();
+                          openTransaction(row.tx.id);
+                        }
+                  }
                 />
               ))}
               {failed.length > 0 ? (

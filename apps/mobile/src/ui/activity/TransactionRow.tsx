@@ -23,7 +23,8 @@ export type Highlighter = (text: string) => [number, number][];
 
 export type TransactionRowProps = {
   text: RowText;
-  onPress: () => void;
+  /** Opens the transaction; none for a row that only informs (a deletion in the sync sheet). */
+  onPress?: () => void;
   /** The TalkBack action _Supprimer_ (and the swipe, around this row). */
   onDelete?: () => void;
   highlight?: Highlighter;
@@ -46,7 +47,8 @@ export function TransactionRow({
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
+      disabled={!onPress}
+      accessibilityRole={onPress ? "button" : "text"}
       accessibilityLabel={text.spoken}
       accessibilityActions={
         onDelete ? [{ name: "delete", label: C.remove }] : undefined
