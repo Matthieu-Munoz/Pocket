@@ -193,7 +193,7 @@ Lines have no icon of their own: a line's avatar is its group's icon (Loyer and 
 Android adaptive icon (108 × 108dp canvas, 66dp safe circle in the middle).
 
 - **Background layer:** solid _Encre_ `#3A47E7`.
-- **Foreground layer:** the pocket shape in white (`#FFFFFF`), 44dp wide, centered, with a _Surligneur_ `#FFE255` bar across its top edge, 44 × 9dp, corner 4dp, slightly tilted (−4°) as if drawn with a highlighter. Nothing else: no letters, no coin, no euro sign.
+- **Foreground layer:** the pocket shape in white (`#FFFFFF`), 36dp wide, with a _Surligneur_ `#FFE255` bar across its top edge, 36 × 6dp with fully round ends, slightly tilted (−4°) as if drawn with a highlighter. The bar is exactly as long as the pocket is wide: its round ends make it look shorter than it is, and the pocket's round bottom makes the pocket look narrower, so a longer bar reads as a lid hanging over the sides. The pocket's top is cut parallel to the bar, and both of its top corners are rounded 2.5dp, so the two sides match. The mark is centred horizontally and placed vertically by its weight, not its box: the round bottom narrows and the bar sits on top, so the ink is top-heavy and a box-centred mark looks high. Its ink centroid sits 1.6dp below the canvas centre (set by eye). At 36dp it leaves blue all around it in a round launcher mask; larger, the bar's ends crowd the circle (D36). Nothing else: no letters, no coin, no euro sign.
 - **Monochrome layer** (themed icons, Android 13+): the pocket glyph in one color: bar, 2dp seam, pocket, so the silhouette still reads.
 - **Color versions** keep the same 2dp seam as the monochrome layer: the white pocket stops 2dp under the bar, with the background showing between them, so the two never touch.
 

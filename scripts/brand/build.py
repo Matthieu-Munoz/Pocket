@@ -127,36 +127,6 @@ class Pocket:
             d += self.seg_path(seg, 0, 1)
         return d + "Z"
 
-    def clipped_below(self, inside) -> str:
-        """Path of the part of the pocket where inside(p) is true.
-
-        The cut must enter and leave the outline exactly once (true for the
-        straight seam under the highlighter bar). The closing Z is the cut.
-        """
-        pieces: list[tuple[int, float, float]] = []
-        for i, seg in enumerate(self.segments):
-            a, b = inside(self.point(seg, 0)), inside(self.point(seg, 1))
-            if a and b:
-                pieces.append((i, 0.0, 1.0))
-            elif a != b:
-                lo, hi = 0.0, 1.0
-                for _ in range(60):
-                    mid = (lo + hi) / 2
-                    if inside(self.point(seg, mid)) == a:
-                        lo = mid
-                    else:
-                        hi = mid
-                t = (lo + hi) / 2
-                pieces.append((i, t, 1.0) if b else (i, 0.0, t))
-        # Start at the entry point: the first piece that starts mid-segment.
-        start = next(k for k, (_, t0, _) in enumerate(pieces) if t0 > 0)
-        pieces = pieces[start:] + pieces[:start]
-        i, t0, _ = pieces[0]
-        d = f"M{pt(self.point(self.segments[i], t0))}"
-        for i, t0, t1 in pieces:
-            d += self.seg_path(self.segments[i], t0, t1)
-        return d + "Z"
-
 
 def rotate(p, c, deg):
     a = math.radians(deg)
@@ -179,14 +149,99 @@ def rounded_rect_path(cx, cy, w, h, rx, deg) -> str:
     )
 
 
+def filleted_polygon(pts, radii, edges=None) -> str:
+    """Closed path through pts, corner i rounded with radii[i] (0: sharp).
+
+    edges maps i to the path commands that replace the straight edge from
+    pts[i] to pts[i + 1] (the corners at both its ends must be sharp).
+    """
+    edges = edges or {}
+    k = len(pts)
+    corners = []  # (tangent point in, tangent point out, arc command or None)
+    for i, v in enumerate(pts):
+        r = radii[i]
+        if r <= 0:
+            corners.append((v, v, None))
+            continue
+        prev, nxt = pts[i - 1], pts[(i + 1) % k]
+        u1 = (prev[0] - v[0], prev[1] - v[1])
+        u2 = (nxt[0] - v[0], nxt[1] - v[1])
+        l1, l2 = math.hypot(*u1), math.hypot(*u2)
+        u1, u2 = (u1[0] / l1, u1[1] / l1), (u2[0] / l2, u2[1] / l2)
+        half = math.acos(max(-1.0, min(1.0, u1[0] * u2[0] + u1[1] * u2[1]))) / 2
+        d = r / math.tan(half)
+        t_in = (v[0] + u1[0] * d, v[1] + u1[1] * d)
+        t_out = (v[0] + u2[0] * d, v[1] + u2[1] * d)
+        turn = (v[0] - prev[0]) * (nxt[1] - v[1]) - (v[1] - prev[1]) * (nxt[0] - v[0])
+        corners.append((t_in, t_out, f"A{n(r)} {n(r)} 0 0 {1 if turn > 0 else 0} "))
+    d = f"M{pt(corners[0][1])}"
+    for i in range(k):
+        j = (i + 1) % k
+        d += edges[i] if i in edges else f"L{pt(corners[j][0])}"
+        if corners[j][2]:
+            d += corners[j][2] + pt(corners[j][1])
+    return d + "Z"
+
+
 # The mark, on the 108 x 108 dp adaptive icon canvas (07-iconography.md).
+# The bar is a pill exactly as long as the pocket is wide (flush), tilted -4 deg.
+# The pocket is cut parallel to the bar, a seam below it, and both of its new
+# top corners (shoulders) get the same small rounding.
 CANVAS = 108.0
-POCKET_W = 44.0
-BAR_W, BAR_H, BAR_RX, BAR_DEG = 44.0, 9.0, 4.0, -4.0
-SEAM = 2.0  # the gap between bar and pocket in single-color versions
-# The bar sits centred on the pocket's top edge, so the mark's ink box runs from
-# about top - 6 to top + 44. Top at 35 centres that box on the canvas.
-POCKET_X, POCKET_Y = (CANVAS - POCKET_W) / 2, 35.0
+POCKET_W = 36.0
+BAR_W, BAR_H, BAR_DEG = POCKET_W, 6.0, -4.0
+BAR_RX = BAR_H / 2
+SHOULDER = 2.5  # rounding of the pocket's two top corners under the seam
+SEAM = 2.0  # the gap between bar and pocket, in every version
+# The mark is placed by its weight, not its box: the round bottom narrows and the
+# bar sits on top, so the ink is top-heavy and a box-centred mark looks high.
+# Its ink centroid sits this far below the canvas centre (tuned by eye).
+WEIGHT_DROP = 1.6
+POCKET_X = (CANVAS - POCKET_W) / 2
+
+
+def _bar_top(cy: float) -> float:
+    """Highest point of the pill bar centred at height cy."""
+    ys = []
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p = (sx * (BAR_W / 2 - BAR_RX), sy * (BAR_H / 2 - BAR_RX))
+            ys.append(rotate(p, (0, 0), BAR_DEG)[1])
+    return cy + min(ys) - BAR_RX
+
+
+def _ink_centroid_y(top: float, seam: float = SEAM, step: float = 0.05) -> float:
+    """Vertical centre of the mark's ink (bar + pocket) with the pocket's top at
+    `top`, sampled on a grid. The shoulders' small rounding is left out."""
+    cx, cy = CANVAS / 2, top
+    half = BAR_W / 2 - BAR_RX
+    big = POCKET_W / 2
+    mid = top + big
+    cut = BAR_H / 2 + seam
+    total = weighted = 0.0
+    y = _bar_top(cy)
+    while y <= top + POCKET_W:
+        x = POCKET_X - BAR_RX
+        while x <= POCKET_X + POCKET_W + BAR_RX:
+            lx, ly = rotate((x, y), (cx, cy), -BAR_DEG)
+            lx, ly = lx - cx, ly - cy
+            in_bar = math.hypot(lx - max(-half, min(half, lx)), ly) <= BAR_RX
+            in_body = (
+                ly > cut
+                and POCKET_X <= x <= POCKET_X + POCKET_W
+                and (y <= mid or math.hypot(x - cx, y - mid) <= big)
+            )
+            if in_bar or in_body:
+                total += 1
+                weighted += y
+            x += step
+        y += step
+    return weighted / total
+
+
+# The bar sits centred on the pocket's top edge (shifting it moves the centroid
+# by the same amount, so one measure at top 0 places it).
+POCKET_Y = CANVAS / 2 + WEIGHT_DROP - _ink_centroid_y(0.0)
 
 
 class Mark:
@@ -199,35 +254,36 @@ class Mark:
         return rounded_rect_path(*self.bar_c, BAR_W, BAR_H, BAR_RX, BAR_DEG)
 
     def body(self) -> str:
-        """The pocket below the seam (single-color versions)."""
+        """The pocket below the seam: its top cut parallel to the bar, both
+        shoulders rounded alike, then the pocket's straight sides and round bottom."""
         cx, cy = self.bar_c
-        offset = BAR_H / 2 + self.seam
-
-        def inside(p):
-            # Distance below the bar's centre line, in the bar's own frame.
-            local = rotate(p, (cx, cy), -BAR_DEG)
-            return local[1] - cy > offset
-
-        return self.pocket.clipped_below(inside)
+        x, w = self.pocket.x, self.pocket.w
+        slope = math.tan(math.radians(BAR_DEG))
+        # The cut: parallel to the bar, (half its height + the seam) below its centre line.
+        cut_y = cy + (BAR_H / 2 + self.seam) / math.cos(math.radians(BAR_DEG))
+        left, right = cut_y + (x - cx) * slope, cut_y + (x + w - cx) * slope
+        big = w / 2
+        mid = self.pocket.y + big  # where the sides meet the round bottom
+        pts = [(x, left), (x + w, right), (x + w, mid), (x, mid)]
+        bottom = (
+            f"A{n(big)} {n(big)} 0 0 1 {pt((x + big, mid + big))}"
+            f"A{n(big)} {n(big)} 0 0 1 {pt((x, mid))}"
+        )
+        return filleted_polygon(pts, [SHOULDER, SHOULDER, 0, 0], {2: bottom})
 
     def glyph(self) -> str:
         """Single-color glyph: bar + seam + pocket."""
         return self.bar() + self.body()
 
     def bbox(self) -> tuple[float, float, float, float]:
-        xs, ys = [], []
-        for seg in self.pocket.segments:
-            for k in range(41):
-                x, y = Pocket.point(seg, k / 40)
-                xs.append(x)
-                ys.append(y)
-        cx, cy = self.bar_c
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                x, y = rotate((cx + sx * BAR_W / 2, cy + sy * BAR_H / 2), (cx, cy), BAR_DEG)
-                xs.append(x)
-                ys.append(y)
-        return min(xs), min(ys), max(xs), max(ys)
+        cy = self.bar_c[1]
+        reach = max(
+            abs(rotate((sx * (BAR_W / 2 - BAR_RX), 0), (0, 0), BAR_DEG)[0]) + BAR_RX
+            for sx in (-1, 1)
+        )
+        x0 = min(self.pocket.x, CANVAS / 2 - reach)
+        x1 = max(self.pocket.x + self.pocket.w, CANVAS / 2 + reach)
+        return x0, _bar_top(cy), x1, self.pocket.y + self.pocket.w
 
 
 def square_box(bbox, pad: float) -> tuple[float, float, float]:
