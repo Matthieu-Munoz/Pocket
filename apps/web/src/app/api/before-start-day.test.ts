@@ -142,6 +142,40 @@ describe("before the start day", () => {
 });
 
 describe("then the start day is chosen", () => {
+  it("[upsert X, delete X] sent before setup: neither is recorded, and the resend after setup ends with X deleted", async () => {
+    const id = newId();
+    const ops = [
+      { opId: newId(), kind: "tx.upsert", id, body: expense },
+      { opId: newId(), kind: "tx.delete", id },
+    ];
+    const before = await call("sync", { body: { ops } });
+    expect(before.json.results).toEqual(
+      ops.map((op) => ({
+        opId: op.opId,
+        status: "rejected",
+        code: "conflict",
+        reason: CONFLICT_MESSAGES.setupNotStarted,
+      })),
+    );
+
+    await t.db
+      .insert(schema.monthStartRules)
+      .values({ fromMonth: "2026-01" as MonthKey, startDay: 1 });
+    try {
+      const after = await call("sync", { body: { ops } });
+      expect(after.json.results).toEqual(
+        ops.map((op) => ({ opId: op.opId, status: "ok" })),
+      );
+      const [row] = await t.db
+        .select()
+        .from(schema.transactions)
+        .where(sql`${schema.transactions.id} = ${id}`);
+      expect(row?.deletedAt).not.toBeNull();
+    } finally {
+      await t.db.delete(schema.monthStartRules);
+    }
+  });
+
   it("a synced op rejected with setupNotStarted isn't recorded: the same op resent after setup is applied", async () => {
     const opId = newId();
     const id = newId();

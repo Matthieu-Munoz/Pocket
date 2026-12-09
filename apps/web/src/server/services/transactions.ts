@@ -663,6 +663,9 @@ async function setDeletedIn(
   clientOpId: Id | undefined,
 ): Promise<TransactionResponse> {
   return db.transaction(async (tx) => {
+    // Before the start day first: a delete answered not_found would count as
+    // done on the phone, while setupNotStarted is retried after setup.
+    const rules = await requireRules(tx);
     const stored = await lockRow(tx, id);
     if (!stored) throw notFound();
     let row = stored;
@@ -679,7 +682,6 @@ async function setDeletedIn(
       if (!updated) throw notFound();
       row = updated;
     }
-    const rules = await requireRules(tx);
     const notes = await closedNote(tx, [countedMonth(row, rules)]);
     const [transaction] = await withTags(tx, [row]);
     if (!transaction) throw notFound();
