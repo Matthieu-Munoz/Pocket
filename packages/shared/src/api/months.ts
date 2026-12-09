@@ -37,6 +37,12 @@ export const leftToSpendSchema = z.object({
   carriedIn: centsSchema,
   committed: centsSchema,
   spent: centsSchema,
+  /**
+   * The part of `spent` entered at setup step 6 (before-Pocket expenses −
+   * refunds, on spending lines and hors plan): the breakdown's _Dont avant
+   * Pocket_ row, shown only when it isn't 0.
+   */
+  beforePocketSpent: centsSchema,
   leftToSpend: centsSchema,
   /** floor(leftToSpend ÷ daysLeft); 0 when leftToSpend ≤ 0. */
   perDay: centsSchema,

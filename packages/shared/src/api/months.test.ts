@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { exampleIds } from "../fixtures/example-world";
 import {
   dueSkipResponseSchema,
+  leftToSpendSchema,
   planMoveRequestSchema,
   planMoveResponseSchema,
 } from "./months";
@@ -64,5 +65,25 @@ describe("dueSkip", () => {
     expect(dueSkipResponseSchema.safeParse({ override: skipped }).success).toBe(
       false,
     );
+  });
+});
+
+describe("leftToSpend", () => {
+  it("carries the before-Pocket part of spent (_Dont avant Pocket_)", () => {
+    const figures = {
+      expectedIncome: 258000,
+      carriedIn: 1800,
+      committed: 151765,
+      spent: 29470,
+      beforePocketSpent: 0,
+      leftToSpend: 78565,
+      perDay: 3021,
+      leftThisWeek: 12086,
+      daysLeft: 26,
+      daysLeftInWeek: 4,
+    };
+    expect(leftToSpendSchema.parse(figures)).toEqual(figures);
+    const { beforePocketSpent: _, ...without } = figures;
+    expect(leftToSpendSchema.safeParse(without).success).toBe(false);
   });
 });

@@ -93,6 +93,19 @@ Also in K1: `toLineId` nullable and `previous` on the move and skip answers (`pr
 
 CI for K1: `pnpm lint` ✓, `pnpm typecheck` ✓, `pnpm --filter @pocket/shared test` ✓ (471 passed, 3 skipped, 35 todo), `pnpm --filter @pocket/web test` ✓ (792), `pnpm --filter @pocket/web e2e` ✓ (39).
 
+### Settled before wave 3a (orchestrator, 9 December)
+
+The owner asked for every open question to be answered before 3a. These win over anything above.
+
+- **The Phase 1 and Phase 2 owner gates** (the real plan entered, a day of real logging) are still recorded as open. They don't block 3a or 3b: no lane depends on them. They do come before Phase 3's own gate, which reads the owner's real plan in production; production already holds 5 lines, 3 accounts and a start-day rule (wave 2c shipped note), so the plan is partly entered.
+- **_Dont avant Pocket_.** The breakdown's extra row in the first month is the part of _Déjà dépensé_ entered at setup step 6: before-Pocket expenses − refunds on spending lines and hors plan. Income and bills checked at step 6 are already in _Revenus attendus_ and _Charges et épargne_ at their actuals, so they aren't in it. `leftToSpendSchema` gains `beforePocketSpent` (landed with this section); the engine fills it; the row shows only when it isn't 0.
+- **The first budget month** is the earliest `month_start_rules.fromMonth`. `GET months` and every month switcher start there. `ensureAutomaticLogged` covers from the later of that month and the month after the latest close that isn't reopened, through the current month.
+- **Automatic entries due before setup.** Setup's month is the first budget month, so an automatic bill due earlier that month and not checked at step 6 gets logged on its due date. It counts in the budget (it was paid) but not in the balance, because it predates the account's `startingDate` (Phase 2, Decisions after wave 2a). No double count.
+- **Production at Phase 3's deploy.** The first summary, bootstrap or sync after the deploy writes the automatic entries already due on the owner's real lines. That is the feature, not a migration; the ship report lists the rows it wrote.
+- **One checkout.** Lanes work in their own worktrees. In the main checkout only this session commits while Phase 3 runs; another session fast-forwarded `ccbcb57` here on 9 December, harmlessly (it is on `main` too). The coordinator is asked to keep other work out of this folder.
+- **Emulator in 3a:** only mobile-plan-setup uses it (Task P2 Step 3), inside the lock. mobile-month-data has no emulator step.
+- **Lane notes** passed to the wave workflow: api-month and mobile-month-data write the assertions that need engine figures as `it.todo` with the values in their titles (the orchestrator turns them on between waves) and use `serverToday` / `monthClosedMessage` from K1; home-shared owns its two files in `packages/shared/src/ui/` although that folder is otherwise orchestrator-owned; mobile-plan-setup touches `_layout.tsx` only for the first-run redirect.
+
 ---
 
 ## Lane engine-month (wave 3a)
@@ -105,7 +118,7 @@ CI for K1: `pnpm lint` ✓, `pnpm typecheck` ✓, `pnpm --filter @pocket/shared 
 
 ### Task E1: left to spend
 
-- [ ] **Step 1:** turn on the golden `it.todo`s: `leftToSpend(buildMonthInput(exampleWorld, "2026-12"), "2026-12-10")` = `{ expectedIncome: 258000, carriedIn: 1800, committed: 151765, spent: 29470, leftToSpend: 78565, perDay: 3021, leftThisWeek: 12086, daysLeft: 26, daysLeftInWeek: 4 }`; Ordinateur left out. Add: zero → perDay and leftThisWeek 0; negative (−4800) → both 0; last day of the month → perDay = leftToSpend; a settled bill counts its actual (Électricité validated at 71,20 € → committed 152085); income with no line adds; a refund lowers spent; transfers and adjustments change nothing except a transfer settling a savings line (counted in committed, not in spent); a before-Pocket entry counts; a row counting for another month is ignored.
+- [ ] **Step 1:** turn on the golden `it.todo`s: `leftToSpend(buildMonthInput(exampleWorld, "2026-12"), "2026-12-10")` = `{ expectedIncome: 258000, carriedIn: 1800, committed: 151765, spent: 29470, beforePocketSpent: 0, leftToSpend: 78565, perDay: 3021, leftThisWeek: 12086, daysLeft: 26, daysLeftInWeek: 4 }`; Ordinateur left out. Add: zero → perDay and leftThisWeek 0; negative (−4800) → both 0; last day of the month → perDay = leftToSpend; a settled bill counts its actual (Électricité validated at 71,20 € → committed 152085); income with no line adds; a refund lowers spent; transfers and adjustments change nothing except a transfer settling a savings line (counted in committed, not in spent); a before-Pocket entry counts, and a before-Pocket hors plan expense of 27670 gives `beforePocketSpent: 27670` (income and bills entered at step 6 don't count in it); a row counting for another month is ignored.
 - [ ] **Step 2:** implement. `pnpm --filter @pocket/shared test`.
 
 ### Task E2: line progress
