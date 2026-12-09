@@ -835,7 +835,12 @@ export async function putTransaction(
     db.transaction(async (tx) => {
       const rules = await requireRules(tx);
       // The pot it is paid from first: two payments from one pot run in turn.
-      const lockedPots = await lockPots(tx, [body.paidFromPotId]);
+      // A transfer's source pot too: bringing back a deleted transfer that
+      // _C’est fait_ wrote closes its pending row again (see setDeletedIn).
+      const lockedPots = await lockPots(tx, [
+        body.paidFromPotId,
+        body.type === "transfer" ? body.potId : null,
+      ]);
       await checkPots(tx, body);
       const notes: TransactionNote[] = [];
 
@@ -978,16 +983,23 @@ async function setDeletedIn(
     // Before the start day first: a delete answered not_found would count as
     // done on the phone, while setupNotStarted is retried after setup.
     const rules = await requireRules(tx);
-    // A restore may re-check a repay against its pot: that pot is locked
-    // first, like every write drawing on a pot (see the header).
-    let lockedPots = new Map<Id, PotRow>();
-    if (!deleted) {
-      const [peek] = await tx
-        .select({ paidFromPotId: transactions.paidFromPotId })
-        .from(transactions)
-        .where(sql`${transactions.id} = ${id}`);
-      lockedPots = await lockPots(tx, [peek?.paidFromPotId]);
-    }
+    // A restore may re-check a repay against its pot, and deleting or
+    // restoring a transfer out of a pot reopens or closes the pending row
+    // _C’est fait_ closed with it (the pot's balance and owed back move
+    // together): those pots are locked first, like every write drawing on a
+    // pot (see the header).
+    const [peek] = await tx
+      .select({
+        type: transactions.type,
+        potId: transactions.potId,
+        paidFromPotId: transactions.paidFromPotId,
+      })
+      .from(transactions)
+      .where(sql`${transactions.id} = ${id}`);
+    const lockedPots = await lockPots(tx, [
+      deleted ? null : peek?.paidFromPotId,
+      peek?.type === "transfer" ? peek.potId : null,
+    ]);
     const stored = await lockRow(tx, id);
     if (!stored) throw notFound();
     let row = stored;

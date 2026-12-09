@@ -27,6 +27,7 @@ import { runSync } from "./sync";
 import {
   deleteTransaction,
   getTransaction,
+  lockPots,
   restoreTransaction,
   upsertTransaction,
 } from "./transactions";
@@ -410,5 +411,92 @@ describe("sync transfer.done", () => {
     expect(results.map((r) => r.status)).toEqual(["ok", "ok"]);
     expect((await pendingRow(billets)).doneAt).toBeNull();
     expect((await voyage()).owedBack).toBe(18000);
+  });
+});
+
+// Review Focus 1: a pot payment reads the pot's balance and its owed back in
+// two statements, under the pot's lock. _C’est fait_ changes both at once (a
+// transfer out of the pot, the row done), and so do deleting and restoring
+// that transfer: each must wait for the pot's lock, or a payment between the
+// two reads sees the old balance with the new owed back and covers more than
+// the pot has (Voyage: 180 000 covered where 162 000 was available).
+describe("the writes that open or close a pending row wait for its pot's lock", () => {
+  /** Holds the pot's lock the way a pot payment does, until released. */
+  async function holdPot(potId: Id) {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = () => {};
+    const locked = new Promise<void>((resolve) => {
+      held = resolve;
+    });
+    const finished = t.db.transaction(async (tx) => {
+      await lockPots(tx, [potId]);
+      held();
+      await released;
+    });
+    await locked;
+    return { release, finished };
+  }
+
+  /** Whether the write settles within `ms` (it mustn't while the pot is held). */
+  const settlesWithin = (write: Promise<unknown>, ms = 300) =>
+    Promise.race([
+      write.then(
+        () => true,
+        () => true,
+      ),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms)),
+    ]);
+
+  async function waitsForVoyage(write: () => Promise<unknown>) {
+    const pot = await holdPot(P.voyage);
+    const running = write();
+    const early = await settlesWithin(running);
+    pot.release();
+    await pot.finished;
+    await running;
+    expect(early).toBe(false);
+  }
+
+  it("C’est fait", async () => {
+    await waitsForVoyage(() => done(billets, newId()));
+    expect((await pendingRow(billets)).doneAt).not.toBeNull();
+    const pot = await voyage();
+    expect([pot.balance, pot.owedBack]).toEqual([162000, 0]);
+  });
+
+  it("deleting its transfer, then restoring it", async () => {
+    const res = await done(billets, newId());
+    await waitsForVoyage(() => deleteTransaction(t.db, res.transaction.id));
+    expect((await pendingRow(billets)).doneAt).toBeNull();
+    await waitsForVoyage(() => restoreTransaction(t.db, res.transaction.id));
+    expect((await pendingRow(billets)).doneAt).not.toBeNull();
+  });
+
+  it("an upsert bringing its deleted transfer back (a replay)", async () => {
+    const res = await done(billets, newId());
+    await deleteTransaction(t.db, res.transaction.id);
+    const tx = res.transaction;
+    await waitsForVoyage(() =>
+      upsertTransaction(
+        t.db,
+        tx.id,
+        transactionUpsertSchema.parse({
+          type: tx.type,
+          amount: tx.amount,
+          date: tx.date,
+          countsFor: tx.countsFor,
+          accountId: tx.accountId,
+          potId: tx.potId,
+          toAccountId: tx.toAccountId,
+          toPotId: tx.toPotId,
+          lineId: tx.lineId,
+        }),
+        { today },
+      ),
+    );
+    expect((await pendingRow(billets)).doneAt).not.toBeNull();
   });
 });

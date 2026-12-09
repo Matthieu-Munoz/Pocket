@@ -137,6 +137,12 @@ export async function putTransferDone(
 ): Promise<{ response: TransferDoneResponse; created: boolean }> {
   const body = validate(pendingTransferDoneSchema, input);
   return db.transaction(async (tx) => {
+    // The pot it moves money out of first: the transfer and the row's doneAt
+    // change the pot's balance and its owed back at once, so a pot payment
+    // reading both in turn must not see one without the other.
+    const seen = await peek(tx, id);
+    if (!seen) throw notFound();
+    await lockPots(tx, [seen.fromPotId]);
     const row = await lockPending(tx, id);
     if (row.deletedAt !== null) throw notFound();
     if (row.doneAt !== null) {
