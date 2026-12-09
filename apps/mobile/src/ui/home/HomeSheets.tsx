@@ -1,0 +1,406 @@
+// Home's sheets (home.md § Interactions):
+// - _D’où vient ce chiffre_, the breakdown under the hero: each row taps
+//   through to Plan or Activity; the division lines under it.
+// - The _Valider_ sheet (patterns § À valider): _Montant réel_ prefilled
+//   with the plan on the decimal keyboard, _Prévu : 68 €_ under it, the
+//   date, the account, _Compte pour [mois]_ when the date falls in another
+//   month; one full-width _Valider_ (D31). Works offline (queued).
+// - The move money sheet (pocket-components § Move money sheet): the
+//   amount, the sources in two radio groups with what each does, the
+//   button naming the whole action. Online only on Android.
+
+import {
+  ModalBottomSheet,
+  type ModalBottomSheetRef,
+  RNHostView,
+} from "@expo/ui/jetpack-compose";
+import {
+  type Account,
+  type BreakdownRow,
+  type BreakdownView,
+  type Cents,
+  HOME_COPY,
+  type Id,
+  type IsoDate,
+  type MonthInput,
+  SCHEMA_MESSAGES,
+} from "@pocket/shared";
+import { elevation, space } from "@pocket/tokens";
+import { useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { amountTextStyle, textStyle } from "../fonts";
+import { FormError } from "../plan/FormError";
+import { FormSheet, SheetButton } from "../plan/FormSheet";
+import { GroupAvatar } from "../plan/GroupAvatar";
+import { writeErrorMessage } from "../plan/useOnline";
+import { closeAfter } from "../settle";
+import { AmountField } from "../system/AmountField";
+import { DateField } from "../system/DateField";
+import { PocketHost } from "../system/PocketHost";
+import { RadioGroup } from "../system/RadioGroup";
+import { SelectField } from "../system/SelectField";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import {
+  countsForText,
+  type HomeContext,
+  type HomeUpcomingRow,
+  type MoveTarget,
+  moveSheetInput,
+  validateDefaults,
+} from "./home-model";
+
+// ---- the breakdown ----
+
+export function BreakdownSheet({
+  view,
+  onRow,
+  onClose,
+}: {
+  view: BreakdownView;
+  onRow: (row: BreakdownRow) => void;
+  onClose: () => void;
+}) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const ref = useRef<ModalBottomSheetRef>(null);
+  const close = (then: () => void) =>
+    closeAfter(
+      ref.current ? () => ref.current?.hide() ?? Promise.resolve() : undefined,
+      then,
+    );
+  const muted = theme.colors.onSurfaceVariant;
+  return (
+    <PocketHost style={styles.host}>
+      <ModalBottomSheet
+        ref={ref}
+        onDismissRequest={onClose}
+        skipPartiallyExpanded
+        containerColor={theme.colors.surfaceContainerLow}
+        scrimColor={withOpacity(theme.colors.scrim, elevation.scrimOpacity)}
+      >
+        <RNHostView matchContents={{ vertical: true }}>
+          <View style={{ paddingBottom: space[4] + insets.bottom }}>
+            <Text
+              accessibilityRole="header"
+              style={[
+                textStyle("headlineSmall"),
+                styles.title,
+                { color: theme.colors.onSurface },
+              ]}
+            >
+              {view.title}
+            </Text>
+            {view.rows.map((row) => {
+              const total = row.key === "left";
+              const content = (
+                <>
+                  <Text
+                    style={[
+                      textStyle(total ? "titleMedium" : "bodyLarge"),
+                      styles.rowLabel,
+                      { color: theme.colors.onSurface },
+                    ]}
+                  >
+                    {row.label}
+                  </Text>
+                  <Text
+                    style={[
+                      amountTextStyle(total ? "title" : "body", "real"),
+                      { color: theme.pocket.ink },
+                    ]}
+                  >
+                    {row.text}
+                  </Text>
+                </>
+              );
+              return row.target && row.target !== "close" ? (
+                <Pressable
+                  key={row.key}
+                  accessibilityRole="button"
+                  accessibilityLabel={row.spoken}
+                  onPress={() => close(() => onRow(row))}
+                  android_ripple={{
+                    color: withOpacity(theme.colors.onSurface, 0.1),
+                  }}
+                  style={styles.row}
+                >
+                  {content}
+                </Pressable>
+              ) : (
+                <View
+                  key={row.key}
+                  accessible
+                  accessibilityLabel={row.spoken}
+                  style={[styles.row, total && styles.total]}
+                >
+                  {content}
+                </View>
+              );
+            })}
+            {view.perDay ? (
+              <Text
+                style={[textStyle("bodyMedium"), styles.note, { color: muted }]}
+              >
+                {view.perDay}
+              </Text>
+            ) : null}
+            {view.week ? (
+              <Text
+                style={[textStyle("bodyMedium"), styles.note, { color: muted }]}
+              >
+                {view.week}
+              </Text>
+            ) : null}
+          </View>
+        </RNHostView>
+      </ModalBottomSheet>
+    </PocketHost>
+  );
+}
+
+// ---- Valider ----
+
+export type ValidateResult = {
+  amount: Cents;
+  date: IsoDate;
+  accountId: Id;
+};
+
+export function ValidateSheet({
+  row,
+  ctx,
+  accounts,
+  onClose,
+  onValidate,
+}: {
+  row: HomeUpcomingRow;
+  ctx: HomeContext;
+  accounts: Account[];
+  onClose: () => void;
+  onValidate: (result: ValidateResult) => Promise<void>;
+}) {
+  const defaults = validateDefaults(row.item, ctx);
+  const [amount, setAmount] = useState<Cents | null>(defaults.amount);
+  const [parseError, setParseError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [date, setDate] = useState<IsoDate>(defaults.date);
+  const open = accounts.filter(
+    (a) => a.archivedAt === null && a.kind !== "loan",
+  );
+  const [accountId, setAccountId] = useState<Id | null>(
+    defaults.accountId ?? open[0]?.id ?? null,
+  );
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const lastClose = useRef<() => void>(() => {});
+  const countsFor = countsForText(row.item, date, ctx);
+  const dirty =
+    amount !== defaults.amount ||
+    date !== defaults.date ||
+    accountId !== defaults.accountId;
+
+  const save = async (close: () => void) => {
+    if (saving) return;
+    lastClose.current = close;
+    setFormError(null);
+    if (amount === null || amount <= 0) {
+      setError(parseError ?? SCHEMA_MESSAGES.amountMissing);
+      return;
+    }
+    if (accountId === null) return;
+    setSaving(true);
+    try {
+      await onValidate({ amount, date, accountId });
+      close();
+    } catch (e) {
+      setFormError(writeErrorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <FormSheet
+      title={row.view.name}
+      dirty={dirty && !saving}
+      onClose={onClose}
+      action={(close) => (
+        <SheetButton
+          label={row.view.validateLabel}
+          loading={saving}
+          onPress={() => void save(close)}
+        />
+      )}
+    >
+      <FormError
+        message={formError}
+        onRetry={() => void save(lastClose.current)}
+      />
+      <AmountField
+        label="Montant réel"
+        value={amount}
+        main
+        onChange={(cents, err) => {
+          setAmount(cents);
+          setParseError(err);
+          setError(null);
+        }}
+        errorText={error}
+        supportingText={defaults.planned}
+      />
+      <DateField
+        label="Date"
+        value={date}
+        max={ctx.today}
+        onChange={setDate}
+        supportingText={countsFor ?? undefined}
+      />
+      <SelectField<Id>
+        label="Compte"
+        value={accountId}
+        options={open.map((a) => ({ value: a.id, label: a.name }))}
+        onChange={setAccountId}
+      />
+    </FormSheet>
+  );
+}
+
+// ---- move money ----
+
+export function MoveSheet({
+  input,
+  ctx,
+  target,
+  onClose,
+  onMove,
+}: {
+  input: MonthInput;
+  ctx: HomeContext;
+  target: MoveTarget;
+  onClose: () => void;
+  onMove: (from: Id, amount: Cents) => Promise<void>;
+}) {
+  const [selected, setSelected] = useState<Id | null>(null);
+  const [asked, setAsked] = useState<Cents | null>(target.amount);
+  const [parseError, setParseError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const lastClose = useRef<() => void>(() => {});
+  const model = moveSheetInput(input, ctx, target, { selected, amount: asked });
+  const { view } = model;
+  const groupOf = (lineId: Id) => {
+    const line = ctx.lines.find((l) => l.id === lineId);
+    return ctx.groups.find((g) => g.id === line?.groupId) ?? null;
+  };
+  const options = (rows: NonNullable<typeof view.spending>["rows"]) =>
+    rows.map((r) => {
+      const group = groupOf(r.lineId);
+      return {
+        value: r.lineId,
+        label: r.name,
+        trailing: r.text,
+        spoken: r.spoken,
+        leading: group ? <GroupAvatar group={group} size="row" /> : undefined,
+      };
+    });
+
+  const save = async (close: () => void) => {
+    if (saving) return;
+    lastClose.current = close;
+    setFormError(null);
+    if (view.amount === null) {
+      setError(parseError ?? HOME_COPY.amountRequired);
+      return;
+    }
+    if (view.selected === null) return;
+    setSaving(true);
+    try {
+      await onMove(view.selected, view.amount);
+      close();
+    } catch (e) {
+      setFormError(writeErrorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <FormSheet
+      title={view.title}
+      dirty={false}
+      onClose={onClose}
+      action={(close) =>
+        view.button ? (
+          <SheetButton
+            label={view.button}
+            loading={saving}
+            onPress={() => void save(close)}
+          />
+        ) : null
+      }
+    >
+      <Subtitle text={view.subtitle} />
+      <FormError
+        message={formError}
+        onRetry={() => void save(lastClose.current)}
+      />
+      <AmountField
+        label="Montant"
+        value={view.amount}
+        onChange={(cents, err) => {
+          setAsked(cents);
+          setParseError(err);
+          setError(null);
+        }}
+        errorText={error}
+        supportingText={view.helper ?? undefined}
+      />
+      {view.spending ? (
+        <RadioGroup<Id>
+          legend={view.spending.title}
+          supportingText={view.spending.helper}
+          options={options(view.spending.rows)}
+          value={view.selected}
+          onChange={setSelected}
+        />
+      ) : null}
+      {view.savings ? (
+        <RadioGroup<Id>
+          legend={view.savings.title}
+          supportingText={view.savings.helper}
+          options={options(view.savings.rows)}
+          value={view.selected}
+          onChange={setSelected}
+        />
+      ) : null}
+      {view.note ? <Subtitle text={view.note} /> : null}
+    </FormSheet>
+  );
+}
+
+function Subtitle({ text }: { text: string }) {
+  const { colors } = useTheme();
+  return (
+    <Text style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}>
+      {text}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  host: { position: "absolute", width: 1, height: 1 },
+  title: { paddingHorizontal: space[6], paddingBottom: space[4] },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 56,
+    paddingHorizontal: space[6],
+    gap: space[4],
+  },
+  total: { marginTop: space[2] },
+  rowLabel: { flex: 1 },
+  note: { paddingHorizontal: space[6], paddingTop: space[2] },
+});

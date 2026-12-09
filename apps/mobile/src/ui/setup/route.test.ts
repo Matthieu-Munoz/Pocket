@@ -125,14 +125,14 @@ describe("closeTarget (close leaves setup)", () => {
   it("before step 1 is saved: marks setup as left for later", () => {
     expect(closeTarget(setupStateOf(settings("start-day")))).toEqual({
       patch: { step: null },
-      to: "/plan",
+      to: "/",
     });
   });
 
   it("further on: keeps the stored step", () => {
     expect(closeTarget(setupStateOf(settings("pots")))).toEqual({
       patch: null,
-      to: "/plan",
+      to: "/",
     });
   });
 });

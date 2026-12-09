@@ -24,10 +24,10 @@ import {
 export const SETUP_DONE_TARGET = "/";
 
 /**
- * Leaving setup lands where _Reprendre les premiers pas_ is offered: Plan,
- * until Home's empty state takes it over (mobile-home, wave 3b).
+ * Leaving setup lands where _Reprendre les premiers pas_ is offered: Home's
+ * empty state (home.md § States: Empty, before setup).
  */
-export const SETUP_EXIT_TARGET = "/plan";
+export const SETUP_EXIT_TARGET = "/";
 
 /** The setup state the cached settings hold. */
 export function setupStateOf(
