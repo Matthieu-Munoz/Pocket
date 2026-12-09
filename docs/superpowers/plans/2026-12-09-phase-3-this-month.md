@@ -661,3 +661,10 @@ All three lanes ran in isolated worktrees (`wf_f7af4956-27e`, 12 agents). Each h
 - the `.claude/` isolation change for `pocket-wave.js` and `pocket-lane.md`, which this session can't write.
 
 **Merged** (9 December, on the owner's word): `phase-3` was pushed, and `main` was fast-forwarded to `17989f8`, as phase 2 was. The production backup, deploy, APK and production check are still to do; the _Shipped_ line comes after them.
+
+**Deployed** (9 December, 15:17 Paris, on the owner's word):
+
+- **Before:** production ran `865f8e9`. A standalone backup was taken first (`/opt/pocket-backups/pocket-20261209-141509.sql.gz`) with 1 transaction, 5 lines, 3 accounts, 2 `sync_ops` and 4 migrations. Phase 3 changes nothing in `packages/db`, so there was no new migration.
+- **Deploy of `53a33e1`:** `deploy/deploy.sh` tagged the `865f8e9` images `:previous`, built, and took its own backup (`pocket-20261209-141704.sql.gz`). The migrate step left 4 migrations. The web container was recreated healthy, and `/api/health` reports `{"status":"ok","db":"ok","version":"53a33e1"}`.
+- **After:** the row counts are unchanged. `/`, `/plan`, `/activity`, `/add`, `/accounts`, `/subscriptions` and `/api/bootstrap` answer 200; `/add?edit=<unknown>` answers 404. The web logs show no errors. To roll back, retag `pocket-web:previous` and `pocket-migrate:previous` (deploy/README.md, Rollback).
+- **Not done yet:** the APK, built from `53a33e1` against production. The _Shipped_ line comes after it.
