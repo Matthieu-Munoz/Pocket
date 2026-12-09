@@ -2,6 +2,9 @@
 // `{ error: { code, message } }`, message in French from docs/design/09-content.md).
 import { z } from "zod";
 import { SCHEMA_MESSAGES } from "../domain/messages";
+import type { MonthKey } from "../domain/primitives";
+import { monthName } from "../format/dates";
+import { NBSP } from "../format/money";
 
 export const ERROR_CODES = [
   /** The request failed its zod schema (400); message is the first issue's. */
@@ -63,6 +66,16 @@ export const CONFLICT_MESSAGES = {
   /** Making the default account a loan. */
   defaultAccountLoan: "Le compte par défaut ne peut pas être un prêt",
 } as const;
+
+/**
+ * 409 `conflict` for a write that would change a closed month's plan or due
+ * items (validate, skip, move money): _[Mois] est clôturé : ses montants ne
+ * changeront pas._ (09-content § Errors).
+ */
+export function monthClosedMessage(month: MonthKey): string {
+  const name = monthName(Number(month.slice(5, 7)), "long");
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} est clôturé${NBSP}: ses montants ne changeront pas.`;
+}
 
 /** Thrown by the API client. `status` is 0 when the request never reached the server. */
 export class ApiError extends Error {

@@ -7,8 +7,6 @@ import {
   type IsoDate,
   type MonthStartRule,
   monthOf,
-  POCKET_TIME_ZONE,
-  todayIn,
 } from "@pocket/shared";
 import { io } from "next/cache";
 import { getDb } from "@/server/db";
@@ -22,6 +20,7 @@ import {
   getTransaction,
   transactionsForMonths,
 } from "@/server/services/transactions";
+import { serverToday } from "@/server/today";
 import type { AddData } from "@/ui/add/add-view";
 
 /**
@@ -33,7 +32,7 @@ export async function loadAddData(editId?: Id): Promise<AddData> {
   // Request-time only: today and the stored world, never the build's.
   await io();
   const db = getDb();
-  const today: IsoDate = todayIn(POCKET_TIME_ZONE, new Date());
+  const today: IsoDate = serverToday();
   const [
     { settings, rules: storedRules },
     groups,

@@ -128,6 +128,20 @@ export type LineOverrideChange = Pick<
   "lineId" | "month" | "amount"
 >;
 
+/**
+ * `moveSources()`: the Move money sheet's two sections (patterns.md § The
+ * move-money flow). `room` is what the line can give this month: planned
+ * minus spent for a spending line (weekly: this month's plan, extras
+ * included), the planned amount for an unsettled savings line due this month.
+ * Spending sorted by room, largest first; `preselected` is the line with the
+ * most room (null when there is none).
+ */
+export type MoveSources = {
+  spending: { lineId: Id; room: Cents }[];
+  savings: { lineId: Id; room: Cents }[];
+  preselected: Id | null;
+};
+
 /** `monthlyTotals()`: one month's Entrées, Dépenses, Épargné. */
 export type MonthTotals = {
   month: MonthKey;
