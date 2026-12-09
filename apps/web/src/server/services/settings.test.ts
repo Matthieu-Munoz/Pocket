@@ -79,6 +79,24 @@ describe("setStartDay", () => {
     ]);
   });
 
+  it("during a transition month: the open month keeps its dates, the new rule waits a month more", async () => {
+    // Set up long ago, then changed from the 5th to the 1st: March starts on
+    // the 1st, and February (5 Feb → 28 Feb) is the transition month.
+    await t.db.insert(schema.monthStartRules).values([
+      { fromMonth: "2026-01", startDay: 5 },
+      { fromMonth: "2026-03", startDay: 1 },
+    ] as (typeof schema.monthStartRules.$inferInsert)[]);
+    await patchSetup(t.db, { done: true });
+    const today = "2026-02-10" as IsoDate; // budget month 2026-02
+    const expected = [
+      { fromMonth: "2026-01", startDay: 5 },
+      { fromMonth: "2026-03", startDay: 1 },
+      { fromMonth: "2026-04", startDay: 15 },
+    ];
+    expect(await setStartDay(t.db, 15, today)).toEqual(expected);
+    expect(await listRules(t.db)).toEqual(expected);
+  });
+
   it("a start day outside 1–31: 400 invalid", async () => {
     await expect(setStartDay(t.db, 0, TODAY)).rejects.toMatchObject({
       status: 400,
