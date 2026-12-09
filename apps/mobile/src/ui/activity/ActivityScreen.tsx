@@ -364,5 +364,6 @@ function EmptyMonth({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  chips: { paddingBottom: space[2] },
+  // The first day header brings its own 24dp; the chips' 48dp targets add 8.
+  chips: {},
 });

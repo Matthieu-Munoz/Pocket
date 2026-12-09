@@ -352,7 +352,8 @@ const styles = StyleSheet.create({
     gap: space["1half"],
     marginTop: space[2],
     paddingStart: space[4],
-    paddingEnd: space[2],
+    // The capsule ends on the 16dp keyline, like every last item on the page.
+    paddingEnd: space[4],
   },
   actions: { flexDirection: "row", alignItems: "center" },
   clip: { overflow: "hidden" },
@@ -368,7 +369,8 @@ const styles = StyleSheet.create({
     gap: space[2],
     minHeight: size.monthStrip,
     paddingStart: space[4],
-    paddingEnd: space[2],
+    // The capsule ends on the 16dp keyline (spacing pass, 9 December).
+    paddingEnd: space[4],
     paddingBottom: space["1half"],
   },
   stripHeading: { flexGrow: 1, flexShrink: 1, maxWidth: "100%" },

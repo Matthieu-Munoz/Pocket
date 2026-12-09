@@ -11,6 +11,9 @@ import {
   dockGeometry,
   dockLabelScale,
   dockLook,
+  MIN_SLOT,
+  PILL_INSET,
+  pillFrame,
   pillPadding,
   reselectAction,
   tabFrames,
@@ -77,22 +80,67 @@ describe("dockGeometry", () => {
   for (const screenWidth of [360, 411])
     for (const fontScale of [1, 1.3, 2])
       for (const label of LABELS)
-        it(`keeps every target at 48dp or more: ${screenWidth}dp, ×${fontScale}, ${label}`, () => {
-          const g = dockGeometry({
-            screenWidth,
-            labelWidth: labelAt(label, fontScale),
-            fontScale,
+        for (const end of [false, true])
+          it(`keeps every target at 48dp: ${screenWidth}dp, ×${fontScale}, ${label}${end ? ", end tab" : ""}`, () => {
+            const g = dockGeometry({
+              screenWidth,
+              labelWidth: labelAt(label, fontScale),
+              fontScale,
+              end,
+            });
+            // An icon tab is 44dp at the least, and its hit slop makes 48.
+            expect(g.other).toBeGreaterThanOrEqual(MIN_SLOT);
+            expect(g.other + 2 * g.hitSlop).toBeGreaterThanOrEqual(
+              size.touchTarget,
+            );
+            expect(g.pill).toBeGreaterThanOrEqual(size.touchTarget);
+            // The label is never cut at these widths.
+            expect(g.labelMax).toBe(labelAt(label, fontScale));
+            expect(g.slot + 3 * g.other).toBeCloseTo(g.inner);
           });
-          expect(g.other).toBeGreaterThanOrEqual(size.touchTarget);
-          expect(g.pill).toBeGreaterThanOrEqual(size.touchTarget);
-          // The label is never cut at these widths.
-          expect(g.labelMax).toBe(labelAt(label, fontScale));
-          expect(g.pill + 3 * g.other).toBeCloseTo(g.inner);
-        });
+
+  it("keeps icon tabs at 48dp with no hit slop wherever the width allows", () => {
+    for (const label of LABELS) {
+      const g = dockGeometry({
+        screenWidth: 411,
+        labelWidth: labelAt(label, 1),
+        fontScale: 1,
+        end: true,
+      });
+      expect(g.other).toBeGreaterThanOrEqual(size.touchTarget);
+      expect(g.hitSlop).toBe(0);
+    }
+  });
+
+  it("insets a selected end tab's pill 12dp from the dock's edge, as from its top and bottom", () => {
+    expect(PILL_INSET).toBe((size.dock - size.dockIndicator) / 2);
+    expect(PILL_INSET).toBe(12);
+    const g = dockGeometry({
+      screenWidth: 360,
+      labelWidth: 44,
+      fontScale: 1,
+      end: true,
+    });
+    expect(g.slot).toBe(g.pill + PILL_INSET - space[1]);
+    const frames = tabFrames(g, 0, 4);
+    const first = pillFrame(g, frames[0] ?? { x: 0, width: 0 }, 0);
+    expect(first.x).toBe(PILL_INSET);
+    const last = tabFrames(g, 3, 4)[3] ?? { x: 0, width: 0 };
+    const lastPill = pillFrame(g, last, 3);
+    expect(g.dockWidth - (lastPill.x + lastPill.width)).toBe(PILL_INSET);
+    // In the middle, no inset: the pill fills its slot.
+    const mid = dockGeometry({
+      screenWidth: 360,
+      labelWidth: 44,
+      fontScale: 1,
+    });
+    expect(mid.slot).toBe(mid.pill);
+    expect(mid.endInset).toBe(0);
+  });
 
   // The spec's 48 to 57 is at the normal padding; the tighter one above
   // 1.15 gives _Plan_'s neighbours 59dp.
-  it("stays in the spec's ranges at 360dp: the pill up to 118, the others 48 to 59", () => {
+  it("stays in the spec's ranges at 360dp: the pill up to 118, the others 44 to 59", () => {
     for (const fontScale of [1, 1.3, 2])
       for (const label of LABELS) {
         const g = dockGeometry({
@@ -113,11 +161,12 @@ describe("dockGeometry", () => {
     expect(g.labelMax).toBe(62);
   });
 
-  it("then shortens a label that can't fit rather than shrink a target under 48dp", () => {
+  it("then shortens a label that can't fit rather than shrink a tab under 44dp", () => {
     const g = dockGeometry({ screenWidth: 320, labelWidth: 90, fontScale: 1 });
-    expect(g.other).toBe(size.touchTarget);
+    expect(g.other).toBe(MIN_SLOT);
+    expect(g.hitSlop).toBe(2);
     expect(g.labelMax).toBeLessThan(90);
-    expect(g.pill + 3 * g.other).toBe(g.inner);
+    expect(g.slot + 3 * g.other).toBe(g.inner);
   });
 });
 

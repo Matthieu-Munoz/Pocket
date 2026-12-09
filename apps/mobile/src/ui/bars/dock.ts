@@ -60,45 +60,73 @@ export type DockGeometry = {
   inner: number;
   /** The selected tab's pill. */
   pill: number;
+  /**
+   * The selected tab's slot: the pill, plus 8dp on the dock's edge side when
+   * it is the first or last tab, so the pill sits 12dp from the edge, as it
+   * does from the top and bottom (spacing pass, 9 December).
+   */
+  slot: number;
+  /** The extra inset of a selected end tab's pill (0 in the middle). */
+  endInset: number;
   /** Each of the three other tabs. */
   other: number;
+  /** Each side's hit slop that keeps an icon tab's target at 48dp. */
+  hitSlop: number;
   /** The widest the label may draw (its own width unless it can't fit). */
   labelMax: number;
   padding: PillPadding;
 };
+
+/** The pill's inset from the dock's edges: (64 − 40) ÷ 2, on every side. */
+export const PILL_INSET = (size.dock - size.dockIndicator) / 2;
+/**
+ * The narrowest an icon tab gets before the label is shortened: 44dp, which
+ * a 2dp hit slop each side brings to the 48dp target (like the month
+ * capsule's 44dp targets).
+ */
+export const MIN_SLOT = size.monthCapsuleButtonWidth;
 
 const pillFor = (p: PillPadding, label: number) =>
   p.start + size.icon + p.gap + label + p.end;
 
 /**
  * The dock at `screenWidth` with the selected label `labelWidth` wide (as
- * drawn, at the capped scale).
+ * drawn, at the capped scale); `end` when the selected tab is the first or
+ * the last.
  */
 export function dockGeometry(i: {
   screenWidth: number;
   labelWidth: number;
   fontScale: number;
+  end?: boolean;
 }): DockGeometry {
   const dockWidth = i.screenWidth - 2 * space[4] - size.fab - space[2];
   const inner = dockWidth - 2 * space[1];
   const others = DOCK_TABS.length - 1;
-  const maxPill = inner - others * size.touchTarget;
+  const endInset = i.end ? PILL_INSET - space[1] : 0;
+  const room = (slot: number) => inner - others * slot - endInset;
   let padding = pillPadding(i.fontScale);
-  if (pillFor(padding, i.labelWidth) > maxPill) padding = TIGHT;
+  if (pillFor(padding, i.labelWidth) > room(size.touchTarget)) padding = TIGHT;
   const natural = pillFor(padding, i.labelWidth);
+  const maxPill = room(MIN_SLOT);
   const pill = Math.min(natural, maxPill);
   const labelMax = i.labelWidth - Math.max(0, natural - maxPill);
+  const slot = pill + endInset;
+  const other = (inner - slot) / others;
   return {
     dockWidth,
     inner,
     pill,
-    other: (inner - pill) / others,
+    slot,
+    endInset,
+    other,
+    hitSlop: Math.max(0, (size.touchTarget - other) / 2),
     labelMax,
     padding,
   };
 }
 
-/** Each tab's x (from the dock's edge) and width, `selected` pill-wide. */
+/** Each tab's x (from the dock's edge) and width, `selected` slot-wide. */
 export function tabFrames(
   g: DockGeometry,
   selected: number,
@@ -107,11 +135,20 @@ export function tabFrames(
   const frames: { x: number; width: number }[] = [];
   let x = space[1];
   for (let i = 0; i < count; i++) {
-    const width = i === selected ? g.pill : g.other;
+    const width = i === selected ? g.slot : g.other;
     frames.push({ x, width });
     x += width;
   }
   return frames;
+}
+
+/** The selected pill's frame: its slot less the end inset on the edge side. */
+export function pillFrame(
+  g: DockGeometry,
+  slot: { x: number; width: number },
+  selected: number,
+): { x: number; width: number } {
+  return { x: slot.x + (selected === 0 ? g.endInset : 0), width: g.pill };
 }
 
 /** The dock's bottom edge above the screen's: `space.4` over the inset. */

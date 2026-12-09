@@ -30,6 +30,7 @@ import {
   DOCK_TABS,
   dockGeometry,
   dockLook,
+  pillFrame,
   type TabName,
   tabFrames,
 } from "./dock";
@@ -70,9 +71,14 @@ export function Dock({
     screenWidth: width,
     labelWidth: labels[selected] ?? 0,
     fontScale,
+    end: index === 0 || index === DOCK_TABS.length - 1,
   });
   const frames = tabFrames(g, index, DOCK_TABS.length);
-  const frame = frames[index] ?? { x: space[1], width: g.pill };
+  const frame = pillFrame(
+    g,
+    frames[index] ?? { x: space[1], width: g.slot },
+    index,
+  );
 
   const pillX = useSharedValue(frame.x);
   const pillW = useSharedValue(frame.width);
@@ -109,6 +115,15 @@ export function Dock({
           icon={tab.icon as GlyphName}
           selected={i === index}
           frame={frames[i] ?? { x: 0, width: g.other }}
+          inset={
+            i !== index
+              ? { start: 0, end: 0 }
+              : {
+                  start: i === 0 ? g.endInset : 0,
+                  end: i === DOCK_TABS.length - 1 ? g.endInset : 0,
+                }
+          }
+          hitSlop={i === index ? 0 : g.hitSlop}
           padding={g.padding}
           labelMax={g.labelMax}
           reduced={reduced}
@@ -148,6 +163,8 @@ function DockTab({
   icon,
   selected,
   frame,
+  inset,
+  hitSlop,
   padding,
   labelMax,
   reduced,
@@ -159,6 +176,10 @@ function DockTab({
   icon: GlyphName;
   selected: boolean;
   frame: { x: number; width: number };
+  /** A selected end tab's pill keeps 12dp from the dock's edge. */
+  inset: { start: number; end: number };
+  /** Brings an icon tab narrower than 48dp to a 48dp target. */
+  hitSlop: number;
   padding: { start: number; end: number; gap: number };
   labelMax: number;
   reduced: boolean;
@@ -178,12 +199,14 @@ function DockTab({
       <Pressable
         onPress={onPress}
         onLongPress={selected ? undefined : show}
+        hitSlop={hitSlop > 0 ? { left: hitSlop, right: hitSlop } : undefined}
         accessibilityRole="tab"
         accessibilityLabel={label}
         accessibilityState={{ selected }}
         android_ripple={{ color: look.pressed, foreground: true }}
         style={[
           styles.target,
+          { marginStart: inset.start, marginEnd: inset.end },
           selected && {
             paddingStart: padding.start,
             paddingEnd: padding.end,
