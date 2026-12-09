@@ -48,6 +48,9 @@ const { syncOps } = schema;
 /** `reason` of the kinds the server doesn't handle yet (plan, Decisions). */
 export const UNSUPPORTED = "unsupported";
 
+/** How long a batch waits for the sync lock before failing as a 5xx. */
+export const SYNC_LOCK_TIMEOUT_MS = 15_000;
+
 /** The `pg_advisory_xact_lock` key every batch takes: one batch at a time. */
 export const SYNC_LOCK_KEY = 0x706f636b; // "pock"
 
@@ -172,14 +175,32 @@ async function runOne(
 export async function runSync(
   db: Db,
   ops: readonly SyncOpInput[],
-  opts: { today: IsoDate },
+  opts: {
+    today: IsoDate;
+    /** How long a batch waits for the one before it (tests shorten it). */
+    lockTimeoutMs?: number;
+  },
 ): Promise<SyncResponse> {
   if (ops.length > SYNC_BATCH_MAX) {
     throw new ServiceError(400, "invalid", SCHEMA_MESSAGES.invalidRequest);
   }
   if (ops.length === 0) return { results: [] };
+  const lockTimeoutMs = opts.lockTimeoutMs ?? SYNC_LOCK_TIMEOUT_MS;
   return db.transaction(async (tx) => {
+    // A resend waits for the batch before it, but not forever: past the bound
+    // it fails (55P03, a 5xx) and the phone backs off instead of holding a
+    // pool connection. The bound covers this lock only; the ops' own row
+    // locks go back to the session's setting.
+    const [previous] = await tx.execute<{ value: string }>(
+      sql`select current_setting('lock_timeout') as value`,
+    );
+    await tx.execute(
+      sql`select set_config('lock_timeout', ${`${lockTimeoutMs}ms`}, true)`,
+    );
     await tx.execute(sql`select pg_advisory_xact_lock(${SYNC_LOCK_KEY})`);
+    await tx.execute(
+      sql`select set_config('lock_timeout', ${previous?.value ?? "0"}, true)`,
+    );
     const results: SyncResult[] = [];
     for (const op of ops) results.push(await runOne(tx, op, opts.today));
     return { results };

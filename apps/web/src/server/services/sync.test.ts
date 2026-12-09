@@ -28,6 +28,7 @@ import {
   vi,
 } from "vitest";
 import type { z } from "zod";
+import { pgCode } from "@/server/api";
 import { insertBaselineWorld } from "./baseline.fixture";
 import { runSync, SYNC_LOCK_KEY } from "./sync";
 import { getTransaction, upsertTransaction } from "./transactions";
@@ -106,6 +107,40 @@ async function ledger(): Promise<{ opId: Id; result: unknown }[]> {
     .select({ opId: schema.syncOps.opId, result: schema.syncOps.result })
     .from(schema.syncOps)
     .orderBy(schema.syncOps.receivedAt, schema.syncOps.id);
+}
+
+/** Runs `statement` in a transaction kept open until `release()`. */
+function hold(statement: ReturnType<typeof sql>) {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let ready!: () => void;
+  const isReady = new Promise<void>((resolve) => {
+    ready = resolve;
+  });
+  const done = t.db.transaction(async (tx) => {
+    await tx.execute(statement);
+    ready();
+    await released;
+  });
+  return {
+    ready: isReady,
+    release: async () => {
+      release();
+      await done;
+    },
+  };
+}
+
+/** `promise`, or a rejection after `ms`: a test that would hang fails instead. */
+function within<T>(ms: number, promise: Promise<T>): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error(`Still waiting after ${ms} ms`)), ms),
+    ),
+  ]);
 }
 
 async function rowsWithId(id: Id) {
@@ -433,6 +468,48 @@ describe("runSync: one bad op never fails the batch", () => {
     });
     await vi.waitFor(() => expect(finished).toBe(true));
     expect(await getTransaction(t.db, id)).not.toBeNull();
+  });
+
+  it("a batch that waits for the lock longer than its bound fails (a 5xx: the phone backs off) and writes nothing", async () => {
+    const id = newId();
+    const held = hold(sql`select pg_advisory_xact_lock(${SYNC_LOCK_KEY})`);
+    await held.ready;
+    try {
+      const error = await within(
+        2000,
+        runSync(t.db, [upsert(id)], { today, lockTimeoutMs: 200 }),
+      ).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(pgCode(error)).toBe("55P03");
+    } finally {
+      await held.release();
+    }
+    expect(await getTransaction(t.db, id)).toBeNull();
+    expect(await ledger()).toEqual([]);
+  });
+
+  it("the lock's bound doesn't apply to the ops' own row locks", async () => {
+    const id = newId();
+    await upsertTransaction(t.db, id, body(), { today });
+    // The web holds the row for longer than the bound; the op waits for it.
+    const held = hold(
+      sql`select 1 from ${schema.transactions} where id = ${id} for update`,
+    );
+    await held.ready;
+    const sent = within(
+      5000,
+      runSync(t.db, [upsert(id, { amount: 1490 })], {
+        today,
+        lockTimeoutMs: 200,
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await held.release();
+    const { results } = await sent;
+    expect(results[0]?.status).toBe("ok");
+    expect(await getTransaction(t.db, id)).toMatchObject({ amount: 1490 });
   });
 
   it("two batches at once with a conflicting op: the same results, one ledger row per op", async () => {
