@@ -43,6 +43,7 @@ import { textStyle } from "../fonts";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
 import { useSharedMonth } from "../shared-month";
+import { subscriptionsRoute } from "../subscriptions/row-tap";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
@@ -492,7 +493,9 @@ function LineEditor({
             current={current}
             moreOpen={moreOpen}
             onMoreOpen={setMoreOpen}
-            onShowSubscriptions={() => router.push("/subscriptions")}
+            onShowSubscriptions={() =>
+              router.push(subscriptionsRoute(line?.id ?? null))
+            }
             amountLabel={
               scopeShown && scope === "month"
                 ? overrideAmountLabel(month, current)
