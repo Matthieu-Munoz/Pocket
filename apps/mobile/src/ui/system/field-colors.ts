@@ -74,6 +74,22 @@ export function showPlaceholder(s: {
 }
 
 /** Notes grow to 4 lines of `bodyLarge`, then scroll. */
+/**
+ * The input's text style. Android draws a multi-line input's typed text at
+ * the font's own line spacing but its placeholder at the style's line
+ * height, and sizes the input for the text, so a wrapped placeholder had its
+ * last line cut (_Ajouter une description_ at 200 %): a multi-line input
+ * leaves the line height out and both draw alike.
+ */
+export function inputTextStyle<S extends { lineHeight?: number }>(
+  role: S,
+  multiline: boolean,
+): Omit<S, "lineHeight"> & { lineHeight?: number } {
+  if (!multiline) return role;
+  const { lineHeight: _, ...rest } = role;
+  return rest;
+}
+
 export function notesMaxHeight(fontScale: number): number {
   return 4 * type.bodyLarge.lineHeight * fontScale + 2 * FIELD_INPUT_PADDING;
 }

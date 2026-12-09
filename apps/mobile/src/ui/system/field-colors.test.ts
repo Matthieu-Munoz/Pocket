@@ -7,6 +7,7 @@ import {
   FIELD_INPUT_PADDING,
   fieldColors,
   fieldPadding,
+  inputTextStyle,
   notesMaxHeight,
   selectionColor,
   showPlaceholder,
@@ -121,6 +122,31 @@ describe("notesMaxHeight (Notes: grows to 4 lines then scrolls)", () => {
     expect(notesMaxHeight(2)).toBe(
       8 * type.bodyLarge.lineHeight + 2 * FIELD_INPUT_PADDING,
     );
+  });
+});
+
+// Android draws a multi-line input's typed text at the font's own line
+// spacing but its placeholder at the style's line height, and sizes the
+// input for the text: at 200 % _Ajouter une description_ wrapped onto a
+// second line whose descenders were cut ('descriqtion'). A multi-line input
+// leaves the line height out so both draw alike.
+describe("inputTextStyle", () => {
+  const body = {
+    fontFamily: "PocketText-Regular" as const,
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.5,
+  };
+
+  it("keeps the role's style on a one-line input", () => {
+    expect(inputTextStyle(body, false)).toEqual(body);
+  });
+
+  it("leaves the line height out of a multi-line input", () => {
+    const style = inputTextStyle(body, true);
+    expect(style.lineHeight).toBeUndefined();
+    expect(style.fontSize).toBe(16);
+    expect(style.fontFamily).toBe("PocketText-Regular");
   });
 });
 
