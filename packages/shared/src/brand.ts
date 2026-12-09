@@ -36,7 +36,8 @@ export const WORDMARK: BrandPath = {
  * The animated splash's mark, in the static splash's units (rebrand spec
  * § The animated splash). `markBox` is the native splash image's box;
  * `viewBox` grows it evenly so the falling coin and the landing dip fit.
- * `body` (white) and `bar` (Surligneur) are the two paths of splash-icon.svg.
+ * `body` (white) is splash-icon.svg, the open pocket; `bar` (Surligneur) is
+ * the app icon's bar, which the animated splash draws in.
  */
 export const SPLASH_MARK = {
   viewBox: "9.41 11.441 89.18 89.18",

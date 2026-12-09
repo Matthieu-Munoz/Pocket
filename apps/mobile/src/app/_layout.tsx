@@ -1,13 +1,16 @@
 // Root: the theme, then the tabs. There is no login: the app opens straight
-// into its screens. On Android the animated splash (rebrand spec § The
-// animated splash) covers the first screen until the app is ready; elsewhere,
-// and for the Add shortcut, the native splash hides once the first screen
-// has rendered.
+// into its screens. On Android the native splash goes as soon as the activity
+// starts, onto a window background that draws the same picture
+// (plugins/splash-handoff.js); the animated splash (rebrand spec § The
+// animated splash) then covers the first screen until the app is ready. For
+// the Add shortcut there is no animated splash: the keypad draws over that
+// background as soon as it renders.
 // First: newId() needs Web Crypto, which Hermes lacks.
 import "@/data/crypto";
 import { getLinkingURL } from "expo-linking";
-import { SplashScreen, Stack } from "expo-router";
+import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { setBackgroundColorAsync } from "expo-system-ui";
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
@@ -18,8 +21,6 @@ import { splashMode } from "@/ui/splash/mode";
 import { SplashTargetProvider } from "@/ui/splash/target";
 import { SnackbarHost } from "@/ui/system/snackbar";
 import { PocketThemeProvider, useTheme } from "@/ui/theme";
-
-SplashScreen.preventAutoHideAsync();
 
 /** Dev only: hold the splash this many ms to watch its loop (EXPO_PUBLIC_SLOW_SPLASH). */
 const DEV_HOLD_MS = __DEV__
@@ -61,14 +62,16 @@ function RootNavigator() {
     return () => clearTimeout(timer);
   }, [held]);
   // Nothing is read before the first screen today, so the app is ready at
-  // once and the splash leaves without looping (startup is never held back).
-  // Home's first data will gate this in Phase 3.
+  // once: the splash plays its first drop and leaves without looping. Home's
+  // first data will gate this in Phase 3.
   const ready = !held;
-  // Without the animated splash, the native one goes as soon as the first
-  // screen renders; with it, AnimatedSplash hides the native one itself.
+  // Once the splash has left, the window under the screens is the page, not
+  // the splash picture it starts with (plugins/splash-handoff.js).
+  const surface = theme.colors.surface;
   useEffect(() => {
-    if (mode === "skip") SplashScreen.hide();
-  }, [mode]);
+    if (Platform.OS !== "android" || !splashDone) return;
+    setBackgroundColorAsync(surface).catch(() => {});
+  }, [splashDone, surface]);
   return (
     <>
       <StatusBar style={theme.dark ? "light" : "dark"} />

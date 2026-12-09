@@ -10,6 +10,10 @@
 //   950–1600  the closed mark
 //   1600–1900 the bar wipes away to the right
 //   1900–2200 the open pocket, then the loop starts again
+//
+// The static splash is the open pocket, the loop's first frame. Every launch
+// plays the first drop (0–950) before the splash may leave; after that it
+// loops only while the app is still loading.
 import { SPLASH_MARK } from "@pocket/shared";
 
 export const LOOP_MS = 2200;
@@ -30,6 +34,22 @@ export type SplashFrame = {
   /** How far the pocket and bar sit below rest, in mark units (+ is down). */
   dip: number;
 };
+
+/** The static splash's picture: the open pocket, no coin, no bar. */
+export const OPEN: SplashFrame = {
+  coin: null,
+  bar: { from: 0, to: 0 },
+  dip: 0,
+};
+
+/** The end of the first drop: the closed mark, where the splash may leave. */
+export const FIRST_DROP_MS = CLOSED_FROM;
+
+/** Whether the splash may start leaving `elapsedMs` after its loop began. */
+export function mayLeave(elapsedMs: number): boolean {
+  "worklet";
+  return elapsedMs >= FIRST_DROP_MS;
+}
 
 export const CLOSED: SplashFrame = {
   coin: null,

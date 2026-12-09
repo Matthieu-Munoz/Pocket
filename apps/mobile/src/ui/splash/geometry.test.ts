@@ -42,14 +42,17 @@ describe("splash geometry", () => {
     expect(splashPlugin.dark.backgroundColor).toBe(
       SPLASH_COLORS.background.dark,
     );
+    // The static splash is the open pocket, the loop's first frame; the bar
+    // it draws in is the app icon's.
     const svg = asset("splash-icon.svg");
     expect(svg).toContain(
       `fill="${SPLASH_COLORS.pocket}" d="${SPLASH_MARK.body}"`,
     );
-    expect(svg).toContain(
+    expect(svg).not.toContain(SPLASH_MARK.bar);
+    expect(asset("splash-icon-dark.svg")).toBe(svg);
+    expect(asset("app-icon-foreground.svg")).toContain(
       `fill="${SPLASH_COLORS.highlight}" d="${SPLASH_MARK.bar}"`,
     );
-    expect(asset("splash-icon-dark.svg")).toBe(svg);
   });
 
   it("is drawn where the native splash puts its 96 dp image", () => {

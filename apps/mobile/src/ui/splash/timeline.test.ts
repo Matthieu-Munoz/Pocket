@@ -4,8 +4,11 @@ import { SPLASH_MARK as M } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   CLOSED,
+  FIRST_DROP_MS,
   frameAt,
   LOOP_MS,
+  mayLeave,
+  OPEN,
   SETTLE_MAX_MS,
   type SplashFrame,
   settle,
@@ -118,6 +121,25 @@ describe("splash timeline", () => {
       expect(s.frame(s.durationMs), `end t=${t}`).toEqual(CLOSED);
       expect(s.frame(s.durationMs + 50)).toEqual(CLOSED);
     }
+  });
+
+  it("starts on the static splash: the open pocket, no coin, no bar", () => {
+    expect(OPEN).toEqual({ coin: null, bar: { from: 0, to: 0 }, dip: 0 });
+    const first = frameAt(0);
+    expect(first.coin?.opacity).toBe(0);
+    expect(barShown(first)).toBe(false);
+    expect(first.dip).toBe(0);
+  });
+
+  it("always plays the first drop, then leaves on the closed mark at once", () => {
+    expect(FIRST_DROP_MS).toBe(950);
+    for (const ms of every(0, FIRST_DROP_MS - 1))
+      expect(mayLeave(ms), `ms=${ms}`).toBe(false);
+    expect(mayLeave(FIRST_DROP_MS)).toBe(true);
+    expect(mayLeave(5000)).toBe(true);
+    // Ready from the start: the drop ends on the closed mark, nothing to settle.
+    expect(frameAt(FIRST_DROP_MS)).toEqual(CLOSED);
+    expect(settle(FIRST_DROP_MS).durationMs).toBe(0);
   });
 
   it("does not wait when the mark is already closed", () => {

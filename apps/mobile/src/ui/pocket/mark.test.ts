@@ -3,8 +3,8 @@ import { POCKET_GLYPH } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import { MARK_BAR, MARK_BODY, MARK_VIEWBOX } from "./mark";
 
-const splash = readFileSync(
-  new URL("../../../assets/brand/splash-icon.svg", import.meta.url),
+const appIcon = readFileSync(
+  new URL("../../../assets/brand/app-icon-foreground.svg", import.meta.url),
   "utf8",
 );
 
@@ -16,8 +16,8 @@ describe("pocket mark", () => {
     expect(MARK_VIEWBOX).toBe(POCKET_GLYPH.viewBox);
   });
 
-  it("draws the same shapes as the app icon's splash image", () => {
-    expect(splash).toContain(`d="${MARK_BAR}"`);
-    expect(splash).toContain(`d="${MARK_BODY}"`);
+  it("draws the same shapes as the app icon", () => {
+    expect(appIcon).toContain(`d="${MARK_BAR}"`);
+    expect(appIcon).toContain(`d="${MARK_BODY}"`);
   });
 });

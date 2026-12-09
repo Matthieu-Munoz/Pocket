@@ -34,6 +34,7 @@
           }
         }
       ],
+      "./plugins/splash-handoff",
       [
         "expo-font",
         {

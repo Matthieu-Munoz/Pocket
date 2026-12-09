@@ -406,10 +406,12 @@ def build_svgs() -> dict[str, str]:
         full, f'<rect width="{n(CANVAS)}" height="{n(CANVAS)}" fill="{ENCRE}"/>\n{fg}'
     )
 
-    # Splash (rebrand): the app icon's mark, white pocket and Surligneur bar
-    # with the seam between them, no background. app.json puts it on Encre
+    # Splash (rebrand): the app icon's mark open, the white pocket without its
+    # Surligneur bar, in the closed mark's box (so it sits where the closed
+    # mark would), no background. It is the animated splash's first frame,
+    # which drops the coin in and closes the bar. app.json puts it on Encre
     # (light) and on the dark page (dark), so both images are the same.
-    splash = f'<path fill="{WHITE}" d="{color_body}"/>\n<path fill="{SURLIGNEUR}" d="{mark.bar()}"/>'
+    splash = f'<path fill="{WHITE}" d="{color_body}"/>'
     out["splash-icon.svg"] = svg(glyph_view, splash)
     out["splash-icon-dark.svg"] = svg(glyph_view, splash)
 
@@ -673,7 +675,8 @@ export const WORDMARK: BrandPath = {{
  * The animated splash's mark, in the static splash's units (rebrand spec
  * § The animated splash). `markBox` is the native splash image's box;
  * `viewBox` grows it evenly so the falling coin and the landing dip fit.
- * `body` (white) and `bar` (Surligneur) are the two paths of splash-icon.svg.
+ * `body` (white) is splash-icon.svg, the open pocket; `bar` (Surligneur) is
+ * the app icon's bar, which the animated splash draws in.
  */
 export const SPLASH_MARK = {json.dumps(splash, indent=2)} as const;
 """

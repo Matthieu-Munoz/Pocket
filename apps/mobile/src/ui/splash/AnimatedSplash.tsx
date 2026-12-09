@@ -1,13 +1,15 @@
 // The animated splash, Android only (rebrand spec § The animated splash). Its
-// first frame is the native splash exactly: same colors, the mark at 96 dp in
-// the middle of the screen, the bar closed. Once it is on screen it hides the
-// native splash, then loops (timeline.ts) on the UI thread until the app is
-// ready, settles to the closed mark within 200 ms, and leaves: it shrinks
-// into the next screen's brand surface (target.tsx) or cross-fades out.
-// Reduced motion: the closed mark, still, then the cross-fade. No haptics.
+// first frame is the native splash exactly: same colors, the open pocket at
+// 96 dp in the middle of the screen, no bar. The native splash has already
+// gone by then: the app window's background is the same picture
+// (plugins/splash-handoff.js), so nothing changes when this one draws over it.
+// It plays the first drop (timeline.ts) on the UI thread, then keeps looping
+// while the app isn't ready, settles to the closed mark within 200 ms, and
+// leaves: it shrinks into the next screen's brand surface (target.tsx) or
+// cross-fades out. Reduced motion: the open pocket, still, then the
+// cross-fade. No haptics.
 import { SPLASH_MARK } from "@pocket/shared";
 import { motion } from "@pocket/tokens";
-import { SplashScreen } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, useColorScheme, useWindowDimensions } from "react-native";
@@ -26,9 +28,10 @@ import { scheduleOnRN } from "react-native-worklets";
 import { barPath, SPLASH_COLORS } from "./geometry";
 import { useSplashTargets } from "./target";
 import {
-  CLOSED,
   frameAt,
   LOOP_MS,
+  mayLeave,
+  OPEN,
   settleDuration,
   settleFrame,
 } from "./timeline";
@@ -42,14 +45,6 @@ const [, , MARK_SIZE] = SPLASH_MARK.markBox.split(" ").map(Number) as number[];
 const [, , VIEW_SIZE] = SPLASH_MARK.viewBox.split(" ").map(Number) as number[];
 const DP_PER_UNIT = NATIVE_IMAGE_DP / (MARK_SIZE as number);
 const SVG_DP = (VIEW_SIZE as number) * DP_PER_UNIT;
-/** The loop starts on the closed mark, where the native splash leaves it. */
-const START = 950;
-/**
- * The native splash fades out over 400 ms on Android (expo-splash-screen's
- * default exit animation) on top of this one: hold the closed mark until it
- * is gone, so the two pictures never differ.
- */
-const HANDOVER_MS = 450;
 /** How long the exit waits for the next screen's brand surface to mount. */
 const TARGET_WAIT_MS = 500;
 /** A stalled UI thread slows the loop rather than making it jump. */
@@ -90,19 +85,19 @@ export function AnimatedSplash({
   const window = useWindowDimensions();
   const targets = useSplashTargets();
 
-  // Loop clock, then the settle clock once ready (timeline.ts).
-  const t = useSharedValue(START);
+  // Loop clock, then the settle clock once ready (timeline.ts). The loop
+  // starts on the open pocket, the native splash's picture.
+  const t = useSharedValue(0);
+  const elapsed = useSharedValue(0);
+  const started = useRef(false);
   const isReady = useSharedValue(false);
   const settleFrom = useSharedValue(-1);
   const settleS = useSharedValue(0);
   const exiting = useSharedValue(false);
   const [settled, setSettled] = useState(mode === "still");
-  const [handedOver, setHandedOver] = useState(false);
-  const hidden = useRef(false);
-  const looping = useRef(false);
 
   const frame = useDerivedValue(() => {
-    if (mode === "still") return CLOSED;
+    if (mode === "still") return OPEN;
     return settleFrom.value < 0
       ? frameAt(t.value)
       : settleFrame(settleFrom.value, settleS.value);
@@ -112,7 +107,9 @@ export function AnimatedSplash({
     const dt = Math.min(info.timeSincePreviousFrame ?? 0, MAX_STEP_MS);
     if (settleFrom.value < 0) {
       t.value = (t.value + dt) % LOOP_MS;
-      if (isReady.value) {
+      elapsed.value += dt;
+      // The first drop always plays; after it, leave as soon as ready.
+      if (isReady.value && mayLeave(elapsed.value)) {
         settleFrom.value = t.value;
         settleS.value = 0;
       }
@@ -124,17 +121,6 @@ export function AnimatedSplash({
       scheduleOnRN(setSettled, true);
     }
   }, false);
-
-  useEffect(() => {
-    if (mode !== "animate" || looping.current) return;
-    // Ready before the loop began: the closed mark is already showing, so
-    // leave at once (startup is never held back, even for the hand-over).
-    if (ready) setSettled(true);
-    else if (handedOver) {
-      looping.current = true;
-      clock.setActive(true);
-    }
-  }, [ready, handedOver, mode, clock]);
 
   useEffect(() => {
     isReady.value = ready;
@@ -231,13 +217,10 @@ export function AnimatedSplash({
       accessibilityLabel="Pocket"
       accessibilityState={{ busy: !ready }}
       onLayout={() => {
-        if (hidden.current) return;
-        hidden.current = true;
-        // Once this frame is on screen, the native splash can go.
-        requestAnimationFrame(() => {
-          SplashScreen.hide();
-          setTimeout(() => setHandedOver(true), HANDOVER_MS);
-        });
+        // On screen: the drop starts (once: the surface moves again on exit).
+        if (mode !== "animate" || started.current) return;
+        started.current = true;
+        clock.setActive(true);
       }}
     >
       <StatusBar style="light" />
