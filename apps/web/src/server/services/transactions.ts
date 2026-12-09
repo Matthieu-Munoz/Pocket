@@ -672,7 +672,8 @@ async function setDeletedIn(
         .update(transactions)
         .set({
           deletedAt: deleted ? nowIso() : null,
-          clientOpId: clientOpId ?? null,
+          // A delete or restore from the web keeps the op id that wrote the row.
+          ...(clientOpId !== undefined ? { clientOpId } : {}),
         })
         .where(sql`${transactions.id} = ${id}`)
         .returning();

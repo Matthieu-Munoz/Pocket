@@ -308,6 +308,19 @@ describe("deleteTransaction and restoreTransaction", () => {
     ).toBe(res);
   });
 
+  it("a delete then a restore without op ids keep the row's clientOpId: a synced row comes back identical", async () => {
+    const id = newId();
+    const opId = newId();
+    const synced = await put(id, body({ tags: ["Vacances"] }), opId);
+    expect(synced.transaction.clientOpId).toBe(opId);
+    const deleted = await deleteTransaction(t.db, id);
+    expect(deleted.transaction.clientOpId).toBe(opId);
+    const restored = await restoreTransaction(t.db, id);
+    const { updatedAt: _a, ...before } = synced.transaction;
+    const { updatedAt: _b, ...after } = restored.transaction;
+    expect(after).toEqual(before);
+  });
+
   it("answers 404 for an unknown id", async () => {
     expect((await rejection(deleteTransaction(t.db, newId()))).status).toBe(
       404,
