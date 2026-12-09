@@ -473,6 +473,42 @@ describe("countsForMonth", () => {
     );
   });
 
+  it("across a transition month, a payment before its own month's due date stays in its month", () => {
+    // 5 → 1: février runs 5 Feb → 28 Feb, mars starts on 1 March.
+    const transition: MonthStartRule[] = [
+      { fromMonth: "2026-01" as MonthKey, startDay: 5 },
+      { fromMonth: "2026-03" as MonthKey, startDay: 1 },
+    ];
+    const bill = {
+      ...salaire,
+      id: X.lines.loyer,
+      kind: "bill",
+      dueDay: 3,
+      startMonth: "2026-01",
+      anchorMonth: "2026-01",
+    } as Line;
+    // Février's own occurrence (3 March) is clamped to its last day.
+    expect(dueDate(bill, "2026-02" as MonthKey, transition)).toBe("2026-02-28");
+    expect(dueDate(bill, "2026-03" as MonthKey, transition)).toBe("2026-03-03");
+    const paid = tx({
+      lineId: X.lines.loyer,
+      amount: 78000,
+      date: "2026-02-26" as IsoDate,
+    });
+    expect(countsForMonth(paid, [bill], transition)).toBe("2026-02");
+  });
+
+  it("a line archived this month never moves a payment into the next month", () => {
+    // Archived on 15 December: décembre is still planned, janvier isn't.
+    const archived = {
+      ...salaire,
+      archivedAt: "2026-12-15T10:00:00.000Z",
+    } as Line;
+    expect(countsForMonth(onSalaire("2026-12-29"), [archived], W.rules)).toBe(
+      "2026-12",
+    );
+  });
+
   it("a due date that dueDate clamps uses the clamped date", () => {
     // Start day 31, due day 31: budget month février 2027 starts on 28 February
     // (clamped), and so does the line's due date (31 → 28 February).

@@ -179,6 +179,15 @@ describe("instalmentSchedule", () => {
     expect(() => instalmentSchedule(100, 1.5)).toThrow(RangeError);
     expect(() => instalmentSchedule(2, 3)).toThrow(RangeError); // a payment would be 0 or negative
   });
+
+  it("refuses when ceil(total ÷ count) × (count − 1) ≥ total (the last payment would be 0)", () => {
+    // 9 in 4: 3 + 3 + 3 leaves 0 for the fourth.
+    expect(() => instalmentSchedule(9, 4)).toThrow(RangeError);
+    expect(() => instalmentSchedule(0, 1)).toThrow(RangeError);
+    // Just above the edge: 10 in 4 is 3 + 3 + 3 + 1.
+    expect(instalmentSchedule(10, 4)).toEqual([3, 3, 3, 1]);
+    expect(instalmentSchedule(89999, 4)).toEqual([22500, 22500, 22500, 22499]);
+  });
 });
 
 describe("dueDate", () => {

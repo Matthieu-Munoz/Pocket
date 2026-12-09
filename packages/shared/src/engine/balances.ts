@@ -13,7 +13,7 @@ import {
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
 import { addMonths, budgetMonthOf, type MonthStartRule } from "./calendar";
-import { dueDate, occursIn } from "./schedule";
+import { dueDate, plannedIn } from "./schedule";
 
 /** Transactions that move money: live and not before-Pocket. */
 function moves(tx: Transaction): boolean {
@@ -135,8 +135,11 @@ const COUNTS_FOR_WINDOW_DAYS = 7;
  * next budget month when it is on a dated line within 7 days before that
  * line's due date there, else the budget month of its date.
  *
- * "Next" is `addMonths(budgetMonthOf(date), 1)`, the line must occur in it,
- * and its due date is `dueDate`'s (clamped) one. A line missing from `lines`
+ * "Next" is `addMonths(budgetMonthOf(date), 1)`, the line must be planned in
+ * it (it occurs there and wasn't archived before it), and its due date is
+ * `dueDate`'s (clamped) one. The date's own month wins when the line's own
+ * occurrence there is due on or after the date (a transition month can clamp
+ * it to the month's last day, still ahead). A line missing from `lines`
  * (deleted) never moves a transaction. Clients call this for the counts-for
  * suggestion and send the result as `countsFor`.
  */
@@ -151,7 +154,11 @@ export function countsForMonth(
     tx.lineId === null ? undefined : lines.find((l) => l.id === tx.lineId);
   if (!line) return own;
   const next = addMonths(own, 1);
-  if (!occursIn(line, next)) return own;
+  if (!plannedIn(line, next, rules)) return own;
+  if (plannedIn(line, own, rules)) {
+    const ownDue = dueDate(line, own, rules);
+    if (ownDue !== null && ownDue >= tx.date) return own;
+  }
   const due = dueDate(line, next, rules);
   if (due === null) return own;
   const daysBefore = diffDays(tx.date, due);
