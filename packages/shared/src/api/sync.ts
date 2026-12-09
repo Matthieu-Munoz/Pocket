@@ -81,7 +81,12 @@ export const syncOpSchema = z.discriminatedUnion("kind", [
 ]);
 export type SyncOp = z.infer<typeof syncOpSchema>;
 
-export const syncRequestSchema = z.object({ ops: z.array(syncOpSchema) });
+/** The most operations one POST sync carries; the phone splits a longer queue. */
+export const SYNC_BATCH_MAX = 100;
+
+export const syncRequestSchema = z.object({
+  ops: z.array(syncOpSchema).max(SYNC_BATCH_MAX),
+});
 export type SyncRequest = z.infer<typeof syncRequestSchema>;
 
 export const SYNC_RESULT_STATUSES = ["ok", "rejected"] as const;
