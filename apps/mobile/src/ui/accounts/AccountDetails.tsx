@@ -531,8 +531,8 @@ export function PotDetailScreen({ id }: { id: Id }) {
               <ListRow
                 key={line.lineId}
                 leading={<LineIcon name="receipt_long" />}
-                title={line.text}
-                spoken={line.text}
+                title={line.label}
+                spoken={line.label}
                 onPress={() => openLineEditor(line.lineId)}
               />
             ))}

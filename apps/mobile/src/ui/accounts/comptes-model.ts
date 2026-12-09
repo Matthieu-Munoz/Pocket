@@ -39,6 +39,7 @@ import type { AccountsData, PotWithAvailable } from "@/data/accounts-data";
 import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
 import { rulesOrDefault } from "../plan/plan-data";
+import type { Theme } from "../theme-map";
 
 /** Each account type's avatar icon (pocket-components § Avatars). */
 export const ACCOUNT_ICONS: Record<AccountKind, string> = {
@@ -95,6 +96,34 @@ export type LoanItem =
       view: InstalmentView;
       accent: GroupColor | null;
     };
+
+/** A text colour by meaning: real money ink, planned and pending pencil. */
+export type Tone = "ink" | "pencil" | "muted";
+
+/**
+ * The pot tile's parts (pocket-components § Pot tile, with the phase's rule:
+ * _à reprendre_ is pending, so pencil, as the detail's owed note and the
+ * dashed bar segment).
+ */
+export const POT_TILE_TONES = {
+  account: "muted",
+  balance: "ink",
+  pending: "pencil",
+} as const satisfies Record<string, Tone>;
+
+export function toneColor(
+  theme: Pick<Theme, "pocket" | "colors">,
+  tone: Tone,
+): string {
+  switch (tone) {
+    case "ink":
+      return theme.pocket.ink;
+    case "pencil":
+      return theme.pocket.pencil;
+    case "muted":
+      return theme.colors.onSurfaceVariant;
+  }
+}
 
 export type ComptesMenuItem = "archived" | "addLoan";
 

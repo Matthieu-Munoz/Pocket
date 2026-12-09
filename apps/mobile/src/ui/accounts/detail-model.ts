@@ -231,6 +231,8 @@ export type PaysLine = {
   name: string;
   /** _350 € en juillet_ (the bill's next occurrence), else its schedule. */
   text: string;
+  /** The row's text and spoken label: _Assurance auto, 350 € en juillet_. */
+  label: string;
 };
 
 export type PotDetail = {
@@ -289,16 +291,15 @@ export function potDetail(
   const pays = data.lines
     .filter((l) => l.paidFromPotId === pot.id && live(l))
     .sort((a, b) => a.sortOrder - b.sortOrder)
-    .map((l) => ({
-      lineId: l.id,
-      name: l.name,
-      text:
+    .map((l) => {
+      const text =
         pace.fromBill === l.id &&
         pace.targetAmount !== null &&
         pace.targetMonth !== null
           ? `${formatMoney(pace.targetAmount)} en ${monthText(pace.targetMonth, current)}`
-          : shortSchedule(l, current),
-    }));
+          : shortSchedule(l, current);
+      return { lineId: l.id, name: l.name, text, label: `${l.name}, ${text}` };
+    });
   return {
     pot,
     view,

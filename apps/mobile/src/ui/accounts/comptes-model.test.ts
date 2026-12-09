@@ -5,7 +5,8 @@ import { accountsFrom } from "@/data/accounts-data";
 import { emptyQueue } from "@/data/storage";
 import { bootstrapFixture, date, ids } from "@/data/test-fixtures";
 import { applyQueue, type LocalData } from "@/data/view";
-import { comptesModel } from "./comptes-model";
+import { themeFor } from "../theme-map";
+import { comptesModel, POT_TILE_TONES, toneColor } from "./comptes-model";
 
 // Comptes on the seed (Phase 4 plan, seed figures; accounts.md § Android
 // layout), Thursday 10 December 2026.
@@ -187,4 +188,22 @@ describe("comptesModel's states (accounts.md § States)", () => {
     expect(m.current).toBe("2026-12");
     expect(m.pots).toHaveLength(3);
   });
+});
+
+describe("pot tile tones", () => {
+  // Phase 4 Global Constraints: pencil for planned and pending, _à reprendre_
+  // included; ink for real. The tile draws its parts in these.
+  it.each(["light", "dark"] as const)(
+    "%s: _à reprendre_ in pencil, the balance in ink",
+    (scheme) => {
+      const theme = themeFor(scheme);
+      expect(toneColor(theme, POT_TILE_TONES.pending)).toBe(
+        theme.pocket.pencil,
+      );
+      expect(toneColor(theme, POT_TILE_TONES.balance)).toBe(theme.pocket.ink);
+      expect(toneColor(theme, POT_TILE_TONES.account)).toBe(
+        theme.colors.onSurfaceVariant,
+      );
+    },
+  );
 });

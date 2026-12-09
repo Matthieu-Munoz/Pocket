@@ -33,12 +33,14 @@ import { PocketShape } from "../system/PocketShape";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import type {
-  AccountItem,
-  AvatarLook,
-  LoanItem,
-  PendingItem,
-  PotItem,
+import {
+  type AccountItem,
+  type AvatarLook,
+  type LoanItem,
+  type PendingItem,
+  POT_TILE_TONES,
+  type PotItem,
+  toneColor,
 } from "./comptes-model";
 import type { HistoryDay } from "./detail-model";
 
@@ -437,7 +439,8 @@ export function PotTile({
   const accent = item.avatar.color
     ? theme.group(item.avatar.color).accent
     : theme.colors.primary;
-  const muted = theme.colors.onSurfaceVariant;
+  const tone = (part: keyof typeof POT_TILE_TONES) =>
+    toneColor(theme, POT_TILE_TONES[part]);
   const [pressed, setPressed] = useState(false);
   return (
     <Pressable
@@ -482,13 +485,13 @@ export function PotTile({
               <Text
                 style={[
                   amountTextStyle("title", "real"),
-                  { color: theme.pocket.ink },
+                  { color: tone("balance") },
                 ]}
               >
                 {view.balance}
               </Text>
             </View>
-            <Text style={[textStyle("bodySmall"), { color: muted }]}>
+            <Text style={[textStyle("bodySmall"), { color: tone("account") }]}>
               {view.account}
             </Text>
           </View>
@@ -522,9 +525,17 @@ export function PotTile({
           ) : null}
           {view.pending ? (
             <View style={styles.pendingLine}>
-              <Icon name="pending" size={size.iconInline} color={muted} />
+              <Icon
+                name="pending"
+                size={size.iconInline}
+                color={tone("pending")}
+              />
               <Text
-                style={[textStyle("bodyMedium"), styles.grow, { color: muted }]}
+                style={[
+                  textStyle("bodyMedium"),
+                  styles.grow,
+                  { color: tone("pending") },
+                ]}
               >
                 {view.pending}
               </Text>

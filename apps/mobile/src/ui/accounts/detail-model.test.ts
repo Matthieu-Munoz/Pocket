@@ -142,6 +142,10 @@ describe("potDetail", () => {
     expect(d?.pays.map((l) => [l.name, plain(l.text)])).toEqual([
       ["Assurance auto", "350 € en juillet"],
     ]);
+    // The row reads and speaks the bill's name with it (accounts.md § Pot detail).
+    expect(d?.pays.map((l) => plain(l.label))).toEqual([
+      "Assurance auto, 350 € en juillet",
+    ]);
     expect(d?.fedBy.map((l) => plain(l.amount))).toEqual(["29,17 € par mois"]);
   });
 });
