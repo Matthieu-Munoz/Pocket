@@ -34,7 +34,9 @@ import {
   setTransferEnd,
   setType,
   showCountsForChip,
+  withSaveDay,
 } from "./draft";
+import { accountOptions } from "./lines";
 
 const d = (s: string) => s as IsoDate;
 const m = (s: string) => s as MonthKey;
@@ -514,5 +516,88 @@ describe("before setup sets a start day (no month start rule)", () => {
     const draft = newDraft({ today: TODAY, ctx: bare });
     expect(showCountsForChip(draft, bare)).toBe(false);
     expect(countsForChoices(draft, bare)).toEqual([m("2026-12"), m("2027-01")]);
+  });
+});
+
+describe("the account is always there (U3, Decisions: no usable account in Add)", () => {
+  const usable = (c: DraftContext) =>
+    accountOptions(c.accounts).map((a) => a.id);
+  const first = (c: DraftContext) => usable(c)[0];
+  const archived: DraftContext = {
+    ...ctx,
+    accounts: W.accounts.map((a) =>
+      a.id === A.compteCourant
+        ? { ...a, archivedAt: "2026-11-01T10:00:00.000Z" }
+        : a,
+    ),
+  };
+  const loan: DraftContext = { ...ctx, defaultAccountId: A.pretAuto };
+  const none: DraftContext = { ...ctx, defaultAccountId: null };
+
+  it.each([
+    ["archived", archived],
+    ["a loan", loan],
+    ["null", none],
+  ])(
+    "a default account %s: the first open non-loan account, so the Compte chip shows",
+    (_, c) => {
+      const draft = newDraft({ today: TODAY, ctx: c });
+      expect(draft.accountId).toBe(first(c));
+      expect(usable(c)).toContain(draft.accountId);
+      // Switching type or dropping the line comes back to it too.
+      const income = setType(draft, "income", c);
+      expect(income.accountId).toBe(first(c));
+      const back = selectLine(draft, null, c, { due: false, planned: 0 });
+      expect(back.accountId).toBe(first(c));
+    },
+  );
+
+  it("a line whose own account is archived falls back the same way", () => {
+    const c: DraftContext = {
+      ...archived,
+      lines: W.lines.map((l) =>
+        l.id === L.animaux ? { ...l, defaultAccountId: A.compteCourant } : l,
+      ),
+      defaultAccountId: A.compteCourant,
+    };
+    const draft = newDraft({ today: TODAY, ctx: c, lineId: L.animaux });
+    expect(usable(c)).toContain(draft.accountId);
+  });
+});
+
+describe("a hand-picked Compte pour follows the date (U3)", () => {
+  it("resets to the suggestion when a date change takes it out of the choices", () => {
+    const picked = setCountsFor(fresh(), m("2027-01"));
+    expect(countsForChoices(picked, ctx)).toContain(m("2027-01"));
+    // 3 December: November's budget month (it starts on the 5th) → nov, déc.
+    const moved = setDate(picked, d("2026-12-03"), TODAY, ctx).draft;
+    expect(moved.countsFor).toBeNull();
+    expect(effectiveCountsFor(moved, ctx)).toBe(m("2026-11"));
+  });
+
+  it("keeps it while it is still offered", () => {
+    const picked = setCountsFor(fresh(), m("2027-01"));
+    const moved = setDate(picked, d("2026-12-08"), TODAY, ctx).draft;
+    expect(moved.countsFor).toBe(m("2027-01"));
+  });
+});
+
+describe("today is read when saving (U3)", () => {
+  const opened = d("2026-12-10");
+  const now = d("2026-12-11");
+
+  it("Aujourd’hui opened before midnight and saved after is dated the new day", () => {
+    const saved = withSaveDay(fresh(), opened, now, ctx);
+    expect(saved.date).toBe(now);
+  });
+
+  it("a date picked by hand stays", () => {
+    const yesterday = setDate(fresh(), d("2026-12-09"), opened, ctx).draft;
+    expect(withSaveDay(yesterday, opened, now, ctx).date).toBe(d("2026-12-09"));
+  });
+
+  it("the same day changes nothing", () => {
+    const draft = fresh();
+    expect(withSaveDay(draft, opened, opened, ctx)).toBe(draft);
   });
 });

@@ -85,13 +85,33 @@ export function lineFits(line: Line, type: AddType): boolean {
   }
 }
 
+/**
+ * The account an operation goes on by default: the first of `wanted` that is
+ * open and not a loan, else the first open non-loan account (plan order).
+ * Null only when there is none at all (setup creates one).
+ */
+export function usableAccount(
+  ctx: DraftContext,
+  ...wanted: (Id | null | undefined)[]
+): Id | null {
+  const open = ctx.accounts
+    .filter((a) => a.archivedAt === null && a.kind !== "loan")
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  for (const id of wanted) {
+    if (id && open.some((a) => a.id === id)) return id;
+  }
+  // Before the local data loads there are no accounts: keep the setting.
+  if (ctx.accounts.length === 0) return ctx.defaultAccountId;
+  return open[0]?.id ?? null;
+}
+
 function followLine(
   draft: Draft,
   ctx: DraftContext,
   line: Line | undefined,
 ): Id | null {
   if (draft.accountByHand || draft.type === "transfer") return draft.accountId;
-  return line?.defaultAccountId ?? ctx.defaultAccountId;
+  return usableAccount(ctx, line?.defaultAccountId, ctx.defaultAccountId);
 }
 
 /** A fresh Add (query parameters as on the web: `type`, `from`, `line`). */
@@ -110,7 +130,7 @@ export function newDraft(i: {
     amount: "",
     prefill: null,
     lineId: null,
-    accountId: i.ctx.defaultAccountId,
+    accountId: usableAccount(i.ctx, i.ctx.defaultAccountId),
     accountByHand: false,
     fromPotId: null,
     toAccountId: null,
@@ -201,14 +221,41 @@ export function setTransferEnd(
     : { ...draft, toAccountId: value.accountId, toPotId: value.potId };
 }
 
-/** A future date is refused (_La date ne peut pas être dans le futur_). */
+/**
+ * A future date is refused (_La date ne peut pas être dans le futur_). A
+ * _Compte pour_ picked by hand that the new date no longer offers goes back
+ * to the suggestion (`ctx` given).
+ */
 export function setDate(
   draft: Draft,
   date: IsoDate,
   today: IsoDate,
+  ctx?: DraftContext,
 ): { draft: Draft; error: string | null } {
   if (date > today) return { draft, error: VALIDATION_MESSAGES.futureDate };
-  return { draft: { ...draft, date }, error: null };
+  const next = { ...draft, date };
+  if (
+    ctx &&
+    next.countsFor !== null &&
+    !countsForChoices(next, ctx).includes(next.countsFor)
+  )
+    next.countsFor = null;
+  return { draft: next, error: null };
+}
+
+/**
+ * Add read today when it opened (`opened`); a draft still dated that day is
+ * saved on the day it is saved (`today`): _Aujourd’hui_ opened at 23:59 and
+ * saved at 00:01 is the new day. A date picked by hand stays.
+ */
+export function withSaveDay(
+  draft: Draft,
+  opened: IsoDate,
+  today: IsoDate,
+  ctx: DraftContext,
+): Draft {
+  if (today === opened || draft.date !== opened) return draft;
+  return setDate(draft, today, today, ctx).draft;
 }
 
 export function setCountsFor(draft: Draft, month: MonthKey): Draft {

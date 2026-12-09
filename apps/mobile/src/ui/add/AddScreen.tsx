@@ -63,6 +63,7 @@ import {
   setTransferEnd,
   setType,
   showCountsForChip,
+  withSaveDay,
 } from "./draft";
 import { Keypad } from "./Keypad";
 import { type KeypadKey, MAX_HELPER_MS, maxHelperOnce } from "./keypad-input";
@@ -318,7 +319,10 @@ export function AddScreen({ params }: { params: AddParams }) {
 
   const onSave = async () => {
     if (saving) return;
-    const r = buildSave(draft, ctx, original);
+    // Today is read now: a save after midnight is dated the new day.
+    const now = todayIn(POCKET_TIME_ZONE, new Date());
+    const toSave = editing ? draft : withSaveDay(draft, today, now, ctx);
+    const r = buildSave(toSave, ctx, original);
     if (!r.ok) {
       haptic("reject");
       if (r.field === "to") setToError(r.message);
@@ -340,7 +344,7 @@ export function AddScreen({ params }: { params: AddParams }) {
       else if (queuedOffline)
         return; // Later saves while offline are silent.
       else if (origin === "other") {
-        const kind = r.body.type === "refund" ? "refund" : draft.type;
+        const kind = r.body.type === "refund" ? "refund" : toSave.type;
         snackbar.show({
           message: ADD_COPY.saved[kind],
           action: {
@@ -363,7 +367,10 @@ export function AddScreen({ params }: { params: AddParams }) {
   const beforePocket = original?.beforePocket === true;
 
   const accounts = accountOptions(data?.accounts ?? []);
-  const account = accounts.find((a) => a.id === draft.accountId);
+  // An edit on an archived account still names it.
+  const account =
+    accounts.find((a) => a.id === draft.accountId) ??
+    data?.accounts.find((a) => a.id === draft.accountId);
   const date = dateChoice(draft.date, today);
   const countsFor = effectiveCountsFor(draft, ctx);
   const ends = transferEnds(data?.accounts ?? [], data?.pots ?? []);
@@ -583,7 +590,9 @@ export function AddScreen({ params }: { params: AddParams }) {
           value={draft.date}
           today={today}
           yesterday={addDays(today, -1)}
-          onPick={(picked) => setDraft((d) => setDate(d, picked, today).draft)}
+          onPick={(picked) =>
+            setDraft((d) => setDate(d, picked, today, ctx).draft)
+          }
           onClose={() => setSheet(null)}
         />
       ) : null}
