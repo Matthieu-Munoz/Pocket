@@ -1,6 +1,6 @@
 // The api-sync routes (phase 2 plan, Tasks S2 to S4), called through their
 // route modules: statuses and bodies that parse with the contract.
-import type { Db } from "@pocket/db";
+import { type Db, schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
   type ApiRouteName,
@@ -128,6 +128,44 @@ describe("POST sync", () => {
     expect(noOpId.json).toMatchObject({ error: { code: "invalid" } });
     const noOps = await call("sync", { body: {} });
     expect(noOps.status).toBe(400);
+  });
+
+  it("a batch of 100 ops is applied; 101 is a 400 and nothing is written", async () => {
+    const op = () => ({ opId: newId(), kind: "tx.delete", id: newId() });
+    const hundred = await call("sync", {
+      body: { ops: Array.from({ length: 100 }, op) },
+    });
+    expect(hundred.status).toBe(200);
+    expect(hundred.json.results).toHaveLength(100);
+
+    const id = newId();
+    const tooMany = await call("sync", {
+      body: {
+        ops: [
+          {
+            opId: newId(),
+            kind: "tx.upsert",
+            id,
+            body: {
+              type: "expense",
+              amount: 1290,
+              date: today(),
+              accountId: A.compteCourant,
+            },
+          },
+          ...Array.from({ length: 100 }, op),
+        ],
+      },
+    });
+    expect(tooMany.status).toBe(400);
+    expect(tooMany.json).toEqual({
+      error: { code: "invalid", message: ERROR_MESSAGES.invalid },
+    });
+    const listed = await t.db
+      .select()
+      .from(schema.transactions)
+      .where(sql`${schema.transactions.id} = ${id}`);
+    expect(listed).toEqual([]);
   });
 });
 
