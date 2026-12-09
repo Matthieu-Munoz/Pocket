@@ -11,13 +11,21 @@ import {
   HOME_COPY,
   type Id,
   type IsoDate,
+  type Line,
   type MonthInfo,
   type MonthKey,
   type MonthStartRule,
   monthKeySchema,
+  type PotPaymentLine,
+  potPaymentLine,
+  spendFromPot,
   type Transaction,
   type TransactionUpsert,
 } from "@pocket/shared";
+import { potOptionLabel } from "@/ui/add/draft";
+
+/** A pot as Home's pot-paid bills read it: its name and what it can still cover. */
+export type HomePot = { id: Id; name: string; available: Cents };
 
 /** Home's URL for a month: `/` for the current one. */
 export function homeHref(month: MonthKey, current: MonthKey): string {
@@ -243,4 +251,46 @@ export function validateCorrection(
     paidFromPotId: stored.paidFromPotId,
     tags: stored.tags,
   };
+}
+
+/**
+ * A pot-paid bill's upcoming row (patterns § Provision): _Payé avec la poche
+ * Provision assurance auto_ under its name, and the same words in its spoken
+ * sentence. Null for a bill its pot doesn't pay.
+ */
+export function upcomingPot(
+  line: Pick<Line, "paidFromPotId">,
+  pots: readonly Pick<HomePot, "id" | "name">[],
+): { text: string; spoken: string } | null {
+  const pot = pots.find((p) => p.id === line.paidFromPotId);
+  if (!pot) return null;
+  const text = potOptionLabel(pot.name);
+  return { text, spoken: `${text.charAt(0).toLowerCase()}${text.slice(1)}` };
+}
+
+/**
+ * _Valider_ for a pot-paid bill: what its pot will cover of the amount typed
+ * (_100 € à reprendre de la poche …_), or the shortfall sentence when the
+ * pot holds less. The server pays from the line's pot; the form doesn't
+ * change it (Outcome of wave 4a).
+ */
+export function validatePotLine(
+  amount: Cents | null,
+  pot: Pick<HomePot, "name" | "available"> | null,
+): PotPaymentLine | null {
+  if (pot === null || amount === null || amount <= 0) return null;
+  return potPaymentLine(
+    spendFromPot(pot.available, amount),
+    pot.name,
+    pot.available,
+  );
+}
+
+/**
+ * The pending-transfers banner shows while there is any, unless ✕ closed it
+ * for this very set (`pendingTransfersKey`): it comes back when the set
+ * changes (home.md § Banners).
+ */
+export function bannerShown(key: string, dismissed: string | null): boolean {
+  return key !== "" && key !== dismissed;
 }

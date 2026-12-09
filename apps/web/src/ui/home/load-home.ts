@@ -12,6 +12,7 @@ import {
   lineProgressView,
   type MoveSources,
   moveSources,
+  potAvailable,
 } from "@pocket/shared";
 import { io } from "next/cache";
 import { getDb } from "@/server/db";
@@ -25,6 +26,7 @@ import {
 } from "@/server/services/months";
 import { listPots } from "@/server/services/pots";
 import { getSettingsResponse } from "@/server/services/settings";
+import { listPendingTransfers } from "@/server/services/transfers";
 import { serverToday } from "@/server/today";
 import { HERO_MOVE, type HomeData, type MoveOffer } from "./home-data";
 import { homeMonth } from "./home-view";
@@ -55,19 +57,28 @@ export async function loadHome(
   if (!info) return setupState(settings.setupStep);
   const current = months.find((m) => m.current)?.month ?? info.month;
 
-  const [summary, groups, archivedGroups, active, archived, accounts, pots] =
-    await Promise.all([
-      getMonthSummary(db, info.month, today),
-      listGroups(db, {}),
-      listGroups(db, { archived: true }),
-      listLines(db, {}),
-      listLines(db, { archived: true }),
-      listAccounts(db, {}),
-      listPots(db, { archived: true }).then(async (old) => [
-        ...(await listPots(db, {})),
-        ...old,
-      ]),
-    ]);
+  const [
+    summary,
+    groups,
+    archivedGroups,
+    active,
+    archived,
+    accounts,
+    pots,
+    { transfers: pendingTransfers },
+  ] = await Promise.all([
+    getMonthSummary(db, info.month, today),
+    listGroups(db, {}),
+    listGroups(db, { archived: true }),
+    listLines(db, {}),
+    listLines(db, { archived: true }),
+    listAccounts(db, {}),
+    listPots(db, { archived: true }).then(async (old) => [
+      ...(await listPots(db, {})),
+      ...old,
+    ]),
+    listPendingTransfers(db),
+  ]);
   const lines = [...active.lines, ...archived.lines];
   const monthKind = homeMonthKind(info.month, info, today);
   const potNames = pots.map((p) => ({ id: p.id as Id, name: p.name }));
@@ -119,7 +130,12 @@ export async function loadHome(
     accounts: accounts
       .filter((a) => a.kind !== "loan")
       .map((a) => ({ id: a.id as Id, name: a.name })),
-    pots: potNames,
+    pots: pots.map((p) => ({
+      id: p.id as Id,
+      name: p.name,
+      available: potAvailable(p),
+    })),
+    pendingTransfers,
     defaultAccountId: (settings.defaultAccountId ?? null) as Id | null,
     provisions: lines
       .filter(
