@@ -6,6 +6,7 @@ import {
   canEditDetail,
   cubicBezier,
   deletedMessage,
+  detailShown,
   findDetail,
   localStamp,
   SWIPE_THRESHOLD,
@@ -184,5 +185,25 @@ describe("findDetail", () => {
       fetched: true,
     });
     expect(findDetail(tid("none"), b.transactions, lookup)).toBeNull();
+  });
+});
+
+describe("a failed delete opens its note (fix round)", () => {
+  const deleted = {
+    ...byId(T.croquettes),
+    deletedAt: "2026-12-10T09:00:00.000Z",
+  } as Transaction;
+  it("a deleted row whose delete failed is shown, with its note", () => {
+    expect(detailShown(deleted, "failed")).toBe(true);
+  });
+  it("a deleted row otherwise is gone (Cet élément n’existe plus)", () => {
+    expect(detailShown(deleted, "queued")).toBe(false);
+    expect(detailShown(deleted, undefined)).toBe(false);
+  });
+  it("a live row is shown", () => {
+    expect(detailShown(byId(T.croquettes), undefined)).toBe(true);
+  });
+  it("a deleted row isn't edited", () => {
+    expect(canEditDetail(deleted, false)).toBe(false);
   });
 });

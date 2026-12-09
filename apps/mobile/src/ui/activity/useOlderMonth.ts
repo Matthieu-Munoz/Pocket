@@ -3,9 +3,10 @@
 // A failure (offline included) is a section error with _Réessayer_
 // (patterns § Errors: one section failed to load).
 import type { Id, MonthKey, Transaction } from "@pocket/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/data/api";
 import { sessionSet } from "../session-store";
+import { revivedHidden } from "./month-rows";
 
 export type OlderMonth =
   | { status: "idle" }
@@ -50,8 +51,12 @@ async function loadMonth(month: MonthKey): Promise<Transaction[]> {
 export function useOlderMonth(
   month: MonthKey,
   needed: boolean,
+  /** The queue's delivery, read when a fetch lands (`revivedHidden`). */
+  delivery: Record<Id, "sent" | "queued" | "failed">,
 ): { state: OlderMonth; retry: () => void } {
   const [state, setState] = useState<OlderMonth>({ status: "idle" });
+  const deliveryNow = useRef(delivery);
+  deliveryNow.current = delivery;
   const [attempt, setAttempt] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs the fetch on _Réessayer_
   useEffect(() => {
@@ -65,6 +70,13 @@ export function useOlderMonth(
     );
     loadMonth(month).then(
       (transactions) => {
+        // A hidden row fetched alive with no delete pending shows again.
+        for (const id of revivedHidden(
+          hiddenFetched.get(),
+          transactions,
+          deliveryNow.current,
+        ))
+          hiddenFetched.remove(id);
         if (live) setState({ status: "ready", transactions });
       },
       () => {

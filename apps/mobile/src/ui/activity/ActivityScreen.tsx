@@ -58,7 +58,7 @@ import {
   searchContext,
 } from "./filters";
 import { pushDays } from "./list-items";
-import { isOlderMonth, monthRows } from "./month-rows";
+import { activityNote, isOlderMonth, monthRows } from "./month-rows";
 import { openAdd, openPlan } from "./routes";
 import { SearchView } from "./SearchView";
 import { useSessionFilters, useSessionSearchOpen } from "./session";
@@ -227,7 +227,7 @@ function MonthView({
   );
   const future = month > bounds.current;
   const fetched = isOlderMonth(month, bounds.current, data.months);
-  const older = useOlderMonth(month, fetched);
+  const older = useOlderMonth(month, fetched, data.delivery);
   // Rows of a fetched month deleted here (the cache's leave through the queue).
   const hidden = useSessionSet(hiddenFetched);
   const remove = useDelete();
@@ -257,7 +257,8 @@ function MonthView({
       onChange={setPicked}
     />,
   ];
-  if (text.note) items.push(<MonthNote key="note" note={text.note} />);
+  const note = activityNote(text.note, future, rows?.length ?? 0);
+  if (note) items.push(<MonthNote key="note" note={note} />);
   items.push(
     <View key="chips" style={styles.chips}>
       <FilterChips filters={filters} ctx={ctx} onChange={onFilters} />

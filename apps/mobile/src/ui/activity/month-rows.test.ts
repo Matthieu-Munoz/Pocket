@@ -6,7 +6,7 @@ import type { Id, MonthKey, Transaction } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import { bootstrapFixture, date, ids, tid } from "@/data/test-fixtures";
 import { groupByDay } from "./days";
-import { monthRows } from "./month-rows";
+import { activityNote, monthRows, revivedHidden } from "./month-rows";
 
 const b = bootstrapFixture();
 const m = (s: string) => s as MonthKey;
@@ -85,5 +85,36 @@ describe("monthRows", () => {
       hidden: new Set([gone.id]),
     });
     expect(rows?.map((t) => t.id)).toEqual([older.id]);
+  });
+});
+
+describe("revivedHidden: a fetched row deleted here, fetched again alive", () => {
+  const a = { ...croquettes, id: tid("a") } as Transaction;
+  const c = { ...croquettes, id: tid("c") } as Transaction;
+  it("comes back once no delete of it is pending (discarded, or never sent)", () => {
+    expect(
+      revivedHidden(new Set([a.id, c.id, tid("gone")]), [a, c], {
+        [c.id]: "queued",
+      }),
+    ).toEqual([a.id]);
+  });
+  it("stays hidden while its delete is queued or failed", () => {
+    expect(revivedHidden(new Set([a.id]), [a], { [a.id]: "failed" })).toEqual(
+      [],
+    );
+  });
+});
+
+describe("activityNote: _Mois à venir : seulement le plan._ only for an empty future month", () => {
+  const note = "Mois à venir : seulement le plan.";
+  it("a future month with rows has no note", () => {
+    expect(activityNote(note, true, 1)).toBe(null);
+  });
+  it("a future month without rows keeps it", () => {
+    expect(activityNote(note, true, 0)).toBe(note);
+  });
+  it("any other month keeps its note", () => {
+    expect(activityNote("Clôturé", false, 3)).toBe("Clôturé");
+    expect(activityNote(null, true, 0)).toBe(null);
   });
 });

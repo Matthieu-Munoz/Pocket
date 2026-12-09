@@ -50,6 +50,7 @@ import { rowContext } from "./days";
 import {
   canEditDetail,
   type DetailRow,
+  detailShown,
   findDetail,
   transactionDetail,
 } from "./detail";
@@ -73,7 +74,7 @@ export function TransactionScreen({ id }: { id: Id }) {
   const tx = leaving.current ?? found?.tx;
   const editable = tx ? canEditDetail(tx, found?.fetched ?? false) : false;
   if (!data) return <Screen onBack={goBack} />;
-  if (!tx || (tx.deletedAt !== null && !leaving.current))
+  if (!tx || (!detailShown(tx, data.delivery[tx.id]) && !leaving.current))
     return (
       <Screen onBack={goBack}>
         <EmptyState icon="search_off" title={ERROR_MESSAGES.not_found} />

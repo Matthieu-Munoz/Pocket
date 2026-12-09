@@ -37,3 +37,39 @@ export function monthRows(i: {
     i.rules,
   );
 }
+
+/**
+ * Hidden fetched rows (`hiddenFetched`) that a fresh fetch of their month
+ * returned alive with no delete of theirs pending (`delivery` not queued or
+ * failed): the delete was discarded or never reached the server, so the row
+ * shows again. Only for a fresh fetch: a sent delete leaves the row in the
+ * session's earlier fetch.
+ */
+export function revivedHidden(
+  hidden: ReadonlySet<Id>,
+  fresh: readonly Transaction[],
+  delivery: Record<Id, "sent" | "queued" | "failed">,
+): Id[] {
+  return fresh
+    .filter(
+      (t) =>
+        hidden.has(t.id) &&
+        delivery[t.id] !== "queued" &&
+        delivery[t.id] !== "failed",
+    )
+    .map((t) => t.id);
+}
+
+/**
+ * The month switcher's note on Activity. _Mois à venir : seulement le plan._
+ * predates listing a future month's rows (transactions that count for it):
+ * once the month has some, the note would contradict the list, so it shows
+ * only while the month has none.
+ */
+export function activityNote(
+  note: string | null,
+  future: boolean,
+  rowCount: number,
+): string | null {
+  return future && rowCount > 0 ? null : note;
+}

@@ -51,7 +51,19 @@ export function findDetail(
  * balances can't count an edit to a row they don't hold.
  */
 export function canEditDetail(tx: Transaction, fetched: boolean): boolean {
-  return !fetched && canEditInAdd(tx);
+  return !fetched && tx.deletedAt === null && canEditInAdd(tx);
+}
+
+/**
+ * The transaction screen shows a row unless it is deleted; a deleted row
+ * whose delete failed still opens, so its note offers _Réessayer_ and
+ * _Supprimer_ (patterns § Offline). Otherwise: _Cet élément n’existe plus_.
+ */
+export function detailShown(
+  tx: Transaction,
+  delivery: "sent" | "queued" | "failed" | undefined,
+): boolean {
+  return tx.deletedAt === null || delivery === "failed";
 }
 
 /** The snackbar after a delete (09-content § Snackbars; § Add and transactions). */
