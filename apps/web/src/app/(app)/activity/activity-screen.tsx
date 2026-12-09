@@ -71,6 +71,20 @@ const SEARCH_FOCUS = "search";
 /** The CSS anchor a row's `more_vert` is placed against. */
 const rowAnchor = (id: string) => `--operation-${id}`;
 
+/**
+ * What the pages after the first continue: the request, the first page
+ * (ids and versions), where it ends and the summary over every result. An
+ * add, an edit or a delete changes it; selecting a row doesn't.
+ */
+function pagesSignature(data: ActivityData): string {
+  return JSON.stringify([
+    data.request,
+    data.nextCursor,
+    data.transactions.map((tx) => [tx.id, tx.updatedAt]),
+    data.summary,
+  ]);
+}
+
 /** Whether the live URL is `href` (Activity's list), whichever row it selects. */
 function showsList(href: string): boolean {
   const key = (url: URL) => {
@@ -118,9 +132,10 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     key: string;
     rows: Transaction[];
     cursor: string | null;
-    /** The server data these pages continue: a refresh reloads them. */
-    after: ActivityData;
+    /** `pagesSignature` of the server data these pages continue. */
+    after: string;
   } | null>(null);
+  const signature = pagesSignature(data);
   const [loadingMore, setLoadingMore] = useState(false);
   const extra = more?.key === requestKey ? more.rows : NO_ROWS;
   const cursor = more?.key === requestKey ? more.cursor : data.nextCursor;
@@ -392,7 +407,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       });
       setMore((prev) =>
         // A refresh landed meanwhile: its own reload replaces these pages.
-        prev && prev.key === requestKey && prev.after !== data
+        prev && prev.key === requestKey && prev.after !== signature
           ? prev
           : {
               key: requestKey,
@@ -401,7 +416,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
                 ...page.transactions,
               ],
               cursor: page.nextCursor,
-              after: data,
+              after: signature,
             },
       );
     } catch (error) {
@@ -409,13 +424,21 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     } finally {
       setLoadingMore(false);
     }
-  }, [cursor, loadingMore, data, requestKey, snackbar]);
+  }, [cursor, loadingMore, data.request, signature, requestKey, snackbar]);
   // The server data changed under the loaded pages (an add, an edit, a
-  // delete, a refresh): load as many rows again after the new first page,
-  // so the list and the summary count the same rows. The old pages stay
-  // shown until then.
+  // delete): load as many rows again after the new first page, so the list
+  // and the summary count the same rows. The old pages stay shown until
+  // then. Selecting a row (`?tx=`) changes none of it: no reload.
+  const selectedStale =
+    data.selected !== null &&
+    (more?.rows.some(
+      (tx) =>
+        tx.id === data.selected?.id && tx.updatedAt !== data.selected.updatedAt,
+    ) ??
+      false);
   useEffect(() => {
-    if (!more || more.key !== requestKey || more.after === data) return;
+    if (!more || more.key !== requestKey) return;
+    if (more.after === signature && !selectedStale) return;
     const wanted = more.rows.length;
     let cancelled = false;
     void (async () => {
@@ -430,7 +453,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
         next = page.nextCursor;
       }
       if (!cancelled) {
-        setMore({ key: requestKey, rows, cursor: next, after: data });
+        setMore({ key: requestKey, rows, cursor: next, after: signature });
       }
     })().catch(() => {
       // The next page loads again as the list scrolls.
@@ -439,7 +462,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     return () => {
       cancelled = true;
     };
-  }, [more, data, requestKey]);
+  }, [more, data, signature, selectedStale, requestKey]);
   useEffect(() => {
     const el = sentinel.current;
     if (!el || !cursor) return;

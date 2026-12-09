@@ -68,6 +68,26 @@ test("pages after the first follow an add and an edit", async ({ page }) => {
   await expect(rows).toHaveCount(50);
   await loadAll(page, 60);
 
+  // Selecting rows (a click, arrow keys from large) changes only `?tx=`:
+  // the loaded pages stay, nothing is listed again.
+  let lists = 0;
+  page.on("request", (r) => {
+    if (r.method() === "GET" && /\/api\/transactions\?/.test(r.url())) {
+      lists++;
+    }
+  });
+  const last = rows.last();
+  await last.click();
+  await expect(page).toHaveURL(/[?&]tx=/);
+  await expect(last).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await rows.first().click();
+  await expect(rows.first()).toHaveAttribute("aria-selected", "true");
+  await page.waitForTimeout(1_000);
+  expect(lists).toBe(0);
+  await expect(rows).toHaveCount(60);
+
   // A matching expense logged from Add over the list: 61 everywhere.
   await page.getByRole("link", { name: "Ajouter une dépense" }).click();
   const add = page.getByRole("dialog", { name: "Nouvelle dépense" });
@@ -93,12 +113,15 @@ test("pages after the first follow an add and an edit", async ({ page }) => {
   const row = page.locator(`[id="operation-${id}"]`);
   await row.scrollIntoViewIfNeeded();
   await row.click();
+  await expect(page).toHaveURL(new RegExp(`[?&]tx=${id}`));
   await page.getByRole("link", { name: "Modifier" }).click();
   const edit = page.getByRole("dialog", { name: "Modifier la dépense" });
   await expect(edit).toBeVisible();
   await edit.getByRole("textbox", { name: /^Montant/ }).fill("77,77");
   await edit.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(edit).toBeHidden();
+  // 100…159 cents, 5 € more, and 1 € become 77,77 €.
+  await expect(summary).toHaveText(/159,47/);
   await expect(row).toHaveAccessibleName(/(^|, )77 euros 77, /);
   await expect(rows).toHaveCount(61);
 });
