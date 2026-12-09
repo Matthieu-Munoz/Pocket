@@ -40,6 +40,30 @@ export type ScopedSave = {
   override: { month: MonthKey; amount: Cents } | null;
 };
 
+/**
+ * Whether the line's schedule changed: its frequency, or the month it falls
+ * on (yearly, every N months, once). The scope is for an amount change in the
+ * same schedule; with a new schedule the amount is the line's, every month.
+ */
+export function scheduleChanged(start: LineForm, now: LineForm): boolean {
+  const a = lineBody(start);
+  const b = lineBody(now);
+  return a.frequency !== b.frequency || a.anchorMonth !== b.anchorMonth;
+}
+
+/**
+ * The scope radio's state: shown when the line offers one, the amount changed
+ * and the schedule didn't; otherwise null (the save goes to the line).
+ */
+export function shownScope(
+  offered: AmountScope | null,
+  start: LineForm,
+  now: LineForm,
+): AmountScope | null {
+  if (offered === null || now.amount === start.amount) return null;
+  return scheduleChanged(start, now) ? null : offered;
+}
+
 /** Splits the editor's save between the line and a month override. */
 export function scopedSave(
   start: LineForm,
@@ -48,7 +72,8 @@ export function scopedSave(
   month: MonthKey,
 ): ScopedSave {
   const amountChanged = now.amount !== null && now.amount !== start.amount;
-  const forMonth = scope === "month" && amountChanged;
+  const forMonth =
+    scope === "month" && amountChanged && !scheduleChanged(start, now);
   const body = lineBody(forMonth ? { ...now, amount: start.amount } : now);
   return {
     body,

@@ -80,3 +80,18 @@ export function groupWriteBody(look: GroupLook, groups: readonly Group[]) {
 export function groupDeletable(groupId: Id, lines: readonly Line[]): boolean {
   return !lines.some((l) => l.groupId === groupId);
 }
+
+/**
+ * _Archiver le groupe_: the confirm dialog's subject when the group has
+ * active lines (_Archiver « Sorties » et ses 2 lignes ?_); null when it has
+ * none, archived directly (plan.md § Group editor).
+ */
+export function groupArchiveAsk(
+  group: Group,
+  lines: readonly Line[],
+): { group: Group; lines: number } | null {
+  const active = lines.filter(
+    (l) => l.groupId === group.id && l.archivedAt === null,
+  ).length;
+  return active > 0 ? { group, lines: active } : null;
+}

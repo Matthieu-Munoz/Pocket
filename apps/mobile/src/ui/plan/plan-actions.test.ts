@@ -2,6 +2,7 @@ import type { Group, Id, Line, Transaction } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
 import {
   countLineOperations,
+  groupArchiveAsk,
   groupDeletable,
   groupLookChanged,
   groupNameError,
@@ -120,5 +121,25 @@ describe("group editor drafts (plan.md § Group editor)", () => {
     ] as unknown as Line[];
     expect(groupDeletable("a" as Id, lines)).toBe(false);
     expect(groupDeletable("b" as Id, lines)).toBe(true);
+  });
+
+  it("archiving a group asks only when it has active lines (plan.md § Group editor)", () => {
+    const loisirs = group("loisirs", "lilas");
+    const lines = [
+      { groupId: "loisirs", archivedAt: "2026-11-01T00:00:00.000Z" },
+      { groupId: "autre", archivedAt: null },
+    ] as unknown as Line[];
+    // No active line (an archived one doesn't count): archived directly.
+    expect(groupArchiveAsk(loisirs, lines)).toBeNull();
+    expect(groupArchiveAsk(loisirs, [])).toBeNull();
+    const withLines = [
+      ...lines,
+      { groupId: "loisirs", archivedAt: null },
+      { groupId: "loisirs", archivedAt: null },
+    ] as unknown as Line[];
+    expect(groupArchiveAsk(loisirs, withLines)).toEqual({
+      group: loisirs,
+      lines: 2,
+    });
   });
 });

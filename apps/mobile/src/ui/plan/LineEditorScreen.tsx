@@ -51,6 +51,7 @@ import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { PLAN_COPY as C, overrideRemoved } from "./copy";
 import { createOrPatch } from "./create-or-patch";
+import { editorLine, lineEditorKey } from "./editor-line";
 import {
   type AmountScope,
   amountScopeDefault,
@@ -59,6 +60,7 @@ import {
   overrideAmountLabel,
   overrideDefaultMonth,
   scopedSave,
+  shownScope,
 } from "./editor-scope";
 import { FormError } from "./FormError";
 import { invalidAnnouncement, invalidFields } from "./form-errors";
@@ -106,9 +108,13 @@ export function LineEditorScreen({
   groupId?: string;
 }) {
   const { data } = useLocalData();
-  if (!data) return <Screen onBack={goBack} navIcon="close" />;
+  // The last row seen: a delete refreshes the cache before the editor leaves,
+  // and the editor must still be there to leave (editor-line.ts).
+  const [lastSeen, setLastSeen] = useState<Line | null>(null);
   const line =
-    id === "new" ? null : (data.lines.find((l) => l.id === id) ?? null);
+    id === "new" || !data ? null : editorLine(id, data.lines, lastSeen);
+  if (line && line !== lastSeen) setLastSeen(line);
+  if (!data) return <Screen onBack={goBack} navIcon="close" />;
   if (id !== "new" && !line)
     return (
       <Screen onBack={goBack} navIcon="close">
@@ -117,7 +123,7 @@ export function LineEditorScreen({
     );
   return (
     <LineEditor
-      key={line ? `${line.id}-${line.updatedAt}` : "new"}
+      key={lineEditorKey(line)}
       data={data}
       line={line}
       groupId={groupId}
@@ -198,7 +204,10 @@ function LineEditor({
       })
     : null;
   const [scope, setScope] = useState<AmountScope | null>(offerScope);
-  const amountChanged = form.amount !== start.amount;
+  // Shown once the amount changes, hidden again if the schedule changes too:
+  // then the amount is the line's, every month.
+  const scopeShown =
+    line !== null && shownScope(offerScope, start, form) !== null;
   const readOnly = saving || !online;
   const dirty = formChanged(start, form);
   const overrides = line ? lineOverridesOf(line.id, data.overrides) : [];
@@ -256,12 +265,7 @@ function LineEditor({
     setSaving(true);
     try {
       if (line) {
-        const split = scopedSave(
-          start,
-          form,
-          amountChanged ? scope : null,
-          month,
-        );
+        const split = scopedSave(start, form, scopeShown ? scope : null, month);
         if (split.patchLine)
           await api.linesPatch({ params: { id: line.id }, body: split.body });
         if (split.override)
@@ -386,8 +390,6 @@ function LineEditor({
       snackbar.show({ message: writeErrorMessage(error) });
     }
   };
-
-  const scopeShown = line !== null && offerScope !== null && amountChanged;
 
   return (
     <View style={styles.screen}>

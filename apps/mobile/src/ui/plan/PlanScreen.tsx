@@ -68,7 +68,7 @@ import { BAR_MENU_ANCHOR, type MenuItem, OverflowMenu } from "./OverflowMenu";
 import { PlanLineRow } from "./PlanLineRow";
 import { PlanSkeleton } from "./PlanSkeleton";
 import { PlanSummaryFigures } from "./PlanSummaryFigures";
-import { groupDeletable } from "./plan-actions";
+import { groupArchiveAsk, groupDeletable } from "./plan-actions";
 import { archiveGroupTitle } from "./plan-copy";
 import {
   buildPlanContext,
@@ -363,9 +363,8 @@ function PlanContent({
     }
   };
   const groupMenu = (group: Group): MenuItem[][] => {
-    const lines = ctx.lines.filter(
-      (l) => l.groupId === group.id && l.archivedAt === null,
-    ).length;
+    // With active lines, the dialog first; with none, archived directly.
+    const ask = groupArchiveAsk(group, ctx.lines);
     return [
       [
         {
@@ -378,7 +377,9 @@ function PlanContent({
         },
         {
           label: PLAN_COPY.archiveGroup,
-          onPress: guard(() => setArchiveAsk({ group, lines })),
+          onPress: guard(() =>
+            ask ? setArchiveAsk(ask) : void archiveGroup(group),
+          ),
         },
       ],
       groupDeletable(group.id, ctx.lines)

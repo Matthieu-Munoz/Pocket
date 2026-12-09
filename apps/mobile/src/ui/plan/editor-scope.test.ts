@@ -6,7 +6,9 @@ import {
   lineOverridesOf,
   overrideAmountLabel,
   overrideDefaultMonth,
+  scheduleChanged,
   scopedSave,
+  shownScope,
 } from "./editor-scope";
 import { emptyLineForm, type LineForm } from "./line-form";
 
@@ -112,6 +114,76 @@ describe("scopedSave", () => {
     const save = scopedSave(base, now, null, m("2027-07"));
     expect(save.override).toBeNull();
     expect(save.body.amount).toBe(82000);
+  });
+
+  // The scope is for an amount change only (patterns § Editing plan amounts
+  // from a month): with the schedule changed too, the amount is the line's.
+  const courses: LineForm = {
+    ...emptyLineForm({
+      groupId: G,
+      kind: "spending",
+      startMonth: m("2026-12"),
+    }),
+    name: "Courses",
+    amount: 40000 as Cents,
+  };
+
+  it("this month only, monthly to weekly: the new amount is the weekly amount, no override", () => {
+    const now = {
+      ...courses,
+      frequency: "weekly" as const,
+      amount: 9000 as Cents,
+    };
+    const save = scopedSave(courses, now, "month", m("2027-01"));
+    expect(save.body).toMatchObject({ frequency: "weekly", amount: 9000 });
+    expect(save.patchLine).toBe(true);
+    expect(save.override).toBeNull();
+  });
+
+  it("this month only, monthly to yearly: the new amount is the yearly amount, no override", () => {
+    const now = {
+      ...base,
+      frequency: "yearly" as const,
+      yearMonth: 7,
+      amount: 90000 as Cents,
+    };
+    const save = scopedSave(base, now, "month", m("2027-01"));
+    expect(save.body).toMatchObject({
+      frequency: "yearly",
+      anchorMonth: "2027-07",
+      amount: 90000,
+    });
+    expect(save.override).toBeNull();
+  });
+
+  it("this month only, the yearly month moved: no override either", () => {
+    const yearly = { ...base, frequency: "yearly" as const, yearMonth: 7 };
+    const now = { ...yearly, yearMonth: 9, amount: 90000 as Cents };
+    const save = scopedSave(yearly, now, "month", m("2027-07"));
+    expect(save.body).toMatchObject({ anchorMonth: "2027-09", amount: 90000 });
+    expect(save.override).toBeNull();
+  });
+});
+
+describe("scheduleChanged / shownScope (the radio follows the schedule)", () => {
+  const offered = "month" as const;
+
+  it("frequency or its month changed: the schedule changed", () => {
+    expect(scheduleChanged(base, { ...base, amount: 1 as Cents })).toBe(false);
+    expect(scheduleChanged(base, { ...base, dueDay: "9" })).toBe(false);
+    expect(scheduleChanged(base, { ...base, frequency: "every2" })).toBe(true);
+    const yearly = { ...base, frequency: "yearly" as const, yearMonth: 7 };
+    expect(scheduleChanged(yearly, { ...yearly, yearMonth: 8 })).toBe(true);
+  });
+
+  it("shown when offered and the amount alone changed in the schedule", () => {
+    const now = { ...base, amount: 82000 as Cents };
+    expect(shownScope(offered, base, now)).toBe("month");
+    expect(shownScope(null, base, now)).toBeNull();
+    expect(shownScope(offered, base, base)).toBeNull();
+    expect(
+      shownScope(offered, base, { ...now, frequency: "yearly", yearMonth: 7 }),
+    ).toBeNull();
   });
 });
 
