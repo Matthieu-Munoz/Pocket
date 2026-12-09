@@ -48,15 +48,24 @@ free_port() {
 # Choose a port and write it to the lane's .env at once, under a lock, so two
 # `new` running in parallel never pick the same one.
 reserve_port() {
-  local dir=$1 lock="$TREES/.port.lock" p
+  local dir=$1 lock="$TREES/.port.lock" p owned=0
   for _ in $(seq 1 100); do
-    mkdir "$lock" 2>/dev/null && break
+    if mkdir "$lock" 2>/dev/null; then
+      owned=1
+      break
+    fi
     sleep 0.1
   done
-  [[ -d "$lock" ]] || die "could not take $lock (remove it if no lane.sh is running)"
+  [[ $owned == 1 ]] || die "could not take $lock (remove it if no lane.sh is running)"
+  # Runs in a subshell ($(reserve_port …)): these traps are its own. Ctrl-C or
+  # a failure between mkdir and rmdir still frees the lock.
+  # The path is expanded now: `lock` is local and gone when the trap runs.
+  trap "rmdir $(printf '%q' "$lock") 2>/dev/null || true" EXIT
+  trap 'exit 130' INT TERM
   p="$(free_port)"
   printf 'WEB_PORT=%s\n' "$p" >"$dir/.env"
   rmdir "$lock"
+  trap - EXIT INT TERM
   echo "$p"
 }
 
@@ -69,13 +78,17 @@ write_env() {
   [[ -f "$dir/apps/mobile/.env" ]] || cp "$ROOT/apps/mobile/.env.example" "$dir/apps/mobile/.env"
 }
 
-NEW_DIR="" NEW_BRANCH="" NEW_MADE_BRANCH=0
+NEW_DIR="" NEW_BRANCH="" NEW_MADE_BRANCH=0 NEW_DB="" NEW_MADE_DB=0
 cleanup_new() {
   local status=$?
   [[ $status == 0 || -z "$NEW_DIR" ]] && return
   echo "lane.sh: new failed; removing the half-made worktree $NEW_DIR" >&2
   git -C "$ROOT" worktree remove --force "$NEW_DIR" 2>/dev/null || rm -rf "$NEW_DIR"
   git -C "$ROOT" worktree prune
+  if [[ $NEW_MADE_DB == 1 ]]; then
+    psql_dev -c "drop database if exists \"$NEW_DB\" with (force)" ||
+      echo "lane.sh: could not drop database $NEW_DB; drop it by hand" >&2
+  fi
   if [[ $NEW_MADE_BRANCH == 1 ]]; then
     git -C "$ROOT" branch -q -D "$NEW_BRANCH" 2>/dev/null || true
   fi
@@ -101,8 +114,9 @@ cmd_new() {
   fi
   # From here on, a failure removes the half-made worktree (and the branch if
   # this run created it), so the next `new` starts clean.
-  NEW_DIR="$dir" NEW_BRANCH="$branch" NEW_MADE_BRANCH="$made_branch"
+  NEW_DIR="$dir" NEW_BRANCH="$branch" NEW_MADE_BRANCH="$made_branch" NEW_DB="$db"
   trap cleanup_new EXIT
+  trap 'exit 130' INT TERM
 
   local port
   port="$(reserve_port "$dir")"
@@ -110,6 +124,7 @@ cmd_new() {
   dev_db_up
   if [[ -z "$(psql_dev -c "select 1 from pg_database where datname = '$db'")" ]]; then
     psql_dev -c "create database \"$db\""
+    NEW_MADE_DB=1
   fi
 
   # The graphify knowledge graph lives in the main checkout (gitignored, kept
@@ -126,7 +141,7 @@ cmd_new() {
     (cd "$dir" && pnpm db:seed >/dev/null)
   fi
 
-  trap - EXIT
+  trap - EXIT INT TERM
   echo "lane $lane ready"
   echo "  worktree  $dir"
   echo "  branch    $branch"
