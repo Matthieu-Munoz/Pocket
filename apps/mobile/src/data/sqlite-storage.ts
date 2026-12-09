@@ -11,7 +11,7 @@
 // exclusive transaction opens a second connection per write, and on Android
 // that write never settled (wave 2b, emulator). The chain below already
 // keeps two writes from overlapping.
-import type { BootstrapResponse } from "@pocket/shared";
+import { bootstrapResponseSchema } from "@pocket/shared";
 import type { QueuedOp, QueueState } from "./queue";
 import { emptyQueue, type Storage } from "./storage";
 
@@ -25,8 +25,33 @@ export type SqlDb = {
   withTransactionAsync(task: () => Promise<void>): Promise<void>;
 };
 
-/** Bump when the cached bootstrap's shape changes: an older cache is dropped and fetched again. */
+/** The version inside the cached value (kept from wave 2b: a value without it is dropped). */
 const CACHE_VERSION = 1;
+
+/**
+ * The local schema's version, in `PRAGMA user_version`. Bump it with a step
+ * in `STEPS` whenever the tables or the cached bootstrap's shape change.
+ */
+export const LOCAL_SCHEMA_VERSION = 1;
+
+/**
+ * What a database at version n − 1 needs to reach n. `sql` may add to the
+ * tables, never drop the queue's; `rebuildCache` drops the cached bootstrap
+ * (the next one refills it). The queue is never rebuilt.
+ */
+export type SchemaStep = { sql?: string; rebuildCache: boolean };
+export type LocalSchema = {
+  version: number;
+  steps: Record<number, SchemaStep>;
+};
+
+const LOCAL_SCHEMA: LocalSchema = {
+  version: LOCAL_SCHEMA_VERSION,
+  steps: {
+    // Wave 2c: `ops_unreadable` (created by SCHEMA); the cache keeps its shape.
+    1: { rebuildCache: false },
+  },
+};
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS cache (
@@ -83,12 +108,42 @@ function isParked(v: unknown): v is NonNullable<QueueState["parked"]> {
   );
 }
 
-export function createSqliteStorage(db: SqlDb): Storage {
+/**
+ * Brings the tables to `schema.version`. A database from a newer app (a
+ * version above ours) can't be read safely as a cache: it is dropped, and
+ * the queue is kept (its rows are checked one by one on load).
+ */
+async function migrate(db: SqlDb, schema: LocalSchema): Promise<void> {
+  await db.execAsync(SCHEMA);
+  const rows = await db.getAllAsync<{ user_version: number }>(
+    "PRAGMA user_version",
+  );
+  const from = rows[0]?.user_version ?? 0;
+  if (from === schema.version) return;
+  const steps: SchemaStep[] = [];
+  if (from > schema.version) steps.push({ rebuildCache: true });
+  else
+    for (let v = from + 1; v <= schema.version; v++) {
+      const step = schema.steps[v];
+      steps.push(step ?? { rebuildCache: true });
+    }
+  await db.withTransactionAsync(async () => {
+    for (const step of steps) if (step.sql) await db.execAsync(step.sql);
+    if (steps.some((step) => step.rebuildCache))
+      await db.runAsync("DELETE FROM cache WHERE key = 'bootstrap'");
+    await db.execAsync(`PRAGMA user_version = ${Math.trunc(schema.version)}`);
+  });
+}
+
+export function createSqliteStorage(
+  db: SqlDb,
+  schema: LocalSchema = LOCAL_SCHEMA,
+): Storage {
   let ready: Promise<void> | null = null;
   // A setup that fails is tried again by the next call (a rejected promise
   // kept here would fail every later read and write).
   const init = () => {
-    ready ??= db.execAsync(SCHEMA).catch((error: unknown) => {
+    ready ??= migrate(db, schema).catch((error: unknown) => {
       ready = null;
       throw error;
     });
@@ -106,23 +161,34 @@ export function createSqliteStorage(db: SqlDb): Storage {
     return run;
   };
 
-  const readKey = async (key: string): Promise<unknown> => {
-    await init();
-    const rows = await db.getAllAsync<{ value: string }>(
-      "SELECT value FROM cache WHERE key = ?",
-      key,
-    );
-    const value = rows[0]?.value;
-    return value === undefined ? undefined : JSON.parse(value);
-  };
-
   return {
+    /**
+     * The last bootstrap, checked against `bootstrapResponseSchema`: one that
+     * doesn't read (another app version, a bad write) is dropped and the
+     * next bootstrap refills it. The queue is never touched here.
+     */
     async loadCache() {
       await writes;
-      const stored = (await readKey("bootstrap")) as
-        | { version: number; bootstrap: BootstrapResponse }
-        | undefined;
-      return stored?.version === CACHE_VERSION ? stored.bootstrap : null;
+      await init();
+      const rows = await db.getAllAsync<{ value: string }>(
+        "SELECT value FROM cache WHERE key = 'bootstrap'",
+      );
+      const raw = rows[0]?.value;
+      if (raw === undefined) return null;
+      const stored = parse(raw);
+      const parsed =
+        isObject(stored) && stored.version === CACHE_VERSION
+          ? bootstrapResponseSchema.safeParse(stored.bootstrap)
+          : null;
+      if (parsed?.success) return parsed.data;
+      // Only the value read here: a bootstrap saved meanwhile stays.
+      await write(async (txn) => {
+        await txn.runAsync(
+          "DELETE FROM cache WHERE key = 'bootstrap' AND value = ?",
+          raw,
+        );
+      }).catch(() => {});
+      return null;
     },
 
     saveCache(bootstrap) {

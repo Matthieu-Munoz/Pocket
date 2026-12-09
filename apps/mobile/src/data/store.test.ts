@@ -19,7 +19,7 @@ import {
   SENDING_SHOWN_AFTER_MS,
   shownSyncStatus,
 } from "./store";
-import { bootstrapFixture, ids, tid, upsertBody } from "./test-fixtures";
+import { bootstrapFixture, ids, month, tid, upsertBody } from "./test-fixtures";
 import type { BalanceEngine } from "./view";
 
 const T1 = tid(1);
@@ -801,6 +801,60 @@ describe("cache and refresh", () => {
     server.failBootstrap(null);
     await store.refresh();
     expect(store.getLocal().error).toBeNull();
+  });
+
+  it("an op acknowledged while a bootstrap is on its way, counting outside the cached months, is in the balance once", async () => {
+    // The server's bootstrap: balances over every row, transactions only for
+    // the cached months, computed when it answers.
+    const amount = 1290;
+    let answer: () => void = () => {};
+    const api: DataStoreDeps["api"] = {
+      sync: server.api.sync,
+      async bootstrap() {
+        await new Promise<void>((resolve) => {
+          answer = resolve;
+        });
+        const b = bootstrapFixture();
+        const counted = [...server.rows.values()].filter(
+          (t) => t.accountId === ids.accounts.compteCourant,
+        );
+        b.accounts = b.accounts.map((a) =>
+          a.id === ids.accounts.compteCourant
+            ? { ...a, balance: a.balance - counted.length * amount }
+            : a,
+        );
+        return b;
+      },
+    };
+    await storage.saveCache(bootstrapFixture());
+    const store = makeStore({ api, engine: undefined });
+    await store.start();
+    const balance = () =>
+      store
+        .getLocal()
+        .data?.accounts.find((a) => a.id === ids.accounts.compteCourant)
+        ?.balance;
+    const before = balance() ?? 0;
+
+    const refreshing = store.refresh();
+    await flush();
+    await store.saveTransaction(
+      T1,
+      upsertBody({ amount, countsFor: month("2027-01") }),
+    );
+    await flush();
+    answer();
+    await refreshing;
+    await flush();
+    expect(server.rows.has(T1)).toBe(true);
+    expect(balance()).toBe(before - amount);
+
+    // And after the next bootstrap, still once.
+    const again = store.refresh();
+    await flush();
+    answer();
+    await again;
+    expect(balance()).toBe(before - amount);
   });
 
   it("listeners hear every change; snapshots are stable between changes", async () => {

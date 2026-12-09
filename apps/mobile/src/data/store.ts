@@ -194,6 +194,14 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   let inFlight: Promise<void> | null = null;
   let again = false;
   let refreshing: Promise<void> | null = null;
+  /**
+   * A bootstrap is on its way: nothing is sent until it lands. An op the
+   * server acknowledged meanwhile may or may not be in it, and for a row
+   * outside the cached months only its balance would show it: applied on
+   * top, it would count twice.
+   */
+  let bootstrapping = false;
+  let sendAfterBootstrap = false;
   let lastBootstrapAt = 0;
 
   const listeners = new Set<() => void>();
@@ -330,6 +338,10 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   /** One `POST sync` of the next `SYNC_BATCH_MAX` sendable ops. */
   async function sendOnce(): Promise<void> {
     if (!online || !(await ensureQueue())) return;
+    if (bootstrapping) {
+      sendAfterBootstrap = true;
+      return;
+    }
     const ops = sendable(queue).slice(0, SYNC_BATCH_MAX);
     if (ops.length === 0) return;
     const opIds = ops.map((op) => op.opId);
@@ -462,6 +474,9 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     const run = (async () => {
       await start();
       await syncNow();
+      bootstrapping = true;
+      // A send that started meanwhile ends before the bootstrap is asked for.
+      while (inFlight) await inFlight;
       const inCacheSoon = new Set(queue.sent.map((o) => o.op.opId));
       try {
         const bootstrap = await api.bootstrap();
@@ -482,6 +497,11 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       }
     })().finally(() => {
       if (refreshing === run) refreshing = null;
+      bootstrapping = false;
+      if (sendAfterBootstrap) {
+        sendAfterBootstrap = false;
+        void runSync();
+      }
     });
     refreshing = run;
     return run;

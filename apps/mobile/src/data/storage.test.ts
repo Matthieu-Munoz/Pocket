@@ -1,7 +1,11 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import type { QueuedOp, QueueState } from "./queue";
-import { createSqliteStorage, type SqlDb } from "./sqlite-storage";
+import {
+  createSqliteStorage,
+  LOCAL_SCHEMA_VERSION,
+  type SqlDb,
+} from "./sqlite-storage";
 import { createMemoryStorage, emptyQueue, type Storage } from "./storage";
 import { bootstrapFixture, date, tid, upsertBody } from "./test-fixtures";
 
@@ -248,5 +252,98 @@ describe("sqlite storage: a bad row never costs the queue", () => {
     await expect(storage.saveQueue(queue)).rejects.toThrow("locked");
     await storage.saveQueue(queue);
     expect(await storage.loadQueue()).toEqual(queue);
+  });
+});
+
+describe("sqlite storage: the local schema version", () => {
+  const OLD_SCHEMA = `
+    CREATE TABLE cache (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+    CREATE TABLE ops (
+      position INTEGER PRIMARY KEY NOT NULL,
+      list TEXT NOT NULL,
+      op_id TEXT NOT NULL,
+      value TEXT NOT NULL
+    );`;
+
+  /** A database as the wave 2b app left it: no user_version, no ops_unreadable. */
+  function olderFile() {
+    const file = new DatabaseSync(":memory:");
+    file.exec(OLD_SCHEMA);
+    file
+      .prepare("INSERT INTO cache (key, value) VALUES ('bootstrap', ?)")
+      .run(JSON.stringify({ version: 1, bootstrap: bootstrapFixture() }));
+    file
+      .prepare("INSERT INTO cache (key, value) VALUES ('parked', ?)")
+      .run(JSON.stringify(queue.parked));
+    [...queue.pending, ...queue.sent].forEach((o, position) => {
+      file
+        .prepare(
+          "INSERT INTO ops (position, list, op_id, value) VALUES (?, ?, ?, ?)",
+        )
+        .run(
+          position,
+          position < queue.pending.length ? "pending" : "sent",
+          o.op.opId,
+          JSON.stringify(o),
+        );
+    });
+    return file;
+  }
+  const version = (file: DatabaseSync) =>
+    (file.prepare("PRAGMA user_version").get() as { user_version: number })
+      .user_version;
+
+  it("an older database is migrated: queue and cache kept, version set", async () => {
+    const file = olderFile();
+    const storage = createSqliteStorage(nodeSqlDb(file));
+    expect(await storage.loadQueue()).toEqual(queue);
+    expect(await storage.loadCache()).toEqual(bootstrapFixture());
+    expect(version(file)).toBe(LOCAL_SCHEMA_VERSION);
+  });
+
+  it("a step that changes the cache's shape rebuilds the cache, never the queue", async () => {
+    const file = olderFile();
+    file.exec("PRAGMA user_version = 1");
+    const storage = createSqliteStorage(nodeSqlDb(file), {
+      version: 2,
+      steps: { 1: { rebuildCache: false }, 2: { rebuildCache: true } },
+    });
+    expect(await storage.loadCache()).toBeNull();
+    expect(await storage.loadQueue()).toEqual(queue);
+    expect(version(file)).toBe(2);
+    const keys = file.prepare("SELECT key FROM cache").all();
+    expect(keys.map((row) => row.key)).toEqual(["parked"]);
+  });
+
+  it("a database from a newer app drops the cache and keeps the queue", async () => {
+    const file = olderFile();
+    file.exec("PRAGMA user_version = 99");
+    const storage = createSqliteStorage(nodeSqlDb(file));
+    expect(await storage.loadCache()).toBeNull();
+    expect(await storage.loadQueue()).toEqual(queue);
+    expect(version(file)).toBe(LOCAL_SCHEMA_VERSION);
+  });
+
+  it("a cached bootstrap that doesn't parse is dropped; the queue stays", async () => {
+    const file = new DatabaseSync(":memory:");
+    const storage = createSqliteStorage(nodeSqlDb(file));
+    await storage.saveQueue(queue);
+    const broken = bootstrapFixture() as unknown as Record<string, unknown>;
+    broken.transactions = [{ id: "x" }];
+    file
+      .prepare(
+        "INSERT OR REPLACE INTO cache (key, value) VALUES ('bootstrap', ?)",
+      )
+      .run(JSON.stringify({ version: 1, bootstrap: broken }));
+    expect(await storage.loadCache()).toBeNull();
+    expect(
+      file.prepare("SELECT key FROM cache WHERE key = 'bootstrap'").all(),
+    ).toEqual([]);
+    expect(await storage.loadQueue()).toEqual(queue);
+
+    file
+      .prepare("INSERT INTO cache (key, value) VALUES ('bootstrap', '{')")
+      .run();
+    expect(await storage.loadCache()).toBeNull();
   });
 });

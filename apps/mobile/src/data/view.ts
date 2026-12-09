@@ -16,6 +16,7 @@ import {
   type IsoDate,
   type Line,
   loanRemaining,
+  type MonthKey,
   type PendingTransfer,
   type Pot,
   potBalance,
@@ -49,6 +50,17 @@ export type BalanceEngine = {
 
 const ENGINE: BalanceEngine = { accountBalance, potBalance, loanRemaining };
 
+/**
+ * The budget month a date counts for. Before setup has chosen a start day
+ * (no rules: the server refuses the write with _Choisis d’abord le jour de
+ * début du mois_), its calendar month, so the queued row still shows.
+ */
+function countsForOf(date: IsoDate, b: BootstrapResponse): MonthKey {
+  return b.rules.length > 0
+    ? budgetMonthOf(date, b.rules)
+    : (date.slice(0, 7) as MonthKey);
+}
+
 /** The transaction as the server stores an upsert (decisions: counts-for stored resolved). */
 function upserted(
   existing: Transaction | undefined,
@@ -63,7 +75,7 @@ function upserted(
     createdAt: existing?.createdAt ?? queued.queuedAt,
     updatedAt: queued.queuedAt,
     ...fields,
-    countsFor: fields.countsFor ?? budgetMonthOf(fields.date, b.rules),
+    countsFor: fields.countsFor ?? countsForOf(fields.date, b),
     beforePocket: existing?.beforePocket ?? false,
     source: existing?.source ?? "manual",
     occurrenceMonth: existing?.occurrenceMonth ?? null,
