@@ -3,6 +3,9 @@
 //   `parked` the create set aside by a delete that undo can bring back.
 // - `ops`: the queue, one row per operation in queue order (`pending` first,
 //   then `sent`: acknowledged but not yet in a fresh bootstrap).
+// - `ops_unreadable`: rows of `ops` (or the parked value) that no longer read
+//   as an operation, set aside on load so the next save of the queue can't
+//   wipe them and they can't stop the others from loading. Never deleted.
 // Writes go one after the other, each in a transaction, so a half-written
 // queue is never read back. They use the one connection: expo-sqlite's
 // exclusive transaction opens a second connection per write, and on Android
@@ -36,14 +39,59 @@ CREATE TABLE IF NOT EXISTS ops (
   op_id TEXT NOT NULL,
   value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ops_unreadable (
+  id INTEGER PRIMARY KEY,
+  list TEXT NOT NULL,
+  op_id TEXT,
+  value TEXT NOT NULL
+);
 `;
 
 type List = "pending" | "sent";
 
+const parse = (value: string): unknown => {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return undefined;
+  }
+};
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Reads as a queued op: the fields the queue relies on are there. */
+function isQueuedOp(v: unknown): v is QueuedOp {
+  return (
+    isObject(v) &&
+    isObject(v.op) &&
+    typeof v.op.opId === "string" &&
+    typeof v.op.kind === "string" &&
+    typeof v.queuedAt === "string" &&
+    typeof v.attempted === "boolean" &&
+    (v.failure === null || typeof v.failure === "string")
+  );
+}
+
+function isParked(v: unknown): v is NonNullable<QueueState["parked"]> {
+  return (
+    isObject(v) &&
+    typeof v.id === "string" &&
+    typeof v.at === "string" &&
+    Array.isArray(v.ops) &&
+    v.ops.every(isQueuedOp)
+  );
+}
+
 export function createSqliteStorage(db: SqlDb): Storage {
   let ready: Promise<void> | null = null;
+  // A setup that fails is tried again by the next call (a rejected promise
+  // kept here would fail every later read and write).
   const init = () => {
-    ready ??= db.execAsync(SCHEMA);
+    ready ??= db.execAsync(SCHEMA).catch((error: unknown) => {
+      ready = null;
+      throw error;
+    });
     return ready;
   };
 
@@ -90,16 +138,53 @@ export function createSqliteStorage(db: SqlDb): Storage {
     async loadQueue() {
       await writes;
       await init();
-      const rows = await db.getAllAsync<{ list: List; value: string }>(
-        "SELECT list, value FROM ops ORDER BY position",
-      );
+      const rows = await db.getAllAsync<{
+        position: number;
+        list: List;
+        op_id: string;
+        value: string;
+      }>("SELECT position, list, op_id, value FROM ops ORDER BY position");
       const queue = emptyQueue();
+      const unreadable: typeof rows = [];
       for (const row of rows) {
-        const op = JSON.parse(row.value) as QueuedOp;
-        (row.list === "sent" ? queue.sent : queue.pending).push(op);
+        const op = parse(row.value);
+        if (!isQueuedOp(op)) unreadable.push(row);
+        else (row.list === "sent" ? queue.sent : queue.pending).push(op);
       }
-      queue.parked =
-        ((await readKey("parked")) as QueueState["parked"] | undefined) ?? null;
+      const parkedRows = await db.getAllAsync<{ value: string }>(
+        "SELECT value FROM cache WHERE key = 'parked'",
+      );
+      const parkedRaw = parkedRows[0]?.value;
+      const parked = parkedRaw === undefined ? null : parse(parkedRaw);
+      const parkedOk = parked === null || isParked(parked);
+      queue.parked = parkedOk ? parked : null;
+
+      if (unreadable.length > 0 || !parkedOk) {
+        // Set aside before anything else can save the queue over them.
+        await write(async (txn) => {
+          for (const row of unreadable) {
+            await txn.runAsync(
+              "INSERT INTO ops_unreadable (list, op_id, value) VALUES (?, ?, ?)",
+              row.list,
+              row.op_id,
+              row.value,
+            );
+            await txn.runAsync(
+              "DELETE FROM ops WHERE position = ?",
+              row.position,
+            );
+          }
+          if (!parkedOk && parkedRaw !== undefined) {
+            await txn.runAsync(
+              "INSERT INTO ops_unreadable (list, op_id, value) VALUES ('parked', NULL, ?)",
+              parkedRaw,
+            );
+            await txn.runAsync(
+              "INSERT OR REPLACE INTO cache (key, value) VALUES ('parked', 'null')",
+            );
+          }
+        });
+      }
       return queue;
     },
 

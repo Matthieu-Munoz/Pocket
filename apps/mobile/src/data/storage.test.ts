@@ -154,11 +154,99 @@ describe("sqlite storage", () => {
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
       .all()
       .map((row) => row.name);
-    expect(tables.sort()).toEqual(["cache", "ops"]);
+    expect(tables.sort()).toEqual(["cache", "ops", "ops_unreadable"]);
     const keys = file
       .prepare("SELECT key FROM cache")
       .all()
       .map((row) => row.key);
     expect(keys.sort()).toEqual(["bootstrap", "parked"]);
+  });
+});
+
+describe("sqlite storage: a bad row never costs the queue", () => {
+  const opIds = (q: QueueState) => ({
+    pending: q.pending.map((o) => o.op.opId),
+    sent: q.sent.map((o) => o.op.opId),
+  });
+
+  it("an unreadable op row is set aside: the others load, and stay on disk after the next save", async () => {
+    const file = new DatabaseSync(":memory:");
+    const storage = createSqliteStorage(nodeSqlDb(file));
+    await storage.saveQueue(queue);
+    file.prepare("UPDATE ops SET value = '{' WHERE op_id = ?").run(tid("a2"));
+
+    const loaded = await storage.loadQueue();
+    expect(opIds(loaded)).toEqual({
+      pending: [tid("a1"), tid("a3")],
+      sent: [tid("a4")],
+    });
+    expect(loaded.parked).toEqual(queue.parked);
+
+    // The next save (a new op appended) keeps every good op and the bad row aside.
+    const next: QueueState = {
+      ...loaded,
+      pending: [...loaded.pending, op(6, 6)],
+    };
+    await storage.saveQueue(next);
+    expect(opIds(await storage.loadQueue())).toEqual({
+      pending: [tid("a1"), tid("a3"), tid("a6")],
+      sent: [tid("a4")],
+    });
+    expect(
+      file.prepare("SELECT list, op_id, value FROM ops_unreadable").all(),
+    ).toEqual([{ list: "pending", op_id: tid("a2"), value: "{" }]);
+  });
+
+  it("a row that parses but isn't an op is set aside too", async () => {
+    const file = new DatabaseSync(":memory:");
+    const storage = createSqliteStorage(nodeSqlDb(file));
+    await storage.saveQueue(queue);
+    file
+      .prepare("UPDATE ops SET value = 'null' WHERE op_id = ?")
+      .run(tid("a1"));
+    file.prepare("UPDATE ops SET value = '{}' WHERE op_id = ?").run(tid("a3"));
+    expect(opIds(await storage.loadQueue())).toEqual({
+      pending: [tid("a2")],
+      sent: [tid("a4")],
+    });
+    expect(
+      file
+        .prepare("SELECT op_id FROM ops_unreadable ORDER BY op_id")
+        .all()
+        .map((row) => row.op_id),
+    ).toEqual([tid("a1"), tid("a3")]);
+  });
+
+  it("an unreadable parked delete is set aside; the queue still loads", async () => {
+    const file = new DatabaseSync(":memory:");
+    const storage = createSqliteStorage(nodeSqlDb(file));
+    await storage.saveQueue(queue);
+    file.prepare("UPDATE cache SET value = '{' WHERE key = 'parked'").run();
+    const loaded = await storage.loadQueue();
+    expect(loaded.parked).toBeNull();
+    expect(loaded.pending).toEqual(queue.pending);
+    expect(
+      file.prepare("SELECT list, value FROM ops_unreadable").all(),
+    ).toEqual([{ list: "parked", value: "{" }]);
+  });
+
+  it("a schema setup that fails once is tried again by the next call", async () => {
+    const file = new DatabaseSync(":memory:");
+    const db = nodeSqlDb(file);
+    let failures = 1;
+    const flaky: SqlDb = {
+      ...db,
+      async execAsync(sql) {
+        if (failures > 0) {
+          failures--;
+          throw new Error("database is locked");
+        }
+        return db.execAsync(sql);
+      },
+    };
+    const storage = createSqliteStorage(flaky);
+    await expect(storage.saveQueue(queue)).rejects.toThrow("locked");
+    await storage.saveQueue(queue);
+    expect(await storage.loadQueue()).toEqual(queue);
   });
 });

@@ -702,3 +702,113 @@ describe("shownSyncStatus (Sync status: Sending over 300 ms)", () => {
     expect(shownSyncStatus(idle, sending, 0)).toEqual(idle);
   });
 });
+
+describe("a stored queue that can't be read", () => {
+  /** Memory storage whose loadQueue fails `n` times, counting saves. */
+  function flakyStorage(failLoads: number) {
+    const inner = createMemoryStorage();
+    let left = failLoads;
+    const saves: QueuedOp[][] = [];
+    const wrapped: Storage = {
+      ...inner,
+      loadCache: () => inner.loadCache(),
+      saveCache: (b) => inner.saveCache(b),
+      async loadQueue() {
+        if (left > 0) {
+          left--;
+          throw new Error("disk I/O error");
+        }
+        return inner.loadQueue();
+      },
+      async saveQueue(q) {
+        saves.push(q.pending);
+        return inner.saveQueue(q);
+      },
+    };
+    return { inner, storage: wrapped, saves };
+  }
+
+  const stored = (opId: Id, id: Id): QueuedOp => ({
+    op: { opId, kind: "tx.upsert", id, body: upsertBody() },
+    queuedAt: "2026-12-09T20:00:00.000Z",
+    attempted: false,
+    earlierAttempt: false,
+    failure: null,
+  });
+
+  it("is never overwritten: nothing is saved or sent until a load works, then both are kept", async () => {
+    const flaky = flakyStorage(3);
+    await flaky.inner.saveCache(bootstrapFixture());
+    await flaky.inner.saveQueue({
+      ...emptyQueue(),
+      pending: [stored(tid("q1"), T2), stored(tid("q2"), T3)],
+    });
+    storage = flaky.storage;
+    const store = makeStore();
+    await store.start(); // first load fails
+    await store.saveTransaction(T1, upsertBody()); // its save and send: two more
+    await flush();
+    expect(flaky.saves).toEqual([]);
+    expect(server.batches).toEqual([]);
+    expect(tx(store, T1)?.amount).toBe(1290);
+
+    // The next trigger reads the stored queue, keeps it first, then sends all.
+    await store.syncNow();
+    await flush();
+    const order = [tid("q1"), tid("q2"), tid("a1")];
+    expect(flaky.saves[0]?.map((o) => o.op.opId)).toEqual(order);
+    expect(server.batches.flat().map((op) => op.opId)).toEqual(order);
+    expect((await flaky.inner.loadQueue()).sent.map((o) => o.op.opId)).toEqual(
+      order,
+    );
+  });
+
+  it("while storage fails, what is queued shows as failed, not silently lost", async () => {
+    const flaky = flakyStorage(Number.POSITIVE_INFINITY);
+    await flaky.inner.saveCache(bootstrapFixture());
+    storage = flaky.storage;
+    const store = makeStore();
+    await store.start();
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    expect(store.getStatus()).toEqual({
+      state: "failed",
+      queued: 0,
+      failed: 1,
+    });
+  });
+
+  it("a queue save that fails shows as failed until one works", async () => {
+    let broken = true;
+    const inner = createMemoryStorage();
+    await inner.saveCache(bootstrapFixture());
+    storage = {
+      ...inner,
+      loadCache: () => inner.loadCache(),
+      saveCache: (b) => inner.saveCache(b),
+      loadQueue: () => inner.loadQueue(),
+      async saveQueue(q) {
+        if (broken) throw new Error("disk full");
+        return inner.saveQueue(q);
+      },
+    };
+    const store = makeStore();
+    await store.start();
+    store.setOnline(false);
+    await store.saveTransaction(T1, upsertBody());
+    expect(store.getStatus()).toEqual({
+      state: "failed",
+      queued: 0,
+      failed: 1,
+    });
+    broken = false;
+    await store.saveTransaction(T2, upsertBody());
+    expect(store.getStatus()).toEqual({
+      state: "offline",
+      queued: 2,
+      failed: 0,
+    });
+    expect((await inner.loadQueue()).pending).toHaveLength(2);
+  });
+});

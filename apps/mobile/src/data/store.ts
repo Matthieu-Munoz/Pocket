@@ -30,6 +30,7 @@ import {
   forgetSent,
   markAttempted,
   type QueueContext,
+  type QueuedOp,
   type QueueState,
   retryFailed,
   sendable,
@@ -156,6 +157,15 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   let cache: BootstrapResponse | null = null;
   let queue: QueueState = emptyQueue();
   let loaded = false;
+  /**
+   * The stored queue has been read. Until it is, nothing saves the queue
+   * (a save replaces the whole stored queue) and nothing is sent (the stored
+   * ops go first); new ops wait in memory and each trigger reads again.
+   */
+  let queueLoaded = false;
+  let loadingQueue: Promise<boolean> | null = null;
+  /** The last read or write of the stored queue failed. */
+  let storageTrouble = false;
   let starting: Promise<void> | null = null;
   let error: ApiError | null = null;
   let online = true;
@@ -195,6 +205,9 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   }
 
   function computeStatus(): SyncStatus {
+    // Ops the phone can't keep are shown as failed, not lost silently.
+    if (!sending && storageTrouble && queue.pending.length > 0)
+      return { state: "failed", queued: 0, failed: queue.pending.length };
     const failed = queue.pending.filter((o) => o.failure !== null).length;
     const queued = queue.pending.length - failed;
     const state: SyncState = sending
@@ -225,8 +238,48 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     for (const listener of listeners) listener();
   }
 
-  function persistQueue(): Promise<void> {
-    return storage.saveQueue(queue).catch(noop);
+  /** Reads the stored queue if it hasn't been yet; the ops made meanwhile go after it. */
+  function ensureQueue(): Promise<boolean> {
+    if (queueLoaded) return Promise.resolve(true);
+    loadingQueue ??= storage
+      .loadQueue()
+      .then(
+        (stored) => {
+          const known = new Set(
+            [...stored.pending, ...stored.sent].map((o) => o.op.opId),
+          );
+          const fresh = (o: QueuedOp) => !known.has(o.op.opId);
+          queue = {
+            pending: [...stored.pending, ...queue.pending.filter(fresh)],
+            sent: [...stored.sent, ...queue.sent.filter(fresh)],
+            parked: queue.parked ?? stored.parked,
+          };
+          queueLoaded = true;
+          return true;
+        },
+        () => {
+          storageTrouble = true;
+          return false;
+        },
+      )
+      .finally(() => {
+        loadingQueue = null;
+        emit();
+      });
+    return loadingQueue;
+  }
+
+  /** Stores the queue; never over a stored queue that couldn't be read. */
+  async function persistQueue(): Promise<void> {
+    if (!(await ensureQueue())) return;
+    const trouble = await storage.saveQueue(queue).then(
+      () => false,
+      () => true,
+    );
+    if (trouble !== storageTrouble) {
+      storageTrouble = trouble;
+      emit();
+    }
   }
 
   function context(): QueueContext {
@@ -257,8 +310,9 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
 
   /** One `POST sync` of everything sendable. */
   async function sendOnce(): Promise<void> {
+    if (!online || !(await ensureQueue())) return;
     const ops = sendable(queue);
-    if (ops.length === 0 || !online) return;
+    if (ops.length === 0) return;
     // Stored as attempted before sending: an op id the server may have seen
     // is never reused for other content, even after a crash.
     queue = markAttempted(
@@ -340,12 +394,11 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
 
   function start(): Promise<void> {
     starting ??= (async () => {
-      const [storedCache, storedQueue] = await Promise.all([
+      const [storedCache] = await Promise.all([
         storage.loadCache().catch(() => null),
-        storage.loadQueue().catch(() => emptyQueue()),
+        ensureQueue(),
       ]);
       cache = storedCache;
-      queue = storedQueue;
       loaded = true;
       emit();
     })();
