@@ -4,8 +4,8 @@
 // failed (`sheetRetry`). While the phone's storage fails, a line under the
 // title says so (`sheetNotice`). A queued delete is a
 // row that says _dépense supprimée_ (`syncRowText`). A row opens its
-// transaction screen (where a failed one shows its reason); a deletion
-// doesn't. The sheet stays open while _Réessayer_ sends.
+// transaction screen (where a failed one shows its reason); a queued
+// deletion doesn't (`sheetRowOpens`). The sheet stays open while _Réessayer_ sends.
 import { ModalBottomSheet, RNHostView } from "@expo/ui/jetpack-compose";
 import { POCKET_TIME_ZONE, todayIn } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
@@ -19,7 +19,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalData } from "@/data/local";
-import { retryFailed } from "@/data/mutations";
+import { retryFailed, retryStorage } from "@/data/mutations";
 import { type SyncStatus, syncNow } from "@/data/sync";
 import { rowContext } from "../activity/days";
 import { openTransaction } from "../activity/routes";
@@ -35,6 +35,7 @@ import {
   SYNC_COPY,
   sheetNotice,
   sheetRetry,
+  sheetRowOpens,
   syncRowText,
 } from "./sync-status";
 
@@ -69,9 +70,13 @@ export function SyncSheet({
   const retry = () => {
     setRetrying(true);
     settle(
-      Promise.all(retryAction.failedIds.map((id) => retryFailed(id))).then(() =>
-        syncNow(),
-      ),
+      // The storage first (it works offline), then the failed rows, then a
+      // sync (nothing happens offline).
+      (retryAction.storage ? retryStorage() : Promise.resolve())
+        .then(() =>
+          Promise.all(retryAction.failedIds.map((id) => retryFailed(id))),
+        )
+        .then(() => syncNow()),
       { always: () => setRetrying(false) },
     );
   };
@@ -116,9 +121,10 @@ export function SyncSheet({
                 <TransactionRow
                   key={row.tx.id}
                   text={syncRowText(row, ctx)}
-                  // A deletion has no transaction screen left to open.
+                  // A queued deletion has nothing left to open; a failed
+                  // one opens its note (_Réessayer_, _Supprimer_).
                   onPress={
-                    row.deleted
+                    !sheetRowOpens(row)
                       ? undefined
                       : () => {
                           onClose();

@@ -6,6 +6,8 @@ import {
   pendingRows,
   sheetNotice,
   sheetRetry,
+  sheetRowOpens,
+  syncCounts,
   syncRowText,
   syncSheetOpen,
   syncStatusView,
@@ -148,9 +150,12 @@ describe("the sheet tells the truth (U4): a queued delete is shown as a deletion
     const [row] = rows;
     if (!row) throw new Error("row");
     const text = syncRowText(row, ctx);
-    expect(joinParts(text.lines.at(-1) ?? [])).toBe(
-      "Croquettes, dépense supprimée, pas encore envoyée",
-    );
+    // Two lines, so all of it can be read: the name, then the deletion and
+    // its delivery.
+    expect(text.lines.map(joinParts)).toEqual([
+      "Croquettes",
+      "dépense supprimée, pas encore envoyée",
+    ]);
     expect(text.spoken).toContain("dépense supprimée, pas encore envoyée");
   });
 
@@ -217,17 +222,106 @@ describe("sheetRetry: Réessayer whenever the status failed", () => {
     const status = { state: "failed", queued: 1, failed: 1 } as const;
     expect(
       sheetRetry(status, [row("a", "failed"), row("b", "queued")]),
-    ).toEqual({ shown: true, failedIds: ["a"] });
+    ).toEqual({ shown: true, failedIds: ["a"], storage: false });
   });
   it("the phone's storage failing: failed status, rows still queued, Réessayer still shows", () => {
     const status = { state: "failed", queued: 0, failed: 2 } as const;
     expect(sheetRetry(status, [row("a", "queued")])).toEqual({
       shown: true,
       failedIds: [],
+      storage: false,
     });
+  });
+  it("storage in trouble: Réessayer retries the storage, offline included", () => {
+    const status = {
+      state: "failed",
+      queued: 0,
+      failed: 0,
+      storageTrouble: true,
+    } as const;
+    expect(sheetRetry(status, [])).toEqual({
+      shown: true,
+      failedIds: [],
+      storage: true,
+    });
+    expect(
+      sheetRetry({ ...status, state: "offline" }, [row("a", "failed")]),
+    ).toEqual({ shown: true, failedIds: ["a"], storage: true });
   });
   it("offline with a queue: nothing to retry", () => {
     const status = { state: "offline", queued: 1, failed: 0 } as const;
     expect(sheetRetry(status, [row("a", "queued")]).shown).toBe(false);
+  });
+});
+
+describe("sheetRowOpens: a failed delete stays actionable", () => {
+  const row = (delivery: "queued" | "failed", deleted: boolean) => ({
+    tx: { id: "a" } as unknown as Transaction,
+    delivery,
+    deleted,
+  });
+  it("an ordinary row opens its transaction", () => {
+    expect(sheetRowOpens(row("queued", false))).toBe(true);
+    expect(sheetRowOpens(row("failed", false))).toBe(true);
+  });
+  it("a queued deletion opens nothing; a failed one opens its note", () => {
+    expect(sheetRowOpens(row("queued", true))).toBe(false);
+    expect(sheetRowOpens(row("failed", true))).toBe(true);
+  });
+});
+
+describe("syncCounts: the badge counts transactions, as the sheet's rows do", () => {
+  it("an upsert then a delete of one row is 1 operation, not 2", () => {
+    const status = { state: "offline", queued: 2, failed: 0 } as const;
+    const counted = syncCounts(status, { [tid("a")]: "queued" });
+    expect(counted).toEqual({ state: "offline", queued: 1, failed: 0 });
+    expect(syncStatusView(counted)?.label).toBe(
+      "Pas de connexion, 1 opération pas encore envoyée",
+    );
+    expect(syncStatusView(counted)?.badge).toEqual({
+      count: 1,
+      tone: "primary",
+    });
+  });
+  it("failed and queued transactions, sent ones left out", () => {
+    const status = { state: "failed", queued: 3, failed: 4 } as const;
+    expect(
+      syncCounts(status, {
+        [tid("a")]: "failed",
+        [tid("b")]: "failed",
+        [tid("c")]: "queued",
+        [tid("d")]: "sent",
+      }),
+    ).toEqual({ state: "failed", queued: 1, failed: 2 });
+  });
+  it("keeps the other fields (storage trouble)", () => {
+    const status = {
+      state: "failed",
+      queued: 0,
+      failed: 0,
+      storageTrouble: true,
+    } as const;
+    expect(syncCounts(status, {})).toEqual(status);
+  });
+});
+
+describe("storage trouble while offline: the sheet and Réessayer stay reachable", () => {
+  const status = {
+    state: "offline",
+    queued: 0,
+    failed: 0,
+    storageTrouble: true,
+  } as const;
+  it("the icon says the storage failed and opens the sheet", () => {
+    expect(syncStatusView(status)).toEqual({
+      icon: "sync_problem",
+      label: "Le téléphone n’a pas pu l’enregistrer. Réessaie.",
+      badge: null,
+      spinning: false,
+      opensSheet: true,
+    });
+  });
+  it("the sheet stays open with nothing to list", () => {
+    expect(syncSheetOpen(true, 0, status)).toBe(true);
   });
 });

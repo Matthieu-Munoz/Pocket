@@ -48,6 +48,16 @@ const couldNotSend = (n: number) =>
     : `${n} opérations n’ont pas pu être envoyées.`;
 
 export function syncStatusView(s: SyncStatus): SyncStatusView | null {
+  // The phone's storage in trouble comes first, offline included: the sheet
+  // must stay reachable for _Réessayer_ (`retryStorage`).
+  if (s.storageTrouble && s.state !== "sending")
+    return {
+      icon: "sync_problem",
+      label: DEVICE_MESSAGES.storage,
+      badge: s.failed > 0 ? { count: s.failed, tone: "error" } : null,
+      spinning: false,
+      opensSheet: true,
+    };
   switch (s.state) {
     case "idle":
       return null;
@@ -76,18 +86,11 @@ export function syncStatusView(s: SyncStatus): SyncStatusView | null {
         opensSheet: false,
       };
     case "failed":
-      // The phone's storage failing (`storageTrouble`) says so in its own
-      // words (09-content § Errors), the badge counting what failed with it;
-      // the stored queue still unread, there may be nothing to count. A
-      // failed status with no count otherwise falls back to the component's
-      // name. The sheet offers _Réessayer_ either way.
+      // A failed status with no count (the storage case is above) falls
+      // back to the component's name. The sheet offers _Réessayer_.
       return {
         icon: "sync_problem",
-        label: s.storageTrouble
-          ? DEVICE_MESSAGES.storage
-          : s.failed > 0
-            ? couldNotSend(s.failed)
-            : SYNC_COPY.name,
+        label: s.failed > 0 ? couldNotSend(s.failed) : SYNC_COPY.name,
         badge: s.failed > 0 ? { count: s.failed, tone: "error" } : null,
         spinning: false,
         opensSheet: true,
@@ -143,7 +146,10 @@ export function pendingRows(
 const lowerFirst = (text: string) =>
   text.charAt(0).toLocaleLowerCase("fr-FR") + text.slice(1);
 
-/** A row's text in the sheet; a deletion says so before its delivery marker. */
+/**
+ * A row's text in the sheet. A deletion takes two lines so all of it can be
+ * read: the name's line, then the deletion and its delivery marker.
+ */
 export function syncRowText(row: PendingRow, ctx: RowContext): RowText {
   const text = rowText(row.tx, ctx, row.delivery);
   if (!row.deleted) return text;
@@ -154,20 +160,18 @@ export function syncRowText(row: PendingRow, ctx: RowContext): RowText {
     iconFirst: false,
     tone: "default",
   };
-  const last = text.lines.at(-1) ?? [];
-  const marker = last.findIndex(
-    (p) => p.icon === "sync" || p.icon === "sync_problem",
-  );
-  const at = marker === -1 ? last.length : marker;
-  const lines = [
-    ...text.lines.slice(0, -1),
-    [...last.slice(0, at), mark, ...last.slice(at)],
-  ];
+  const isMarker = (p: MetaPart) =>
+    p.icon === "sync" || p.icon === "sync_problem";
+  const at = text.lines.findIndex((line) => line.some(isMarker));
+  const markers = at === -1 ? [] : (text.lines[at]?.filter(isMarker) ?? []);
+  const lines = text.lines
+    .map((line) => line.filter((p) => !isMarker(p)))
+    .filter((line) => line.length > 0);
   const spoken = text.spoken.replace(
     /, (pas encore envoyée|pas envoyée)\.$/,
     `, ${lowerFirst(words)}, $1.`,
   );
-  return { ...text, lines, spoken };
+  return { ...text, lines: [...lines, [mark, ...markers]], spoken };
 }
 
 /**
@@ -190,24 +194,61 @@ export function syncSheetOpen(
   rows: number,
   status: SyncStatus,
 ): boolean {
-  return open && (rows > 0 || status.state === "failed");
+  return (
+    open &&
+    (rows > 0 || status.state === "failed" || status.storageTrouble === true)
+  );
 }
 
 /**
- * _Réessayer_: shown when a row failed or the status is failed (the phone's
- * storage failing leaves rows queued under a failed status). It sends the
- * failed rows again (`failedIds`), then triggers a sync, which retries the
- * storage too.
+ * _Réessayer_: shown when a row failed, the status is failed, or the phone's
+ * storage is in trouble. It sends the failed rows again (`failedIds`), retries
+ * the storage when it is in trouble (`storage`: `retryStorage()`, which works
+ * offline too), then triggers a sync (which does nothing offline).
  */
 export function sheetRetry(
   status: SyncStatus,
   rows: readonly PendingRow[],
-): { shown: boolean; failedIds: Id[] } {
+): { shown: boolean; failedIds: Id[]; storage: boolean } {
   const failedIds = rows
     .filter((r) => r.delivery === "failed")
     .map((r) => r.tx.id);
+  const storage = status.storageTrouble === true;
   return {
-    shown: failedIds.length > 0 || status.state === "failed",
+    shown: failedIds.length > 0 || status.state === "failed" || storage,
     failedIds,
+    storage,
+  };
+}
+
+/**
+ * A sheet row opens its transaction, except a queued deletion (nothing left
+ * to see). A failed deletion opens, so its note offers _Réessayer_ and
+ * _Supprimer_ (patterns § Offline).
+ */
+export function sheetRowOpens(row: PendingRow): boolean {
+  return !row.deleted || row.delivery === "failed";
+}
+
+/**
+ * The status with its counts in transactions, as the sheet's rows and
+ * 09-content's _opération_ (a transaction) count them: an upsert then a
+ * delete of one row is 1. Ops with no transaction behind them (none on the
+ * phone so far) keep the status's own count.
+ */
+export function syncCounts(
+  status: SyncStatus,
+  delivery: Record<Id, "sent" | "queued" | "failed">,
+): SyncStatus {
+  let queued = 0;
+  let failed = 0;
+  for (const state of Object.values(delivery)) {
+    if (state === "queued") queued++;
+    else if (state === "failed") failed++;
+  }
+  return {
+    ...status,
+    queued: queued > 0 ? queued : status.queued,
+    failed: failed > 0 ? failed : status.failed,
   };
 }

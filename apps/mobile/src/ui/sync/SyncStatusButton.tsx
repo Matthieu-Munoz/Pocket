@@ -34,11 +34,17 @@ import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { SyncSheet } from "./SyncSheet";
-import { pendingRows, syncSheetOpen, syncStatusView } from "./sync-status";
+import {
+  pendingRows,
+  syncCounts,
+  syncSheetOpen,
+  syncStatusView,
+} from "./sync-status";
 
 export function SyncStatusButton({ data }: { data: LocalData }) {
   const status = useSyncStatus();
-  const view = syncStatusView(status);
+  // Counted in transactions, as the sheet lists them.
+  const view = syncStatusView(syncCounts(status, data.delivery));
   const [sheet, setSheet] = useState(false);
 
   // Polite announcements: going offline, a failure.
