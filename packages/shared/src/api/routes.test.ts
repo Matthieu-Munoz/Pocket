@@ -58,6 +58,9 @@ const expected: [string, string, string][] = [
   // transfers
   ["transfersPending", "GET", "/api/transfers/pending"],
   ["transfersDone", "POST", "/api/transfers/pending/:id/done"],
+  ["transfersUpdate", "PATCH", "/api/transfers/pending/:id"],
+  ["transfersDelete", "DELETE", "/api/transfers/pending/:id"],
+  ["transfersRestore", "POST", "/api/transfers/pending/:id/restore"],
   // close
   ["closePreview", "GET", "/api/months/:month/close"],
   ["closeMonth", "POST", "/api/months/:month/close"],

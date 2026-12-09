@@ -23,7 +23,10 @@ import {
 import { potCreateSchema, potPatchSchema, potSchema } from "../domain/pots";
 import { settingsPatchSchema } from "../domain/settings";
 import { transactionUpsertSchema } from "../domain/transactions";
-import { pendingTransferDoneSchema } from "../domain/transfers";
+import {
+  pendingTransferDoneSchema,
+  pendingTransferPatchSchema,
+} from "../domain/transfers";
 import {
   accountCorrectRequestSchema,
   accountCorrectResponseSchema,
@@ -95,6 +98,7 @@ import {
   transactionsListResponseSchema,
 } from "./transactions";
 import {
+  pendingTransferResponseSchema,
   transferDoneResponseSchema,
   transfersPendingResponseSchema,
 } from "./transfers";
@@ -393,6 +397,22 @@ export const apiRoutes = {
     path: "/api/transfers/pending/:id/done",
     request: pendingTransferDoneSchema,
     response: transferDoneResponseSchema,
+  }),
+  transfersUpdate: route({
+    method: "PATCH",
+    path: "/api/transfers/pending/:id",
+    request: pendingTransferPatchSchema,
+    response: pendingTransferResponseSchema,
+  }),
+  transfersDelete: route({
+    method: "DELETE",
+    path: "/api/transfers/pending/:id",
+    response: pendingTransferResponseSchema,
+  }),
+  transfersRestore: route({
+    method: "POST",
+    path: "/api/transfers/pending/:id/restore",
+    response: pendingTransferResponseSchema,
   }),
 
   // close (Phase 5)

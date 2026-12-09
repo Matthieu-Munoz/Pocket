@@ -40,6 +40,12 @@ export const accountSchema = z.object({
   ...rowFields,
   ...accountFields,
   archivedAt: timestampSchema.nullable(),
+  /**
+   * The last day the balance was checked against the bank (_Vérifié le_), set
+   * by `POST accounts/:id/correct`. Defaults to null so a phone's cache from
+   * before Phase 4 still reads.
+   */
+  checkedOn: isoDateSchema.nullable().default(null),
 });
 export type Account = z.infer<typeof accountSchema>;
 

@@ -167,3 +167,64 @@ export type PlanSummary = {
   /** _Marge prévue_: income − expenses (may be negative). */
   margin: Cents;
 };
+
+/**
+ * `potTargetPace()`: what the pot's savings lines put in, month by month to
+ * its target (Phase 4 plan, Decisions, Pace). A set-aside pot (a bill line
+ * pays from it) takes its target from that bill's next occurrence.
+ */
+export type PotPace = {
+  /** Σ the pot's savings lines planned for a month (0 when none feeds it). */
+  monthly: Cents;
+  /** Occurrences counted from the current month (unsettled only) to the target month. */
+  months: number;
+  targetAmount: Cents | null;
+  targetMonth: MonthKey | null;
+  /** balance − owed back + the counted occurrences; null with no target month or one passed. */
+  projectedAtTarget: Cents | null;
+  /** _Pour juin, il faudrait 230 € par mois_: rounded up to the euro; null when on pace. */
+  neededMonthly: Cents | null;
+  /** The first month the running projection reaches the target (_… objectif atteint en avril_). */
+  reachedIn: MonthKey | null;
+  /** The bill line the target comes from (set-aside), else null. */
+  fromBill: Id | null;
+};
+
+/** `setAsideProposal()`: the cycle amount, and the catch-up when fewer payments fit. */
+export type SetAsideProposal = {
+  /** Months between two bills: 12, 6, 3 or 2. */
+  cycleMonths: number;
+  /** `setAsideMonthly(bill, cycleMonths)`. */
+  cycle: Cents;
+  /** _Pour être prêt en juillet : 50 € par mois pendant 7 mois_; null when a full cycle fits. */
+  catchUp: { months: number; monthly: Cents } | null;
+};
+
+/** `loanProgress()`: a loan read through its bill line (`loanAccountId`). */
+export type LoanProgress = {
+  lineId: Id | null;
+  payment: Cents | null;
+  dueDay: number | null;
+  endMonth: MonthKey | null;
+  /** Payments made since the line's start month; null when the start is unknown. */
+  made: number | null;
+  /** Payments from start to end month; null when the start or end is unknown. */
+  total: number | null;
+  /** ceil(remaining ÷ payment). */
+  remainingPayments: number | null;
+  /** The month of the last of those payments (the current month first if unsettled). */
+  projectedEnd: MonthKey | null;
+  paidOff: boolean;
+};
+
+/** `instalmentProgress()`: a bill line with `instalmentCount`. */
+export type InstalmentProgress = {
+  count: number;
+  made: number;
+  /** Σ the settled months' actuals (ink). */
+  paid: Cents;
+  /** Σ the planned amounts still to come (pencil). */
+  toPay: Cents;
+  lastMonth: MonthKey;
+  payments: { month: MonthKey; amount: Cents; settled: boolean }[];
+};

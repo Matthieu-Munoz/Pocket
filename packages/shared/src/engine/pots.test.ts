@@ -1,32 +1,103 @@
-// engine-pots lane (Phase 4). "Proven by", roadmap §4 Phase 4.
+// engine-pots lane (Phase 4). The todos are the Phase 4 plan's Tasks E1, E3
+// and E4, with the seed figures at 2026-12-10.
 import { describe, expect, it } from "vitest";
-import type { IsoDate } from "../domain/primitives";
+import type { IsoDate, MonthKey } from "../domain/primitives";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
-import { potTargetPace, setAsideMonthly, spendFromPot } from "./pots";
+import { buildMonthInput } from "../fixtures/month-input";
+import {
+  instalmentProgress,
+  loanProgress,
+  potAvailable,
+  potCovered,
+  potTargetPace,
+  setAsideMonthly,
+  setAsideProposal,
+  spendFromPot,
+} from "./pots";
 import { NotImplementedError } from "./types";
 
 const voyage = W.pots.find((p) => p.id === X.pots.voyage);
-if (!voyage) throw new Error("no Voyage");
+const pretAuto = W.accounts.find((a) => a.id === X.accounts.pretAuto);
+const ordinateur = W.lines.find((l) => l.id === X.lines.ordinateur);
+const billets = W.transactions.find(
+  (t) => t.id === X.transactions.billetsDeTrain,
+);
+if (!voyage || !pretAuto || !ordinateur || !billets)
+  throw new Error("example world");
 
-describe("pots (Phase 4)", () => {
+describe("covering from a pot (Task E1)", () => {
   it.todo(
     "spendFromPot(18000, 25000): 250 € from a 180 € pot is 180 € (18000) from the pot, 70 € (7000) from the budget",
   );
+  it.todo("spendFromPot(11668, 15000) → { fromPot: 11668, fromBudget: 3332 }");
+  it.todo("spendFromPot(0, 5000) → { fromPot: 0, fromBudget: 5000 }");
+  it.todo("potAvailable(Voyage, balance 180000, owed back 18000) → 162000");
+  it.todo("potCovered(Billets de train, its potRepay 18000) → 18000");
+  it.todo("potCovered with that repay soft-deleted → 0");
   it.todo(
-    "Voyage (1 800 €, 180 € owed back) at 200 €/month reaches 2 820 € (282000) in June 2027",
+    "potCovered of an expense edited down to 15000 with a done repay of 18000 → 15000",
   );
-  it.todo("setAsideMonthly(35000, 12): 350 € ÷ 12 is 29,17 € (2917)");
+});
 
+describe("instalments and set-asides (Task E3)", () => {
+  it.todo("setAsideMonthly(35000, 12): 350 € ÷ 12 is 29,17 € (2917)");
+  it.todo(
+    "setAsideProposal(35000, yearly, 2027-07, 2026-08) → { cycleMonths: 12, cycle: 2917, catchUp: null }",
+  );
+  it.todo(
+    "setAsideProposal(35000, yearly, 2027-07, 2027-01) → catchUp { months: 7, monthly: 5000 }",
+  );
+  it.todo("setAsideProposal(…, every3, …) → cycleMonths 3");
+  it.todo(
+    "instalmentProgress(Ordinateur) at 2026-12-10 → { count: 4, made: 2, paid: 60000, toPay: 60000, lastMonth: 2027-02 }",
+  );
+});
+
+describe("pace and loans (Task E4)", () => {
+  it.todo(
+    "Voyage (1 800 €, 180 € owed back) at 200 €/month reaches 2 820 € (282000) in June 2027: months 6, neededMonthly 23000, reachedIn null",
+  );
+  it.todo(
+    "Voyage at 300 €/month → neededMonthly null, reachedIn the first month at or past 3 000 €",
+  );
+  it.todo(
+    "Provision assurance auto → fromBill Assurance auto, target 35000 in 2027-07, months 8, projectedAtTarget 35004, neededMonthly null",
+  );
+  it.todo("Épargne générale (no target) → monthly 10000, target fields null");
+  it.todo("a target month passed → projectedAtTarget null");
+  it.todo(
+    "loanProgress(Prêt auto, 324000) → payment 21600, endMonth 2028-03, made 33, total 48, remainingPayments 15, projectedEnd 2028-03",
+  );
+  it.todo(
+    "loanProgress(Prêt étudiant, 123500), December not settled → made 23, total 36, remainingPayments 13, projectedEnd 2027-12",
+  );
+  it.todo(
+    "a loan line starting at the first budget month → made and total null",
+  );
+  it.todo("remaining 0 → paidOff true");
+  it.todo("a loan with no bill line → lineId null, payment fields null");
+});
+
+describe("pots (Phase 4)", () => {
   it("is a stub until Phase 4", () => {
+    const pot = { ...voyage, balance: 180000, owedBack: 18000 };
+    const input = buildMonthInput(W, "2026-12" as MonthKey);
+    const today = W.today as IsoDate;
     const calls = [
       () => spendFromPot(18000, 25000),
       () => setAsideMonthly(35000, 12),
+      () => potAvailable(pot),
+      () => potCovered(billets, W.pendingTransfers),
+      () => potTargetPace(pot, input, today),
       () =>
-        potTargetPace(
-          { ...voyage, balance: 180000, owedBack: 18000 },
-          W.lines,
-          W.today as IsoDate,
+        setAsideProposal(
+          35000,
+          "yearly",
+          "2027-07" as MonthKey,
+          "2026-08" as MonthKey,
         ),
+      () => loanProgress(pretAuto, input, 324000),
+      () => instalmentProgress(ordinateur, input),
     ];
     for (const call of calls) expect(call).toThrow(NotImplementedError);
   });

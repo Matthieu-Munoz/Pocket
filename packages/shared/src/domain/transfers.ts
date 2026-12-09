@@ -32,6 +32,11 @@ export const pendingTransferSchema = z.object({
   /** Set by C’est fait, with the transfer it created. */
   doneAt: timestampSchema.nullable(),
   transferTransactionId: idSchema.nullable(),
+  /**
+   * Soft delete: _Supprimer_ (undo restores it), or its pot-paid expense
+   * deleted. Defaults to null so a phone's cache from before Phase 4 still reads.
+   */
+  deletedAt: timestampSchema.nullable().default(null),
 });
 export type PendingTransfer = z.infer<typeof pendingTransferSchema>;
 
@@ -41,3 +46,9 @@ export const pendingTransferDoneSchema = z.object({
   transactionId: idSchema.optional(),
 });
 export type PendingTransferDone = z.infer<typeof pendingTransferDoneSchema>;
+
+/** PATCH /api/transfers/pending/:id: the amount actually moved (undone rows only). */
+export const pendingTransferPatchSchema = z.object({
+  amount: positiveCentsSchema,
+});
+export type PendingTransferPatch = z.infer<typeof pendingTransferPatchSchema>;

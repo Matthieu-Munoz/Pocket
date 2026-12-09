@@ -1286,11 +1286,19 @@ describe("month: moving money (Phase 3, phase 3 plan Task E4)", () => {
   });
 });
 
+// Phase 4 plan, Task E2 (Decisions, What counts in the month).
 describe("month: pots and loans (Phase 4, engine-pots)", () => {
   it.todo(
-    "a pot-paid bill is excluded from committed up to what the pot covered",
+    "an expense of 250 € (25000) whose potRepay is 180 € (18000): 70 € (7000) counts in spent",
   );
+  it.todo("the golden figures are unchanged (leftToSpend 78565)");
   it.todo(
-    "an expense of 250 € (25000) from a pot holding 180 € (18000): 70 € (7000) counts in spent",
+    "a pot-paid bill settled by 35000 with a potRepay of 35000 adds 0 to committed",
   );
+  it.todo("the same with a potRepay of 30000 adds 5000 to committed");
+  it.todo(
+    "a pot-paid bill not settled, planned 35000, pot available 35004 adds 0 to committed",
+  );
+  it.todo("the same with the pot available at 30000 adds 5000 to committed");
+  it.todo("lineProgress counts only the uncovered part of a pot-paid expense");
 });

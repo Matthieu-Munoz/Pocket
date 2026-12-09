@@ -135,6 +135,12 @@ export const transactionUpsertSchema = z
     paidFromPotId: transactionBodyFields.paidFromPotId.default(null),
     tags: transactionBodyFields.tags.default([]),
     clientOpId: idSchema.optional(),
+    /**
+     * With `paidFromPotId`: the client id of the `potRepay` pending transfer
+     * this write creates, so a replay or the phone's optimistic copy names the
+     * same row (Phase 4 plan, Decisions).
+     */
+    pendingTransferId: idSchema.optional(),
   })
   .superRefine(checkTransactionRules);
 export type TransactionUpsert = z.infer<typeof transactionUpsertSchema>;

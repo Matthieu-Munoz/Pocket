@@ -131,6 +131,8 @@ export const accounts = pgTable("accounts", {
   startingDate: isoDate("starting_date").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
   archivedAt: archivedAt(),
+  /** The last day the balance was checked against the bank (_Vérifié le_). */
+  checkedOn: isoDate("checked_on"),
 });
 
 /** One row only (the unique index on a constant enforces it). */
@@ -369,6 +371,8 @@ export const pendingTransfers = pgTable(
       () => transactions.id,
       { onDelete: "set null" },
     ),
+    /** Soft delete: _Supprimer_ (with undo), or its pot-paid expense deleted. */
+    deletedAt: isoTimestamp("deleted_at"),
   },
   (t) => [check("pending_transfers_amount_check", sql`${t.amount} > 0`)],
 );

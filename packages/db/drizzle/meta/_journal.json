@@ -29,6 +29,13 @@
       "when": 1796742834227,
       "tag": "0003_drop_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796836352776,
+      "tag": "0004_checked_and_soft_deleted_transfers",
+      "breakpoints": true
     }
   ]
 }

@@ -17,3 +17,11 @@ export const transferDoneResponseSchema = z.object({
   transaction: transactionSchema,
 });
 export type TransferDoneResponse = z.infer<typeof transferDoneResponseSchema>;
+
+/** PATCH, DELETE and POST …/restore on a pending transfer: the row as it now is. */
+export const pendingTransferResponseSchema = z.object({
+  pendingTransfer: pendingTransferSchema,
+});
+export type PendingTransferResponse = z.infer<
+  typeof pendingTransferResponseSchema
+>;
