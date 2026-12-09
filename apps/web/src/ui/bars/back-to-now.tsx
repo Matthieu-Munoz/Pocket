@@ -29,7 +29,7 @@ export function BackToNowAccessory({ nav }: { nav: MonthNav }) {
   if (nav.month === nav.current) return null;
   const label = backToNowLabel(nav.today, nav.rules);
   const classes =
-    "pocket-accessory state-layer fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(3))] z-30 mx-auto flex h-month-capsule w-fit items-center gap-1.5 rounded-full bg-primary-container ps-3 pe-4 text-label-large text-on-primary-container shadow-level1 medium:hidden";
+    "pocket-accessory state-layer fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(3))] z-30 mx-auto flex min-h-month-capsule w-fit max-w-[calc(100%_-_--spacing(8))] items-center gap-1.5 rounded-full bg-primary-container ps-3 pe-4 text-label-large text-on-primary-container shadow-level1 medium:hidden";
   const content = (
     <>
       <Icon name="undo" size={20} />

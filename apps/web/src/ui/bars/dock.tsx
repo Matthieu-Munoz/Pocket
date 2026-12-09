@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useOnline } from "@/ui/pocket/use-online";
 import { AddButton } from "@/ui/system/add-button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -35,6 +36,7 @@ export function Dock({
   onAdd,
 }: { active: string | null } & DockAdd) {
   const pathname = usePathname();
+  const online = useOnline();
   const items = NAV_ITEMS.filter((i) => i.primary);
   return (
     <>
@@ -45,7 +47,7 @@ export function Dock({
       <div className="fixed inset-x-4 bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 medium:hidden">
         <nav
           aria-label={DOCK_LABEL}
-          className="pocket-dock h-dock min-w-0 flex-1 rounded-full px-1"
+          className="pocket-dock @container h-dock min-w-0 flex-1 overflow-x-auto overscroll-x-contain rounded-full px-1 [scrollbar-width:none]"
         >
           <ul className="flex h-full items-center">
             {items.map((item) => {
@@ -69,7 +71,15 @@ export function Dock({
             // The pocket's face (56px) centred on the dock's 64px: 4px from
             // its bottom edge, less the 3px the face stands on its base. The
             // bar above it overflows, as drawn.
-            <div className="flex h-dock items-end pb-[calc(--spacing(1)-var(--spacing-press-depth))] [body:has([data-full-screen-form])_&]:hidden">
+            <div
+              className={cx(
+                "flex h-dock items-end [body:has([data-full-screen-form])_&]:hidden",
+                // Offline Add is flat (no base under it): its face sits 4px up.
+                online
+                  ? "pb-[calc(--spacing(1)-var(--spacing-press-depth))]"
+                  : "pb-1",
+              )}
+            >
               <AddButton
                 placement="fab"
                 tooltip="aboveEnd"
@@ -108,10 +118,15 @@ function DockLink({ item, selected }: { item: NavItem; selected: boolean }) {
         href={item.href}
         aria-current="page"
         onNavigate={onNavigate}
-        className="state-layer touch-target flex h-dock-indicator items-center gap-1.5 rounded-full bg-nav-indicator ps-3 pe-4 text-on-nav-indicator focus-visible:outline-on-nav-indicator"
+        className="state-layer touch-target flex h-dock-indicator items-center gap-1.5 rounded-full bg-nav-indicator ps-3 pe-4 text-on-nav-indicator focus-visible:outline-on-nav-indicator @max-[16rem]:px-3"
       >
         <Icon name={item.icon} weight="navigation" filled />
-        <span className="pocket-dock-label">{item.label}</span>
+        {/* A dock narrower than the pill and three 48px tabs (a window
+            under 360px, or zoomed) keeps the name for screen readers only;
+            narrower still, it scrolls sideways rather than run under Add. */}
+        <span className="pocket-dock-label @max-[16rem]:sr-only">
+          {item.label}
+        </span>
       </Link>
     );
   }

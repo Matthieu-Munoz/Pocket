@@ -22,7 +22,7 @@ describe("Dock (bars spec § Dock)", () => {
   it("is the main navigation landmark: 64px, fully round, 4px inner padding, below 600px only", () => {
     const html = dock();
     expect(html).toMatch(
-      /<nav aria-label="Navigation principale" class="pocket-dock h-dock[^"]*rounded-full px-1"/,
+      /<nav aria-label="Navigation principale" class="pocket-dock @container h-dock[^"]*rounded-full px-1/,
     );
     expect(html).toMatch(
       /class="fixed inset-x-4 bottom-\[calc\(--spacing\(4\)\+env\(safe-area-inset-bottom\)\)\][^"]*gap-2[^"]*medium:hidden"/,
@@ -42,7 +42,7 @@ describe("Dock (bars spec § Dock)", () => {
       /class="[^"]*h-dock-indicator[^"]*gap-1\.5[^"]*bg-nav-indicator ps-3 pe-4 text-on-nav-indicator/,
     );
     expect(current).toContain("--icon-fill:var(--icon-fill-selected)");
-    expect(current).toMatch(/pocket-dock-label">Activité</);
+    expect(current).toMatch(/pocket-dock-label[^"]*">Activité</);
   });
 
   it("names the other tabs by their label, with a tooltip, 48px or more", () => {
@@ -65,7 +65,7 @@ describe("Dock (bars spec § Dock)", () => {
     const add = html.indexOf('aria-label="Ajouter une dépense"');
     expect(add).toBeGreaterThan(nav);
     expect(html).toMatch(
-      /class="flex h-dock items-end pb-\[calc\(--spacing\(1\)-var\(--spacing-press-depth\)\)\][^"]*"><a[^>]*size-fab/,
+      /class="flex h-dock items-end[^"]*pb-\[calc\(--spacing\(1\)-var\(--spacing-press-depth\)\)\]"><a[^>]*size-fab/,
     );
   });
 
