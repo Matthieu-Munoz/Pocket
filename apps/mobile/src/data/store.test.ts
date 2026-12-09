@@ -1,5 +1,7 @@
 import {
   ApiError,
+  CONFLICT_MESSAGES,
+  DEVICE_MESSAGES,
   ERROR_MESSAGES,
   type ErrorCode,
   type Id,
@@ -8,7 +10,8 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { QueuedOp } from "./queue";
+import { isOnline } from "./network";
+import { type QueuedOp, type QueueState, txIdOf } from "./queue";
 import { createMemoryStorage, emptyQueue, type Storage } from "./storage";
 import {
   createDataStore,
@@ -18,7 +21,7 @@ import {
   SENDING_SHOWN_AFTER_MS,
   shownSyncStatus,
 } from "./store";
-import { bootstrapFixture, ids, tid, upsertBody } from "./test-fixtures";
+import { bootstrapFixture, ids, month, tid, upsertBody } from "./test-fixtures";
 import type { BalanceEngine } from "./view";
 
 const T1 = tid(1);
@@ -361,6 +364,72 @@ describe("sending the queue", () => {
     expect(store.getLocal().data?.failures[T1]?.reason).toBe("Compte supprimé");
   });
 
+  it("a delete behind a create that times out then is rejected takes the failed create with it", async () => {
+    const store = makeStore({ engine: undefined });
+    await storage.saveCache(bootstrapFixture());
+    await store.start();
+    const balance = () =>
+      store
+        .getLocal()
+        .data?.accounts.find((a) => a.id === ids.accounts.compteCourant)
+        ?.balance;
+    const before = balance();
+
+    // C goes out and never gets an answer; D is queued behind it.
+    server.setMode(new ApiError(0, "network", "x"));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    server.setMode("ok");
+    server.rejectWhen((op) =>
+      op.kind === "tx.upsert"
+        ? { code: "invalid", reason: "Compte supprimé" }
+        : { code: "not_found" },
+    );
+    await store.deleteTransaction(T1);
+    await flush();
+    expect(server.batches.at(-1)?.map((op) => op.kind)).toEqual([
+      "tx.upsert",
+      "tx.delete",
+    ]);
+
+    const shown = tx(store, T1);
+    expect(shown === undefined || shown.deletedAt !== null).toBe(true);
+    expect(await storage.loadQueue()).toEqual(emptyQueue());
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+    expect(balance()).toBe(before);
+  });
+
+  it.each(["not_found", "ok"] as const)(
+    "a delete queued while its create is in flight still goes when the create is rejected (delete answered %s)",
+    async (answer) => {
+      const store = await cachedStore();
+      server.rejectWhen((op) =>
+        op.kind === "tx.upsert"
+          ? { code: "conflict", reason: CONFLICT_MESSAGES.setupNotStarted }
+          : op.kind === "tx.delete" && answer === "not_found"
+            ? { code: "not_found" }
+            : null,
+      );
+      const release = server.hold();
+      await store.saveTransaction(T1, upsertBody());
+      await store.deleteTransaction(T1);
+      release();
+      await flush();
+      expect(server.batches.map((b) => b.map((op) => op.kind))).toEqual([
+        ["tx.upsert"],
+        ["tx.delete"],
+      ]);
+      expect((await storage.loadQueue()).pending).toEqual([]);
+      expect(store.getStatus()).toEqual({
+        state: "idle",
+        queued: 0,
+        failed: 0,
+      });
+      const shown = tx(store, T1);
+      expect(shown === undefined || shown.deletedAt !== null).toBe(true);
+    },
+  );
+
   it("only the code says not_found: a delete rejected with that text alone stays failed", async () => {
     const store = await cachedStore();
     server.rejectWhen((op) =>
@@ -390,6 +459,30 @@ describe("sending the queue", () => {
     const failures = store.getLocal().data?.failures;
     expect(failures?.[T1]?.reason).toBe(ERROR_MESSAGES.not_found);
     expect(failures?.[T2]?.reason).toBe(ERROR_MESSAGES.invalid);
+  });
+
+  it("150 queued ops go in two requests, 100 then 50", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    for (let i = 1; i <= 150; i++)
+      await store.saveTransaction(tid(`c${i}`), upsertBody());
+    store.setOnline(true);
+    await flush();
+    expect(server.batches.map((b) => b.length)).toEqual([100, 50]);
+    expect(server.batches.flat().map((op) => "id" in op && op.id)).toEqual(
+      Array.from({ length: 150 }, (_, i) => tid(`c${i + 1}`)),
+    );
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+  });
+
+  it("a kind the server doesn't handle yet shows the invalid request message, never its English reason", async () => {
+    const store = await cachedStore();
+    server.rejectWhen(() => ({ code: "invalid", reason: "unsupported" }));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    expect(store.getLocal().data?.failures[T1]?.reason).toBe(
+      ERROR_MESSAGES.invalid,
+    );
   });
 
   it("an invalid batch (400) fails only the ops that break the contract", async () => {
@@ -463,16 +556,108 @@ describe("network failures and retries", () => {
     expect(server.writes).toBe(1);
   });
 
-  it("server errors (5xx) and unreadable answers retry the same way", async () => {
+  it("a 5xx is not offline: it shows as sending while it backs off 5 s, then 30 s", async () => {
+    const store = await cachedStore();
+    server.setMode(new ApiError(500, "server", "x"));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    expect(store.getStatus()).toEqual({
+      state: "sending",
+      queued: 1,
+      failed: 0,
+    });
+    expect(clock.delays()).toEqual([5_000]);
+    // An unreadable answer is the server's too.
+    server.setMode(new ApiError(200, "bad_response", "x"));
+    await clock.fire();
+    expect(store.getStatus().state).toBe("sending");
+    expect(clock.delays()).toEqual([30_000]);
+
+    server.setMode("ok");
+    await clock.fire();
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+  });
+
+  it("the third 5xx in a row fails that batch's ops, which Réessayer sends again", async () => {
     const store = await cachedStore();
     server.setMode(new ApiError(503, "server", "x"));
     await store.saveTransaction(T1, upsertBody());
     await flush();
-    expect(clock.delays()).toEqual([5_000]);
-    server.setMode(new ApiError(200, "bad_response", "x"));
     await clock.fire();
-    expect(clock.delays()).toEqual([30_000]);
-    expect(store.getStatus().queued).toBe(1);
+    await clock.fire();
+    expect(server.batches).toHaveLength(3);
+    expect(clock.delays()).toEqual([]);
+    expect(store.getStatus()).toEqual({
+      state: "failed",
+      queued: 0,
+      failed: 1,
+    });
+    expect(store.getLocal().data?.failures[T1]?.reason).toBe(
+      ERROR_MESSAGES.server,
+    );
+
+    server.setMode("ok");
+    await store.retryFailed(T1);
+    await flush();
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+    expect(server.rows.get(T1)?.amount).toBe(1290);
+  });
+
+  it.each([401, 403, 404, 429])(
+    "a %i is handled like the network: offline backoff, nothing failed",
+    async (code) => {
+      const store = await cachedStore();
+      server.setMode(new ApiError(code, "server", "x"));
+      await store.saveTransaction(T1, upsertBody());
+      await flush();
+      expect(store.getStatus()).toEqual({
+        state: "offline",
+        queued: 1,
+        failed: 0,
+      });
+      await clock.fire();
+      await clock.fire();
+      await clock.fire();
+      expect(clock.delays()).toEqual([]);
+      expect(store.getStatus()).toEqual({
+        state: "offline",
+        queued: 1,
+        failed: 0,
+      });
+    },
+  );
+
+  it("a network failure between two 5xx starts the count again", async () => {
+    const store = await cachedStore();
+    server.setMode(new ApiError(500, "server", "x"));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    server.setMode(new ApiError(0, "network", "x"));
+    await clock.fire();
+    expect(store.getStatus().state).toBe("offline");
+    server.setMode(new ApiError(500, "server", "x"));
+    await store.syncNow();
+    await flush();
+    await clock.fire();
+    expect(store.getStatus()).toEqual({
+      state: "sending",
+      queued: 1,
+      failed: 0,
+    });
+  });
+
+  it("a 5xx failure may have reached the server: deleting the row still sends a delete", async () => {
+    const store = await cachedStore();
+    server.setMode(new ApiError(502, "server", "x"));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    await clock.fire();
+    await clock.fire();
+    expect(store.getStatus().failed).toBe(1);
+    server.setMode("ok");
+    await store.deleteTransaction(T1);
+    await flush();
+    expect(server.batches.at(-1)?.map((op) => op.kind)).toEqual(["tx.delete"]);
   });
 
   it("the same batch resent after a timeout gives one row per op, removed once", async () => {
@@ -540,6 +725,21 @@ describe("offline", () => {
     await flush();
     expect(server.batches).toHaveLength(1);
     expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+  });
+
+  it("online means connected: a network Android hasn't validated still sends", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    await store.saveTransaction(T1, upsertBody());
+    store.setOnline(
+      isOnline({ isConnected: true, isInternetReachable: false }),
+    );
+    await flush();
+    expect(server.batches).toHaveLength(1);
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+    expect(isOnline({ isConnected: false, isInternetReachable: true })).toBe(
+      false,
+    );
   });
 
   it("three expenses logged offline are sent once", async () => {
@@ -660,6 +860,60 @@ describe("cache and refresh", () => {
     expect(store.getLocal().error).toBeNull();
   });
 
+  it("an op acknowledged while a bootstrap is on its way, counting outside the cached months, is in the balance once", async () => {
+    // The server's bootstrap: balances over every row, transactions only for
+    // the cached months, computed when it answers.
+    const amount = 1290;
+    let answer: () => void = () => {};
+    const api: DataStoreDeps["api"] = {
+      sync: server.api.sync,
+      async bootstrap() {
+        await new Promise<void>((resolve) => {
+          answer = resolve;
+        });
+        const b = bootstrapFixture();
+        const counted = [...server.rows.values()].filter(
+          (t) => t.accountId === ids.accounts.compteCourant,
+        );
+        b.accounts = b.accounts.map((a) =>
+          a.id === ids.accounts.compteCourant
+            ? { ...a, balance: a.balance - counted.length * amount }
+            : a,
+        );
+        return b;
+      },
+    };
+    await storage.saveCache(bootstrapFixture());
+    const store = makeStore({ api, engine: undefined });
+    await store.start();
+    const balance = () =>
+      store
+        .getLocal()
+        .data?.accounts.find((a) => a.id === ids.accounts.compteCourant)
+        ?.balance;
+    const before = balance() ?? 0;
+
+    const refreshing = store.refresh();
+    await flush();
+    await store.saveTransaction(
+      T1,
+      upsertBody({ amount, countsFor: month("2027-01") }),
+    );
+    await flush();
+    answer();
+    await refreshing;
+    await flush();
+    expect(server.rows.has(T1)).toBe(true);
+    expect(balance()).toBe(before - amount);
+
+    // And after the next bootstrap, still once.
+    const again = store.refresh();
+    await flush();
+    answer();
+    await again;
+    expect(balance()).toBe(before - amount);
+  });
+
   it("listeners hear every change; snapshots are stable between changes", async () => {
     const store = await cachedStore();
     const listener = vi.fn();
@@ -700,5 +954,330 @@ describe("shownSyncStatus (Sync status: Sending over 300 ms)", () => {
   it("shows every other state at once", () => {
     expect(shownSyncStatus(offline, idle, 0)).toEqual(offline);
     expect(shownSyncStatus(idle, sending, 0)).toEqual(idle);
+  });
+});
+
+describe("a stored queue that can't be read", () => {
+  /** Memory storage whose loadQueue fails `n` times, counting saves. */
+  function flakyStorage(failLoads: number) {
+    const inner = createMemoryStorage();
+    let left = failLoads;
+    const saves: QueuedOp[][] = [];
+    const wrapped: Storage = {
+      ...inner,
+      loadCache: () => inner.loadCache(),
+      saveCache: (b) => inner.saveCache(b),
+      async loadQueue() {
+        if (left > 0) {
+          left--;
+          throw new Error("disk I/O error");
+        }
+        return inner.loadQueue();
+      },
+      async saveQueue(q) {
+        saves.push(q.pending);
+        return inner.saveQueue(q);
+      },
+    };
+    return { inner, storage: wrapped, saves };
+  }
+
+  const stored = (opId: Id, id: Id): QueuedOp => ({
+    op: { opId, kind: "tx.upsert", id, body: upsertBody() },
+    queuedAt: "2026-12-09T20:00:00.000Z",
+    attempted: false,
+    earlierAttempt: false,
+    failure: null,
+  });
+
+  it("is never overwritten: nothing is saved or sent until a load works, then both are kept", async () => {
+    const flaky = flakyStorage(3);
+    await flaky.inner.saveCache(bootstrapFixture());
+    await flaky.inner.saveQueue({
+      ...emptyQueue(),
+      pending: [stored(tid("q1"), T2), stored(tid("q2"), T3)],
+    });
+    storage = flaky.storage;
+    const store = makeStore();
+    await store.start(); // first load fails
+    await store.saveTransaction(T1, upsertBody()); // its save and send: two more
+    await flush();
+    expect(flaky.saves).toEqual([]);
+    expect(server.batches).toEqual([]);
+    expect(tx(store, T1)?.amount).toBe(1290);
+
+    // The next trigger reads the stored queue, keeps it first, then sends all.
+    await store.syncNow();
+    await flush();
+    const order = [tid("q1"), tid("q2"), tid("a1")];
+    expect(flaky.saves[0]?.map((o) => o.op.opId)).toEqual(order);
+    expect(server.batches.flat().map((op) => op.opId)).toEqual(order);
+    expect((await flaky.inner.loadQueue()).sent.map((o) => o.op.opId)).toEqual(
+      order,
+    );
+  });
+
+  it("while storage fails, what is queued shows as failed, not silently lost", async () => {
+    const flaky = flakyStorage(Number.POSITIVE_INFINITY);
+    await flaky.inner.saveCache(bootstrapFixture());
+    storage = flaky.storage;
+    const store = makeStore();
+    await store.start();
+    expect(store.getStatus()).toEqual({
+      state: "failed",
+      queued: 0,
+      failed: 0,
+      storageTrouble: true,
+    });
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    expect(store.getStatus()).toEqual({
+      state: "failed",
+      queued: 0,
+      failed: 1,
+      storageTrouble: true,
+    });
+    expect(store.getLocal().data?.delivery[T1]).toBe("failed");
+    expect(store.getLocal().data?.failures[T1]?.reason).toBe(
+      DEVICE_MESSAGES.storage,
+    );
+  });
+
+  it("a queue save that fails shows as failed until one works", async () => {
+    let broken = true;
+    const inner = createMemoryStorage();
+    await inner.saveCache(bootstrapFixture());
+    storage = {
+      ...inner,
+      loadCache: () => inner.loadCache(),
+      saveCache: (b) => inner.saveCache(b),
+      loadQueue: () => inner.loadQueue(),
+      async saveQueue(q) {
+        if (broken) throw new Error("disk full");
+        return inner.saveQueue(q);
+      },
+    };
+    const store = makeStore();
+    await store.start();
+    store.setOnline(false);
+    await store.saveTransaction(T1, upsertBody());
+    expect(store.getStatus()).toEqual({
+      state: "failed",
+      queued: 0,
+      failed: 1,
+      storageTrouble: true,
+    });
+    expect(store.getLocal().data?.delivery[T1]).toBe("failed");
+    broken = false;
+    await store.saveTransaction(T2, upsertBody());
+    expect(store.getStatus()).toEqual({
+      state: "offline",
+      queued: 2,
+      failed: 0,
+    });
+    expect((await inner.loadQueue()).pending).toHaveLength(2);
+  });
+
+  /** Memory storage whose reads and writes can be broken at will. */
+  function switchable() {
+    const inner = createMemoryStorage();
+    const broken = { load: false, save: false };
+    let saves = 0;
+    const stored: QueueState[] = [];
+    const wrapped: Storage = {
+      loadCache: () => inner.loadCache(),
+      saveCache: (b) => inner.saveCache(b),
+      async loadQueue() {
+        if (broken.load) throw new Error("disk I/O error");
+        return inner.loadQueue();
+      },
+      async saveQueue(q) {
+        saves++;
+        if (broken.save) throw new Error("disk full");
+        stored.push(structuredClone(q));
+        return inner.saveQueue(q);
+      },
+    };
+    return {
+      inner,
+      storage: wrapped,
+      broken,
+      /** Every queue a save stored, in order. */
+      stored,
+      get saves() {
+        return saves;
+      },
+    };
+  }
+
+  it("ops failed by storage are stored as they were: never saved failed once a save works", async () => {
+    const sw = switchable();
+    await sw.inner.saveCache(bootstrapFixture());
+    storage = sw.storage;
+    const store = makeStore();
+    await store.start();
+    store.setOnline(false);
+    sw.broken.save = true;
+    await store.saveTransaction(T1, upsertBody());
+    expect(store.getLocal().data?.delivery[T1]).toBe("failed");
+    sw.broken.save = false;
+    await store.saveTransaction(T2, upsertBody());
+    expect(sw.stored.length).toBeGreaterThan(0);
+    for (const q of sw.stored)
+      expect(q.pending.map((o) => o.failure)).toEqual([null, null]);
+  });
+
+  it("a failed save is tried again by the backoff timer, then the queue goes", async () => {
+    const sw = switchable();
+    await sw.inner.saveCache(bootstrapFixture());
+    storage = sw.storage;
+    const store = makeStore();
+    await store.start();
+    sw.broken.save = true;
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    expect(server.batches).toEqual([]);
+    expect(clock.delays()).toEqual([5_000]);
+    sw.broken.save = false;
+    await clock.fire();
+    expect(server.batches.flat().map((op) => op.kind)).toEqual(["tx.upsert"]);
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+  });
+
+  it("a launch that can't read the queue says so until a trigger can, then shows the stored ops", async () => {
+    const sw = switchable();
+    await sw.inner.saveCache(bootstrapFixture());
+    await sw.inner.saveQueue({
+      ...emptyQueue(),
+      pending: [stored(tid("q1"), T2)],
+    });
+    sw.broken.load = true;
+    storage = sw.storage;
+    const store = makeStore();
+    await store.start();
+    await store.syncNow();
+    expect(store.getStatus()).toMatchObject({
+      state: "failed",
+      storageTrouble: true,
+    });
+    sw.broken.load = false;
+    await store.syncNow();
+    await flush();
+    expect(tx(store, T2)?.amount).toBe(1290);
+    expect(server.batches.flat().map((op) => op.opId)).toEqual([tid("q1")]);
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+  });
+
+  it("Réessayer reads and saves the queue again", async () => {
+    const sw = switchable();
+    await sw.inner.saveCache(bootstrapFixture());
+    await sw.inner.saveQueue({
+      ...emptyQueue(),
+      pending: [stored(tid("q1"), T2)],
+    });
+    sw.broken.load = true;
+    storage = sw.storage;
+    const store = makeStore();
+    await store.start();
+    store.setOnline(false);
+    await store.saveTransaction(T1, upsertBody());
+    expect(store.getLocal().data?.delivery[T1]).toBe("failed");
+    sw.broken.load = false;
+    await store.retryFailed(T1);
+    expect(
+      (await sw.inner.loadQueue()).pending.map((o) => [
+        txIdOf(o.op),
+        o.failure,
+      ]),
+    ).toEqual([
+      [T2, null],
+      [T1, null],
+    ]);
+    expect(store.getStatus()).toEqual({
+      state: "offline",
+      queued: 2,
+      failed: 0,
+    });
+  });
+
+  it("a send whose attempted mark can't be stored doesn't go", async () => {
+    const sw = switchable();
+    await sw.inner.saveCache(bootstrapFixture());
+    storage = sw.storage;
+    const store = makeStore();
+    await store.start();
+    store.setOnline(false);
+    await store.saveTransaction(T1, upsertBody());
+    sw.broken.save = true;
+    store.setOnline(true);
+    await flush();
+    expect(server.batches).toEqual([]);
+    expect(store.getStatus().state).toBe("failed");
+  });
+
+  it("ops acknowledged before launch, read after a fresh bootstrap, aren't counted twice", async () => {
+    const amount = 1290;
+    const sw = switchable();
+    await sw.inner.saveCache(bootstrapFixture());
+    await sw.inner.saveQueue({
+      ...emptyQueue(),
+      sent: [
+        {
+          ...stored(tid("s1"), T1),
+          op: {
+            opId: tid("s1"),
+            kind: "tx.upsert",
+            id: T1,
+            body: upsertBody({ amount, countsFor: month("2027-01") }),
+          },
+          attempted: true,
+        },
+      ],
+    });
+    sw.broken.load = true;
+    storage = sw.storage;
+    // The server has T1 (outside the cached months): only its balance shows it.
+    const store = makeStore({
+      engine: undefined,
+      api: {
+        sync: server.api.sync,
+        async bootstrap() {
+          const b = bootstrapFixture();
+          b.accounts = b.accounts.map((a) =>
+            a.id === ids.accounts.compteCourant
+              ? { ...a, balance: a.balance - amount }
+              : a,
+          );
+          return b;
+        },
+      },
+    });
+    await store.start();
+    const balance = () =>
+      store
+        .getLocal()
+        .data?.accounts.find((a) => a.id === ids.accounts.compteCourant)
+        ?.balance;
+    const before = balance() ?? 0;
+    await store.refresh();
+    sw.broken.load = false;
+    await store.syncNow();
+    await flush();
+    expect(balance()).toBe(before - amount);
+  });
+
+  it("rows set aside as unreadable are counted in the status", async () => {
+    const inner = createMemoryStorage();
+    await inner.saveCache(bootstrapFixture());
+    storage = { ...inner, unreadableCount: async () => 2 };
+    const store = makeStore();
+    await store.start();
+    await flush();
+    expect(store.getStatus()).toEqual({
+      state: "idle",
+      queued: 0,
+      failed: 0,
+      unreadable: 2,
+    });
   });
 });

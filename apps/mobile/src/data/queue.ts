@@ -103,9 +103,25 @@ function lastIndexFor(q: QueueState, id: Id): number {
   return q.pending.findLastIndex(isFor(id));
 }
 
-/** What to send, in order: everything pending except failed ops. */
+/**
+ * What to send, in order: everything pending except failed ops and the
+ * upserts and restores that follow a failed op of the same transaction (a
+ * restore sent while the delete before it failed would be undone by
+ * _Réessayer_). Those wait for _Réessayer_ or _Supprimer_ on the failure. A
+ * `tx.delete` always goes: it supersedes the failed ops before it, which
+ * leave with it once it settles (`applyResults`).
+ */
 export function sendable(q: QueueState): SyncOp[] {
-  return q.pending.filter((o) => o.failure === null).map((o) => o.op);
+  const held = new Set<Id>();
+  const ops: SyncOp[] = [];
+  for (const o of q.pending) {
+    const id = txIdOf(o.op);
+    if (o.failure !== null) {
+      if (id !== null) held.add(id);
+    } else if (id === null || o.op.kind === "tx.delete" || !held.has(id))
+      ops.push(o.op);
+  }
+  return ops;
 }
 
 /**
@@ -219,20 +235,85 @@ export function markAttempted(q: QueueState, opIds: Id[]): QueueState {
  * server says it never did. It leaves the queue without going to `sent`, so
  * it never counts as the transaction being on the server (an undo then
  * queues no `tx.restore` the server would reject forever).
+ *
+ * A delete that settles (`ok` or `not_found`) supersedes the ops before it
+ * for its transaction that failed (a create sent, timed out, then rejected
+ * in the same answer as the delete behind it): they leave with it, as
+ * `enqueueDelete` drops the ones already failed, or the row would come back.
  */
 export function applyResults(q: QueueState, results: SyncResult[]): QueueState {
   const byOpId = new Map(results.map((r) => [r.opId, r]));
-  const pending: QueuedOp[] = [];
+  const kept: { o: QueuedOp; at: number }[] = [];
   const sent = [...q.sent];
-  for (const o of q.pending) {
+  /** Transaction → position of its last settled delete. */
+  const settled = new Map<Id, number>();
+  q.pending.forEach((o, at) => {
     const result = byOpId.get(o.op.opId);
-    if (!result) pending.push(o);
+    if (!result) kept.push({ o, at });
     else if (result.status === "ok") sent.push({ ...o, failure: null });
-    else if (result.code === "not_found" && o.op.kind === "tx.delete") continue;
-    else
-      pending.push({ ...o, failure: result.reason ?? ERROR_MESSAGES.invalid });
-  }
+    else if (result.code === "not_found" && o.op.kind === "tx.delete") {
+      /* done */
+    } else
+      kept.push({
+        o: { ...o, failure: result.reason ?? ERROR_MESSAGES.invalid },
+        at,
+      });
+    if (
+      o.op.kind === "tx.delete" &&
+      (result?.status === "ok" || result?.code === "not_found")
+    )
+      settled.set(o.op.id, at);
+  });
+  const superseded = ({ o, at }: { o: QueuedOp; at: number }) => {
+    const id = txIdOf(o.op);
+    const deleteAt = id === null ? undefined : settled.get(id);
+    return deleteAt !== undefined && at < deleteAt && o.failure !== null;
+  };
+  const pending = kept.filter((k) => !superseded(k)).map((k) => k.o);
   return { ...q, pending, sent };
+}
+
+/**
+ * These ops stop with `reason` until _Réessayer_, without an answer of the
+ * server's for them: it kept failing (a 5xx after the retries), or the phone
+ * couldn't store the queue. One that was attempted may have been applied, so
+ * it keeps counting as possibly there (`earlierAttempt`): a delete of the
+ * transaction still goes out.
+ */
+export function failOps(
+  q: QueueState,
+  opIds: Id[],
+  reason: string,
+): QueueState {
+  const ids = new Set(opIds);
+  return {
+    ...q,
+    pending: q.pending.map((o) =>
+      ids.has(o.op.opId) && o.failure === null
+        ? {
+            ...o,
+            failure: reason,
+            earlierAttempt: o.earlierAttempt || o.attempted,
+          }
+        : o,
+    ),
+  };
+}
+
+/** Takes back `failOps` for these ops (still failed with `reason`): they go as they were. */
+export function unfailOps(
+  q: QueueState,
+  opIds: ReadonlySet<Id>,
+  reason: string,
+): QueueState {
+  return {
+    ...q,
+    pending: q.pending.map((o) =>
+      opIds.has(o.op.opId) && o.failure === reason
+        ? { ...o, failure: null }
+        : o,
+    ),
+  };
 }
 
 /** _Réessayer_: the failed ops of this transaction go again, under new op ids. */
