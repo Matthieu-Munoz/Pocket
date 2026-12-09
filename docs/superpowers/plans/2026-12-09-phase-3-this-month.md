@@ -106,6 +106,39 @@ The owner asked for every open question to be answered before 3a. These win over
 - **Emulator in 3a:** only mobile-plan-setup uses it (Task P2 Step 3), inside the lock. mobile-month-data has no emulator step.
 - **Lane notes** passed to the wave workflow: api-month and mobile-month-data write the assertions that need engine figures as `it.todo` with the values in their titles (the orchestrator turns them on between waves) and use `serverToday` / `monthClosedMessage` from K1; home-shared owns its two files in `packages/shared/src/ui/` although that folder is otherwise orchestrator-owned; mobile-plan-setup touches `_layout.tsx` only for the first-run redirect.
 
+### Wave 3a, first run, and what was settled from it (orchestrator, 9 December)
+
+**What happened.** The first `pocket-wave` run (`wf_d7ff6a4e-b6a`, 20 agents) started every lane agent with its working directory at the repo root. The desktop app's guard refuses writes into `.claude/worktrees/*` from such a session ("another session's worktree"), and the lanes rightly didn't work around it. Results:
+
+- **engine-month:** E1–E4 committed (`040011a`). Its review fix was written as a tested patch outside the worktree. The orchestrator merged the lane and applied the patch (`825adbc`). Shared: 551 passed, 24 todo, which are the Phase 4 ones.
+- **mobile-month-data:** D1–D3 done and reviewed (`bd8bb77`), then merged. The orchestrator turned on its three engine-figure tests and split `retrySync()` (the sync sheet's _Réessayer_) from `syncNow()` (send only), so a plain sync never retries failed ops (`178493b`).
+- **home-shared and api-month:** nothing written.
+- **mobile-plan-setup:** pure setup and plan logic committed (`ba14dcf`); no screens.
+
+**Rerun.** These three lanes run again through `agent(..., { isolation: "worktree" })`. Each agent gets a worktree of its own, starts from `phase-3`, which now holds the engine, and merges its `p3/<lane>` branch. It copies the lane's `.env`, `apps/web/.env.local` and `apps/mobile/.env` from `.claude/worktrees/<lane>/`, which keeps the lane's database and port. Its report names its branch, and the fix round merges that branch into its own fresh worktree. `.claude/workflows/pocket-wave.js` gets the same change.
+
+Decisions (these win over the lane sections below):
+
+- **A weekly line's extra shows on one week only:** the Europe/Paris week of the override's `updatedAt`, held inside the month (moved before the month: its first week; after: its last). Accepted limits: two moves in different weeks share one row, so the whole extra shows on the latest move's week; an undo or a Plan edit rewrites `updatedAt`, so the restored extra shows on the week of the undo or edit. The amounts are always exact.
+- **The engine is on `phase-3` now.** api-month and the remaining lanes use real figures: no `it.todo` for engine values, no `skipIf`, and no catch of `NotImplementedError`.
+- **api-month must also cover what its review raised:**
+  - A2: the soft-deleted rows of a line go into `automaticToLog`, so a deleted automatic entry is never logged again. The partial unique index ignores deleted rows.
+  - A3: a savings line writes a `transfer` to the pot's account and `toPotId`. A date after today is a 400 `futureDate`, though validating early is allowed. Sync's `due.validate` and `due.skip` go through the same services, idempotent by op id; a closed month answers `rejected` with `conflict`. A skip in a closed month is a 409 with `monthClosedMessage`.
+- **Copy** (added to 09-content):
+  - The upcoming row's relative date is _Demain_, then _Le [jour]_. There is no _Dans [n] jours_: Home's wireframe shows _Le 12_ two days ahead, and the stray examples in pocket-components, patterns and 03-typography are fixed.
+  - Moving from a negative hero: _29,17 € pris sur Provision assurance auto_.
+  - A closed month whose negative leftover was covered from a pot: _Clôturé, couvert par la poche [poche]_.
+  - Subscription units: _tous les 3 mois (5 € par mois)_ and the like; _une fois_ for a once line.
+- **The hero's spoken label for another month names no year** (home.md: _Marge prévue pour janvier_).
+- **_Valider_'s accessible name is _Valider Électricité_** (pocket-components § Upcoming row). The row itself already speaks the amount.
+- **mobile-plan-setup:**
+  - It may add a navigation-icon choice (`back` | `close`) to `ui/system/Screen.tsx` and declare `plan/group/[id]` as a `transparentModal` in `_layout.tsx`.
+  - Launch opens setup only at the start-day step (setup.md § Entry points, as the web does); plan Task P1's "an unfinished setup opens /setup/<step>" is dropped. Until mobile-home lands, Plan shows _Reprendre les premiers pas_ while setup is unfinished.
+  - A step not in today's steps redirects to the resume step.
+  - The step-6 preview counts unchecked income, bill and savings lines at their planned amounts and checked lines at the amounts entered; carried in is 0 in the first month.
+- **Follow-up after Phase 3, not now:** move the setup copy that mobile-plan-setup copied from the web (step titles, dialog titles, `sinceSentence`, `potsCheck`, `startDayPreview`) into `packages/shared/src/ui/`, so the two apps can't drift.
+- **A failed skip** shows only through the sync status in Phase 3, with no marker on the item.
+
 ---
 
 ## Lane engine-month (wave 3a)
