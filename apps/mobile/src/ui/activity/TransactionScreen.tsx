@@ -19,13 +19,7 @@ import {
   DropdownMenuPopup,
 } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
-import {
-  ERROR_MESSAGES,
-  type Id,
-  POCKET_TIME_ZONE,
-  type Transaction,
-  todayIn,
-} from "@pocket/shared";
+import { ERROR_MESSAGES, type Id, type Transaction } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { useMemo, useRef, useState } from "react";
@@ -33,6 +27,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type LocalData, useLocalData } from "@/data/local";
 import { retryFailed } from "@/data/mutations";
+import { deviceToday } from "@/data/today";
 import { textStyle } from "../fonts";
 import { rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
@@ -130,7 +125,7 @@ function Detail({
   onDelete: () => void;
 }) {
   const { colors, pocket } = useTheme();
-  const today = todayIn(POCKET_TIME_ZONE, new Date());
+  const today = deviceToday();
   const detail = useMemo(() => {
     const rules = rulesOrDefault(data.rules, today);
     return transactionDetail(tx, rowContext({ ...data, rules }, today));

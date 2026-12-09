@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deviceToday } from "./today";
 
@@ -43,5 +45,25 @@ describe("deviceToday", () => {
       vi.stubEnv("EXPO_PUBLIC_POCKET_TODAY", value);
       expect(deviceToday(MARCH)).toBe("2027-03-01");
     }
+  });
+});
+
+describe("every screen reads today through deviceToday()", () => {
+  const SRC = join(import.meta.dirname, "..");
+  const files = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) return files(path);
+      return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
+    });
+
+  it("no source file but data/today.ts calls todayIn() itself", () => {
+    // Otherwise EXPO_PUBLIC_POCKET_TODAY pins part of the app only: an
+    // expense was dated by the device clock and listed under Hier.
+    const offenders = files(SRC)
+      .filter((path) => !path.endsWith(join("data", "today.ts")))
+      .filter((path) => /\btodayIn\(/.test(readFileSync(path, "utf8")))
+      .map((path) => path.slice(SRC.length + 1));
+    expect(offenders).toEqual([]);
   });
 });

@@ -19,8 +19,6 @@ import {
   type MonthKey,
   monthSwitcherText,
   monthWords,
-  POCKET_TIME_ZONE,
-  todayIn,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import {
@@ -34,6 +32,7 @@ import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { type LocalData, useLocalData } from "@/data/local";
 import { refresh } from "@/data/sync";
+import { deviceToday } from "@/data/today";
 import { COPY } from "../copy";
 import { MonthNote, MonthSwitcher } from "../plan/MonthSwitcher";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
@@ -69,9 +68,9 @@ import { hiddenFetched, useOlderMonth } from "./useOlderMonth";
 /** _Ajouter une dépense_ (09-content § Navigation and titles: the Add button's name). */
 const ADD_LABEL = C.addExpense;
 
-/** Today in Europe/Paris, read again when the screen renders. */
+/** Today (`deviceToday`: the pinned day in a dev build), read again when the screen renders. */
 function useToday(): IsoDate {
-  return todayIn(POCKET_TIME_ZONE, new Date());
+  return deviceToday();
 }
 
 export function ActivityScreen() {
