@@ -8,7 +8,9 @@
 //   resent op answers its stored result and writes nothing.
 // - An op that fails is answered on its own and the rest of the batch goes on:
 //   - a ServiceError (validation, an unknown account or id) answers
-//     `rejected` with its code and French message, recorded;
+//     `rejected` with its code and French message, recorded, except
+//     `setupNotStarted` (before the start day): not recorded, so the same op
+//     resent after setup is applied;
 //   - a Postgres data or constraint error (classes 22 and 23) answers
 //     `rejected` `conflict` (23505, 23503) or `invalid`, recorded;
 //   - anything else (a deadlock, a lost connection, a bug) answers `rejected`
@@ -21,6 +23,7 @@
 import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
 import {
+  CONFLICT_MESSAGES,
   ERROR_MESSAGES,
   type Id,
   type IsoDate,
@@ -104,7 +107,10 @@ function failure(
     reason,
   });
   if (error instanceof ServiceError) {
-    return { result: rejected(error.code, error.message), record: true };
+    // Before the start day is a passing state: the same op goes through
+    // once setup has chosen it, so it isn't recorded.
+    const passing = error.message === CONFLICT_MESSAGES.setupNotStarted;
+    return { result: rejected(error.code, error.message), record: !passing };
   }
   const code = pgCode(error);
   if (code === "23505" || code === "23503") {

@@ -1,12 +1,13 @@
 // Before setup's start day there are no `month_start_rules`, so no budget
 // month (hardening plan, Decisions: before the start day). Writes that need
 // one answer 409 `setupNotStarted`; bootstrap answers an empty bundle.
-import { type Db, schema } from "@pocket/db";
+import { type Db, schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
   type ApiRouteName,
   apiRoutes,
   CONFLICT_MESSAGES,
+  type MonthKey,
   newId,
   POCKET_TIME_ZONE,
   todayIn,
@@ -137,5 +138,43 @@ describe("before the start day", () => {
     expect(b.transactions).toEqual([]);
     expect(b.rules).toEqual([]);
     expect(b.accounts.map((a) => a.id)).toEqual([account.id]);
+  });
+});
+
+describe("then the start day is chosen", () => {
+  it("a synced op rejected with setupNotStarted isn't recorded: the same op resent after setup is applied", async () => {
+    const opId = newId();
+    const id = newId();
+    const ops = [{ opId, kind: "tx.upsert", id, body: expense }];
+    const before = await call("sync", { body: { ops } });
+    expect(before.json.results).toEqual([
+      {
+        opId,
+        status: "rejected",
+        code: "conflict",
+        reason: CONFLICT_MESSAGES.setupNotStarted,
+      },
+    ]);
+    expect(
+      await t.db
+        .select()
+        .from(schema.syncOps)
+        .where(sql`${schema.syncOps.opId} = ${opId}`),
+    ).toEqual([]);
+
+    await t.db
+      .insert(schema.monthStartRules)
+      .values({ fromMonth: "2026-01" as MonthKey, startDay: 1 });
+
+    const after = await call("sync", { body: { ops } });
+    expect(after).toEqual({
+      status: 200,
+      json: { results: [{ opId, status: "ok" }] },
+    });
+    const [row] = await t.db
+      .select()
+      .from(schema.transactions)
+      .where(sql`${schema.transactions.id} = ${id}`);
+    expect(row).toMatchObject({ amount: 1290, clientOpId: opId });
   });
 });
