@@ -19,9 +19,16 @@
 //   plan edits: online only (patterns.md § Offline and sync), written through
 //   the API, then shown at once by patching the cached overrides until the
 //   next bootstrap.
+// - Pots (Phase 4 plan): _C’est fait_ is queued like a create (its transfer);
+//   a pot-paid expense carries the id of its repay. Editing, deleting and
+//   restoring a pending transfer, and correcting a balance online, go through
+//   the API and patch the cache the same way. Offline, a corrected balance is
+//   queued as an adjustment; _C’est le même solde_ is online only.
 import {
+  type AccountCorrectResponse,
   type ApiClient,
   ApiError,
+  accountCorrectRequestSchema,
   type BootstrapResponse,
   type Cents,
   DEVICE_MESSAGES,
@@ -31,13 +38,17 @@ import {
   dueValidateRequestSchema,
   ERROR_MESSAGES,
   type Id,
+  type IsoDate,
   type LineOverride,
   type MonthKey,
   type MonthSummary,
   newId as makeId,
+  type PendingTransfer,
   type PlanMoveRequest,
   type PlanMoveResponse,
   type PreviousOverride,
+  pendingTransferDoneSchema,
+  pendingTransferPatchSchema,
   planMoveRequestSchema,
   SYNC_BATCH_MAX,
   type SyncResult,
@@ -51,6 +62,7 @@ import {
   dropSkips,
   enqueueDelete,
   enqueueSkip,
+  enqueueTransferDone,
   enqueueUpsert,
   enqueueValidate,
   failOps,
@@ -67,7 +79,7 @@ import {
   unfailOps,
 } from "./queue";
 import { emptyQueue, type Storage } from "./storage";
-import { applyQueue, type BalanceEngine, type LocalData } from "./view";
+import { applyQueue, type BalanceEngine, ENGINE, type LocalData } from "./view";
 
 const RETRY_DELAYS = [5_000, 30_000, 120_000];
 
@@ -146,6 +158,10 @@ export type StoreApi = Pick<
   | "lineOverridesPut"
   | "lineOverridesDelete"
   | "monthSummary"
+  | "transfersUpdate"
+  | "transfersDelete"
+  | "transfersRestore"
+  | "accountsCorrect"
 >;
 
 export type DataStoreDeps = {
@@ -195,6 +211,34 @@ export type DataStore = {
   undoMove(previous: PreviousOverride[]): Promise<void>;
   /** A month's Home bundle from the server (online only: throws the network `ApiError` offline). */
   monthSummary(month: MonthKey): Promise<MonthSummary>;
+  /**
+   * _C’est fait_ on a pending transfer: queued (works offline) as the create
+   * of its transfer, dated `date`. Undo is `deleteTransaction` of the
+   * returned id (unsent: nothing is ever sent).
+   */
+  markTransferDone(
+    pendingId: Id,
+    date: IsoDate,
+  ): Promise<{ transactionId: Id; queuedOffline: boolean }>;
+  /** A pending transfer's amount (online only: throws the network `ApiError` offline). */
+  updatePending(id: Id, amount: Cents): Promise<PendingTransfer>;
+  /** _Supprimer_ on a pending transfer (online only); its expense counts in the month again. */
+  deletePending(id: Id): Promise<PendingTransfer>;
+  /** _Annuler_ after `deletePending` (online only). */
+  restorePending(id: Id): Promise<PendingTransfer>;
+  /**
+   * _Corriger le solde_ (of the pot, with `potId`): online through the
+   * route, which also sets _Vérifié le_; offline, the gap from the phone's
+   * balance is queued as an adjustment dated `today`. The same balance
+   * offline throws the network `ApiError` (_Disponible en ligne_).
+   * `transactionId`: the adjustment, null when nothing was adjusted.
+   */
+  correctBalance(args: {
+    accountId: Id;
+    balance: Cents;
+    potId?: Id;
+    today: IsoDate;
+  }): Promise<{ transactionId: Id | null; queuedOffline: boolean }>;
   /** Connected, and the last sync reached the server. */
   isOnline(): boolean;
   /** _Réessayer_ on a failed row: its failed ops go again (storage is read and saved first, offline too). */
@@ -261,6 +305,78 @@ function withOverrides(
     if (change.amount !== null) next = [...next, change as LineOverride];
   }
   return next;
+}
+
+/**
+ * The cache with a pending transfer as the server answered it (an edit, a
+ * delete or a restore): the row, its pot's owed back, and, for a `potRepay`,
+ * whether its expense is paid from the pot (a deleted repay clears it).
+ */
+function withPending(
+  cache: BootstrapResponse,
+  row: PendingTransfer,
+  engine: BalanceEngine,
+): BootstrapResponse {
+  const before = cache.pendingTransfers.find((p) => p.id === row.id);
+  const pendingTransfers = before
+    ? cache.pendingTransfers.map((p) => (p.id === row.id ? row : p))
+    : [...cache.pendingTransfers, row];
+  const starts = new Map(cache.accounts.map((a) => [a.id, a.startingDate]));
+  const touched = new Set([before?.fromPotId, row.fromPotId]);
+  const pots = cache.pots.map((pot) => {
+    const start = starts.get(pot.accountId);
+    if (!touched.has(pot.id) || start === undefined) return pot;
+    const owed = (pending: PendingTransfer[]) =>
+      engine.potBalance(pot, [], pending, start).owedBack;
+    const delta = owed(pendingTransfers) - owed(cache.pendingTransfers);
+    return delta === 0 ? pot : { ...pot, owedBack: pot.owedBack + delta };
+  });
+  const source = row.kind === "potRepay" ? row.sourceTransactionId : null;
+  const transactions =
+    source === null
+      ? cache.transactions
+      : cache.transactions.map((t) =>
+          t.id === source
+            ? { ...t, paidFromPotId: row.deletedAt ? null : row.fromPotId }
+            : t,
+        );
+  return { ...cache, pendingTransfers, pots, transactions };
+}
+
+/**
+ * The cache with a correction the route answered: its adjustment (if any),
+ * which moves the account (and the pot) by its amount, and _Vérifié le_.
+ * The account's balance is moved rather than replaced: the server's may
+ * already count ops the phone still applies on top of the cache.
+ */
+function withCorrection(
+  cache: BootstrapResponse,
+  answer: AccountCorrectResponse,
+  potId: Id | null,
+): BootstrapResponse {
+  const tx = answer.transaction;
+  const gap = tx?.amount ?? 0;
+  return {
+    ...cache,
+    accounts: cache.accounts.map((a) =>
+      a.id === answer.account.id
+        ? {
+            ...a,
+            checkedOn: answer.account.checkedOn,
+            balance: a.balance + gap,
+          }
+        : a,
+    ),
+    pots:
+      potId === null || gap === 0
+        ? cache.pots
+        : cache.pots.map((p) =>
+            p.id === potId ? { ...p, balance: p.balance + gap } : p,
+          ),
+    transactions: tx
+      ? [...cache.transactions.filter((t) => t.id !== tx.id), tx]
+      : cache.transactions,
+  };
 }
 
 /**
@@ -692,16 +808,104 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
    * on its way may predate the write, so the fetch waits for it and goes
    * again.
    */
-  async function patchOverrides(
-    changes: Parameters<typeof withOverrides>[1],
+  async function patchCache(
+    change: (cached: BootstrapResponse) => BootstrapResponse,
   ): Promise<void> {
     if (cache) {
-      cache = { ...cache, overrides: withOverrides(cache.overrides, changes) };
+      cache = change(cache);
       emit();
       await storage.saveCache(cache).catch(noop);
     }
     const running = refreshing;
     void (running ? running.catch(noop).then(refresh) : refresh()).catch(noop);
+  }
+
+  function patchOverrides(
+    changes: Parameters<typeof withOverrides>[1],
+  ): Promise<void> {
+    return patchCache((c) => ({
+      ...c,
+      overrides: withOverrides(c.overrides, changes),
+    }));
+  }
+
+  /**
+   * These acknowledged ops into the cache, as the server has them, and out of
+   * `sent`: a later write the server made over them (a route's answer) is then
+   * not redone by replaying them. The cache is stored before the queue: a
+   * crash between the two replays them on a cache that has them, which
+   * changes nothing.
+   */
+  async function foldSent(opIds: ReadonlySet<Id>): Promise<void> {
+    const ops = queue.sent.filter((o) => opIds.has(o.op.opId));
+    if (!cache || ops.length === 0) return;
+    const {
+      delivery: _delivery,
+      failures: _failures,
+      ...folded
+    } = applyQueue(cache, { pending: [], sent: ops, parked: null }, engine);
+    cache = folded;
+    queue = forgetSent(queue, opIds);
+    emit();
+    await storage.saveCache(folded).catch(noop);
+    await persistQueue();
+  }
+
+  /**
+   * An online write to a pending transfer: what is queued lands first (the
+   * row may be the queue's), then the answer patches the cache. The ops
+   * acknowledged before the route ran are folded into the cache first: the
+   * answer is over them, and an expense's upsert replayed on top would
+   * rebuild the repay the route just edited or deleted.
+   */
+  async function writePending(
+    call: () => Promise<{ pendingTransfer: PendingTransfer }>,
+  ): Promise<PendingTransfer> {
+    await start();
+    if (!isOnline()) throw offlineError();
+    await syncNow();
+    const landed = new Set(queue.sent.map((o) => o.op.opId));
+    const { pendingTransfer } = await call();
+    await foldSent(landed);
+    await patchCache((c) => withPending(c, pendingTransfer, engine ?? ENGINE));
+    return pendingTransfer;
+  }
+
+  /**
+   * What the ops the server doesn't have yet (still queued, failed, parked)
+   * move this account's balance, or this pot's, by on the phone: its balance
+   * with the whole queue − with only what the server acknowledged.
+   */
+  function queuedShift(accountId: Id, potId: Id | null): number {
+    const data = computeLocal().data;
+    if (!cache || !data) return 0;
+    const acknowledged = applyQueue(
+      cache,
+      { pending: [], sent: queue.sent, parked: null },
+      engine,
+    );
+    const balanceIn = (d: LocalData) =>
+      potId === null
+        ? d.accounts.find((a) => a.id === accountId)?.balance
+        : d.pots.find((p) => p.id === potId)?.balance;
+    const phone = balanceIn(data);
+    const server = balanceIn(acknowledged);
+    return phone === undefined || server === undefined ? 0 : phone - server;
+  }
+
+  /**
+   * The id of the `potRepay` a pot-paid expense names: its live row's (the
+   * server's, or the queue's), else a new one.
+   */
+  function repayIdFor(id: Id): Id {
+    const data = computeLocal().data;
+    const row = data?.pendingTransfers.find(
+      (p) =>
+        p.kind === "potRepay" &&
+        p.sourceTransactionId === id &&
+        p.deletedAt === null,
+    );
+    return row?.id ?? newId();
   }
 
   /** Each override back to `amount` (PUT), or deleted when null (DELETE; already gone is fine). */
@@ -749,7 +953,17 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
           checked.error.issues[0]?.message ?? ERROR_MESSAGES.invalid,
         );
       const queuedOffline = !online || unreachable;
-      await mutate((q, ctx) => enqueueUpsert(q, id, checked.data, ctx));
+      let valid = checked.data;
+      // A pot payment names its repay, so a replay and the phone's copy agree.
+      if (
+        valid.type === "expense" &&
+        valid.paidFromPotId !== null &&
+        valid.pendingTransferId === undefined
+      ) {
+        await start();
+        valid = { ...valid, pendingTransferId: repayIdFor(id) };
+      }
+      await mutate((q, ctx) => enqueueUpsert(q, id, valid, ctx));
       return { queuedOffline };
     },
     async validateDue(body) {
@@ -813,6 +1027,85 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     async monthSummary(month) {
       if (!isOnline()) throw offlineError();
       return api.monthSummary({ params: { month } });
+    },
+
+    async markTransferDone(pendingId, date) {
+      const transactionId = newId();
+      const body = checked(
+        pendingTransferDoneSchema.safeParse({ date, transactionId }),
+      );
+      const queuedOffline = !isOnline();
+      await mutate((q, ctx) =>
+        enqueueTransferDone(q, pendingId, { ...body, transactionId }, ctx),
+      );
+      return { transactionId, queuedOffline };
+    },
+
+    updatePending(id, amount) {
+      const body = checked(pendingTransferPatchSchema.safeParse({ amount }));
+      return writePending(() => api.transfersUpdate({ params: { id }, body }));
+    },
+    deletePending: (id) =>
+      writePending(() => api.transfersDelete({ params: { id } })),
+    restorePending: (id) =>
+      writePending(() => api.transfersRestore({ params: { id } })),
+
+    async correctBalance({ accountId, balance, potId, today }) {
+      const body = checked(
+        accountCorrectRequestSchema.safeParse(
+          potId === undefined ? { balance } : { balance, potId },
+        ),
+      );
+      await start();
+      if (isOnline()) {
+        // The route takes the gap from the server's balance; the bank's was
+        // typed against the phone's. What is queued lands first, and what
+        // still hasn't (the server failing, an op refused) is taken off the
+        // typed balance, so the adjustment is the one the phone shows.
+        await syncNow();
+        const shift = queuedShift(accountId, potId ?? null);
+        const answer = await api.accountsCorrect({
+          params: { id: accountId },
+          body: shift === 0 ? body : { ...body, balance: body.balance - shift },
+        });
+        await patchCache((c) => withCorrection(c, answer, potId ?? null));
+        return {
+          transactionId: answer.transaction?.id ?? null,
+          queuedOffline: false,
+        };
+      }
+      const data = computeLocal().data;
+      const account = data?.accounts.find((a) => a.id === accountId);
+      const pot =
+        potId === undefined
+          ? undefined
+          : data?.pots.find((p) => p.id === potId && p.accountId === accountId);
+      if (!account || (potId !== undefined && !pot))
+        throw new ApiError(404, "not_found", ERROR_MESSAGES.not_found);
+      const gap = balance - (pot ? pot.balance : account.balance);
+      // _C’est le même solde_ writes only _Vérifié le_: the route's job.
+      if (gap === 0) throw offlineError();
+      const transactionId = newId();
+      // Balances count from the account's starting date (as the route).
+      const startsLater = account.startingDate > today;
+      const upsert = checked(
+        transactionUpsertSchema.safeParse({
+          type: "adjustment",
+          amount: gap,
+          date: startsLater ? account.startingDate : today,
+          countsFor: null,
+          accountId,
+          potId: potId ?? null,
+          toAccountId: null,
+          toPotId: null,
+          lineId: null,
+          description: null,
+          paidFromPotId: null,
+          tags: [],
+        }),
+      );
+      await mutate((q, ctx) => enqueueUpsert(q, transactionId, upsert, ctx));
+      return { transactionId, queuedOffline: true };
     },
 
     isOnline,

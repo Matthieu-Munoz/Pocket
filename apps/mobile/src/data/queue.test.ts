@@ -11,6 +11,7 @@ import {
   dropSkips,
   enqueueDelete,
   enqueueSkip,
+  enqueueTransferDone,
   enqueueUpsert,
   enqueueValidate,
   failOps,
@@ -744,5 +745,125 @@ describe("due.skip in the queue", () => {
     });
     expect(skipState(q, skipBody())).toBe("mayBeOnServer");
     expect(sendable(q).map((op) => op.kind)).toEqual(["due.skip"]);
+  });
+});
+
+describe("transfer.done in the queue", () => {
+  const PENDING = ids.pendingTransfers.voyageBilletsDeTrain;
+  const DONE_TX = tid(60);
+  const doneBody = (overrides: { date?: string; transactionId?: Id } = {}) => ({
+    date: date(overrides.date ?? "2026-12-10"),
+    transactionId: overrides.transactionId ?? DONE_TX,
+  });
+
+  it("carries its transactionId and counts as that transaction's create", () => {
+    const q = enqueueTransferDone(emptyQueue(), PENDING, doneBody(), context());
+    expect(q.pending).toEqual([
+      {
+        op: {
+          opId: tid("a1"),
+          kind: "transfer.done",
+          id: PENDING,
+          body: doneBody(),
+        },
+        queuedAt: NOW,
+        attempted: false,
+        earlierAttempt: false,
+        failure: null,
+      },
+    ]);
+    expect(q.pending.map((o) => txIdOf(o.op))).toEqual([DONE_TX]);
+    expect(sendable(q)).toEqual([q.pending[0]?.op]);
+  });
+
+  it("unsent, then undone (its transfer deleted): both gone, nothing is sent; undo of the undo brings it back", () => {
+    const ctx = context();
+    let q = enqueueTransferDone(emptyQueue(), PENDING, doneBody(), ctx);
+    const done = q.pending[0];
+    q = enqueueDelete(q, DONE_TX, ctx);
+    expect(q.pending).toEqual([]);
+    expect(sendable(q)).toEqual([]);
+    q = undoDelete(q, DONE_TX, ctx);
+    expect(q.pending).toEqual([done]);
+  });
+
+  it("sent, then undone: a tx.delete of its transfer", () => {
+    const ctx = context();
+    let q = ackAll(enqueueTransferDone(emptyQueue(), PENDING, doneBody(), ctx));
+    q = enqueueDelete(q, DONE_TX, ctx);
+    expect(kinds(q)).toEqual([`tx.delete:${DONE_TX}`]);
+  });
+
+  it("in flight (attempted, no answer), then undone: the done stays and a tx.delete follows", () => {
+    const ctx = context();
+    let q = enqueueTransferDone(emptyQueue(), PENDING, doneBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = enqueueDelete(q, DONE_TX, ctx);
+    expect(q.pending.map((o) => o.op.kind)).toEqual([
+      "transfer.done",
+      "tx.delete",
+    ]);
+  });
+
+  it("a second transfer.done for the same pending row replaces the unsent one", () => {
+    const ctx = context();
+    let q = enqueueTransferDone(emptyQueue(), PENDING, doneBody(), ctx);
+    q = enqueueUpsert(q, NEW, upsertBody(), ctx);
+    const second = doneBody({ date: "2026-12-09", transactionId: tid(61) });
+    q = enqueueTransferDone(q, PENDING, second, ctx);
+    expect(q.pending.map((o) => o.op)).toEqual([
+      { opId: tid("a1"), kind: "transfer.done", id: PENDING, body: second },
+      expect.objectContaining({ kind: "tx.upsert" }),
+    ]);
+  });
+
+  it("one for another pending row is queued beside it", () => {
+    const ctx = context();
+    let q = enqueueTransferDone(emptyQueue(), PENDING, doneBody(), ctx);
+    q = enqueueTransferDone(
+      q,
+      OTHER,
+      doneBody({ transactionId: tid(61) }),
+      ctx,
+    );
+    expect(q.pending.map((o) => txIdOf(o.op))).toEqual([DONE_TX, tid(61)]);
+  });
+
+  it("a second one after the first was sent (the row reopened since) is queued after it", () => {
+    const ctx = context();
+    let q = ackAll(enqueueTransferDone(emptyQueue(), PENDING, doneBody(), ctx));
+    q = enqueueDelete(q, DONE_TX, ctx);
+    q = enqueueTransferDone(
+      q,
+      PENDING,
+      doneBody({ transactionId: tid(61) }),
+      ctx,
+    );
+    expect(kinds(q)).toEqual([
+      `tx.delete:${DONE_TX}`,
+      `transfer.done:${PENDING}`,
+    ]);
+  });
+
+  it("a rejected done is a failed transaction: Réessayer sends it again under a new op id", () => {
+    const ctx = context();
+    let q = markAttempted(
+      enqueueTransferDone(emptyQueue(), PENDING, doneBody(), ctx),
+      [tid("a1")],
+    );
+    q = applyResults(q, [
+      {
+        opId: tid("a1"),
+        status: "rejected",
+        code: "not_found",
+        reason: ERROR_MESSAGES.not_found,
+      },
+    ]);
+    expect(q.pending[0]?.failure).toBe(ERROR_MESSAGES.not_found);
+    q = retryFailed(q, DONE_TX, ctx);
+    expect(q.pending[0]?.op).toMatchObject({
+      opId: tid("a2"),
+      kind: "transfer.done",
+    });
   });
 });

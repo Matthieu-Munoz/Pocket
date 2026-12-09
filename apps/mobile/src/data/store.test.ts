@@ -196,6 +196,11 @@ function fakeServer() {
       calls.push({ route: "monthSummary", args });
       return { month: args.params.month } as MonthSummary;
     },
+    // Pots (Phase 4): covered in accounts.test.ts.
+    transfersUpdate: vi.fn(),
+    transfersDelete: vi.fn(),
+    transfersRestore: vi.fn(),
+    accountsCorrect: vi.fn(),
   };
 
   return {

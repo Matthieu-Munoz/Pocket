@@ -2,6 +2,7 @@ import type {
   Account,
   BootstrapResponse,
   Id,
+  PendingTransfer,
   Pot,
   Transaction,
 } from "@pocket/shared";
@@ -10,6 +11,7 @@ import {
   applyResults,
   enqueueDelete,
   enqueueSkip,
+  enqueueTransferDone,
   enqueueUpsert,
   enqueueValidate,
   markAttempted,
@@ -59,7 +61,7 @@ const fakeEngine: BalanceEngine = {
         (t.toAccountId === a.id ? t.amount : 0),
       a.startingBalance,
     ),
-  potBalance: (p: Pot, txs: Transaction[]) => ({
+  potBalance: (p: Pot, txs: Transaction[], pending: PendingTransfer[]) => ({
     balance: live(txs).reduce(
       (sum, t) =>
         sum +
@@ -67,7 +69,12 @@ const fakeEngine: BalanceEngine = {
         (t.potId === p.id ? t.amount : 0),
       p.startingBalance,
     ),
-    owedBack: live(txs).filter((t) => t.paidFromPotId === p.id).length * 100,
+    owedBack: pending
+      .filter(
+        (t) =>
+          t.fromPotId === p.id && t.doneAt === null && t.deletedAt === null,
+      )
+      .reduce((sum, t) => sum + t.amount, 0),
   }),
   loanRemaining: (loan: Account, txs: Transaction[]) =>
     live(txs).reduce(
@@ -310,7 +317,7 @@ describe("applyQueue: balances", () => {
       upsertBody({ paidFromPotId: VOYAGE }),
       context(b),
     );
-    expect(byId(view(b, q).pots, VOYAGE).owedBack).toBe(18000 + 100);
+    expect(byId(view(b, q).pots, VOYAGE).owedBack).toBe(18000 + 1290);
   });
 });
 
@@ -664,5 +671,343 @@ describe("applyQueue: due items", () => {
       { opId: tid("a1"), status: "ok" },
     ]);
     expect(view(b, q).overrides.map((o) => o.amount)).toEqual([0]);
+  });
+});
+
+describe("applyQueue: pot payments and pending transfers", () => {
+  const real = (b: BootstrapResponse, q: QueueState) => applyQueue(b, q);
+  const PROVISION = ids.pots.provision;
+  const BILLETS = ids.transactions.billetsDeTrain;
+  const BILLETS_REPAY = ids.pendingTransfers.voyageBilletsDeTrain;
+  const LEFTOVER = ids.pendingTransfers.resteNovembre;
+  const REPAY = tid(70);
+  const DONE_TX = tid(71);
+
+  /** A 250 € expense on Compte courant paid from `pot`, its repay named REPAY. */
+  const potPaid = (pot: Id, overrides: Parameters<typeof upsertBody>[0] = {}) =>
+    upsertBody({
+      amount: 25000,
+      lineId: ids.lines.sorties,
+      paidFromPotId: pot,
+      pendingTransferId: REPAY,
+      ...overrides,
+    });
+  const repayOf = (data: { pendingTransfers: PendingTransfer[] }, id: Id) =>
+    data.pendingTransfers.find(
+      (p) => p.kind === "potRepay" && p.sourceTransactionId === id,
+    );
+  /** The server acknowledged every op sendable so far. */
+  const sendAll = (q: QueueState) => {
+    const ops = sendable(q).map((op) => op.opId);
+    return applyResults(
+      markAttempted(q, ops),
+      ops.map((opId) => ({ opId, status: "ok" as const })),
+    );
+  };
+  const done = (pendingId: Id, transactionId: Id = DONE_TX) => ({
+    pendingId,
+    body: { date: date("2026-12-10"), transactionId },
+  });
+  const queueDone = (
+    q: QueueState,
+    d: ReturnType<typeof done>,
+    ctx: QueueContext,
+  ) => enqueueTransferDone(q, d.pendingId, d.body, ctx);
+
+  it("a queued pot-paid expense adds its potRepay, named by pendingTransferId", () => {
+    const b = bootstrapFixture();
+    const q = enqueueUpsert(emptyQueue(), NEW, potPaid(VOYAGE), context(b));
+    const data = real(b, q);
+    expect(repayOf(data, NEW)).toEqual({
+      id: REPAY,
+      createdAt: NOW,
+      updatedAt: NOW,
+      kind: "potRepay",
+      fromAccountId: LIVRET,
+      fromPotId: VOYAGE,
+      toAccountId: CC,
+      toPotId: null,
+      amount: 25000,
+      sourceTransactionId: NEW,
+      sourceMonth: "2026-12",
+      doneAt: null,
+      transferTransactionId: null,
+      deletedAt: null,
+    });
+    expect(data.pendingTransfers).toHaveLength(b.pendingTransfers.length + 1);
+    // The pot's balance doesn't move; what it owes back does.
+    expect(byId(data.pots, VOYAGE)).toMatchObject({
+      balance: 180000,
+      owedBack: 43000,
+    });
+    expect(byId(data.accounts, CC).balance).toBe(148235 - 25000);
+    // The stored transaction has no pendingTransferId (not a column).
+    expect(byId(data.transactions, NEW)).not.toHaveProperty(
+      "pendingTransferId",
+    );
+    expect(byId(data.transactions, NEW).paidFromPotId).toBe(VOYAGE);
+  });
+
+  it("a pot that holds less covers what it has available (the rest counts in the month)", () => {
+    const b = bootstrapFixture();
+    const provision = byId(b.pots, PROVISION);
+    expect(provision.balance - provision.owedBack).toBe(11668);
+    const q = enqueueUpsert(
+      emptyQueue(),
+      NEW,
+      potPaid(PROVISION, { amount: 15000 }),
+      context(b),
+    );
+    const data = real(b, q);
+    expect(repayOf(data, NEW)).toMatchObject({ id: REPAY, amount: 11668 });
+    expect(byId(data.pots, PROVISION).owedBack).toBe(11668);
+  });
+
+  it("an empty pot covers nothing: no repay, and the row isn't paid from it", () => {
+    const b = bootstrapFixture();
+    byId(b.pots, PROVISION).balance = 0;
+    const q = enqueueUpsert(
+      emptyQueue(),
+      NEW,
+      potPaid(PROVISION, { amount: 15000 }),
+      context(b),
+    );
+    const data = real(b, q);
+    expect(repayOf(data, NEW)).toBeUndefined();
+    expect(byId(data.transactions, NEW).paidFromPotId).toBeNull();
+  });
+
+  it("two queued pot payments on one pot never cover more than it has", () => {
+    const b = bootstrapFixture();
+    const ctx = context(b);
+    let q = enqueueUpsert(
+      emptyQueue(),
+      NEW,
+      potPaid(PROVISION, { amount: 10000 }),
+      ctx,
+    );
+    q = enqueueUpsert(
+      q,
+      tid(2),
+      potPaid(PROVISION, { amount: 10000, pendingTransferId: tid(72) }),
+      ctx,
+    );
+    const data = real(b, q);
+    expect(repayOf(data, NEW)?.amount).toBe(10000);
+    expect(repayOf(data, tid(2))?.amount).toBe(1668);
+    expect(byId(data.pots, PROVISION).owedBack).toBe(11668);
+  });
+
+  it("without pendingTransferId the repay takes the op's id", () => {
+    const b = bootstrapFixture();
+    const q = enqueueUpsert(
+      emptyQueue(),
+      NEW,
+      upsertBody({ paidFromPotId: VOYAGE }),
+      context(b),
+    );
+    expect(repayOf(real(b, q), NEW)?.id).toBe(tid("a1"));
+  });
+
+  it("editing it in the queue follows: amount, pot, account, then cleared", () => {
+    const b = bootstrapFixture();
+    const ctx = context(b);
+    let q = sendAll(enqueueUpsert(emptyQueue(), NEW, potPaid(VOYAGE), ctx));
+    q = enqueueUpsert(q, NEW, potPaid(VOYAGE, { amount: 30000 }), ctx);
+    expect(repayOf(real(b, q), NEW)).toMatchObject({
+      id: REPAY,
+      amount: 30000,
+    });
+    // Another pot: the same row moves, capped at what that pot has.
+    q = enqueueUpsert(q, NEW, potPaid(PROVISION, { amount: 30000 }), ctx);
+    let data = real(b, q);
+    expect(repayOf(data, NEW)).toMatchObject({
+      id: REPAY,
+      fromPotId: PROVISION,
+      fromAccountId: LIVRET,
+      amount: 11668,
+    });
+    expect(byId(data.pots, VOYAGE).owedBack).toBe(18000);
+    // Another paying account: the repay goes there.
+    const cash = ids.accounts.especes;
+    q = enqueueUpsert(
+      q,
+      NEW,
+      potPaid(PROVISION, { amount: 30000, accountId: cash }),
+      ctx,
+    );
+    expect(repayOf(real(b, q), NEW)?.toAccountId).toBe(cash);
+    // Cleared: the repay is soft-deleted.
+    q = enqueueUpsert(q, NEW, upsertBody({ amount: 30000 }), ctx);
+    data = real(b, q);
+    expect(repayOf(data, NEW)?.deletedAt).toBe(NOW);
+    expect(byId(data.pots, PROVISION).owedBack).toBe(0);
+  });
+
+  it("an edit of a cached pot payment updates its row, capped at the available amount plus its own", () => {
+    const b = bootstrapFixture();
+    const billets = byId(b.transactions, BILLETS);
+    const q = enqueueUpsert(
+      emptyQueue(),
+      BILLETS,
+      {
+        type: billets.type,
+        amount: 200000,
+        date: billets.date,
+        countsFor: billets.countsFor,
+        accountId: billets.accountId,
+        potId: billets.potId,
+        toAccountId: billets.toAccountId,
+        toPotId: billets.toPotId,
+        lineId: billets.lineId,
+        description: billets.description,
+        paidFromPotId: VOYAGE,
+        tags: billets.tags,
+        // A new client id: the row the server has keeps its own.
+        pendingTransferId: tid(99),
+      },
+      context(b),
+    );
+    const data = real(b, q);
+    expect(repayOf(data, BILLETS)).toMatchObject({
+      id: BILLETS_REPAY,
+      amount: 180000,
+    });
+    expect(byId(data.pots, VOYAGE).owedBack).toBe(180000);
+  });
+
+  it("a queued delete soft-deletes its undone repay; restoring brings the same row back", () => {
+    const b = bootstrapFixture();
+    const ctx = context(b);
+    let q = enqueueDelete(emptyQueue(), BILLETS, ctx);
+    let data = real(b, q);
+    expect(byId(data.pendingTransfers, BILLETS_REPAY).deletedAt).toBe(NOW);
+    expect(byId(data.pots, VOYAGE).owedBack).toBe(0);
+    q = undoDelete(sendAll(q), BILLETS, ctx);
+    data = real(b, q);
+    expect(byId(data.pendingTransfers, BILLETS_REPAY)).toMatchObject({
+      deletedAt: null,
+      amount: 18000,
+    });
+    expect(byId(data.pots, VOYAGE).owedBack).toBe(18000);
+  });
+
+  it("a queued pot payment deleted before it was sent takes its repay along", () => {
+    const b = bootstrapFixture();
+    const ctx = context(b);
+    let q = enqueueUpsert(emptyQueue(), NEW, potPaid(VOYAGE), ctx);
+    q = enqueueDelete(q, NEW, ctx);
+    const data = real(b, q);
+    expect(repayOf(data, NEW)?.deletedAt).toBe(NOW);
+    expect(byId(data.pots, VOYAGE).owedBack).toBe(18000);
+  });
+
+  it("a done repay survives its expense's delete", () => {
+    const b = bootstrapFixture();
+    const repay = byId(b.pendingTransfers, BILLETS_REPAY);
+    repay.doneAt = "2026-12-09T10:00:00.000Z";
+    repay.transferTransactionId = tid(98);
+    const q = enqueueDelete(emptyQueue(), BILLETS, context(b));
+    expect(byId(real(b, q).pendingTransfers, BILLETS_REPAY)).toEqual(repay);
+  });
+
+  it("a queued C’est fait adds the transfer and marks the row done", () => {
+    const b = bootstrapFixture();
+    const q = queueDone(emptyQueue(), done(BILLETS_REPAY), context(b));
+    const data = real(b, q);
+    expect(byId(data.transactions, DONE_TX)).toEqual({
+      id: DONE_TX,
+      createdAt: NOW,
+      updatedAt: NOW,
+      type: "transfer",
+      amount: 18000,
+      date: "2026-12-10",
+      countsFor: "2026-12",
+      accountId: LIVRET,
+      potId: VOYAGE,
+      toAccountId: CC,
+      toPotId: null,
+      lineId: null,
+      description: null,
+      paidFromPotId: null,
+      tags: [],
+      beforePocket: false,
+      source: "manual",
+      occurrenceMonth: null,
+      deletedAt: null,
+      clientOpId: tid("a1"),
+    });
+    expect(byId(data.pendingTransfers, BILLETS_REPAY)).toMatchObject({
+      doneAt: NOW,
+      transferTransactionId: DONE_TX,
+    });
+    expect(data.delivery[DONE_TX]).toBe("queued");
+    expect(byId(data.pots, VOYAGE)).toMatchObject({
+      balance: 162000,
+      owedBack: 0,
+    });
+    expect(byId(data.accounts, CC).balance).toBe(148235 + 18000);
+    expect(byId(data.accounts, LIVRET).balance).toBe(620000 - 18000);
+  });
+
+  it("a queued delete of that transfer reopens the row, sent or not; restoring it closes the row again", () => {
+    const b = bootstrapFixture();
+    const ctx = context(b);
+    const queued = queueDone(emptyQueue(), done(BILLETS_REPAY), ctx);
+    for (const q of [
+      enqueueDelete(queued, DONE_TX, ctx),
+      enqueueDelete(sendAll(queued), DONE_TX, ctx),
+    ]) {
+      const data = real(b, q);
+      expect(byId(data.pendingTransfers, BILLETS_REPAY).doneAt).toBeNull();
+      expect(byId(data.transactions, DONE_TX).deletedAt).toBe(NOW);
+      expect(byId(data.pots, VOYAGE)).toMatchObject({
+        balance: 180000,
+        owedBack: 18000,
+      });
+    }
+    const restored = undoDelete(
+      sendAll(enqueueDelete(sendAll(queued), DONE_TX, ctx)),
+      DONE_TX,
+      ctx,
+    );
+    expect(
+      byId(real(b, restored).pendingTransfers, BILLETS_REPAY),
+    ).toMatchObject({ doneAt: NOW, transferTransactionId: DONE_TX });
+  });
+
+  it("a cached done transfer deleted in the queue reopens its row", () => {
+    const b = bootstrapFixture();
+    const transfer = byId(b.pendingTransfers, LEFTOVER).transferTransactionId;
+    if (!transfer) throw new Error("no transfer");
+    const q = enqueueDelete(emptyQueue(), transfer, context(b));
+    expect(byId(real(b, q).pendingTransfers, LEFTOVER).doneAt).toBeNull();
+  });
+
+  it("C’est fait on a deleted, unknown or done row adds nothing (the server refuses or answers the stored pair)", () => {
+    const b = bootstrapFixture();
+    byId(b.pendingTransfers, BILLETS_REPAY).deletedAt =
+      "2026-12-09T10:00:00.000Z";
+    const ctx = context(b);
+    let q = queueDone(emptyQueue(), done(BILLETS_REPAY), ctx);
+    q = queueDone(q, done(tid(404), tid(72)), ctx);
+    q = queueDone(q, done(LEFTOVER, tid(73)), ctx);
+    const data = real(b, q);
+    const known = new Set(data.transactions.map((t) => t.id));
+    expect([DONE_TX, tid(72), tid(73)].filter((id) => known.has(id))).toEqual(
+      [],
+    );
+    expect(data.pendingTransfers).toEqual(b.pendingTransfers);
+  });
+
+  it("never changes the bootstrap it is given", () => {
+    const b = bootstrapFixture();
+    const before = structuredClone(b);
+    const ctx = context(b);
+    let q = enqueueUpsert(emptyQueue(), NEW, potPaid(VOYAGE), ctx);
+    q = enqueueDelete(q, BILLETS, ctx);
+    q = queueDone(q, done(BILLETS_REPAY), ctx);
+    real(b, q);
+    expect(b).toEqual(before);
   });
 });

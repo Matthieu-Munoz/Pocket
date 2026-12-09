@@ -11,11 +11,23 @@
 // Due items (plan 2026-12-09, Decisions): a queued `due.validate` adds the
 // transaction the server writes for it, and a queued `due.skip` sets the
 // month's override to 0, so Home's figures move offline as they will online.
+//
+// Pots (Phase 4 plan, Decisions: What a pot payment writes, C’est fait,
+// Undoing C’est fait): the phone writes the same pending transfers the server
+// does, in queue order. A pot-paid expense has one `potRepay` for what its pot
+// covers (`spendFromPot` on the pot's available amount, leaving out its own
+// repay), named by the upsert's `pendingTransferId`; none when the pot covers
+// nothing (the row is then not paid from it). An edit moves that row; clearing
+// the pot or deleting the expense soft-deletes it while undone, and a restore
+// brings back what was deleted with it. A `transfer.done` adds the transfer and
+// marks its row done; deleting that transfer reopens the row, restoring it
+// closes the row again.
 import {
   type Account,
   accountBalance,
   type BootstrapResponse,
   budgetMonthOf,
+  type Cents,
   type DueValidateRequest,
   type Id,
   type IsoDate,
@@ -24,8 +36,12 @@ import {
   loanRemaining,
   type MonthKey,
   type PendingTransfer,
+  type PendingTransferDone,
   type Pot,
+  type PotWithBalance,
+  potAvailable,
   potBalance,
+  spendFromPot,
   type Transaction,
   type TransactionUpsert,
 } from "@pocket/shared";
@@ -38,6 +54,12 @@ export type LocalData = BootstrapResponse & {
   overrides: LineOverride[];
   /** Transactions with the queue applied (queued creates and edits in, queued deletes marked deletedAt). */
   transactions: Transaction[];
+  /**
+   * Pending transfers with the queue applied: a queued pot payment's
+   * `potRepay`, rows done by a queued _C’est fait_ or reopened by deleting
+   * its transfer, rows soft-deleted with their expense.
+   */
+  pendingTransfers: PendingTransfer[];
   /** Every transaction's delivery state: on the server, still queued, or rejected. */
   delivery: Record<Id, Delivery>;
   /** Rejected operations by transaction: the op and the server's reason. */
@@ -56,7 +78,12 @@ export type BalanceEngine = {
   loanRemaining(loan: Account, txs: Transaction[], lines: Line[]): number;
 };
 
-const ENGINE: BalanceEngine = { accountBalance, potBalance, loanRemaining };
+/** The engine's own balance functions: what the store uses unless a test injects others. */
+export const ENGINE: BalanceEngine = {
+  accountBalance,
+  potBalance,
+  loanRemaining,
+};
 
 /**
  * The budget month a date counts for. Before setup has chosen a start day
@@ -77,7 +104,7 @@ function upserted(
   queued: QueuedOp,
   b: BootstrapResponse,
 ): Transaction {
-  const { clientOpId: _ignored, ...fields } = body;
+  const { clientOpId: _ignored, pendingTransferId: _repay, ...fields } = body;
   return {
     id,
     createdAt: existing?.createdAt ?? queued.queuedAt,
@@ -132,25 +159,186 @@ function validated(
   };
 }
 
-function apply(
-  txs: Map<Id, Transaction>,
+/** The transfer _C’est fait_ writes for a pending transfer (Phase 4 plan, Decisions). */
+function doneTransfer(
+  id: Id,
+  p: PendingTransfer,
+  body: PendingTransferDone,
   queued: QueuedOp,
   b: BootstrapResponse,
+): Transaction {
+  return {
+    id,
+    createdAt: queued.queuedAt,
+    updatedAt: queued.queuedAt,
+    type: "transfer",
+    amount: p.amount,
+    date: body.date,
+    countsFor: countsForOf(body.date, b),
+    accountId: p.fromAccountId,
+    potId: p.fromPotId,
+    toAccountId: p.toAccountId,
+    toPotId: p.toPotId,
+    lineId: null,
+    description: null,
+    paidFromPotId: null,
+    tags: [],
+    beforePocket: false,
+    source: "manual",
+    occurrenceMonth: null,
+    deletedAt: null,
+    clientOpId: queued.op.opId,
+  };
+}
+
+/** The transactions and pending transfers as the queue builds them, op after op. */
+type Working = {
+  txs: Map<Id, Transaction>;
+  pending: Map<Id, PendingTransfer>;
+};
+
+type Pots = {
+  /** What the pot can still cover now, leaving out the repay of transaction `except`. */
+  available(potId: Id, except: Id, w: Working): Cents;
+};
+
+const repaysOf = (w: Working, txId: Id): PendingTransfer[] =>
+  [...w.pending.values()].filter(
+    (p) => p.kind === "potRepay" && p.sourceTransactionId === txId,
+  );
+
+/**
+ * After an upsert: the expense's `potRepay` as the server leaves it. A done
+ * repay stays as it is (its pot can't change; the server refuses that). The
+ * row that comes back has `paidFromPotId` cleared when the pot covers
+ * nothing, as the server stores it.
+ */
+function settleRepay(
+  w: Working,
+  tx: Transaction,
+  repayId: Id,
+  at: string,
+  b: BootstrapResponse,
+  pots: Pots,
+): Transaction {
+  const live = repaysOf(w, tx.id).filter((p) => p.deletedAt === null);
+  if (live.some((p) => p.doneAt !== null)) return tx;
+  const open = live[0];
+  const potId = tx.type === "expense" ? tx.paidFromPotId : null;
+  const pot = potId === null ? undefined : b.pots.find((p) => p.id === potId);
+  // A pot the phone doesn't know: the server decides.
+  if (potId !== null && !pot) return tx;
+  const covered = pot
+    ? spendFromPot(pots.available(pot.id, tx.id, w), tx.amount as Cents).fromPot
+    : 0;
+  if (!pot || covered === 0) {
+    if (open) w.pending.set(open.id, { ...open, deletedAt: at, updatedAt: at });
+    return pot ? { ...tx, paidFromPotId: null } : tx;
+  }
+  const id = open?.id ?? repayId;
+  w.pending.set(id, {
+    id,
+    createdAt: open?.createdAt ?? at,
+    updatedAt: at,
+    kind: "potRepay",
+    fromAccountId: pot.accountId,
+    fromPotId: pot.id,
+    toAccountId: tx.accountId,
+    toPotId: null,
+    amount: covered,
+    sourceTransactionId: tx.id,
+    sourceMonth: tx.countsFor,
+    doneAt: null,
+    transferTransactionId: null,
+    deletedAt: null,
+  });
+  return tx;
+}
+
+/** A delete: the row, its undone repay (same `deletedAt`), and the pending row its transfer had done reopens. */
+function deleteTx(w: Working, id: Id, at: string): void {
+  const existing = w.txs.get(id);
+  if (!existing || existing.deletedAt) return;
+  w.txs.set(id, { ...existing, deletedAt: at });
+  for (const p of w.pending.values()) {
+    const ownRepay =
+      p.kind === "potRepay" &&
+      p.sourceTransactionId === id &&
+      p.doneAt === null &&
+      p.deletedAt === null;
+    if (ownRepay) w.pending.set(p.id, { ...p, deletedAt: at, updatedAt: at });
+    else if (p.transferTransactionId === id && p.doneAt !== null)
+      w.pending.set(p.id, { ...p, doneAt: null, updatedAt: at });
+  }
+}
+
+/**
+ * A restore: the repays deleted with the row come back, re-checked against
+ * what their pot has now (none left: the row is no longer paid from it), and
+ * the pending row its transfer had done is done again.
+ */
+function restoreTx(w: Working, id: Id, at: string, pots: Pots): void {
+  const existing = w.txs.get(id);
+  if (!existing?.deletedAt) return;
+  const was = existing.deletedAt;
+  let tx: Transaction = { ...existing, deletedAt: null };
+  for (const p of repaysOf(w, id)) {
+    if (p.deletedAt !== was || p.doneAt !== null || p.fromPotId === null)
+      continue;
+    const amount = Math.min(
+      p.amount,
+      tx.amount,
+      Math.max(pots.available(p.fromPotId, id, w), 0),
+    ) as Cents;
+    if (amount > 0)
+      w.pending.set(p.id, { ...p, amount, deletedAt: null, updatedAt: at });
+    else tx = { ...tx, paidFromPotId: null };
+  }
+  w.txs.set(id, tx);
+  for (const p of w.pending.values()) {
+    if (
+      p.transferTransactionId === id &&
+      p.doneAt === null &&
+      p.deletedAt === null
+    )
+      w.pending.set(p.id, { ...p, doneAt: at, updatedAt: at });
+  }
+}
+
+function apply(
+  w: Working,
+  queued: QueuedOp,
+  b: BootstrapResponse,
+  pots: Pots,
 ): void {
   const { op } = queued;
   const id = txIdOf(op);
   if (!id) return;
-  const existing = txs.get(id);
+  const at = queued.queuedAt;
+  const existing = w.txs.get(id);
   if (op.kind === "due.validate") {
     // Already there: the server answers the stored row for a second validate.
     const tx = existing ? null : validated(id, op.body, queued, b);
-    if (tx) txs.set(id, tx);
+    if (tx) w.txs.set(id, tx);
+  } else if (op.kind === "transfer.done") {
+    // Deleted or unknown: the server refuses. Done: it answers the stored pair.
+    const p = w.pending.get(op.id);
+    if (!p || p.deletedAt !== null || p.doneAt !== null) return;
+    if (!existing) w.txs.set(id, doneTransfer(id, p, op.body, queued, b));
+    w.pending.set(p.id, {
+      ...p,
+      doneAt: at,
+      transferTransactionId: id,
+      updatedAt: at,
+    });
   } else if (op.kind === "tx.upsert") {
-    txs.set(id, upserted(existing, id, op.body, queued, b));
-  } else if (op.kind === "tx.delete" && existing && !existing.deletedAt) {
-    txs.set(id, { ...existing, deletedAt: queued.queuedAt });
-  } else if (op.kind === "tx.restore" && existing?.deletedAt) {
-    txs.set(id, { ...existing, deletedAt: null });
+    const tx = upserted(existing, id, op.body, queued, b);
+    const repayId = op.body.pendingTransferId ?? op.opId;
+    w.txs.set(id, settleRepay(w, tx, repayId, at, b, pots));
+  } else if (op.kind === "tx.delete") {
+    deleteTx(w, id, at);
+  } else if (op.kind === "tx.restore") {
+    restoreTx(w, id, at, pots);
   }
 }
 
@@ -194,18 +382,68 @@ export function applyQueue(
   queue: QueueState,
   engine: BalanceEngine = ENGINE,
 ): LocalData {
-  const txs = new Map(bootstrap.transactions.map((t) => [t.id, t]));
+  const w: Working = {
+    txs: new Map(bootstrap.transactions.map((t) => [t.id, t])),
+    pending: new Map(bootstrap.pendingTransfers.map((p) => [p.id, p])),
+  };
   const delivery: Record<Id, Delivery> = {};
   for (const t of bootstrap.transactions) delivery[t.id] = "sent";
   const failures: LocalData["failures"] = {};
 
+  const starts = new Map(bootstrap.accounts.map((a) => [a.id, a.startingDate]));
+  const cachedPots = new Map<Id, { balance: number; owedBack: number }>();
+  /** The engine's figures for the cached rows (the server's balance is for those). */
+  const cachedOf = (pot: Pot, start: IsoDate) => {
+    let found = cachedPots.get(pot.id);
+    if (!found) {
+      found = engine.potBalance(
+        pot,
+        bootstrap.transactions,
+        bootstrap.pendingTransfers,
+        start,
+      );
+      cachedPots.set(pot.id, found);
+    }
+    return found;
+  };
+  /** The pot's balance and owed back with these rows: the server's, moved by what they change. */
+  const moved = (
+    pot: PotWithBalance,
+    txs: Transaction[],
+    pending: PendingTransfer[],
+  ): PotWithBalance => {
+    const start = starts.get(pot.accountId);
+    if (start === undefined) return pot;
+    const now = engine.potBalance(pot, txs, pending, start);
+    const before = cachedOf(pot, start);
+    const balance = now.balance - before.balance;
+    const owedBack = now.owedBack - before.owedBack;
+    return balance === 0 && owedBack === 0
+      ? pot
+      : {
+          ...pot,
+          balance: pot.balance + balance,
+          owedBack: pot.owedBack + owedBack,
+        };
+  };
+  const pots: Pots = {
+    available(potId, except, at) {
+      const pot = bootstrap.pots.find((p) => p.id === potId);
+      if (!pot) return 0 as Cents;
+      const others = [...at.pending.values()].filter(
+        (p) => !(p.kind === "potRepay" && p.sourceTransactionId === except),
+      );
+      return potAvailable(moved(pot, [...at.txs.values()], others));
+    },
+  };
+
   for (const queued of queue.sent) {
-    apply(txs, queued, bootstrap);
+    apply(w, queued, bootstrap, pots);
     const id = txIdOf(queued.op);
     if (id) delivery[id] = "sent";
   }
   for (const queued of queue.pending) {
-    apply(txs, queued, bootstrap);
+    apply(w, queued, bootstrap, pots);
     const id = txIdOf(queued.op);
     if (!id) continue;
     if (queued.failure !== null) {
@@ -217,19 +455,26 @@ export function applyQueue(
   }
   if (queue.parked) {
     const { id, at, ops } = queue.parked;
-    for (const queued of ops) apply(txs, queued, bootstrap);
-    const parked = txs.get(id);
-    if (parked) txs.set(id, { ...parked, deletedAt: at });
+    for (const queued of ops) apply(w, queued, bootstrap, pots);
+    deleteTx(w, id, at);
     // A create that never left the phone, deleted: nothing is queued for it
     // (no delivery). One the server may have keeps its delete's delivery.
   }
 
-  const transactions = [...txs.values()];
+  const transactions = [...w.txs.values()];
+  const pendingTransfers = [...w.pending.values()];
   const overrides = skipped(bootstrap, queue);
   const changed =
     queue.pending.length > 0 || queue.sent.length > 0 || queue.parked !== null;
   if (!changed) {
-    return { ...bootstrap, overrides, transactions, delivery, failures };
+    return {
+      ...bootstrap,
+      overrides,
+      transactions,
+      pendingTransfers,
+      delivery,
+      failures,
+    };
   }
 
   const cached = bootstrap.transactions;
@@ -244,39 +489,17 @@ export function applyQueue(
       ? account
       : { ...account, balance: account.balance + delta };
   });
-  const starts = new Map(bootstrap.accounts.map((a) => [a.id, a.startingDate]));
-  const pots = bootstrap.pots.map((pot) => {
-    const start = starts.get(pot.accountId);
-    if (start === undefined) return pot;
-    const now = engine.potBalance(
-      pot,
-      transactions,
-      bootstrap.pendingTransfers,
-      start,
-    );
-    const before = engine.potBalance(
-      pot,
-      cached,
-      bootstrap.pendingTransfers,
-      start,
-    );
-    const balance = now.balance - before.balance;
-    const owedBack = now.owedBack - before.owedBack;
-    return balance === 0 && owedBack === 0
-      ? pot
-      : {
-          ...pot,
-          balance: pot.balance + balance,
-          owedBack: pot.owedBack + owedBack,
-        };
-  });
+  const potsNow = bootstrap.pots.map((pot) =>
+    moved(pot, transactions, pendingTransfers),
+  );
 
   return {
     ...bootstrap,
     accounts,
-    pots,
+    pots: potsNow,
     overrides,
     transactions,
+    pendingTransfers,
     delivery,
     failures,
   };
