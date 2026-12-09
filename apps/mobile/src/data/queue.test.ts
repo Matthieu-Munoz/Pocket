@@ -1,20 +1,32 @@
-import { ERROR_MESSAGES, type Id } from "@pocket/shared";
+import {
+  type DueSkipRequest,
+  type DueValidateRequest,
+  ERROR_MESSAGES,
+  type Id,
+} from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   applyResults,
   discardFailed,
+  dropSkips,
   enqueueDelete,
+  enqueueSkip,
   enqueueUpsert,
+  enqueueValidate,
+  failOps,
   forgetSent,
   markAttempted,
   type QueueContext,
   type QueueState,
   retryFailed,
+  retryUnattached,
   sendable,
+  skipState,
+  txIdOf,
   undoDelete,
 } from "./queue";
 import { emptyQueue } from "./storage";
-import { tid, upsertBody } from "./test-fixtures";
+import { date, ids, month, tid, upsertBody } from "./test-fixtures";
 
 const NOW = "2026-12-10T09:00:00.000Z";
 const ON_SERVER = tid(100);
@@ -538,5 +550,199 @@ describe("sendable never holds back a delete", () => {
       { opId: tid("a1"), status: "rejected", reason: "Compte supprimé" },
     ]);
     expect(sendable(q).map((op) => op.kind)).toEqual(["tx.delete"]);
+  });
+});
+
+// Phase 3: due items in the queue (plan 2026-12-09, Task D1).
+const VALIDATED = tid(50);
+const validateBody = (
+  overrides: Partial<DueValidateRequest> = {},
+): DueValidateRequest & { transactionId: Id } => ({
+  lineId: ids.lines.electricite,
+  month: month("2026-12"),
+  amount: 7120,
+  accountId: ids.accounts.compteCourant,
+  date: date("2026-12-10"),
+  transactionId: VALIDATED,
+  ...overrides,
+});
+const skipBody = (overrides: Partial<DueSkipRequest> = {}): DueSkipRequest => ({
+  lineId: ids.lines.telephone,
+  month: month("2026-12"),
+  ...overrides,
+});
+
+describe("due.validate in the queue", () => {
+  it("carries its transactionId and counts as that transaction's create", () => {
+    const q = enqueueValidate(emptyQueue(), validateBody(), context());
+    expect(q.pending).toEqual([
+      {
+        op: { opId: tid("a1"), kind: "due.validate", body: validateBody() },
+        queuedAt: NOW,
+        attempted: false,
+        earlierAttempt: false,
+        failure: null,
+      },
+    ]);
+    expect(q.pending.map((o) => txIdOf(o.op))).toEqual([VALIDATED]);
+    expect(sendable(q)).toEqual([q.pending[0]?.op]);
+  });
+
+  it("an unsent validate then a delete removes both; undo brings the validate back", () => {
+    const ctx = context();
+    let q = enqueueValidate(emptyQueue(), validateBody(), ctx);
+    const validate = q.pending[0];
+    q = enqueueDelete(q, VALIDATED, ctx);
+    expect(q.pending).toEqual([]);
+    expect(sendable(q)).toEqual([]);
+    q = undoDelete(q, VALIDATED, ctx);
+    expect(q.pending).toEqual([validate]);
+  });
+
+  it("a validate the server acknowledged is deleted with a tx.delete, and undo queues a restore", () => {
+    const ctx = context();
+    let q = ackAll(enqueueValidate(emptyQueue(), validateBody(), ctx));
+    q = enqueueDelete(q, VALIDATED, ctx);
+    expect(kinds(q)).toEqual([`tx.delete:${VALIDATED}`]);
+    q = undoDelete(ackAll(q), VALIDATED, ctx);
+    expect(kinds(q)).toEqual([`tx.restore:${VALIDATED}`]);
+  });
+
+  it("a validate sent with no answer may be on the server: its delete goes out", () => {
+    const ctx = context();
+    let q = enqueueValidate(emptyQueue(), validateBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = enqueueDelete(q, VALIDATED, ctx);
+    expect(q.pending.map((o) => o.op.kind)).toEqual([
+      "due.validate",
+      "tx.delete",
+    ]);
+  });
+
+  it("an edit after an unsent validate is queued behind it", () => {
+    const ctx = context();
+    let q = enqueueValidate(emptyQueue(), validateBody(), ctx);
+    q = enqueueUpsert(q, VALIDATED, upsertBody({ amount: 7000 }), ctx);
+    expect(q.pending.map((o) => o.op.kind)).toEqual([
+      "due.validate",
+      "tx.upsert",
+    ]);
+  });
+
+  it("a rejected validate is a failed transaction: Réessayer sends it again under a new op id", () => {
+    const ctx = context();
+    let q = markAttempted(enqueueValidate(emptyQueue(), validateBody(), ctx), [
+      tid("a1"),
+    ]);
+    q = applyResults(q, [
+      { opId: tid("a1"), status: "rejected", reason: "Compte supprimé" },
+    ]);
+    expect(q.pending[0]?.failure).toBe("Compte supprimé");
+    q = retryFailed(q, VALIDATED, ctx);
+    expect(q.pending[0]?.op).toEqual({
+      opId: tid("a2"),
+      kind: "due.validate",
+      body: validateBody(),
+    });
+    expect(q.pending[0]?.failure).toBeNull();
+  });
+});
+
+describe("due.skip in the queue", () => {
+  it("queues a due.skip; another skip of the same line and month replaces it", () => {
+    const ctx = context();
+    let q = enqueueSkip(emptyQueue(), skipBody(), ctx);
+    q = enqueueSkip(q, skipBody({ month: month("2027-01") }), ctx);
+    q = enqueueSkip(q, skipBody(), ctx);
+    expect(q.pending.map((o) => o.op)).toEqual([
+      { opId: tid("a1"), kind: "due.skip", body: skipBody() },
+      {
+        opId: tid("a2"),
+        kind: "due.skip",
+        body: skipBody({ month: month("2027-01") }),
+      },
+    ]);
+  });
+
+  it("a skip replacing one already attempted takes a new op id and remembers the attempt", () => {
+    const ctx = context();
+    let q = markAttempted(enqueueSkip(emptyQueue(), skipBody(), ctx), [
+      tid("a1"),
+    ]);
+    q = enqueueSkip(q, skipBody(), ctx);
+    expect(q.pending).toHaveLength(1);
+    expect(q.pending[0]?.op.opId).toBe(tid("a2"));
+    expect(q.pending[0]?.earlierAttempt).toBe(true);
+    expect(skipState(q, skipBody())).toBe("mayBeOnServer");
+  });
+
+  it("undo of an unsent skip drops it; one that may be on the server stays", () => {
+    const ctx = context();
+    const q = enqueueSkip(emptyQueue(), skipBody(), ctx);
+    expect(skipState(q, skipBody())).toBe("unsent");
+    expect(dropSkips(q, skipBody()).pending).toEqual([]);
+
+    const attempted = markAttempted(q, [tid("a1")]);
+    expect(skipState(attempted, skipBody())).toBe("mayBeOnServer");
+    expect(skipState(ackAll(q), skipBody())).toBe("mayBeOnServer");
+    expect(skipState(emptyQueue(), skipBody())).toBe("none");
+  });
+
+  it("dropSkips takes the skip out of pending and sent, for that line and month only", () => {
+    const ctx = context();
+    let q = ackAll(enqueueSkip(emptyQueue(), skipBody(), ctx));
+    q = enqueueSkip(q, skipBody({ month: month("2027-01") }), ctx);
+    q = dropSkips(q, skipBody());
+    expect(q.sent).toEqual([]);
+    expect(q.pending.map((o) => o.op.opId)).toEqual([tid("a2")]);
+  });
+
+  it("a skip the server rejects leaves the queue: the item is due again", () => {
+    const ctx = context();
+    let q = markAttempted(enqueueSkip(emptyQueue(), skipBody(), ctx), [
+      tid("a1"),
+    ]);
+    q = applyResults(q, [
+      {
+        opId: tid("a1"),
+        status: "rejected",
+        code: "conflict",
+        reason: "Décembre est clôturé : ses montants ne changeront pas.",
+      },
+    ]);
+    expect(q.pending).toEqual([]);
+    expect(q.sent).toEqual([]);
+  });
+
+  it("a skip failed without an answer (server errors) goes again with Réessayer on any row", () => {
+    const ctx = context();
+    let q = enqueueSkip(emptyQueue(), skipBody(), ctx);
+    q = failOps(q, [tid("a1")], ERROR_MESSAGES.server);
+    expect(sendable(q)).toEqual([]);
+    q = retryFailed(q, ON_SERVER, ctx);
+    expect(q.pending[0]?.failure).toBeNull();
+    expect(sendable(q).map((op) => op.kind)).toEqual(["due.skip"]);
+  });
+
+  it("retryUnattached sends a failed skip again with no row to retry, under a new op id", () => {
+    const ctx = context();
+    let q = markAttempted(enqueueSkip(emptyQueue(), skipBody(), ctx), [
+      tid("a1"),
+    ]);
+    q = enqueueUpsert(q, NEW, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a2")]);
+    q = failOps(q, [tid("a1"), tid("a2")], ERROR_MESSAGES.server);
+    q = retryUnattached(q, ctx);
+    expect(q.pending.map((o) => [o.op.opId, o.failure])).toEqual([
+      [tid("a3"), null],
+      // A transaction's failed op waits for its row's Réessayer.
+      [tid("a2"), ERROR_MESSAGES.server],
+    ]);
+    expect(q.pending[0]).toMatchObject({
+      attempted: false,
+      earlierAttempt: true,
+    });
+    expect(skipState(q, skipBody())).toBe("mayBeOnServer");
+    expect(sendable(q).map((op) => op.kind)).toEqual(["due.skip"]);
   });
 });

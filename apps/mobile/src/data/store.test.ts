@@ -5,6 +5,9 @@ import {
   ERROR_MESSAGES,
   type ErrorCode,
   type Id,
+  type LineOverride,
+  type MonthSummary,
+  type PlanMoveResponse,
   type SyncOp,
   type SyncResult,
   type Transaction,
@@ -49,6 +52,10 @@ type Mode =
 function fakeServer() {
   const ledger = new Map<Id, SyncResult>();
   const rows = new Map<Id, Transaction>();
+  /** Overrides by `lineId:month`. */
+  const overrides = new Map<string, LineOverride>();
+  const calls: { route: string; args: unknown }[] = [];
+  let moveAnswer: PlanMoveResponse = { overrides: [], previous: [] };
   const batches: SyncOp[][] = [];
   let writes = 0;
   let mode: Mode = "ok";
@@ -89,6 +96,44 @@ function fakeServer() {
         clientOpId: op.opId,
       } as Transaction);
     }
+    if (op.kind === "due.validate") {
+      // Idempotent by the client's transaction id: a second validate answers the stored row.
+      const id = op.body.transactionId as Id;
+      if (!rows.has(id))
+        rows.set(id, {
+          id,
+          createdAt: "2026-12-10T10:00:00.000Z",
+          updatedAt: "2026-12-10T10:00:00.000Z",
+          type: "expense",
+          amount: op.body.amount,
+          date: op.body.date,
+          countsFor: op.body.month,
+          accountId: op.body.accountId,
+          potId: null,
+          toAccountId: null,
+          toPotId: null,
+          lineId: op.body.lineId,
+          description: null,
+          paidFromPotId: null,
+          tags: [],
+          beforePocket: false,
+          source: "due",
+          occurrenceMonth: op.body.month,
+          deletedAt: null,
+          clientOpId: op.opId,
+        });
+    }
+    if (op.kind === "due.skip") {
+      const key = `${op.body.lineId}:${op.body.month}`;
+      overrides.set(key, {
+        id: overrides.get(key)?.id ?? op.opId,
+        createdAt: "2026-12-10T10:00:00.000Z",
+        updatedAt: "2026-12-10T10:00:00.000Z",
+        lineId: op.body.lineId,
+        month: op.body.month,
+        amount: 0,
+      });
+    }
     const result: SyncResult = { opId: op.opId, status: "ok" };
     ledger.set(op.opId, result);
     return result;
@@ -116,13 +161,51 @@ function fakeServer() {
         ...b.transactions.map((t) => rows.get(t.id) ?? t),
         ...[...rows.values()].filter((t) => !known.has(t.id)),
       ];
+      b.overrides = [...overrides.values()];
       return b;
+    },
+    async planMove(args) {
+      calls.push({ route: "planMove", args });
+      for (const o of moveAnswer.overrides)
+        overrides.set(`${o.lineId}:${o.month}`, o);
+      return moveAnswer;
+    },
+    async lineOverridesPut(args) {
+      calls.push({ route: "lineOverridesPut", args });
+      const { id: lineId, month } = args.params;
+      const key = `${lineId}:${month}`;
+      const row: LineOverride = {
+        id: overrides.get(key)?.id ?? tid("o1"),
+        createdAt: "2026-12-10T10:00:00.000Z",
+        updatedAt: "2026-12-10T10:05:00.000Z",
+        lineId: lineId as Id,
+        month: month as LineOverride["month"],
+        amount: args.body.amount,
+      };
+      overrides.set(key, row);
+      return row;
+    },
+    async lineOverridesDelete(args) {
+      calls.push({ route: "lineOverridesDelete", args });
+      const key = `${args.params.id}:${args.params.month}`;
+      if (!overrides.delete(key))
+        throw new ApiError(404, "not_found", ERROR_MESSAGES.not_found);
+      return { ok: true };
+    },
+    async monthSummary(args) {
+      calls.push({ route: "monthSummary", args });
+      return { month: args.params.month } as MonthSummary;
     },
   };
 
   return {
     api,
     batches,
+    calls,
+    overrides,
+    answerMove(answer: PlanMoveResponse) {
+      moveAnswer = answer;
+    },
     get writes() {
       return writes;
     },
@@ -866,7 +949,7 @@ describe("cache and refresh", () => {
     const amount = 1290;
     let answer: () => void = () => {};
     const api: DataStoreDeps["api"] = {
-      sync: server.api.sync,
+      ...server.api,
       async bootstrap() {
         await new Promise<void>((resolve) => {
           answer = resolve;
@@ -1283,7 +1366,7 @@ describe("a stored queue that can't be read", () => {
     const store = makeStore({
       engine: undefined,
       api: {
-        sync: server.api.sync,
+        ...server.api,
         async bootstrap() {
           const b = bootstrapFixture();
           b.accounts = b.accounts.map((a) =>
@@ -1322,5 +1405,331 @@ describe("a stored queue that can't be read", () => {
       failed: 0,
       unreadable: 2,
     });
+  });
+});
+
+// Phase 3: due items and moving money (plan 2026-12-09, Task D2).
+describe("due items and moving money", () => {
+  const ELEC = ids.lines.electricite;
+  const TEL = ids.lines.telephone;
+  const DEC = month("2026-12");
+  const validateBody = {
+    lineId: ELEC,
+    month: DEC,
+    amount: 7120,
+    accountId: ids.accounts.compteCourant,
+    date: "2026-12-10" as Transaction["date"],
+  };
+  const override = (store: DataStore, lineId: Id) =>
+    store
+      .getLocal()
+      .data?.overrides.find((o) => o.lineId === lineId && o.month === DEC);
+
+  it("validateDue offline queues one op and the local data shows the transaction", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    const result = await store.validateDue(validateBody);
+    expect(result).toEqual({ transactionId: tid("a1"), queuedOffline: true });
+    const { pending } = await storage.loadQueue();
+    expect(pending.map((o) => o.op)).toEqual([
+      {
+        opId: tid("a2"),
+        kind: "due.validate",
+        body: { ...validateBody, transactionId: tid("a1") },
+      },
+    ]);
+    expect(tx(store, tid("a1"))).toMatchObject({
+      type: "expense",
+      amount: 7120,
+      source: "due",
+      countsFor: DEC,
+    });
+    expect(store.getLocal().data?.delivery[tid("a1")]).toBe("queued");
+    expect(server.batches).toEqual([]);
+  });
+
+  it("validateDue refuses a body that breaks the contract, queuing nothing", async () => {
+    const store = await cachedStore();
+    await expect(
+      store.validateDue({ ...validateBody, amount: 0 }),
+    ).rejects.toMatchObject({ code: "invalid" });
+    expect((await storage.loadQueue()).pending).toEqual([]);
+  });
+
+  it("a validate resent after a timeout gives one row on the server", async () => {
+    const store = await cachedStore();
+    server.setMode("applyThenTimeout");
+    const { transactionId } = await store.validateDue(validateBody);
+    await flush();
+    expect(store.getStatus().state).toBe("offline");
+    await clock.fire();
+    expect(server.batches).toHaveLength(2);
+    expect(server.batches[1]).toEqual(server.batches[0]);
+    expect(
+      [...server.rows.values()].filter((t) => t.lineId === ELEC),
+    ).toHaveLength(1);
+    await store.refresh();
+    expect((await storage.loadQueue()).sent).toEqual([]);
+    expect(
+      store.getLocal().data?.transactions.filter((t) => t.id === transactionId),
+    ).toHaveLength(1);
+  });
+
+  it("undoValidate is the delete rules: an unsent validate leaves the queue, nothing is sent", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    const { transactionId } = await store.validateDue(validateBody);
+    await store.deleteTransaction(transactionId);
+    expect((await storage.loadQueue()).pending).toEqual([]);
+    store.setOnline(true);
+    await flush();
+    expect(server.batches).toEqual([]);
+  });
+
+  it("skipDue answers the month's override before it, queues the skip and shows 0", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    expect(await store.skipDue({ lineId: TEL, month: DEC })).toEqual({
+      previous: null,
+      queuedOffline: true,
+    });
+    expect(override(store, TEL)?.amount).toBe(0);
+    const { pending } = await storage.loadQueue();
+    expect(pending.map((o) => o.op.kind)).toEqual(["due.skip"]);
+  });
+
+  it("skipDue's previous is the cached override's amount", async () => {
+    const cached = bootstrapFixture();
+    cached.overrides = [
+      {
+        id: tid("o9"),
+        createdAt: "2026-12-01T08:00:00.000Z",
+        updatedAt: "2026-12-01T08:00:00.000Z",
+        lineId: ids.lines.netflix,
+        month: DEC,
+        amount: 1599,
+      },
+    ];
+    await storage.saveCache(cached);
+    const store = makeStore();
+    await store.start();
+    store.setOnline(false);
+    const { previous } = await store.skipDue({
+      lineId: ids.lines.netflix,
+      month: DEC,
+    });
+    expect(previous).toBe(1599);
+  });
+
+  it("a skip failed by three 5xx, alone in its batch, goes again with the sheet's Réessayer (no failed row)", async () => {
+    const store = await cachedStore();
+    server.setMode(new ApiError(503, "server", "x"));
+    await store.skipDue({ lineId: TEL, month: DEC });
+    await flush();
+    await clock.fire();
+    await clock.fire();
+    expect(server.batches).toHaveLength(3);
+    expect(store.getStatus()).toEqual({
+      state: "failed",
+      queued: 0,
+      failed: 1,
+    });
+    // No transaction row is failed: the sheet has no id to retry.
+    expect(store.getLocal().data?.failures).toEqual({});
+    // Kept as the person chose it while it waits (the status says failed).
+    expect(override(store, TEL)?.amount).toBe(0);
+
+    server.setMode("ok");
+    await store.retryUnattached();
+    await flush();
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+    expect(server.overrides.get(`${TEL}:${DEC}`)?.amount).toBe(0);
+    expect((await storage.loadQueue()).pending).toEqual([]);
+  });
+
+  it("undoSkip before sending drops the queued skip and calls nothing", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    await store.skipDue({ lineId: TEL, month: DEC });
+    await store.undoSkip({ lineId: TEL, month: DEC }, null);
+    expect((await storage.loadQueue()).pending).toEqual([]);
+    expect(override(store, TEL)).toBeUndefined();
+    expect(server.calls).toEqual([]);
+  });
+
+  it("undoSkip after sending calls DELETE …/overrides/[month] when there was none", async () => {
+    const store = await cachedStore();
+    await store.skipDue({ lineId: TEL, month: DEC });
+    await flush();
+    expect(server.overrides.get(`${TEL}:${DEC}`)?.amount).toBe(0);
+    await store.undoSkip({ lineId: TEL, month: DEC }, null);
+    await flush();
+    expect(server.calls).toEqual([
+      {
+        route: "lineOverridesDelete",
+        args: { params: { id: TEL, month: DEC } },
+      },
+    ]);
+    expect(server.overrides.has(`${TEL}:${DEC}`)).toBe(false);
+    expect(override(store, TEL)).toBeUndefined();
+    const queue = await storage.loadQueue();
+    expect([...queue.pending, ...queue.sent]).toEqual([]);
+  });
+
+  it("undoSkip after sending calls PUT …/overrides/[month] with the previous amount", async () => {
+    const store = await cachedStore();
+    await store.skipDue({ lineId: TEL, month: DEC });
+    await flush();
+    await store.undoSkip({ lineId: TEL, month: DEC }, 1500);
+    await flush();
+    expect(server.calls).toEqual([
+      {
+        route: "lineOverridesPut",
+        args: { params: { id: TEL, month: DEC }, body: { amount: 1500 } },
+      },
+    ]);
+    expect(override(store, TEL)?.amount).toBe(1500);
+  });
+
+  it("undoSkip of a sent skip while offline throws and changes nothing", async () => {
+    const store = await cachedStore();
+    await store.skipDue({ lineId: TEL, month: DEC });
+    await flush();
+    store.setOnline(false);
+    await expect(
+      store.undoSkip({ lineId: TEL, month: DEC }, null),
+    ).rejects.toMatchObject({ code: "network" });
+    expect(server.calls).toEqual([]);
+    expect(override(store, TEL)?.amount).toBe(0);
+  });
+
+  it("moveMoneyOnline offline throws without queueing or calling", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    await expect(
+      store.moveMoney({
+        month: DEC,
+        fromLineId: ids.lines.coiffeur,
+        toLineId: ids.lines.sorties,
+        amount: 2000,
+      }),
+    ).rejects.toMatchObject({ code: "network" });
+    expect(server.calls).toEqual([]);
+    expect((await storage.loadQueue()).pending).toEqual([]);
+  });
+
+  it("a move online writes through the API and the phone shows the new overrides at once", async () => {
+    const store = await cachedStore();
+    const answer: PlanMoveResponse = {
+      overrides: [
+        {
+          id: tid("m1"),
+          createdAt: "2026-12-10T10:00:00.000Z",
+          updatedAt: "2026-12-10T10:00:00.000Z",
+          lineId: ids.lines.coiffeur,
+          month: DEC,
+          amount: 500,
+        },
+        {
+          id: tid("m2"),
+          createdAt: "2026-12-10T10:00:00.000Z",
+          updatedAt: "2026-12-10T10:00:00.000Z",
+          lineId: ids.lines.sorties,
+          month: DEC,
+          amount: 8000,
+        },
+      ],
+      previous: [
+        { lineId: ids.lines.coiffeur, month: DEC, amount: null },
+        { lineId: ids.lines.sorties, month: DEC, amount: null },
+      ],
+    };
+    server.answerMove(answer);
+    const body = {
+      month: DEC,
+      fromLineId: ids.lines.coiffeur,
+      toLineId: ids.lines.sorties,
+      amount: 2000,
+    };
+    expect(await store.moveMoney(body)).toEqual(answer);
+    expect(server.calls[0]).toEqual({ route: "planMove", args: { body } });
+    expect(override(store, ids.lines.coiffeur)?.amount).toBe(500);
+    expect(override(store, ids.lines.sorties)?.amount).toBe(8000);
+    // The cache keeps them across a restart.
+    expect(
+      (await storage.loadCache())?.overrides.map((o) => o.amount).sort(),
+    ).toEqual([500, 8000]);
+  });
+
+  it("undoMove puts each previous value back: DELETE for none, PUT for an amount", async () => {
+    const store = await cachedStore();
+    server.answerMove({
+      overrides: [
+        {
+          id: tid("m1"),
+          createdAt: "2026-12-10T10:00:00.000Z",
+          updatedAt: "2026-12-10T10:00:00.000Z",
+          lineId: ids.lines.coiffeur,
+          month: DEC,
+          amount: 500,
+        },
+        {
+          id: tid("m2"),
+          createdAt: "2026-12-10T10:00:00.000Z",
+          updatedAt: "2026-12-10T10:00:00.000Z",
+          lineId: ids.lines.sorties,
+          month: DEC,
+          amount: 8000,
+        },
+      ],
+      previous: [],
+    });
+    await store.moveMoney({
+      month: DEC,
+      fromLineId: ids.lines.coiffeur,
+      toLineId: ids.lines.sorties,
+      amount: 2000,
+    });
+    await flush();
+    server.calls.length = 0;
+    await store.undoMove([
+      { lineId: ids.lines.coiffeur, month: DEC, amount: null },
+      { lineId: ids.lines.sorties, month: DEC, amount: 6500 },
+    ]);
+    expect(server.calls).toEqual([
+      {
+        route: "lineOverridesDelete",
+        args: { params: { id: ids.lines.coiffeur, month: DEC } },
+      },
+      {
+        route: "lineOverridesPut",
+        args: {
+          params: { id: ids.lines.sorties, month: DEC },
+          body: { amount: 6500 },
+        },
+      },
+    ]);
+    expect(override(store, ids.lines.coiffeur)).toBeUndefined();
+    expect(override(store, ids.lines.sorties)?.amount).toBe(6500);
+  });
+
+  it("undoMove offline throws and calls nothing", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    await expect(
+      store.undoMove([
+        { lineId: ids.lines.coiffeur, month: DEC, amount: null },
+      ]),
+    ).rejects.toMatchObject({ code: "network" });
+    expect(server.calls).toEqual([]);
+  });
+
+  it("isOnline is false offline or when the server couldn't be reached", async () => {
+    const store = await cachedStore();
+    expect(store.isOnline()).toBe(true);
+    store.setOnline(false);
+    expect(store.isOnline()).toBe(false);
+    store.setOnline(true);
+    expect(store.isOnline()).toBe(true);
   });
 });

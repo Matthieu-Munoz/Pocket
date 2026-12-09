@@ -2,8 +2,17 @@
 // Each call returns once the operation is queued and stored on the phone, then
 // the queue is sent in the background if online. Nothing here waits for the
 // server.
-import type { Id, TransactionUpsert } from "@pocket/shared";
+import type {
+  Cents,
+  DueSkipRequest,
+  DueValidateRequest,
+  Id,
+  PlanMoveRequest,
+  PlanMoveResponse,
+  TransactionUpsert,
+} from "@pocket/shared";
 import { dataStore } from "./device";
+import { deviceToday } from "./today";
 
 /**
  * Create or edit (the id is the client's, `newId()` for a new one). Throws an
@@ -49,4 +58,65 @@ export function retryStorage(): Promise<void> {
 /** Drop the rejected operations of a transaction: it goes back to the server's version (or away, if it never got there). */
 export function discardFailed(id: Id): Promise<void> {
   return dataStore().discardFailed(id);
+}
+
+// Due items and moving money (plan 2026-12-09, Phase 3).
+
+/**
+ * _Valider_ a due item: queued (works offline) as a new transaction, which
+ * counts for the item's month. Validating early dates it today: a
+ * transaction is never in the future. Undo with `undoValidate`.
+ */
+export function validateDue(
+  body: Omit<DueValidateRequest, "transactionId">,
+): Promise<{ transactionId: Id; queuedOffline: boolean }> {
+  const today = deviceToday();
+  // ISO dates compare as strings: the earlier of the two.
+  const [date = today] = [body.date, today].sort();
+  return dataStore().validateDue({ ...body, date });
+}
+
+/** _Annuler_ after _Valider_: the delete rules of Phase 2 (unsent: nothing is ever sent). */
+export function undoValidate(transactionId: Id): Promise<void> {
+  return dataStore().deleteTransaction(transactionId);
+}
+
+/**
+ * _Pas ce mois-ci_: queued (works offline). `previous` is the month's
+ * override before the skip (null: none): pass it to `undoSkip`.
+ */
+export function skipDue(
+  body: DueSkipRequest,
+): Promise<{ previous: Cents | null; queuedOffline: boolean }> {
+  return dataStore().skipDue(body);
+}
+
+/**
+ * _Annuler_ after a skip: still only on the phone, it leaves the queue;
+ * otherwise `PUT …/overrides/[month]` with `previous`, or `DELETE` when it
+ * was null (online: rejects with the network `ApiError` offline).
+ */
+export function undoSkip(
+  body: DueSkipRequest,
+  previous: Cents | null,
+): Promise<void> {
+  return dataStore().undoSkip(body, previous);
+}
+
+/**
+ * _Prendre sur une autre ligne_ (online only: offline it rejects with the
+ * network `ApiError` and queues nothing; the sheet shows _Disponible en
+ * ligne_). The new overrides show at once.
+ */
+export function moveMoneyOnline(
+  body: PlanMoveRequest,
+): Promise<PlanMoveResponse> {
+  return dataStore().moveMoney(body);
+}
+
+/** _Annuler_ after a move: each touched override back as it was (online only). */
+export function undoMove(
+  previous: PlanMoveResponse["previous"],
+): Promise<void> {
+  return dataStore().undoMove(previous);
 }

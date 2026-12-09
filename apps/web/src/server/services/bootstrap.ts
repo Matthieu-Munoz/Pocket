@@ -18,6 +18,7 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { listOrder, pgCode } from "@/server/api";
+import { ensureAutomaticLogged } from "./automatic";
 import {
   loadBalanceInputs,
   withAccountBalances,
@@ -61,6 +62,8 @@ export async function getBootstrap(
     now: Date;
   },
 ): Promise<BootstrapResponse> {
+  // Automatic entries due by today first, so the bundle holds them (phase 3).
+  await ensureAutomaticLogged(db, opts.today);
   // Two bootstraps at once may purge the same rows or create the settings
   // row together: under repeatable read the later one fails to serialize
   // (40001), or Postgres breaks a deadlock (40P01); it simply runs again on a

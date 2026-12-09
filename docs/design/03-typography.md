@@ -135,7 +135,7 @@ French formats, Monday-first weeks (spec).
 | Budget month range           | day + short month, both ends                                                                                | _5 juil. → 4 août_ (arrow is the range glyph, not decoration)    |
 | Week                         | _Semaine du 7 déc._                                                                                         |                                                                  |
 | Time                         | 24-hour with colon                                                                                          | _20:30_                                                          |
-| Relative due date            | plain words                                                                                                 | _Demain_, _Dans 3 jours_, _Le 15_                                |
+| Relative due date            | plain words                                                                                                 | _Demain_, _Le 15_                                                |
 
 Month and weekday names are lowercase in running text (_en juillet_) and capitalised at the start of a title or label (_Juillet 2026_).
 
