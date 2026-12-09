@@ -84,6 +84,200 @@ test("the golden figures for décembre", async ({ page }) => {
   await shoot(page, "current");
 });
 
+/** The right edge of `locator`'s box. */
+async function rightOf(locator: Locator): Promise<number> {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error(`No box for ${locator}`);
+  return box.x + box.width;
+}
+
+/** Home's amounts that must end on their section's right edge (04-layout § Alignment). */
+function sectionAmounts(page: Page) {
+  const amount = (section: string, name: string, text: string) => ({
+    label: `${name} ${text}`,
+    section: page.getByRole("region", { name: section }),
+    amount: row(page, section, name).getByText(text, { exact: true }),
+  });
+  return [
+    amount("Dépenses courantes", "Courses", "22,00 €"),
+    amount("Dépenses courantes", "Coiffeur", "Rien dépensé"),
+    amount("À venir ce mois-ci", "Électricité", "68 €"),
+    amount("À venir ce mois-ci", "Téléphone", "15,99 €"),
+    amount("Hors plan", "Hors plan", "42,50 €"),
+  ];
+}
+
+test("the amounts of every section end on one right edge", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [390, 600, 1100, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const amounts = sectionAmounts(page);
+    const lines = await rightOf(amounts[0]?.amount as Locator);
+    for (const { label, section, amount } of amounts) {
+      const end = await rightOf(amount);
+      // Each amount ends where its section's column ends…
+      expect(end, `${label} at ${width}`).toBeCloseTo(
+        await rightOf(section),
+        0,
+      );
+      // …so in one column, every section's amounts line up with the lines'.
+      if (width < 1100)
+        expect(end, `${label} at ${width}`).toBeCloseTo(lines, 0);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+/** How opaque `locator` is drawn: its opacity times its ancestors'. */
+function shownOpacity(locator: Locator): Promise<number> {
+  return locator.evaluate((el) => {
+    let opacity = 1;
+    for (let e: Element | null = el; e; e = e.parentElement) {
+      opacity *= Number(getComputedStyle(e).opacity);
+    }
+    return opacity;
+  });
+}
+
+test("the row menu shows on hover and on focus, without taking the amount's room", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const electricite = row(page, "À venir ce mois-ci", "Électricité");
+  const more = electricite.getByRole("button", { name: "Plus d’actions" });
+  await expect.poll(() => shownOpacity(more)).toBe(0);
+  await electricite.hover({ position: { x: 120, y: 24 } });
+  await expect.poll(() => shownOpacity(more)).toBe(1);
+  // Beside the amount, never over it.
+  const amount = electricite.getByText("68 €", { exact: true });
+  expect(await rightOf(more)).toBeLessThanOrEqual(
+    (await amount.boundingBox())?.x ?? 0,
+  );
+  await page.mouse.move(0, 0);
+  await expect.poll(() => shownOpacity(more)).toBe(0);
+  await more.focus();
+  await expect.poll(() => shownOpacity(more)).toBe(1);
+  await more.press("Enter");
+  await expect(
+    page.getByRole("menuitem", { name: "Pas ce mois-ci" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("the row menu always shows, and the name stops before it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const provision = row(
+      page,
+      "À venir ce mois-ci",
+      "Provision assurance auto",
+    );
+    const more = provision.getByRole("button", { name: "Plus d’actions" });
+    await expect.poll(() => shownOpacity(more)).toBe(1);
+    const name = provision.getByText("Provision assurance auto", {
+      exact: true,
+    });
+    expect(await rightOf(name)).toBeLessThanOrEqual(
+      (await more.boundingBox())?.x ?? 0,
+    );
+    // The amounts still end on the section's edge.
+    expect(
+      await rightOf(provision.getByText("29,17 €", { exact: true })),
+    ).toBeCloseTo(
+      await rightOf(page.getByRole("region", { name: "À venir ce mois-ci" })),
+      0,
+    );
+    await more.tap();
+    await expect(
+      page.getByRole("menuitem", { name: "Pas ce mois-ci" }),
+    ).toBeVisible();
+  });
+});
+
+test("the summary figures: two columns at 390, one line from 600", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const card = hero(page);
+  const box = async (text: string) => {
+    const b = await card.getByText(text, { exact: true }).boundingBox();
+    if (!b) throw new Error(`No box for ${text}`);
+    return b;
+  };
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cardBox = await card.boundingBox();
+  const [perDay, perDayLabel, week, weekLabel] = await Promise.all([
+    box("30,21 €"),
+    box("par jour"),
+    box("120,86 €"),
+    box("cette semaine"),
+  ]);
+  // Figure above label, start-aligned, in two equal columns.
+  expect(perDayLabel.y).toBeGreaterThanOrEqual(perDay.y + perDay.height - 1);
+  expect(perDayLabel.x).toBeCloseTo(perDay.x, 0);
+  expect(weekLabel.y).toBeGreaterThanOrEqual(week.y + week.height - 1);
+  expect(weekLabel.x).toBeCloseTo(week.x, 0);
+  expect(week.y).toBeCloseTo(perDay.y, 0);
+  // The second column starts past the middle, by at most the columns' gap.
+  const half = ((cardBox?.width ?? 0) - 2 * 16) / 2;
+  expect(week.x - perDay.x).toBeGreaterThanOrEqual(half - 1);
+  expect(week.x - perDay.x).toBeLessThanOrEqual(half + 16 + 1);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const [wideDay, wideDayLabel, wideWeek] = await Promise.all([
+    box("30,21 €"),
+    box("par jour"),
+    box("120,86 €"),
+  ]);
+  // One line: each label after its figure.
+  expect(wideDayLabel.x).toBeGreaterThan(wideDay.x + wideDay.width);
+  expect(wideWeek.y).toBeCloseTo(wideDay.y, 0);
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+test("the hero speaks after the user's change, never on a month switch", async ({
+  page,
+}) => {
+  await withDueCleanup(async () => {
+    await page.goto("/");
+    const voice = hero(page).getByRole("status");
+    await expect(voice).toHaveText("");
+    await row(page, "À venir ce mois-ci", "Électricité")
+      .getByRole("button", { name: /^Valider/ })
+      .click();
+    const dialog = page.getByRole("dialog", { name: /Valider/ });
+    await dialog.getByLabel("Montant réel").fill("71,20");
+    await dialog.getByRole("button", { name: "Valider" }).click();
+    await expect(voice).toContainText("782 euros 45");
+
+    await page.getByRole("link", { name: "Mois suivant" }).click();
+    await expect(hero(page, "Marge prévue")).toBeVisible();
+    await expect(hero(page, "Marge prévue").getByRole("status")).toHaveText("");
+    await page.getByRole("link", { name: "Mois précédent" }).click();
+    await expectHero(page, "782,45 €");
+    await expect(voice).toHaveText("");
+  });
+});
+
+/** At 390 the `settings` icon stays on the month switcher's first row. */
+async function expectSettingsOnSwitcherRow(page: Page) {
+  const settings = page.locator("main").getByRole("link", { name: "Réglages" });
+  const previous = page.getByRole("link", { name: "Mois précédent" });
+  await expect(settings).toBeVisible();
+  const [a, b] = await Promise.all([
+    settings.boundingBox(),
+    previous.boundingBox(),
+  ]);
+  expect(a?.y).toBeCloseTo(b?.y ?? -1, 0);
+}
+
 test("D’où vient ce chiffre", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /^Reste à dépenser/ }).click();
@@ -120,11 +314,12 @@ test("validate Électricité at 71,20 €, then Annuler", async ({ page }) => {
  * Runs `body`, then deletes the validations (`source = 'due'`) it left, so
  * the next test starts from the golden figures whatever happened. Hands
  * `body` a count of the live (not deleted) due transactions it added for a
- * line's month.
+ * line's month, and their amounts in cents.
  */
 async function withDueCleanup(
   body: (
     dueCount: (line: string, month: string) => Promise<number>,
+    dueAmounts: (line: string, month: string) => Promise<number[]>,
   ) => Promise<void>,
 ) {
   const db = createDb(String(process.env.DATABASE_URL));
@@ -135,17 +330,22 @@ async function withDueCleanup(
       )
     ).map((r) => r.id);
   const before = new Set(await ids());
-  try {
-    await body(async (line, month) => {
-      const rows = await db.execute<{ id: string }>(
-        sql`select t.id from transactions t
+  const added = async (line: string, month: string) =>
+    (
+      await db.execute<{ id: string; amount: number }>(
+        sql`select t.id, t.amount from transactions t
             join lines l on l.id = t.line_id
             where t.source = 'due' and t.deleted_at is null
               and l.name = ${line}
               and t.occurrence_month = ${month}`,
-      );
-      return rows.filter((r) => !before.has(r.id)).length;
-    });
+      )
+    ).filter((r) => !before.has(r.id));
+  try {
+    await body(
+      async (line, month) => (await added(line, month)).length,
+      async (line, month) =>
+        (await added(line, month)).map((r) => Number(r.amount)),
+    );
   } finally {
     for (const id of await ids()) {
       if (before.has(id)) continue;
@@ -186,6 +386,43 @@ test("Réessayer after a lost answer validates once", async ({ page }) => {
     expect(await dueCount("Électricité", "2026-12")).toBe(1);
 
     // Annuler removes the one transaction there is.
+    await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+    await expectHero(page, "785,65 €");
+    expect(await dueCount("Électricité", "2026-12")).toBe(0);
+  });
+});
+
+test("Réessayer with a changed Montant réel keeps one transaction, at the new amount", async ({
+  page,
+}) => {
+  await withDueCleanup(async (dueCount, dueAmounts) => {
+    // The first POST reaches the server and commits, but its answer is lost.
+    let lost = false;
+    await page.route("**/api/due/validate", async (route) => {
+      if (lost) return route.continue();
+      lost = true;
+      await route.fetch();
+      await route.abort("failed");
+    });
+    await page.goto("/");
+    await row(page, "À venir ce mois-ci", "Électricité")
+      .getByRole("button", { name: /^Valider/ })
+      .click();
+    const dialog = page.getByRole("dialog", { name: /Valider/ });
+    await dialog.getByLabel("Montant réel").fill("71,20");
+    await dialog.getByRole("button", { name: "Valider" }).click();
+    const retry = dialog.getByRole("button", { name: "Réessayer" });
+    await expect(retry).toBeVisible();
+    expect(await dueAmounts("Électricité", "2026-12")).toEqual([7120]);
+
+    // The user corrects the amount before trying again.
+    await dialog.getByLabel("Montant réel").fill("74,90");
+    await retry.click();
+    await expect(dialog).toBeHidden();
+    await expect(snackbar(page)).toContainText("Électricité validée : 74,90 €");
+    await expectHero(page, "778,75 €");
+    expect(await dueAmounts("Électricité", "2026-12")).toEqual([7490]);
+
     await snackbar(page).getByRole("button", { name: "Annuler" }).click();
     await expectHero(page, "785,65 €");
     expect(await dueCount("Électricité", "2026-12")).toBe(0);
@@ -387,12 +624,29 @@ test("a closed month and a future one", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "À venir ce mois-ci" }),
   ).toHaveCount(0);
+  // Shown once, in the hero's status line; the switcher doesn't repeat it.
+  // (The hero's spoken label, screen-reader only, says it as well.)
+  await expect(
+    page.getByText(/Modifié après clôture/).and(page.locator(":not(.sr-only)")),
+  ).toHaveCount(1);
+  await expect(hero(page, "Reste du mois")).toContainText(
+    "Modifié après clôture",
+  );
+  await expect(page.locator("main header")).not.toContainText(
+    "Modifié après clôture",
+  );
   await expectAccessible(page, "Home, novembre (closed)");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectSettingsOnSwitcherRow(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
   await shoot(page, "closed");
 
   await page.goto("/?month=2027-01");
   await expect(hero(page, "Marge prévue")).toBeVisible();
   await expectAccessible(page, "Home, janvier (future)");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectSettingsOnSwitcherRow(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
   await shoot(page, "future");
 });
 
@@ -498,7 +752,14 @@ test("a past month not closed yet", async ({ page }) => {
     await expect(card).toBeVisible();
     // Not the closed month's _Reste du mois_.
     await expect(hero(page, "Reste du mois")).toHaveCount(0);
+    // A passed due date isn't late: _Prévu le 5, à valider_, no `schedule`.
+    const late = row(page, "À venir ce mois-ci", "Prévu le 5, à valider");
+    await expect(late.first()).toBeVisible();
+    await expect(late.first()).not.toContainText("schedule");
     await expectAccessible(page, "Home, novembre (past, not closed)");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectSettingsOnSwitcherRow(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
     await shoot(page, "past-open");
   } finally {
     await db.execute(

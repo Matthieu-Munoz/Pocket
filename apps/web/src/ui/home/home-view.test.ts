@@ -5,11 +5,14 @@ import type {
   MonthInfo,
   MonthKey,
   MonthStartRule,
+  Transaction,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   barGeometry,
   countsForNote,
+  heroVoice,
+  heroVoiceStart,
   homeHref,
   homeMonth,
   lineActivityHref,
@@ -17,6 +20,7 @@ import {
   splitFigures,
   unplannedActivityHref,
   upcomingItems,
+  validateCorrection,
   validateDefaults,
 } from "./home-view";
 
@@ -239,5 +243,116 @@ describe("countsForNote: _Compte pour_ when the date falls in another month", ()
     expect(countsForNote(d("2026-12-07"), m("2026-11"), RULES)).toBe(
       "Compte pour novembre",
     );
+  });
+});
+
+describe("heroVoice: the hero speaks only after the user's own change", () => {
+  const DEC = m("2026-12");
+  const shown = (month: MonthKey, text: string) =>
+    ({ kind: "shown", month, text }) as const;
+  const changed = { kind: "changed" } as const;
+
+  it("says nothing on arrival", () => {
+    expect(heroVoiceStart(DEC, "785,65").said).toBe("");
+  });
+
+  it("says the new figure once after a validate, skip, move or undo", () => {
+    let v = heroVoiceStart(DEC, "785,65");
+    v = heroVoice(v, changed);
+    // The refresh hasn't come back yet: the same figure, nothing to say.
+    v = heroVoice(v, shown(DEC, "785,65"));
+    expect(v.said).toBe("");
+    v = heroVoice(v, shown(DEC, "782,45"));
+    expect(v.said).toBe("782,45");
+    // Said once: the next figure without a change of the user's is silent.
+    v = heroVoice(v, shown(DEC, "780,00"));
+    expect(v.said).toBe("");
+  });
+
+  it("never speaks on a month switch, even right after a change", () => {
+    let v = heroVoiceStart(DEC, "785,65");
+    expect(heroVoice(v, shown(m("2027-01"), "582,35")).said).toBe("");
+    v = heroVoice(v, changed);
+    v = heroVoice(v, shown(m("2027-01"), "582,35"));
+    expect(v.said).toBe("");
+    // The switch drops the pending change: back on décembre, still silent.
+    v = heroVoice(v, shown(DEC, "782,45"));
+    expect(v.said).toBe("");
+  });
+
+  it("stays silent when the figure changes without the user", () => {
+    const v = heroVoice(heroVoiceStart(DEC, "785,65"), shown(DEC, "770,00"));
+    expect(v.said).toBe("");
+  });
+});
+
+describe("validateCorrection: a retry keeps the user's last edit", () => {
+  const stored: Transaction = {
+    id: "44444444-4444-4444-8444-444444444444" as Id,
+    createdAt: "2026-12-10T09:00:00.000Z",
+    updatedAt: "2026-12-10T09:00:00.000Z",
+    type: "expense",
+    amount: 7120,
+    date: d("2026-12-10"),
+    countsFor: m("2026-12"),
+    accountId: ACCOUNT,
+    potId: null,
+    toAccountId: null,
+    toPotId: null,
+    lineId: LINE,
+    description: null,
+    paidFromPotId: null,
+    tags: [],
+    beforePocket: false,
+    source: "due",
+    occurrenceMonth: m("2026-12"),
+    deletedAt: null,
+    clientOpId: null,
+  } as Transaction;
+
+  it("asks nothing when the stored row has the form's values", () => {
+    expect(
+      validateCorrection(stored, {
+        amount: 7120,
+        date: d("2026-12-10"),
+        accountId: ACCOUNT,
+      }),
+    ).toBeNull();
+  });
+
+  it("rewrites the stored row with the new amount, the rest kept", () => {
+    expect(
+      validateCorrection(stored, {
+        amount: 7500,
+        date: d("2026-12-10"),
+        accountId: ACCOUNT,
+      }),
+    ).toEqual({
+      type: "expense",
+      amount: 7500,
+      date: "2026-12-10",
+      countsFor: "2026-12",
+      accountId: ACCOUNT,
+      potId: null,
+      toAccountId: null,
+      toPotId: null,
+      lineId: LINE,
+      description: null,
+      paidFromPotId: null,
+      tags: [],
+    });
+  });
+
+  it("keeps a changed date and account too, still counting for the item's month", () => {
+    const fix = validateCorrection(stored, {
+      amount: 7120,
+      date: d("2026-12-09"),
+      accountId: DEFAULT,
+    });
+    expect(fix).toMatchObject({
+      date: "2026-12-09",
+      accountId: DEFAULT,
+      countsFor: "2026-12",
+    });
   });
 });

@@ -240,7 +240,7 @@ export function ValidateSheet({
         onRetry={() => void save(lastClose.current)}
       />
       <AmountField
-        label="Montant réel"
+        label={HOME_COPY.realAmount}
         value={amount}
         main
         onChange={(cents, err) => {
@@ -252,14 +252,14 @@ export function ValidateSheet({
         supportingText={defaults.planned}
       />
       <DateField
-        label="Date"
+        label={HOME_COPY.date}
         value={date}
         max={ctx.today}
         onChange={setDate}
         supportingText={countsFor ?? undefined}
       />
       <SelectField<Id>
-        label="Compte"
+        label={HOME_COPY.account}
         value={accountId}
         options={open.map((a) => ({ value: a.id, label: a.name }))}
         onChange={setAccountId}
@@ -351,7 +351,7 @@ export function MoveSheet({
       <Subtitle text={view.subtitle} />
       <FormError message={formError} />
       <AmountField
-        label="Montant"
+        label={HOME_COPY.amount}
         value={view.amount}
         onChange={(cents, err) => {
           setAsked(cents);

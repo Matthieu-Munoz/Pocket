@@ -7,14 +7,7 @@ import {
   type MonthKey,
 } from "@pocket/shared";
 import Link from "next/link";
-import {
-  type CSSProperties,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type CSSProperties, type ReactNode, useId } from "react";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -92,6 +85,16 @@ function Figure({ view }: { view: HeroView }) {
   );
 }
 
+/** _30,21 €_ over _par jour_ at compact, side by side from 600px (§ Summary figures). */
+function SummaryFigure({ figure, label }: { figure: string; label: string }) {
+  return (
+    <span className="flex min-w-0 flex-col items-start medium:flex-row medium:items-baseline medium:gap-1">
+      <span className="text-amount-title num-ink text-on-brand">{figure}</span>
+      <span className="text-body-medium text-brand-pencil">{label}</span>
+    </span>
+  );
+}
+
 /** A breakdown row's destination (rows tap through to Plan or Activity). */
 function rowHref(
   target: "plan" | "activity" | "close" | null,
@@ -108,25 +111,27 @@ function rowHref(
  * screen's one brand surface, its label, the figure (a button that opens
  * _D’où vient ce chiffre_, a popover anchored to it), per day and this
  * week, or the state's sentence, status line and one on-brand text button.
- * A polite live region says the new figure once after it changes.
+ * A polite live region says `announcement` (Home decides when: `heroVoice`).
  */
 export function HeroCard({
   view,
   breakdown,
   month,
+  announcement,
   onMove,
 }: {
   view: HeroView;
   /** Null: the figure isn't a button (a closed or future month). */
   breakdown: BreakdownView | null;
   month: MonthKey;
+  /** What the live region says: the new figure after the user's change, else empty. */
+  announcement: string;
   onMove: () => void;
 }) {
   const id = useId();
   const popoverId = `${id}-detail`;
   const titleId = `${id}-detail-title`;
   const anchor = `--hero${id.replace(/[^a-zA-Z0-9]/g, "")}`;
-  const announced = useAnnouncement(view.text);
 
   const figure = <Figure view={view} />;
   const trigger = (content: ReactNode, label: string, className?: string) =>
@@ -170,33 +175,33 @@ export function HeroCard({
         </p>
       ) : null}
       {view.summary ? (
-        <div className={view.sentence ? "mt-2" : "mt-5"}>
+        // Compact (< 600px): Android's anatomy, two equal columns with the
+        // figure above its label, start-aligned; from 600px, one line.
+        <div
+          className={cx(
+            view.sentence ? "mt-2" : "mt-5",
+            "self-stretch medium:self-auto",
+          )}
+        >
           {trigger(
             <span
               aria-hidden
-              className="flex flex-wrap items-baseline gap-x-6 gap-y-1"
+              className="grid grid-cols-2 gap-x-4 medium:flex medium:flex-wrap medium:items-baseline medium:gap-x-6 medium:gap-y-1"
             >
-              <span className="flex items-baseline gap-1">
-                <span className="text-amount-title num-ink text-on-brand">
-                  {view.summary.perDay}
-                </span>
-                <span className="text-body-medium text-brand-pencil">
-                  {HOME_COPY.perDay}
-                </span>
-              </span>
+              <SummaryFigure
+                figure={view.summary.perDay}
+                label={HOME_COPY.perDay}
+              />
               {view.summary.week ? (
-                <span className="flex items-baseline gap-1">
-                  <span className="text-amount-title num-ink text-on-brand">
-                    {view.summary.week}
-                  </span>
-                  <span className="text-body-medium text-brand-pencil">
-                    {HOME_COPY.thisWeek}
-                  </span>
-                </span>
+                <SummaryFigure
+                  figure={view.summary.week}
+                  label={HOME_COPY.thisWeek}
+                />
               ) : null}
             </span>,
             view.summary.spoken,
-            "py-2",
+            // As wide as the card's content at compact, its two columns too.
+            "block w-[calc(100%+1rem)] py-2 medium:inline-block medium:w-auto",
           )}
         </div>
       ) : null}
@@ -223,7 +228,7 @@ export function HeroCard({
         </Button>
       ) : null}
       <p className="sr-only" role="status" aria-live="polite">
-        {announced}
+        {announcement}
       </p>
       {breakdown ? (
         <div
@@ -289,16 +294,4 @@ export function HeroCard({
       ) : null}
     </PocketShape>
   );
-}
-
-/** The figure to announce: empty on arrival, the new text once after a change. */
-function useAnnouncement(text: string): string {
-  const first = useRef(text);
-  const [said, setSaid] = useState("");
-  useEffect(() => {
-    if (text === first.current) return;
-    first.current = text;
-    setSaid(text);
-  }, [text]);
-  return said;
 }

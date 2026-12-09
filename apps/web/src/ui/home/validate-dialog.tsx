@@ -3,12 +3,10 @@
 import {
   type Cents,
   type DueItem,
-  formatMoney,
   HOME_COPY,
   type Id,
   type IsoDate,
   type MonthStartRule,
-  NBSP,
   newId,
 } from "@pocket/shared";
 import { useId, useState } from "react";
@@ -152,7 +150,7 @@ function ValidateForm({
       {invalid.region}
       <MoneyField
         id={`${uid}-amount`}
-        label="Montant réel"
+        label={HOME_COPY.realAmount}
         value={amount}
         main
         autoFocus
@@ -160,7 +158,7 @@ function ValidateForm({
         errorText={amountError}
         supportingText={
           <span className="num-pencil text-pencil">
-            Prévu{NBSP}: {formatMoney(target.item.planned)}
+            {HOME_COPY.planned(target.item.planned)}
           </span>
         }
         onValueChange={(cents, message) => {
@@ -170,7 +168,7 @@ function ValidateForm({
         }}
       />
       <DateField
-        label="Date"
+        label={HOME_COPY.date}
         value={date}
         max={today}
         readOnly={saving}
@@ -178,7 +176,7 @@ function ValidateForm({
         supportingText={note ?? undefined}
       />
       <Select
-        label="Compte"
+        label={HOME_COPY.account}
         options={accounts.map((a) => ({ value: a.id, label: a.name }))}
         value={accountId ?? ""}
         onChange={(event) => {

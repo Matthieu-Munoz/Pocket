@@ -13,7 +13,6 @@ import {
   type Cents,
   type DueItem,
   dueItems,
-  formatMoney,
   type Group,
   type HeroView,
   HOME_COPY,
@@ -33,10 +32,8 @@ import {
   type MonthStartRule,
   type MonthSummary,
   type MoveSheetView,
-  monthName,
   moveSheetView,
   moveSources,
-  NBSP,
   planFor,
   planSummary,
   type Settings,
@@ -275,7 +272,7 @@ export function validateDefaults(
     // biome-ignore lint/complexity/useMathMinMax: ISO dates, compared as strings
     date: item.dueDate <= ctx.today ? item.dueDate : ctx.today,
     accountId: line?.defaultAccountId ?? ctx.defaultAccountId,
-    planned: `Prévu${NBSP}: ${formatMoney(item.planned)}`,
+    planned: HOME_COPY.planned(item.planned),
   };
 }
 
@@ -290,8 +287,7 @@ export function countsForText(
 ): string | null {
   if (ctx.rules.length === 0) return null;
   if (budgetMonthOf(date, ctx.rules) === item.month) return null;
-  const [, m] = item.month.split("-").map(Number) as [number, number];
-  return `Compte pour ${monthName(m, "long")}`;
+  return HOME_COPY.countsFor(item.month);
 }
 
 // ---- the Move money sheet ----

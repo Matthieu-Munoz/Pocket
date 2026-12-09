@@ -76,6 +76,16 @@ export const HOME_COPY = {
   onlineOnly: "Disponible en ligne",
   serverDown: "Le serveur ne répond pas. Réessaie dans un moment.",
   retry: "Réessayer",
+  // The _Valider_ and move-money forms (09-content § Field labels, § Plan
+  // and lines: _Montant réel_, _Prévu : [montant]_; glossary: _Compte pour_).
+  realAmount: "Montant réel",
+  amount: "Montant",
+  date: "Date",
+  account: "Compte",
+  /** _Prévu : 68 €_, in pencil under _Montant réel_. */
+  planned: (amount: Cents) => `Prévu${NBSP}: ${formatMoney(amount)}`,
+  /** _Compte pour novembre_: a validated item counts for its own month. */
+  countsFor: (month: MonthKey) => `Compte pour ${monthOnly(month)}`,
 } as const;
 
 const MONEY_ALWAYS = { centsMode: "always" } as const;
@@ -660,8 +670,8 @@ export function upcomingView(
     icon = "schedule";
     spokenMeta = "à valider aujourd’hui";
   } else if (item.dueDate < today) {
+    // A passed date isn't late: no icon, no color (§ Upcoming row).
     metaStart = `Prévu le ${dayText}, à valider`;
-    icon = "schedule";
     spokenMeta = `prévu le ${dayWords(item.dueDate)}, à valider`;
   } else {
     metaStart = `${relative}, à valider`;

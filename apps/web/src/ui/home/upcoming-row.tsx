@@ -76,7 +76,11 @@ export function UpcomingRow({
             />
           ) : null}
         </span>
-        <span aria-hidden className="flex min-w-0 flex-1 flex-col pt-1">
+        <span
+          aria-hidden
+          // On touch the menu always shows: the words stop before it.
+          className="flex min-w-0 flex-1 flex-col pt-1 pointer-coarse:pe-8"
+        >
           <span className="truncate text-body-large text-on-surface">
             {line.name}
           </span>
@@ -92,7 +96,24 @@ export function UpcomingRow({
             {view.metaEnd}
           </span>
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1 pt-1">
+        <span className="relative flex shrink-0 flex-col items-end gap-1 pt-1">
+          {/* The `more_vert` menu sits just before the amount, out of the
+              row's flow, so the amount ends on the section's edge like every
+              Home amount (04-layout § Alignment). With a mouse it shows on
+              hover, focus and while open, over the words' end on the hovered
+              row's own color; on touch it always shows. */}
+          <span
+            className={cx(
+              "absolute end-full -top-1 z-10 me-1 isolate rounded-full transition-opacity",
+              TOOLTIPS_END,
+              // The mask: the page's surface plus the hovered row's own state
+              // layer (current color at the hover opacity), so it reads as the row.
+              "pointer-fine:bg-surface before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-current before:opacity-0 pointer-fine:group-hover/row:before:opacity-(--state-layer-hover)",
+              "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-within:opacity-100 pointer-fine:has-[[aria-expanded=true]]:opacity-100",
+            )}
+          >
+            <Menu items={menu} />
+          </span>
           <span
             aria-hidden
             className={cx(
@@ -117,16 +138,6 @@ export function UpcomingRow({
               {HOME_COPY.validate}
             </Button>
           ) : null}
-        </span>
-        <span
-          className={cx(
-            // At the row's end: its tooltip opens end-aligned, never past the window.
-            "relative z-10 -me-2 shrink-0 opacity-100 transition-opacity",
-            TOOLTIPS_END,
-            "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-within:opacity-100 pointer-fine:has-[[aria-expanded=true]]:opacity-100",
-          )}
-        >
-          <Menu items={menu} />
         </span>
       </div>
     </li>
