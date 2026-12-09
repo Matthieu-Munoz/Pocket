@@ -18,6 +18,7 @@ import {
   type ApiClient,
   ApiError,
   type BootstrapResponse,
+  DEVICE_MESSAGES,
   ERROR_MESSAGES,
   type Id,
   newId as makeId,
@@ -51,11 +52,8 @@ const RETRY_DELAYS = [5_000, 30_000, 120_000];
 /** Server errors in a row after which the batch's ops are failed. */
 const SERVER_ERRORS_BEFORE_FAILING = 3;
 
-/**
- * Why an op is failed while the phone can't store its queue. 09-content has
- * no sentence for it yet (contract request): the server's for now.
- */
-export const STORAGE_FAILURE: string = ERROR_MESSAGES.server;
+/** Why an op is failed while the phone can't store its queue (09-content § Errors). */
+export const STORAGE_FAILURE: string = DEVICE_MESSAGES.storage;
 
 /** `reason` of the op kinds the server doesn't handle yet: not French, never shown. */
 const UNSUPPORTED_REASON = "unsupported";

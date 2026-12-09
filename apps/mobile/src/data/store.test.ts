@@ -1,5 +1,6 @@
 import {
   ApiError,
+  DEVICE_MESSAGES,
   ERROR_MESSAGES,
   type ErrorCode,
   type Id,
@@ -1006,7 +1007,7 @@ describe("a stored queue that can't be read", () => {
     });
     expect(store.getLocal().data?.delivery[T1]).toBe("failed");
     expect(store.getLocal().data?.failures[T1]?.reason).toBe(
-      ERROR_MESSAGES.server,
+      DEVICE_MESSAGES.storage,
     );
   });
 
