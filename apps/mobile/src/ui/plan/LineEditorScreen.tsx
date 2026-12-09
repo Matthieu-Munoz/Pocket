@@ -30,7 +30,7 @@ import {
   newId,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
-import { router, useNavigation, usePreventRemove } from "expo-router";
+import { router, usePreventRemove } from "expo-router";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -181,7 +181,6 @@ function LineEditor({
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const snackbar = useSnackbar();
   const online = useOnline();
   const today = deviceToday();
@@ -209,8 +208,8 @@ function LineEditor({
   const [menuOpen, setMenuOpen] = useState(false);
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [deleteAsk, setDeleteAsk] = useState<number | null>(null);
-  // Set to leave: the effect goes once the prevent-remove guard is off.
-  const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  // Left (saved, discarded, or closed with no change): the guard stays off.
+  const [left, setLeft] = useState(false);
   const [discard, setDiscard] = useState<(() => void) | null>(null);
   // A new line's id, chosen once: a second press after a lost answer patches it.
   const [newLineId] = useState(newId);
@@ -242,14 +241,12 @@ function LineEditor({
   const shownOverrides = dropsOverrides(start, form) ? [] : overrides;
 
   // Leaving with changes asks once (patterns § Leaving unsaved changes).
-  usePreventRemove(dirty && leaving === null, ({ data: event }) => {
-    setDiscard(
-      () => () => setLeaving(() => () => navigation.dispatch(event.action)),
-    );
+  const disablePrevention = usePreventRemove(dirty && !left, ({ repeat }) => {
+    setDiscard(() => () => {
+      setLeft(true);
+      repeat();
+    });
   });
-  useEffect(() => {
-    leaving?.();
-  }, [leaving]);
 
   const update = (patch: Partial<LineForm>) => {
     if (readOnly) return;
@@ -277,9 +274,13 @@ function LineEditor({
           )
         : null;
 
+  // Leaves in the same tick: the guard is turned off at once
+  // (`disablePrevention`), not after a re-render of the whole form.
   const leave = (then?: () => void) => {
     if (then) afterGone.arm(then);
-    setLeaving(() => goBack);
+    setLeft(true);
+    disablePrevention();
+    goBack();
   };
   const editOverride = (edit: OverrideEdit) =>
     setOverrideEdits((edits) => [...edits, edit]);
