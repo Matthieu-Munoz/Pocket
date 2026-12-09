@@ -226,6 +226,19 @@ describe("applyQueue: transactions", () => {
     expect(byId(view(b, q).transactions, NEW).deletedAt).toBeNull();
   });
 
+  it("a create deleted before it was sent has no delivery: nothing is queued for it", () => {
+    const b = bootstrapFixture();
+    const ctx = context(b);
+    let q = enqueueUpsert(emptyQueue(), NEW, upsertBody(), ctx);
+    q = enqueueDelete(q, NEW, ctx);
+    expect(sendable(q)).toEqual([]);
+    const data = view(b, q);
+    expect(data.delivery[NEW]).toBeUndefined();
+    expect(data.failures[NEW]).toBeUndefined();
+    q = undoDelete(q, NEW, ctx);
+    expect(view(b, q).delivery[NEW]).toBe("queued");
+  });
+
   it("never changes the bootstrap it is given", () => {
     const b = bootstrapFixture();
     const before = structuredClone(b);

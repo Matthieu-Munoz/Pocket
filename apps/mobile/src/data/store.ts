@@ -138,8 +138,15 @@ export type DataStore = {
   ): Promise<{ queuedOffline: boolean }>;
   deleteTransaction(id: Id): Promise<void>;
   undoDelete(id: Id): Promise<void>;
+  /** _Réessayer_ on a failed row: its failed ops go again (storage is read and saved first, offline too). */
   retryFailed(id: Id): Promise<void>;
   discardFailed(id: Id): Promise<void>;
+  /**
+   * _Réessayer_ while `storageTrouble`: reads and stores the queue again,
+   * offline too (the ops it had failed go back to queued), then sends if
+   * online. Resolves either way; the status says whether it worked.
+   */
+  retryStorage(): Promise<void>;
   /** A trigger: send the queue now (backoff starts over). */
   syncNow(): Promise<void>;
   /** Sync, then fetch the bootstrap into the cache. Rejects with the `ApiError` if the fetch fails. */
@@ -610,6 +617,11 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     undoDelete: (id) => mutate((q, ctx) => undoDelete(q, id, ctx)),
     retryFailed: (id) => mutate((q, ctx) => retryFailed(q, id, ctx)),
     discardFailed: (id) => mutate((q, ctx) => discardFailed(q, id, ctx)),
+    async retryStorage() {
+      await start();
+      await persistQueue();
+      if (online) void syncNow();
+    },
 
     syncNow,
     refresh,
