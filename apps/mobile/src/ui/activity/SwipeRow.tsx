@@ -128,7 +128,8 @@ function DeletePanel({
       armed.value = crossing === "activate" ? 1 : 0;
       scheduleOnRN(crossed, crossing);
     },
-    [width],
+    // No dependency list: native ignores it (and warns); the worklet is
+    // rebuilt with the current `width` on every render.
   );
   const icon = useAnimatedStyle(() => {
     const target = armed.value === 1 ? motion.scale.swipeThreshold : 1;

@@ -130,6 +130,41 @@ function reads(path: string): string[] {
   return found;
 }
 
+/** How many arguments each hook takes on native: a dependency list after them is web-only. */
+const NATIVE_ARITY: Record<string, number> = {
+  useAnimatedStyle: 1,
+  useAnimatedProps: 1,
+  useDerivedValue: 1,
+  useAnimatedReaction: 2,
+};
+
+function dependencyLists(path: string): string[] {
+  const text = readFileSync(path, "utf8");
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  const found: string[] = [];
+  const visit = (n: ts.Node) => {
+    if (ts.isCallExpression(n)) {
+      const name = calleeName(n);
+      const arity = name ? NATIVE_ARITY[name] : undefined;
+      if (arity !== undefined && n.arguments.length > arity) {
+        const { line } = file.getLineAndCharacterOfPosition(n.getStart());
+        found.push(`${relative(ROOT, path)}:${line + 1} ${name}`);
+      }
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(file);
+  return found;
+}
+
+describe("Reanimated hooks on native", () => {
+  // Reanimated warns "Dependencies should only be used on the web": native
+  // ignores the list and rebuilds the worklet on every render.
+  it("take no dependency list", () => {
+    expect(sources(ROOT).flatMap(dependencyLists)).toEqual([]);
+  });
+});
+
 describe("shared values outside worklets", () => {
   it("are read with .get(), never .value", () => {
     expect(sources(ROOT).flatMap(reads)).toEqual([]);
