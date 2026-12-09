@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   list: { marginHorizontal: -space[4] },
   trailing: { flexDirection: "row", alignItems: "center", gap: space[1] },
   amount: { paddingHorizontal: space[4], paddingBottom: space[3] },
-  textButton: { alignItems: "flex-start", marginStart: -space[3] },
+  textButton: { alignItems: "flex-start", marginStart: -space[4] },
   preview: { flexDirection: "row", alignItems: "baseline", gap: space[2] },
   previewLabel: { flex: 1 },
 });

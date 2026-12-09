@@ -148,7 +148,13 @@ export function LinesStep() {
                   onPress={() => setEditing({ kind: "line", line: p.line })}
                 />
               ))}
-              <View style={styles.addLine}>
+              <View
+                style={
+                  section.lines.length > 0
+                    ? styles.addLine
+                    : styles.addLineEmpty
+                }
+              >
                 <Button
                   variant="text"
                   icon="add"
@@ -346,10 +352,15 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   groupName: { flex: 1 },
-  // The icon on the line names (16 + 40 + 16), 12dp padding before it.
+  // The icon on the line names (16 + 40 + 16), or on the group name
+  // (16 + 24 + 8) with no lines; the button's 16dp padding before it.
   addLine: {
     alignItems: "flex-start",
-    paddingStart: space[4] + space[10] + space[4] - space[3],
+    paddingStart: space[4] + size.avatar + space[4] - space[4],
+  },
+  addLineEmpty: {
+    alignItems: "flex-start",
+    paddingStart: space[4] + size.avatarChip + space[2] - space[4],
   },
   margin: { gap: space[1] },
   marginRow: { flexDirection: "row", alignItems: "baseline", gap: space[2] },

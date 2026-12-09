@@ -119,5 +119,5 @@ export function GroupsStep() {
 const styles = StyleSheet.create({
   list: { marginHorizontal: -space[4] },
   trailing: { flexDirection: "row", alignItems: "center", gap: space[1] },
-  textButton: { alignItems: "flex-start", marginStart: -space[3] },
+  textButton: { alignItems: "flex-start", marginStart: -space[4] },
 });

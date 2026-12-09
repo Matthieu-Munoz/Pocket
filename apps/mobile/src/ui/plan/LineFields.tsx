@@ -343,6 +343,6 @@ export function LineFields({
 const styles = StyleSheet.create({
   fields: { gap: space[4] },
   day: { maxWidth: space[20] * 2 },
-  // The text button's label on the fields' edge (12dp padding before it).
-  more: { alignItems: "flex-start", marginStart: -space[3] },
+  // The text button's icon on the fields' edge (its 16dp padding before it).
+  more: { alignItems: "flex-start", marginStart: -space[4] },
 });

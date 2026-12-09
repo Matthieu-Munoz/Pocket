@@ -29,8 +29,11 @@ import { PocketHost } from "../system/PocketHost";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 
-/** The sheet's content stops short of the status bar and scrolls. */
-const MAX_HEIGHT_RATIO = 0.8;
+/**
+ * What the sheet keeps around its fields (drag handle, title, button and
+ * their spacing): the fields scroll in the rest, under the status bar.
+ */
+const SHEET_CHROME = space[20] * 4;
 
 export function FormSheet({
   title,
@@ -73,7 +76,7 @@ export function FormSheet({
             containerColor={theme.colors.surfaceContainerLow}
             scrimColor={withOpacity(theme.colors.scrim, elevation.scrimOpacity)}
           >
-            <RNHostView matchContents>
+            <RNHostView matchContents={{ vertical: true }}>
               <View
                 style={[
                   styles.sheet,
@@ -93,7 +96,10 @@ export function FormSheet({
                 <ScrollView
                   nestedScrollEnabled
                   keyboardShouldPersistTaps="handled"
-                  style={{ maxHeight: height * MAX_HEIGHT_RATIO }}
+                  style={{
+                    maxHeight:
+                      height - insets.top - insets.bottom - SHEET_CHROME,
+                  }}
                   contentContainerStyle={styles.fields}
                 >
                   {children}

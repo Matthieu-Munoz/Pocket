@@ -652,7 +652,7 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   overrideMonth: { flex: 1 },
-  textButton: { alignItems: "flex-start", marginStart: -space[3] },
+  textButton: { alignItems: "flex-start", marginStart: -space[4] },
   bottom: { paddingHorizontal: space[4], paddingTop: space[3] },
   dialogHost: { position: "absolute", width: 1, height: 1 },
 });

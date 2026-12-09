@@ -526,7 +526,13 @@ function PlanContent({
                       </Arrive>
                     ))}
                     {section.group.archivedAt === null ? (
-                      <View style={styles.addLine}>
+                      <View
+                        style={
+                          section.lines.length > 0
+                            ? styles.addLine
+                            : styles.addLineEmpty
+                        }
+                      >
                         <Button
                           variant="text"
                           icon="add"
@@ -630,10 +636,15 @@ const styles = StyleSheet.create({
   },
   groupMenu: { top: size.touchTarget, right: 0, width: size.touchTarget },
   dialogHost: { position: "absolute", width: 1, height: 1 },
-  // The icon on the line names (16 + 40 + 16); 12dp padding before it.
+  // The icon on the line names (16 + 40 + 16), or on the group name
+  // (16 + 24 + 8) with no lines; the button's 16dp padding before it.
   addLine: {
     alignItems: "flex-start",
-    paddingStart: space[4] + size.avatar + space[4] - space[3],
+    paddingStart: space[4] + size.avatar + space[4] - space[4],
+  },
+  addLineEmpty: {
+    alignItems: "flex-start",
+    paddingStart: space[4] + size.avatarChip + space[2] - space[4],
   },
   // Lists end with `space.20` (04-layout § Android compact window).
   content: { paddingBottom: space[20] },

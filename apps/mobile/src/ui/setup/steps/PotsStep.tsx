@@ -419,5 +419,5 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   fill: { height: "100%", borderRadius: corner.full },
-  textButton: { alignItems: "flex-start", marginStart: -space[3] },
+  textButton: { alignItems: "flex-start", marginStart: -space[4] },
 });
