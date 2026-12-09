@@ -135,4 +135,33 @@ describe("POST lines/set-aside", () => {
     expect(body.savings.potId).toBe(body.pot.id);
     expect(body.pot.targetAmount).toBe(35000);
   });
+
+  it("201, then 200 with the same set-aside for the same ids; the line it replaces archived", async () => {
+    const request = {
+      billId: newId(),
+      savingsLineId: newId(),
+      replacesLineId: exampleIds.lines.loyer,
+      billName: "Assurance habitation",
+      billAmount: 35000,
+      frequency: "yearly",
+      billMonth: "2027-07",
+      billDueDay: 30,
+      billGroupId: G.logement,
+      savingsGroupId: G.epargne,
+      accountId: A.compteCourant,
+      pot: { potId: exampleIds.pots.voyage },
+      monthlyAmount: 2917,
+      fromMonth: "2026-08",
+      savingsDueDay: 28,
+    };
+    const first = await call("linesSetAside", request);
+    expect(first.status).toBe(201);
+    const again = await call("linesSetAside", request);
+    expect(again.status).toBe(200);
+    expect(again.json).toEqual(first.json);
+    const old = await t.db.query.lines.findFirst({
+      where: (l, { eq }) => eq(l.id, exampleIds.lines.loyer),
+    });
+    expect(old?.archivedAt).not.toBeNull();
+  });
 });

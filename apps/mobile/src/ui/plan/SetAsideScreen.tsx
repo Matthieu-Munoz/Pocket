@@ -8,8 +8,10 @@
 // the request are `set-aside-form`'s.
 //
 // From a bill: the API creates the bill paid from the pot with the savings
-// line, so the bill it started from is archived once that is saved (its
-// history stays with it).
+// line and archives the bill it started from in the same request (its
+// history stays with it). The ids are chosen once, so _Réessayer_ after a
+// lost answer gets the same set-aside back; until it lands, the fields are
+// locked so the retry sends the same body.
 import {
   budgetMonthOf,
   type Id,
@@ -52,9 +54,11 @@ import {
   type SetAsideErrors,
   type SetAsideForm,
   type SetAsideFrequency,
+  type SetAsideIds,
   type SetAsideSaveState,
   saveSetAside,
   setAsideFromBill,
+  setSetAsideBill,
   summaryOf,
   validateSetAside,
 } from "./set-aside-form";
@@ -80,33 +84,32 @@ function SetAsideEditor({
   const current = budgetMonthOf(today, rules);
   const [start] = useState<SetAsideForm>(() => {
     const bill = billId ? data.lines.find((l) => l.id === billId) : undefined;
-    const fromBill = bill
-      ? setAsideFromBill(bill, {
-          current,
-          today,
-          rules,
-          transactions: data.transactions,
-        })
-      : null;
+    const fromBill = bill ? setAsideFromBill(bill, current) : null;
     return fromBill ?? emptySetAsideForm(current);
   });
   const [form, setForm] = useState<SetAsideForm>(start);
   const [errors, setErrors] = useState<SetAsideErrors>({});
   const [submitted, setSubmitted] = useState(false);
-  // Chosen once: the new pot's id, and where the save stands (a retry after
-  // the bill's archive failed, or after an answer lost, doesn't create the
-  // set-aside twice: `saveSetAside`).
-  const [potId] = useState(newId);
-  const saved = useRef<SetAsideSaveState>({ created: false, sent: null });
+  // Chosen once: the ids of what the set-aside makes (a retry after an
+  // answer lost names the same set-aside), and where the save stands.
+  const [ids] = useState<SetAsideIds>(() => ({
+    potId: newId() as Id,
+    billId: newId() as Id,
+    savingsLineId: newId() as Id,
+  }));
+  const saved = useRef<SetAsideSaveState>({ sent: null });
+  // Sent, and the answer lost: it may be on the server, so the fields stay
+  // as sent and only _Réessayer_ (or _Enregistrer_, the same) and close act.
+  const [locked, setLocked] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const anchors = useFieldAnchors(scrollRef);
   const save = usePlanFormSave(JSON.stringify(start) !== JSON.stringify(form));
-  const readOnly = save.saving || !online;
+  const readOnly = save.saving || !online || locked;
   const ctx = {
     groups: data.groups,
     lines: data.lines,
     defaultAccountId: data.settings.defaultAccountId,
-    newPotId: potId,
+    ids,
   };
 
   const update = (next: SetAsideForm) => {
@@ -133,14 +136,13 @@ function SetAsideEditor({
     }
     setErrors({});
     void save.run(async () => {
-      await saveSetAside(result.body, form.fromBill, saved.current, {
-        lines: data.lines,
-        post: (body) => api.linesSetAside({ body }),
-        archive: (id) => api.linesArchive({ params: { id } }),
-        // The server's own lines and pots (the cache is fetched again once
-        // the screen has gone, as after every Plan form).
-        reload: () => api.bootstrap(),
-      });
+      try {
+        await saveSetAside(result.body, saved.current, (body) =>
+          api.linesSetAside({ body }),
+        );
+      } finally {
+        setLocked(saved.current.sent !== null);
+      }
       haptic("confirm");
     });
   };
@@ -192,7 +194,9 @@ function SetAsideEditor({
             value={form.frequency}
             options={SET_ASIDE_FREQUENCIES}
             disabled={readOnly}
-            onChange={(frequency) => update({ ...form, frequency })}
+            onChange={(frequency) =>
+              update(setSetAsideBill(form, { frequency }))
+            }
           />
           <FieldAnchor name="billMonth">
             <SelectField<MonthKey>
@@ -202,10 +206,13 @@ function SetAsideEditor({
                 form.firstBillMonth,
                 form.frequency,
                 form.billMonth,
+                form.lastBillMonth,
               )}
               errorText={errors.billMonth ?? null}
               disabled={readOnly}
-              onChange={(billMonth) => update({ ...form, billMonth })}
+              onChange={(billMonth) =>
+                update(setSetAsideBill(form, { billMonth }))
+              }
             />
           </FieldAnchor>
           <View style={styles.short}>
@@ -264,7 +271,9 @@ function SetAsideEditor({
             value={form.fromMonth}
             options={fromMonthOptions(current, form.billMonth)}
             disabled={readOnly}
-            onChange={(fromMonth) => update({ ...form, fromMonth })}
+            onChange={(fromMonth) =>
+              update(setSetAsideBill(form, { fromMonth }))
+            }
           />
         </View>
       </FieldAnchors>

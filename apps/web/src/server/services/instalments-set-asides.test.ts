@@ -18,6 +18,7 @@ import {
   createInstalment,
   createInstalmentOnce,
   createSetAside,
+  createSetAsideOnce,
 } from "./lines";
 import { insertExampleWorld } from "./transactions.fixture";
 
@@ -304,5 +305,148 @@ describe("POST lines/set-aside", () => {
       createSetAside(t.db, setAside({ pot: { potId: newId() } })),
     );
     expect(error.status).toBe(404);
+  });
+});
+
+describe("POST lines/set-aside: client ids and the line it replaces", () => {
+  const L = exampleIds.lines;
+  const lineRow = async (id: string) =>
+    (
+      await t.db
+        .select()
+        .from(schema.lines)
+        .where(sql`${schema.lines.id} = ${id}`)
+    )[0];
+  const withIds = (fields: Partial<SetAsideRequest> = {}) =>
+    setAside({
+      billId: newId(),
+      savingsLineId: newId(),
+      replacesLineId: L.loyer,
+      pot: { potId: P.voyage },
+      ...fields,
+    });
+
+  it("archives the line it replaces in the same write, as the archive route does", async () => {
+    const res = await createSetAside(t.db, withIds());
+    const old = await lineRow(L.loyer);
+    expect(old?.archivedAt).not.toBeNull();
+    expect(res.bill.archivedAt).toBeNull();
+    expect(res.savings.archivedAt).toBeNull();
+  });
+
+  it("keeps the client's ids for the bill and the savings line", async () => {
+    const body = withIds();
+    const res = await createSetAside(t.db, body);
+    expect(res.bill.id).toBe(body.billId);
+    expect(res.savings.id).toBe(body.savingsLineId);
+  });
+
+  it("a replay gives one bill, one savings line, one pot, the old bill archived once", async () => {
+    const body = withIds();
+    const lines = await count(schema.lines);
+    const pots = await count(schema.pots);
+    const first = await createSetAsideOnce(t.db, body);
+    expect(first.created).toBe(true);
+    const archivedAt = (await lineRow(L.loyer))?.archivedAt;
+    expect(archivedAt).not.toBeNull();
+    const again = await createSetAsideOnce(t.db, body);
+    expect(again.created).toBe(false);
+    expect(again.response).toEqual(first.response);
+    expect(await count(schema.lines)).toBe(lines + 2);
+    expect(await count(schema.pots)).toBe(pots);
+    expect((await lineRow(L.loyer))?.archivedAt).toEqual(archivedAt);
+  });
+
+  it("a new pot's replay gives the same pot, bill and savings line", async () => {
+    const body = withIds({
+      pot: {
+        newPot: {
+          id: newId(),
+          accountId: A.livretA,
+          name: "Provision assurance auto",
+          icon: "savings",
+          startingBalance: 0,
+        },
+      },
+    });
+    const lines = await count(schema.lines);
+    const pots = await count(schema.pots);
+    const first = await createSetAsideOnce(t.db, body);
+    const again = await createSetAsideOnce(t.db, body);
+    expect(again).toEqual({ response: first.response, created: false });
+    expect(first.response.pot.id).toBe(
+      "newPot" in body.pot ? body.pot.newPot.id : null,
+    );
+    expect(await count(schema.lines)).toBe(lines + 2);
+    expect(await count(schema.pots)).toBe(pots + 1);
+  });
+
+  it("two at once: one set-aside, both answered with it", async () => {
+    const body = withIds({
+      pot: {
+        newPot: {
+          id: newId(),
+          accountId: A.livretA,
+          name: "Provision assurance auto",
+          icon: "savings",
+          startingBalance: 0,
+        },
+      },
+    });
+    const lines = await count(schema.lines);
+    const [a, b] = await Promise.all([
+      createSetAside(t.db, body),
+      createSetAside(t.db, body),
+    ]);
+    expect(a).toEqual(b);
+    expect(await count(schema.lines)).toBe(lines + 2);
+  });
+
+  it("a different body under the same ids returns the stored set-aside, as an instalment does", async () => {
+    const body = withIds();
+    const first = await createSetAsideOnce(t.db, body);
+    const lines = await count(schema.lines);
+    const again = await createSetAsideOnce(t.db, {
+      ...body,
+      billAmount: 60000,
+      monthlyAmount: 5000,
+    });
+    expect(again).toEqual({ response: first.response, created: false });
+    expect(await count(schema.lines)).toBe(lines);
+  });
+
+  it("all or nothing: a bad group leaves the old line live", async () => {
+    const lines = await count(schema.lines);
+    const error = await rejection(
+      createSetAside(t.db, withIds({ savingsGroupId: newId() })),
+    );
+    expect(error.status).toBe(404);
+    expect(await count(schema.lines)).toBe(lines);
+    expect((await lineRow(L.loyer))?.archivedAt).toBeNull();
+  });
+
+  it("an unknown line to replace is a 404, and nothing is written", async () => {
+    const lines = await count(schema.lines);
+    const pots = await count(schema.pots);
+    const error = await rejection(
+      createSetAside(
+        t.db,
+        withIds({
+          replacesLineId: newId(),
+          pot: {
+            newPot: {
+              id: newId(),
+              accountId: A.livretA,
+              name: "Provision",
+              icon: "savings",
+              startingBalance: 0,
+            },
+          },
+        }),
+      ),
+    );
+    expect(error.status).toBe(404);
+    expect(await count(schema.lines)).toBe(lines);
+    expect(await count(schema.pots)).toBe(pots);
   });
 });

@@ -28,8 +28,11 @@ export function isUniqueViolation(error: unknown, constraint: string): boolean {
 export async function createOnce<T>(opts: {
   /** The client's id; without one every create is new. */
   id: Id | undefined;
-  /** The table name, for its `<table>_pkey` constraint. */
-  table: string;
+  /**
+   * The table name, for its `<table>_pkey` constraint (or several, for a
+   * create that inserts the client's ids into more than one table).
+   */
+  table: string | readonly string[];
   find: (id: Id) => Promise<T | undefined>;
   create: () => Promise<T>;
 }): Promise<Created<T>> {
@@ -41,7 +44,11 @@ export async function createOnce<T>(opts: {
   try {
     return { row: await opts.create(), created: true };
   } catch (error) {
-    if (id === undefined || !isUniqueViolation(error, `${opts.table}_pkey`)) {
+    const tables = typeof opts.table === "string" ? [opts.table] : opts.table;
+    if (
+      id === undefined ||
+      !tables.some((table) => isUniqueViolation(error, `${table}_pkey`))
+    ) {
       throw error;
     }
     const stored = await opts.find(id);
