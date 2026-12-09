@@ -65,6 +65,10 @@ compose build
 #    started if it is stopped, and the deploy stops if it won't start or the
 #    backup fails: the migration never runs without a fresh dump.
 project="$(compose config | sed -n 's/^name: //p' | head -1)"
+if [[ -z "$project" ]]; then
+  echo "Could not read the compose project name: deploy stopped before migrating." >&2
+  exit 1
+fi
 if ! docker volume inspect "${project}_db-data" >/dev/null 2>&1; then
   echo "No ${project}_db-data volume: first deploy, nothing to back up."
 else
