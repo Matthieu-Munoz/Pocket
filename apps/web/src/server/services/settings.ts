@@ -29,7 +29,7 @@ import {
   validate,
 } from "@/server/api";
 
-const { monthStartRules, settings } = schema;
+const { accounts, monthStartRules, settings } = schema;
 
 /**
  * The settings row, created on first read (no migration inserts it): setup at
@@ -88,10 +88,13 @@ export async function patchSettings(
       const current = await ensureSettings(tx);
       const accountId = patch.defaultAccountId;
       if (accountId !== undefined) {
-        const account = await tx.query.accounts.findFirst({
-          columns: { id: true, kind: true },
-          where: (a, { eq }) => eq(a.id, accountId),
-        });
+        // For share: a concurrent PATCH accounts making it a loan waits, or
+        // is waited for and seen.
+        const [account] = await tx
+          .select({ id: accounts.id, kind: accounts.kind })
+          .from(accounts)
+          .where(sql`${accounts.id} = ${accountId}`)
+          .for("share");
         if (!account) throw notFound();
         // Add's default account is never a loan (hardening plan, Decisions).
         if (account.kind === "loan") throw invalid(ERROR_MESSAGES.invalid);

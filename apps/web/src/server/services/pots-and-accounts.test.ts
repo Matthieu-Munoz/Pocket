@@ -2,7 +2,7 @@
 // sit in its accounts, the default account is never a loan, an account with
 // transactions can't move between loan and another kind, and a line's pot and
 // loan account are what they say.
-import { schema } from "@pocket/db";
+import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
   CONFLICT_MESSAGES,
@@ -171,6 +171,41 @@ describe("an account with transactions keeps loan or not-loan", () => {
     expect(error).toMatchObject(
       conflict409(CONFLICT_MESSAGES.accountKindLocked),
     );
+  });
+
+  it("a loan that a line still repays can't become another kind", async () => {
+    // Prêt étudiant has no transactions; its line points at it.
+    const error = await rejection(
+      patchAccount(t.db, A.pretEtudiant, { kind: "current" }),
+    );
+    expect(error).toMatchObject(
+      conflict409(CONFLICT_MESSAGES.accountKindLocked),
+    );
+  });
+
+  it("PATCH settings and PATCH accounts at once never leave a loan as the default (20 runs)", async () => {
+    for (let run = 0; run < 20; run++) {
+      const fresh = await createAccount(t.db, {
+        name: `Compte ${run}`,
+        kind: "current",
+        startingBalance: 0,
+        startingDate: "2026-12-01",
+      });
+      await Promise.allSettled([
+        patchSettings(t.db, { defaultAccountId: fresh.id }),
+        patchAccount(t.db, fresh.id, { kind: "loan" }),
+      ]);
+      const [settings] = await t.db.select().from(schema.settings);
+      const [account] = await t.db
+        .select()
+        .from(schema.accounts)
+        .where(sql`${schema.accounts.id} = ${fresh.id}`);
+      expect(
+        settings?.defaultAccountId === fresh.id && account?.kind === "loan",
+        `run ${run}`,
+      ).toBe(false);
+      await patchSettings(t.db, { defaultAccountId: A.compteCourant });
+    }
   });
 
   it("an account without transactions can", async () => {
