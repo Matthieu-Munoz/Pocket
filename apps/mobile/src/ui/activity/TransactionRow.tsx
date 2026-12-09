@@ -5,7 +5,8 @@
 // on-surface-variant). One focus stop, read as `RowText.spoken`; the custom
 // action _Supprimer_ deletes without the swipe (R30). Search matches get the
 // highlighter behind the matched characters, the whole amount when the
-// amount matched.
+// amount matched. In a detail's history (`wrap`) the lines wrap instead of
+// being ellipsized; the amount stays whole beside the title either way.
 import { motion, size, space } from "@pocket/tokens";
 import { Fragment } from "react";
 import {
@@ -36,6 +37,8 @@ export type TransactionRowProps = {
   highlight?: Highlighter;
   /** The amount matched the search: highlighted whole. */
   amountMatch?: boolean;
+  /** Lines wrap, never ellipsized (an account's or pot's _Historique_). Default: one line each. */
+  wrap?: boolean;
   testID?: string;
 };
 
@@ -45,6 +48,7 @@ export function TransactionRow({
   onDelete,
   highlight,
   amountMatch = false,
+  wrap = false,
   testID,
 }: TransactionRowProps) {
   const theme = useTheme();
@@ -58,6 +62,7 @@ export function TransactionRow({
           <Marked
             text={text.primary}
             ranges={highlight?.(text.primary)}
+            wrap={wrap}
             style={[
               textStyle("bodyLarge"),
               styles.primary,
@@ -92,6 +97,7 @@ export function TransactionRow({
             key={i}
             parts={parts}
             highlight={highlight}
+            wrap={wrap}
           />
         ))}
       </View>
@@ -144,14 +150,16 @@ export function TransactionRow({
 function MetaLine({
   parts,
   highlight,
+  wrap,
 }: {
   parts: MetaPart[];
   highlight?: Highlighter;
+  wrap: boolean;
 }) {
   const { colors } = useTheme();
   const body = [textStyle("bodyMedium"), { color: colors.onSurfaceVariant }];
   return (
-    <View style={styles.meta}>
+    <View style={[styles.meta, wrap ? styles.metaWrap : null]}>
       {parts.map((p, i) => {
         const last = i === parts.length - 1;
         const words = last ? p.text : `${p.text},`;
@@ -170,6 +178,7 @@ function MetaLine({
             <Marked
               text={words}
               ranges={ranges}
+              wrap={wrap}
               style={[body, styles.metaText]}
             />
             {p.iconFirst ? null : icon}
@@ -184,16 +193,19 @@ function MetaLine({
 function Marked({
   text,
   ranges,
+  wrap,
   style,
 }: {
   text: string;
   ranges?: [number, number][];
+  wrap: boolean;
   style: React.ComponentProps<typeof Text>["style"];
 }) {
   const { pocket } = useTheme();
+  const lines = wrap ? undefined : 1;
   if (!ranges || ranges.length === 0)
     return (
-      <Text numberOfLines={1} style={style}>
+      <Text numberOfLines={lines} style={style}>
         {text}
       </Text>
     );
@@ -218,7 +230,7 @@ function Marked({
   }
   if (at < text.length) pieces.push(text.slice(at));
   return (
-    <Text numberOfLines={1} style={style}>
+    <Text numberOfLines={lines} style={style}>
       {pieces}
     </Text>
   );
@@ -242,5 +254,6 @@ const styles = StyleSheet.create({
     flexWrap: "nowrap",
     gap: space[1],
   },
+  metaWrap: { flexWrap: "wrap" },
   metaText: { flexShrink: 1 },
 });

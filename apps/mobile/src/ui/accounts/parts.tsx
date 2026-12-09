@@ -875,6 +875,7 @@ export function HistoryList({
             <TransactionRow
               key={r.tx.id}
               text={r.text}
+              wrap
               onPress={() => onOpen(r.tx.id)}
             />
           ))}

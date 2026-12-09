@@ -408,6 +408,24 @@ function sentenceCase(parts: MetaPart[]): MetaPart[] {
   );
 }
 
+/**
+ * A second line of `words` then the row's meta (each icon after its words),
+ * as Activity writes its own: the account history's transfers say what they
+ * were (_reste de novembre_) where Activity says _Compte courant → Livret A_.
+ * Empty when there is nothing to say.
+ */
+export function metaLine(
+  words: readonly string[],
+  tx: Transaction,
+  ctx: RowContext,
+  delivery?: Delivery,
+): MetaPart[] {
+  return sentenceCase([
+    ...words.map((text) => part(text)),
+    ...metaOf(tx, ctx, delivery),
+  ]);
+}
+
 /** A row's text (pocket-components § Transaction row). */
 export function rowText(
   tx: Transaction,

@@ -4,17 +4,17 @@
 // transfer reads _Virement depuis Compte courant_ coming in, _Virement vers
 // Voyage_ going out, and its second line says what it was: the savings line
 // it settles, the month's leftover it moved (_reste de novembre_) or the pot
-// it went into or came out of. Pure.
+// it went into or came out of (`transferHistoryText`, shared with Android).
+// Pure.
 import {
   type Cents,
+  type HistorySubject,
   type Id,
-  type MonthKey,
-  monthName,
-  type PendingTransfer,
-  parseMonthKey,
+  type LeftoverMonths,
   type SignMode,
   spokenMoney,
   type Transaction,
+  transferHistoryText,
 } from "@pocket/shared";
 import { dayLabel, newestFirst, relativeDay } from "@/ui/activity/days";
 import {
@@ -25,10 +25,11 @@ import {
   segmentsText,
 } from "@/ui/activity/rows";
 
-export type HistorySubject = { kind: "account" | "pot" | "loan"; id: Id };
-
-/** A transfer's id → the closed month whose leftover it moved (a done `leftoverToPot`). */
-export type LeftoverMonths = Record<Id, MonthKey>;
+export {
+  type HistorySubject,
+  type LeftoverMonths,
+  leftoverMonths,
+} from "@pocket/shared";
 
 export type HistoryRow = {
   id: Id;
@@ -45,29 +46,6 @@ export type HistoryRow = {
 };
 
 export type HistoryDay = { date: string; label: string; rows: HistoryRow[] };
-
-const nameOf = (
-  list: readonly { id: string; name: string }[],
-  id: string | null,
-) => (id === null ? null : (list.find((x) => x.id === id)?.name ?? null));
-
-/** The transfers a month close's leftover became once _C’est fait_ (pending transfers as stored). */
-export function leftoverMonths(
-  pending: readonly PendingTransfer[],
-): LeftoverMonths {
-  const months: LeftoverMonths = {};
-  for (const p of pending) {
-    if (
-      p.kind === "leftoverToPot" &&
-      p.doneAt !== null &&
-      p.transferTransactionId !== null &&
-      p.sourceMonth !== null
-    ) {
-      months[p.transferTransactionId as Id] = p.sourceMonth;
-    }
-  }
-  return months;
-}
 
 /** The amount as it moved the subject: in is +, out is −. */
 export function movement(
@@ -93,55 +71,6 @@ export function movement(
   return ledger(tx.amount);
 }
 
-const comesIn = (tx: Transaction, subject: HistorySubject) =>
-  subject.kind === "pot"
-    ? tx.toPotId === subject.id
-    : tx.toAccountId === subject.id && tx.accountId !== subject.id;
-
-/** _Virement depuis Compte courant_ coming in, _Virement vers Voyage_ going out. */
-function transferPrimary(
-  tx: Transaction,
-  subject: HistorySubject,
-  world: ActivityWorld,
-): { text: string; name: string | null } {
-  if (comesIn(tx, subject)) {
-    const from =
-      nameOf(world.pots, tx.potId) ?? nameOf(world.accounts, tx.accountId);
-    return { text: from ? `Virement depuis ${from}` : "Virement", name: from };
-  }
-  const to =
-    nameOf(world.pots, tx.toPotId) ?? nameOf(world.accounts, tx.toAccountId);
-  return { text: to ? `Virement vers ${to}` : "Virement", name: to };
-}
-
-/**
- * What the transfer was (accounts.md § Account detail: _…, Épargne Voyage_,
- * _…, reste de novembre_): the savings line it settles, else the leftover it
- * moved, else, on an account, the pot on its side; never the name the first
- * line or the pot's own detail already says. Then its description.
- */
-function transferSecondary(
-  tx: Transaction,
-  subject: HistorySubject,
-  world: ActivityWorld,
-  leftovers: LeftoverMonths,
-  said: string | null,
-): Segment[] {
-  const month = leftovers[tx.id as Id];
-  const sidePot =
-    subject.kind === "account"
-      ? nameOf(world.pots, comesIn(tx, subject) ? tx.toPotId : tx.potId)
-      : null;
-  const what =
-    nameOf(world.lines, tx.lineId) ??
-    (month ? `reste de ${monthName(parseMonthKey(month)[1], "long")}` : null) ??
-    sidePot;
-  // On a pot's own history its name says nothing more.
-  const own = subject.kind === "pot" ? nameOf(world.pots, subject.id) : null;
-  const parts = [what === said || what === own ? null : what, tx.description];
-  return parts.flatMap((text) => (text ? [{ text }] : []));
-}
-
 export function historyRow(
   tx: Transaction,
   subject: HistorySubject,
@@ -153,9 +82,9 @@ export function historyRow(
   let primary = view.primary;
   let segments = view.secondary;
   if (tx.type === "transfer") {
-    const title = transferPrimary(tx, subject, world);
-    primary = title.text;
-    segments = transferSecondary(tx, subject, world, leftovers, title.name);
+    const transfer = transferHistoryText(tx, subject, world, leftovers);
+    primary = transfer.primary;
+    segments = transfer.secondary.map((text) => ({ text }));
   }
   const secondary = segmentsText(segments);
   // The words are said as shown; the icons are decorative.
