@@ -1,7 +1,11 @@
 import { motion } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { themeFor, withOpacity } from "../theme-map";
-import { iconButtonTint, plainTooltipLook } from "./icon-button";
+import {
+  ICON_PRESS_RETENTION,
+  iconButtonTint,
+  plainTooltipLook,
+} from "./icon-button";
 
 describe("iconButtonTint (pocket-controls § Icon buttons, States)", () => {
   const theme = themeFor("light");
@@ -37,5 +41,18 @@ describe("plainTooltipLook (system-components § Tooltips)", () => {
         content: theme.colors.inverseOnSurface,
       });
     }
+  });
+});
+
+describe("ICON_PRESS_RETENTION", () => {
+  it("counts a press only when the finger lifts on the button, as Android's own buttons do", () => {
+    // RN's default keeps a press alive 30dp below the button: a pull that
+    // started on Home's _Mois précédent_ chevron switched to novembre.
+    expect(ICON_PRESS_RETENTION).toEqual({
+      top: 0,
+      bottom: 0,
+      left: 0,
+      right: 0,
+    });
   });
 });

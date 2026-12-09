@@ -27,3 +27,15 @@ export function plainTooltipLook(theme: Pick<Theme, "colors">): {
     content: theme.colors.inverseOnSurface,
   };
 }
+
+/**
+ * A press counts only if the finger lifts on the button (Android's own
+ * behaviour). RN's default keeps it alive 30dp below, so a short pull that
+ * started on an app bar chevron switched the month.
+ */
+export const ICON_PRESS_RETENTION = {
+  top: 0,
+  bottom: 0,
+  left: 0,
+  right: 0,
+} as const;

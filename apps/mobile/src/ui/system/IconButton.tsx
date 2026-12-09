@@ -7,7 +7,7 @@ import { Pressable, StyleSheet } from "react-native";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { Icon, type SymbolName } from "./Icon";
-import { iconButtonTint } from "./icon-button";
+import { ICON_PRESS_RETENTION, iconButtonTint } from "./icon-button";
 import { usePlainTooltip } from "./Tooltip";
 
 export type IconButtonProps = {
@@ -36,6 +36,7 @@ export function IconButton({
     <Pressable
       onPress={onPress}
       onLongPress={show}
+      pressRetentionOffset={ICON_PRESS_RETENTION}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
