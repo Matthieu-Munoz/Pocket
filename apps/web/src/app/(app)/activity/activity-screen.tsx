@@ -71,6 +71,31 @@ const SEARCH_FOCUS = "search";
 /** The CSS anchor a row's `more_vert` is placed against. */
 const rowAnchor = (id: string) => `--operation-${id}`;
 
+/**
+ * What the pages after the first continue: the request, the first page
+ * (ids and versions), where it ends and the summary over every result. An
+ * add, an edit or a delete changes it; selecting a row doesn't.
+ */
+function pagesSignature(data: ActivityData): string {
+  return JSON.stringify([
+    data.request,
+    data.nextCursor,
+    data.transactions.map((tx) => [tx.id, tx.updatedAt]),
+    data.summary,
+  ]);
+}
+
+/** Whether the live URL is `href` (Activity's list), whichever row it selects. */
+function showsList(href: string): boolean {
+  const key = (url: URL) => {
+    url.searchParams.delete("tx");
+    url.searchParams.sort();
+    return `${url.pathname}?${url.searchParams}`;
+  };
+  const origin = window.location.origin;
+  return key(new URL(window.location.href)) === key(new URL(href, origin));
+}
+
 type Section = { key: string; title: string | null; days: DayGroup[] };
 /** No second page loaded: one array, so the memos that read it hold. */
 const NO_ROWS: readonly Transaction[] = [];
@@ -107,7 +132,10 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     key: string;
     rows: Transaction[];
     cursor: string | null;
+    /** `pagesSignature` of the server data these pages continue. */
+    after: string;
   } | null>(null);
+  const signature = pagesSignature(data);
   const [loadingMore, setLoadingMore] = useState(false);
   const extra = more?.key === requestKey ? more.rows : NO_ROWS;
   const cursor = more?.key === requestKey ? more.cursor : data.nextCursor;
@@ -263,7 +291,8 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   }, [focusDetail, selectedId, headingId]);
 
   // ---- delete and undo (patterns § Deleting, § Undo) ----
-  const restore = async (tx: Transaction) => {
+  /** `asked`: the query when the row was deleted. */
+  const restore = async (tx: Transaction, asked: ActivityQuery) => {
     try {
       await api.transactionsRestore({ params: { id: tx.id } });
       setRemoved((prev) => {
@@ -272,8 +301,12 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
         return next;
       });
       setMarked(tx.id);
-      // From large the restored operation is selected again.
-      if (isLarge() && selectedId !== tx.id) go({ ...latest, tx: tx.id as Id });
+      // From large the restored operation is selected again, but only while
+      // the live URL still shows the list it was deleted from: after a
+      // filter change, or once on another screen, the URL stays as it is.
+      if (isLarge() && showsList(activityHref({ ...asked, tx: null }))) {
+        go({ ...asked, tx: tx.id as Id });
+      }
       refresh();
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
@@ -311,7 +344,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     }
     snackbar.show(
       tx.type === "expense" ? "Dépense supprimée" : "Opération supprimée",
-      { label: "Annuler", onAction: () => void restore(tx) },
+      { label: "Annuler", onAction: () => void restore(tx, latest) },
     );
     refresh();
   };
@@ -372,20 +405,64 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       const page = await api.transactionsList({
         query: { ...data.request, cursor },
       });
-      setMore((prev) => ({
-        key: requestKey,
-        rows: [
-          ...(prev?.key === requestKey ? prev.rows : []),
-          ...page.transactions,
-        ],
-        cursor: page.nextCursor,
-      }));
+      setMore((prev) =>
+        // A refresh landed meanwhile: its own reload replaces these pages.
+        prev && prev.key === requestKey && prev.after !== signature
+          ? prev
+          : {
+              key: requestKey,
+              rows: [
+                ...(prev?.key === requestKey ? prev.rows : []),
+                ...page.transactions,
+              ],
+              cursor: page.nextCursor,
+              after: signature,
+            },
+      );
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
     } finally {
       setLoadingMore(false);
     }
-  }, [cursor, loadingMore, data.request, requestKey, snackbar]);
+  }, [cursor, loadingMore, data.request, signature, requestKey, snackbar]);
+  // The server data changed under the loaded pages (an add, an edit, a
+  // delete): load as many rows again after the new first page, so the list
+  // and the summary count the same rows. The old pages stay shown until
+  // then. Selecting a row (`?tx=`) changes none of it: no reload.
+  const selectedStale =
+    data.selected !== null &&
+    (more?.rows.some(
+      (tx) =>
+        tx.id === data.selected?.id && tx.updatedAt !== data.selected.updatedAt,
+    ) ??
+      false);
+  useEffect(() => {
+    if (!more || more.key !== requestKey) return;
+    if (more.after === signature && !selectedStale) return;
+    const wanted = more.rows.length;
+    let cancelled = false;
+    void (async () => {
+      const rows: Transaction[] = [];
+      let next = data.nextCursor;
+      while (next && rows.length < wanted) {
+        const page = await api.transactionsList({
+          query: { ...data.request, cursor: next },
+        });
+        if (cancelled) return;
+        rows.push(...page.transactions);
+        next = page.nextCursor;
+      }
+      if (!cancelled) {
+        setMore({ key: requestKey, rows, cursor: next, after: signature });
+      }
+    })().catch(() => {
+      // The next page loads again as the list scrolls.
+      if (!cancelled) setMore(null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [more, data, signature, selectedStale, requestKey]);
   useEffect(() => {
     const el = sentinel.current;
     if (!el || !cursor) return;

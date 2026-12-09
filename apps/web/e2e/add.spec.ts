@@ -33,6 +33,17 @@ async function transactions(page: Page): Promise<Tx[]> {
   return body.transactions.filter((t) => t.deletedAt === null);
 }
 
+/** An account to write on: the first one that isn't a loan. */
+async function firstAccount(page: Page): Promise<string> {
+  const response = await page.request.get("/api/accounts");
+  const { accounts } = (await response.json()) as {
+    accounts: { id: string; kind: string }[];
+  };
+  const account = accounts.find((a) => a.kind !== "loan");
+  if (!account) throw new Error("no account");
+  return account.id;
+}
+
 async function openAdd(page: Page) {
   await page.goto("/plan");
   await page.getByRole("link", { name: "Ajouter une dépense" }).click();
@@ -132,6 +143,105 @@ test.describe
         .toBe(false);
     });
 
+    test("nothing leaves while the save is in flight", async ({
+      app: page,
+    }) => {
+      // The server holds the save until the test lets it go.
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/api/transactions/*", async (route) => {
+        if (route.request().method() === "PUT") await held;
+        await route.continue();
+      });
+      const dialog = await openAdd(page);
+      await page.keyboard.type("3,33");
+      await dialog.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(dialog.locator('button[aria-busy="true"]')).toBeVisible();
+
+      // Read-only while saving (patterns § Saving states): Fermer, Annuler
+      // and Escape do nothing, nothing asks to abandon.
+      await dialog.getByRole("button", { name: "Fermer" }).click();
+      await dialog.getByRole("button", { name: "Annuler" }).click();
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
+      await expect(dialog).toBeVisible();
+      await expect(page.getByRole("alertdialog")).toHaveCount(0);
+      await expect(page).toHaveURL(/\/add$/);
+
+      release();
+      await expect(dialog).toBeHidden();
+      await expect(page).toHaveURL(/\/plan$/);
+      await expect(page.getByText("Dépense enregistrée")).toBeVisible();
+      await page.unroute("**/api/transactions/*");
+      await page.getByRole("button", { name: "Annuler" }).click();
+      await expect
+        .poll(async () =>
+          (await transactions(page)).some((t) => t.amount === 333),
+        )
+        .toBe(false);
+    });
+
+    test("Forward to Add after a save opens a fresh Add, leaving nothing twice", async ({
+      app: page,
+    }) => {
+      const dialog = await openAdd(page);
+      await page.keyboard.type("2,22");
+      await dialog.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page).toHaveURL(/\/plan$/);
+      await expect(page.getByText("Dépense enregistrée")).toHaveCount(1);
+
+      await page.goForward();
+      await expect(page).toHaveURL(/\/add$/);
+      await expect(dialog).toBeVisible();
+      await expect(
+        dialog.getByRole("textbox", { name: /^Montant/ }),
+      ).toHaveValue("");
+      await page.waitForTimeout(1_000);
+      await expect(page).toHaveURL(/\/add$/);
+      await expect(dialog).toBeVisible();
+      await expect(page.getByText("Dépense enregistrée")).toHaveCount(1);
+      const saved = (await transactions(page)).filter((t) => t.amount === 222);
+      expect(saved).toHaveLength(1);
+
+      await dialog.getByRole("button", { name: "Fermer" }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page).toHaveURL(/\/plan$/);
+      for (const t of saved) {
+        await page.request.delete(`/api/transactions/${t.id}`);
+      }
+    });
+
+    test("a save the server never answers gives up after 15 s", async ({
+      app: page,
+    }) => {
+      test.setTimeout(60_000);
+      // The PUT never gets an answer.
+      await page.route("**/api/transactions/*", async (route) => {
+        if (route.request().method() === "PUT") return;
+        await route.continue();
+      });
+      const dialog = await openAdd(page);
+      await page.keyboard.type("4,44");
+      await dialog.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(dialog.locator('button[aria-busy="true"]')).toBeVisible();
+      // patterns § Saving states: the form stays, with its values, and says so.
+      await expect(
+        dialog.getByText("Le serveur ne répond pas. Réessaie dans un moment."),
+      ).toBeVisible({ timeout: 20_000 });
+      await expect(dialog.locator('button[aria-busy="true"]')).toHaveCount(0);
+      await expect(
+        dialog.getByRole("textbox", { name: /^Montant/ }),
+      ).toHaveValue("4,44");
+      await page.unroute("**/api/transactions/*");
+      // Fermer works again.
+      await dialog.getByRole("button", { name: "Fermer" }).click();
+      await page.getByRole("button", { name: "Abandonner" }).click();
+      await expect(dialog).toBeHidden();
+    });
+
     test("a transfer from Compte courant into Voyage", async ({
       app: page,
     }) => {
@@ -225,6 +335,42 @@ test.describe
       ).toBe(1350);
     });
 
+    test("an unknown edit is an HTTP 404; the page is titled Ajouter", async ({
+      page,
+    }) => {
+      for (const edit of [
+        "00000000-0000-4000-8000-0000000000ff",
+        "not-an-id",
+      ]) {
+        const response = await page.request.get(`/add?edit=${edit}`);
+        expect(response.status(), edit).toBe(404);
+      }
+      const known = await page.request.put(
+        "/api/transactions/00000000-0000-4000-8000-0000000000fe",
+        {
+          data: {
+            type: "expense",
+            amount: 101,
+            date: today,
+            accountId: await firstAccount(page),
+          },
+        },
+      );
+      expect(known.ok(), await known.text()).toBe(true);
+      expect(
+        (
+          await page.request.get(
+            "/add?edit=00000000-0000-4000-8000-0000000000fe",
+          )
+        ).status(),
+      ).toBe(200);
+      await page.request.delete(
+        "/api/transactions/00000000-0000-4000-8000-0000000000fe",
+      );
+      await page.goto("/add");
+      await expect(page).toHaveTitle("Ajouter – Pocket");
+    });
+
     test("compact: a full page with the keypad", async ({ app: page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto("/add");
@@ -255,4 +401,67 @@ test.describe
       await expect(amount).toBeVisible();
       await expect(page).toHaveURL(/\/add$/);
     });
+
+    test("compact direct load: saving leaves Plan usable", async ({ page }) => {
+      // A new tab: no referrer, no history to go back to.
+      await page.setViewportSize({ width: 375, height: 812 });
+      const before = (await transactions(page)).filter(
+        (t) => t.amount === 400,
+      ).length;
+      await page.goto("/add");
+      const dialog = page.getByRole("dialog", { name: "Nouvelle dépense" });
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole("button", { name: "4", exact: true }).click();
+      await dialog
+        .getByRole("button", { name: "Enregistrer", exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/plan$/);
+      await expect(page.getByText("Dépense enregistrée")).toBeVisible();
+      // The snackbar's undo is reachable: it deletes the expense.
+      await page
+        .getByRole("button", { name: "Annuler" })
+        .click({ timeout: 5_000 });
+      await expect
+        .poll(
+          async () =>
+            (await transactions(page)).filter((t) => t.amount === 400).length,
+        )
+        .toBe(before);
+      await expectPlanUsable(page);
+    });
+
+    test("compact direct load: Fermer then Abandonner leaves Plan usable", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto("/add");
+      const dialog = page.getByRole("dialog", { name: "Nouvelle dépense" });
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole("button", { name: "4", exact: true }).click();
+      await dialog.getByRole("button", { name: "Fermer" }).click();
+      await page.getByRole("button", { name: "Abandonner" }).click();
+      await expect(page).toHaveURL(/\/plan$/);
+      await expectPlanUsable(page);
+    });
   });
+
+/**
+ * Plan after Add left: nothing modal is left behind (a hidden `<dialog>`
+ * opened with showModal() makes the whole page inert). A Plan control takes
+ * focus and a click.
+ */
+async function expectPlanUsable(page: Page) {
+  await expect(page.getByRole("heading", { name: "Plan" })).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      [...document.querySelectorAll("dialog")].some((d) => d.open),
+    ),
+  ).toBe(false);
+  const button = page.getByRole("button", {
+    name: "Ajouter une ligne dans Logement",
+  });
+  await button.focus();
+  await expect(button).toBeFocused();
+  await button.click({ timeout: 5_000 });
+  await expect(page.getByLabel("Nom", { exact: true })).toBeVisible();
+}

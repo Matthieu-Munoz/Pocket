@@ -4,6 +4,7 @@ import {
   addDays,
   budgetMonthOf,
   capitalize,
+  createApiClient,
   type Id,
   type IsoDate,
   type MonthKey,
@@ -19,12 +20,13 @@ import {
   type SyntheticEvent,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { api, apiErrorMessage, trackedFetch } from "@/lib/api";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { FormError } from "@/ui/plan/form-feedback";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
@@ -46,6 +48,7 @@ import {
   type AddData,
   addContext,
   addTitle,
+  leaveBy,
   likelyByMode,
   lineChips,
   parseSide,
@@ -111,6 +114,20 @@ const TYPE_OPTIONS = {
 const OFFLINE_NOTE =
   "Pas de connexion. Les modifications ne sont pas enregistrées.";
 
+/**
+ * A save the server doesn't answer gives up after 15 s: the form becomes
+ * editable again with _Le serveur ne répond pas…_ (patterns § Saving states;
+ * the aborted fetch is the client's `network` error). A retry sends the
+ * same id: the PUT is an idempotent upsert.
+ */
+const SAVE_TIMEOUT_MS = 15_000;
+const saveApi = createApiClient({
+  baseUrl: "",
+  fetch: trackedFetch((url, init) =>
+    fetch(url, { ...init, signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) }),
+  ),
+});
+
 /** The fields in the form's order, for focus after an invalid save. */
 const FIELD_ORDER: readonly AddField[] = [
   "amount",
@@ -155,7 +172,22 @@ export type AddScreenProps = {
  * keypad. Saving closes Add; a new operation shows its snackbar with
  * _Annuler_ (which deletes it), an edit shows nothing (R3).
  */
-export function AddScreen({ data, params, container }: AddScreenProps) {
+export function AddScreen(props: AddScreenProps) {
+  // Add once it has left stays mounted, hidden in its route's <Activity>
+  // (cacheComponents). Shown again (browser Forward), it starts afresh:
+  // never the old draft, its id, or a second leave.
+  const [fresh, setFresh] = useState(0);
+  return (
+    <AddForm key={fresh} {...props} onStale={() => setFresh((n) => n + 1)} />
+  );
+}
+
+function AddForm({
+  data,
+  params,
+  container,
+  onStale,
+}: AddScreenProps & { onStale: () => void }) {
   const router = useRouter();
   const snackbar = useSnackbar();
   const online = useOnline();
@@ -206,7 +238,13 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
     // React bubbles `cancel` up the component tree: Escape on a dialog
     // inside Add (the discard dialog, the line picker) is theirs.
     if (event.target !== event.currentTarget) return;
-    if (!dirty || saving) return;
+    // Read-only while saving (patterns § Saving states): Escape waits too,
+    // or the snackbar and its _Annuler_ would be lost.
+    if (saving) {
+      event.preventDefault();
+      return;
+    }
+    if (!dirty) return;
     event.preventDefault();
     setConfirmLeave(true);
   };
@@ -236,10 +274,20 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
   const prefill = prefillFor(draft, chips, frozen.planned);
   const title = addTitle(draft, edit !== null);
 
-  // Leaving: after the guard has seen `dirty` go false (effects run in order).
+  // Leaving: after the guard has seen `dirty` go false (effects run in order),
+  // once: effects run again when <Activity> shows Add again.
+  const left = useRef(false);
   useEffect(() => {
-    if (closing) closing();
+    if (!closing || left.current) return;
+    left.current = true;
+    closing();
   }, [closing]);
+  const stale = useRef(onStale);
+  stale.current = onStale;
+  // Runs on mount and each time <Activity> shows Add again.
+  useLayoutEffect(() => {
+    if (left.current) stale.current();
+  }, []);
 
   const leave = (after?: () => void) => {
     setClosing(() => () => {
@@ -312,7 +360,7 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
     }
     setSaving(true);
     try {
-      await api.transactionsUpsert({ params: { id }, body: result.body });
+      await saveApi.transactionsUpsert({ params: { id }, body: result.body });
       if (edit) {
         leave();
       } else {
@@ -337,6 +385,7 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
   };
 
   const askToLeave = () => {
+    if (saving) return;
     if (dirty) setConfirmLeave(true);
     else leave();
   };
@@ -697,7 +746,11 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
     <AddDialog
       titleId={`${uid}-title`}
       onCancel={onCancel}
-      onClose={() => leave()}
+      // Escape with nothing to lose closes the dialog itself; Add then
+      // leaves, unless it is already leaving (a save, _Abandonner_).
+      onClose={() => {
+        if (closing === null) leave();
+      }}
     >
       {content}
     </AddDialog>
@@ -717,6 +770,20 @@ function AddDialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Set while a `close` event Add caused itself is on its way.
+  const ownClose = useRef(false);
+  // Leaving keeps Add's route in an <Activity> (cacheComponents): hidden, not
+  // unmounted. A modal <dialog> left open there would keep the page it went
+  // to inert, so it closes as Activity hides it (Next's guide § Preserving
+  // UI state, Dialog). That `close` is not the person leaving: ignored.
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => {
+      if (!dialog?.open) return;
+      ownClose.current = true;
+      dialog.close();
+    };
+  }, []);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog || dialog.open) return;
@@ -729,7 +796,15 @@ function AddDialog({
       ref={ref}
       aria-labelledby={titleId}
       onCancel={onCancel}
-      onClose={onClose}
+      onClose={(event) => {
+        // `close` arrives a task later: the dialog may be open again by then
+        // (Strict Mode's second mount, Activity showing Add again).
+        if (ownClose.current) {
+          ownClose.current = false;
+          return;
+        }
+        if (!event.currentTarget.open) onClose();
+      }}
       className={cx(
         "pocket-dialog m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-surface p-0 text-on-surface",
         "medium:m-auto medium:h-auto medium:max-h-[calc(100dvh-3rem)] medium:w-[calc(100%-3rem)] medium:max-w-dialog-max-width medium:rounded-extra-large medium:bg-object medium:shadow-level3",
@@ -748,10 +823,13 @@ function goBack(
   container: "dialog" | "page",
   edit: Transaction | null,
 ) {
-  const sameOrigin =
-    typeof document !== "undefined" &&
-    document.referrer.startsWith(window.location.origin);
-  if (container === "dialog" || sameOrigin) {
+  const how = leaveBy({
+    container,
+    referrer: document.referrer,
+    origin: window.location.origin,
+    canGoBack: canGoBack(),
+  });
+  if (how === "back") {
     // The page underneath shows the change once it's back.
     const onPop = () => {
       window.removeEventListener("popstate", onPop);
@@ -762,6 +840,12 @@ function goBack(
     return;
   }
   router.replace(edit ? `/activity?tx=${edit.id}` : "/plan");
+}
+
+/** Whether this tab has an entry to go back to (a new tab has none). */
+function canGoBack(): boolean {
+  const nav = (window as { navigation?: { canGoBack?: boolean } }).navigation;
+  return nav?.canGoBack ?? window.history.length > 1;
 }
 
 function monthLabel(m: MonthKey): string {

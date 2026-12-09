@@ -279,3 +279,24 @@ export function parseSide(value: string): { account: Id } | { pot: Id } | null {
   if (kind === "pot") return { pot: id as Id };
   return null;
 }
+
+/**
+ * How Add leaves (add.md § Routes): back to the page it came from (the page
+ * under the dialog, or an app page that linked to it), or a replace (to Plan
+ * or the edited row) when there is none: a link from elsewhere, a new tab
+ * with no history.
+ */
+export function leaveBy(opts: {
+  container: "dialog" | "page";
+  referrer: string;
+  origin: string;
+  canGoBack: boolean;
+}): "back" | "replace" {
+  if (!opts.canGoBack) return "replace";
+  if (opts.container === "dialog") return "back";
+  let from: string | null = null;
+  try {
+    from = new URL(opts.referrer).origin;
+  } catch {}
+  return from === opts.origin ? "back" : "replace";
+}
