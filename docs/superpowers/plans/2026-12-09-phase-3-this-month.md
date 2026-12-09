@@ -139,6 +139,70 @@ Decisions (these win over the lane sections below):
 - **Follow-up after Phase 3, not now:** move the setup copy that mobile-plan-setup copied from the web (step titles, dialog titles, `sinceSentence`, `potsCheck`, `startDayPreview`) into `packages/shared/src/ui/`, so the two apps can't drift.
 - **A failed skip** shows only through the sync status in Phase 3, with no marker on the item.
 
+### Outcome of wave 3a (orchestrator, 9 December)
+
+All five lanes are merged into `phase-3`:
+
+- engine-month: `b6b897d` and `825adbc`.
+- mobile-month-data: `5406f0f` and `178493b`.
+- home-shared: `ffc7de0`.
+- api-month: `8a19cd1`.
+- mobile-plan-setup: `6388f9d`.
+
+The last three came from the isolated rerun (`wf_efed4980-e89`, 12 agents), with one fix round each. Each was ready to merge with only nits open. home-shared's history also brings in `main`'s `6ea0ea5` (the wave 2c shipped note), whose content is identical to `main`.
+
+Between waves:
+
+- The `it.todo`s that waited for the engine are on: mobile `month-input.test.ts` and its golden figures. api-month ran after the engine merged, so it had none.
+- **Offline equals online** is a committed test (`apps/web/src/server/services/offline-online.test.ts`, `7897ef8`). The phone's `leftToSpend`, `lineProgress` and `dueItems`, built from a real bootstrap of the seeded database with its queue applied, equal the server's summary once the queue is synced:
+  - empty queue: 78565;
+  - a queued 42,50 € Courses expense: 74315;
+  - Électricité validated at 71,20 €: committed 152085, left to spend 78245;
+  - Téléphone skipped.
+
+  Skipping the sync makes the three queued cases fail, so the test does catch a mismatch.
+- The contract change requests landed as copy in 09-content (`39fc3a1`, `4c346f1`). No schema or `api/` change was needed.
+
+What changed from this plan during the wave:
+
+- **Sync logs automatic entries after applying the batch,** not before (api-month review). A skip or a manual expense that the phone queued offline on an automatic line therefore wins, and the server ends where the phone's optimistic view did.
+- **The 30-day purge keeps the soft-deleted rows on bill, income and savings lines** in months the automatic loop still fills (`automaticReach`), so a deleted automatic entry is never logged again. Roadmap §3 is updated. **Phase 4:** reopening a month after its rows were purged could log a deleted entry again; the reopen flow has to account for it.
+- **A past month's weekly line shows the month, not _Cette semaine_.** This applies to both closed and past-open months.
+- **Copy added to 09-content:** the singular forms (_1 opération n’a pas pu être envoyée._, _1 dépense_, _[montant] pour 1 jour_), and _Aujourd’hui, automatique_ for an automatic item due today that the phone hasn't seen logged yet.
+
+**Emulator** (setup and Plan, `emulator-5554`):
+
+- The implement round did a full setup from a cleared app and took 16 screenshots, light and dark.
+- After the merge, a check of the line editor's fix (`2f6f429`) passed. It closes after a save in either scope, an archive and a delete, and a frequency change from another month changes the line with no month scope.
+- Small issues it saw, left for **mobile-home in 3b** to fix (it already touches the mobile kit):
+  - With _ce mois seulement_ selected, the editor's summary still reads _… tous les mois_.
+  - The field label and the scope radios' heading read _Montant_ twice in a row.
+  - _Nom_ and _Genre_ stay enabled while a save runs.
+  - The editor takes 1 to 3 s to close after a 50 ms save (the phone-side refresh), and once 3 to 8 s after a delete with history.
+
+**Nits not taken:**
+
+- `scheduleChanged` ignores a range change, and the editor keyed by id keeps a stale start if another device edits the line meanwhile. Both are rare with one user.
+- The purge keeps manual soft-deleted rows on non-automatic bills until a close.
+- A failed skip shows only in the sync status.
+
+**Process:** lane agents must run in isolated worktrees. This session can't edit `.claude/` (it belongs to the owner's session), so the change to `.claude/workflows/pocket-wave.js` and `.claude/agents/pocket-lane.md` is waiting for the owner. Wave 3b uses the same isolated copy of the script.
+
+**CI** (`pnpm verify` on `6388f9d`): ✓
+
+| Check          | Result                        |
+| -------------- | ----------------------------- |
+| tokens         | 44 passed                     |
+| shared         | 618 passed, 24 todo (Phase 4) |
+| mobile         | 809 passed                    |
+| db             | 24 passed                     |
+| web            | 865 passed                    |
+| Web build      | ✓                             |
+| Playwright     | 39 passed                     |
+| Android bundle | ✓                             |
+
+`offline-online.test.ts`, added after that run, passes: 4 tests.
+
 ---
 
 ## Lane engine-month (wave 3a)
