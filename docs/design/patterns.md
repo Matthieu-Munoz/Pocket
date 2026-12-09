@@ -750,7 +750,7 @@ Dated lines (bills, income, savings) on their day ([../spec/02-concepts.md#lines
 
 ### Before the due day
 
-Every unsettled dated line of the month appears in Home's _À venir ce mois-ci_ (Android: Home section; web: Home side pane) as an Upcoming row: pencil amount, dashed outline, relative date (_Demain_, _Dans 3 jours_, _Le 15_), and `bolt` (automatic) or `schedule` (_À valider_). It counts at its planned amount in _Reste à dépenser_ until settled.
+Every unsettled dated line of the month appears in Home's _À venir ce mois-ci_ (Android: Home section; web: Home side pane) as an Upcoming row: pencil amount, dashed outline, relative date (_Demain_, _Le 15_), and `bolt` (automatic) or `schedule` (_À valider_). It counts at its planned amount in _Reste à dépenser_ until settled.
 
 ### Automatic: logs itself
 

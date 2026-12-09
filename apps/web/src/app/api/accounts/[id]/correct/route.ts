@@ -1,7 +1,8 @@
-import { apiRoutes, POCKET_TIME_ZONE, todayIn } from "@pocket/shared";
+import { apiRoutes } from "@pocket/shared";
 import { idParam, json, parseJson, serviceRoute } from "@/server/api";
 import { getDb } from "@/server/db";
 import { correctBalance } from "@/server/services/correct";
+import { serverToday } from "@/server/today";
 
 const { accountsCorrect } = apiRoutes;
 
@@ -10,7 +11,7 @@ export const POST = serviceRoute(
   async (request, ctx: RouteContext<"/api/accounts/[id]/correct">) => {
     const id = idParam((await ctx.params).id);
     const body = await parseJson(request, accountsCorrect.request);
-    const today = todayIn(POCKET_TIME_ZONE, new Date());
+    const today = serverToday();
     return json(
       await correctBalance(getDb(), id, body, { today }),
       accountsCorrect.response,

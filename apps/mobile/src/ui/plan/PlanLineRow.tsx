@@ -13,9 +13,10 @@ import {
   type ScheduleContext,
   spokenLineLabel,
 } from "@pocket/shared";
-import { size, space } from "@pocket/tokens";
+import { motion, size, space } from "@pocket/tokens";
 import { useState } from "react";
 import {
+  Pressable,
   StyleSheet,
   Text,
   type TextLayoutEvent,
@@ -26,6 +27,7 @@ import { textStyle } from "../fonts";
 import { MoneyText } from "../pocket/MoneyText";
 import { Icon, type SymbolName } from "../system/Icon";
 import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
 import { GroupAvatar } from "./GroupAvatar";
 import { metaParts } from "./meta-parts";
 
@@ -37,12 +39,15 @@ export function PlanLineRow({
   group,
   options,
   divider,
+  onPress,
 }: {
   planned: PlannedLine;
   group: Group;
   options: ScheduleContext;
   /** A hairline under the row, inset to the text (Plan's long lists). */
   divider: boolean;
+  /** Opens the line editor (the whole row is the button). */
+  onPress?: () => void;
 }) {
   const theme = useTheme();
   const { fontScale, width } = useWindowDimensions();
@@ -69,9 +74,22 @@ export function PlanLineRow({
   );
 
   return (
-    <View
+    <Pressable
       accessible
+      accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={spokenLineLabel(planned, options)}
+      disabled={!onPress}
+      onPress={onPress}
+      android_ripple={
+        onPress
+          ? {
+              color: withOpacity(
+                theme.colors.onSurface,
+                motion.stateLayer.pressed,
+              ),
+            }
+          : undefined
+      }
       style={styles.row}
     >
       <GroupAvatar group={group} size="row" />
@@ -115,7 +133,7 @@ export function PlanLineRow({
           style={[styles.divider, { backgroundColor: theme.pocket.divider }]}
         />
       ) : null}
-    </View>
+    </Pressable>
   );
 }
 

@@ -15,6 +15,7 @@ import {
   buildPlanContext,
   monthBounds,
   type PlanSource,
+  type PlanSummaryAmounts,
   planNeedsOnline,
   planSourceFrom,
   planView,
@@ -354,5 +355,53 @@ describe("planNeedsOnline (a month older than the cache, U6)", () => {
     expect(
       planNeedsOnline(m("2026-12"), { ...source, months: [] }, today),
     ).toBe(false);
+  });
+});
+
+describe("planView with the server's summary (a month older than the cache)", () => {
+  // No carry on the phone for that month; the summary has it.
+  const ctx = buildPlanContext(seeded, d("2026-12-10"));
+  const summary: PlanSummaryAmounts = {
+    lines: [
+      {
+        lineId: X.lines.cadeaux,
+        planned: 15000,
+        carried: 3000,
+        spent: 0,
+        over: 0,
+        week: null,
+      },
+    ],
+    due: [
+      {
+        lineId: X.lines.electricite,
+        kind: "bill",
+        month: m("2026-12"),
+        dueDate: d("2026-12-10"),
+        planned: 7000,
+        actual: null,
+        status: "due",
+        automatic: false,
+        transactionId: null,
+      },
+    ],
+  } as PlanSummaryAmounts;
+
+  it("takes each line's planned amount and carry from the summary", () => {
+    const view = planView(m("2026-12"), ctx, { summary });
+    const lines = view.sections.flatMap((s) => s.lines);
+    const cadeaux = lines.find((p) => p.line.id === X.lines.cadeaux);
+    expect(cadeaux).toMatchObject({ planned: 12000, carried: 3000 });
+    const elec = lines.find((p) => p.line.id === X.lines.electricite);
+    expect(elec).toMatchObject({ planned: 7000, carried: 0 });
+    expect(
+      view.sections.find((s) => s.group.id === X.groups.cadeaux)?.total,
+    ).toBe(15000);
+    // 3 000 carried on Cadeaux, 200 more on Électricité.
+    expect(view.summary).toEqual({
+      income: 258000,
+      expenses: 199765 + 3000 + 200,
+      margin: 58235 - 3200,
+    });
   });
 });

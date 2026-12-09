@@ -1,0 +1,683 @@
+// The line editor on Android (plan.md § Line editor): a pushed full screen
+// with `close`, the line's name (or _Nouvelle ligne_) and `more_vert`
+// (_Archiver la ligne_, then _Supprimer la ligne_ last, in `error`); the
+// live schedule summary; the fields; for an edited line the scope of a
+// changed amount (patterns § Editing plan amounts from a month) and
+// _Montants différents_ with _Changer pour un mois_; _Enregistrer_ pinned at
+// the bottom. Writes go online through the API; the editor leaves as soon as
+// the server has the write and the cache is fetched again behind it
+// (`refreshBehind`). Offline, Plan is read only: every write control is off
+// with _Pas de connexion. Le plan se modifie en ligne._
+import {
+  AlertDialog,
+  Text as ComposeText,
+  Row,
+  TextButton,
+} from "@expo/ui/jetpack-compose";
+import {
+  budgetMonthOf,
+  type Cents,
+  capitalize,
+  ERROR_MESSAGES,
+  editorSummary,
+  type Group,
+  type Line,
+  type LineOverride,
+  type MonthKey,
+  monthClosedMessage,
+  monthWords,
+  newId,
+} from "@pocket/shared";
+import { size, space } from "@pocket/tokens";
+import { router, useNavigation, usePreventRemove } from "expo-router";
+import { useEffect, useState } from "react";
+import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { api } from "@/data/api";
+import { type LocalData, useLocalData } from "@/data/local";
+import { refresh } from "@/data/sync";
+import { deviceToday } from "@/data/today";
+import { DiscardDialog } from "../add/sheets";
+import { textStyle } from "../fonts";
+import { EmptyState } from "../pocket/EmptyState";
+import { MoneyText } from "../pocket/MoneyText";
+import { useSharedMonth } from "../shared-month";
+import { Button } from "../system/Button";
+import { haptic } from "../system/haptics";
+import { IconButton } from "../system/IconButton";
+import { PocketHost } from "../system/PocketHost";
+import { RadioGroup } from "../system/RadioGroup";
+import { Screen, ScreenScrollView } from "../system/Screen";
+import { useSnackbar } from "../system/snackbar";
+import { useTheme } from "../theme";
+import { PLAN_COPY as C, overrideRemoved } from "./copy";
+import { createOrPatch } from "./create-or-patch";
+import { editorLine, lineEditorKey } from "./editor-line";
+import {
+  type AmountScope,
+  amountScopeDefault,
+  dropsOverrides,
+  lineOverridesOf,
+  monthScopeSummary,
+  overrideAmountLabel,
+  overrideDefaultMonth,
+  scopedSave,
+  shownScope,
+} from "./editor-scope";
+import { makeRefreshBehind, writeThenLeave } from "./editor-writes";
+import { FormError } from "./FormError";
+import { invalidAnnouncement, invalidFields } from "./form-errors";
+import { kindForGroup } from "./group-style";
+import { LineFields } from "./LineFields";
+import {
+  emptyLineForm,
+  formChanged,
+  type LineErrors,
+  type LineField,
+  type LineForm,
+  lineBody,
+  lineFormFromLine,
+  validateLineForm,
+  withDisabled,
+} from "./line-form";
+import { BAR_MENU_ANCHOR, OverflowMenu } from "./OverflowMenu";
+import { OverrideSheet } from "./OverrideSheet";
+import { countLineOperations, recreateLineBody } from "./plan-actions";
+import { deleteLineBody, deleteLineTitle } from "./plan-copy";
+import { monthBounds, rulesOrDefault } from "./plan-data";
+import { useOnline, writeErrorMessage } from "./useOnline";
+
+const SCOPE_OPTIONS: { value: AmountScope; label: string }[] = [
+  { value: "month", label: C.thisMonthOnly },
+  { value: "all", label: C.allMonths },
+];
+
+const FIELD_ORDER: readonly LineField[] = [
+  "name",
+  "groupId",
+  "amount",
+  "frequency",
+  "anchorMonth",
+  "dueDay",
+  "potId",
+  "endMonth",
+];
+
+/** One chain for the editor's refreshes, so an undo never shares a stale fetch. */
+const refreshBehind = makeRefreshBehind(refresh);
+const noop = () => {};
+
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/plan");
+}
+
+/** `/plan/line/[id]`, `/plan/line/new?group=<id>`. */
+export function LineEditorScreen({
+  id,
+  groupId,
+}: {
+  id: string;
+  groupId?: string;
+}) {
+  const { data } = useLocalData();
+  // The last row seen: a delete refreshes the cache before the editor leaves,
+  // and the editor must still be there to leave (editor-line.ts).
+  const [lastSeen, setLastSeen] = useState<Line | null>(null);
+  const line =
+    id === "new" || !data ? null : editorLine(id, data.lines, lastSeen);
+  if (line && line !== lastSeen) setLastSeen(line);
+  if (!data) return <Screen onBack={goBack} navIcon="close" />;
+  if (id !== "new" && !line)
+    return (
+      <Screen onBack={goBack} navIcon="close">
+        <EmptyState icon="search_off" title={ERROR_MESSAGES.not_found} />
+      </Screen>
+    );
+  return (
+    <LineEditor
+      key={lineEditorKey(line)}
+      data={data}
+      line={line}
+      groupId={groupId}
+    />
+  );
+}
+
+function initialForm(
+  data: LocalData,
+  line: Line | null,
+  groupId: string | undefined,
+  current: MonthKey,
+): LineForm {
+  if (line) return lineFormFromLine(line);
+  const active = [...data.groups]
+    .filter((g) => g.archivedAt === null)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const group: Group | undefined =
+    active.find((g) => g.id === groupId) ?? active[0];
+  return emptyLineForm({
+    groupId: group?.id ?? "",
+    kind: group ? kindForGroup(group) : "spending",
+    startMonth: current,
+    defaultAccountId: data.settings.defaultAccountId,
+  });
+}
+
+function LineEditor({
+  data,
+  line,
+  groupId,
+}: {
+  data: LocalData;
+  line: Line | null;
+  groupId?: string;
+}) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const snackbar = useSnackbar();
+  const online = useOnline();
+  const today = deviceToday();
+  const rules = rulesOrDefault(data.rules, today);
+  const bounds = monthBounds(data.rules, today);
+  const current = budgetMonthOf(today, rules);
+  const [picked] = useSharedMonth();
+  const month =
+    picked && picked >= bounds.first && picked <= bounds.last
+      ? picked
+      : current;
+  const closed = data.closes.some(
+    (c) => c.month === month && c.reopenedAt === null,
+  );
+
+  const [start, setStart] = useState(() =>
+    initialForm(data, line, groupId, current),
+  );
+  const [form, setForm] = useState(start);
+  const [errors, setErrors] = useState<LineErrors>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [overrideOpen, setOverrideOpen] = useState(false);
+  const [deleteAsk, setDeleteAsk] = useState<number | null>(null);
+  // Set to leave: the effect goes once the prevent-remove guard is off.
+  const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  const [discard, setDiscard] = useState<(() => void) | null>(null);
+  // A new line's id, chosen once: a second press after a lost answer patches it.
+  const [newLineId] = useState(newId);
+  const offerScope = line
+    ? amountScopeDefault({
+        frequency: line.frequency,
+        month,
+        current,
+        closed,
+      })
+    : null;
+  const [scope, setScope] = useState<AmountScope | null>(offerScope);
+  // Shown once the amount changes, hidden again if the schedule changes too:
+  // then the amount is the line's, every month.
+  const scopeShown =
+    line !== null && shownScope(offerScope, start, form) !== null;
+  const readOnly = saving || !online;
+  const dirty = formChanged(start, form);
+  const overrides = line ? lineOverridesOf(line.id, data.overrides) : [];
+  const shownOverrides = dropsOverrides(start, form) ? [] : overrides;
+
+  // Leaving with changes asks once (patterns § Leaving unsaved changes).
+  usePreventRemove(dirty && leaving === null, ({ data: event }) => {
+    setDiscard(
+      () => () => setLeaving(() => () => navigation.dispatch(event.action)),
+    );
+  });
+  useEffect(() => {
+    leaving?.();
+  }, [leaving]);
+
+  const update = (patch: Partial<LineForm>) => {
+    if (readOnly) return;
+    const next = { ...form, ...patch };
+    setForm(next);
+    if (submitted) {
+      const result = validateLineForm(next);
+      setErrors(result.ok ? {} : result.errors);
+    }
+  };
+
+  // _Changer pour ce mois seulement_ writes one month: the sentence says so.
+  const monthOnly = scopeShown && scope === "month";
+  const summary =
+    form.amount !== null && monthOnly && start.amount !== null
+      ? monthScopeSummary(start.amount, form.amount, month, current)
+      : form.amount !== null
+        ? editorSummary(
+            {
+              ...lineBody(form),
+              amount: form.amount,
+              dueDay: Number.parseInt(form.dueDay, 10) || null,
+            } as unknown as Parameters<typeof editorSummary>[0],
+            { month, current, rules },
+          )
+        : null;
+
+  const leave = () => setLeaving(() => goBack);
+
+  const save = async () => {
+    if (saving || !online) return;
+    setFormError(null);
+    const result = validateLineForm(form);
+    setSubmitted(true);
+    if (!result.ok) {
+      haptic("reject");
+      setErrors(result.errors);
+      const wrong = invalidFields(FIELD_ORDER, result.errors);
+      if (wrong.includes("endMonth")) setMoreOpen(true);
+      const said = invalidAnnouncement(wrong.length);
+      if (said) AccessibilityInfo.announceForAccessibility(said);
+      return;
+    }
+    setErrors({});
+    setSaving(true);
+    const write = async () => {
+      if (line) {
+        const split = scopedSave(start, form, scopeShown ? scope : null, month);
+        if (split.patchLine)
+          await api.linesPatch({ params: { id: line.id }, body: split.body });
+        if (split.override)
+          await api.lineOverridesPut({
+            params: { id: line.id, month: split.override.month },
+            body: { amount: split.override.amount },
+          });
+      } else {
+        const body = result.body;
+        const lineId = newLineId;
+        await createOrPatch({
+          id: lineId,
+          list: async () => (await api.linesList()).lines,
+          create: () => api.linesCreate({ body: { ...body, id: lineId } }),
+          patch: () => api.linesPatch({ params: { id: lineId }, body }),
+        });
+      }
+      // Saved: nothing left to discard, so the leave guard lets it go.
+      setStart(form);
+      haptic("confirm");
+    };
+    try {
+      // Closes on the write (~50 ms); Plan catches up when the refresh lands.
+      await writeThenLeave(write, leave, refreshBehind);
+    } catch (error) {
+      setFormError(writeErrorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const archive = async (target: Line) => {
+    try {
+      await writeThenLeave(
+        () => api.linesArchive({ params: { id: target.id } }),
+        leave,
+        refreshBehind,
+      );
+      snackbar.show({
+        message: C.lineArchived,
+        action: {
+          label: C.undo,
+          onPress: () => {
+            api.linesUnarchive({ params: { id: target.id } }).then(
+              () => refreshBehind().catch(noop),
+              (e) => snackbar.show({ message: writeErrorMessage(e) }),
+            );
+          },
+        },
+      });
+    } catch (error) {
+      snackbar.show({ message: writeErrorMessage(error) });
+    }
+  };
+
+  /** Without history: deleted with undo. With: only after the dialog, no undo. */
+  const remove = async (target: Line, withUndo: boolean) => {
+    const saved = overrides;
+    try {
+      await writeThenLeave(
+        () => api.linesDelete({ params: { id: target.id } }),
+        leave,
+        refreshBehind,
+      );
+      if (!withUndo) return;
+      snackbar.show({
+        message: C.lineDeleted,
+        action: {
+          label: C.undo,
+          onPress: () => {
+            api
+              .linesCreate({ body: recreateLineBody(target) })
+              .then(() =>
+                Promise.all(
+                  saved.map((o) =>
+                    api.lineOverridesPut({
+                      params: { id: target.id, month: o.month },
+                      body: { amount: o.amount },
+                    }),
+                  ),
+                ),
+              )
+              .then(
+                () => refreshBehind().catch(noop),
+                (e) => snackbar.show({ message: writeErrorMessage(e) }),
+              );
+          },
+        },
+      });
+    } catch (error) {
+      snackbar.show({ message: writeErrorMessage(error) });
+    }
+  };
+
+  const askDelete = async (target: Line) => {
+    try {
+      const count = await countLineOperations(api, target.id);
+      if (count === 0) await remove(target, true);
+      else setDeleteAsk(count);
+    } catch (error) {
+      snackbar.show({ message: writeErrorMessage(error) });
+    }
+  };
+
+  const removeOverride = async (target: Line, o: LineOverride) => {
+    try {
+      await api.lineOverridesDelete({
+        params: { id: target.id, month: o.month },
+      });
+      void refreshBehind().catch(noop);
+      snackbar.show({
+        message: overrideRemoved(monthWords(o.month, current)),
+        action: {
+          label: C.undo,
+          onPress: () => {
+            api
+              .lineOverridesPut({
+                params: { id: target.id, month: o.month },
+                body: { amount: o.amount },
+              })
+              .then(
+                () => refreshBehind().catch(noop),
+                (e) => snackbar.show({ message: writeErrorMessage(e) }),
+              );
+          },
+        },
+      });
+    } catch (error) {
+      snackbar.show({ message: writeErrorMessage(error) });
+    }
+  };
+
+  return (
+    <View style={styles.screen}>
+      <Screen
+        title={line ? line.name : C.newLine}
+        onBack={() => (dirty ? setDiscard(() => leave) : leave())}
+        navIcon="close"
+        actions={
+          line ? (
+            <IconButton
+              icon="more_vert"
+              label={C.moreActions}
+              disabled={!online}
+              onPress={() => setMenuOpen(true)}
+            />
+          ) : null
+        }
+      >
+        <ScreenScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.content}
+        >
+          {summary ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[
+                textStyle("bodyLarge"),
+                { color: colors.onSurfaceVariant },
+              ]}
+            >
+              {summary}
+            </Text>
+          ) : null}
+          <FormError message={online ? null : C.offlinePlan} icon="cloud_off" />
+          {closed ? (
+            <FormError message={monthClosedMessage(month)} icon="error" />
+          ) : null}
+          <FormError message={formError} onRetry={() => void save()} />
+          <LineFields
+            form={form}
+            update={update}
+            errors={errors}
+            readOnly={readOnly}
+            groups={data.groups.filter((g) => g.archivedAt === null)}
+            accounts={data.accounts}
+            pots={data.pots}
+            current={current}
+            moreOpen={moreOpen}
+            onMoreOpen={setMoreOpen}
+            onShowSubscriptions={() => router.push("/subscriptions")}
+            amountLabel={
+              scopeShown && scope === "month"
+                ? overrideAmountLabel(month, current)
+                : undefined
+            }
+            afterAmount={
+              scopeShown ? (
+                // No heading: the amount field right above names it, and
+                // patterns § Editing plan amounts from a month gives none.
+                <RadioGroup<AmountScope>
+                  options={withDisabled(SCOPE_OPTIONS, readOnly)}
+                  value={scope}
+                  onChange={(next) => {
+                    if (!readOnly) setScope(next);
+                  }}
+                />
+              ) : null
+            }
+          />
+          {line ? (
+            <View style={styles.overrides}>
+              <Text
+                accessibilityRole="header"
+                style={[textStyle("titleMedium"), { color: colors.onSurface }]}
+              >
+                {C.overrides}
+              </Text>
+              {shownOverrides.map((o) => (
+                <View key={o.month} style={styles.overrideRow}>
+                  <Text
+                    style={[
+                      textStyle("bodyLarge"),
+                      styles.overrideMonth,
+                      { color: colors.onSurface },
+                    ]}
+                  >
+                    {capitalize(monthWords(o.month, current))}
+                  </Text>
+                  <MoneyText
+                    cents={o.amount}
+                    kind="planned"
+                    sign={line.frequency === "weekly" ? "ledger" : undefined}
+                  />
+                  <IconButton
+                    icon="delete"
+                    label={C.remove}
+                    disabled={!online}
+                    onPress={() => void removeOverride(line, o)}
+                  />
+                </View>
+              ))}
+              <View style={styles.textButton}>
+                <Button
+                  variant="text"
+                  icon="edit_calendar"
+                  label={C.changeForMonth}
+                  disabled={!online}
+                  onPress={() => setOverrideOpen(true)}
+                />
+              </View>
+            </View>
+          ) : null}
+        </ScreenScrollView>
+        <View
+          style={[
+            styles.bottom,
+            {
+              paddingBottom: space[4] + insets.bottom,
+              backgroundColor: colors.surface,
+            },
+          ]}
+        >
+          <Button
+            variant="primary"
+            label={C.save}
+            fullWidth
+            loading={saving}
+            disabled={!online}
+            onPress={() => void save()}
+          />
+        </View>
+      </Screen>
+      {line ? (
+        <OverflowMenu
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
+          groups={[
+            [{ label: C.archiveLine, onPress: () => void archive(line) }],
+            [
+              {
+                label: C.deleteLine,
+                danger: true,
+                onPress: () => void askDelete(line),
+              },
+            ],
+          ]}
+        />
+      ) : null}
+      {line && overrideOpen ? (
+        <OverrideSheet
+          line={line}
+          month={overrideDefaultMonth(month, current)}
+          current={current}
+          onClose={() => setOverrideOpen(false)}
+          onSave={async (m: MonthKey, amount: Cents) => {
+            await api.lineOverridesPut({
+              params: { id: line.id, month: m },
+              body: { amount },
+            });
+            void refreshBehind().catch(noop);
+          }}
+        />
+      ) : null}
+      {line && deleteAsk !== null ? (
+        <DeleteDialog
+          line={line}
+          count={deleteAsk}
+          onClose={() => setDeleteAsk(null)}
+          onArchive={() => {
+            setDeleteAsk(null);
+            void archive(line);
+          }}
+          onDelete={() => {
+            setDeleteAsk(null);
+            void remove(line, false);
+          }}
+        />
+      ) : null}
+      {discard ? (
+        <DiscardDialog
+          onDiscard={() => {
+            const go = discard;
+            setDiscard(null);
+            go();
+          }}
+          onKeep={() => setDiscard(null)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * _Supprimer « Courses » ?_ (09-content § Confirmation dialogs): the body
+ * with the count, _Archiver_ and _Supprimer_ (error) as the confirm side,
+ * _Annuler_ the dismiss side and the result of dismissing.
+ */
+function DeleteDialog({
+  line,
+  count,
+  onClose,
+  onArchive,
+  onDelete,
+}: {
+  line: Line;
+  count: number;
+  onClose: () => void;
+  onArchive: () => void;
+  onDelete: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <PocketHost style={styles.dialogHost}>
+      <AlertDialog
+        onDismissRequest={onClose}
+        colors={{ containerColor: colors.surfaceContainerHigh }}
+      >
+        <AlertDialog.Title>
+          <ComposeText>{deleteLineTitle(line.name)}</ComposeText>
+        </AlertDialog.Title>
+        <AlertDialog.Text>
+          <ComposeText>{deleteLineBody(count)}</ComposeText>
+        </AlertDialog.Text>
+        <AlertDialog.ConfirmButton>
+          <Row>
+            <TextButton onClick={onArchive}>
+              <ComposeText>{C.archive}</ComposeText>
+            </TextButton>
+            <TextButton
+              onClick={onDelete}
+              colors={{ contentColor: colors.error }}
+            >
+              <ComposeText>{C.remove}</ComposeText>
+            </TextButton>
+          </Row>
+        </AlertDialog.ConfirmButton>
+        <AlertDialog.DismissButton>
+          <TextButton onClick={onClose}>
+            <ComposeText>{C.cancel}</ComposeText>
+          </TextButton>
+        </AlertDialog.DismissButton>
+      </AlertDialog>
+    </PocketHost>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  content: {
+    paddingHorizontal: space[4],
+    paddingTop: space[2],
+    paddingBottom: space[8],
+    gap: space[4],
+  },
+  overrides: { gap: space[1], marginTop: space[4] },
+  overrideRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: size.touchTarget,
+    gap: space[2],
+  },
+  overrideMonth: { flex: 1 },
+  textButton: { alignItems: "flex-start", marginStart: -space[4] },
+  bottom: { paddingHorizontal: space[4], paddingTop: space[3] },
+  dialogHost: { position: "absolute", width: 1, height: 1 },
+});

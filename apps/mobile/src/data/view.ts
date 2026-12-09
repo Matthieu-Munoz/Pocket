@@ -7,14 +7,20 @@
 // engine's own `accountBalance` / `loanRemaining` / `potBalance`: the starting
 // balance and the older history cancel out, and the result is what the server
 // will answer once the queue is sent.
+//
+// Due items (plan 2026-12-09, Decisions): a queued `due.validate` adds the
+// transaction the server writes for it, and a queued `due.skip` sets the
+// month's override to 0, so Home's figures move offline as they will online.
 import {
   type Account,
   accountBalance,
   type BootstrapResponse,
   budgetMonthOf,
+  type DueValidateRequest,
   type Id,
   type IsoDate,
   type Line,
+  type LineOverride,
   loanRemaining,
   type MonthKey,
   type PendingTransfer,
@@ -28,6 +34,8 @@ import { type QueuedOp, type QueueState, txIdOf } from "./queue";
 export type Delivery = "sent" | "queued" | "failed";
 
 export type LocalData = BootstrapResponse & {
+  /** Overrides with the queued skips applied (an override of 0 for the line and month). */
+  overrides: LineOverride[];
   /** Transactions with the queue applied (queued creates and edits in, queued deletes marked deletedAt). */
   transactions: Transaction[];
   /** Every transaction's delivery state: on the server, still queued, or rejected. */
@@ -84,6 +92,46 @@ function upserted(
   };
 }
 
+/**
+ * The transaction the server writes for a validated due item: `source: "due"`,
+ * counting for the item's month; an expense for a bill, income for income, a
+ * transfer into the line's pot for savings. Null when the line isn't in the
+ * cache (the server decides).
+ */
+function validated(
+  id: Id,
+  body: DueValidateRequest,
+  queued: QueuedOp,
+  b: BootstrapResponse,
+): Transaction | null {
+  const line = b.lines.find((l) => l.id === body.lineId);
+  if (!line) return null;
+  const savings = line.kind === "savings";
+  const pot = savings ? b.pots.find((p) => p.id === line.potId) : undefined;
+  return {
+    id,
+    createdAt: queued.queuedAt,
+    updatedAt: queued.queuedAt,
+    type: line.kind === "income" ? "income" : savings ? "transfer" : "expense",
+    amount: body.amount,
+    date: body.date,
+    countsFor: body.month,
+    accountId: body.accountId,
+    potId: null,
+    toAccountId: pot?.accountId ?? null,
+    toPotId: savings ? line.potId : null,
+    lineId: line.id,
+    description: null,
+    paidFromPotId: null,
+    tags: [],
+    beforePocket: false,
+    source: "due",
+    occurrenceMonth: body.month,
+    deletedAt: null,
+    clientOpId: queued.op.opId,
+  };
+}
+
 function apply(
   txs: Map<Id, Transaction>,
   queued: QueuedOp,
@@ -93,13 +141,52 @@ function apply(
   const id = txIdOf(op);
   if (!id) return;
   const existing = txs.get(id);
-  if (op.kind === "tx.upsert") {
+  if (op.kind === "due.validate") {
+    // Already there: the server answers the stored row for a second validate.
+    const tx = existing ? null : validated(id, op.body, queued, b);
+    if (tx) txs.set(id, tx);
+  } else if (op.kind === "tx.upsert") {
     txs.set(id, upserted(existing, id, op.body, queued, b));
   } else if (op.kind === "tx.delete" && existing && !existing.deletedAt) {
     txs.set(id, { ...existing, deletedAt: queued.queuedAt });
   } else if (op.kind === "tx.restore" && existing?.deletedAt) {
     txs.set(id, { ...existing, deletedAt: null });
   }
+}
+
+/**
+ * The overrides with the queued skips (sent, then pending) applied: 0 for the
+ * line and month. A skip failed by server errors still counts, as a failed
+ * transaction still shows: it is the person's choice, the sync status says
+ * _failed_ and the sheet's _Réessayer_ sends it again (`retryUnattached`).
+ * One the server refused has left the queue (the item is due again).
+ */
+function skipped(b: BootstrapResponse, queue: QueueState): LineOverride[] {
+  let overrides = b.overrides;
+  for (const queued of [...queue.sent, ...queue.pending]) {
+    const { op } = queued;
+    if (op.kind !== "due.skip") continue;
+    const { lineId, month } = op.body;
+    const at = overrides.findIndex(
+      (o) => o.lineId === lineId && o.month === month,
+    );
+    const before = overrides[at];
+    const next: LineOverride = before
+      ? { ...before, amount: 0, updatedAt: queued.queuedAt }
+      : {
+          id: op.opId,
+          createdAt: queued.queuedAt,
+          updatedAt: queued.queuedAt,
+          lineId,
+          month,
+          amount: 0,
+        };
+    overrides =
+      at >= 0
+        ? overrides.map((o, i) => (i === at ? next : o))
+        : [...overrides, next];
+  }
+  return overrides;
 }
 
 export function applyQueue(
@@ -138,10 +225,11 @@ export function applyQueue(
   }
 
   const transactions = [...txs.values()];
+  const overrides = skipped(bootstrap, queue);
   const changed =
     queue.pending.length > 0 || queue.sent.length > 0 || queue.parked !== null;
   if (!changed) {
-    return { ...bootstrap, transactions, delivery, failures };
+    return { ...bootstrap, overrides, transactions, delivery, failures };
   }
 
   const cached = bootstrap.transactions;
@@ -183,5 +271,13 @@ export function applyQueue(
         };
   });
 
-  return { ...bootstrap, accounts, pots, transactions, delivery, failures };
+  return {
+    ...bootstrap,
+    accounts,
+    pots,
+    overrides,
+    transactions,
+    delivery,
+    failures,
+  };
 }

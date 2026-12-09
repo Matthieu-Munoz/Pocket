@@ -13,6 +13,7 @@ import {
   type LineOverride,
   type MonthKey,
   type MonthStartRule,
+  type MonthSummary,
   monthOf,
   type PlanContext,
   type PlannedLine,
@@ -170,19 +171,53 @@ function notPlanned(line: Line, month: MonthKey): PlannedLine {
   return { line, month, planned: 0, override: null, carried: 0, dueDate: null };
 }
 
+/** What a month's server summary says each line plans (a month older than the cache). */
+export type PlanSummaryAmounts = Pick<MonthSummary, "lines" | "due">;
+
+/**
+ * The planned amounts and rollover carry of a month the phone can't compute
+ * whole (older than the cache: its carry isn't on the phone), from the
+ * server's summary: spending lines from `lines` (planned includes the carry),
+ * dated lines from `due`.
+ */
+function withSummaryAmounts(
+  planned: PlannedLine[],
+  summary: PlanSummaryAmounts,
+): PlannedLine[] {
+  const spending = new Map(summary.lines.map((l) => [l.lineId, l]));
+  const dated = new Map(summary.due.map((d) => [d.lineId, d]));
+  return planned.map((p) => {
+    const progress = spending.get(p.line.id);
+    if (progress)
+      return {
+        ...p,
+        planned: progress.planned - progress.carried,
+        carried: progress.carried,
+      };
+    const due = dated.get(p.line.id);
+    if (due) return { ...p, planned: due.planned, carried: 0 };
+    return p;
+  });
+}
+
 /**
  * The month's plan by group, in plan order. A group shows when it plans
  * something this month, or when it is active and has no active line at all
  * (_Aucune ligne dans ce groupe_). A group whose lines all skip the month
  * (a yearly bill, a line not started yet) is hidden with them. `reveal`
  * adds the lines the footer counts to their groups (the footer's button).
+ * `summary` (a month older than the cache) gives the amounts the server
+ * computed, carry included.
  */
 export function planView(
   month: MonthKey,
   ctx: PlanContext,
-  opts: { reveal?: boolean } = {},
+  opts: { reveal?: boolean; summary?: PlanSummaryAmounts } = {},
 ): PlanView {
-  const planned = planFor(month, ctx);
+  const fromPlan = planFor(month, ctx);
+  const planned = opts.summary
+    ? withSummaryAmounts(fromPlan, opts.summary)
+    : fromPlan;
   const later = ctx.lines.filter(
     (l) => l.archivedAt === null && l.startMonth > month,
   );

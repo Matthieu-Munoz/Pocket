@@ -716,15 +716,29 @@ export function restoreTransaction(
   return setDeleted(db, id, false, opts.clientOpId);
 }
 
-/** Deletes for good the rows soft-deleted before `cutoff`; answers how many. */
+/**
+ * Deletes for good the rows soft-deleted before `cutoff`; answers how many.
+ * `keepLineRowsFrom` (the automatic entries' reach, phase 3) spares the rows
+ * on a dated line (bill, income, savings: any of them can be automatic) that
+ * count for that budget month or a later one: the engine reads them as "this
+ * occurrence was handled", so a deleted automatic entry isn't logged again
+ * once its row is gone. Spending lines never log themselves: their rows go.
+ * A row's month is its `countsFor`, else the budget month of its date, which
+ * is that month or later exactly when the date is on or after its first day.
+ */
 export async function purgeDeletedBefore(
   db: DbOrTx,
   cutoff: Date,
+  opts: { keepLineRowsFrom?: { month: MonthKey; start: IsoDate } | null } = {},
 ): Promise<number> {
+  const keep = opts.keepLineRowsFrom;
+  const spared = keep
+    ? sql` and not (coalesce(${transactions.countsFor} >= ${keep.month}, ${transactions.date} >= ${keep.start}::date) and exists (select 1 from ${lines} where ${lines.id} = ${transactions.lineId} and ${lines.kind} <> 'spending'))`
+    : sql``;
   const rows = await db
     .delete(transactions)
     .where(
-      sql`${transactions.deletedAt} < ${cutoff.toISOString()}::timestamptz`,
+      sql`${transactions.deletedAt} < ${cutoff.toISOString()}::timestamptz${spared}`,
     )
     .returning({ id: transactions.id });
   return rows.length;

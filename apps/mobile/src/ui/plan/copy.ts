@@ -20,7 +20,77 @@ export const PLAN_COPY = {
   thisMonth: "Ce mois-ci",
   // § Offline and sync: feature needs connection (Android)
   onlineOnly: "Disponible en ligne",
+  offlinePlan: "Pas de connexion. Le plan se modifie en ligne.",
+  // § Buttons and actions
+  resumeSetup: "Reprendre les premiers pas",
+  addLine: "Ajouter une ligne",
+  newLine: "Nouvelle ligne",
+  newGroup: "Nouveau groupe",
+  editGroup: "Modifier le groupe",
+  archiveGroup: "Archiver le groupe",
+  archiveLine: "Archiver la ligne",
+  deleteLine: "Supprimer la ligne",
+  archive: "Archiver",
+  remove: "Supprimer",
+  cancel: "Annuler",
+  undo: "Annuler",
+  save: "Enregistrer",
+  saveAndAdd: "Enregistrer et ajouter",
+  moreOptions: "Plus d’options",
+  changeForMonth: "Changer pour un mois",
+  thisMonthOnly: "Changer pour ce mois seulement",
+  allMonths: "Changer pour tous les mois",
+  // § Controls (icon buttons)
+  moreActions: "Plus d’actions",
+  // § Snackbars
+  lineArchived: "Ligne archivée",
+  lineDeleted: "Ligne supprimée",
+  groupDeleted: "Groupe supprimé",
+  // plan.md § Copy: the editor's fields
+  name: "Nom",
+  kind: "Genre",
+  group: "Groupe",
+  amount: "Montant",
+  frequency: "Fréquence",
+  month: "Mois",
+  firstMonth: "Premier mois",
+  dayOfMonth: "du mois",
+  from: "À partir de",
+  until: "Jusqu’à",
+  noEnd: "Sans fin",
+  automatic: "Automatique",
+  automaticHelp: "Enregistré tout seul le jour prévu.",
+  subscription: "Abonnement",
+  /** The _Abonnement_ switch's helper (subscriptions.md § Entry points). */
+  seeAllSubscriptions: "Voir tous les abonnements",
+  /** Plan's `autorenew` (pocket-controls § Icon buttons). */
+  subscriptions: "Abonnements",
+  rollover: "Reporter le reste au mois suivant",
+  defaultAccount: "Compte par défaut",
+  toPot: "Vers la poche",
+  paidFromPot: "Payé avec une poche",
+  pot: "Poche",
+  overrides: "Montants différents",
+  icon: "Icône",
+  color: "Couleur",
+  kindIncome: "Revenu",
+  kindBill: "Charge",
+  kindSpending: "Dépense courante",
+  kindSavings: "Épargne",
+  receivedOn: "Reçu le",
+  debitedOn: "Prélevé le",
+  paidOn: "Versé le",
 } as const;
+
+/** _Ajouter une ligne dans Logement_ (plan.md § Accessibility). */
+export const addLineIn = (group: string) => `Ajouter une ligne dans ${group}`;
+
+/** _Montant de décembre retiré_ (09-content § Snackbars). */
+export const overrideRemoved = (month: string) =>
+  `Montant ${withDe(month)} retiré`;
+
+/** _Novembre est clôturé : ses montants ne changeront pas._ */
+export { monthClosedMessage } from "@pocket/shared";
 
 /** _Le plan dépasse les revenus de {montant}._ (09-content § Months, sync…). */
 export const overIncome = (cents: Cents) =>

@@ -6,3 +6,6 @@ export { buildMonthInput } from "./fixtures/month-input";
 export * from "./format";
 export { type Cents, fromCents, toCents } from "./money";
 export * from "./ui";
+// Lane home-shared (phase 3): the wording Home and Abonnements share.
+export * from "./ui/home";
+export * from "./ui/subscriptions";

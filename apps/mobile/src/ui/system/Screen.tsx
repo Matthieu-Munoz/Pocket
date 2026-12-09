@@ -51,8 +51,9 @@ import {
   LARGE_TITLE_ROW,
 } from "./top-app-bar";
 
-/** 09-content § Controls: the back icon button. */
+/** 09-content § Controls: the back and close icon buttons. */
 const BACK = "Retour";
+const CLOSE = "Fermer";
 
 /** Colour and opacity, not movement: they play under reduced motion too. */
 const BAR_ANIM = { ...springFor(BAR_SPRING), reduceMotion: ReduceMotion.Never };
@@ -67,6 +68,11 @@ export type ScreenProps = {
   topLevel?: boolean;
   /** A pushed screen: `arrow_back` (_Retour_) as the bar's navigation icon. */
   onBack?: () => void;
+  /**
+   * The navigation icon `onBack` shows: `back` (`arrow_back`, _Retour_) or
+   * `close` (`close`, _Fermer_) for full-screen forms and setup.
+   */
+  navIcon?: "back" | "close";
   /** The bar's actions (icon buttons, a status icon), in their order. */
   actions?: ReactNode;
   children?: ReactNode;
@@ -86,6 +92,7 @@ export function Screen({
   title,
   topLevel = false,
   onBack,
+  navIcon = "back",
   actions,
   children,
 }: ScreenProps) {
@@ -170,8 +177,8 @@ export function Screen({
                   <RNHostView matchContents>
                     <View>
                       <IconButton
-                        icon="arrow_back"
-                        label={BACK}
+                        icon={navIcon === "close" ? "close" : "arrow_back"}
+                        label={navIcon === "close" ? CLOSE : BACK}
                         onPress={onBack}
                         color={colors.onSurface}
                       />
