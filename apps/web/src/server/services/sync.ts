@@ -37,6 +37,7 @@ import {
 } from "@pocket/shared";
 import { z } from "zod";
 import { type DbOrTx, pgCode, ServiceError } from "@/server/api";
+import { ensureAutomaticLogged } from "./automatic";
 import {
   deleteTransaction,
   restoreTransaction,
@@ -184,6 +185,8 @@ export async function runSync(
   if (ops.length > SYNC_BATCH_MAX) {
     throw new ServiceError(400, "invalid", SCHEMA_MESSAGES.invalidRequest);
   }
+  // Automatic entries due by today first, so the ops see them (phase 3).
+  await ensureAutomaticLogged(db, opts.today);
   if (ops.length === 0) return { results: [] };
   const lockTimeoutMs = opts.lockTimeoutMs ?? SYNC_LOCK_TIMEOUT_MS;
   return db.transaction(async (tx) => {

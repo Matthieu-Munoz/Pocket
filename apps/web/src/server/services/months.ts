@@ -36,6 +36,8 @@ import {
   weekOf,
 } from "@pocket/shared";
 import { type DbOrTx, listOrder, notFound } from "@/server/api";
+// automatic.ts reads month inputs from here too; both use the other only inside functions.
+import { ensureAutomaticLogged } from "./automatic";
 import { requireRules } from "./settings";
 import { countedMonth, transactionsForMonths } from "./transactions";
 
@@ -77,7 +79,8 @@ export async function loadMonthInput(
   return loadWithRules(db, rules, month, today);
 }
 
-async function loadWithRules(
+/** `loadMonthInput` with the rules already read (they decide the month's dates). */
+export async function loadWithRules(
   db: DbOrTx,
   rules: MonthStartRule[],
   month: MonthKey,
@@ -229,6 +232,8 @@ export async function getMonthSummary(
   month: MonthKey,
   today: IsoDate,
 ): Promise<MonthSummary> {
+  // Automatic entries due by today first, so the figures count them as logged.
+  await ensureAutomaticLogged(db, today);
   return db.transaction(
     async (tx) => {
       const rules = await requireRules(tx);
