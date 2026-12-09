@@ -411,17 +411,18 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 
 #### Overspending and moving money
 
-| Where                                   | French                                                                                                                             |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Sheet title                             | _Prendre sur une autre ligne_ (future month: _Prendre sur une autre ligne en janvier_)                                             |
-| Source room                             | _105 € disponibles_ (savings: _29,17 € prévus_)                                                                                    |
-| Spending section and its helper         | _Dépenses courantes_ / _Ne change pas le reste à dépenser._                                                                        |
-| Savings section and its helper          | _Épargne pas encore versée_ / _Augmente le reste à dépenser d’autant._                                                             |
-| Button                                  | _Prendre 20 € sur Cadeaux_; 40 characters at most, so a long source is named by its short form: _Prendre 29,17 € sur la provision_ |
-| Snackbar                                | _20 € pris sur Cadeaux pour Sorties_ + _Annuler_                                                                                   |
-| Capped amount, field helper             | _25 € au maximum sur Coiffeur_ (pattern: _[montant] au maximum sur [ligne]_)                                                       |
-| No source with room                     | _Aucune ligne n’a de reste ce mois-ci._                                                                                            |
-| Negative hero, no savings left to shift | _Aucune épargne à décaler ce mois-ci. Tu choisiras quoi faire du reste à la clôture._                                              |
+| Where                                                | French                                                                                                                             |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Sheet title                                          | _Prendre sur une autre ligne_ (future month: _Prendre sur une autre ligne en janvier_)                                             |
+| Source room                                          | _105 € disponibles_ (savings: _29,17 € prévus_)                                                                                    |
+| Spending section and its helper                      | _Dépenses courantes_ / _Ne change pas le reste à dépenser._                                                                        |
+| Savings section and its helper                       | _Épargne pas encore versée_ / _Augmente le reste à dépenser d’autant._                                                             |
+| Button                                               | _Prendre 20 € sur Cadeaux_; 40 characters at most, so a long source is named by its short form: _Prendre 29,17 € sur la provision_ |
+| Snackbar                                             | _20 € pris sur Cadeaux pour Sorties_ + _Annuler_                                                                                   |
+| Snackbar, move from a negative hero (no target line) | _29,17 € pris sur Provision assurance auto_ + _Annuler_                                                                            |
+| Capped amount, field helper                          | _25 € au maximum sur Coiffeur_ (pattern: _[montant] au maximum sur [ligne]_)                                                       |
+| No source with room                                  | _Aucune ligne n’a de reste ce mois-ci._                                                                                            |
+| Negative hero, no savings left to shift              | _Aucune épargne à décaler ce mois-ci. Tu choisiras quoi faire du reste à la clôture._                                              |
 
 #### Pots
 
@@ -577,18 +578,21 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 
 #### Schedules, subscriptions, setup
 
-| French                                                                                                                                                                  | Where                              |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| _versé le {jour}_                                                                                                                                                       | schedule summary, savings          |
-| _en {mois}_, _en janvier, avril, juillet et octobre_                                                                                                                    | schedule summary months            |
-| _à partir de {mois}_, _jusqu’à {mois}_, _de {mois} à {mois}_                                                                                                            | schedule bounds                    |
-| _le 1er_                                                                                                                                                                | day 1                              |
-| _{n} abonnements_                                                                                                                                                       | subscription totals                |
-| _({montant} par mois)_                                                                                                                                                  | non-monthly subscription           |
-| _Calculé sur les 12 prochains mois_; at phone width with ending subscriptions: _Calculé sur les 12 prochains mois ([ligne] jusqu’à [mois])_, several joined with commas | subscription totals note           |
-| _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Avant Pocket_                                                                                               | setup step names (six)             |
-| _Étape passée : {nom}_                                                                                                                                                  | setup spoken summary               |
-| _Reprendre les premiers pas_                                                                                                                                            | Home empty state (also in home.md) |
+| French                                                                                                                                                                  | Where                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| _versé le {jour}_                                                                                                                                                       | schedule summary, savings                                                                           |
+| _en {mois}_, _en janvier, avril, juillet et octobre_                                                                                                                    | schedule summary months                                                                             |
+| _à partir de {mois}_, _jusqu’à {mois}_, _de {mois} à {mois}_                                                                                                            | schedule bounds                                                                                     |
+| _le 1er_                                                                                                                                                                | day 1                                                                                               |
+| _{n} abonnements_                                                                                                                                                       | subscription totals                                                                                 |
+| _({montant} par mois)_                                                                                                                                                  | non-monthly subscription                                                                            |
+| _tous les 2 mois ({montant} par mois)_, _tous les 3 mois (…)_, _tous les 6 mois (…)_; _une fois_ (no monthly part)                                                      | subscription unit, other frequencies                                                                |
+| _Demain_, then _Le {jour}_ (_Le 12_) from the day after tomorrow                                                                                                        | Upcoming row relative due date (no _Dans [n] jours_: Home's wireframe shows _Le 12_ two days ahead) |
+| _Clôturé, couvert par la poche [poche]_                                                                                                                                 | closed hero status, negative leftover covered from a pot                                            |
+| _Calculé sur les 12 prochains mois_; at phone width with ending subscriptions: _Calculé sur les 12 prochains mois ([ligne] jusqu’à [mois])_, several joined with commas | subscription totals note                                                                            |
+| _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Avant Pocket_                                                                                               | setup step names (six)                                                                              |
+| _Étape passée : {nom}_                                                                                                                                                  | setup spoken summary                                                                                |
+| _Reprendre les premiers pas_                                                                                                                                            | Home empty state (also in home.md)                                                                  |
 
 ### Screen copy
 

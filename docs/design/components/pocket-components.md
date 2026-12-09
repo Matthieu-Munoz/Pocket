@@ -625,12 +625,12 @@ Avant Pocket                                 [total]      ← first month only: 
 
 **Variants.**
 
-| Variant                        | Avatar                 | Meta                                                                             | Trailing                              |
-| ------------------------------ | ---------------------- | -------------------------------------------------------------------------------- | ------------------------------------- |
-| Automatic                      | group, plain           | relative date (_Demain_, _Dans 3 jours_, _Le 12_), then _automatique_ and `bolt` | pencil amount                         |
-| À valider, not yet due         | group with dashed ring | _Le 28, à valider_                                                               | pencil amount + text button _Valider_ |
-| À valider, due today           | group with dashed ring | _À valider_ + `schedule`, _aujourd’hui_                                          | pencil amount + _Valider_             |
-| Due date passed, still waiting | group with dashed ring | _Prévu le 10, à valider_ (Électricité, if still waiting on the 11th)             | pencil amount + _Valider_             |
+| Variant                        | Avatar                 | Meta                                                                 | Trailing                              |
+| ------------------------------ | ---------------------- | -------------------------------------------------------------------- | ------------------------------------- |
+| Automatic                      | group, plain           | relative date (_Demain_, _Le 12_), then _automatique_ and `bolt`     | pencil amount                         |
+| À valider, not yet due         | group with dashed ring | _Le 28, à valider_                                                   | pencil amount + text button _Valider_ |
+| À valider, due today           | group with dashed ring | _À valider_ + `schedule`, _aujourd’hui_                              | pencil amount + _Valider_             |
+| Due date passed, still waiting | group with dashed ring | _Prévu le 10, à valider_ (Électricité, if still waiting on the 11th) | pencil amount + _Valider_             |
 
 A passed due date isn't late in Pocket's voice: no warning icon, no color. The item keeps counting at its planned amount in _Reste à dépenser_ until confirmed (spec: [Lines on their day](../../spec/02-concepts.md#lines-on-their-day)). Rows are ordered: waiting items with a passed or current date first, then by due day.
 
