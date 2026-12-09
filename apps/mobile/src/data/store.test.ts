@@ -8,6 +8,7 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { isOnline } from "./network";
 import type { QueuedOp } from "./queue";
 import { createMemoryStorage, emptyQueue, type Storage } from "./storage";
 import {
@@ -667,6 +668,21 @@ describe("offline", () => {
     await flush();
     expect(server.batches).toHaveLength(1);
     expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+  });
+
+  it("online means connected: a network Android hasn't validated still sends", async () => {
+    const store = await cachedStore();
+    store.setOnline(false);
+    await store.saveTransaction(T1, upsertBody());
+    store.setOnline(
+      isOnline({ isConnected: true, isInternetReachable: false }),
+    );
+    await flush();
+    expect(server.batches).toHaveLength(1);
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+    expect(isOnline({ isConnected: false, isInternetReachable: true })).toBe(
+      false,
+    );
   });
 
   it("three expenses logged offline are sent once", async () => {
