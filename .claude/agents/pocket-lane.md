@@ -14,7 +14,7 @@ You implement exactly one lane of a Pocket phase plan. The orchestrator gives yo
 
 ## Rules
 
-- Edit only the files your lane owns (its card's "Owns" / task's "Files"). Never edit `packages/db/src/schema.ts`, `packages/db/drizzle/`, `packages/shared/src/domain/`, `packages/shared/src/api/` or `packages/tokens/` after Phase 0: if you need a change there, stop that part, write a contract change request in your report, and continue with the rest.
+- Edit only the files your lane owns (its card's "Owns" / task's "Files"). Never edit `packages/db/src/schema.ts`, `packages/db/drizzle/`, `packages/shared/src/domain/`, `packages/shared/src/api/`, `packages/shared/src/ui/` or `packages/tokens/` after Phase 0 (all orchestrator-owned): if you need a change there, stop that part, write a contract change request in your report, and continue with the rest.
 - Test first: write the failing test, run it and see it fail, implement, see it pass. Use the exact values the plan pins.
 - Integer cents, French copy from `docs/design/09-content.md` only, tokens only (no raw hex), no red near money.
 - UI: Pocket controls from `ui/system` (buttons, the Add button, the text field family, chips, segmented buttons, checkbox, radio, switch: `docs/design/components/pocket-controls.md`); native containers (Expo UI on Android) only for dialogs, sheets, menus, pickers, snackbars, app bars and navigation (`docs/design/components/system-components.md`). Never build a control inside a screen, and never host a Pocket button in a native dialog's actions (its own text buttons); a form sheet ends with one full-width Pocket primary button (D31). If a native container can't take a needed override, report the gap with the closest themed fallback instead of rebuilding it.
