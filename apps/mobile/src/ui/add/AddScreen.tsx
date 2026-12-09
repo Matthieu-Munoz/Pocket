@@ -13,9 +13,7 @@ import {
   type IsoDate,
   type LikelyLine,
   newId,
-  POCKET_TIME_ZONE,
   type Transaction,
-  todayIn,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import {
@@ -36,6 +34,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalData } from "@/data/local";
 import { deleteTransaction, saveTransaction } from "@/data/mutations";
 import { useSyncStatus } from "@/data/sync";
+import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { settle } from "../settle";
 import { haptic } from "../system/haptics";
@@ -151,9 +150,7 @@ export function AddScreen({ params }: { params: AddParams }) {
   useEffect(() => {
     OFFLINE.status(syncStatus);
   }, [syncStatus]);
-  const [today, setToday] = useState(() =>
-    todayIn(POCKET_TIME_ZONE, new Date()),
-  );
+  const [today, setToday] = useState(() => deviceToday());
   const { data: stored } = useLocalData();
   // Setup may not have set a start day yet: months then start on the 1st.
   const data = useMemo(
@@ -190,7 +187,7 @@ export function AddScreen({ params }: { params: AddParams }) {
   latest.current = { today, ctx, editing };
   const refreshToday = useCallback(() => {
     const { today: before, ctx: c, editing: isEdit } = latest.current;
-    const now = todayIn(POCKET_TIME_ZONE, new Date());
+    const now = deviceToday();
     if (now === before) return;
     latest.current = { ...latest.current, today: now };
     setToday(now);
@@ -370,7 +367,7 @@ export function AddScreen({ params }: { params: AddParams }) {
   const onSave = async () => {
     if (saving) return;
     // Today is read now: a save after midnight is dated the new day.
-    const now = todayIn(POCKET_TIME_ZONE, new Date());
+    const now = deviceToday();
     const toSave = editing ? draft : withSaveDay(draft, today, now, ctx);
     // An edit whose original disappeared meanwhile is refused, never saved new.
     const target = editTarget(params.edit, original);

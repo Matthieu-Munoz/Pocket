@@ -7,7 +7,6 @@
 // transaction screen (where a failed one shows its reason); a queued
 // deletion doesn't (`sheetRowOpens`). The sheet stays open while _Réessayer_ sends.
 import { ModalBottomSheet, RNHostView } from "@expo/ui/jetpack-compose";
-import { POCKET_TIME_ZONE, todayIn } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { useMemo, useState } from "react";
 import {
@@ -21,6 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalData } from "@/data/local";
 import { retryFailed, retryStorage } from "@/data/mutations";
 import { retrySync, type SyncStatus } from "@/data/sync";
+import { deviceToday } from "@/data/today";
 import { rowContext } from "../activity/days";
 import { openTransaction } from "../activity/routes";
 import { TransactionRow } from "../activity/TransactionRow";
@@ -55,7 +55,7 @@ export function SyncSheet({
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [retrying, setRetrying] = useState(false);
-  const today = todayIn(POCKET_TIME_ZONE, new Date());
+  const today = deviceToday();
   const ctx = useMemo(
     () =>
       rowContext({ ...data, rules: rulesOrDefault(data.rules, today) }, today),
