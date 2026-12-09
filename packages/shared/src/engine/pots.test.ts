@@ -406,6 +406,55 @@ describe("pace and loans (Task E4)", () => {
     });
   });
 
+  describe("the target month is the current month", () => {
+    const JUNE = "2027-06" as MonthKey;
+    const juneToday = "2027-06-10" as IsoDate;
+    const juneTransfer = {
+      ...billets,
+      id: "01939a00-0000-7000-8000-0000000000e3" as Id,
+      type: "transfer",
+      amount: 20000,
+      date: "2027-06-07",
+      countsFor: JUNE,
+      accountId: X.accounts.compteCourant,
+      toAccountId: X.accounts.livretA,
+      toPotId: X.pots.voyage,
+      lineId: X.lines.voyage,
+      paidFromPotId: null,
+      deletedAt: null,
+    } as Transaction;
+
+    it("Voyage on 2027-06-10, June's 200 € settled, 2 800 € for 3 000 € in June → months 0, projectedAtTarget 280000, neededMonthly null", () => {
+      const settled = {
+        ...input,
+        transactions: [...input.transactions, juneTransfer],
+      };
+      expect(
+        potTargetPace(pot(X.pots.voyage, 280000), settled, juneToday),
+      ).toEqual({
+        monthly: 20000,
+        months: 0,
+        targetAmount: 300000,
+        targetMonth: JUNE,
+        projectedAtTarget: 280000,
+        neededMonthly: null,
+        reachedIn: null,
+        fromBill: null,
+      });
+    });
+
+    it("June's 200 € not settled yet, 2 500,50 € in the pot → months 1, projectedAtTarget 270050, neededMonthly the 499,50 € gap rounded up to 500 €", () => {
+      expect(
+        potTargetPace(pot(X.pots.voyage, 250050), input, juneToday),
+      ).toMatchObject({
+        months: 1,
+        projectedAtTarget: 270050,
+        neededMonthly: 50000,
+        reachedIn: null,
+      });
+    });
+  });
+
   const pretEtudiant = W.accounts.find((a) => a.id === X.accounts.pretEtudiant);
   if (!pretEtudiant) throw new Error("example world");
 
