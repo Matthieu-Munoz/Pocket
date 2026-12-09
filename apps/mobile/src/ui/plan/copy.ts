@@ -61,6 +61,10 @@ export const PLAN_COPY = {
   automatic: "Automatique",
   automaticHelp: "Enregistré tout seul le jour prévu.",
   subscription: "Abonnement",
+  /** The _Abonnement_ switch's helper (subscriptions.md § Entry points). */
+  seeAllSubscriptions: "Voir tous les abonnements",
+  /** Plan's `autorenew` (pocket-controls § Icon buttons). */
+  subscriptions: "Abonnements",
   rollover: "Reporter le reste au mois suivant",
   defaultAccount: "Compte par défaut",
   toPot: "Vers la poche",

@@ -79,6 +79,8 @@ export type LineFieldsProps = {
   afterAmount?: ReactNode;
   /** _Montant différent pour décembre_ while the scope is this month only. */
   amountLabel?: string;
+  /** The _Abonnement_ switch's helper, _Voir tous les abonnements_ (the line editor only). */
+  onShowSubscriptions?: () => void;
 };
 
 export function LineFields({
@@ -94,6 +96,7 @@ export function LineFields({
   onMoreOpen,
   afterAmount,
   amountLabel,
+  onShowSubscriptions,
 }: LineFieldsProps) {
   const dated = DATED_LINE_KINDS.includes(form.kind);
   const usablePots = pots.filter((p) => p.archivedAt === null);
@@ -253,6 +256,15 @@ export function LineFields({
             disabled={readOnly}
             onChange={(subscription) => set({ subscription })}
           />
+          {onShowSubscriptions ? (
+            <View style={[styles.more, styles.helper]}>
+              <Button
+                variant="text"
+                label={C.seeAllSubscriptions}
+                onPress={onShowSubscriptions}
+              />
+            </View>
+          ) : null}
           <Switch
             label={C.paidFromPot}
             checked={form.paidFromPotId !== null}
@@ -346,4 +358,6 @@ const styles = StyleSheet.create({
   day: { maxWidth: space[20] * 2 },
   // The text button's icon on the fields' edge (its 16dp padding before it).
   more: { alignItems: "flex-start", marginStart: -space[4] },
+  // Right under the switch it helps: closer than the fields' gap.
+  helper: { marginTop: -space[3] },
 });

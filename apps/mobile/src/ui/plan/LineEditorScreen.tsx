@@ -463,6 +463,7 @@ function LineEditor({
             current={current}
             moreOpen={moreOpen}
             onMoreOpen={setMoreOpen}
+            onShowSubscriptions={() => router.push("/subscriptions")}
             amountLabel={
               scopeShown && scope === "month"
                 ? overrideAmountLabel(month, current)
