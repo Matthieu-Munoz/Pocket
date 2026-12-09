@@ -33,9 +33,15 @@ export const SEARCH_FOLD: readonly (readonly [string, string])[] = [
 const FOLD = new Map(SEARCH_FOLD);
 const FOLDABLE = new RegExp(`[${SEARCH_FOLD.map(([c]) => c).join("")}]`, "g");
 
-/** `Vétérinaire` → `veterinaire`, `ŒUF` → `oeuf`: lower case, French accents removed. */
+/**
+ * `Vétérinaire` → `veterinaire`, `ŒUF` → `oeuf`: lower case, French accents
+ * removed. Composed first (NFC), so `e` + U+0301 folds like `é`.
+ */
 export function searchKey(text: string): string {
-  return text.toLowerCase().replace(FOLDABLE, (c) => FOLD.get(c) ?? c);
+  return text
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(FOLDABLE, (c) => FOLD.get(c) ?? c);
 }
 
 /**
