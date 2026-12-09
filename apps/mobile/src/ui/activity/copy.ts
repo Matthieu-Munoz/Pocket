@@ -31,6 +31,8 @@ export const ACTIVITY_COPY = {
   // § Empty states
   emptyMonth: "Rien ce mois-ci pour l’instant",
   addExpense: "Ajouter une dépense",
+  // activity.md § Filtered by a line: the header's text button.
+  add: "Ajouter",
   clearSearch: "Effacer la recherche",
   clearFilters: "Effacer les filtres",
   noResultsFilters: "Aucune opération avec ces filtres",

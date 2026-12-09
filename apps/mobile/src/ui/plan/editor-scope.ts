@@ -64,6 +64,19 @@ export function shownScope(
   return scheduleChanged(start, now) ? null : offered;
 }
 
+/**
+ * The form the schedule summary describes: with _Changer pour ce mois
+ * seulement_ the line keeps its amount (the month gets an override), so the
+ * summary reads the line's own amount, not the field's.
+ */
+export function summaryForm(
+  start: LineForm,
+  now: LineForm,
+  scope: AmountScope | null,
+): LineForm {
+  return scope === "month" ? { ...now, amount: start.amount } : now;
+}
+
 /** Splits the editor's save between the line and a month override. */
 export function scopedSave(
   start: LineForm,

@@ -61,6 +61,7 @@ import {
   overrideDefaultMonth,
   scopedSave,
   shownScope,
+  summaryForm,
 } from "./editor-scope";
 import { FormError } from "./FormError";
 import { invalidAnnouncement, invalidFields } from "./form-errors";
@@ -233,13 +234,14 @@ function LineEditor({
     }
   };
 
+  const described = summaryForm(start, form, scopeShown ? scope : null);
   const summary =
-    form.amount !== null
+    described.amount !== null
       ? editorSummary(
           {
-            ...lineBody(form),
-            amount: form.amount,
-            dueDay: Number.parseInt(form.dueDay, 10) || null,
+            ...lineBody(described),
+            amount: described.amount,
+            dueDay: Number.parseInt(described.dueDay, 10) || null,
           } as unknown as Parameters<typeof editorSummary>[0],
           { month, current, rules },
         )
@@ -448,6 +450,8 @@ function LineEditor({
               scopeShown ? (
                 <RadioGroup<AmountScope>
                   legend={C.amount}
+                  legendHidden
+                  disabled={readOnly}
                   options={[
                     { value: "month", label: C.thisMonthOnly },
                     { value: "all", label: C.allMonths },

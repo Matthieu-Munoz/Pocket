@@ -25,6 +25,7 @@ import { amountTextStyle, textStyle } from "../fonts";
 import { MoveSheet } from "../home/HomeSheets";
 import { homeContext } from "../home/home-model";
 import { LineBar } from "../home/LineBar";
+import { PLAN_COPY } from "../plan/copy";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { OverflowMenu } from "../plan/OverflowMenu";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
@@ -32,12 +33,14 @@ import { useOnline } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
 import { useSessionSet } from "../session-store";
 import { settle } from "../settle";
+import { sharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { ActivitySkeleton } from "./ActivitySkeleton";
+import { ACTIVITY_COPY as C } from "./copy";
 import { groupByDay } from "./days";
 import { searchContext } from "./filters";
 import {
@@ -47,6 +50,7 @@ import {
 } from "./line-header-model";
 import { pushDays } from "./list-items";
 import { isOlderMonth, monthRows } from "./month-rows";
+import { openAdd } from "./routes";
 import { useDelete } from "./useDelete";
 import { hiddenFetched, useOlderMonth } from "./useOlderMonth";
 
@@ -140,6 +144,12 @@ function LineActivity({
   const edit = () =>
     line &&
     router.push({ pathname: "/plan/line/[id]", params: { id: line.id } });
+  // _Changer pour ce mois seulement_: the editor on this month (the month is
+  // shared with Plan, patterns § Month navigation).
+  const editThisMonth = () => {
+    sharedMonth.set(month);
+    edit();
+  };
 
   const items: ReactElement[] = [];
   if (header) {
@@ -172,7 +182,8 @@ function LineActivity({
           }
         />
         <View style={styles.editRow}>
-          <Button variant="tonal" label={HOME_COPY.editLine} onPress={edit} />
+          <Button variant="text" label={HOME_COPY.editLine} onPress={edit} />
+          <Button variant="text" label={C.add} onPress={openAdd} />
         </View>
       </View>,
     );
@@ -182,11 +193,7 @@ function LineActivity({
     items.push(<ActivitySkeleton key="older" />);
   } else if (days.length === 0) {
     items.push(
-      <EmptyState
-        key="empty"
-        variant="section"
-        title={`Rien sur cette ligne en ${monthTitle.toLowerCase()}.`}
-      />,
+      <EmptyState key="empty" variant="section" title={C.noResultsFilters} />,
     );
   } else {
     pushDays(items, sticky, days, {
@@ -217,13 +224,33 @@ function LineActivity({
   return (
     <View style={styles.flex}>
       <Screen
-        title={title}
+        titleContent={
+          <View accessible accessibilityRole="header">
+            <Text
+              numberOfLines={1}
+              style={[
+                textStyle("titleLarge"),
+                { color: theme.colors.onSurface },
+              ]}
+            >
+              {title}
+            </Text>
+            <Text
+              style={[
+                textStyle("bodySmall"),
+                { color: theme.colors.onSurfaceVariant },
+              ]}
+            >
+              {monthTitle}
+            </Text>
+          </View>
+        }
         onBack={() => router.back()}
         actions={
-          header?.move ? (
+          line ? (
             <IconButton
               icon="more_vert"
-              label="Plus d’options"
+              label={PLAN_COPY.moreOptions}
               onPress={() => setMenu(true)}
             />
           ) : null
@@ -242,13 +269,20 @@ function LineActivity({
         anchor={styles.menuAnchor}
         groups={[
           [
-            {
-              label: HOME_COPY.move,
-              onPress: () => {
-                if (!online) snackbar.show({ message: HOME_COPY.onlineOnly });
-                else setMoving(true);
-              },
-            },
+            { label: HOME_COPY.editLine, onPress: edit },
+            { label: PLAN_COPY.thisMonthOnly, onPress: editThisMonth },
+            ...(header?.move
+              ? [
+                  {
+                    label: HOME_COPY.move,
+                    onPress: () => {
+                      if (!online)
+                        snackbar.show({ message: HOME_COPY.onlineOnly });
+                      else setMoving(true);
+                    },
+                  },
+                ]
+              : []),
           ],
         ]}
       />
@@ -307,6 +341,6 @@ const styles = StyleSheet.create({
   },
   headerTop: { flexDirection: "row", alignItems: "center", gap: space[3] },
   progress: { gap: space[2] },
-  editRow: { alignItems: "flex-start" },
+  editRow: { flexDirection: "row", marginStart: -space[3], gap: space[2] },
   menuAnchor: { top: 0, right: space[2], width: 48 },
 });

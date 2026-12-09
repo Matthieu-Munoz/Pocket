@@ -9,6 +9,7 @@ import {
   scheduleChanged,
   scopedSave,
   shownScope,
+  summaryForm,
 } from "./editor-scope";
 import { emptyLineForm, type LineForm } from "./line-form";
 
@@ -240,5 +241,18 @@ describe("overrides of a line", () => {
     expect(overrideAmountLabel(m("2026-12"), m("2026-12"))).toBe(
       "Montant différent pour décembre",
     );
+  });
+});
+
+describe("summaryForm (the schedule summary while the scope is this month)", () => {
+  it("this month only: the summary keeps the line's own amount", () => {
+    const now = { ...base, amount: 90000 as Cents };
+    expect(summaryForm(base, now, "month").amount).toBe(78000);
+  });
+
+  it("every month, or no scope: the summary follows the field", () => {
+    const now = { ...base, amount: 90000 as Cents };
+    expect(summaryForm(base, now, "all").amount).toBe(90000);
+    expect(summaryForm(base, now, null).amount).toBe(90000);
   });
 });

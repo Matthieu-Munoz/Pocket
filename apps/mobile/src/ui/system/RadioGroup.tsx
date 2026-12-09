@@ -49,6 +49,13 @@ export type RadioGroupProps<V extends string> = {
   legend: string;
   /** A line under the legend (`bodySmall`, `onSurfaceVariant`). */
   supportingText?: string;
+  /**
+   * The legend is spoken but not drawn, when the field just above already
+   * names the choice (the line editor's scope under _Montant_).
+   */
+  legendHidden?: boolean;
+  /** Every option disabled (a save running). */
+  disabled?: boolean;
   options: readonly RadioOption<V>[];
   value: V | null;
   onChange: (value: V) => void;
@@ -59,6 +66,8 @@ export type RadioGroupProps<V extends string> = {
 export function RadioGroup<V extends string>({
   legend,
   supportingText,
+  legendHidden = false,
+  disabled = false,
   options,
   value,
   onChange,
@@ -73,12 +82,14 @@ export function RadioGroup<V extends string>({
       testID={testID}
       style={styles.group}
     >
-      <Text
-        importantForAccessibility="no"
-        style={[textStyle("labelLarge"), { color: theme.colors.onSurface }]}
-      >
-        {legend}
-      </Text>
+      {legendHidden ? null : (
+        <Text
+          importantForAccessibility="no"
+          style={[textStyle("labelLarge"), { color: theme.colors.onSurface }]}
+        >
+          {legend}
+        </Text>
+      )}
       {supportingText ? (
         <Text
           importantForAccessibility="no"
@@ -93,7 +104,7 @@ export function RadioGroup<V extends string>({
       {options.map((option) => (
         <Radio
           key={option.value}
-          option={option}
+          option={disabled ? { ...option, disabled: true } : option}
           selected={option.value === value}
           onSelect={() => {
             if (option.value === value) return;

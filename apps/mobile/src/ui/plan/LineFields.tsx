@@ -135,11 +135,13 @@ export function LineFields({
         label={C.name}
         value={form.name}
         readOnly={readOnly}
+        disabled={readOnly}
         errorText={errors.name ?? null}
         onChangeText={(name) => set({ name })}
       />
       <RadioGroup<LineKind>
         legend={C.kind}
+        disabled={readOnly}
         options={KIND_OPTIONS}
         value={form.kind}
         onChange={(kind) =>
