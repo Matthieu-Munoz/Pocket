@@ -1,0 +1,312 @@
+// What Comptes shows (accounts.md § Android layout, § States), from the
+// phone's data with the queue applied: _Virements à faire_, _Comptes_,
+// _Poches_, _Prêts_ (loans, then instalment purchases), the overflow's items
+// and the dock's badge. Pure: the wording is `@pocket/shared`'s
+// (`ui/accounts.ts`), the figures the engine's, all on the current budget
+// month (`budgetMonthOf(today, rules)`), never the month on screen.
+import {
+  type AccountKind,
+  type AccountRowView,
+  type AccountWithBalance,
+  accountRowView,
+  budgetMonthOf,
+  type ComptesBadge,
+  comptesBadge,
+  type Group,
+  type GroupColor,
+  type Id,
+  type InstalmentView,
+  type IsoDate,
+  instalmentProgress,
+  instalmentView,
+  type Line,
+  type LoanProgress,
+  type LoanRowView,
+  loanProgress,
+  loanRowView,
+  type MonthInput,
+  type MonthKey,
+  type PendingRowView,
+  type PendingTransfer,
+  type PotPace,
+  type PotTileView,
+  pendingRowView,
+  potTargetPace,
+  potTileView,
+  type Transaction,
+} from "@pocket/shared";
+import type { AccountsData, PotWithAvailable } from "@/data/accounts-data";
+import { monthInputFor } from "@/data/month-input";
+import type { LocalData } from "@/data/view";
+import { rulesOrDefault } from "../plan/plan-data";
+
+/** Each account type's avatar icon (pocket-components § Avatars). */
+export const ACCOUNT_ICONS: Record<AccountKind, string> = {
+  current: "account_balance",
+  savings: "savings",
+  mealVoucher: "restaurant",
+  cash: "payments",
+  loan: "request_quote",
+};
+
+/** A pot's avatar: the pocket shape on its group's fill; an account's: a circle. */
+export type AvatarLook =
+  | { kind: "pot"; icon: string; color: GroupColor | null }
+  | { kind: "account"; icon: string };
+
+export type PendingItem = {
+  id: Id;
+  pending: PendingTransfer;
+  view: PendingRowView;
+  avatar: AvatarLook;
+  /** The pot the row draws on or feeds (its detail's amount cap). */
+  potId: Id | null;
+};
+
+export type AccountItem = {
+  id: Id;
+  account: AccountWithBalance;
+  view: AccountRowView;
+  icon: string;
+};
+
+export type PotItem = {
+  id: Id;
+  pot: PotWithAvailable;
+  view: PotTileView;
+  pace: PotPace;
+  avatar: Extract<AvatarLook, { kind: "pot" }>;
+};
+
+export type LoanItem =
+  | {
+      kind: "loan";
+      id: Id;
+      account: AccountWithBalance;
+      view: LoanRowView;
+      progress: LoanProgress;
+      /** The bar's fill: the loan's bill-line group accent. */
+      accent: GroupColor | null;
+    }
+  | {
+      kind: "instalment";
+      id: Id;
+      line: Line;
+      view: InstalmentView;
+      accent: GroupColor | null;
+    };
+
+export type ComptesMenuItem = "archived" | "addLoan";
+
+export type ComptesModel = {
+  /** The current budget month (the helpers' reference month). */
+  current: MonthKey;
+  pending: PendingItem[];
+  accounts: AccountItem[];
+  pots: PotItem[];
+  /** Loans, then instalment lines (pocket-components § Loan row, Variants). */
+  loans: LoanItem[];
+  /** _Prêts_ shows only with a loan or an instalment purchase. */
+  showLoans: boolean;
+  /** The header's `more_vert`: _Comptes archivés_, and _Ajouter un prêt_ when _Prêts_ is hidden. */
+  menu: ComptesMenuItem[];
+  badge: ComptesBadge;
+};
+
+/** The current budget month and its engine input (rules default to the 1st before setup). */
+export function currentInput(
+  data: LocalData,
+  today: IsoDate,
+): { current: MonthKey; input: MonthInput } {
+  const rules = rulesOrDefault(data.rules, today);
+  const current = budgetMonthOf(today, rules);
+  const withRules = { ...data, rules };
+  const input = monthInputFor(withRules, current, today) ?? {
+    // The cache starts later than the current month (never on a real
+    // bootstrap): the plan alone still answers the pace and progress.
+    month: current,
+    range: { start: today, end: today, days: 1 },
+    rules,
+    groups: data.groups,
+    lines: data.lines,
+    overrides: data.overrides,
+    transactions: data.transactions,
+    carried: data.carried,
+    pendingTransfers: data.pendingTransfers,
+    pots: data.pots,
+    accounts: data.accounts.map(({ balance: _b, ...a }) => a),
+    closes: data.closes,
+  };
+  return { current, input: input as MonthInput };
+}
+
+function byId<T extends { id: Id }>(items: readonly T[]): Map<Id, T> {
+  return new Map(items.map((item) => [item.id, item]));
+}
+
+/** The group a pot is drawn in: its savings line's, else the bill it pays. */
+export function potGroup(
+  potId: Id,
+  lines: readonly Line[],
+  groups: Map<Id, Group>,
+): Group | null {
+  const feeding =
+    lines.find(
+      (l) => l.kind === "savings" && l.potId === potId && l.archivedAt === null,
+    ) ?? lines.find((l) => l.kind === "savings" && l.potId === potId);
+  const paying = lines.find((l) => l.paidFromPotId === potId);
+  const line = feeding ?? paying;
+  return (line && groups.get(line.groupId)) ?? null;
+}
+
+export function potAvatar(
+  pot: { id: Id; icon: string },
+  lines: readonly Line[],
+  groups: Map<Id, Group>,
+): Extract<AvatarLook, { kind: "pot" }> {
+  return {
+    kind: "pot",
+    icon: pot.icon,
+    color: potGroup(pot.id, lines, groups)?.color ?? null,
+  };
+}
+
+/** What an expense is called in a pending transfer's detail: its description, else its line. */
+export function expenseName(
+  tx: Transaction | undefined,
+  lines: Map<Id, Line>,
+): string | null {
+  if (!tx) return null;
+  if (tx.description) return tx.description;
+  return tx.lineId === null ? null : (lines.get(tx.lineId)?.name ?? null);
+}
+
+/** A pending transfer as a row: the pot on either side, the account on the other. */
+export function pendingItem(
+  p: PendingTransfer,
+  data: Pick<
+    LocalData,
+    "pots" | "accounts" | "lines" | "groups" | "transactions"
+  >,
+  current: MonthKey,
+): PendingItem {
+  const pots = byId(data.pots);
+  const accounts = byId(data.accounts);
+  const lines = byId(data.lines);
+  const groups = byId(data.groups);
+  const outOfPot = p.fromPotId !== null || p.toPotId === null;
+  const potId = p.fromPotId ?? p.toPotId;
+  const pot = potId === null ? undefined : pots.get(potId);
+  const accountId = outOfPot ? p.toAccountId : p.fromAccountId;
+  const account = accounts.get(accountId);
+  const source = data.transactions.find((t) => t.id === p.sourceTransactionId);
+  const view = pendingRowView(
+    p,
+    {
+      pot: pot?.name ?? "",
+      account: account?.name ?? "",
+      expense: expenseName(source, lines),
+    },
+    current,
+  );
+  // The source's avatar (pocket-components § Pending transfer row).
+  const avatar: AvatarLook =
+    outOfPot && pot
+      ? potAvatar(pot, data.lines, groups)
+      : {
+          kind: "account",
+          icon: ACCOUNT_ICONS[accounts.get(p.fromAccountId)?.kind ?? "current"],
+        };
+  return { id: p.id, pending: p, view, avatar, potId: potId ?? null };
+}
+
+/** Comptes' sections from the phone's data. */
+export function comptesModel(
+  data: LocalData,
+  acc: AccountsData,
+  today: IsoDate,
+): ComptesModel {
+  const { current, input } = currentInput(data, today);
+  const groups = byId(data.groups);
+  const accountsById = byId(data.accounts);
+  const defaultId = data.settings.defaultAccountId;
+
+  const pending = acc.pending.map((p) => pendingItem(p, data, current));
+
+  const accounts = acc.accounts.map((account) => ({
+    id: account.id,
+    account,
+    view: accountRowView(account, {
+      isDefault: account.id === defaultId,
+      potCount: acc.pots.filter((p) => p.accountId === account.id).length,
+    }),
+    icon: ACCOUNT_ICONS[account.kind],
+  }));
+
+  const pots = acc.pots.map((pot) => {
+    const pace = potTargetPace(pot, input, today);
+    return {
+      id: pot.id,
+      pot,
+      pace,
+      view: potTileView(
+        pot,
+        pace,
+        accountsById.get(pot.accountId)?.name ?? "",
+        {
+          current,
+        },
+      ),
+      avatar: potAvatar(pot, data.lines, groups),
+    };
+  });
+
+  const lineAccent = (line: Line | undefined) =>
+    (line && groups.get(line.groupId)?.color) ?? null;
+
+  const loans: LoanItem[] = acc.loans.map((loan) => {
+    const progress = loanProgress(loan, input, loan.balance);
+    const line =
+      progress.lineId === null
+        ? undefined
+        : data.lines.find((l) => l.id === progress.lineId);
+    return {
+      kind: "loan",
+      id: loan.id,
+      account: loan,
+      progress,
+      view: loanRowView(loan, progress, current),
+      accent: lineAccent(line),
+    };
+  });
+  const instalments: LoanItem[] = data.lines
+    .filter(
+      (l) =>
+        l.kind === "bill" &&
+        l.instalmentCount !== null &&
+        l.archivedAt === null,
+    )
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((line) => ({
+      kind: "instalment",
+      id: line.id,
+      line,
+      view: instalmentView(instalmentProgress(line, input), line.name, "full", {
+        current,
+      }),
+      accent: lineAccent(line),
+    }));
+  const allLoans = [...loans, ...instalments];
+  const showLoans = allLoans.length > 0;
+
+  return {
+    current,
+    pending,
+    accounts,
+    pots,
+    loans: allLoans,
+    showLoans,
+    menu: showLoans ? ["archived"] : ["archived", "addLoan"],
+    badge: comptesBadge(acc.pending),
+  };
+}

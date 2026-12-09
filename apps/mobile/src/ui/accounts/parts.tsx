@@ -1,0 +1,947 @@
+// Comptes' pieces (pocket-components § Avatars, § Account row, § Pot tile,
+// § Loan row, § Pending transfer row, § Instalment progress): drawn from the
+// views `@pocket/shared` words (`ui/accounts.ts`). Real amounts are ink,
+// planned and pending ones pencil; no colour carries a judgement; money is
+// never ellipsized (rows grow).
+import type { Id, InstalmentView, PotTileView } from "@pocket/shared";
+import { corner, motion, size, space } from "@pocket/tokens";
+import { type ReactNode, useEffect, useState } from "react";
+import {
+  type LayoutChangeEvent,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  type ViewStyle,
+} from "react-native";
+import Animated, {
+  FadeOut,
+  LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
+import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
+import { DayHeader } from "../activity/DayHeader";
+import { TransactionRow } from "../activity/TransactionRow";
+import { amountTextStyle, textStyle } from "../fonts";
+import { springFor } from "../motion";
+import { Button } from "../system/Button";
+import { Icon, type SymbolName } from "../system/Icon";
+import { PocketShape } from "../system/PocketShape";
+import { useReducedMotion } from "../system/useReducedMotion";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import type {
+  AccountItem,
+  AvatarLook,
+  LoanItem,
+  PendingItem,
+  PotItem,
+} from "./comptes-model";
+import type { HistoryDay } from "./detail-model";
+
+const BAR = size.progressBar;
+const SPRING = springFor(motion.standard.spatialDefault);
+/** 1.5dp dashed `pocket.pencilLine` (dash 4, gap 3): pending. */
+const DASH = { width: 1.5, array: "4 3" } as const;
+
+function useRipple() {
+  const theme = useTheme();
+  return {
+    android_ripple: {
+      color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
+    },
+  };
+}
+
+// ---- avatars ----
+
+/** A pot: the brand pocket proportion on its group's fill (decorative). */
+export function PotAvatar({
+  look,
+  box = size.avatar,
+}: {
+  look: Extract<AvatarLook, { kind: "pot" }>;
+  box?: number;
+}) {
+  const theme = useTheme();
+  const g = look.color ? theme.group(look.color) : null;
+  const icon = box >= size.avatar ? size.icon : size.iconInline;
+  return (
+    <View
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: box, height: box }}
+    >
+      <PocketShape
+        tone={look.color ?? "object"}
+        fill={g ? g.fill : theme.colors.secondaryContainer}
+        style={[styles.avatarShape, { width: box, height: box }]}
+      >
+        <Icon
+          name={look.icon as SymbolName}
+          size={icon}
+          color={g ? g.onFill : theme.colors.onSecondaryContainer}
+        />
+      </PocketShape>
+    </View>
+  );
+}
+
+/** An account: a `secondaryContainer` circle with its type's icon (decorative). */
+export function AccountAvatar({ icon }: { icon: string }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.circle, { backgroundColor: colors.secondaryContainer }]}
+    >
+      <Icon name={icon as SymbolName} color={colors.onSecondaryContainer} />
+    </View>
+  );
+}
+
+export function SourceAvatar({ look }: { look: AvatarLook }) {
+  return look.kind === "pot" ? (
+    <PotAvatar look={look} />
+  ) : (
+    <AccountAvatar icon={look.icon} />
+  );
+}
+
+// ---- section title ----
+
+/** _Virements à faire_, _Comptes_, _Poches_, _Prêts_ (titleMedium, h2). */
+export function SectionTitle({
+  children,
+  onLayout,
+}: {
+  children: ReactNode;
+  onLayout?: (e: LayoutChangeEvent) => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Text
+      accessibilityRole="header"
+      onLayout={onLayout}
+      style={[
+        textStyle("titleMedium"),
+        styles.sectionTitle,
+        { color: colors.onSurface },
+      ]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** A section's text button (_Ajouter un compte_, _Créer une poche_), at the start. */
+export function SectionButton({
+  label,
+  icon,
+  onPress,
+  disabled,
+}: {
+  label: string;
+  icon?: SymbolName;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <View style={styles.sectionButton}>
+      <Button
+        variant="text"
+        label={label}
+        icon={icon}
+        disabled={disabled}
+        onPress={onPress}
+      />
+    </View>
+  );
+}
+
+// ---- bars ----
+
+function useWidth(): [number, (e: LayoutChangeEvent) => void] {
+  const [width, setWidth] = useState(0);
+  return [width, (e) => setWidth(Math.round(e.nativeEvent.layout.width))];
+}
+
+/** A length that moves on the standard spring (instant under reduced motion). */
+function useSpringWidth(target: number) {
+  const reduced = useReducedMotion();
+  const w = useSharedValue(target);
+  useEffect(() => {
+    w.value = reduced ? target : withSpring(target, SPRING);
+  }, [target, reduced, w]);
+  return useAnimatedStyle(() => ({ width: w.value }));
+}
+
+/**
+ * A pot's target bar: the group accent to the available part, the owed part
+ * as a dashed `pencilLine` segment after it, the track to the target.
+ */
+export function PotBar({
+  bar,
+  accent,
+}: {
+  bar: NonNullable<PotTileView["bar"]>;
+  accent: string;
+}) {
+  const theme = useTheme();
+  const [width, onLayout] = useWidth();
+  const scale = bar.track > 0 ? width / bar.track : 0;
+  const fill = Math.round(bar.fill * scale);
+  const owed = Math.round(bar.owed * scale);
+  const fillStyle = useSpringWidth(fill);
+  return (
+    <View
+      onLayout={onLayout}
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        styles.track,
+        { backgroundColor: theme.colors.surfaceContainerHigh },
+      ]}
+    >
+      <Animated.View
+        style={[styles.fill, { backgroundColor: accent }, fillStyle]}
+      />
+      {owed > 0 ? (
+        <View style={[styles.owed, { left: fill, width: owed }]}>
+          <Svg width={owed} height={BAR}>
+            <Rect
+              x={DASH.width / 2}
+              y={DASH.width / 2}
+              width={Math.max(0, owed - DASH.width)}
+              height={BAR - DASH.width}
+              rx={(BAR - DASH.width) / 2}
+              fill="none"
+              stroke={theme.pocket.pencilLine}
+              strokeWidth={DASH.width}
+              strokeDasharray={DASH.array}
+            />
+          </Svg>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** A loan's payments made ÷ total (Line progress geometry, the group accent). */
+export function CountBar({
+  made,
+  total,
+  accent,
+}: {
+  made: number;
+  total: number;
+  accent: string;
+}) {
+  const theme = useTheme();
+  const [width, onLayout] = useWidth();
+  const fillStyle = useSpringWidth(
+    total > 0 ? Math.round((Math.min(made, total) / total) * width) : 0,
+  );
+  return (
+    <View
+      onLayout={onLayout}
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        styles.track,
+        { backgroundColor: theme.colors.surfaceContainerHigh },
+      ]}
+    >
+      <Animated.View
+        style={[styles.fill, { backgroundColor: accent }, fillStyle]}
+      />
+    </View>
+  );
+}
+
+/**
+ * Instalment progress: a segment per payment up to 12 (2dp gaps): paid in
+ * the group accent, to pay hatched pencil, the next one due this month
+ * outlined dashed; above 12, a continuous bar.
+ */
+export function InstalmentBar({
+  bar,
+  accent,
+}: {
+  bar: NonNullable<InstalmentView["bar"]>;
+  accent: string;
+}) {
+  const theme = useTheme();
+  const [width, onLayout] = useWidth();
+  if (bar.kind === "continuous")
+    return <CountBar made={bar.made} total={bar.count} accent={accent} />;
+  const n = bar.segments.length;
+  const gap = 2;
+  const seg = n > 0 ? Math.max(0, (width - gap * (n - 1)) / n) : 0;
+  return (
+    <View
+      onLayout={onLayout}
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      style={styles.segments}
+    >
+      {width > 0 ? (
+        <Svg width={width} height={BAR}>
+          <Defs>
+            <Pattern
+              id="hatch"
+              patternUnits="userSpaceOnUse"
+              width={4}
+              height={4}
+              patternTransform="rotate(45)"
+            >
+              <Rect
+                width={4}
+                height={4}
+                fill={theme.colors.surfaceContainerHigh}
+              />
+              <Line
+                x1={0}
+                y1={0}
+                x2={0}
+                y2={4}
+                stroke={theme.pocket.pencilHatch}
+                strokeWidth={1.5}
+              />
+            </Pattern>
+          </Defs>
+          {bar.segments.map((s, i) => {
+            const x = i * (seg + gap);
+            return s.due ? (
+              <Rect
+                key={s.month}
+                x={x + DASH.width / 2}
+                y={DASH.width / 2}
+                width={Math.max(0, seg - DASH.width)}
+                height={BAR - DASH.width}
+                rx={(BAR - DASH.width) / 2}
+                fill="url(#hatch)"
+                stroke={theme.pocket.pencilLine}
+                strokeWidth={DASH.width}
+                strokeDasharray={DASH.array}
+              />
+            ) : (
+              <Rect
+                key={s.month}
+                x={x}
+                y={0}
+                width={seg}
+                height={BAR}
+                rx={BAR / 2}
+                fill={s.state === "paid" ? accent : "url(#hatch)"}
+              />
+            );
+          })}
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
+
+// ---- rows ----
+
+/** An account in Comptes (72dp, two lines): name, meta, balance in ink. */
+export function AccountRowItem({
+  item,
+  onPress,
+  trailing,
+  muted,
+}: {
+  item: Pick<AccountItem, "view" | "icon">;
+  onPress?: () => void;
+  /** The archived list's _Désarchiver_. */
+  trailing?: ReactNode;
+  /** Archived: name and balance `onSurfaceVariant`. */
+  muted?: boolean;
+}) {
+  const theme = useTheme();
+  const ripple = useRipple();
+  const { view } = item;
+  const main = muted ? theme.colors.onSurfaceVariant : theme.colors.onSurface;
+  const content = (
+    <>
+      <AccountAvatar icon={item.icon} />
+      <View style={styles.rowText}>
+        <View style={styles.rowTop}>
+          <Text style={[textStyle("bodyLarge"), styles.grow, { color: main }]}>
+            {view.name}
+          </Text>
+          <Text
+            style={[
+              amountTextStyle("body", "real"),
+              { color: muted ? main : theme.pocket.ink },
+            ]}
+          >
+            {view.balance}
+          </Text>
+        </View>
+        <Text
+          style={[
+            textStyle("bodyMedium"),
+            { color: theme.colors.onSurfaceVariant },
+          ]}
+        >
+          {view.meta}
+        </Text>
+      </View>
+      {trailing}
+    </>
+  );
+  if (!onPress)
+    return (
+      <View style={styles.row}>
+        <View
+          accessible
+          accessibilityLabel={view.spoken}
+          style={styles.rowInner}
+        >
+          {content}
+        </View>
+      </View>
+    );
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={view.spoken}
+      onPress={onPress}
+      {...ripple}
+      style={[styles.row, styles.rowInner]}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+/** A pot as a white pocket card (pocket-components § Pot tile). */
+export function PotTile({
+  item,
+  onPress,
+  onShowPending,
+}: {
+  item: PotItem;
+  onPress: () => void;
+  /** The tile's custom action _Voir le virement à faire_. */
+  onShowPending: () => void;
+}) {
+  const theme = useTheme();
+  const { view } = item;
+  const accent = item.avatar.color
+    ? theme.group(item.avatar.color).accent
+    : theme.colors.primary;
+  const muted = theme.colors.onSurfaceVariant;
+  const [pressed, setPressed] = useState(false);
+  return (
+    <Pressable
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={view.spoken}
+      accessibilityActions={
+        view.pendingAction
+          ? [{ name: "pending", label: view.pendingAction }]
+          : undefined
+      }
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === "pending") onShowPending();
+      }}
+      onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+    >
+      <PocketShape
+        tone="object"
+        fill={
+          pressed
+            ? // The state layer clipped to the pocket: the fill itself takes it.
+              blend(theme.pocket.object, theme.colors.onSurface)
+            : undefined
+        }
+        style={styles.tile}
+      >
+        <View style={styles.tileHead}>
+          <PotAvatar look={item.avatar} />
+          <View style={styles.rowText}>
+            <View style={styles.rowTop}>
+              <Text
+                style={[
+                  textStyle("titleMedium"),
+                  styles.grow,
+                  { color: theme.colors.onSurface },
+                ]}
+              >
+                {view.name}
+              </Text>
+              <Text
+                style={[
+                  amountTextStyle("title", "real"),
+                  { color: theme.pocket.ink },
+                ]}
+              >
+                {view.balance}
+              </Text>
+            </View>
+            <Text style={[textStyle("bodySmall"), { color: muted }]}>
+              {view.account}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.tileBody}>
+          {view.bar ? <PotBar bar={view.bar} accent={accent} /> : null}
+          {view.target ? (
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                { color: theme.colors.onSurface },
+              ]}
+            >
+              {view.target}
+            </Text>
+          ) : null}
+          {view.projection ? (
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                {
+                  color:
+                    view.projection.tone === "ink"
+                      ? theme.pocket.ink
+                      : theme.pocket.pencil,
+                },
+              ]}
+            >
+              {view.projection.text}
+            </Text>
+          ) : null}
+          {view.pending ? (
+            <View style={styles.pendingLine}>
+              <Icon name="pending" size={size.iconInline} color={muted} />
+              <Text
+                style={[textStyle("bodyMedium"), styles.grow, { color: muted }]}
+              >
+                {view.pending}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      </PocketShape>
+    </Pressable>
+  );
+}
+
+/** The pressed state layer over a solid colour (`stateLayer.pressed`). */
+function blend(base: string, over: string): string {
+  const a = motion.stateLayer.pressed;
+  const HEX = /^#[0-9a-f]{6}$/i;
+  // Only plain #rrggbb blends; anything else keeps the fill as it is.
+  if (!HEX.test(base) || !HEX.test(over)) return base;
+  const parse = (hex: string) => {
+    const h = hex.replace("#", "");
+    return [0, 2, 4].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
+  };
+  const [r1 = 0, g1 = 0, b1 = 0] = parse(base);
+  const [r2 = 0, g2 = 0, b2 = 0] = parse(over);
+  const mix = (x: number, y: number) =>
+    Math.round(x * (1 - a) + y * a)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${mix(r1, r2)}${mix(g1, g2)}${mix(b1, b2)}`;
+}
+
+/** A loan (Loan row) or an instalment purchase (Instalment progress, full). */
+export function LoanRowItem({
+  item,
+  onPress,
+}: {
+  item: LoanItem;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const ripple = useRipple();
+  const muted = theme.colors.onSurfaceVariant;
+  const accent = item.accent
+    ? theme.group(item.accent).accent
+    : theme.colors.primary;
+  if (item.kind === "instalment") {
+    const v = item.view;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={v.spoken}
+        onPress={onPress}
+        {...ripple}
+        style={[styles.row, styles.rowInner]}
+      >
+        <AccountAvatar icon="request_quote" />
+        <View style={[styles.rowText, styles.loanBody]}>
+          <Text
+            style={[textStyle("bodyLarge"), { color: theme.colors.onSurface }]}
+          >
+            {v.title}
+          </Text>
+          {v.bar ? <InstalmentBar bar={v.bar} accent={accent} /> : null}
+          <View style={styles.rowTop}>
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                styles.grow,
+                { color: theme.pocket.ink },
+              ]}
+            >
+              {v.paid}
+            </Text>
+            {v.toPay ? (
+              <Text
+                style={[
+                  textStyle("bodyMedium"),
+                  { color: theme.pocket.pencil },
+                ]}
+              >
+                {v.toPay}
+              </Text>
+            ) : null}
+          </View>
+          <Text style={[textStyle("bodySmall"), { color: muted }]}>
+            {v.last}
+          </Text>
+        </View>
+      </Pressable>
+    );
+  }
+  const v = item.view;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={v.spoken}
+      onPress={onPress}
+      {...ripple}
+      style={[styles.row, styles.rowInner]}
+    >
+      <AccountAvatar icon="request_quote" />
+      <View style={[styles.rowText, styles.loanBody]}>
+        <View style={styles.rowTop}>
+          <View style={styles.grow}>
+            <Text
+              style={[
+                textStyle("bodyLarge"),
+                { color: theme.colors.onSurface },
+              ]}
+            >
+              {v.name}
+            </Text>
+            {v.meta ? (
+              <Text
+                style={[
+                  textStyle("bodyMedium"),
+                  { color: theme.pocket.pencil },
+                ]}
+              >
+                {v.meta}
+              </Text>
+            ) : null}
+          </View>
+          <View style={styles.trailingAmount}>
+            <Text style={[textStyle("bodySmall"), { color: muted }]}>
+              {v.remainingLabel}
+            </Text>
+            <Text
+              style={[
+                amountTextStyle("body", "real"),
+                { color: theme.pocket.ink },
+              ]}
+            >
+              {v.remaining}
+            </Text>
+          </View>
+        </View>
+        {v.bar ? (
+          <CountBar made={v.bar.made} total={v.bar.total} accent={accent} />
+        ) : null}
+        {v.count ? (
+          <Text style={[textStyle("bodySmall"), { color: muted }]}>
+            {v.count}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * A _virement à faire_ (Pending transfer row): dashed outline and pencil
+ * amount until _C’est fait_, which turns both solid and ink (`confirming`),
+ * then the row collapses as it leaves the list.
+ */
+export function PendingRow({
+  item,
+  confirming,
+  onDone,
+  onOpen,
+}: {
+  item: PendingItem;
+  confirming: boolean;
+  onDone: () => void;
+  onOpen: () => void;
+}) {
+  const theme = useTheme();
+  const reduced = useReducedMotion();
+  const ripple = useRipple();
+  const { view } = item;
+  const muted = theme.colors.onSurfaceVariant;
+  const [box, onLayout] = useBox();
+  return (
+    <Animated.View
+      // Collapses as it leaves (the others move up on the standard spring);
+      // reduced motion: the row only fades.
+      exiting={FadeOut.duration(motion.web.exit.duration)}
+      layout={reduced ? undefined : LinearTransition.springify()}
+      style={styles.pendingOuter}
+    >
+      <Pressable
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={view.spoken}
+        accessibilityActions={[{ name: "done", label: view.doneLabel }]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === "done") onDone();
+        }}
+        onPress={onOpen}
+        onLayout={onLayout}
+        {...ripple}
+        style={styles.pending}
+      >
+        {box ? (
+          <Svg
+            width={box.width}
+            height={box.height}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          >
+            <Rect
+              x={DASH.width / 2}
+              y={DASH.width / 2}
+              width={box.width - DASH.width}
+              height={box.height - DASH.width}
+              rx={corner.medium}
+              fill="none"
+              stroke={theme.pocket.pencilLine}
+              strokeWidth={DASH.width}
+              strokeDasharray={confirming ? undefined : DASH.array}
+            />
+          </Svg>
+        ) : null}
+        <SourceAvatar look={item.avatar} />
+        <View style={styles.rowText}>
+          <View style={styles.rowTop}>
+            <Text
+              style={[
+                textStyle("bodyLarge"),
+                styles.grow,
+                { color: theme.colors.onSurface },
+              ]}
+            >
+              {view.title}
+            </Text>
+            <Text
+              style={[
+                amountTextStyle("body", confirming ? "real" : "planned"),
+                { color: confirming ? theme.pocket.ink : theme.pocket.pencil },
+              ]}
+            >
+              {view.amount}
+            </Text>
+          </View>
+          <Text
+            style={[textStyle("bodyMedium"), { color: theme.colors.onSurface }]}
+          >
+            {view.direction}
+          </Text>
+          <View style={styles.pendingFoot}>
+            <Text
+              style={[textStyle("bodySmall"), styles.grow, { color: muted }]}
+            >
+              {view.age}
+            </Text>
+            <Button
+              variant="text"
+              label={view.doneLabel}
+              disabled={confirming}
+              onPress={onDone}
+              style={styles.doneButton}
+            />
+          </View>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+function useBox(): [
+  { width: number; height: number } | null,
+  (e: LayoutChangeEvent) => void,
+] {
+  const [box, setBox] = useState<{ width: number; height: number } | null>(
+    null,
+  );
+  return [
+    box,
+    (e) => {
+      const { width, height } = e.nativeEvent.layout;
+      setBox((b) =>
+        b && b.width === width && b.height === height ? b : { width, height },
+      );
+    },
+  ];
+}
+
+// ---- history ----
+
+/** A detail's _Historique_ / _Paiements_: day headers and Activity's rows, signed both ways. */
+export function HistoryList({
+  days,
+  onOpen,
+}: {
+  days: HistoryDay[];
+  onOpen: (id: Id) => void;
+}) {
+  return (
+    <View>
+      {days.map((day) => (
+        <View key={day.key}>
+          <DayHeader
+            label={day.label}
+            header={{ total: null, income: null, spoken: day.label }}
+          />
+          {day.rows.map((r) => (
+            <TransactionRow
+              key={r.tx.id}
+              text={r.text}
+              onPress={() => onOpen(r.tx.id)}
+            />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A label and its value on one line (the loan's _Mensualité_ _216 € le 10_). */
+export function FactRow({
+  label,
+  value,
+  tone,
+  style,
+}: {
+  label: string;
+  value: string;
+  tone: "ink" | "pencil";
+  style?: StyleProp<ViewStyle>;
+}) {
+  const theme = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${label}, ${value}`}
+      style={[styles.fact, style]}
+    >
+      <Text
+        style={[
+          textStyle("bodyLarge"),
+          styles.factLabel,
+          { color: theme.colors.onSurfaceVariant },
+        ]}
+      >
+        {label}
+      </Text>
+      <Text
+        style={[
+          textStyle("bodyLarge"),
+          styles.grow,
+          { color: tone === "ink" ? theme.pocket.ink : theme.pocket.pencil },
+        ]}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  avatarShape: { alignItems: "center", justifyContent: "center" },
+  circle: {
+    width: size.avatar,
+    height: size.avatar,
+    borderRadius: corner.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sectionTitle: {
+    paddingHorizontal: space[4],
+    paddingTop: space[6],
+    paddingBottom: space[2],
+  },
+  sectionButton: { alignItems: "flex-start", paddingStart: space[1] },
+  track: {
+    height: BAR,
+    borderRadius: corner.full,
+    overflow: "hidden",
+  },
+  fill: { height: "100%", borderRadius: corner.full },
+  owed: { position: "absolute", top: 0, height: BAR },
+  segments: { height: BAR },
+  row: { minHeight: size.listTwoLine },
+  rowInner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+    gap: space[4],
+  },
+  rowText: { flex: 1, minWidth: 0 },
+  rowTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: space[2],
+  },
+  grow: { flex: 1, minWidth: 0 },
+  loanBody: { gap: space[2] },
+  trailingAmount: { alignItems: "flex-end" },
+  tile: {
+    marginHorizontal: space[4],
+    paddingHorizontal: space[4],
+    paddingTop: space[4],
+    // The arch's depth under the last line (a quarter of a ~160dp tile).
+    paddingBottom: space[10],
+    gap: space[2],
+  },
+  tileHead: { flexDirection: "row", alignItems: "flex-start", gap: space[4] },
+  tileBody: { gap: space[2], paddingStart: size.avatar + space[4] },
+  pendingLine: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  pendingOuter: { paddingHorizontal: space[4] },
+  pending: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+    gap: space[4],
+    borderRadius: corner.medium,
+    overflow: "hidden",
+  },
+  pendingFoot: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  doneButton: { marginEnd: -space[3] },
+  fact: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: space[4],
+    minHeight: size.listOneLine,
+    paddingVertical: space[2],
+  },
+  factLabel: { width: 112 },
+});
