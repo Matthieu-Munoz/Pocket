@@ -496,6 +496,13 @@ describe("countsForMonth", () => {
       date: "2026-02-26" as IsoDate,
     });
     expect(countsForMonth(paid, [bill], transition)).toBe("2026-02");
+    // Boundary: paid on the clamped due date itself still counts for février.
+    const onDue = tx({
+      lineId: X.lines.loyer,
+      amount: 78000,
+      date: "2026-02-28" as IsoDate,
+    });
+    expect(countsForMonth(onDue, [bill], transition)).toBe("2026-02");
   });
 
   it("a line archived this month never moves a payment into the next month", () => {
