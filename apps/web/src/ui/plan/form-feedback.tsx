@@ -6,15 +6,15 @@ import { focusField, invalidAnnouncement } from "./form-errors";
 
 /**
  * A server save that failed (patterns § Saving states, R13): the message at
- * the top of the form, above the first field, with _Réessayer_. The form
- * keeps every value.
+ * the top of the form, above the first field, with _Réessayer_ when the save
+ * can safely go again (`onRetry`). The form keeps every value.
  */
 export function FormError({
   message,
   onRetry,
 }: {
   message: string | null;
-  onRetry: () => void;
+  onRetry?: () => void;
 }) {
   if (!message) return null;
   return (
@@ -23,9 +23,11 @@ export function FormError({
       className="mb-2 flex flex-wrap items-center gap-2 rounded-medium bg-surface-container-high px-4 py-2 text-body-medium text-on-surface"
     >
       <span className="flex-1">{message}</span>
-      <Button variant="text" writes onClick={onRetry}>
-        Réessayer
-      </Button>
+      {onRetry ? (
+        <Button variant="text" writes onClick={onRetry}>
+          Réessayer
+        </Button>
+      ) : null}
     </div>
   );
 }

@@ -21,6 +21,7 @@ import { Dialog } from "@/ui/system/dialog";
 import { MoneyField } from "@/ui/system/money-field";
 import { RadioGroup } from "@/ui/system/radio-group";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { mayHaveLanded } from "./home-view";
 import { restoreOverrides } from "./undo";
 
 /** What _Prendre sur une autre ligne_ opens on. */
@@ -89,6 +90,11 @@ export function useMoveMoney({
           kind={kind}
           lines={lines}
           onCancel={() => setRequest(null)}
+          onUncertain={(message) => {
+            setRequest(null);
+            refresh();
+            snackbar.show(message);
+          }}
           onMoved={(response, amount, from) => {
             setRequest(null);
             refresh();
@@ -159,6 +165,7 @@ function MoveForm({
   lines,
   onCancel,
   onMoved,
+  onUncertain,
 }: {
   request: MoveRequest;
   month: MonthKey;
@@ -166,6 +173,8 @@ function MoveForm({
   lines: readonly MoveLine[];
   onCancel: () => void;
   onMoved: (response: PlanMoveResponse, amount: Cents, from: string) => void;
+  /** The move may have landed (no answer, server error): close and reload. */
+  onUncertain: (message: string) => void;
 }) {
   const uid = useId();
   const invalid = useInvalidSubmit();
@@ -209,7 +218,9 @@ function MoveForm({
       });
       onMoved(response, view.amount, from);
     } catch (error) {
-      setFormError(apiErrorMessage(error));
+      // A move isn't idempotent: sending it again could take the money twice.
+      if (mayHaveLanded(error)) onUncertain(apiErrorMessage(error));
+      else setFormError(apiErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -227,7 +238,7 @@ function MoveForm({
       <p className="text-body-medium text-on-surface-variant">
         {view.subtitle}
       </p>
-      <FormError message={formError} onRetry={() => void save()} />
+      <FormError message={formError} />
       {invalid.region}
       <MoneyField
         id={`${uid}-amount`}

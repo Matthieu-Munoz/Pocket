@@ -264,6 +264,101 @@ test("move 20 € from Cadeaux to Sorties, then Annuler", async ({ page }) => {
   );
 });
 
+/**
+ * Runs `body`, then puts back the month overrides of the named lines as they
+ * were, so a move the test leaves behind can't shift the figures after it.
+ */
+async function withOverridesRestored(
+  names: readonly string[],
+  month: string,
+  body: () => Promise<void>,
+) {
+  const db = createDb(String(process.env.DATABASE_URL));
+  const snapshot = async () =>
+    db.execute<{ id: string; line_id: string; amount: number }>(
+      sql`select o.id, o.line_id, o.amount from line_overrides o
+          join lines l on l.id = o.line_id
+          where o.month = ${month} and l.name in ${names}`,
+    );
+  const before = await snapshot();
+  try {
+    await body();
+  } finally {
+    for (const row of await snapshot()) {
+      await db.execute(sql`delete from line_overrides where id = ${row.id}`);
+    }
+    for (const row of before) {
+      await db.execute(
+        sql`insert into line_overrides (id, line_id, month, amount)
+            values (${row.id}, ${row.line_id}, ${month}, ${row.amount})`,
+      );
+    }
+    await db.$client.end();
+  }
+}
+
+test("a move whose answer is lost moves once, and offers no blind Réessayer", async ({
+  page,
+}) => {
+  await withOverridesRestored(["Sorties", "Cadeaux"], "2026-12", async () => {
+    // The first POST reaches the server and commits, but its answer is lost.
+    let lost = false;
+    await page.route("**/api/plan/move", async (route) => {
+      if (lost) return route.continue();
+      lost = true;
+      await route.fetch();
+      await route.abort("failed");
+    });
+    await page.goto("/");
+    const sorties = row(page, "Dépenses courantes", "Sorties");
+    await sorties
+      .getByRole("button", { name: "Prendre sur une autre ligne" })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("radio", { name: /^Cadeaux/ }).check();
+    await dialog.getByRole("button", { name: /Cadeaux/ }).click();
+
+    // The move may have landed: the dialog closes, Home reloads its figures
+    // and says what went wrong; nothing offers to send it again.
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("button", { name: "Réessayer" })).toHaveCount(
+      0,
+    );
+    await expect(sorties).toContainText("sur 80 €");
+    await expect(row(page, "Dépenses courantes", "Cadeaux")).toContainText(
+      "sur 130 €",
+    );
+  });
+});
+
+test("a skip whose answer is lost: Home reloads and the row leaves", async ({
+  page,
+}) => {
+  await withOverridesRestored(
+    ["Provision assurance auto"],
+    "2026-12",
+    async () => {
+      let lost = false;
+      await page.route("**/api/due/skip", async (route) => {
+        if (lost) return route.continue();
+        lost = true;
+        await route.fetch();
+        await route.abort("failed");
+      });
+      await page.goto("/");
+      const provision = row(
+        page,
+        "À venir ce mois-ci",
+        "Provision assurance auto",
+      );
+      await provision.getByRole("button", { name: "Plus d’actions" }).click();
+      await page.getByRole("menuitem", { name: "Pas ce mois-ci" }).click();
+      await expect(provision).toHaveCount(0);
+      await expectHero(page, "814,82 €");
+    },
+  );
+});
+
 test("a line row opens its operations with the line's header", async ({
   page,
 }) => {

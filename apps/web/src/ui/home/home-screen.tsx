@@ -31,6 +31,7 @@ import { HomeLineRow, ROW_TARGET } from "./home-line-row";
 import {
   homeHref,
   lineActivityHref,
+  mayHaveLanded,
   planLineHref,
   unplannedActivityHref,
   upcomingItems,
@@ -167,6 +168,9 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         },
       });
     } catch (error) {
+      // The skip may have landed with its answer lost: reload, so a skipped
+      // row leaves instead of inviting a second skip that would lose the undo.
+      if (mayHaveLanded(error)) refresh();
       snackbar.show(apiErrorMessage(error));
     }
   };
