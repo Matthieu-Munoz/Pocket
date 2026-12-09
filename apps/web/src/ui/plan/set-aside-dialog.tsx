@@ -109,7 +109,7 @@ function SetAsideDialogForm({
   const payingAccounts = ctx.accounts.filter(
     (a) => a.kind !== "loan" && a.archivedAt === null,
   );
-  const months = monthOptions(ctx.current, 0, 24);
+  const months = monthOptions(form.firstBillMonth, 0, 24);
   const fromMonths = monthOptions(ctx.current, 12, 12);
   // The catch-up is a choice (plan.md): the cycle's figure or the catch-up's.
   const pick =

@@ -1,4 +1,5 @@
 import {
+  type Cents,
   type Id,
   type IsoDate,
   type MonthKey,
@@ -701,5 +702,32 @@ describe("edit mode with a pot (Phase 4 Decisions)", () => {
     );
     expect(potLocked({ ...ctx, pendingTransfers: done }, billets)).toBe(true);
     expect(potLocked(ctx)).toBe(false);
+  });
+
+  // The money has moved: nothing is left to take back, and the server keeps
+  // the done repay whatever the amount becomes (the budget sees
+  // min(amount, repay)). No _à reprendre_ or shortfall line.
+  it("once its transfer is done, no pot line under the amount", () => {
+    const done: PendingTransfer[] = (ctx.pendingTransfers ?? []).map((p) =>
+      p.sourceTransactionId === billets.id
+        ? { ...p, doneAt: "2026-12-10T10:00:00.000Z" }
+        : p,
+    );
+    // After _C'est fait_: Voyage holds 1 620 €, owes nothing back.
+    const after = {
+      ...ctx,
+      pendingTransfers: done,
+      pots: ctx.pots.map((p) =>
+        p.id === P.voyage
+          ? { ...p, balance: 162000 as Cents, owedBack: 0 as Cents }
+          : p,
+      ),
+    };
+    const start = draftFromTransaction(billets, after);
+    const opts = { original: billets };
+    expect(potLine(start, after, opts)).toBe(null);
+    expect(potLine(setAmountText(start, "180"), after, opts)).toBe(null);
+    expect(potLine(setAmountText(start, "200"), after, opts)).toBe(null);
+    expect(potLine(setAmountText(start, "5000"), after, opts)).toBe(null);
   });
 });

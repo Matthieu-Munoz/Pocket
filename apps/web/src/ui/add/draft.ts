@@ -315,7 +315,10 @@ export function potLocked(
 
 /**
  * The line under the amount with a pot chosen: _250 € à reprendre de la
- * poche Voyage_, or the shortfall sentence. Null with no pot or no amount.
+ * poche Voyage_, or the shortfall sentence. Null with no pot or no amount,
+ * and once the expense's own repay is done: the money has moved, nothing is
+ * left to take back, and the server keeps the done repay whatever the amount
+ * becomes (the budget sees min(amount, repay)).
  */
 export function potLine(
   draft: AddDraft,
@@ -323,6 +326,7 @@ export function potLine(
   opts: { original?: Transaction; prefill?: Cents | null } = {},
 ): PotPaymentLine | null {
   if (draft.paidFromPotId === null) return null;
+  if (potLocked(ctx, opts.original)) return null;
   const choice = potChoices(ctx, opts.original).find(
     (c) => c.pot.id === draft.paidFromPotId,
   );

@@ -38,6 +38,12 @@ export type SetAsideForm = {
   frequency: SetAsideFrequency;
   /** _Mois_: the bill's next occurrence. */
   billMonth: MonthKey;
+  /**
+   * The first month _Mois_ offers: this month for a new bill; the next one
+   * for a bill's own line, which keeps this month's occurrence (archived
+   * lines still plan the month they're archived in).
+   */
+  firstBillMonth: MonthKey;
   billDueDay: string;
   billGroupId: string;
   /** The account the bill and the savings transfer leave from. */
@@ -101,6 +107,7 @@ export function emptySetAsideForm(ctx: SetAsideContext): SetAsideForm {
     // A full cycle ahead (yearly: 12 payments, no catch-up) until the owner
     // picks the bill's month.
     billMonth: addMonths(ctx.current, 11),
+    firstBillMonth: ctx.current,
     billDueDay: "",
     billGroupId: "",
     accountId: ctx.defaultAccountId,
@@ -142,13 +149,19 @@ export function setSetAsideBill(
   return { ...next, monthly: proposal(next)?.cycle ?? null };
 }
 
-/** The bill's next occurrence from `current` (within a cycle of 12). */
+/**
+ * The bill's next occurrence after `current` (within a cycle of 12). Never
+ * `current` itself: the bill's own line is archived on save and still plans
+ * the month it's archived in, so this month's occurrence (paid or still due)
+ * stays its; the set-aside's bill would count it a second time.
+ */
 function nextOccurrence(line: Line, current: MonthKey): MonthKey {
-  for (let i = 0; i < 12; i++) {
+  for (let i = 1; i <= 12; i++) {
     const month = addMonths(current, i);
     if (occursIn(line, month)) return month;
   }
-  return line.anchorMonth ?? current;
+  const anchor = line.anchorMonth;
+  return anchor !== null && anchor > current ? anchor : addMonths(current, 11);
 }
 
 /** A yearly (or every 2, 3, 6 months) bill's _Mettre de côté chaque mois_. */
@@ -168,6 +181,7 @@ export function setAsideFromBill(
       billDueDay: line.dueDay === null ? "" : String(line.dueDay),
       billGroupId: line.groupId,
       accountId: line.defaultAccountId ?? ctx.defaultAccountId,
+      firstBillMonth: addMonths(ctx.current, 1),
     },
     {
       billAmount: line.amount,

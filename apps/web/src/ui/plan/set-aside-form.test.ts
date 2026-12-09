@@ -139,6 +139,37 @@ describe("setAsideFromBill: a yearly bill's _Mettre de côté chaque mois_", () 
       monthly: 5000,
     });
   });
+
+  // The bill's own line, archived on save, still plans the month it is
+  // archived in: an occurrence this month (paid or still due) stays the old
+  // line's, so the set-aside starts at the next one, never this month.
+  it("skips an occurrence in the current month (paid or due): the next one", () => {
+    const bill = exampleWorld.lines.find((l) => l.name === "Électricité");
+    if (!bill) throw new Error("no Électricité");
+    const yearly = {
+      ...bill,
+      name: "Taxe foncière",
+      frequency: "yearly" as const,
+      anchorMonth: "2025-12" as MonthKey,
+      startMonth: "2025-12" as MonthKey,
+      dueDay: 15,
+      amount: 60000,
+    };
+    const form = setAsideFromBill(yearly, ctx);
+    expect(form.billMonth).toBe("2027-12");
+    // _Mois_ doesn't offer this month either.
+    expect(form.firstBillMonth).toBe("2027-01");
+    expect(start.firstBillMonth).toBe(DEC);
+    expect(form.monthly).toBe(5000);
+    expect(setAsideFormView(form, ctx).catchUp).toBeNull();
+
+    const halfYearly = {
+      ...yearly,
+      frequency: "every6" as const,
+      anchorMonth: "2026-06" as MonthKey,
+    };
+    expect(setAsideFromBill(halfYearly, ctx).billMonth).toBe("2027-06");
+  });
 });
 
 describe("validateSetAsideForm", () => {
