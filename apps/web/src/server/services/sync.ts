@@ -26,6 +26,7 @@ import {
   type IsoDate,
   idSchema,
   SCHEMA_MESSAGES,
+  SYNC_BATCH_MAX,
   type SyncOp,
   type SyncResponse,
   type SyncResult,
@@ -44,9 +45,6 @@ const { syncOps } = schema;
 /** `reason` of the kinds the server doesn't handle yet (plan, Decisions). */
 export const UNSUPPORTED = "unsupported";
 
-/** The most ops one batch may hold (hardening plan, Decisions); the phone sends at most this many. */
-export const SYNC_BATCH_MAX = 100;
-
 /** The `pg_advisory_xact_lock` key every batch takes: one batch at a time. */
 export const SYNC_LOCK_KEY = 0x706f636b; // "pock"
 
@@ -59,7 +57,8 @@ const SUPPORTED_KINDS = new Set<string>([
 /**
  * The route's body: `syncRequestSchema` with each op checked only for its
  * `opId`, so one op the schema refuses (an older or newer phone) is rejected
- * alone instead of failing the whole batch with a 400.
+ * alone instead of failing the whole batch with a 400. Capped like the
+ * contract's (`SYNC_BATCH_MAX`), with the French 400 message.
  */
 export const syncBatchSchema = z.object({
   ops: z
