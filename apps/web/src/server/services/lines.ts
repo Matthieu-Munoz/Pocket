@@ -8,6 +8,7 @@
 import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
 import {
+  ERROR_MESSAGES,
   type Id,
   type Line,
   type LineOverride,
@@ -45,6 +46,24 @@ async function orNotFound<T>(write: () => Promise<T>): Promise<T> {
     if (isForeignKeyViolation(error)) throw notFound();
     throw error;
   }
+}
+
+/**
+ * A line's `loanAccountId` names a loan account (hardening plan, Decisions):
+ * another kind is a 400; an unknown id stays a 404 (its foreign key), like an
+ * unknown pot. Only a given field is checked.
+ */
+async function checkLoanAccount(
+  db: DbOrTx,
+  loanAccountId: Id | null | undefined,
+): Promise<void> {
+  if (!loanAccountId) return;
+  const account = await db.query.accounts.findFirst({
+    columns: { kind: true },
+    where: (a, { eq }) => eq(a.id, loanAccountId),
+  });
+  if (!account) throw notFound();
+  if (account.kind !== "loan") throw invalid(ERROR_MESSAGES.invalid);
 }
 
 async function findLine(db: DbOrTx, id: Id): Promise<Line> {
@@ -144,6 +163,7 @@ export async function createLineOnce(
             where: (g, { eq }) => eq(g.id, body.groupId),
           });
           if (!group) throw notFound();
+          await checkLoanAccount(tx, body.loanAccountId);
           const sortOrder =
             body.sortOrder ?? (await defaultPlace(tx, body.groupId, body));
           const [row] = await tx
@@ -182,6 +202,7 @@ export async function patchLine(
       const stored = await findLine(tx, id);
       if (Object.keys(patch).length === 0) return stored;
       validate(lineSchema, { ...stored, ...patch });
+      await checkLoanAccount(tx, patch.loanAccountId);
       const set = { ...patch };
       if (
         patch.groupId !== undefined &&

@@ -5,6 +5,8 @@ import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
   type ApiRouteName,
   apiRoutes,
+  CONFLICT_MESSAGES,
+  ERROR_MESSAGES,
   newId,
   POCKET_TIME_ZONE,
   todayIn,
@@ -171,6 +173,67 @@ describe("transactions", () => {
     expect((await call("transactionsDelete", { id: newId() })).status).toBe(
       404,
     );
+  });
+});
+
+describe("crafted input answers 400, not 500", () => {
+  const cursor = (parts: unknown[]) =>
+    Buffer.from(JSON.stringify(parts)).toString("base64url");
+
+  it("a cursor whose id isn't a UUID or whose date doesn't exist", async () => {
+    for (const parts of [
+      ["2026-12-01", "2026-12-01T08:00:00.000Z", "not-a-uuid"],
+      ["2026-13-45", "2026-12-01T08:00:00.000Z", newId()],
+      ["2026-12-01", "2026-12-01T08:00:00.000Z", 42],
+      ["2026-12-01", "2026-02-30T08:00:00.000000Z", newId()],
+      ["2026-12-01", "Tue, 01 Dec 2026 08:00:00 GMT", newId()],
+    ]) {
+      const res = await call("transactionsList", {
+        query: `?month=2026-12&cursor=${cursor(parts)}`,
+      });
+      expect(res.status, JSON.stringify(parts)).toBe(400);
+      expect(res.json).toEqual({
+        error: { code: "invalid", message: ERROR_MESSAGES.invalid },
+      });
+    }
+  });
+
+  it("a search with U+0000", async () => {
+    const res = await call("transactionsList", {
+      query: `?q=${encodeURIComponent("chat\u0000")}`,
+    });
+    expect(res.status).toBe(400);
+    expect(res.json).toMatchObject({ error: { code: "invalid" } });
+  });
+});
+
+describe("automatic entries", () => {
+  it("restoring a deleted automatic entry while another is live is a 409", async () => {
+    const deleted = newId();
+    const entry = {
+      type: "expense" as const,
+      amount: 6800,
+      date: "2026-11-05",
+      countsFor: "2026-11",
+      accountId: A.compteCourant,
+      lineId: L.electricite,
+      source: "automatic" as const,
+      occurrenceMonth: "2026-11",
+    } as const;
+    await t.db.insert(schema.transactions).values([
+      { ...entry, id: deleted, deletedAt: "2026-11-06T08:00:00.000Z" },
+      { ...entry, id: newId() },
+    ] as (typeof schema.transactions.$inferInsert)[]);
+    const res = await call("transactionsRestore", { id: deleted });
+    expect(res).toEqual({
+      status: 409,
+      json: {
+        error: {
+          code: "conflict",
+          message: CONFLICT_MESSAGES.automaticEntryExists,
+        },
+      },
+    });
   });
 });
 

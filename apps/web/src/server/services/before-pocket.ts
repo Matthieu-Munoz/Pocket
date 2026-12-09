@@ -25,7 +25,7 @@ import {
   newId,
 } from "@pocket/shared";
 import { notFound, validate } from "@/server/api";
-import { ensureSettings, listRules } from "./settings";
+import { ensureSettings, requireRules } from "./settings";
 
 const { transactions, lines } = schema;
 
@@ -42,10 +42,10 @@ export async function setBeforePocket(
     // Released at commit or rollback. Under READ COMMITTED each later
     // statement sees what the previous holder committed.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${LOCK_KEY}))`);
+    const rules = await requireRules(tx);
     const { defaultAccountId } = await ensureSettings(tx);
     // Setup's account step sets it; without one there is nowhere to put them.
     if (!defaultAccountId) throw notFound();
-    const rules = await listRules(tx);
     const month = budgetMonthOf(opts.today, rules);
 
     const lineIds = [

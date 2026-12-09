@@ -169,7 +169,7 @@ export type DbOrTx = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
 export const nowIso = (): Timestamp => new Date().toISOString();
 
 /** The Postgres error code of a failed query (drizzle wraps the driver's error in `cause`). */
-function pgCode(error: unknown): string | undefined {
+export function pgCode(error: unknown): string | undefined {
   for (
     let e = error;
     e && typeof e === "object";

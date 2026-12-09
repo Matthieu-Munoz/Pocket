@@ -386,3 +386,82 @@ describe("purgeDeletedBefore", () => {
     expect(await ids({ q: "doublon", deleted: true })).toEqual([extra.deleted]);
   });
 });
+
+describe("search folds what the client folds (searchKey)", () => {
+  const more = {
+    nfd: newId(),
+    percent: newId(),
+    underscore: newId(),
+    oeufs: newId(),
+    coiffeur: newId(),
+    especes: newId(),
+    epargne: newId(),
+  };
+  beforeAll(async () => {
+    // Stored decomposed: e + U+0301.
+    await put(more.nfd, {
+      amount: 4200,
+      date: "2026-12-08",
+      description: "Ostéopathe".normalize("NFD"),
+    });
+    await put(more.percent, {
+      amount: 1000,
+      date: "2026-12-08",
+      description: "Remise 10%",
+    });
+    await put(more.underscore, {
+      amount: 1000,
+      date: "2026-12-08",
+      description: "fichier_photo",
+    });
+    await put(more.oeufs, {
+      amount: 450,
+      date: "2026-12-08",
+      description: "Œufs frais",
+    });
+    await put(more.coiffeur, {
+      amount: 2500,
+      date: "2026-12-08",
+      lineId: L.coiffeur,
+    });
+    await put(more.especes, {
+      amount: 300,
+      date: "2026-12-08",
+      accountId: A.especes,
+    });
+    await put(more.epargne, {
+      amount: 2000,
+      date: "2026-12-08",
+      accountId: A.livretA,
+      paidFromPotId: P.epargneGenerale,
+    });
+  });
+
+  it("a query with decomposed accents finds the composed text, and the reverse", async () => {
+    expect(await ids({ q: "vétérinaire".normalize("NFD") })).toEqual([
+      extra.veto,
+    ]);
+    expect(await ids({ q: "ostéo" })).toEqual([more.nfd]);
+    expect(await ids({ q: "osteo" })).toEqual([more.nfd]);
+  });
+
+  it("% and _ match literally", async () => {
+    expect(await ids({ q: "%" })).toEqual([more.percent]);
+    expect(await ids({ q: "10%" })).toEqual([more.percent]);
+    expect(await ids({ q: "_" })).toEqual([more.underscore]);
+  });
+
+  it("œ folds to oe, both ways", async () => {
+    expect(await ids({ q: "oeufs" })).toEqual([more.oeufs]);
+    expect(await ids({ q: "Œufs" })).toEqual([more.oeufs]);
+    expect(await ids({ q: "œufs" })).toEqual([more.oeufs]);
+  });
+
+  it("accents fold on line, group, account and pot names", async () => {
+    expect(await ids({ q: "coiffeur" })).toContain(more.coiffeur);
+    expect(await ids({ q: "sante" })).toContain(more.coiffeur);
+    expect(await ids({ q: "SANTÉ" })).toContain(more.coiffeur);
+    expect(await ids({ q: "especes" })).toEqual([more.especes]);
+    expect(await ids({ q: "epargne generale" })).toContain(more.epargne);
+  });
+});
