@@ -190,18 +190,18 @@ Done by the orchestrator before wave 4a (Outcome of wave 4a), so api-pots and mo
 
 ### Task E2: the month without double counting
 
-- [ ] **Step 1:** `month.test.ts` (Phase 4 block): an expense of 25000 paid from a pot whose `potRepay` is 18000 adds 7000 to `spent`; the golden figures (78565) are unchanged; a yearly bill line paid from Provision (`paidFromPotId`), settled in its month by a 35000 expense with a `potRepay` of 35000 → its part of `committed` is 0; with a repay of 30000 → 5000; not settled, planned 35000, pot available 35004 → 0; available 30000 → 5000; `lineProgress` of a spending line counts only the uncovered part.
-- [ ] **Step 2:** implement in `month.ts`.
+- [x] **Step 1:** `month.test.ts` (Phase 4 block): an expense of 25000 paid from a pot whose `potRepay` is 18000 adds 7000 to `spent`; the golden figures (78565) are unchanged; a yearly bill line paid from Provision (`paidFromPotId`), settled in its month by a 35000 expense with a `potRepay` of 35000 → its part of `committed` is 0; with a repay of 30000 → 5000; not settled, planned 35000, pot available 35004 → 0; available 30000 → 5000; `lineProgress` of a spending line counts only the uncovered part.
+- [x] **Step 2:** implement in `month.ts`.
 
 ### Task E3: instalments and set-asides
 
-- [ ] **Step 1:** tests: a line `{ amount: 22500, instalmentTotal: 89999, instalmentCount: 4, startMonth: "2027-01", endMonth: "2027-04" }` plans 22500 in janvier–mars and 22499 in avril; an override on that last month still wins; `instalmentProgress(Ordinateur, input at 2026-12-10)` → `{ count: 4, made: 2, paid: 60000, toPay: 60000, lastMonth: "2027-02" }` with four payments, the first two settled; `setAsideMonthly(35000, 12)` → 2917; `setAsideProposal(35000, "yearly", "2027-07", "2026-08")` → `{ cycleMonths: 12, cycle: 2917, catchUp: null }`; from `"2027-01"` → `catchUp: { months: 7, monthly: 5000 }`; `"every3"` → `cycleMonths: 3`.
-- [ ] **Step 2:** implement.
+- [x] **Step 1:** tests: a line `{ amount: 22500, instalmentTotal: 89999, instalmentCount: 4, startMonth: "2027-01", endMonth: "2027-04" }` plans 22500 in janvier–mars and 22499 in avril; an override on that last month still wins; `instalmentProgress(Ordinateur, input at 2026-12-10)` → `{ count: 4, made: 2, paid: 60000, toPay: 60000, lastMonth: "2027-02" }` with four payments, the first two settled; `setAsideMonthly(35000, 12)` → 2917; `setAsideProposal(35000, "yearly", "2027-07", "2026-08")` → `{ cycleMonths: 12, cycle: 2917, catchUp: null }`; from `"2027-01"` → `catchUp: { months: 7, monthly: 5000 }`; `"every3"` → `cycleMonths: 3`.
+- [x] **Step 2:** implement.
 
 ### Task E4: pace and loans
 
-- [ ] **Step 1:** tests on the example world at 2026-12-10: `potTargetPace(Voyage)` → `{ monthly: 20000, months: 6, targetAmount: 300000, targetMonth: "2027-06", projectedAtTarget: 282000, neededMonthly: 23000, reachedIn: null }`; with a 300 € line instead → `neededMonthly: null`, `reachedIn` the first month at or past 3 000 €; Provision → `fromBill: Assurance auto`, `targetAmount: 35000`, `targetMonth: "2027-07"`, `months: 8`, `projectedAtTarget: 35004`, `neededMonthly: null`; Épargne générale (no target) → `monthly: 10000`, the target fields null; a target month passed → `projectedAtTarget: null` (the detail then compares the balance). `loanProgress(Prêt auto, input, 324000)` → `{ payment: 21600, endMonth: "2028-03", made: 33, total: 48, remainingPayments: 15, projectedEnd: "2028-03", paidOff: false }`; Prêt étudiant (123500, December not settled) → `made: 23, total: 36, remainingPayments: 13, projectedEnd: "2027-12"`; a line starting at the first budget month → `made` and `total` null; remaining 0 → `paidOff: true`; a loan with no line → `lineId: null`, the payment fields null.
-- [ ] **Step 2:** implement. `pnpm --filter @pocket/shared test`. Commit `feat(shared): pots, set-asides, instalments and loans in the engine; pot-paid money counted once`.
+- [x] **Step 1:** tests on the example world at 2026-12-10: `potTargetPace(Voyage)` → `{ monthly: 20000, months: 6, targetAmount: 300000, targetMonth: "2027-06", projectedAtTarget: 282000, neededMonthly: 23000, reachedIn: null }`; with a 300 € line instead → `neededMonthly: null`, `reachedIn` the first month at or past 3 000 €; Provision → `fromBill: Assurance auto`, `targetAmount: 35000`, `targetMonth: "2027-07"`, `months: 8`, `projectedAtTarget: 35004`, `neededMonthly: null`; Épargne générale (no target) → `monthly: 10000`, the target fields null; a target month passed → `projectedAtTarget: null` (the detail then compares the balance). `loanProgress(Prêt auto, input, 324000)` → `{ payment: 21600, endMonth: "2028-03", made: 33, total: 48, remainingPayments: 15, projectedEnd: "2028-03", paidOff: false }`; Prêt étudiant (123500, December not settled) → `made: 23, total: 36, remainingPayments: 13, projectedEnd: "2027-12"`; a line starting at the first budget month → `made` and `total` null; remaining 0 → `paidOff: true`; a loan with no line → `lineId: null`, the payment fields null.
+- [x] **Step 2:** implement. `pnpm --filter @pocket/shared test`. Commit `feat(shared): pots, set-asides, instalments and loans in the engine; pot-paid money counted once`.
 
 ---
 
@@ -225,8 +225,8 @@ Done by the orchestrator before wave 4a (Outcome of wave 4a), so api-pots and mo
 
 ### Task S1: helpers
 
-- [ ] **Step 1:** tests from the seed figures above and the design's examples, one per string, including U+202F / U+00A0 placement, `−` (U+2212), and planned amounts without zero cents (`216 €`, `29,17 €`).
-- [ ] **Step 2:** implement; a string missing from 09-content is a contract change request. Commit `feat(shared): Comptes, pot, loan, instalment and pending transfer wording both apps share`.
+- [x] **Step 1:** tests from the seed figures above and the design's examples, one per string, including U+202F / U+00A0 placement, `−` (U+2212), and planned amounts without zero cents (`216 €`, `29,17 €`).
+- [x] **Step 2:** implement; a string missing from 09-content is a contract change request. Commit `feat(shared): Comptes, pot, loan, instalment and pending transfer wording both apps share`.
 
 ---
 
@@ -252,18 +252,18 @@ createSetAside(db, body: SetAsideRequest): Promise<SetAsideResponse>
 
 ### Task A1: paying from a pot
 
-- [ ] **Step 1:** integration tests (`createTestDb()`, `seedExampleWorld`): an expense of 25000 on Compte courant paid from Voyage (available 162000) writes one `potRepay` of 25000 with the given `pendingTransferId`, `sourceMonth` its counted month; from Provision (11668) 15000 → repay 11668; from a pot emptied first → no repay, `paidFromPotId` null; the same `PUT` twice → one repay; editing the amount up re-checks (repay follows, capped at available + its own); switching pots moves the repay; clearing the pot soft-deletes it; delete the expense → its undone repay deleted with the same `deleted_at`; restore → back, same id; a done repay survives the delete; changing the pot of an expense whose repay is done → 409; two pot payments on Provision at once (`Promise.all`, 10000 each, available 11668) → repays sum to 11668; `paidFromPotId` in another account than `accountId` is fine, an archived pot is 400; `GET months/2026-12/summary` counts only the uncovered part in `unplanned`.
-- [ ] **Step 2:** implement in `transactions.ts` (the pot row `for update` inside the existing write) and `months.ts`; update `pots-and-accounts.test.ts`'s case _an expense paid from a pot outside its account is a 400_ to the new rule.
+- [x] **Step 1:** integration tests (`createTestDb()`, `seedExampleWorld`): an expense of 25000 on Compte courant paid from Voyage (available 162000) writes one `potRepay` of 25000 with the given `pendingTransferId`, `sourceMonth` its counted month; from Provision (11668) 15000 → repay 11668; from a pot emptied first → no repay, `paidFromPotId` null; the same `PUT` twice → one repay; editing the amount up re-checks (repay follows, capped at available + its own); switching pots moves the repay; clearing the pot soft-deletes it; delete the expense → its undone repay deleted with the same `deleted_at`; restore → back, same id; a done repay survives the delete; changing the pot of an expense whose repay is done → 409; two pot payments on Provision at once (`Promise.all`, 10000 each, available 11668) → repays sum to 11668; `paidFromPotId` in another account than `accountId` is fine, an archived pot is 400; `GET months/2026-12/summary` counts only the uncovered part in `unplanned`.
+- [x] **Step 2:** implement in `transactions.ts` (the pot row `for update` inside the existing write) and `months.ts`; update `pots-and-accounts.test.ts`'s case _an expense paid from a pot outside its account is a 400_ to the new rule.
 
 ### Task A2: the pending transfer's life
 
-- [ ] **Step 1:** tests: `GET transfers/pending` on the seed → _Billets de train_'s repay only (the leftover one is done); `POST …/done` `{ date: "2026-12-10", transactionId }` → a transfer Livret A/Voyage → Compte courant of 18000, `doneAt` set, Voyage's balance 162000 and owed back 0, Compte courant's balance +18000; again → 200 with the stored pair; a future date → 400 `futureDate`; deleting that transfer (`DELETE transactions/[id]`) → `doneAt` null; restoring it → done again; `PATCH` 15000 → amount 15000 and the expense counts 3000; above the expense or the available amount → 400 with `potOverdrawnError`'s text; on a done row → 409; `DELETE` → soft-deleted, the expense's `paidFromPotId` null; `restore` → both back; sync `transfer.done` → applied through the same service, idempotent by `opId`, a deleted row answered `rejected` `not_found`.
-- [ ] **Step 2:** implement `transfers.ts`, the routes and the sync case.
+- [x] **Step 1:** tests: `GET transfers/pending` on the seed → _Billets de train_'s repay only (the leftover one is done); `POST …/done` `{ date: "2026-12-10", transactionId }` → a transfer Livret A/Voyage → Compte courant of 18000, `doneAt` set, Voyage's balance 162000 and owed back 0, Compte courant's balance +18000; again → 200 with the stored pair; a future date → 400 `futureDate`; deleting that transfer (`DELETE transactions/[id]`) → `doneAt` null; restoring it → done again; `PATCH` 15000 → amount 15000 and the expense counts 3000; above the expense or the available amount → 400 with `potOverdrawnError`'s text; on a done row → 409; `DELETE` → soft-deleted, the expense's `paidFromPotId` null; `restore` → both back; sync `transfer.done` → applied through the same service, idempotent by `opId`, a deleted row answered `rejected` `not_found`.
+- [x] **Step 2:** implement `transfers.ts`, the routes and the sync case.
 
 ### Task A3: instalments, set-asides, checked balances
 
-- [ ] **Step 1:** tests: instalment `{ total: 89999, count: 4, firstMonth: "2027-01", dueDay: 8 }` → one bill line (amount 22500, total 89999, count 4, janvier → avril, automatic) and no override; `{ total: 200, count: 120 }` → 400 `invalid` (`instalmentSchedule` throws `RangeError`); `payments: [30000, 30000, 30000, 25000]` → amount 30000 and one override (avril 25000); the same `id` twice → one line. Set-aside (Assurance auto 35000 yearly, juillet 2027, le 30, a new pot in Livret A, 2917 from août 2026, le 28) → the pot, the bill (`paidFromPotId`), the savings line (`potId`), the pot's target 35000 / 2027-07, all or nothing (a bad group id leaves no pot). `POST accounts/[id]/correct` with the same balance → `transaction: null`, `checkedOn` today; with a gap → the adjustment and `checkedOn`.
-- [ ] **Step 2:** implement. `pnpm --filter @pocket/web test`. Commit `feat(web): pot payments, pending transfers, instalments, set-asides and checked balances API`.
+- [x] **Step 1:** tests: instalment `{ total: 89999, count: 4, firstMonth: "2027-01", dueDay: 8 }` → one bill line (amount 22500, total 89999, count 4, janvier → avril, automatic) and no override; `{ total: 200, count: 120 }` → 400 `invalid` (`instalmentSchedule` throws `RangeError`); `payments: [30000, 30000, 30000, 25000]` → amount 30000 and one override (avril 25000); the same `id` twice → one line. Set-aside (Assurance auto 35000 yearly, juillet 2027, le 30, a new pot in Livret A, 2917 from août 2026, le 28) → the pot, the bill (`paidFromPotId`), the savings line (`potId`), the pot's target 35000 / 2027-07, all or nothing (a bad group id leaves no pot). `POST accounts/[id]/correct` with the same balance → `transaction: null`, `checkedOn` today; with a gap → the adjustment and `checkedOn`.
+- [x] **Step 2:** implement. `pnpm --filter @pocket/web test`. Commit `feat(web): pot payments, pending transfers, instalments, set-asides and checked balances API`.
 
 ---
 
@@ -290,13 +290,13 @@ correctBalance(accountId: Id, balance: Cents, potId?: Id): Promise<{ transaction
 
 ### Task D1: the queue (pure)
 
-- [ ] **Step 1:** `queue.test.ts` additions: a `transfer.done` carries its `transactionId` and counts as that transaction's create (unsent, then undone → both gone; sent, then undone → a `tx.delete`); a second `transfer.done` for the same pending row replaces the unsent one.
-- [ ] **Step 2:** `apply.test.ts`: a queued pot-paid expense adds the `potRepay` of Decisions (id `pendingTransferId`, amount `spendFromPot(available, amount).fromPot`, none when 0); editing it in the queue follows; a queued delete soft-deletes its undone repay; a queued `transfer.done` adds the transfer and sets `doneAt`; a queued delete of that transfer reopens it. Implement.
+- [x] **Step 1:** `queue.test.ts` additions: a `transfer.done` carries its `transactionId` and counts as that transaction's create (unsent, then undone → both gone; sent, then undone → a `tx.delete`); a second `transfer.done` for the same pending row replaces the unsent one.
+- [x] **Step 2:** `apply.test.ts`: a queued pot-paid expense adds the `potRepay` of Decisions (id `pendingTransferId`, amount `spendFromPot(available, amount).fromPot`, none when 0); editing it in the queue follows; a queued delete soft-deletes its undone repay; a queued `transfer.done` adds the transfer and sets `doneAt`; a queued delete of that transfer reopens it. Implement.
 
 ### Task D2: accounts data and mutations
 
-- [ ] **Step 1:** tests with the fake API and in-memory storage: `useAccounts` on the seed's bootstrap gives the seed figures (Voyage available 162000, Livret A 620000, Prêt auto 324000, one pending); a queued 25000 Voyage expense → Voyage owed back 43000, available 137000, Compte courant −25000, Home's `spent` +0 and the badge count 2; `markTransferDone` offline queues one op and Voyage's balance drops by 18000; resent after a timeout → one row; `updatePendingOnline` offline throws without queueing; `correctBalance` offline queues an adjustment of `balance − local balance`, and with the same balance offline throws.
-- [ ] **Step 2:** implement. Commit `feat(mobile): pot payments, pending transfers and balances offline`.
+- [x] **Step 1:** tests with the fake API and in-memory storage: `useAccounts` on the seed's bootstrap gives the seed figures (Voyage available 162000, Livret A 620000, Prêt auto 324000, one pending); a queued 25000 Voyage expense → Voyage owed back 43000, available 137000, Compte courant −25000, Home's `spent` +0 and the badge count 2; `markTransferDone` offline queues one op and Voyage's balance drops by 18000; resent after a timeout → one row; `updatePendingOnline` offline throws without queueing; `correctBalance` offline queues an adjustment of `balance − local balance`, and with the same balance offline throws.
+- [x] **Step 2:** implement. Commit `feat(mobile): pot payments, pending transfers and balances offline`.
 
 ---
 
@@ -326,13 +326,15 @@ Task E1 was done by the orchestrator before the wave (`9816c12`), so api-pots an
 
 **For wave 4b:** `instalmentProgress` needs every live row on its line (web: the accounts service's rows; phone: `data.transactions`); `loanProgress` and `potTargetPace` take the current month's input and read the pot from `input.pots`; the `ui/accounts.ts` view helpers take the current budget month (`budgetMonthOf(today, rules)`), never the month on screen.
 
-**Follow-ups (reviewers' nits, not fixed):**
+**Reviewers' nits, fixed before wave 4b** (the owner asked for every gap closed first; one worktree each, test first, merged):
 
-- `potTargetPace` can answer `months: 0` with a `neededMonthly` when the target is the current month, its savings lines are already settled and the pot is short: the whole gap as a "per month". Untested; web-accounts and mobile-accounts should show the _Il manquait_ fact there, not _il faudrait_.
-- Lock order: `putTransferDone` locks pot, pending row, then the transaction; `setDeletedIn` pot, transaction, then pending. Two such writes on the same rows at once could deadlock (one user, so unlikely; Postgres would abort one with 40P01). The revive path locks the body's pot, not the stored transfer's.
-- The phone's `queuedShift` counts an op already sent whose answer was lost (a 502 after the server wrote): a correction then would write the shift twice. `foldSent` ignores a failed cache save while trimming `sent`, so after an offline relaunch those ops are missing until the next bootstrap.
+- **No _il faudrait_ with no month left** (`40124e4`): `potTargetPace` answered `months: 0` with the whole gap as a `neededMonthly` when the target is the current month and its savings are settled. Now null (the spec divides by the months left), `projectedAtTarget` kept; the tile shows no fact until the month has passed, then _Il manquait_.
+- **One lock order** (`14e8c9b`): _C’est fait_ locks the transaction row it writes before the pending row, as deleting or restoring that transfer does (a `leftoverToPot` takes no pot lock, so the order is what keeps them apart); an upsert reviving a deleted transfer also locks the stored transfer's pot, whose pending row it closes. Both tests failed first.
+- **Corrections never count an op the server may have** (`69a4819`): `queuedShift` takes off only ops that never reached the server; while one that may have (sent, no answer or a 5xx) moves the balance, the online correction is refused with _Le serveur ne répond pas. Réessaie dans un moment._ and writes nothing. `foldSent` trims `sent` only once the cache is saved; a disk that refuses the save keeps the ops replaying (the phone may then show a pending edit undone until the next bootstrap, never lose a row).
 
 CI for wave 4a: `pnpm verify` ✓ on the merged branch (frozen install, tokens, schema drift, Biome, typecheck; shared 756 passed and 19 todo, db 24, tokens 44, mobile 1082, web 1052; web build; E2E 44 and 33; Android bundle). The comment-only edits made during the run were re-checked with `pnpm lint` and `pnpm typecheck`. Nothing pushed; Docker and the VPS untouched.
+
+CI after the fixes (`b03a15e`): `pnpm verify` ✓ (shared 759 passed and 19 todo, db 24, tokens 44, mobile 1086, web 1054; web build; E2E 44 and 33; Android bundle). The 4a lanes' plan steps are ticked.
 
 ---
 
