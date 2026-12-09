@@ -23,7 +23,6 @@ import {
   monthSwitcherText,
   monthWords,
 } from "@pocket/shared";
-import { space } from "@pocket/tokens";
 import {
   type ReactElement,
   useCallback,
@@ -282,7 +281,9 @@ function MonthView({
   const note = activityNote(text.note, future, rows?.length ?? 0);
   if (note) items.push(<MonthNote key="note" note={note} />);
   items.push(
-    <View key="chips" style={styles.chips}>
+    // No padding: the first day header brings its own 24dp, the chips' 48dp
+    // targets 8 more.
+    <View key="chips">
       <FilterChips
         filters={filters}
         ctx={ctx}
@@ -364,6 +365,4 @@ function EmptyMonth({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  // The first day header brings its own 24dp; the chips' 48dp targets add 8.
-  chips: {},
 });
