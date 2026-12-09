@@ -297,9 +297,9 @@ const styles = StyleSheet.create({
     left: LABEL.clip.left,
     overflow: "hidden",
   },
-  // ...and the label centered on add's line inside it, above the arc, in a
-  // wide room so it measures at its own width. A large font scale overflows
-  // the room up and down, still inside the box.
+  // ...and the label centered on add's line inside it, in a room as tall as
+  // the pocket's body (a 200% font scale fits) and wide, so it measures at
+  // its own width.
   labelRoom: {
     position: "absolute",
     top: LABEL.room.top,

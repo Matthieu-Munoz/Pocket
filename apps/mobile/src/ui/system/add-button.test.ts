@@ -142,19 +142,22 @@ describe("addButtonLabelFrame (the label is cut only at the right)", () => {
   const buttonHeight = size.fab + shape.barRoom;
 
   it("centers the label on add's line", () => {
-    expect(clip.top + room.top).toBe(shape.icon.top);
-    expect(room.height).toBe(size.icon);
+    const addMiddle = shape.icon.top + size.icon / 2;
+    expect(clip.top + room.top + room.height / 2).toBe(addMiddle);
     expect(clip.left).toBe(addButtonLabelLeft());
   });
 
   it("keeps the label whole top and bottom at a 200% font scale (10-accessibility)", () => {
-    // labelLarge at 200%: its line is taller than add's 24dp row.
+    // labelLarge at 200% is a 40dp line, taller than add's 24dp row. The
+    // room caps the text's height (Yoga measures it at most as tall as its
+    // row, and the TextView clips to its bounds), and the clip box cuts
+    // whatever leaves it: the line must fit in both.
     for (const scale of [1, 1.3, 2]) {
       const line = typeScale.labelLarge.lineHeight * scale;
-      const middle = room.top + room.height / 2;
-      expect(middle - line / 2).toBeGreaterThanOrEqual(0);
-      expect(middle + line / 2).toBeLessThanOrEqual(clip.height);
+      expect(line).toBeLessThanOrEqual(room.height);
     }
+    expect(room.top).toBeGreaterThanOrEqual(0);
+    expect(room.top + room.height).toBeLessThanOrEqual(clip.height);
   });
 
   it("stays inside the button's box (bar room included)", () => {
