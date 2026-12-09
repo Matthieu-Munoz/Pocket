@@ -1,0 +1,935 @@
+// The wording Home shows and speaks, once for both apps (lane home-shared,
+// phase 3 Task H1). Values from home.md, pocket-components and 09-content on
+// the example world (Thursday 10 December 2026), with the engine's real
+// figures.
+import { describe, expect, it } from "vitest";
+import type { LeftToSpend, LineProgress } from "../api/months";
+import type { MonthClose } from "../domain/months";
+import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import { budgetMonthRange } from "../engine/calendar";
+import {
+  dueItems,
+  leftToSpend,
+  lineProgress,
+  moveSources,
+} from "../engine/month";
+import { planFor, planSummary } from "../engine/schedule";
+import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
+import { buildMonthInput } from "../fixtures/month-input";
+import {
+  bannerFor,
+  breakdownRows,
+  dueSkippedMessage,
+  dueValidatedMessage,
+  type HeroInput,
+  HOME_COPY,
+  heroView,
+  homeMonthKind,
+  lineProgressView,
+  moveButtonLabel,
+  movedMessage,
+  moveSheetView,
+  unplannedView,
+  upcomingView,
+} from "./home";
+
+/** U+00A0, before `:` and `€`. */
+const NB = " ";
+/** U+202F, thousands. */
+const NN = " ";
+/** U+2212, the real minus. */
+const MINUS = "−";
+
+const m = (s: string) => s as MonthKey;
+const d = (s: string) => s as IsoDate;
+const DEC = m("2026-12");
+const NOV = m("2026-11");
+const JAN = m("2027-01");
+const TODAY = d(W.today);
+const L = X.lines;
+const input = buildMonthInput(W, DEC);
+const figures = leftToSpend(input, TODAY);
+const progress = lineProgress(input, TODAY);
+const due = dueItems(input, TODAY);
+const novClose = W.closes.find((c) => c.month === NOV) as MonthClose;
+const pots = W.pots.map((p) => ({ id: p.id, name: p.name }));
+
+const line = (id: Id) => {
+  const found = W.lines.find((l) => l.id === id);
+  if (!found) throw new Error(`no line ${id}`);
+  return found;
+};
+const progressOf = (id: Id) => {
+  const found = progress.find((p) => p.lineId === id);
+  if (!found) throw new Error(`no progress ${id}`);
+  return found;
+};
+const dueOf = (id: Id) => {
+  const found = due.find((x) => x.lineId === id);
+  if (!found) throw new Error(`no due item ${id}`);
+  return found;
+};
+
+/** The hero of décembre on the 10th, with `f` over the real figures. */
+const hero = (over: Partial<HeroInput> = {}, f: Partial<LeftToSpend> = {}) =>
+  heroView({
+    kind: "current",
+    month: DEC,
+    range: input.range,
+    figures: { ...figures, ...f },
+    plannedMargin: 0,
+    close: null,
+    lateChange: null,
+    pots,
+    ...over,
+  });
+
+describe("homeMonthKind", () => {
+  const open = { current: false, status: "open" as const };
+  it("names the month the hero shows", () => {
+    expect(homeMonthKind(DEC, { current: true, status: "open" }, TODAY)).toBe(
+      "current",
+    );
+    expect(
+      homeMonthKind(NOV, { current: false, status: "closed" }, TODAY),
+    ).toBe("closed");
+    expect(homeMonthKind(NOV, open, TODAY)).toBe("pastOpen");
+    expect(homeMonthKind(JAN, open, TODAY)).toBe("future");
+  });
+
+  it("places a month whose start is still ahead in today's calendar month as future", () => {
+    // 3 January 2027 is in décembre's budget month (5 déc. → 4 janv.).
+    expect(homeMonthKind(JAN, open, d("2027-01-03"))).toBe("future");
+    expect(homeMonthKind(m("2026-11"), open, d("2027-01-03"))).toBe("pastOpen");
+  });
+});
+
+describe("heroView (home.md § States, pocket-components § Hero amount)", () => {
+  it("positive: the swipe, per day and this week, and the spoken label", () => {
+    const v = hero();
+    expect(v).toMatchObject({
+      label: "Reste à dépenser",
+      amount: 78565,
+      text: `785,65${NB}€`,
+      look: "swipe",
+      sentence: null,
+      status: null,
+      lateChange: null,
+      button: null,
+      hint: "Voir le détail",
+    });
+    expect(v.summary).toEqual({
+      perDay: `30,21${NB}€`,
+      week: `120,86${NB}€`,
+      spoken: "30 euros 21 par jour, 120 euros 86 cette semaine.",
+    });
+    expect(v.spoken).toBe(
+      `Reste à dépenser${NB}: 785 euros 65, jusqu’au 4 janvier.`,
+    );
+  });
+
+  it("keeps the cents at ,00 so the width doesn't jump", () => {
+    expect(hero({}, { leftToSpend: 50000 }).text).toBe(`500,00${NB}€`);
+    expect(hero({}, { leftToSpend: 123456 }).text).toBe(`1${NN}234,56${NB}€`);
+  });
+
+  it("zero: no swipe, the sentence, figures at 0,00 €", () => {
+    const v = hero({}, { leftToSpend: 0, perDay: 0, leftThisWeek: 0 });
+    expect(v).toMatchObject({
+      text: `0,00${NB}€`,
+      look: "ink",
+      sentence: "Plus rien à dépenser jusqu’au 4 janvier.",
+      button: null,
+    });
+    expect(v.summary).toMatchObject({
+      perDay: `0,00${NB}€`,
+      week: `0,00${NB}€`,
+    });
+    expect(v.spoken).toBe(
+      `Reste à dépenser${NB}: 0 euro. Plus rien à dépenser jusqu’au 4 janvier.`,
+    );
+  });
+
+  it("negative: the real minus, the sentence, the move button, no figures", () => {
+    const v = hero({}, { leftToSpend: -4800, perDay: 0, leftThisWeek: 0 });
+    expect(v).toMatchObject({
+      amount: -4800,
+      text: `${MINUS}48,00${NB}€`,
+      look: "ink",
+      summary: null,
+      sentence: `48${NB}€ de plus que le plan ce mois-ci.`,
+      button: "move",
+      shortfall: 4800,
+    });
+    expect(v.spoken).toBe(
+      `Reste à dépenser${NB}: moins 48 euros. 48 euros de plus que le plan ce mois-ci.`,
+    );
+  });
+
+  it("last day of the month: per day equals the hero, this week hidden", () => {
+    const last = d("2027-01-04");
+    const v = hero({}, leftToSpend(input, last));
+    expect(v.summary?.perDay).toBe(v.text);
+    expect(v.summary?.week).toBeNull();
+    expect(v.summary?.spoken).toBe("785 euros 65 par jour.");
+  });
+
+  it("last day of the week (a Sunday): this week hidden too", () => {
+    const sunday = leftToSpend(input, d("2026-12-13"));
+    expect(sunday.daysLeftInWeek).toBe(1);
+    expect(hero({}, sunday).summary?.week).toBeNull();
+  });
+
+  it("first month: the hero is unchanged by before-Pocket entries", () => {
+    const v = hero({}, { beforePocketSpent: 27670 });
+    expect(v.text).toBe(`785,65${NB}€`);
+    expect(v.look).toBe("swipe");
+  });
+
+  it("closed, sent to a pot: Reste du mois, the status line, the late change", () => {
+    const v = hero({
+      kind: "closed",
+      month: NOV,
+      range: budgetMonthRange(NOV, W.rules),
+      close: novClose,
+      lateChange: -1200,
+    });
+    expect(v).toMatchObject({
+      label: "Reste du mois",
+      amount: 12640,
+      text: `126,40${NB}€`,
+      look: "ink",
+      summary: null,
+      sentence: null,
+      status: "Clôturé, envoyé à la poche Voyage",
+      lateChange: `Modifié après clôture${NB}: ${MINUS}12${NB}€`,
+      button: null,
+    });
+    expect(v.spoken).toBe(
+      `Reste du mois de novembre${NB}: 126 euros 40. Clôturé, envoyé à la poche Voyage. Modifié après clôture${NB}: moins 12 euros.`,
+    );
+  });
+
+  it("closed, kept for the next month, and covered from a pot", () => {
+    const kept = { ...novClose, leftoverChoice: { kind: "carry" as const } };
+    expect(hero({ kind: "closed", month: NOV, close: kept }).status).toBe(
+      "Clôturé, gardé pour décembre",
+    );
+    const covered: MonthClose = {
+      ...novClose,
+      leftoverChoice: { kind: "pot", potId: X.pots.provision },
+      snapshot: { ...novClose.snapshot, leftover: -3332 },
+    };
+    const v = hero({ kind: "closed", month: NOV, close: covered });
+    expect(v.status).toBe(
+      "Clôturé, couvert par la poche Provision assurance auto",
+    );
+    expect(v.text).toBe(`${MINUS}33,32${NB}€`);
+    expect(v.lateChange).toBeNull();
+  });
+
+  it("closed with nothing left over: Clôturé alone", () => {
+    const zero: MonthClose = {
+      ...novClose,
+      leftoverChoice: null,
+      snapshot: { ...novClose.snapshot, leftover: 0 },
+    };
+    expect(hero({ kind: "closed", month: NOV, close: zero }).status).toBe(
+      "Clôturé",
+    );
+  });
+
+  it("past month not closed: no swipe, no figures, no button", () => {
+    const nov = buildMonthInput(W, NOV);
+    const v = hero(
+      { kind: "pastOpen", month: NOV, range: nov.range },
+      { leftToSpend: 12000 },
+    );
+    expect(v).toMatchObject({
+      label: "Reste à dépenser",
+      text: `120,00${NB}€`,
+      look: "ink",
+      summary: null,
+      sentence: null,
+      button: null,
+    });
+    expect(v.spoken).toBe(`Reste à dépenser en novembre${NB}: 120 euros.`);
+  });
+
+  it("past month not closed, negative: the sentence names the month", () => {
+    const v = hero({ kind: "pastOpen", month: NOV }, { leftToSpend: -4800 });
+    expect(v.sentence).toBe(`48${NB}€ de plus que le plan en novembre.`);
+    expect(v.button).toBeNull();
+    expect(v.spoken).toBe(
+      `Reste à dépenser en novembre${NB}: moins 48 euros. 48 euros de plus que le plan en novembre.`,
+    );
+  });
+
+  it("future month: Marge prévue in pencil, the spoken label names no year", () => {
+    const jan = buildMonthInput(W, JAN);
+    const margin = planSummary(planFor(JAN, jan)).margin;
+    expect(margin).toBe(58235);
+    const v = hero({
+      kind: "future",
+      month: JAN,
+      range: jan.range,
+      plannedMargin: margin,
+    });
+    expect(v).toMatchObject({
+      label: "Marge prévue",
+      amount: 58235,
+      text: `582,35${NB}€`,
+      look: "pencil",
+      summary: null,
+      sentence: null,
+      button: null,
+    });
+    expect(v.spoken).toBe(
+      `Marge prévue pour janvier${NB}: 582 euros 35, prévu.`,
+    );
+  });
+
+  it("future month: a round margin drops its ,00 (pencil), a negative one keeps its minus", () => {
+    expect(
+      hero({ kind: "future", month: JAN, plannedMargin: 50000 }).text,
+    ).toBe(`500${NB}€`);
+    expect(
+      hero({ kind: "future", month: JAN, plannedMargin: -2000 }).spoken,
+    ).toBe(`Marge prévue pour janvier${NB}: moins 20 euros, prévu.`);
+  });
+});
+
+describe("breakdownRows (D’où vient ce chiffre)", () => {
+  it("lists the five rows with their signs, and the two division lines", () => {
+    const b = breakdownRows(figures, DEC, { kind: "current" });
+    expect(b.title).toBe("D’où vient ce chiffre");
+    expect(b.rows.map((r) => [r.label, r.text])).toEqual([
+      ["Revenus attendus", `2${NN}580${NB}€`],
+      ["Reporté de novembre", `+18${NB}€`],
+      ["Charges et épargne", `${MINUS}1${NN}517,65${NB}€`],
+      ["Déjà dépensé", `${MINUS}294,70${NB}€`],
+      ["Reste à dépenser", `785,65${NB}€`],
+    ]);
+    expect(b.rows.map((r) => r.target)).toEqual([
+      "plan",
+      "close",
+      "plan",
+      "activity",
+      null,
+    ]);
+    expect(b.rows[2]?.spoken).toBe("Charges et épargne, moins 1517 euros 65.");
+    expect(b.perDay).toBe(`785,65${NB}€ pour 26 jours`);
+    expect(b.week).toBe("4 jours restants cette semaine");
+  });
+
+  it("shows Dont avant Pocket only when it isn't 0", () => {
+    const first = breakdownRows({ ...figures, beforePocketSpent: 27670 }, DEC, {
+      kind: "current",
+    });
+    expect(first.rows.map((r) => r.label)).toContain("Dont avant Pocket");
+    const row = first.rows.find((r) => r.key === "beforePocket");
+    expect(row?.text).toBe(`${MINUS}276,70${NB}€`);
+    expect(first.rows.findIndex((r) => r.key === "beforePocket")).toBe(
+      first.rows.findIndex((r) => r.key === "spent") + 1,
+    );
+    expect(
+      breakdownRows(figures, DEC, { kind: "current" }).rows.some(
+        (r) => r.key === "beforePocket",
+      ),
+    ).toBe(false);
+  });
+
+  it("drops the carried row when nothing was carried, and elides de before a vowel", () => {
+    const none = breakdownRows({ ...figures, carriedIn: 0 }, DEC, {
+      kind: "current",
+    });
+    expect(none.rows.some((r) => r.key === "carried")).toBe(false);
+    const nov = breakdownRows(figures, NOV, { kind: "pastOpen" });
+    expect(nov.rows[1]?.label).toBe("Reporté d’octobre");
+  });
+
+  it("has no division lines away from the current month or below zero", () => {
+    expect(breakdownRows(figures, NOV, { kind: "pastOpen" }).perDay).toBeNull();
+    const neg = breakdownRows({ ...figures, leftToSpend: -4800 }, DEC, {
+      kind: "current",
+    });
+    expect(neg.perDay).toBeNull();
+    expect(neg.week).toBeNull();
+    expect(neg.rows.at(-1)?.text).toBe(`${MINUS}48${NB}€`);
+  });
+
+  it("hides the week line on the last day of the week, says 1 jour", () => {
+    const last = breakdownRows(leftToSpend(input, d("2027-01-04")), DEC, {
+      kind: "current",
+    });
+    expect(last.perDay).toBe(`785,65${NB}€ pour 1 jour`);
+    expect(last.week).toBeNull();
+  });
+});
+
+describe("lineProgressView (Line row, Line progress)", () => {
+  const ctx = { kind: "current" as const, month: DEC };
+
+  it("weekly line: the week leads, the month underneath", () => {
+    const v = lineProgressView(progressOf(L.courses), line(L.courses), ctx);
+    expect(v).toMatchObject({
+      name: "Courses",
+      trailing: { text: `22,00${NB}€`, kind: "real" },
+      plan: `sur 35${NB}€`,
+      rollover: false,
+      weekLabel: "Cette semaine",
+      monthLine: {
+        spent: `64,30${NB}€`,
+        planned: `155${NB}€`,
+        text: `64,30${NB}€ sur 155${NB}€ ce mois-ci`,
+      },
+      carriedNote: null,
+      sentence: null,
+      move: null,
+      bar: { spent: 2200, planned: 3500, carried: 0 },
+    });
+    expect(v.spoken).toBe(
+      "Courses, cette semaine 22 euros dépensés sur 35 prévus, reste 13 euros. Ce mois-ci 64 euros 30 sur 155 prévus.",
+    );
+  });
+
+  it("over its plan: the sentence, the move with the overspend", () => {
+    const v = lineProgressView(progressOf(L.sorties), line(L.sorties), ctx);
+    expect(v).toMatchObject({
+      trailing: { text: `80,00${NB}€`, kind: "real" },
+      plan: `sur 60${NB}€`,
+      weekLabel: null,
+      monthLine: null,
+      sentence: { text: `20${NB}€ de plus que prévu`, tone: "over" },
+      move: 2000,
+      bar: { spent: 8000, planned: 6000, carried: 0 },
+    });
+    expect(v.spoken).toBe(
+      "Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu.",
+    );
+  });
+
+  it("under plan: no sentence, the room spoken", () => {
+    const v = lineProgressView(progressOf(L.carburant), line(L.carburant), ctx);
+    expect(v.sentence).toBeNull();
+    expect(v.move).toBeNull();
+    expect(v.spoken).toBe(
+      "Carburant, 50 euros dépensés sur 80 prévus, reste 30 euros.",
+    );
+  });
+
+  it("nothing spent: Rien dépensé in place of the amount", () => {
+    const v = lineProgressView(progressOf(L.coiffeur), line(L.coiffeur), ctx);
+    expect(v.trailing).toEqual({ text: "Rien dépensé", kind: "words" });
+    expect(v.plan).toBe(`sur 25${NB}€`);
+    expect(v.spoken).toBe("Coiffeur, rien dépensé sur 25 euros prévus.");
+  });
+
+  it("rollover: the carry in the plan, its note and its spoken part", () => {
+    const v = lineProgressView(progressOf(L.cadeaux), line(L.cadeaux), ctx);
+    expect(v).toMatchObject({
+      plan: `sur 150${NB}€`,
+      rollover: true,
+      carriedNote: `dont 30${NB}€ reportés de novembre`,
+      bar: { spent: 4500, planned: 15000, carried: 3000 },
+    });
+    expect(v.spoken).toBe(
+      "Cadeaux, 45 euros dépensés sur 150 prévus, dont 30 reportés de novembre, reste 105 euros.",
+    );
+  });
+
+  it("rollover with nothing spent still says the carry", () => {
+    const p: LineProgress = { ...progressOf(L.cadeaux), spent: 0 };
+    expect(lineProgressView(p, line(L.cadeaux), ctx).spoken).toBe(
+      "Cadeaux, rien dépensé sur 150 euros prévus, dont 30 reportés de novembre.",
+    );
+  });
+
+  it("a negative carry: no marker, the note says it", () => {
+    const p: LineProgress = {
+      ...progressOf(L.cadeaux),
+      planned: 9000,
+      carried: -3000,
+    };
+    const v = lineProgressView(p, line(L.cadeaux), ctx);
+    expect(v.rollover).toBe(false);
+    expect(v.carriedNote).toBe(`30${NB}€ en moins, reportés de novembre`);
+  });
+
+  it("exactly on plan: Tout est dépensé", () => {
+    const p: LineProgress = { ...progressOf(L.sorties), spent: 6000, over: 0 };
+    const v = lineProgressView(p, line(L.sorties), ctx);
+    expect(v.sentence).toEqual({ text: "Tout est dépensé", tone: "calm" });
+    expect(v.move).toBeNull();
+    expect(v.spoken).toBe(
+      "Sorties, 60 euros dépensés sur 60 prévus, tout est dépensé.",
+    );
+  });
+
+  it("weekly line over its week: the week's sentence and its overspend to move", () => {
+    const base = progressOf(L.courses);
+    const p: LineProgress = {
+      ...base,
+      spent: 8530,
+      week: base.week && { ...base.week, spent: 4300, over: 800 },
+    };
+    const v = lineProgressView(p, line(L.courses), ctx);
+    expect(v.sentence).toEqual({
+      text: `8${NB}€ de plus cette semaine`,
+      tone: "over",
+    });
+    expect(v.move).toBe(800);
+    expect(v.spoken).toBe(
+      "Courses, cette semaine 43 euros dépensés sur 35 prévus, 8 euros de plus cette semaine. Ce mois-ci 85 euros 30 sur 155 prévus.",
+    );
+  });
+
+  it("zero plan: Rien de prévu ce mois-ci, or all of it over", () => {
+    const p: LineProgress = {
+      ...progressOf(L.coiffeur),
+      planned: 0,
+    };
+    const empty = lineProgressView(p, line(L.coiffeur), ctx);
+    expect(empty.sentence).toEqual({
+      text: "Rien de prévu ce mois-ci",
+      tone: "calm",
+    });
+    expect(empty.spoken).toBe("Coiffeur, rien de prévu ce mois-ci.");
+    const spent = lineProgressView(
+      { ...p, spent: 3800, over: 3800 },
+      line(L.coiffeur),
+      ctx,
+    );
+    expect(spent.sentence?.text).toBe(`38${NB}€ de plus que prévu`);
+    expect(spent.move).toBe(3800);
+  });
+
+  it("closed month: final values, no move", () => {
+    const v = lineProgressView(progressOf(L.sorties), line(L.sorties), {
+      kind: "closed",
+      month: DEC,
+    });
+    expect(v.sentence?.text).toBe(`20${NB}€ de plus que prévu`);
+    expect(v.move).toBeNull();
+  });
+
+  it("future month: the planned amount only, no bar", () => {
+    const jan = buildMonthInput(W, JAN);
+    const courses = lineProgress(jan, TODAY).find(
+      (p) => p.lineId === L.courses,
+    );
+    if (!courses) throw new Error("no Courses in janvier");
+    const v = lineProgressView(courses, line(L.courses), {
+      kind: "future",
+      month: JAN,
+    });
+    expect(v).toMatchObject({
+      trailing: { text: `155${NB}€ prévus`, kind: "planned" },
+      plan: null,
+      weekLabel: null,
+      monthLine: null,
+      sentence: null,
+      bar: null,
+      move: null,
+    });
+    expect(v.spoken).toBe("Courses, 155 euros prévus.");
+  });
+});
+
+describe("upcomingView (Upcoming row)", () => {
+  it("à valider, due today: Valider, the schedule icon after À valider", () => {
+    const v = upcomingView(dueOf(L.electricite), line(L.electricite), TODAY);
+    expect(v).toMatchObject({
+      name: "Électricité",
+      amount: `68${NB}€`,
+      metaStart: "À valider",
+      metaEnd: ", aujourd’hui",
+      icon: "schedule",
+      ring: "dashed",
+      validate: true,
+      validateLabel: "Valider",
+      validateSpoken: "Valider Électricité",
+    });
+    expect(v.meta).toBe("À valider, aujourd’hui");
+    expect(v.spoken).toBe(
+      "Électricité, 68 euros prévus, à valider aujourd’hui.",
+    );
+  });
+
+  it("automatic, two days ahead: Le 12, automatique, then the bolt", () => {
+    const v = upcomingView(dueOf(L.telephone), line(L.telephone), TODAY);
+    expect(v).toMatchObject({
+      amount: `15,99${NB}€`,
+      meta: "Le 12, automatique",
+      metaStart: "Le 12, automatique",
+      metaEnd: "",
+      icon: "bolt",
+      ring: "plain",
+      validate: false,
+    });
+    expect(v.spoken).toBe(
+      "Téléphone, 15 euros 99 prévus, le 12 décembre, automatique.",
+    );
+  });
+
+  it("tomorrow is Demain", () => {
+    const v = upcomingView(
+      dueOf(L.telephone),
+      line(L.telephone),
+      d("2026-12-11"),
+    );
+    expect(v.meta).toBe("Demain, automatique");
+    expect(v.spoken).toBe(
+      "Téléphone, 15 euros 99 prévus, demain, automatique.",
+    );
+    const prov = upcomingView(
+      dueOf(L.provision),
+      line(L.provision),
+      d("2026-12-27"),
+    );
+    expect(prov.meta).toBe("Demain, à valider");
+  });
+
+  it("à valider, not yet due: Le 28, à valider, with Valider and no icon", () => {
+    const v = upcomingView(dueOf(L.provision), line(L.provision), TODAY);
+    expect(v).toMatchObject({
+      meta: "Le 28, à valider",
+      icon: null,
+      ring: "dashed",
+      validate: true,
+      validateSpoken: "Valider Provision assurance auto",
+    });
+    expect(v.spoken).toBe(
+      "Provision assurance auto, 29 euros 17 prévus, le 28 décembre, à valider.",
+    );
+  });
+
+  it("due date passed: Prévu le 10, à valider", () => {
+    const v = upcomingView(
+      dueOf(L.electricite),
+      line(L.electricite),
+      d("2026-12-11"),
+    );
+    expect(v.meta).toBe("Prévu le 10, à valider");
+    expect(v.icon).toBe("schedule");
+    expect(v.validate).toBe(true);
+    expect(v.spoken).toBe(
+      "Électricité, 68 euros prévus, prévu le 10 décembre, à valider.",
+    );
+  });
+
+  it("day 1 is le 1er; a date in the next calendar month keeps its day", () => {
+    const item = { ...dueOf(L.provision), dueDate: d("2027-01-01") };
+    const v = upcomingView(item, line(L.provision), TODAY);
+    expect(v.meta).toBe("Le 1er, à valider");
+    expect(v.spoken).toContain("le 1er janvier");
+  });
+
+  it("an automatic line due today and not synced yet stays automatic", () => {
+    const item = {
+      ...dueOf(L.telephone),
+      dueDate: TODAY,
+      status: "due" as const,
+    };
+    const v = upcomingView(item, line(L.telephone), TODAY);
+    expect(v.meta).toBe("Aujourd’hui, automatique");
+    expect(v.validate).toBe(false);
+  });
+});
+
+describe("unplannedView", () => {
+  it("Hors plan, the total and the count", () => {
+    expect(unplannedView({ amount: 4250, count: 3 })).toEqual({
+      label: "Hors plan",
+      amount: `42,50${NB}€`,
+      meta: "3 dépenses",
+      spoken: "Hors plan, 42 euros 50, 3 dépenses.",
+      visible: true,
+    });
+    expect(unplannedView({ amount: 740, count: 1 }).meta).toBe("1 dépense");
+    expect(unplannedView({ amount: 0, count: 0 }).visible).toBe(false);
+  });
+});
+
+describe("bannerFor (home.md § Banners)", () => {
+  const none = {
+    syncFailed: 0,
+    monthToClose: null,
+    checkIn: null,
+    pendingTransfers: [],
+  };
+  const voyage = {
+    amount: 18000,
+    potName: "Voyage",
+    direction: "fromPot" as const,
+  };
+
+  it("pending transfers: one names its pot, several are counted", () => {
+    expect(bannerFor({ ...none, pendingTransfers: [voyage] })).toEqual({
+      kind: "pendingTransfers",
+      icon: "pending",
+      headline: `180${NB}€ à reprendre de la poche Voyage`,
+      supporting: null,
+      action: "Voir",
+      actionLabel: "Voir",
+    });
+    expect(
+      bannerFor({
+        ...none,
+        pendingTransfers: [
+          { amount: 12640, potName: "Voyage", direction: "toPot" },
+        ],
+      })?.headline,
+    ).toBe(`126,40${NB}€ à mettre dans la poche Voyage`);
+    expect(
+      bannerFor({ ...none, pendingTransfers: [voyage, voyage] })?.headline,
+    ).toBe("2 virements à faire");
+  });
+
+  it("follows the priority: sync, month to close, check-in, transfers", () => {
+    const all = {
+      syncFailed: 3,
+      monthToClose: NOV,
+      checkIn: { spent: 18900 },
+      pendingTransfers: [voyage],
+    };
+    expect(bannerFor(all)).toEqual({
+      kind: "syncFailed",
+      icon: "sync_problem",
+      headline: "3 opérations n’ont pas pu être envoyées.",
+      supporting: null,
+      action: "Réessayer",
+      actionLabel: "Réessayer",
+    });
+    expect(bannerFor({ ...all, syncFailed: 0 })).toEqual({
+      kind: "monthToClose",
+      icon: "event_available",
+      headline: "Novembre est terminé",
+      supporting: "Clôture-le en 10 secondes.",
+      action: "Clôturer",
+      actionLabel: "Clôturer novembre",
+    });
+    expect(bannerFor({ ...all, syncFailed: 0, monthToClose: null })).toEqual({
+      kind: "checkIn",
+      icon: "checklist",
+      headline: "Le point de la semaine",
+      supporting: `189${NB}€ dépensés cette semaine.`,
+      action: "Faire le point",
+      actionLabel: "Faire le point",
+    });
+    expect(bannerFor(none)).toBeNull();
+  });
+
+  it("one failed operation is singular", () => {
+    expect(bannerFor({ ...none, syncFailed: 1 })?.headline).toBe(
+      "1 opération n’a pas pu être envoyée.",
+    );
+  });
+});
+
+describe("snackbars", () => {
+  it("validated, skipped, moved", () => {
+    expect(dueValidatedMessage("Électricité", 7120)).toBe(
+      `Électricité validée${NB}: 71,20${NB}€`,
+    );
+    expect(dueValidatedMessage("Électricité", 6800)).toBe(
+      `Électricité validée${NB}: 68,00${NB}€`,
+    );
+    expect(dueSkippedMessage("Électricité")).toBe(
+      `Électricité${NB}: pas ce mois-ci`,
+    );
+    expect(movedMessage(2000, "Cadeaux", "Sorties")).toBe(
+      `20${NB}€ pris sur Cadeaux pour Sorties`,
+    );
+    expect(movedMessage(2917, "Provision assurance auto", null)).toBe(
+      `29,17${NB}€ pris sur Provision assurance auto`,
+    );
+  });
+});
+
+describe("moveSheetView (Move money sheet)", () => {
+  const names = W.lines.map((l) => ({
+    id: l.id,
+    name: l.name,
+    provision: l.id === L.provision,
+  }));
+  const fromSorties = moveSources(input, TODAY, {
+    lineId: L.sorties,
+    amount: 2000,
+  });
+
+  it("from an over line: both sections, the most room preselected", () => {
+    const v = moveSheetView({
+      kind: "current",
+      month: DEC,
+      target: { name: "Sorties" },
+      over: 2000,
+      sources: fromSorties,
+      lines: names,
+      selected: null,
+      amount: 2000,
+    });
+    expect(v.title).toBe("Prendre sur une autre ligne");
+    expect(v.subtitle).toBe(`Sorties${NB}: 20${NB}€ de plus que prévu.`);
+    expect(v.spending?.title).toBe("Dépenses courantes");
+    expect(v.spending?.helper).toBe("Ne change pas le reste à dépenser.");
+    expect(v.spending?.rows.map((r) => [r.name, r.text])).toEqual([
+      ["Cadeaux", `105${NB}€ disponibles`],
+      ["Courses", `90,70${NB}€ disponibles`],
+      ["Carburant", `30${NB}€ disponibles`],
+      ["Animaux", `27,10${NB}€ disponibles`],
+      ["Coiffeur", `25${NB}€ disponibles`],
+    ]);
+    expect(v.spending?.rows[0]?.spoken).toBe(
+      "Cadeaux, 105 euros disponibles, ne change pas le reste à dépenser",
+    );
+    expect(v.savings?.title).toBe("Épargne pas encore versée");
+    expect(v.savings?.helper).toBe("Augmente le reste à dépenser d’autant.");
+    expect(v.savings?.rows).toEqual([
+      {
+        lineId: L.provision,
+        name: "Provision assurance auto",
+        room: 2917,
+        text: `29,17${NB}€ prévus`,
+        spoken:
+          "Provision assurance auto, 29 euros 17 prévus, augmente le reste à dépenser",
+      },
+    ]);
+    expect(v).toMatchObject({
+      selected: L.cadeaux,
+      note: null,
+      amount: 2000,
+      capped: false,
+      helper: null,
+      button: `Prendre 20${NB}€ sur Cadeaux`,
+    });
+  });
+
+  it("caps the amount at the chosen source's room and says so", () => {
+    const v = moveSheetView({
+      kind: "current",
+      month: DEC,
+      target: { name: "Sorties" },
+      over: 2000,
+      sources: fromSorties,
+      lines: names,
+      selected: L.coiffeur,
+      amount: 3000,
+    });
+    expect(v.amount).toBe(2500);
+    expect(v.capped).toBe(true);
+    expect(v.helper).toBe(`25${NB}€ au maximum sur Coiffeur`);
+    expect(v.button).toBe(`Prendre 25${NB}€ sur Coiffeur`);
+  });
+
+  it("from a negative hero: savings only, a provision named by its short form", () => {
+    const v = moveSheetView({
+      kind: "current",
+      month: DEC,
+      target: null,
+      over: 4800,
+      sources: moveSources(input, TODAY, { lineId: null, amount: 4800 }),
+      lines: names,
+      selected: null,
+      amount: 4800,
+    });
+    expect(v.subtitle).toBe(`48${NB}€ de plus que le plan ce mois-ci.`);
+    expect(v.spending).toBeNull();
+    expect(v.helper).toBe(
+      `29,17${NB}€ au maximum sur Provision assurance auto`,
+    );
+    expect(v.button).toBe(`Prendre 29,17${NB}€ sur la provision`);
+    expect(v.button?.length).toBeLessThanOrEqual(40);
+  });
+
+  it("from a negative hero with no savings to shift: the closing sentence", () => {
+    const v = moveSheetView({
+      kind: "current",
+      month: DEC,
+      target: null,
+      over: 4800,
+      sources: { spending: [], savings: [], preselected: null },
+      lines: names,
+      selected: null,
+      amount: 4800,
+    });
+    expect(v.savings).toBeNull();
+    expect(v.note).toBe(
+      "Aucune épargne à décaler ce mois-ci. Tu choisiras quoi faire du reste à la clôture.",
+    );
+    expect(v.button).toBeNull();
+  });
+
+  it("no spending line with room: the sentence, then the savings section", () => {
+    const v = moveSheetView({
+      kind: "current",
+      month: DEC,
+      target: { name: "Sorties" },
+      over: 2000,
+      sources: { ...fromSorties, spending: [], preselected: L.provision },
+      lines: names,
+      selected: null,
+      amount: 2000,
+    });
+    expect(v.spending).toBeNull();
+    expect(v.note).toBe("Aucune ligne n’a de reste ce mois-ci.");
+    expect(v.savings?.rows).toHaveLength(1);
+  });
+
+  it("names the month in the title away from the current month; no button without an amount", () => {
+    const v = moveSheetView({
+      kind: "future",
+      month: JAN,
+      target: { name: "Sorties" },
+      over: 2000,
+      sources: fromSorties,
+      lines: names,
+      selected: null,
+      amount: null,
+    });
+    expect(v.title).toBe("Prendre sur une autre ligne en janvier");
+    expect(v.button).toBeNull();
+  });
+});
+
+describe("moveButtonLabel", () => {
+  it("keeps the name when it fits in 40 characters", () => {
+    expect(moveButtonLabel(2000, { name: "Cadeaux" })).toBe(
+      `Prendre 20${NB}€ sur Cadeaux`,
+    );
+    // Not a provision: never shortened, never cut.
+    const long = "Abonnement salle de sport du centre-ville";
+    expect(moveButtonLabel(2000, { name: long })).toBe(
+      `Prendre 20${NB}€ sur ${long}`,
+    );
+  });
+});
+
+describe("HOME_COPY", () => {
+  it("holds the section titles and actions in French typography", () => {
+    expect(HOME_COPY).toMatchObject({
+      sections: {
+        lines: "Dépenses courantes",
+        upcoming: "À venir ce mois-ci",
+        unplanned: "Hors plan",
+      },
+      perDay: "par jour",
+      thisWeek: "cette semaine",
+      noLines: "Aucune dépense courante prévue.",
+      addLine: "Ajouter une ligne",
+      nothingDue: "Tout est passé ce mois-ci",
+      emptyTitle: "Prépare ton premier mois",
+      start: "Commencer",
+      resume: "Reprendre les premiers pas",
+      move: "Prendre sur une autre ligne",
+      validate: "Valider",
+      skip: "Pas ce mois-ci",
+      editLine: "Modifier la ligne",
+      undo: "Annuler",
+      backToToday: "Revenir à ce mois-ci",
+      details: "Voir le détail",
+      amountRequired: "Indique un montant",
+      onlineOnly: "Disponible en ligne",
+    });
+  });
+});
