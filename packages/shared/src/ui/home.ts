@@ -37,6 +37,7 @@ import {
   parseIsoDate,
   parseMonthKey,
 } from "../domain/primitives";
+import type { PendingTransfer } from "../domain/transfers";
 import { addMonths } from "../engine/calendar";
 import type { MoveSources } from "../engine/types";
 import { capitalize, monthName } from "../format/dates";
@@ -720,13 +721,6 @@ export function unplannedView(summary: UnplannedSummary): UnplannedView {
 
 // ---- banner ----
 
-export type PendingTransferBannerItem = {
-  amount: Cents;
-  potName: string;
-  /** fromPot: _à reprendre de la poche_; toPot: _à mettre dans la poche_. */
-  direction: "fromPot" | "toPot";
-};
-
 export type BannerInput = {
   /** Operations still unsent after the automatic retries (Android). */
   syncFailed: number;
@@ -734,8 +728,13 @@ export type BannerInput = {
   monthToClose: MonthKey | null;
   /** This week's check-in is due (Phase 6 switches it on). */
   checkIn: { spent: Cents } | null;
-  /** _Virements à faire_ (Phase 4 switches them on). */
-  pendingTransfers: PendingTransferBannerItem[];
+  /**
+   * _Virements à faire_: the pending transfers as stored (done and deleted
+   * ones are left out here).
+   */
+  pendingTransfers: PendingTransfer[];
+  /** Pot names, for _180 € à reprendre de la poche Voyage_. */
+  pots?: { id: Id; name: string }[];
 };
 
 export type HomeBanner = {
@@ -785,15 +784,23 @@ export function bannerFor(input: BannerInput): HomeBanner | null {
       actionLabel: "Faire le point",
     };
   }
-  const transfers = input.pendingTransfers;
+  // One live undone pot payment names its pot; one of another kind (a month
+  // close's) or several are counted (09-content § Home banners).
+  const transfers = input.pendingTransfers.filter(
+    (p) => p.doneAt === null && p.deletedAt === null,
+  );
   if (transfers.length > 0) {
     const [one] = transfers;
+    const potName =
+      transfers.length === 1 && one?.kind === "potRepay"
+        ? input.pots?.find((p) => p.id === one.fromPotId)?.name
+        : undefined;
     const headline =
-      transfers.length === 1 && one
-        ? one.direction === "fromPot"
-          ? `${formatMoney(one.amount)} à reprendre de la poche ${one.potName}`
-          : `${formatMoney(one.amount)} à mettre dans la poche ${one.potName}`
-        : `${transfers.length} virements à faire`;
+      one && potName !== undefined
+        ? `${formatMoney(one.amount)} à reprendre de la poche ${potName}`
+        : transfers.length === 1
+          ? "1 virement à faire"
+          : `${transfers.length} virements à faire`;
     return {
       kind: "pendingTransfers",
       icon: "pending",
