@@ -572,7 +572,90 @@ What it found along the way:
 
 ### Task F4 (orchestrator, after wave 3c merges)
 
-- [ ] Android reads "today" through `deviceToday()` everywhere. Add, the transaction screen, Activity and the sync sheet still use `todayIn(…, new Date())`, so under `EXPO_PUBLIC_POCKET_TODAY` an expense was dated 9 December and listed under _Hier_. Add a test that no screen reads the clock directly.
-- [ ] Android line editor: an invalid save scrolls to the first field to fix and focuses it (patterns R14). A new income line with _Reçu le_ empty used to show its error below the fold, and _Enregistrer_ seemed to do nothing.
-- [ ] Reproduce and fix: over-scrolling at the top of Home switched the month to Novembre.
-- [ ] The black gap (2.5 to 7 s) between the native splash and the animated one on the debug build. Check it on the release build that lane mobile-polish makes; fix it if it shows there.
+- [x] Android reads "today" through `deviceToday()` everywhere. Add, the transaction screen, Activity and the sync sheet still use `todayIn(…, new Date())`, so under `EXPO_PUBLIC_POCKET_TODAY` an expense was dated 9 December and listed under _Hier_. Add a test that no screen reads the clock directly.
+- [x] Android line editor: an invalid save scrolls to the first field to fix and focuses it (patterns R14). A new income line with _Reçu le_ empty used to show its error below the fold, and _Enregistrer_ seemed to do nothing.
+- [x] Reproduce and fix: over-scrolling at the top of Home switched the month to Novembre.
+- [x] The black gap (2.5 to 7 s) between the native splash and the animated one on the debug build. Check it on the release build that lane mobile-polish makes; fix it if it shows there.
+
+### Outcome of wave 3c and Task F4 (orchestrator, 9 December)
+
+All three lanes ran in isolated worktrees (`wf_f7af4956-27e`, 12 agents). Each had one fix round, and each was ready to merge with only nits open.
+
+**web-home-polish** (`cc11ed7`):
+
+- `35eb6e2`: Home's open findings: summary figures in two columns at compact; amounts on one right edge, with the row menu over the row instead of in its own slot; no `schedule` icon on overdue rows; _Modifié après clôture_ once; settings on the switcher's row at 390; the hero speaks only after the user's change (`heroVoice`). `HOME_COPY` gets _Montant réel_, _Montant_, _Date_, _Compte_, _Prévu :_ and _Compte pour_, used by both apps. A _Valider_ retried with a changed amount corrects the stored row.
+- The sidebar's fill stopping at 900px exists only in full-page screenshots: it is sticky and full height in a real window.
+
+**web-plan-activity** (`2a86516`):
+
+- `f68dbcf`: Activity's line header has its schedule summary, _Modifier la ligne_ and _Ajouter_ (`/add?line=`), and the overflow menu with _Changer pour ce mois seulement_, which opens Plan's override dialog with the month fixed.
+- `0109abb` and `5849462`: the line editor registers the app-wide leave guard, so every in-app link, Back and Forward ask before leaving; the guard never cancels its own undo of a Back.
+- `a9f05d6`: a subscription row shows its whole schedule when it fits.
+
+**mobile-polish** (`739c496`):
+
+- `ee51134`: a subscription row of the editor's own line goes back to that editor.
+- `df85e02`: wiring tests for Activity filtered by a line.
+- `47d319e`, `8bc2947` and `0940bdd`: Activity's extended Add button. The label is clipped at the pocket's right edge, and its room is as tall as the pocket, so a 200% font isn't cut.
+- `04ced83`: the line editor leaves with every field still off, so it no longer redraws for 120 to 170 ms before it goes.
+- **Release build measured on emulator-5554:** the editor unmounts 51 to 159 ms after the write's answer and is gone on screen 0.25 to 0.4 s after it. That is under the 500 ms bar, so the dev build's 1.3 s was the dev build.
+
+**Orchestrator, Task F4 and the 3c review nits:**
+
+- `f34c5c4` and `4e68d2e`: every Android screen reads today through `deviceToday()`, and a test fails if a source file calls `todayIn()` itself.
+- `85f5ceb`: an invalid line save scrolls to the first field to fix and sends it accessibility focus (`FieldAnchor`, `revealOffset` tested).
+- `114ea81`: the hero stays silent after a server answer that kept its figure (`heroVoice` _answered_), and a _Valider_ correction keeps its account, because a plain upsert skips due/validate's `transferSameAccount`.
+- `5a1e5bf`: the plan's own formatting.
+- `735e38b`: pulling Home's list refreshes it. Home's scroll view lacked `nestedScrollEnabled`, so Compose's `PullToRefreshBox` never saw the pull (Activity's had it). The F4 emulator check found this; a test now covers every list under `<Refreshable>`.
+- `0a4b109`: an icon button presses only if the finger lifts on it. React Native's default 30dp retention below the button turned a short pull that started on Home's _Mois précédent_ chevron into a switch to novembre.
+- `78b2e6d`: TalkBack focus after an invalid save lands on the field's own input or select, not the anchor's wrapper, which TalkBack can't focus.
+- `7979ff7`: Plan's first content shows without a month switch. The month view's custom entering animation returned nothing to animate on the first mount, and Android left the content laid out but invisible (seen twice on a fresh launch). Entering is attached only after a switcher change. The emulator check passed 4 fresh launches out of 4, and the slide still plays both ways.
+- `5aa1311`: the pull-to-refresh indicator is centred. expo/ui aligns the box's children topStart, so `contentAlignment="topCenter"` is set; the lists still fill the width (pixel diff 0).
+
+**F4 emulator checks** (emulator-5554, server pinned to 10 December):
+
+- Add is dated by the pinned day, listed under _Aujourd’hui_ and stored with `date = 2026-12-10`.
+- An invalid save scrolls _Reçu le_ and its message into view.
+- At 200% font, the extended Add label never shows outside the pocket's curved edge mid-fold, so the 3c clip nit doesn't hold.
+- **Splash on a release build:** no black frames on 3 cold launches. The native splash hands over to the animated one on the same frame, and the first coin frame comes at 2.9 to 3.1 s. The debug build's gap was the dev build. The debug client was reinstalled after the check.
+- A drag that starts on the left-edge chevron and goes right fires Android's own back gesture. That chevron sits in the system's edge zone, which is platform behaviour, not ours.
+
+## Gate (orchestrator, 9 December, on `5aa1311`)
+
+**Local CI:** `pnpm verify --docker` was run in a clean worktree, detached at `5aa1311`. It passed (exit 0):
+
+| Step                                                                      | Result              |
+| ------------------------------------------------------------------------- | ------------------- |
+| Lint, typecheck                                                           | ✓                   |
+| tokens                                                                    | 44 passed           |
+| shared                                                                    | 621 passed, 24 todo |
+| mobile                                                                    | 934 passed          |
+| db                                                                        | 24 passed           |
+| web                                                                       | 931 passed          |
+| Web build                                                                 | ✓                   |
+| Playwright                                                                | 44 + 21 passed      |
+| Android bundle (Metro)                                                    | ✓                   |
+| Production Docker images, throwaway migration, one start of the web image | ✓                   |
+
+**End-to-end check:** the emulator gate on `470a572` covered the roadmap's end-to-end check, with all six checks passing: the golden figures 785,65 € → 743,15 € → 739,95 € offline, then synced, with the server at 73995. The re-checks after Task F4 ran on emulator-5554 at `78b2e6d` and on `5aa1311`'s mobile changes, and all passed:
+
+- pull-to-refresh on Home and Activity, with the indicator centred;
+- a short drag from the chevron no longer switches the month, and a tap still does;
+- after an invalid save, TalkBack focus lands on _Reçu le_;
+- Plan's first view shows its content without a month switch, and the month slide still plays.
+
+**Screenshots:** web at 390 and 1280 were reviewed for wave 3b (two blocking issues, fixed in `470a572`). The F4 emulator screenshots are in the session scratchpad (`f4-emulator/`, `f4b-emulator/`, `f4c-emulator/`).
+
+**Still open:**
+
+- After a month switch on Plan, the group icons, chevrons and ⋮ show as blank circles for a few hundred ms before they fill in. These changes didn't cause it, and it needs its own look.
+- Focus on a required select after an invalid save can't be exercised: every select the editor validates comes pre-filled (Groupe, Vers la poche). The code path is the same as for text fields.
+- The `apps/mobile/AGENTS.md` note on `.env` precedence needs the owner: this session's edit was refused.
+
+**Needs the owner before ship:**
+
+- the push of `phase-3`;
+- the merge into `main`;
+- the deploy, after a production backup on pocket-vps if a migration is destructive;
+- the APK;
+- the `.claude/` isolation change for `pocket-wave.js` and `pocket-lane.md`, which this session can't write.
