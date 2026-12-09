@@ -6,8 +6,8 @@
 // overflow has _Nouvelle ligne_ and _Nouveau groupe_. Offline, Plan is read
 // only: write controls answer with _Pas de connexion. Le plan se modifie en
 // ligne._ While setup is unfinished, _Reprendre les premiers pas_ sits above
-// the groups (Home takes it over later). The _À venir_ segment and the
-// _Abonnements_ icon arrive with later phases.
+// the groups (Home takes it over later). The bar's `autorenew` opens
+// _Abonnements_. The _À venir_ segment arrives with a later phase.
 //
 // Motion (06-motion-haptics): nothing for the first 300 ms of a load, then
 // the skeleton; the content arrives (`Arrival`); a month change slides the
@@ -110,13 +110,21 @@ export function PlanScreen() {
         title={COPY.tabs.plan}
         topLevel
         actions={
-          state.status === "ready" ? (
+          <>
+            {/* Readable offline: Abonnements reads the cache. */}
             <IconButton
-              icon="more_vert"
-              label={PLAN_COPY.moreActions}
-              onPress={() => setMenuOpen(true)}
+              icon="autorenew"
+              label={PLAN_COPY.subscriptions}
+              onPress={() => router.push("/subscriptions")}
             />
-          ) : null
+            {state.status === "ready" ? (
+              <IconButton
+                icon="more_vert"
+                label={PLAN_COPY.moreActions}
+                onPress={() => setMenuOpen(true)}
+              />
+            ) : null}
+          </>
         }
       >
         {state.status === "loading" ? (

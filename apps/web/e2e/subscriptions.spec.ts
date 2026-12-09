@@ -1,0 +1,116 @@
+// Abonnements (subscriptions.md) on the example plan that plan.spec.ts
+// leaves behind: Téléphone, Netflix and Stockage en ligne, every one running
+// from décembre 2026 with no end, so the 12 months from today's month hold
+// 12 + 12 + 1 payments whatever the day the suite runs (phase 3, Task S1).
+// Screenshots: compact and expanded, light and dark (E2E_SHOTS picks the
+// folder).
+import { mkdirSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import { expect, expectAccessible, test } from "./fixtures";
+
+const SHOTS =
+  process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/p3-subscriptions";
+const NB = " ";
+
+async function shoot(page: Page, name: string) {
+  mkdirSync(SHOTS, { recursive: true });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addStyleTag({
+    content: "nextjs-portal { display: none !important; }",
+  });
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(300);
+      await page.screenshot({
+        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        fullPage: true,
+      });
+    }
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+test("the totals, the rows by monthly equivalent, the footer, axe", async ({
+  app: page,
+}) => {
+  await page.goto("/subscriptions");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Abonnements" }),
+  ).toBeVisible();
+
+  const totals = page.getByRole("heading", { level: 2 });
+  await expect(totals).toHaveAccessibleName(
+    `Abonnements${NB}: 31 euros 98 prévus par mois, 383 euros 75 par an, 3 abonnements.`,
+  );
+  await expect(page.getByText(`31,98${NB}€ par mois`)).toBeVisible();
+  await expect(page.getByText(`383,75${NB}€ par an`)).toBeVisible();
+  await expect(page.getByText("3 abonnements", { exact: true })).toBeVisible();
+
+  // Largest monthly equivalent first; the yearly one with its own unit.
+  const rows = page.getByRole("main").getByRole("listitem").getByRole("link");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toHaveAccessibleName(/^Téléphone, 15 euros 99/);
+  await expect(rows.nth(1)).toHaveAccessibleName(/^Netflix, 13 euros 49/);
+  await expect(rows.nth(2)).toHaveAccessibleName(
+    "Stockage en ligne, 29 euros 99 prévus, tous les ans, en mars, prélevé le 20, automatique, soit 2 euros 50 par mois.",
+  );
+  await expect(
+    page.getByText(
+      "Une charge devient un abonnement avec le réglage « Abonnement ».",
+    ),
+  ).toBeVisible();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expectAccessible(page, "Abonnements, expanded");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectAccessible(page, "Abonnements, compact");
+  await shoot(page, "subscriptions");
+});
+
+test("a row opens its line in Plan, whose editor links back", async ({
+  app: page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/subscriptions");
+  await page.getByRole("link", { name: /^Netflix,/ }).click();
+  await expect(page).toHaveURL(/\/plan\?line=[0-9a-f-]+$/);
+  const link = page.getByRole("link", { name: "Voir tous les abonnements" });
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page).toHaveURL(/\/subscriptions$/);
+  await expect(page.getByText(`31,98${NB}€ par mois`)).toBeVisible();
+});
+
+test("the editor's link asks before dropping unsaved changes", async ({
+  app: page,
+}) => {
+  // patterns § Leaving unsaved changes: the helper link leaves the form like
+  // the close button does, so with changes it asks once.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/subscriptions");
+  await page.getByRole("link", { name: /^Netflix,/ }).click();
+  await expect(page).toHaveURL(/\/plan\?line=[0-9a-f-]+$/);
+  const editor = page.getByRole("region", { name: "Détail" });
+  const amount = editor.getByLabel("Montant", { exact: true });
+  await amount.fill("14,99");
+  const link = editor.getByRole("link", { name: "Voir tous les abonnements" });
+  const discard = page.getByRole("alertdialog", {
+    name: "Abandonner les modifications ?",
+  });
+
+  await link.click();
+  await expect(discard).toBeVisible();
+  await expect(page).toHaveURL(/\/plan\?line=/);
+  await discard.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(discard).toBeHidden();
+  await expect(amount).toHaveValue("14,99");
+
+  await link.click();
+  await discard.getByRole("button", { name: "Abandonner" }).click();
+  await expect(page).toHaveURL(/\/subscriptions$/);
+  // Nothing was saved: the totals are still the seed's.
+  await expect(page.getByText(`31,98${NB}€ par mois`)).toBeVisible();
+});

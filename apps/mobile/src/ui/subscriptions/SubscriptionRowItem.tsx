@@ -1,0 +1,113 @@
+// One subscription (subscriptions.md § Android layout; pocket-components
+// § Line row, plan variant): the group avatar, the name and the usual amount
+// in pencil, then the schedule summary and the unit (_par an (2,50 € par
+// mois)_), then _13,49 € d’habitude, 15,99 € en décembre_ when the month is
+// overridden. The summary stays on one line beside the unit: whole segments
+// drop (bounds, mode, day, months), never an ellipsis; the spoken label keeps
+// the full schedule. The row opens the line editor.
+import { fitSegments, joinSegments } from "@pocket/shared";
+import { motion, size, space } from "@pocket/tokens";
+import { useState } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  type TextLayoutEvent,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { textStyle } from "../fonts";
+import { GroupAvatar } from "../plan/GroupAvatar";
+import { MoneyText } from "../pocket/MoneyText";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import type { SubscriptionItem } from "./subscriptions-view";
+
+export function SubscriptionRowItem({
+  item,
+  onPress,
+}: {
+  item: SubscriptionItem;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const { row, group, cents } = item;
+  const max = row.segments.filter((s) => s.kind !== "frequency").length;
+  // Start the fitting over whenever the text or the room changes.
+  const fitKey = `${row.summary}|${width}|${fontScale}`;
+  const [fit, setFit] = useState({ key: fitKey, drop: 0 });
+  const drop = fit.key === fitKey ? fit.drop : 0;
+  const summary = joinSegments(fitSegments(row.segments, drop));
+  const onMetaLayout = (e: TextLayoutEvent) => {
+    if (e.nativeEvent.lines.length > 1 && drop < max)
+      setFit({ key: fitKey, drop: drop + 1 });
+  };
+  const muted = theme.colors.onSurfaceVariant;
+
+  return (
+    <Pressable
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={row.spoken}
+      onPress={onPress}
+      android_ripple={{
+        color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
+      }}
+      style={styles.row}
+    >
+      {group ? <GroupAvatar group={group} size="row" /> : null}
+      <View style={styles.text}>
+        <View style={styles.line}>
+          <Text
+            style={[
+              textStyle("bodyLarge"),
+              styles.grow,
+              { color: theme.colors.onSurface },
+            ]}
+          >
+            {row.name}
+          </Text>
+          <MoneyText cents={cents} kind="planned" amountStyle="body" />
+        </View>
+        <View style={styles.line}>
+          <Text
+            onTextLayout={onMetaLayout}
+            style={[textStyle("bodyMedium"), styles.grow, { color: muted }]}
+          >
+            {summary}
+          </Text>
+          <Text
+            style={[textStyle("bodyMedium"), { color: theme.pocket.pencil }]}
+          >
+            {row.unit}
+          </Text>
+        </View>
+        {row.usual ? (
+          <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+            {row.usual}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: size.listTwoLine,
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+    gap: space[4],
+  },
+  text: { flex: 1, gap: space.half },
+  line: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: space[4],
+  },
+  grow: { flexShrink: 1 },
+});
