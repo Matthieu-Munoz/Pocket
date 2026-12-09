@@ -1,7 +1,13 @@
-// The Plan tab, read-only (plan.md § Android layout: lines). The month
-// switcher, the month's summary figures, then the groups with their totals
-// and their lines. Editing, the _À venir_ segment and the app bar's actions
-// (Abonnements, overflow) arrive with later phases.
+// The Plan tab (plan.md § Android layout: lines). The month switcher, the
+// month's summary figures, then the groups with their totals and their
+// lines. A line opens its editor; each group ends with _Ajouter une ligne_
+// and has its own overflow (_Modifier le groupe_, _Ajouter une ligne_,
+// _Archiver le groupe_, _Supprimer_ when it holds no line); the bar's
+// overflow has _Nouvelle ligne_ and _Nouveau groupe_. Offline, Plan is read
+// only: write controls answer with _Pas de connexion. Le plan se modifie en
+// ligne._ While setup is unfinished, _Reprendre les premiers pas_ sits above
+// the groups (Home takes it over later). The _À venir_ segment and the
+// _Abonnements_ icon arrive with later phases.
 //
 // Motion (06-motion-haptics): nothing for the first 300 ms of a load, then
 // the skeleton; the content arrives (`Arrival`); a month change slides the
@@ -9,12 +15,19 @@
 // (reduced: a cross-fade); a group's rows fade in and out while the groups
 // below move (reduced: rows fade only).
 import {
+  AlertDialog,
+  Text as ComposeText,
+  TextButton,
+} from "@expo/ui/jetpack-compose";
+import {
+  type Group,
   type IsoDate,
   type MonthKey,
   monthSwitcherText,
   monthWords,
 } from "@pocket/shared";
-import { motion, space } from "@pocket/tokens";
+import { motion, size, space } from "@pocket/tokens";
+import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
@@ -29,20 +42,34 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { api } from "@/data/api";
+import { useLocalData } from "@/data/local";
+import { useMonthFigures } from "@/data/month";
+import { refresh } from "@/data/sync";
 import { COPY } from "../copy";
 import { springFor } from "../motion";
 import { EmptyState } from "../pocket/EmptyState";
+import { resumeTarget, rulesForSetup, setupStateOf } from "../setup/route";
+import { setupSteps } from "../setup/steps";
 import { useSharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
+import { IconButton } from "../system/IconButton";
+import { PocketHost } from "../system/PocketHost";
 import { Screen } from "../system/Screen";
+import { useSnackbar } from "../system/snackbar";
+import { useTheme } from "../theme";
 import { ArrivalScope, Arrive } from "./Arrival";
 import { monthDirection, SKELETON_AFTER_MS } from "./choreography";
-import { notStartedYet, PLAN_COPY } from "./copy";
+import { addLineIn, notStartedYet, PLAN_COPY } from "./copy";
 import { EmptyGroup, GroupHeader } from "./GroupHeader";
 import { MonthNote, MonthSwitcher } from "./MonthSwitcher";
+import { BAR_MENU_ANCHOR, type MenuItem, OverflowMenu } from "./OverflowMenu";
 import { PlanLineRow } from "./PlanLineRow";
 import { PlanSkeleton } from "./PlanSkeleton";
 import { PlanSummaryFigures } from "./PlanSummaryFigures";
+import { groupDeletable } from "./plan-actions";
+import { archiveGroupTitle } from "./plan-copy";
 import {
   buildPlanContext,
   monthBounds,
@@ -50,20 +77,71 @@ import {
   planNeedsOnline,
   planView,
 } from "./plan-data";
+import { useOnline, writeErrorMessage } from "./useOnline";
 import { type PlanState, usePlan } from "./usePlan";
+
+/** Plan's writes go online; offline they say so (plan.md § States). */
+function useGuard() {
+  const online = useOnline();
+  const snackbar = useSnackbar();
+  return (action: () => void) => () => {
+    if (online) action();
+    else snackbar.show({ message: PLAN_COPY.offlinePlan });
+  };
+}
+
+const newLine = (group?: string) =>
+  router.push(
+    group
+      ? { pathname: "/plan/line/[id]", params: { id: "new", group } }
+      : { pathname: "/plan/line/[id]", params: { id: "new" } },
+  );
+const openGroup = (id: string) =>
+  router.push({ pathname: "/plan/group/[id]", params: { id } });
 
 export function PlanScreen() {
   const { state, retry } = usePlan();
+  const insets = useSafeAreaInsets();
+  const guard = useGuard();
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <Screen title={COPY.tabs.plan} topLevel>
-      {state.status === "loading" ? (
-        <Loading />
-      ) : state.status === "error" ? (
-        <ErrorState state={state} retry={retry} />
-      ) : (
-        <PlanContent source={state.source} today={state.today} />
-      )}
-    </Screen>
+    <View style={styles.root}>
+      <Screen
+        title={COPY.tabs.plan}
+        topLevel
+        actions={
+          state.status === "ready" ? (
+            <IconButton
+              icon="more_vert"
+              label={PLAN_COPY.moreActions}
+              onPress={() => setMenuOpen(true)}
+            />
+          ) : null
+        }
+      >
+        {state.status === "loading" ? (
+          <Loading />
+        ) : state.status === "error" ? (
+          <ErrorState state={state} retry={retry} />
+        ) : (
+          <PlanContent source={state.source} today={state.today} />
+        )}
+      </Screen>
+      <OverflowMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
+        groups={[
+          [
+            { label: PLAN_COPY.newLine, onPress: guard(() => newLine()) },
+            {
+              label: PLAN_COPY.newGroup,
+              onPress: guard(() => openGroup("new")),
+            },
+          ],
+        ]}
+      />
+    </View>
   );
 }
 
@@ -178,6 +256,9 @@ function PlanContent({
   today: IsoDate;
 }) {
   const reduced = useReducedMotion();
+  const { data } = useLocalData();
+  const guard = useGuard();
+  const snackbar = useSnackbar();
   const bounds = useMemo(
     () => monthBounds(source.rules, today),
     [source, today],
@@ -190,20 +271,127 @@ function PlanContent({
       ? picked
       : bounds.current;
   const [revealed, setRevealed] = useState<MonthKey | null>(null);
+  // Older than the cache: the server's summary gives its amounts online.
+  const needsOnline = planNeedsOnline(month, source, today);
+  const figures = useMonthFigures(month);
+  const serverSummary = needsOnline ? figures.summary : null;
   const view = useMemo(
-    () => planView(month, ctx, { reveal: revealed === month }),
-    [month, ctx, revealed],
+    () =>
+      planView(month, ctx, {
+        reveal: revealed === month,
+        summary: serverSummary ?? undefined,
+      }),
+    [month, ctx, revealed, serverSummary],
   );
+  // Setup left unfinished: where _Reprendre les premiers pas_ goes.
+  const resume = useMemo(() => {
+    if (!data) return null;
+    const state = setupStateOf(data.settings);
+    const steps = setupSteps(today, rulesForSetup(data.rules, today));
+    return resumeTarget(state, steps);
+  }, [data, today]);
   const [collapsed, setCollapsed] = useState(() => new Set(collapsedGroups));
+  const [archiveAsk, setArchiveAsk] = useState<{
+    group: Group;
+    lines: number;
+  } | null>(null);
   /** The group just opened: only its rows fade in (not every group on arrival). */
   const [opened, setOpened] = useState<string | null>(null);
   const axis = useSharedValue(0);
   const slide = sharedAxis(axis, reduced);
 
   if (view.empty) {
-    // Read-only until Phase 3 (R7): the sentence, no button.
-    return <EmptyState icon="edit_note" title={PLAN_COPY.empty} />;
+    return (
+      <EmptyState
+        icon="edit_note"
+        title={PLAN_COPY.empty}
+        action={
+          resume ? (
+            <Button
+              variant="tonal"
+              label={PLAN_COPY.resumeSetup}
+              onPress={() => router.push(resume as `/setup/${string}`)}
+            />
+          ) : (
+            <Button
+              variant="tonal"
+              label={PLAN_COPY.addLine}
+              onPress={guard(() => newLine())}
+            />
+          )
+        }
+      />
+    );
   }
+
+  const archiveGroup = async (group: Group) => {
+    try {
+      await api.groupsArchive({ params: { id: group.id } });
+      await refresh().catch(() => {});
+    } catch (error) {
+      snackbar.show({ message: writeErrorMessage(error) });
+    }
+  };
+  const deleteGroup = async (group: Group) => {
+    try {
+      await api.groupsDelete({ params: { id: group.id } });
+      await refresh().catch(() => {});
+      snackbar.show({
+        message: PLAN_COPY.groupDeleted,
+        action: {
+          label: PLAN_COPY.undo,
+          onPress: () => {
+            api
+              .groupsCreate({
+                body: {
+                  id: group.id,
+                  name: group.name,
+                  icon: group.icon,
+                  color: group.color,
+                  sortOrder: group.sortOrder,
+                },
+              })
+              .then(
+                () => refresh().catch(() => {}),
+                (e) => snackbar.show({ message: writeErrorMessage(e) }),
+              );
+          },
+        },
+      });
+    } catch (error) {
+      snackbar.show({ message: writeErrorMessage(error) });
+    }
+  };
+  const groupMenu = (group: Group): MenuItem[][] => {
+    const lines = ctx.lines.filter(
+      (l) => l.groupId === group.id && l.archivedAt === null,
+    ).length;
+    return [
+      [
+        {
+          label: PLAN_COPY.editGroup,
+          onPress: guard(() => openGroup(group.id)),
+        },
+        {
+          label: PLAN_COPY.addLine,
+          onPress: guard(() => newLine(group.id)),
+        },
+        {
+          label: PLAN_COPY.archiveGroup,
+          onPress: guard(() => setArchiveAsk({ group, lines })),
+        },
+      ],
+      groupDeletable(group.id, ctx.lines)
+        ? [
+            {
+              label: PLAN_COPY.remove,
+              danger: true,
+              onPress: guard(() => void deleteGroup(group)),
+            },
+          ]
+        : [],
+    ];
+  };
 
   const changeMonth = (next: MonthKey) => {
     axis.value = monthDirection(month, next);
@@ -218,8 +406,8 @@ function PlanContent({
     setCollapsed(new Set(collapsedGroups));
   };
   const options = { month, current: bounds.current };
-  // Older than the cache: its carry isn't on the phone (`planNeedsOnline`).
-  const online = planNeedsOnline(month, source, today);
+  // Older than the cache and no server summary (offline): _Disponible en ligne_.
+  const online = needsOnline && serverSummary === null;
   const text = monthSwitcherText(month, today, ctx.rules, { menu: false });
   const footer =
     text.isFuture && view.notStarted && revealed !== month
@@ -239,6 +427,19 @@ function PlanContent({
   }
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      {archiveAsk ? (
+        <ConfirmDialog
+          title={archiveGroupTitle(archiveAsk.group.name, archiveAsk.lines)}
+          confirm={PLAN_COPY.archive}
+          cancel={PLAN_COPY.cancel}
+          onConfirm={() => {
+            const ask = archiveAsk;
+            setArchiveAsk(null);
+            void archiveGroup(ask.group);
+          }}
+          onClose={() => setArchiveAsk(null)}
+        />
+      ) : null}
       <ArrivalScope>
         <Arrive index={0}>
           <MonthSwitcher
@@ -254,6 +455,16 @@ function PlanContent({
           entering={slide.entering}
           exiting={slide.exiting}
         >
+          {resume ? (
+            <View style={styles.resume}>
+              <Button
+                variant="text"
+                icon="arrow_forward"
+                label={PLAN_COPY.resumeSetup}
+                onPress={() => router.push(resume as `/setup/${string}`)}
+              />
+            </View>
+          ) : null}
           {online ? (
             <Arrive index={1}>
               <EmptyState variant="section" title={PLAN_COPY.onlineOnly} />
@@ -280,6 +491,14 @@ function PlanContent({
                     section={section}
                     expanded={expanded}
                     onToggle={() => toggle(section.group.id)}
+                    trailing={
+                      section.group.archivedAt === null ? (
+                        <GroupMenuButton
+                          group={section.group}
+                          items={groupMenu(section.group)}
+                        />
+                      ) : null
+                    }
                   />
                 </Arrive>
                 {expanded ? (
@@ -297,9 +516,26 @@ function PlanContent({
                           group={section.group}
                           options={options}
                           divider={j < section.lines.length - 1}
+                          onPress={() =>
+                            router.push({
+                              pathname: "/plan/line/[id]",
+                              params: { id: p.line.id },
+                            })
+                          }
                         />
                       </Arrive>
                     ))}
+                    {section.group.archivedAt === null ? (
+                      <View style={styles.addLine}>
+                        <Button
+                          variant="text"
+                          icon="add"
+                          label={PLAN_COPY.addLine}
+                          accessibilityLabel={addLineIn(section.group.name)}
+                          onPress={guard(() => newLine(section.group.id))}
+                        />
+                      </View>
+                    ) : null}
                   </Animated.View>
                 ) : null}
               </Animated.View>
@@ -320,7 +556,85 @@ function PlanContent({
   );
 }
 
+/** A group header's `more_vert`, its menu anchored under it. */
+function GroupMenuButton({
+  group,
+  items,
+}: {
+  group: Group;
+  items: MenuItem[][];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <IconButton
+        icon="more_vert"
+        label={`${PLAN_COPY.moreActions}, ${group.name}`}
+        onPress={() => setOpen(true)}
+      />
+      <OverflowMenu
+        open={open}
+        onClose={() => setOpen(false)}
+        anchor={styles.groupMenu}
+        groups={items}
+      />
+    </View>
+  );
+}
+
+/** A two-button confirmation (09-content § Confirmation dialogs). */
+function ConfirmDialog({
+  title,
+  confirm,
+  cancel,
+  onConfirm,
+  onClose,
+}: {
+  title: string;
+  confirm: string;
+  cancel: string;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <PocketHost style={styles.dialogHost}>
+      <AlertDialog
+        onDismissRequest={onClose}
+        colors={{ containerColor: colors.surfaceContainerHigh }}
+      >
+        <AlertDialog.Title>
+          <ComposeText>{title}</ComposeText>
+        </AlertDialog.Title>
+        <AlertDialog.ConfirmButton>
+          <TextButton onClick={onConfirm}>
+            <ComposeText>{confirm}</ComposeText>
+          </TextButton>
+        </AlertDialog.ConfirmButton>
+        <AlertDialog.DismissButton>
+          <TextButton onClick={onClose}>
+            <ComposeText>{cancel}</ComposeText>
+          </TextButton>
+        </AlertDialog.DismissButton>
+      </AlertDialog>
+    </PocketHost>
+  );
+}
+
 const styles = StyleSheet.create({
+  root: { flex: 1 },
+  resume: {
+    alignItems: "flex-start",
+    paddingHorizontal: space[1],
+    marginTop: space[2],
+  },
+  groupMenu: { top: size.touchTarget, right: 0, width: size.touchTarget },
+  dialogHost: { position: "absolute", width: 1, height: 1 },
+  // The icon on the line names (16 + 40 + 16); 12dp padding before it.
+  addLine: {
+    alignItems: "flex-start",
+    paddingStart: space[4] + size.avatar + space[4] - space[3],
+  },
   // Lists end with `space.20` (04-layout § Android compact window).
   content: { paddingBottom: space[20] },
   footer: {
