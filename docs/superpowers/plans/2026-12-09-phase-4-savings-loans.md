@@ -494,6 +494,8 @@ The owner asked to close everything still open, then ship. Each fix below was ma
 
 **Cleaned up:** the four 4b lane worktrees with `lane.sh rm` (their databases dropped), every workflow and agent worktree of waves 4a and 4b, the scratch CI worktree, and the fix agents' databases (`pocket_fix_m4b`, `pocket_fix_m4c`, `pocket_gate_m4`). No Phase 4 server, Metro, `adb reverse`, emulator lock or TalkBack setting is left.
 
+**Closed** (9 December, on the owner's word: "Fully ship the app and close off phase 4 accordingly"): Phase 4 is done. Production runs `1c254dd` with its APK; `main` is ahead only by this plan and the roadmap. Every task box in this plan is ticked, and every finding from the waves and the gate is fixed or moved to the roadmap. The owner gate stays open the way Phases 1 to 3 left theirs: the trip fund is checked, and the loans wait for the owner to enter real ones (or say there are none). It is on the roadmap under Phase 5, _Carried from Phase 4_, so a later session checks it once they're in. `phase-4` stays, locally and on origin.
+
 ## Orchestrator, after wave 4b
 
 Merge, `pnpm verify --docker` in a clean worktree, the gate checks above (emulator and web screenshots one at a time, by a subagent that returns a verdict), _Outcome of wave 4b_ and _Gate_ sections, then ask the owner before pushing, merging into `main`, deploying (backup first: migration `0004` only adds nullable columns, but the backup comes first anyway) and publishing the APK. After the ship, the roadmap's gate needs the owner's real trip fund and loans in production.
