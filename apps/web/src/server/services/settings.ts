@@ -9,6 +9,7 @@ import {
   CONFLICT_MESSAGES,
   changeStartDay,
   DEFAULT_REMINDERS,
+  ERROR_MESSAGES,
   type Id,
   type IsoDate,
   type MonthStartRule,
@@ -22,6 +23,7 @@ import type { z } from "zod";
 import {
   conflict,
   type DbOrTx,
+  invalid,
   isForeignKeyViolation,
   notFound,
   validate,
@@ -87,10 +89,12 @@ export async function patchSettings(
       const accountId = patch.defaultAccountId;
       if (accountId !== undefined) {
         const account = await tx.query.accounts.findFirst({
-          columns: { id: true },
+          columns: { id: true, kind: true },
           where: (a, { eq }) => eq(a.id, accountId),
         });
         if (!account) throw notFound();
+        // Add's default account is never a loan (hardening plan, Decisions).
+        if (account.kind === "loan") throw invalid(ERROR_MESSAGES.invalid);
       }
       const set: Partial<typeof settings.$inferInsert> = {};
       if (patch.defaultAccountId !== undefined) {

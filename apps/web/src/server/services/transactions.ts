@@ -57,7 +57,8 @@ import {
 import { isUniqueViolation } from "./create-once";
 import { requireRules } from "./settings";
 
-const { transactions, transactionTags, tags, lines, monthCloses } = schema;
+const { transactions, transactionTags, tags, lines, monthCloses, pots } =
+  schema;
 
 type Row = typeof transactions.$inferSelect;
 type SQL = ReturnType<typeof sql>;
@@ -472,6 +473,39 @@ async function mapWriteErrors<T>(write: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Each pot sits in its account (hardening plan, Decisions): `potId` and
+ * `paidFromPotId` in `accountId`, `toPotId` in `toAccountId`. 400 when one
+ * doesn't; an unknown pot is a 404.
+ */
+async function checkPots(
+  db: DbOrTx,
+  body: Pick<
+    TransactionUpsert,
+    "accountId" | "potId" | "paidFromPotId" | "toAccountId" | "toPotId"
+  >,
+): Promise<void> {
+  const wanted = (
+    [
+      [body.potId, body.accountId],
+      [body.paidFromPotId, body.accountId],
+      [body.toPotId, body.toAccountId],
+    ] as const
+  ).filter((pair): pair is readonly [Id, Id | null] => pair[0] !== null);
+  if (wanted.length === 0) return;
+  const rows = await db
+    .select({ id: pots.id, accountId: pots.accountId })
+    .from(pots)
+    .where(sql`${pots.id} in ${list(wanted.map(([potId]) => potId))}`)
+    .for("key share");
+  const accountOf = new Map(rows.map((r) => [r.id, r.accountId]));
+  for (const [potId, accountId] of wanted) {
+    const owner = accountOf.get(potId);
+    if (owner === undefined) throw notFound();
+    if (owner !== accountId) throw invalid(ERROR_MESSAGES.invalid);
+  }
+}
+
 export type UpsertOptions = {
   /** Today in Europe/Paris, read once by the caller. */
   today: IsoDate;
@@ -496,6 +530,7 @@ export async function putTransaction(
   return mapWriteErrors(() =>
     db.transaction(async (tx) => {
       const rules = await requireRules(tx);
+      await checkPots(tx, body);
       const notes: TransactionNote[] = [];
 
       let lineId = body.lineId;

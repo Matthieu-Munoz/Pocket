@@ -7,6 +7,7 @@ import {
   accountCreateSchema,
   accountPatchSchema,
   CONFLICT_MESSAGES,
+  ERROR_MESSAGES,
   type Id,
   newId,
 } from "@pocket/shared";
@@ -22,9 +23,9 @@ import {
 } from "@/server/api";
 import { withAccountBalances } from "./balances";
 import { type Created, createOnce } from "./create-once";
-import { claimDefaultAccount } from "./settings";
+import { claimDefaultAccount, ensureSettings } from "./settings";
 
-const { accounts } = schema;
+const { accounts, transactions } = schema;
 
 export async function listAccounts(
   db: Db,
@@ -83,7 +84,11 @@ export async function createAccount(
   return (await createAccountOnce(db, input)).row;
 }
 
-/** A savings account that holds pots can't become another kind (a pot lives in a savings account). */
+/**
+ * A savings account that holds pots can't become another kind (a pot lives in
+ * a savings account). The default account can't become a loan, and an
+ * account with transactions can't move between loan and another kind: 409.
+ */
 export async function patchAccount(
   db: Db,
   id: Id,
@@ -98,6 +103,22 @@ export async function patchAccount(
       where: (p, { eq }) => eq(p.accountId, id),
     });
     if (pot) throw conflict(CONFLICT_MESSAGES.potNeedsSavingsAccount);
+  }
+  if (patch.kind && (patch.kind === "loan") !== (current.kind === "loan")) {
+    // Hardening plan, Decisions: 09-content has no sentence for these yet.
+    if (patch.kind === "loan") {
+      const { defaultAccountId } = await ensureSettings(db);
+      if (defaultAccountId === id) throw conflict(ERROR_MESSAGES.invalid);
+    }
+    // A loan's transactions mean what is owed; anything else's, what is held.
+    const [used] = await db
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(
+        sql`${transactions.accountId} = ${id} or ${transactions.toAccountId} = ${id}`,
+      )
+      .limit(1);
+    if (used) throw conflict(ERROR_MESSAGES.invalid);
   }
   const [row] = await db
     .update(accounts)
