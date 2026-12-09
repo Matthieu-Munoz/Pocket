@@ -219,19 +219,41 @@ export function markAttempted(q: QueueState, opIds: Id[]): QueueState {
  * server says it never did. It leaves the queue without going to `sent`, so
  * it never counts as the transaction being on the server (an undo then
  * queues no `tx.restore` the server would reject forever).
+ *
+ * A delete that settles (`ok` or `not_found`) supersedes the ops before it
+ * for its transaction that failed (a create sent, timed out, then rejected
+ * in the same answer as the delete behind it): they leave with it, as
+ * `enqueueDelete` drops the ones already failed, or the row would come back.
  */
 export function applyResults(q: QueueState, results: SyncResult[]): QueueState {
   const byOpId = new Map(results.map((r) => [r.opId, r]));
-  const pending: QueuedOp[] = [];
+  const kept: { o: QueuedOp; at: number }[] = [];
   const sent = [...q.sent];
-  for (const o of q.pending) {
+  /** Transaction → position of its last settled delete. */
+  const settled = new Map<Id, number>();
+  q.pending.forEach((o, at) => {
     const result = byOpId.get(o.op.opId);
-    if (!result) pending.push(o);
+    if (!result) kept.push({ o, at });
     else if (result.status === "ok") sent.push({ ...o, failure: null });
-    else if (result.code === "not_found" && o.op.kind === "tx.delete") continue;
-    else
-      pending.push({ ...o, failure: result.reason ?? ERROR_MESSAGES.invalid });
-  }
+    else if (result.code === "not_found" && o.op.kind === "tx.delete") {
+      /* done */
+    } else
+      kept.push({
+        o: { ...o, failure: result.reason ?? ERROR_MESSAGES.invalid },
+        at,
+      });
+    if (
+      o.op.kind === "tx.delete" &&
+      (result?.status === "ok" || result?.code === "not_found")
+    )
+      settled.set(o.op.id, at);
+  });
+  const superseded = ({ o, at }: { o: QueuedOp; at: number }) => {
+    const id = txIdOf(o.op);
+    const deleteAt = id === null ? undefined : settled.get(id);
+    return deleteAt !== undefined && at < deleteAt && o.failure !== null;
+  };
+  const pending = kept.filter((k) => !superseded(k)).map((k) => k.o);
   return { ...q, pending, sent };
 }
 

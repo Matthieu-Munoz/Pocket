@@ -361,6 +361,41 @@ describe("sending the queue", () => {
     expect(store.getLocal().data?.failures[T1]?.reason).toBe("Compte supprimé");
   });
 
+  it("a delete behind a create that times out then is rejected takes the failed create with it", async () => {
+    const store = makeStore({ engine: undefined });
+    await storage.saveCache(bootstrapFixture());
+    await store.start();
+    const balance = () =>
+      store
+        .getLocal()
+        .data?.accounts.find((a) => a.id === ids.accounts.compteCourant)
+        ?.balance;
+    const before = balance();
+
+    // C goes out and never gets an answer; D is queued behind it.
+    server.setMode(new ApiError(0, "network", "x"));
+    await store.saveTransaction(T1, upsertBody());
+    await flush();
+    server.setMode("ok");
+    server.rejectWhen((op) =>
+      op.kind === "tx.upsert"
+        ? { code: "invalid", reason: "Compte supprimé" }
+        : { code: "not_found" },
+    );
+    await store.deleteTransaction(T1);
+    await flush();
+    expect(server.batches.at(-1)?.map((op) => op.kind)).toEqual([
+      "tx.upsert",
+      "tx.delete",
+    ]);
+
+    const shown = tx(store, T1);
+    expect(shown === undefined || shown.deletedAt !== null).toBe(true);
+    expect(await storage.loadQueue()).toEqual(emptyQueue());
+    expect(store.getStatus()).toEqual({ state: "idle", queued: 0, failed: 0 });
+    expect(balance()).toBe(before);
+  });
+
   it("only the code says not_found: a delete rejected with that text alone stays failed", async () => {
     const store = await cachedStore();
     server.rejectWhen((op) =>

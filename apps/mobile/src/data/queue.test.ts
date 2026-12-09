@@ -311,7 +311,7 @@ describe("enqueueDelete and undoDelete", () => {
     expect(sendable(undone)).toEqual([]);
   });
 
-  it("a tx.delete answered not_found with nothing parked leaves nothing to undo", () => {
+  it("a tx.delete answered not_found takes the create rejected before it along: nothing is left", () => {
     const ctx = context([]);
     let q = enqueueUpsert(emptyQueue(), NEW, upsertBody(), ctx);
     q = markAttempted(q, [tid("a1")]);
@@ -321,9 +321,24 @@ describe("enqueueDelete and undoDelete", () => {
       { opId: tid("a1"), status: "rejected", reason: "Compte supprimé" },
       { opId: tid("a2"), status: "rejected", code: "not_found" },
     ]);
+    expect(q).toEqual(emptyQueue());
+    expect(kinds(undoDelete(q, NEW, ctx))).toEqual([]);
+  });
+
+  it("a delete answered ok takes the ops rejected before it too, and keeps later ones", () => {
+    const ctx = context();
+    let q = enqueueUpsert(emptyQueue(), ON_SERVER, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = enqueueDelete(q, ON_SERVER, ctx);
+    q = enqueueUpsert(q, NEW, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a2"), tid("a3")]);
+    q = applyResults(q, [
+      { opId: tid("a1"), status: "rejected", reason: "Compte supprimé" },
+      { opId: tid("a2"), status: "ok" },
+      { opId: tid("a3"), status: "rejected", reason: "Compte supprimé" },
+    ]);
     expect(kinds(q)).toEqual([`tx.upsert:${NEW}`]);
-    expect(q.sent).toEqual([]);
-    expect(kinds(undoDelete(q, NEW, ctx))).toEqual([`tx.upsert:${NEW}`]);
+    expect(q.sent.map((o) => o.op.opId)).toEqual([tid("a2")]);
   });
 
   it("not_found on any other op is a failure like the others", () => {
