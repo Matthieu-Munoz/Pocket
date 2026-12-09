@@ -30,6 +30,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { MoneyText } from "../pocket/MoneyText";
@@ -38,6 +39,7 @@ import { Button } from "../system/Button";
 import { Chip } from "../system/Chip";
 import { DateField } from "../system/DateField";
 import { Icon } from "../system/Icon";
+import { NotesField } from "../system/NotesField";
 import { PocketHost } from "../system/PocketHost";
 import type { PocketTone } from "../system/pocket-shape";
 import { SearchField } from "../system/SearchField";
@@ -196,7 +198,12 @@ export function AccountSheet({
   );
 }
 
-/** A pot in the picker: its avatar, its name, what it can still cover (an empty one disabled). */
+/**
+ * A pot in the picker: its avatar, its name, what it can still cover (an
+ * empty one disabled). The name wraps between words, never clamped; from
+ * 130 % (`stacksAt`, as Comptes' rows) the amount goes under it so the name
+ * has the row's width (10-accessibility § Text size and zoom).
+ */
 export type PotRowItem = PotChoice & { tone: PocketTone };
 
 function PotPickRow({
@@ -209,7 +216,12 @@ function PotPickRow({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const stacked = stacksAt(fontScale);
   const muted = theme.colors.onSurfaceVariant;
+  const amount = pot.disabled ? null : (
+    <MoneyText cents={pot.available} kind="real" amountStyle="small" />
+  );
   const spoken = pot.disabled
     ? `${pot.name}, ${ACCOUNTS_COPY.potEmpty}`
     : `${pot.name}, ${spokenMoney(pot.available)}`;
@@ -232,7 +244,6 @@ function PotPickRow({
       <PotAvatar tone={pot.tone} size="row" />
       <View style={styles.rowLabel}>
         <Text
-          numberOfLines={1}
           style={[
             textStyle("bodyLarge"),
             {
@@ -249,10 +260,9 @@ function PotPickRow({
             {pot.supporting}
           </Text>
         ) : null}
+        {stacked ? amount : null}
       </View>
-      {pot.disabled ? null : (
-        <MoneyText cents={pot.available} kind="real" amountStyle="small" />
-      )}
+      {stacked ? null : amount}
       {selected ? (
         <Icon
           name="check"
@@ -554,10 +564,12 @@ export function OptionsSheet({
             style={{ maxHeight: height * 0.6 }}
             contentContainerStyle={styles.form}
           >
-            <TextField
+            {/* The notes field (pocket-controls § Text field family): the
+                placeholder and the text wrap at any font size. */}
+            <NotesField
               label={ADD_COPY.description}
               value={description}
-              onChangeText={onDescription}
+              onChange={onDescription}
               placeholder={ADD_COPY.descriptionPlaceholder}
               autoFocus={focus === "description"}
               maxLength={200}

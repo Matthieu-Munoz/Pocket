@@ -13,6 +13,7 @@ export type NotesFieldProps = {
   placeholder?: string;
   supportingText?: string | null;
   errorText?: string | null;
+  autoFocus?: boolean;
   testID?: string;
 };
 
@@ -25,6 +26,7 @@ export function NotesField({
   placeholder,
   supportingText,
   errorText,
+  autoFocus,
   testID,
 }: NotesFieldProps) {
   return (
@@ -37,6 +39,7 @@ export function NotesField({
       placeholder={placeholder}
       supportingText={supportingText}
       errorText={errorText}
+      autoFocus={autoFocus}
       multiline
       minHeight={size.textField * 2}
       testID={testID}

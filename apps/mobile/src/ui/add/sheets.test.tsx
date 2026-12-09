@@ -3,7 +3,7 @@
 // content and its width from the sheet. Matching both axes sized the sheet's
 // content to its own widest child, so _Plus d’options_ showed narrower than
 // the screen with a wider margin on the end side.
-import type { MonthKey } from "@pocket/shared";
+import type { Cents, Id, MonthKey } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
@@ -47,7 +47,14 @@ vi.mock("../system/PocketHost", async () => {
 });
 const nothing = () => null;
 vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: nothing }));
-vi.mock("../pocket/MoneyText", () => ({ MoneyText: nothing }));
+vi.mock("../pocket/MoneyText", async () => {
+  const { Text } = await import("@/test/native-host");
+  return {
+    MoneyText: ({ cents }: { cents: number }) => (
+      <Text testID="money">{String(cents)}</Text>
+    ),
+  };
+});
 vi.mock("../system/Button", async () => {
   const { Pressable, Text } = await import("@/test/native-host");
   return {
@@ -64,7 +71,27 @@ vi.mock("../system/Icon", () => ({ Icon: nothing }));
 vi.mock("../system/SearchField", () => ({ SearchField: nothing }));
 vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
 vi.mock("../system/Switch", () => ({ Switch: nothing }));
-vi.mock("../system/TextField", () => ({ TextField: nothing }));
+// The fields record what they're given: their label, multi-line or not.
+vi.mock("../system/TextField", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    TextField: ({
+      label,
+      multiline,
+    }: {
+      label: string;
+      multiline?: boolean;
+    }) => <View testID={`field:${label}`} multiline={multiline === true} />,
+  };
+});
+vi.mock("../system/NotesField", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    NotesField: ({ label }: { label: string }) => (
+      <View testID={`field:${label}`} multiline />
+    ),
+  };
+});
 vi.mock("./PotAvatar", () => ({ PotAvatar: nothing }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
@@ -119,5 +146,100 @@ describe("Plus d’options", () => {
       expect(at.id).not.toBe(scroll.id);
       at = tree.parentOf(at);
     }
+  });
+});
+
+// At 200 % a pot's name was clamped to one line ('Éparg…', 'Provisio…')
+// beside its amount. The name wraps between words and is never clamped;
+// from 130 % (`stacksAt`, as Comptes' rows) the amount goes under the name
+// so the name has the row's width. The amount is always whole.
+const pots = [
+  {
+    id: "pot-1" as Id,
+    name: "Épargne générale",
+    accountId: "acc-1" as Id,
+    available: 408000 as Cents,
+    disabled: false,
+    supporting: null,
+    tone: "brand" as const,
+  },
+  {
+    id: "pot-2" as Id,
+    name: "Provision assurance auto",
+    accountId: "acc-1" as Id,
+    available: 11668 as Cents,
+    disabled: false,
+    supporting: null,
+    tone: "brand" as const,
+  },
+];
+
+function renderOptions(over: { pot?: boolean } = {}) {
+  return render(
+    <OptionsSheet
+      description=""
+      onDescription={() => {}}
+      tags={[]}
+      onTags={() => {}}
+      recentTags={[]}
+      refund={false}
+      onRefund={() => {}}
+      pot={
+        over.pot
+          ? { pots, selectedId: "pot-1" as Id, locked: false, onPick: () => {} }
+          : null
+      }
+      countsFor={"2026-12" as MonthKey}
+      countsForChoices={["2026-11" as MonthKey, "2026-12" as MonthKey]}
+      onCountsFor={() => {}}
+      focus={null}
+      onClose={() => {}}
+    />,
+  );
+}
+
+describe.each([1, Math.fround(1.3), 2])(
+  "Pot rows at font scale %s",
+  (scale) => {
+    it("never clamp a pot's name", () => {
+      device.fontScale = scale;
+      const tree = renderOptions({ pot: true });
+      for (const p of pots) {
+        const name = tree.text(p.name);
+        expect(name.props.numberOfLines).toBeUndefined();
+        expect(name.props.ellipsizeMode).toBeUndefined();
+      }
+    });
+
+    it("put the amount under the name from 130 %, beside it below", () => {
+      device.fontScale = scale;
+      const tree = renderOptions({ pot: true });
+      const name = tree.text("Provision assurance auto");
+      const money = tree.text("11668");
+      const row = tree.nodes.find(
+        (n) =>
+          n.type === "Pressable" &&
+          String(n.props.accessibilityLabel).startsWith("Provision"),
+      );
+      if (!row) throw new Error("no pot row");
+      const holder = tree.commonParent(name, money);
+      if (Math.round(scale * 100) >= 130) expect(holder.id).not.toBe(row.id);
+      else expect(holder.id).toBe(row.id);
+    });
+  },
+);
+
+// The description's placeholder (_Ajouter une description_) was cut at
+// 200 % in a one-line field. It's the notes field the design gives it
+// (pocket-controls § Text field family: Description, multi-line, 4 lines
+// visible), so the placeholder and the text wrap.
+describe("Plus d’options' description", () => {
+  it("is a multi-line field", () => {
+    device.fontScale = 2;
+    const tree = renderOptions();
+    const field = tree.nodes.find(
+      (n) => n.props.testID === "field:Description",
+    );
+    expect(field?.props.multiline).toBe(true);
   });
 });

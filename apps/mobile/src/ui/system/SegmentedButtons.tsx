@@ -18,18 +18,20 @@
 // once. Keyboard focus (R18): an inset 2dp ring, `primary`, or
 // `onPrimaryContainer` on the selected fill, over a 10% focus layer.
 //
-// Large text (10-accessibility § Text size and zoom: rows reflow from 130 %,
-// nothing truncated). From 130 % (`stacksAt`) the segments stack,
-// as buttons that don't fit at a large font scale do (system-components §
-// Dialogs): each a 48dp row of the group's full width, its label unclamped,
-// the pill's ends at the top and the bottom. They go back to a row only
-// when each label's one-line width, measured on hidden copies, fits its
-// equal share with the check beside it (`segmentsFit`: Plan's two segments
-// at 200 %). Below 130 % they stay a row of one-line labels.
+// Fitting (10-accessibility § Text size and zoom: nothing truncated). Each
+// label's one-line width and the row's are measured on hidden copies
+// (`useSegmentWidths`). A selected segment whose label and check don't fit
+// its equal share drops the check (`checkFits`: Add's _Dépense_ beside close
+// on a 360dp screen); its fill and checked state still mark it. When a label
+// doesn't fit its share even without the check (`segmentsFit`), the segments
+// stack, as buttons that don't fit at a large font scale do
+// (system-components § Dialogs): each a 48dp row of the group's full width,
+// its label unclamped, the pill's ends at the top and the bottom. From 130 %
+// (`stacksAt`) they stack until measured to fit (Plan's two segments fit a
+// row at 200 %); below, they stay a row until measured not to.
 import { corner, motion, size, space } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import {
-  type LayoutChangeEvent,
   Pressable,
   StyleSheet,
   Text,
@@ -50,10 +52,11 @@ import { useTheme } from "../theme";
 import { type Theme, withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
-import { segmentsFit } from "./segment-fit";
+import { checkFits, segmentsFit } from "./segment-fit";
 import { segmentFocusRing, segmentLook } from "./selection-look";
 import { SEGMENT_INSET } from "./target-layout";
 import { useReducedMotion } from "./useReducedMotion";
+import { useSegmentWidths } from "./useSegmentWidths";
 
 const FILL_SPRING = {
   ...springFor(motion.expressive.effectsFast),
@@ -62,8 +65,6 @@ const FILL_SPRING = {
 const CHECK_SPRING = springFor(motion.expressive.spatialFast);
 /** Stacked, the group's ends keep the pill's rounding: half a segment's height. */
 const STACKED_END = size.touchTarget / 2;
-
-type Measure = { key: string; row: number; labels: (number | undefined)[] };
 
 export type SegmentOption<V extends string> = {
   value: V;
@@ -99,34 +100,16 @@ export function SegmentedButtons<V extends string>({
   const last = options.length - 1;
   // The row's width and each label's one-line width, measured again when
   // the labels, the window or the font scale change.
-  const key = `${options.map((o) => o.label).join("|")}|${width}|${fontScale}`;
-  const [measure, setMeasure] = useState<Measure>({
-    key,
-    row: 0,
-    labels: [],
-  });
-  const measured = measure.key === key ? measure : { key, row: 0, labels: [] };
-  const fit = segmentsFit(
-    measured.row,
-    options.map((_, i) => measured.labels[i]),
+  const { row, labels, onRow, onLabel } = useSegmentWidths(
+    `${options.map((o) => o.label).join("|")}|${width}|${fontScale}`,
   );
-  const large = stacksAt(fontScale);
-  const stacked = large && fit !== true;
-  const update = (change: (m: Measure) => Measure) =>
-    setMeasure((m) => change(m.key === key ? m : { key, row: 0, labels: [] }));
-  const onRow = (e: LayoutChangeEvent) => {
-    const row = e.nativeEvent.layout.width;
-    update((m) => (m.row === row ? m : { ...m, row }));
-  };
-  const onLabel = (i: number) => (e: LayoutChangeEvent) => {
-    const w = e.nativeEvent.layout.width;
-    update((m) => {
-      if (m.labels[i] === w) return m;
-      const labels = [...m.labels];
-      labels[i] = w;
-      return { ...m, labels };
-    });
-  };
+  const widths = options.map((_, i) => labels[i]);
+  const fit = segmentsFit(
+    row,
+    widths,
+    options.map((o) => o.icon !== undefined),
+  );
+  const stacked = stacksAt(fontScale) ? fit !== true : fit === false;
   const labelStyle = textStyle("labelLarge");
   return (
     <View
@@ -137,21 +120,19 @@ export function SegmentedButtons<V extends string>({
       style={stacked ? styles.column : styles.row}
     >
       {/* Each label on one line at its own width, unseen: what it needs. */}
-      {large ? (
-        <View pointerEvents="none" style={styles.measure}>
-          {options.map((option, i) => (
-            <Text
-              key={option.value}
-              onLayout={onLabel(i)}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              style={labelStyle}
-            >
-              {option.label}
-            </Text>
-          ))}
-        </View>
-      ) : null}
+      <View pointerEvents="none" style={styles.measure}>
+        {options.map((option, i) => (
+          <Text
+            key={option.value}
+            onLayout={onLabel(i)}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={labelStyle}
+          >
+            {option.label}
+          </Text>
+        ))}
+      </View>
       {options.map((option, i) => (
         <Segment
           key={option.value}
@@ -160,6 +141,9 @@ export function SegmentedButtons<V extends string>({
           first={i === 0}
           last={i === last}
           stacked={stacked}
+          check={
+            checkFits(row, stacked ? 1 : options.length, widths[i]) === true
+          }
           disabled={disabled}
           theme={theme}
           onSelect={() => onChange(option.value)}
@@ -175,6 +159,7 @@ function Segment<V extends string>({
   first,
   last,
   stacked,
+  check: checkFitting,
   disabled,
   theme,
   onSelect,
@@ -185,6 +170,8 @@ function Segment<V extends string>({
   last: boolean;
   /** One segment a row, full width (the labels don't fit side by side). */
   stacked: boolean;
+  /** The check fits beside the label (measured); without it, no slot opens. */
+  check: boolean;
   disabled: boolean;
   theme: Theme;
   onSelect: () => void;
@@ -215,7 +202,9 @@ function Segment<V extends string>({
   const labelColor = useAnimatedStyle(() => ({
     color: interpolateColor(fill.value, [0, 1], [rest.content, chosen.content]),
   }));
-  // Without an icon of its own the check's slot opens (at once when reduced).
+  // An option's own icon keeps its slot; otherwise the check's slot opens
+  // (at once when reduced) where the check fits, and never where it doesn't.
+  const hasSlot = option.icon !== undefined || checkFitting;
   const slot = useAnimatedStyle(() => ({
     width: option.icon
       ? size.iconInline
@@ -276,24 +265,26 @@ function Segment<V extends string>({
             ...radii,
           ]}
         >
-          <Animated.View style={[styles.slot, slot]}>
-            {option.icon ? (
-              <Animated.View style={[StyleSheet.absoluteFill, iconOut]}>
+          {hasSlot ? (
+            <Animated.View style={[styles.slot, slot]}>
+              {option.icon ? (
+                <Animated.View style={[StyleSheet.absoluteFill, iconOut]}>
+                  <Icon
+                    name={option.icon}
+                    size={size.iconInline}
+                    color={look.content}
+                  />
+                </Animated.View>
+              ) : null}
+              <Animated.View style={[styles.check, checkIn]}>
                 <Icon
-                  name={option.icon}
+                  name="check"
                   size={size.iconInline}
-                  color={look.content}
+                  color={chosen.content}
                 />
               </Animated.View>
-            ) : null}
-            <Animated.View style={[styles.check, checkIn]}>
-              <Icon
-                name="check"
-                size={size.iconInline}
-                color={chosen.content}
-              />
             </Animated.View>
-          </Animated.View>
+          ) : null}
           <Animated.Text
             // Stacked, a label has the whole width and is never clamped.
             numberOfLines={stacked ? undefined : 1}
