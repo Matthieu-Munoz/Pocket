@@ -3,6 +3,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { LineOverride } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
+import type { Transaction } from "../domain/transactions";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
 import {
@@ -23,6 +24,78 @@ import {
 const DEC = "2026-12" as MonthKey;
 const today = W.today as IsoDate;
 const input = buildMonthInput(W, DEC);
+const L = X.lines;
+
+let seq = 0;
+/** A live manual expense of 10 € on Compte courant, dated today, unless overridden. */
+function tx(
+  overrides: Partial<Omit<Transaction, "date">> & { date?: string },
+): Transaction {
+  seq += 1;
+  return {
+    id: `01939a00-0000-7000-8000-${seq.toString(16).padStart(12, "e")}` as Id,
+    type: "expense",
+    amount: 1000,
+    date: today,
+    countsFor: null,
+    accountId: X.accounts.compteCourant,
+    potId: null,
+    toAccountId: null,
+    toPotId: null,
+    lineId: null,
+    description: null,
+    paidFromPotId: null,
+    tags: [],
+    beforePocket: false,
+    source: "manual",
+    occurrenceMonth: null,
+    deletedAt: null,
+    clientOpId: null,
+    createdAt: "2026-12-10T18:00:00.000Z",
+    updatedAt: "2026-12-10T18:00:00.000Z",
+    ...overrides,
+  } as Transaction;
+}
+
+/** A month override (December unless given). */
+function override(
+  lineId: Id,
+  amount: number,
+  month: MonthKey = DEC,
+): LineOverride {
+  seq += 1;
+  return {
+    id: `01939a00-0000-7000-8000-${seq.toString(16).padStart(12, "f")}` as Id,
+    lineId,
+    month,
+    amount,
+    createdAt: "2026-12-10T18:00:00.000Z",
+    updatedAt: "2026-12-10T18:00:00.000Z",
+  };
+}
+
+/** The December input with extra transactions and overrides. */
+const withData = (
+  extra: { transactions?: Transaction[]; overrides?: LineOverride[] },
+  base = input,
+) => ({
+  ...base,
+  transactions: [...base.transactions, ...(extra.transactions ?? [])],
+  overrides: [...base.overrides, ...(extra.overrides ?? [])],
+});
+
+const GOLDEN = {
+  expectedIncome: 258000,
+  carriedIn: 1800,
+  committed: 151765,
+  spent: 29470,
+  beforePocketSpent: 0,
+  leftToSpend: 78565,
+  perDay: 3021,
+  leftThisWeek: 12086,
+  daysLeft: 26,
+  daysLeftInWeek: 4,
+};
 
 describe("month: the golden test (roadmap §2.3, example world, today 2026-12-10)", () => {
   it("has the golden month and week (fixture adapter, live now)", () => {
@@ -33,13 +106,13 @@ describe("month: the golden test (roadmap §2.3, example world, today 2026-12-10
     });
   });
 
-  // Unskip in Phase 3 (engine-month): these are the exact figures to reach.
-  it.skip("left to spend is 785,65 €, 30,21 € a day, 120,86 € this week", () => {
+  it("left to spend is 785,65 €, 30,21 € a day, 120,86 € this week", () => {
     expect(leftToSpend(input, today)).toEqual({
       expectedIncome: 258000, // Salaire 2 400 + Titres-restaurant 180
       carriedIn: 1800, // Cadeaux rollover +30, late change −12
       committed: 151765, // bills 1 188,48 (Électricité at its planned 68 €) + savings 329,17
       spent: 29470,
+      beforePocketSpent: 0,
       leftToSpend: 78565,
       perDay: 3021, // floor(78565 ÷ 26)
       leftThisWeek: 12086, // floor(78565 × 4 ÷ 26)
@@ -68,7 +141,262 @@ describe("month: the golden test (roadmap §2.3, example world, today 2026-12-10
     });
   });
 
-  it.todo("Ordinateur is left out of every golden figure");
+  it("Ordinateur is left out of every golden figure", () => {
+    expect(input.lines.some((l) => l.id === L.ordinateur)).toBe(false);
+    expect(input.transactions.some((t) => t.lineId === L.ordinateur)).toBe(
+      false,
+    );
+    // With it, its December payment (300 €, settled) would be committed too.
+    const withOrdinateur = {
+      ...input,
+      lines: W.lines,
+      transactions: W.transactions,
+    };
+    expect(leftToSpend(withOrdinateur, today)).toMatchObject({
+      committed: 151765 + 30000,
+      leftToSpend: 78565 - 30000,
+    });
+  });
+});
+
+describe("month: leftToSpend (phase 3 plan Task E1)", () => {
+  it("is 0 a day and 0 this week when nothing is left", () => {
+    // 785,65 € of hors plan spending today brings the hero to exactly 0.
+    const zero = withData({ transactions: [tx({ amount: 78565 })] });
+    expect(leftToSpend(zero, today)).toMatchObject({
+      spent: 29470 + 78565,
+      leftToSpend: 0,
+      perDay: 0,
+      leftThisWeek: 0,
+    });
+  });
+
+  it("is 0 a day and 0 this week when the hero is negative (−48 €)", () => {
+    const negative = withData({ transactions: [tx({ amount: 78565 + 4800 })] });
+    expect(leftToSpend(negative, today)).toMatchObject({
+      leftToSpend: -4800,
+      perDay: 0,
+      leftThisWeek: 0,
+    });
+  });
+
+  it("puts everything left on the last day of the month (4 janvier)", () => {
+    const last = leftToSpend(input, "2027-01-04" as IsoDate);
+    expect(last).toMatchObject({
+      leftToSpend: 78565,
+      daysLeft: 1,
+      daysLeftInWeek: 1,
+      perDay: 78565,
+      leftThisWeek: 78565,
+    });
+  });
+
+  it("counts a settled bill at its actual: Électricité validated at 71,20 €", () => {
+    const validated = withData({
+      transactions: [
+        tx({ lineId: L.electricite, amount: 7120, source: "due" }),
+      ],
+    });
+    expect(leftToSpend(validated, today)).toMatchObject({
+      committed: 152085,
+      spent: 29470,
+      leftToSpend: 78565 - 320,
+    });
+  });
+
+  it("adds income with no line to expected income", () => {
+    const bonus = withData({
+      transactions: [tx({ type: "income", amount: 5000 })],
+    });
+    expect(leftToSpend(bonus, today)).toMatchObject({
+      expectedIncome: 263000,
+      leftToSpend: 78565 + 5000,
+    });
+  });
+
+  it("counts a settled income line at its actual", () => {
+    // Salaire came in 20 € short: 2 380 € instead of 2 400 €.
+    const short = {
+      ...input,
+      transactions: input.transactions.map((t) =>
+        t.id === X.transactions.salaire ? { ...t, amount: 238000 } : t,
+      ),
+    };
+    expect(leftToSpend(short, today)).toMatchObject({
+      expectedIncome: 256000,
+      leftToSpend: 78565 - 2000,
+    });
+  });
+
+  it("lowers spent by a refund, on a line or hors plan", () => {
+    const refunds = withData({
+      transactions: [
+        tx({ type: "refund", amount: 1500, lineId: L.sorties }),
+        tx({ type: "refund", amount: 500 }),
+      ],
+    });
+    expect(leftToSpend(refunds, today)).toMatchObject({
+      spent: 29470 - 2000,
+      leftToSpend: 78565 + 2000,
+    });
+  });
+
+  it("leaves out an expense paid from a pot", () => {
+    const fromPot = withData({
+      transactions: [tx({ amount: 9000, paidFromPotId: X.pots.voyage })],
+    });
+    expect(leftToSpend(fromPot, today)).toEqual(GOLDEN);
+  });
+
+  it("changes nothing for transfers and adjustments", () => {
+    const moves = withData({
+      transactions: [
+        tx({
+          type: "transfer",
+          amount: 5000,
+          toAccountId: X.accounts.livretA,
+          toPotId: X.pots.voyage,
+        }),
+        tx({ type: "adjustment", amount: -2500 }),
+        tx({ type: "adjustment", amount: 1200, lineId: L.courses }),
+      ],
+    });
+    expect(leftToSpend(moves, today)).toEqual(GOLDEN);
+  });
+
+  it("counts a transfer settling a savings line in committed, not in spent", () => {
+    // Provision assurance auto paid 35 € instead of its planned 29,17 €.
+    const provision = withData({
+      transactions: [
+        tx({
+          type: "transfer",
+          amount: 3500,
+          lineId: L.provision,
+          toAccountId: X.accounts.livretA,
+          toPotId: X.pots.provision,
+          source: "due",
+        }),
+      ],
+    });
+    expect(leftToSpend(provision, today)).toMatchObject({
+      committed: 151765 + 583,
+      spent: 29470,
+      leftToSpend: 78565 - 583,
+    });
+  });
+
+  it("counts a bill planned at 0 (skipped) for nothing", () => {
+    const skipped = withData({ overrides: [override(L.electricite, 0)] });
+    expect(leftToSpend(skipped, today)).toMatchObject({
+      committed: 151765 - 6800,
+      leftToSpend: 78565 + 6800,
+    });
+  });
+
+  it("counts before-Pocket entries, and their spending in beforePocketSpent", () => {
+    const firstMonth = withData({
+      transactions: [
+        // Day-to-day spending entered at setup step 6: one total, hors plan…
+        tx({ amount: 27670, beforePocket: true, date: "2026-12-06" }),
+        // …and on a line.
+        tx({
+          amount: 1000,
+          beforePocket: true,
+          lineId: L.courses,
+          date: "2026-12-06",
+        }),
+        // Électricité checked at step 6 at 70 €: a bill, not in beforePocketSpent.
+        tx({
+          amount: 7000,
+          beforePocket: true,
+          lineId: L.electricite,
+          date: "2026-12-06",
+        }),
+      ],
+    });
+    expect(leftToSpend(firstMonth, today)).toMatchObject({
+      committed: 151765 + 200,
+      spent: 29470 + 27670 + 1000,
+      beforePocketSpent: 28670,
+      leftToSpend: 78565 - 200 - 28670,
+    });
+  });
+
+  it("gives beforePocketSpent 27670 for a before-Pocket hors plan expense; income and bills from step 6 don't count in it", () => {
+    const step6 = {
+      ...input,
+      transactions: [
+        ...input.transactions.map((t) =>
+          t.lineId === L.salaire || t.lineId === L.loyer
+            ? { ...t, beforePocket: true }
+            : t,
+        ),
+        tx({ amount: 27670, beforePocket: true, date: "2026-12-06" }),
+      ],
+    };
+    expect(leftToSpend(step6, today)).toMatchObject({
+      expectedIncome: 258000,
+      committed: 151765,
+      spent: 29470 + 27670,
+      beforePocketSpent: 27670,
+    });
+  });
+
+  it("ignores a row counting for another month, and counts one moved into this month", () => {
+    const elsewhere = withData({
+      transactions: [
+        // Dated in December but counting for janvier.
+        tx({ amount: 4000, countsFor: "2027-01" as MonthKey }),
+        // Dated in novembre's range.
+        tx({ amount: 3000, date: "2026-12-04" }),
+        // Dated in novembre's range but counting for December.
+        tx({
+          amount: 600,
+          date: "2026-12-02",
+          countsFor: DEC,
+          lineId: L.sorties,
+        }),
+      ],
+    });
+    expect(leftToSpend(elsewhere, today)).toMatchObject({
+      spent: 29470 + 600,
+      leftToSpend: 78565 - 600,
+    });
+  });
+
+  it("skips deleted rows", () => {
+    const deleted = withData({
+      transactions: [
+        tx({ amount: 4000, deletedAt: "2026-12-10T19:00:00.000Z" }),
+        tx({
+          type: "income",
+          amount: 4000,
+          deletedAt: "2026-12-10T19:00:00.000Z",
+        }),
+      ],
+    });
+    expect(leftToSpend(deleted, today)).toEqual(GOLDEN);
+  });
+
+  it("counts this week's days only inside the budget month", () => {
+    // Monday 4 janvier, décembre's last day: the week runs to Sunday 10 janvier.
+    expect(leftToSpend(input, "2027-01-04" as IsoDate).daysLeftInWeek).toBe(1);
+    // Saturday 5 décembre, the month's first day: Saturday and Sunday.
+    expect(leftToSpend(input, "2026-12-05" as IsoDate)).toMatchObject({
+      daysLeft: 31,
+      daysLeftInWeek: 2,
+    });
+  });
+
+  it("has no days left once the month is over", () => {
+    expect(leftToSpend(input, "2027-01-05" as IsoDate)).toMatchObject({
+      leftToSpend: 78565,
+      daysLeft: 0,
+      daysLeftInWeek: 0,
+      perDay: 0,
+      leftThisWeek: 0,
+    });
+  });
 });
 
 describe("month (Phase 3)", () => {
@@ -167,7 +495,6 @@ describe("month: pots and loans (Phase 4, engine-pots)", () => {
 describe("month", () => {
   it("is a stub until Phase 3", () => {
     const calls = [
-      () => leftToSpend(input, today),
       () => lineProgress(input, today),
       () => dueItems(input, today),
       () => automaticToLog(input, today),
