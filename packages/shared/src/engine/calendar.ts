@@ -83,6 +83,10 @@ export function budgetMonthOf(
  * A new start day takes effect from the next budget month: the current month
  * keeps its dates and the next one is the transition month, so the new rule
  * starts two budget months after the current one. A pending change is replaced.
+ *
+ * The rule at `current + 1` sets where the current month ends, so it is always
+ * kept: a second change made during a transition month leaves that month's
+ * dates alone and starts the new day at `current + 2`, like any other change.
  */
 export function changeStartDay(
   rules: MonthStartRule[],
@@ -94,7 +98,7 @@ export function changeStartDay(
   }
   const current = budgetMonthOf(today, rules);
   const fromMonth = addMonths(current, 2);
-  const kept = rules.filter((r) => r.fromMonth <= current);
+  const kept = rules.filter((r) => r.fromMonth <= addMonths(current, 1));
   return [...kept, { fromMonth, startDay }];
 }
 

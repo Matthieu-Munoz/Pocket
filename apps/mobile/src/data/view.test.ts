@@ -460,3 +460,23 @@ describe("applyQueue: balances with the real engine", () => {
     expect(byId(data.accounts, CC).balance).toBe(148235 + txOnCc.amount);
   });
 });
+
+describe("applyQueue before setup (no start day yet)", () => {
+  it("an empty bootstrap with no months and no rules shows nothing and doesn't throw, even with a queued create", () => {
+    const b: BootstrapResponse = {
+      ...bootstrapFixture(),
+      months: [],
+      rules: [],
+      transactions: [],
+      closes: [],
+      carried: [],
+    };
+    const q = enqueueUpsert(emptyQueue(), NEW, upsertBody(), context(b));
+    expect(applyQueue(b, emptyQueue()).transactions).toEqual([]);
+    const data = applyQueue(b, q);
+    expect(data.months).toEqual([]);
+    expect(data.transactions.map((t) => t.countsFor)).toEqual([
+      month("2026-12"),
+    ]);
+  });
+});

@@ -4,19 +4,25 @@
 // with a fake API, in-memory storage and hand-run timers.
 //
 // - Mutations change the queue at once, store it, then sync if online.
-// - A sync sends every sendable op in order, as one `POST sync`. `ok` moves an
-//   op to `sent` (still applied on top of the cache until a bootstrap has it),
-//   `rejected` marks it failed with the reason, and the others go on.
-// - A network failure (or a 5xx, or an unreadable answer) keeps everything
-//   and retries after 5 s, 30 s, 2 min, then waits for the next trigger. The
-//   server replays results by op id, so a resent batch never duplicates.
+// - A sync sends the sendable ops in order, at most `SYNC_BATCH_MAX` per
+//   `POST sync`, batch after batch. `ok` moves an op to `sent` (still applied
+//   on top of the cache until a bootstrap has it), `rejected` marks it failed
+//   with the reason, and the others go on.
+// - A network failure keeps everything and retries after 5 s, 30 s, 2 min,
+//   then waits for the next trigger (shown as offline). The server replays
+//   results by op id, so a resent batch never duplicates.
+// - An error the server answers (a 5xx, an unreadable answer) is not offline:
+//   it shows as sending while it backs off 5 s, then 30 s, and the third in a
+//   row fails that batch's ops (_Réessayer_ sends them again).
 import {
   type ApiClient,
   ApiError,
   type BootstrapResponse,
+  DEVICE_MESSAGES,
   ERROR_MESSAGES,
   type Id,
   newId as makeId,
+  SYNC_BATCH_MAX,
   type SyncResult,
   syncOpSchema,
   type TransactionUpsert,
@@ -27,18 +33,30 @@ import {
   discardFailed,
   enqueueDelete,
   enqueueUpsert,
+  failOps,
   forgetSent,
   markAttempted,
   type QueueContext,
+  type QueuedOp,
   type QueueState,
   retryFailed,
   sendable,
   undoDelete,
+  unfailOps,
 } from "./queue";
 import { emptyQueue, type Storage } from "./storage";
 import { applyQueue, type BalanceEngine, type LocalData } from "./view";
 
 const RETRY_DELAYS = [5_000, 30_000, 120_000];
+
+/** Server errors in a row after which the batch's ops are failed. */
+const SERVER_ERRORS_BEFORE_FAILING = 3;
+
+/** Why an op is failed while the phone can't store its queue (09-content § Errors). */
+export const STORAGE_FAILURE: string = DEVICE_MESSAGES.storage;
+
+/** `reason` of the op kinds the server doesn't handle yet: not French, never shown. */
+const UNSUPPORTED_REASON = "unsupported";
 
 /** Wait before retry number `attempt` (0-based) after a network failure; null: wait for a trigger. */
 export function nextRetryDelay(attempt: number): number | null {
@@ -49,7 +67,19 @@ export function nextRetryDelay(attempt: number): number | null {
 export const FOREGROUND_REFRESH_AFTER_MS = 5 * 60_000;
 
 export type SyncState = "idle" | "offline" | "sending" | "failed";
-export type SyncStatus = { state: SyncState; queued: number; failed: number };
+export type SyncStatus = {
+  state: SyncState;
+  queued: number;
+  failed: number;
+  /**
+   * The phone can't read or store its queue (set only then). What was
+   * queued meanwhile is failed with `STORAGE_FAILURE`; with the stored queue
+   * still unread, the state is `failed` even with nothing to count.
+   */
+  storageTrouble?: boolean;
+  /** Stored rows set aside as unreadable (set only when there are some). */
+  unreadable?: number;
+};
 
 /** pocket-components § Sync status: _Sending (over 300ms)_. */
 export const SENDING_SHOWN_AFTER_MS = 300;
@@ -140,7 +170,8 @@ function settledResult(r: SyncResult): SyncResult {
     r.code && r.code in ERROR_MESSAGES
       ? ERROR_MESSAGES[r.code as keyof typeof ERROR_MESSAGES]
       : undefined;
-  return { ...r, reason: r.reason || fromCode || ERROR_MESSAGES.invalid };
+  const reason = r.reason === UNSUPPORTED_REASON ? undefined : r.reason;
+  return { ...r, reason: reason || fromCode || ERROR_MESSAGES.invalid };
 }
 
 export function createDataStore(deps: DataStoreDeps): DataStore {
@@ -156,17 +187,42 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   let cache: BootstrapResponse | null = null;
   let queue: QueueState = emptyQueue();
   let loaded = false;
+  /**
+   * The stored queue has been read. Until it is, nothing saves the queue
+   * (a save replaces the whole stored queue) and nothing is sent (the stored
+   * ops go first); new ops wait in memory and each trigger reads again.
+   */
+  let queueLoaded = false;
+  let loadingQueue: Promise<boolean> | null = null;
+  /** The last read or write of the stored queue failed. */
+  let storageTrouble = false;
+  /** Ops failed by `markStorageFailures`: they go again once a save works. */
+  const storageFailed = new Set<Id>();
+  /** Rows the storage set aside as unreadable. */
+  let unreadable = 0;
+  /** A bootstrap arrived since launch: it has every op acknowledged before. */
+  let fetchedThisSession = false;
   let starting: Promise<void> | null = null;
   let error: ApiError | null = null;
   let online = true;
   /** The last sync couldn't reach the server: shown as offline. */
   let unreachable = false;
+  /** Server errors in a row; while it backs off after one, shown as sending. */
+  let serverErrors = 0;
   let sending = false;
   let attempt = 0;
   let retryTimer: unknown = null;
   let inFlight: Promise<void> | null = null;
   let again = false;
   let refreshing: Promise<void> | null = null;
+  /**
+   * A bootstrap is on its way: nothing is sent until it lands. An op the
+   * server acknowledged meanwhile may or may not be in it, and for a row
+   * outside the cached months only its balance would show it: applied on
+   * top, it would count twice.
+   */
+  let bootstrapping = false;
+  let sendAfterBootstrap = false;
   let lastBootstrapAt = 0;
 
   const listeners = new Set<() => void>();
@@ -197,14 +253,20 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   function computeStatus(): SyncStatus {
     const failed = queue.pending.filter((o) => o.failure !== null).length;
     const queued = queue.pending.length - failed;
+    const unread = storageTrouble && !queueLoaded;
     const state: SyncState = sending
       ? "sending"
-      : failed > 0
+      : failed > 0 || unread
         ? "failed"
         : !online || unreachable
           ? "offline"
-          : "idle";
-    return { state, queued, failed };
+          : serverErrors > 0 && queued > 0
+            ? "sending"
+            : "idle";
+    const next: SyncStatus = { state, queued, failed };
+    if (storageTrouble) next.storageTrouble = true;
+    if (unreadable > 0) next.unreadable = unreadable;
+    return next;
   }
 
   function emit() {
@@ -219,14 +281,87 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     if (
       nextStatus.state !== status.state ||
       nextStatus.queued !== status.queued ||
-      nextStatus.failed !== status.failed
+      nextStatus.failed !== status.failed ||
+      nextStatus.storageTrouble !== status.storageTrouble ||
+      nextStatus.unreadable !== status.unreadable
     )
       status = nextStatus;
     for (const listener of listeners) listener();
   }
 
-  function persistQueue(): Promise<void> {
-    return storage.saveQueue(queue).catch(noop);
+  /** The queue can't be stored: what is queued shows as failed, with a reason. */
+  function markStorageFailures() {
+    storageTrouble = true;
+    const ids = queue.pending
+      .filter((o) => o.failure === null)
+      .map((o) => o.op.opId);
+    if (ids.length === 0) return;
+    for (const id of ids) storageFailed.add(id);
+    queue = failOps(queue, ids, STORAGE_FAILURE);
+  }
+
+  /** Reads the stored queue if it hasn't been yet; the ops made meanwhile go after it. */
+  function ensureQueue(): Promise<boolean> {
+    if (queueLoaded) return Promise.resolve(true);
+    loadingQueue ??= storage
+      .loadQueue()
+      .then(
+        async (stored) => {
+          const known = new Set(
+            [...stored.pending, ...stored.sent].map((o) => o.op.opId),
+          );
+          const fresh = (o: QueuedOp) => !known.has(o.op.opId);
+          queue = {
+            pending: [...stored.pending, ...queue.pending.filter(fresh)],
+            // Acknowledged before launch: a bootstrap fetched since has them
+            // (as refresh's `forgetSent`), so on top they'd count twice.
+            sent: fetchedThisSession
+              ? queue.sent.filter(fresh)
+              : [...stored.sent, ...queue.sent.filter(fresh)],
+            parked: queue.parked ?? stored.parked,
+          };
+          queueLoaded = true;
+          unreadable = (await storage.unreadableCount?.().catch(() => 0)) ?? 0;
+          return true;
+        },
+        () => {
+          markStorageFailures();
+          return false;
+        },
+      )
+      .finally(() => {
+        loadingQueue = null;
+        emit();
+      });
+    return loadingQueue;
+  }
+
+  /**
+   * Stores the queue; never over a stored queue that couldn't be read. False
+   * when it isn't stored: what is queued is then failed (`STORAGE_FAILURE`),
+   * and goes again by itself once a save works.
+   */
+  async function persistQueue(): Promise<boolean> {
+    if (!(await ensureQueue())) return false;
+    const saved = await storage.saveQueue(queue).then(
+      () => true,
+      () => false,
+    );
+    if (!saved) {
+      markStorageFailures();
+      emit();
+      return false;
+    }
+    const was = storageTrouble;
+    storageTrouble = false;
+    if (storageFailed.size > 0) {
+      queue = unfailOps(queue, storageFailed, STORAGE_FAILURE);
+      storageFailed.clear();
+      emit();
+      return persistQueue();
+    }
+    if (was) emit();
+    return true;
   }
 
   function context(): QueueContext {
@@ -255,26 +390,40 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     }, delay);
   }
 
-  /** One `POST sync` of everything sendable. */
+  /** One `POST sync` of the next `SYNC_BATCH_MAX` sendable ops. */
   async function sendOnce(): Promise<void> {
-    const ops = sendable(queue);
-    if (ops.length === 0 || !online) return;
+    if (!online) return;
+    // Storage in trouble (or the queue unread): read and store it first.
+    if ((storageTrouble || !queueLoaded) && !(await persistQueue())) return;
+    if (bootstrapping) {
+      sendAfterBootstrap = true;
+      return;
+    }
+    const ops = sendable(queue).slice(0, SYNC_BATCH_MAX);
+    if (ops.length === 0) return;
+    const opIds = ops.map((op) => op.opId);
     // Stored as attempted before sending: an op id the server may have seen
     // is never reused for other content, even after a crash.
-    queue = markAttempted(
-      queue,
-      ops.map((op) => op.opId),
-    );
+    queue = markAttempted(queue, opIds);
     sending = true;
     emit();
     try {
-      await persistQueue();
+      // The mark not stored: a crash would lose it and reuse the op id.
+      if (!(await persistQueue())) return;
       const { results } = await api.sync({ body: { ops } });
       queue = applyResults(queue, results.map(settledResult));
       unreachable = false;
+      serverErrors = 0;
       attempt = 0;
       cancelRetry();
       await persistQueue();
+      // More than one batch's worth: the next goes at once.
+      const sentNow = new Set(opIds);
+      if (
+        results.length > 0 &&
+        sendable(queue).some((op) => !sentNow.has(op.opId))
+      )
+        again = true;
     } catch (caught) {
       const err = toApiError(caught);
       if (err.status === 400 || err.code === "invalid") {
@@ -297,9 +446,27 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
           return;
         }
       }
-      unreachable = true;
       again = false;
-      scheduleRetry();
+      if (!(err.status >= 500 || err.code === "bad_response")) {
+        // Not reached, or refused as a whole (401, 403, 404, 429…): handled
+        // as offline until a sync gets through; nothing is failed.
+        unreachable = true;
+        serverErrors = 0;
+        scheduleRetry();
+        return;
+      }
+      // The server answered with an error: it is there, just failing.
+      unreachable = false;
+      serverErrors++;
+      if (serverErrors < SERVER_ERRORS_BEFORE_FAILING) {
+        scheduleRetry();
+        return;
+      }
+      serverErrors = 0;
+      attempt = 0;
+      cancelRetry();
+      queue = failOps(queue, opIds, ERROR_MESSAGES.server);
+      await persistQueue();
     } finally {
       sending = false;
       emit();
@@ -340,12 +507,11 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
 
   function start(): Promise<void> {
     starting ??= (async () => {
-      const [storedCache, storedQueue] = await Promise.all([
+      const [storedCache] = await Promise.all([
         storage.loadCache().catch(() => null),
-        storage.loadQueue().catch(() => emptyQueue()),
+        ensureQueue(),
       ]);
       cache = storedCache;
-      queue = storedQueue;
       loaded = true;
       emit();
     })();
@@ -367,10 +533,14 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     const run = (async () => {
       await start();
       await syncNow();
+      bootstrapping = true;
+      // A send that started meanwhile ends before the bootstrap is asked for.
+      while (inFlight) await inFlight;
       const inCacheSoon = new Set(queue.sent.map((o) => o.op.opId));
       try {
         const bootstrap = await api.bootstrap();
         cache = bootstrap;
+        fetchedThisSession = true;
         queue = forgetSent(queue, inCacheSoon);
         error = null;
         lastBootstrapAt = now().getTime();
@@ -387,6 +557,11 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       }
     })().finally(() => {
       if (refreshing === run) refreshing = null;
+      bootstrapping = false;
+      if (sendAfterBootstrap) {
+        sendAfterBootstrap = false;
+        void runSync();
+      }
     });
     refreshing = run;
     return run;

@@ -30,9 +30,9 @@ Everything in [roadmap § Global Constraints](2026-12-08-v1-roadmap.md#global-co
 
 ## Waves
 
-| Wave | Lanes (parallel)                                                            | Starts after                              |
-| ---- | --------------------------------------------------------------------------- | ----------------------------------------- |
-| 2c   | H-engine, H-server, H-web, H-data, H-mobile-ui, H-ops                       | this plan and commit `9b1b2f2` on `p2/hardening` |
+| Wave | Lanes (parallel)                                      | Starts after                                     |
+| ---- | ----------------------------------------------------- | ------------------------------------------------ |
+| 2c   | H-engine, H-server, H-web, H-data, H-mobile-ui, H-ops | this plan and commit `9b1b2f2` on `p2/hardening` |
 
 Lane branches `p2/hd-<lane>` are cut from `p2/hardening`; the orchestrator merges them back into `p2/hardening`, runs `pnpm verify`, and the owner decides when it goes to `main` and production.
 
@@ -258,7 +258,7 @@ Lane branches `p2/hd-<lane>` are cut from `p2/hardening`; the orchestrator merge
 - [ ] Roadmap: §1 and §2.1 lose the login wording (`auth API`, _Android logs in_, `secure token`) and §2.1 gains `packages/shared/src/ui/`, `brand.ts`, web `ui/{add,activity,plan}`, mobile `ui/{add,activity,sync,splash}`; §2.3 lists `startDayFor`; §2.4 shows `code?` in sync results and notes `GET health`; the Phase 1 cards drop `401`, login page and login E2E, mobile-kit's `login`/`auth.ts`/secure store; Phase 6 settings-archive drops _log out (with unsent ops dialog)_.
 - [ ] Write every "Moved to later phases" item of this plan's Decisions into its card (Phase 3 web-home, mobile-home, api-month; Phase 4 engine-pots, api-pots, web-accounts; Phase 5 web-close-ahead; Phase 7 a new **polish** lane for the mobile literals and layout items), and add a **Backlog (after v1)** section for the _Modifiée ailleurs_ note and inline detail editing.
 - [ ] Phase 0 plan: a banner under the title saying Task 7 (auth) and its gate item were removed by `0003_drop_auth` and the [Google accounts design](../specs/2026-12-08-google-accounts-design.md) replaces them; the same one-line note where Task 4 lists `sessions`/`loginAttempts`. Phase 2 plan: api-transactions' `auth/request.ts` struck. ds-repass: the helpers are exported from `@pocket/shared` (no `./ui` subpath); line 122's `apps/mobile/android/**` struck (CNG, see `apps/mobile/AGENTS.md`).
-- [ ] Phase 1 and Phase 2 plans get the *Gate* and *Shipped* sections phase-sessions.md asks for, written from git history and the Outcome sections: what was checked, what is not recorded (Phase 1: the owner entering the real plan; Phase 2: the day of real logging), and the production commit. The rebrand plan gets a short *Outcome* (what shipped; O6, the published design-system artifact, can't be checked from the repo).
+- [ ] Phase 1 and Phase 2 plans get the _Gate_ and _Shipped_ sections phase-sessions.md asks for, written from git history and the Outcome sections: what was checked, what is not recorded (Phase 1: the owner entering the real plan; Phase 2: the day of real logging), and the production commit. The rebrand plan gets a short _Outcome_ (what shipped; O6, the published design-system artifact, can't be checked from the repo).
 - [ ] README: the current milestone (M2 shipped, M3 next), `docs/superpowers/` described as plans and specs, what `pnpm verify` runs (tokens, E2E, schema drift), `pnpm db:seed` in Develop, Expo Go vs a dev build (the shortcut, the French locale plugin and `pocket-contrast` need a dev build), and the backup step in Deploy. Commit `docs: plans, roadmap and README match the code after the phase 2 audit`.
 
 ### Task O5: production checks (read-only, over SSH)
@@ -269,4 +269,4 @@ Lane branches `p2/hd-<lane>` are cut from `p2/hardening`; the orchestrator merge
 
 ## Orchestrator, after the wave
 
-Merge the six lanes into `p2/hardening`, run the full `pnpm verify` in a clean worktree, run the web screenshots and the emulator check (one at a time), write the *Outcome of wave 2c* below, and ask the owner before merging into `main`, deploying and publishing the APK (a backup first; no migration in this wave).
+Merge the six lanes into `p2/hardening`, run the full `pnpm verify` in a clean worktree, run the web screenshots and the emulator check (one at a time), write the _Outcome of wave 2c_ below, and ask the owner before merging into `main`, deploying and publishing the APK (a backup first; no migration in this wave).

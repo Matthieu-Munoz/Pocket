@@ -11,6 +11,8 @@ export interface Storage {
   loadQueue(): Promise<QueueState>;
   /** Replaces the whole stored queue with this one. */
   saveQueue(queue: QueueState): Promise<void>;
+  /** Stored rows set aside because they no longer read as an operation (kept, never sent). */
+  unreadableCount?(): Promise<number>;
 }
 
 export function emptyQueue(): QueueState {
