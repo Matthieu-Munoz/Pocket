@@ -222,7 +222,7 @@ export function UpcomingRow({
     <Pressable
       accessible
       accessibilityRole="button"
-      accessibilityLabel={view.spoken}
+      accessibilityLabel={row.spoken}
       accessibilityActions={[
         ...(view.validate
           ? [{ name: "validate", label: view.validateSpoken }]
@@ -274,6 +274,16 @@ export function UpcomingRow({
             </Text>
           ) : null}
         </View>
+        {row.potNote ? (
+          <View style={styles.metaRow}>
+            <View style={styles.metaIcon}>
+              <Icon name="savings" size={size.iconInline} color={muted} />
+            </View>
+            <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+              {row.potNote}
+            </Text>
+          </View>
+        ) : null}
         {view.validate ? (
           <View style={styles.validate}>
             <Button

@@ -7,6 +7,7 @@
 // Pure: no clock, no React.
 import {
   type BreakdownView,
+  bannerFor,
   breakdownRows,
   budgetMonthOf,
   type CarriedEntry,
@@ -16,6 +17,7 @@ import {
   type Group,
   type HeroView,
   HOME_COPY,
+  type HomeBanner,
   type HomeMonthKind,
   heroView,
   homeMonthKind,
@@ -34,8 +36,10 @@ import {
   type MoveSheetView,
   moveSheetView,
   moveSources,
+  pendingTransfersKey,
   planFor,
   planSummary,
+  potCovered,
   type Settings,
   type UnplannedSummary,
   type UnplannedView,
@@ -44,6 +48,7 @@ import {
   upcomingView,
 } from "@pocket/shared";
 import type { LocalData } from "@/data/view";
+import { potChipLabel } from "../add/pot-payment";
 import { resumeTarget, rulesForSetup, setupStateOf } from "../setup/route";
 import { SETUP_PHASE_STEPS, setupSteps } from "../setup/steps";
 
@@ -60,18 +65,25 @@ function lateChangeOf(carried: CarriedEntry[], month: MonthKey): Cents | null {
   return late.length === 0 ? null : late.reduce((s, c) => s + c.amount, 0);
 }
 
-/** _Hors plan_: expenses − refunds with no line this month (pot-paid left out), and how many expenses. */
+/**
+ * _Hors plan_: expenses − refunds with no line this month, and how many
+ * expenses, as the server counts them (`months.ts`): a pot payment counts
+ * only what its pot didn't cover (`potCovered`); one its pot covers whole
+ * isn't counted.
+ */
 function unplannedOf(input: MonthInput): UnplannedSummary {
   const lineIds = new Set(input.lines.map((l) => l.id));
   let amount = 0;
   let count = 0;
   for (const tx of input.transactions) {
-    if (tx.deletedAt !== null || tx.paidFromPotId !== null) continue;
+    if (tx.deletedAt !== null) continue;
     if (tx.lineId !== null && lineIds.has(tx.lineId)) continue;
     const counted = tx.countsFor ?? budgetMonthOf(tx.date, input.rules);
     if (counted !== input.month) continue;
     if (tx.type === "expense") {
-      amount += tx.amount;
+      const uncovered = tx.amount - potCovered(tx, input.pendingTransfers);
+      if (uncovered <= 0) continue;
+      amount += uncovered;
       count += 1;
     } else if (tx.type === "refund") {
       amount -= tx.amount;
@@ -139,6 +151,10 @@ export type HomeUpcomingRow = {
   line: Line;
   group: Group | null;
   view: UpcomingView;
+  /** A pot-paid bill: _Payé avec la poche Provision assurance auto_ under the name. */
+  potNote: string | null;
+  /** The row's sentence, the pot note included. */
+  spoken: string;
 };
 
 export type HomeModel = {
@@ -197,11 +213,21 @@ export function homeModel(summary: MonthSummary, ctx: HomeContext): HomeModel {
       if (item.status !== "due" && item.status !== "upcoming") continue;
       const line = lineById.get(item.lineId);
       if (!line) continue;
+      const view = upcomingView(item, line, ctx.today);
+      const pot =
+        line.paidFromPotId === null
+          ? undefined
+          : ctx.pots.find((p) => p.id === line.paidFromPotId);
+      const potNote = pot ? potChipLabel(pot.name) : null;
       upcoming.push({
         item,
         line,
         group: groupOf(line),
-        view: upcomingView(item, line, ctx.today),
+        view,
+        potNote,
+        spoken: potNote
+          ? `${view.spoken.replace(/\.$/, "")}, ${potNote.charAt(0).toLocaleLowerCase("fr-FR")}${potNote.slice(1)}.`
+          : view.spoken,
       });
     }
   }
@@ -250,6 +276,38 @@ export function setupPrompt(
   };
 }
 
+// ---- the banner ----
+
+/**
+ * Home's one banner (home.md § Banners): sync failed, then the pending
+ * transfers (_180 € à reprendre de la poche Voyage_, _2 virements à faire_;
+ * _Voir_ opens Comptes there). The month close and the check-in come in
+ * Phases 5 and 6. ✕ hides one until its state changes: `dismissKey` is what
+ * the screen keeps, and a banner whose key is the dismissed one stays away.
+ */
+export function homeBanner(
+  data: Pick<LocalData, "pendingTransfers">,
+  ctx: Pick<HomeContext, "pots">,
+  state: { failed: number; dismissed: string | null },
+): { banner: HomeBanner; dismissKey: string } | null {
+  const failedKey = `failed:${state.failed}`;
+  const pendingKey = `pending:${pendingTransfersKey(data.pendingTransfers)}`;
+  const banner = bannerFor({
+    syncFailed:
+      state.failed > 0 && state.dismissed !== failedKey ? state.failed : 0,
+    monthToClose: null,
+    checkIn: null,
+    pendingTransfers:
+      state.dismissed === pendingKey ? [] : data.pendingTransfers,
+    pots: ctx.pots,
+  });
+  if (!banner) return null;
+  return {
+    banner,
+    dismissKey: banner.kind === "syncFailed" ? failedKey : pendingKey,
+  };
+}
+
 // ---- the Valider sheet ----
 
 export type ValidateDefaults = {
@@ -259,6 +317,11 @@ export type ValidateDefaults = {
   accountId: Id | null;
   /** _Prévu : 68 €_, in pencil under the field. */
   planned: string;
+  /**
+   * A pot-paid bill (a provision's): its pot, already set; the sheet shows
+   * it and its shortfall, it doesn't change it.
+   */
+  pot: { id: Id; name: string; label: string } | null;
 };
 
 /** The confirm sheet's starting values (patterns § À valider). */
@@ -267,12 +330,19 @@ export function validateDefaults(
   ctx: HomeContext,
 ): ValidateDefaults {
   const line = ctx.lines.find((l) => l.id === item.lineId);
+  const pot =
+    line?.kind === "bill" && line.paidFromPotId !== null
+      ? ctx.pots.find((p) => p.id === line.paidFromPotId)
+      : undefined;
   return {
     amount: item.planned,
     // biome-ignore lint/complexity/useMathMinMax: ISO dates, compared as strings
     date: item.dueDate <= ctx.today ? item.dueDate : ctx.today,
     accountId: line?.defaultAccountId ?? ctx.defaultAccountId,
     planned: HOME_COPY.planned(item.planned),
+    pot: pot
+      ? { id: pot.id, name: pot.name, label: potChipLabel(pot.name) }
+      : null,
   };
 }
 
