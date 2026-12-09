@@ -47,8 +47,8 @@ The redesign splits the chrome by meaning: **the header says when (the month), t
 - **Row:** `size.monthHeader` (66 dp) tall at rest, `space.4` start and `space.1` end, items centred, `space.1half` (6 dp) between the heading, the capsule and the actions.
 - **Month heading:** a button that fills the row. It holds the name in `headlineSmall` (24/32), `onSurface`, and the range in `bodySmall` (12/16), `onSurfaceVariant`, under it. Both sit on one line with an ellipsis. Tap opens the month list. A horizontal swipe on the heading (at least 40 dp) steps the month: right is the previous month, left is the next, with `SEGMENT_TICK`. The heading is the page's heading for TalkBack (`header` role on Android, `<h1>` on web).
 - **Month capsule:** see [Month capsule](#month-capsule).
-- **Actions:** _Réglages_ (`settings`), a standard icon button.
-- **On scroll** (content under it): the row eases to `size.topAppBarCompact` (56 dp), the name to `titleLarge` (22/28), the range hides, and the container turns `surfaceContainer` (`spring.effects.default`). The row grows back at the top.
+- **Actions:** _Réglages_ (`settings`), a standard icon button. Android has no settings screen until Phase 6 (roadmap lane `settings-archive`), so the action joins Accueil there with it; until then the capsule keeps the 16 dp end margin.
+- **On scroll** (content under it): the row eases to `size.topAppBarCompact` (56 dp), the name to `titleLarge` (22/28) by scale from its start (drawn in `headlineSmall`, scaled 22 ÷ 24, so it eases with the row instead of jumping), the range hides, and the container turns `surfaceContainer` (`spring.effects.default`). The row grows back at the top.
 - **Large text** (font scale above 1.15): two rows. The first holds the name and the actions (56 dp minimum). The second holds the range and the capsule, `space.2` under the first.
 
 ### Header, Activité and Plan
@@ -61,14 +61,14 @@ The redesign splits the chrome by meaning: **the header says when (the month), t
  └──────────────────────────────────────────────┘
 ```
 
-- **Title row:** 56 dp, `space.4` start and `space.1` end. The title is `headlineSmall` `onSurface`, one line, with no highlighter swipe. It is the page heading. Actions are at the end: on Activité, `search` and `more_vert`; on Plan, `autorenew` (_Abonnements_) and `more_vert`. On scroll (offset > 24 dp) the row collapses to 0 height and fades (`spring.effects.default`). Its actions go with it, and they come back at the top.
+- **Title row:** 56 dp, `space.4` start and `space.1` end. The title is `headlineSmall` `onSurface`, one line, with no highlighter swipe. It is the page heading. Actions are at the end: on Activité, `search`; on Plan, `autorenew` (_Abonnements_) and `more_vert`. A `more_vert` shows only when its menu has items: Activité's and Comptes' have none yet. On scroll (offset > 24 dp) the row collapses to 0 height and fades (`spring.effects.default`). Its actions go with it, and they come back at the top. On web the row scrolls away with the page and fades past 24 px, which looks the same: the strip sticks at the top either way.
 - **Month strip:** sticky (it stays when the title row has collapsed), min 54 dp, `space.4` start and end (the capsule ends on the 16 dp keyline; the lab's 8 dp end read as cramped against the page's margins), `space.1half` bottom, items centred, `space.2` gap, wrapping. It holds the month heading (name `titleMedium` 16/24, range `bodySmall`), which grows, and the capsule at the end of the row. The capsule wraps under the name only when the name and range don't fit (200 % text, long month names). Tap, swipe and states are as on Accueil.
 - The container is `surface` at rest and `surfaceContainer` once content scrolls under the strip.
 - Activité's filter chips (_Ligne_, _Étiquette_, _Compte_, _Type_) stay the first row of the scrolled content, under the header. _Période_ joins them, first, only while a search or another filter is active (B9).
 
 ### Header, Comptes
 
-- One 66 dp row: the title _Comptes_ (`headlineSmall`, heading), with _Soldes au 10 déc._ under it (`bodySmall`, `onSurfaceVariant`), and _· hors ligne_ appended when offline. `more_vert` sits at the end. There is no capsule, because balances aren't monthly.
+- One 66 dp row: the title _Comptes_ (`headlineSmall`, heading), with _Soldes au 10 déc._ under it (`bodySmall`, `onSurfaceVariant`), and _· hors ligne_ appended when offline. `more_vert` joins the end when Comptes has menu items (none yet). There is no capsule, because balances aren't monthly.
 
 ### Month states (heading and strip)
 
@@ -123,7 +123,7 @@ The segment is part of the heading's spoken label (_…, hors ligne. Choisir un 
 | Other tabs    | Icon-only targets that share the rest of the width equally, 48 dp wide where the width allows and never under 44 dp, with a hit slop that keeps each target 48 × 48 dp (like the month capsule's 44 dp targets), 48 dp tall. The icon is `FILL 0`, weight 500, `onSurfaceVariant`.                                                                                                    |
 | Press         | 10 % `onSurface` state layer on the target (`corner.full`), with a ripple on Android.                                                                                                                                                                                                                                                                                                 |
 | Switching     | The pill moves to the new tab: width and position on `spring.spatial.fast`, icon fill on `spring.effects.default`. Destinations fade through, with no slide and no haptic.                                                                                                                                                                                                            |
-| Reselect      | Tapping the current tab scrolls its list to the top. If it's already at the top, a second tap on Accueil returns to the current month.                                                                                                                                                                                                                                                |
+| Reselect      | Tapping the current tab scrolls its list to the top. If it's already at the top, a second tap on Accueil returns to the current month. On web, a tab showing a detail (a transaction on Activité, a line or the archived lines on Plan) goes back to its list first, keeping the month and the filters; Android's details are pushed screens, under which the dock hides.             |
 | Accessibility | The dock is a `tablist`. Each tab is a `tab` with `selected`, named with its label (_Activité, onglet, 2 sur 4_). A long press on an icon-only tab shows its name as a plain tooltip. Web: `<nav aria-label="Navigation principale">` with links, `aria-current="page"`.                                                                                                              |
 
 At 360 dp the dock is 264 dp wide (360 − 2 × 16 − 56 − 8). The selected pill takes 84 to 118 dp, and the other three tabs take 44 to 59 dp each (44 only with a selected end tab and a long label, at 360 dp).
@@ -145,6 +145,10 @@ At 360 dp the dock is 264 dp wide (360 − 2 × 16 − 56 − 8). The selected p
 
 - A gradient behind the dock, Add and the accessory, over content: from transparent at the top to the page colour (`surface`) at 62 %, then solid down to the screen's bottom edge.
 - `size.scrollEdgeFade` (132 dp) tall, no blur, no pointer events.
+
+### Scroll bar (Android)
+
+- A screen's scroll bar shows only once the person drags, and hides again when the screen loses focus. Android awakens it whenever a scroll view comes into sight, which flashed it on every tab visit.
 
 ### Content padding
 

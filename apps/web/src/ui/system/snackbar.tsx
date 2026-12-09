@@ -4,7 +4,6 @@ import { motion } from "@pocket/tokens";
 import {
   createContext,
   type ReactNode,
-  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -86,30 +85,6 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * While a snackbar shows, its height + space.2 goes to `--snackbar-lift` on
- * <html>, for anything floating that must rise over it. (Below 600px the
- * snackbar itself sits above the dock, so nothing reads it there now.)
- */
-function useSnackbarLift(ref: RefObject<HTMLDivElement | null>, on: boolean) {
-  useEffect(() => {
-    const el = ref.current;
-    if (!on || !el) return;
-    const root = document.documentElement;
-    const observer = new ResizeObserver(() => {
-      root.style.setProperty(
-        "--snackbar-lift",
-        `calc(${el.offsetHeight}px + 0.5rem)`,
-      );
-    });
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty("--snackbar-lift");
-    };
-  }, [ref, on]);
-}
-
 /** The action's 40px pill; its target grows to 48px on touch (10-accessibility § Touch and pointer). */
 export const snackbarActionClasses =
   "state-layer touch-target h-button shrink-0 rounded-full px-3 text-label-large text-inverse-primary focus-visible:outline-inverse-primary";
@@ -131,7 +106,6 @@ function Snackbar({
   const [clock] = useState(
     () => new SnackbarClock(item, leaving, motion.web.exit.duration),
   );
-  useSnackbarLift(ref, !leaving);
 
   useEffect(() => {
     if (paused && !leaving) return;

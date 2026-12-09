@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useOnline } from "@/ui/pocket/use-online";
 import { AddButton } from "@/ui/system/add-button";
 import { cx } from "@/ui/system/cx";
@@ -112,16 +112,18 @@ export function Dock({
 function DockLink({ item, selected }: { item: NavItem; selected: boolean }) {
   // Reselect (bars spec § Dock): Link calls this for client navigations
   // only, so a modifier-click still opens a new tab.
+  const router = useRouter();
   const onNavigate = (e: { preventDefault: () => void }) => {
     if (!selected) return;
-    const action = reselectAction({
+    const next = reselectAction({
       href: item.href,
       scrollY: window.scrollY,
       search: window.location.search,
     });
-    if (action === "navigate") return;
+    if (next.action === "navigate" && next.to === item.href) return;
     e.preventDefault();
-    if (action === "scroll")
+    if (next.action === "navigate") router.push(next.to);
+    else if (next.action === "scroll")
       window.scrollTo({
         top: 0,
         behavior: reducedMotion() ? "auto" : "smooth",

@@ -21,12 +21,17 @@ function toNow(
 /**
  * The back-to-now accessory (bars spec § Back-to-now accessory): below
  * 600px, a 40px tonal pill centred 12px above the dock, _Revenir à
- * décembre_, while the page shows another month. It rises in (fade, 10px up).
- * `data-back-to-now` makes room for it: the page's bottom padding and the
- * snackbar's place (navigation-shell, snackbar).
+ * décembre_, while the page shows another month. It rises in (fade, 10px up)
+ * and goes back the same way: it stays mounted on the current month, hidden
+ * and inert, so it can leave. `data-back-to-now` (only while it shows) makes
+ * room for it: the page's bottom padding and the snackbar's place
+ * (navigation-shell, snackbar).
  */
 export function BackToNowAccessory({ nav }: { nav: MonthNav }) {
-  if (nav.month === nav.current) return null;
+  const shown = nav.month !== nav.current;
+  const state = shown
+    ? { "data-back-to-now": "" }
+    : { "aria-hidden": true, inert: true, tabIndex: -1 };
   const label = backToNowLabel(nav.today, nav.rules);
   const classes =
     "pocket-accessory state-layer fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(3)+var(--dock-lift))] z-30 mx-auto flex min-h-month-capsule w-fit max-w-[calc(100%_-_--spacing(8))] items-center gap-1.5 rounded-full bg-primary-container ps-3 pe-4 text-label-large text-on-primary-container shadow-level1 medium:hidden";
@@ -38,16 +43,11 @@ export function BackToNowAccessory({ nav }: { nav: MonthNav }) {
   );
   const to = toNow(nav);
   return to.href !== undefined ? (
-    <Link data-back-to-now="" href={to.href} className={classes}>
+    <Link {...state} href={to.href} className={classes}>
       {content}
     </Link>
   ) : (
-    <button
-      type="button"
-      data-back-to-now=""
-      onClick={to.onClick}
-      className={classes}
-    >
+    <button type="button" {...state} onClick={to.onClick} className={classes}>
       {content}
     </button>
   );

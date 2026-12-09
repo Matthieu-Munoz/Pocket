@@ -226,6 +226,24 @@ test.describe("compact (375 px)", () => {
     ).toBeVisible();
   });
 
+  test("the dock's reselect on a detail goes back to the tab's list", async ({
+    page,
+  }) => {
+    await page.goto("/activity?month=2026-11");
+    await settle(page);
+    await page.getByRole("option").first().click();
+    await expect(page).toHaveURL(/[?&]tx=/);
+    await dock(page).getByRole("link", { name: "Activité" }).click();
+    await expect(page).toHaveURL(/\/activity\?month=2026-11$/);
+
+    await page.goto("/plan");
+    await settle(page);
+    await page.getByRole("option").first().click();
+    await expect(page).toHaveURL(/[?&]line=/);
+    await dock(page).getByRole("link", { name: "Plan" }).click();
+    await expect(page).toHaveURL(/\/plan$/);
+  });
+
   test("Activité: the title row, the sticky month strip, no Période on the month view", async ({
     page,
   }) => {

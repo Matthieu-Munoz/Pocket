@@ -43,7 +43,6 @@ export {
   weeklyMeta,
   withDe,
 } from "./schedule";
-export { splitTitleSwipe } from "./title-swipe";
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000);
 

@@ -33,7 +33,23 @@ export function swipeStep(dx: number, dy = 0): -1 | 0 | 1 {
 }
 
 /**
- * Tapping the current tab (bars spec § Dock, Reselect): scroll to the top;
+ * The query parameters that open a tab's detail over its list: a
+ * transaction on Activité (`tx`), a line or the archived lines on Plan.
+ */
+const DETAIL_PARAMS: Readonly<Record<string, readonly string[]>> = {
+  "/activity": ["tx"],
+  "/plan": ["line", "group", "archived"],
+};
+
+export type Reselect =
+  | { action: "scroll" }
+  | { action: "navigate"; to: string }
+  | { action: "none" };
+
+/**
+ * Tapping the current tab (bars spec § Dock, Reselect). On a detail (a
+ * transaction, a line, the archived lines), it goes back to the tab's list,
+ * keeping the month and the filters. Otherwise it scrolls to the top;
  * already there, Accueil away from the current month goes back to it (`/`,
  * which has no `?month=`).
  */
@@ -41,11 +57,18 @@ export function reselectAction(at: {
   href: string;
   scrollY: number;
   search: string;
-}): "scroll" | "navigate" | "none" {
-  if (at.scrollY > 0) return "scroll";
-  if (at.href === "/" && new URLSearchParams(at.search).has("month"))
-    return "navigate";
-  return "none";
+}): Reselect {
+  const params = new URLSearchParams(at.search);
+  const detail = (DETAIL_PARAMS[at.href] ?? []).filter((k) => params.has(k));
+  if (detail.length > 0) {
+    for (const k of detail) params.delete(k);
+    const rest = params.toString();
+    return { action: "navigate", to: rest ? `${at.href}?${rest}` : at.href };
+  }
+  if (at.scrollY > 0) return { action: "scroll" };
+  if (at.href === "/" && params.has("month"))
+    return { action: "navigate", to: "/" };
+  return { action: "none" };
 }
 
 /** Add shows beside the dock everywhere but where Add is already open. */

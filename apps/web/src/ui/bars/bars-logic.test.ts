@@ -38,25 +38,53 @@ describe("swipeStep", () => {
 
 describe("reselectAction", () => {
   it("scrolls the page to the top first", () => {
-    expect(reselectAction({ href: "/", scrollY: 300, search: "" })).toBe(
-      "scroll",
-    );
-    expect(reselectAction({ href: "/activity", scrollY: 1, search: "" })).toBe(
-      "scroll",
-    );
+    expect(reselectAction({ href: "/", scrollY: 300, search: "" })).toEqual({
+      action: "scroll",
+    });
+    expect(
+      reselectAction({ href: "/activity", scrollY: 1, search: "" }),
+    ).toEqual({ action: "scroll" });
   });
 
   it("at the top of Accueil away from now, goes back to the current month", () => {
     expect(
       reselectAction({ href: "/", scrollY: 0, search: "?month=2026-11" }),
-    ).toBe("navigate");
+    ).toEqual({ action: "navigate", to: "/" });
   });
 
   it("does nothing more at the top of the current month, or on other tabs", () => {
-    expect(reselectAction({ href: "/", scrollY: 0, search: "" })).toBe("none");
+    expect(reselectAction({ href: "/", scrollY: 0, search: "" })).toEqual({
+      action: "none",
+    });
     expect(
       reselectAction({ href: "/plan", scrollY: 0, search: "?month=2026-11" }),
-    ).toBe("none");
+    ).toEqual({ action: "none" });
+  });
+
+  it("on a detail, goes back to the tab's list, keeping the month and filters", () => {
+    // At the top or scrolled: the detail closes first.
+    for (const scrollY of [0, 400]) {
+      expect(
+        reselectAction({
+          href: "/activity",
+          scrollY,
+          search: "?month=2026-11&tag=3&tx=42",
+        }),
+      ).toEqual({ action: "navigate", to: "/activity?month=2026-11&tag=3" });
+      expect(
+        reselectAction({ href: "/plan", scrollY, search: "?line=7" }),
+      ).toEqual({ action: "navigate", to: "/plan" });
+    }
+    expect(
+      reselectAction({
+        href: "/plan",
+        scrollY: 0,
+        search: "?month=2027-01&line=new&group=2",
+      }),
+    ).toEqual({ action: "navigate", to: "/plan?month=2027-01" });
+    expect(
+      reselectAction({ href: "/plan", scrollY: 0, search: "?archived=1" }),
+    ).toEqual({ action: "navigate", to: "/plan" });
   });
 });
 

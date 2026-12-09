@@ -124,6 +124,11 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
 
   it("shows the back-to-now accessory only away from the current month", () => {
     expect(home()).not.toContain("data-back-to-now");
+    // On the current month it stays mounted, hidden and inert, so it can
+    // leave with the same fade and 10px it came in with.
+    expect(home()).toMatch(
+      /<a aria-hidden="true" inert="" tabindex="-1"[^>]*pocket-accessory/,
+    );
     const away = home({ month: m("2026-11") });
     expect(away).toMatch(/<a[^>]*data-back-to-now[^>]*href="\/"/);
     expect(away).toContain("Revenir à décembre");
@@ -181,7 +186,9 @@ describe("PageMonthHeader (bars spec § Header, Activité and Plan)", () => {
   });
 
   it("ends the month row with « Revenir à décembre » from medium while away, and shows the accessory below", () => {
-    expect(page()).not.toContain("Revenir à décembre");
+    // Now: no button, and the accessory only as its hidden, inert self.
+    expect(page()).not.toContain('medium:inline-flex"><a');
+    expect(page()).not.toContain("data-back-to-now");
     const away = page({ month: m("2026-11") });
     expect(away).toMatch(
       /<span class="hidden medium:inline-flex"><a[^>]*href="\/activity"[^>]*>.*?Revenir à décembre/,
