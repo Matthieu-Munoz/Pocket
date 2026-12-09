@@ -36,6 +36,9 @@ function fakeServer() {
     bootstrapFixture().pendingTransfers.map((p) => [p.id, p]),
   );
   let timeoutOnce = false;
+  let failNext = 0;
+  /** What the landed ops moved each account's balance by. */
+  const moves = new Map<Id, number>();
 
   const applyOp = (op: SyncOp): SyncResult => {
     const replay = ledger.get(op.opId);
@@ -45,7 +48,13 @@ function fakeServer() {
       done.set(op.id, id);
       rows.set(id, { id } as Transaction);
     }
-    if (op.kind === "tx.upsert") rows.set(op.id, { id: op.id } as Transaction);
+    if (op.kind === "tx.upsert") {
+      rows.set(op.id, { id: op.id } as Transaction);
+      if (op.body.type === "expense") {
+        const { accountId, amount } = op.body;
+        moves.set(accountId, (moves.get(accountId) ?? 0) - amount);
+      }
+    }
     const result: SyncResult = { opId: op.opId, status: "ok" };
     ledger.set(op.opId, result);
     return result;
@@ -66,6 +75,10 @@ function fakeServer() {
   const api: DataStoreDeps["api"] = {
     async sync({ body }) {
       const ops = body.ops as SyncOp[];
+      if (failNext > 0) {
+        failNext--;
+        throw new ApiError(503, "server", "x");
+      }
       batches.push(ops);
       const results = ops.map(applyOp);
       if (timeoutOnce) {
@@ -97,7 +110,9 @@ function fakeServer() {
           (a) => a.id === params.id,
         );
         if (!account) throw new ApiError(404, "not_found", "x");
-        const gap = body.balance - account.balance;
+        // The server's balance: the seed's, moved by the ops that landed.
+        const gap =
+          body.balance - (account.balance + (moves.get(account.id) ?? 0));
         return {
           transaction:
             gap === 0
@@ -139,8 +154,13 @@ function fakeServer() {
     batches,
     rows,
     done,
+    pending,
     timeoutOnce() {
       timeoutOnce = true;
+    },
+    /** The next `count` syncs answer 503 without landing. */
+    failSyncs(count: number) {
+      failNext = count;
     },
   };
 }
@@ -182,6 +202,11 @@ let storage: Storage;
 /** A store on the seed's cached bootstrap, online or not, with the engine's own balances. */
 async function seededStore(online: boolean): Promise<DataStore> {
   await storage.saveCache(bootstrapFixture());
+  return launch(online);
+}
+
+/** A store on what the storage holds (a relaunch). */
+async function launch(online: boolean): Promise<DataStore> {
   let n = 0;
   const store = createDataStore({
     storage,
@@ -470,6 +495,57 @@ describe("pending transfers: edit and delete, online only", () => {
   });
 });
 
+describe("pending transfers after a pot payment sent this session", () => {
+  /** Online: the 250 € Voyage expense sent (acknowledged, no bootstrap since); its repay as the server has it. */
+  async function sentPayment() {
+    const store = await seededStore(true);
+    await store.saveTransaction(EXPENSE, voyagePayment());
+    await flush();
+    expect((await storage.loadQueue()).sent).toHaveLength(1);
+    const repay = accounts(store).pending.find(
+      (p) => p.sourceTransactionId === EXPENSE,
+    );
+    if (!repay) throw new Error("no repay");
+    expect(repay.amount).toBe(25000);
+    server.pending.set(repay.id, repay);
+    return { store, repayId: repay.id };
+  }
+  const repayOf = (store: DataStore) =>
+    store
+      .getLocal()
+      .data?.pendingTransfers.find((p) => p.sourceTransactionId === EXPENSE);
+  const expense = (store: DataStore) =>
+    store.getLocal().data?.transactions.find((t) => t.id === EXPENSE);
+
+  it("an edit shows the server's amount, and still does after a relaunch", async () => {
+    const { store, repayId } = await sentPayment();
+    await store.updatePending(repayId, 10000);
+    await flush();
+    expect(repayOf(store)?.amount).toBe(10000);
+    expect(pot(store, VOYAGE).owedBack).toBe(18000 + 10000);
+    expect(expense(store)?.amount).toBe(25000);
+    expect(account(store, CC).balance).toBe(148235 - 25000);
+    const again = await launch(false);
+    expect(repayOf(again)?.amount).toBe(10000);
+    expect(pot(again, VOYAGE).owedBack).toBe(28000);
+    expect(account(again, CC).balance).toBe(148235 - 25000);
+  });
+
+  it("a delete takes the repay and the expense's pot away, and still does after a relaunch", async () => {
+    const { store, repayId } = await sentPayment();
+    await store.deletePending(repayId);
+    await flush();
+    expect(repayOf(store)?.deletedAt).not.toBeNull();
+    expect(expense(store)?.paidFromPotId).toBeNull();
+    expect(pot(store, VOYAGE).owedBack).toBe(18000);
+    expect(account(store, CC).balance).toBe(148235 - 25000);
+    const again = await launch(false);
+    expect(repayOf(again)?.deletedAt).not.toBeNull();
+    expect(expense(again)?.paidFromPotId).toBeNull();
+    expect(pot(again, VOYAGE).owedBack).toBe(18000);
+  });
+});
+
 describe("correct balance", () => {
   it("offline, a gap is queued as an adjustment of typed − the phone's balance", async () => {
     const store = await seededStore(false);
@@ -564,6 +640,55 @@ describe("correct balance", () => {
       today: TODAY,
     });
     expect(pot(store, VOYAGE).balance).toBe(181000);
+  });
+
+  it("online with an expense still queued: it lands first, so the same balance writes nothing", async () => {
+    const store = await seededStore(false);
+    await store.saveTransaction(EXPENSE, voyagePayment());
+    expect(account(store, CC).balance).toBe(123235);
+    server.failSyncs(1);
+    store.setOnline(true);
+    await flush();
+    // Backing off after a 5xx: still online, the expense still queued.
+    expect(store.isOnline()).toBe(true);
+    expect((await storage.loadQueue()).pending).toHaveLength(1);
+    const result = await store.correctBalance({
+      accountId: CC,
+      balance: 123235,
+      today: TODAY,
+    });
+    expect(result).toEqual({ transactionId: null, queuedOffline: false });
+    expect(account(store, CC).balance).toBe(123235);
+  });
+
+  it("online with an expense the server still refuses to take: the route gets the bank balance as the server will see it", async () => {
+    const store = await seededStore(false);
+    await store.saveTransaction(EXPENSE, voyagePayment());
+    server.failSyncs(100);
+    store.setOnline(true);
+    await flush();
+    const result = await store.correctBalance({
+      accountId: CC,
+      balance: 123235,
+      today: TODAY,
+    });
+    expect(server.api.accountsCorrect).toHaveBeenCalledWith({
+      params: { id: CC },
+      body: { balance: 148235 },
+    });
+    expect(result).toEqual({ transactionId: null, queuedOffline: false });
+    expect(account(store, CC).balance).toBe(123235);
+    // A real gap: the adjustment is the bank's balance − the phone's.
+    await store.correctBalance({
+      accountId: CC,
+      balance: 122000,
+      today: TODAY,
+    });
+    expect(
+      store.getLocal().data?.transactions.find((t) => t.id === tid("adj"))
+        ?.amount,
+    ).toBe(-1235);
+    expect(account(store, CC).balance).toBe(122000);
   });
 
   it("online, the same balance: no transaction, Vérifié le today", async () => {

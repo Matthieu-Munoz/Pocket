@@ -829,16 +829,68 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     }));
   }
 
-  /** An online write to a pending transfer: what is queued lands first (the row may be the queue's), then the answer patches the cache. */
+  /**
+   * These acknowledged ops into the cache, as the server has them, and out of
+   * `sent`: a later write the server made over them (a route's answer) is then
+   * not redone by replaying them. The cache is stored before the queue: a
+   * crash between the two replays them on a cache that has them, which
+   * changes nothing.
+   */
+  async function foldSent(opIds: ReadonlySet<Id>): Promise<void> {
+    const ops = queue.sent.filter((o) => opIds.has(o.op.opId));
+    if (!cache || ops.length === 0) return;
+    const {
+      delivery: _delivery,
+      failures: _failures,
+      ...folded
+    } = applyQueue(cache, { pending: [], sent: ops, parked: null }, engine);
+    cache = folded;
+    queue = forgetSent(queue, opIds);
+    emit();
+    await storage.saveCache(folded).catch(noop);
+    await persistQueue();
+  }
+
+  /**
+   * An online write to a pending transfer: what is queued lands first (the
+   * row may be the queue's), then the answer patches the cache. The ops
+   * acknowledged before the route ran are folded into the cache first: the
+   * answer is over them, and an expense's upsert replayed on top would
+   * rebuild the repay the route just edited or deleted.
+   */
   async function writePending(
     call: () => Promise<{ pendingTransfer: PendingTransfer }>,
   ): Promise<PendingTransfer> {
     await start();
     if (!isOnline()) throw offlineError();
     await syncNow();
+    const landed = new Set(queue.sent.map((o) => o.op.opId));
     const { pendingTransfer } = await call();
+    await foldSent(landed);
     await patchCache((c) => withPending(c, pendingTransfer, engine ?? ENGINE));
     return pendingTransfer;
+  }
+
+  /**
+   * What the ops the server doesn't have yet (still queued, failed, parked)
+   * move this account's balance, or this pot's, by on the phone: its balance
+   * with the whole queue − with only what the server acknowledged.
+   */
+  function queuedShift(accountId: Id, potId: Id | null): number {
+    const data = computeLocal().data;
+    if (!cache || !data) return 0;
+    const acknowledged = applyQueue(
+      cache,
+      { pending: [], sent: queue.sent, parked: null },
+      engine,
+    );
+    const balanceIn = (d: LocalData) =>
+      potId === null
+        ? d.accounts.find((a) => a.id === accountId)?.balance
+        : d.pots.find((p) => p.id === potId)?.balance;
+    const phone = balanceIn(data);
+    const server = balanceIn(acknowledged);
+    return phone === undefined || server === undefined ? 0 : phone - server;
   }
 
   /**
@@ -1006,9 +1058,15 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       );
       await start();
       if (isOnline()) {
+        // The route takes the gap from the server's balance; the bank's was
+        // typed against the phone's. What is queued lands first, and what
+        // still hasn't (the server failing, an op refused) is taken off the
+        // typed balance, so the adjustment is the one the phone shows.
+        await syncNow();
+        const shift = queuedShift(accountId, potId ?? null);
         const answer = await api.accountsCorrect({
           params: { id: accountId },
-          body,
+          body: shift === 0 ? body : { ...body, balance: body.balance - shift },
         });
         await patchCache((c) => withCorrection(c, answer, potId ?? null));
         return {
