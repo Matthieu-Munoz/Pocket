@@ -23,6 +23,7 @@ import {
   amountQuery,
   budgetMonthOf,
   budgetMonthRange,
+  CONFLICT_MESSAGES,
   type Id,
   type IsoDate,
   idSchema,
@@ -44,6 +45,7 @@ import {
 } from "@pocket/shared";
 import { z } from "zod";
 import {
+  conflict,
   type DbOrTx,
   invalid,
   isForeignKeyViolation,
@@ -51,7 +53,7 @@ import {
   nowIso,
   validate,
 } from "@/server/api";
-import { listRules } from "./settings";
+import { requireRules } from "./settings";
 
 const { transactions, transactionTags, tags, lines, monthCloses } = schema;
 
@@ -266,7 +268,10 @@ export async function listTransactions(
     query.unplanned === true ||
     query.from !== undefined ||
     query.to !== undefined;
-  if (!searching && query.month) where.push(inMonths([query.month], rules));
+  if (!searching && query.month) {
+    if (rules.length === 0) throw conflict(CONFLICT_MESSAGES.setupNotStarted);
+    where.push(inMonths([query.month], rules));
+  }
 
   if (query.q !== undefined) where.push(matchesQuery(query.q));
   // Each chip is one condition (AND across chips), its values OR'd.
@@ -479,7 +484,7 @@ export async function putTransaction(
 
   return orNotFound(() =>
     db.transaction(async (tx) => {
-      const rules = await listRules(tx);
+      const rules = await requireRules(tx);
       const notes: TransactionNote[] = [];
 
       let lineId = body.lineId;
@@ -600,7 +605,7 @@ async function setDeleted(
       if (!updated) throw notFound();
       row = updated;
     }
-    const rules = await listRules(tx);
+    const rules = await requireRules(tx);
     const notes = await closedNote(tx, [countedMonth(row, rules)]);
     const [transaction] = await withTags(tx, [row]);
     if (!transaction) throw notFound();

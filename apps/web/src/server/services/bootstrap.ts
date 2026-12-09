@@ -61,10 +61,13 @@ export async function getBootstrap(
     async (tx) => {
       const settings = await ensureSettings(tx);
       const rules = await listRules(tx);
-      const current = budgetMonthOf(opts.today, rules);
+      // Before setup's start day there is no budget month: nothing to cache yet.
       const months: MonthKey[] = [];
-      for (let n = CACHED_MONTHS_BEFORE; n >= 0; n--) {
-        months.push(addMonths(current, -n));
+      if (rules.length > 0) {
+        const current = budgetMonthOf(opts.today, rules);
+        for (let n = CACHED_MONTHS_BEFORE; n >= 0; n--) {
+          months.push(addMonths(current, -n));
+        }
       }
 
       const inputs = await loadBalanceInputs(tx);

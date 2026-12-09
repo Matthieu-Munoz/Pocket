@@ -6,6 +6,7 @@ import { type Db, schema, sql } from "@pocket/db";
 import {
   addMonths,
   budgetMonthOf,
+  CONFLICT_MESSAGES,
   changeStartDay,
   DEFAULT_REMINDERS,
   type Id,
@@ -19,6 +20,7 @@ import {
 } from "@pocket/shared";
 import type { z } from "zod";
 import {
+  conflict,
   type DbOrTx,
   isForeignKeyViolation,
   notFound,
@@ -46,6 +48,16 @@ export async function ensureSettings(db: DbOrTx): Promise<Settings> {
   const row = await db.query.settings.findFirst();
   if (!row) throw new Error("The settings row is missing after insert");
   return row;
+}
+
+/**
+ * The rules, for a write or read that needs a budget month. Before setup's
+ * start day there are none: 409 `setupNotStarted` (hardening plan, Decisions).
+ */
+export async function requireRules(db: DbOrTx): Promise<MonthStartRule[]> {
+  const rules = await listRules(db);
+  if (rules.length === 0) throw conflict(CONFLICT_MESSAGES.setupNotStarted);
+  return rules;
 }
 
 /** Every month start rule, oldest first. */

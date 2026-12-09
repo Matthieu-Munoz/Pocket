@@ -1,0 +1,141 @@
+// Before setup's start day there are no `month_start_rules`, so no budget
+// month (hardening plan, Decisions: before the start day). Writes that need
+// one answer 409 `setupNotStarted`; bootstrap answers an empty bundle.
+import { type Db, schema } from "@pocket/db";
+import { createTestDb, type TestDb } from "@pocket/db/testing";
+import {
+  type ApiRouteName,
+  apiRoutes,
+  CONFLICT_MESSAGES,
+  newId,
+  POCKET_TIME_ZONE,
+  todayIn,
+} from "@pocket/shared";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ db: undefined as Db | undefined }));
+vi.mock("@/server/db", () => ({
+  getDb: () => {
+    if (!state.db) throw new Error("test database not ready");
+    return state.db;
+  },
+}));
+
+type Handler = (
+  request: Request,
+  context: { params: Promise<Record<string, string>> },
+) => Promise<Response>;
+
+const ROUTES = {
+  transactionsUpsert: () => import("./transactions/[id]/route"),
+  transactionsList: () => import("./transactions/route"),
+  setupBeforePocket: () => import("./setup/before-pocket/route"),
+  bootstrap: () => import("./bootstrap/route"),
+  sync: () => import("./sync/route"),
+} satisfies Partial<Record<ApiRouteName, () => Promise<unknown>>>;
+type Key = keyof typeof ROUTES;
+
+async function call(
+  key: Key,
+  opts: { id?: string; query?: string; body?: unknown } = {},
+): Promise<{ status: number; json: Record<string, unknown> }> {
+  const route = apiRoutes[key];
+  const mod = (await ROUTES[key]()) as Record<string, Handler | undefined>;
+  const handler = mod[route.method];
+  if (!handler) throw new Error(`${key}: no ${route.method}`);
+  const path = route.path.replace(":id", opts.id ?? "");
+  const res = await handler(
+    new Request(`http://localhost:3000${path}${opts.query ?? ""}`, {
+      method: route.method,
+      headers:
+        opts.body === undefined ? {} : { "Content-Type": "application/json" },
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    }),
+    {
+      params: Promise.resolve<Record<string, string>>(
+        opts.id ? { id: opts.id } : {},
+      ),
+    },
+  );
+  return { status: res.status, json: await res.json() };
+}
+
+const account = exampleWorld.accounts[0];
+if (!account) throw new Error("No example account");
+
+let t: TestDb;
+
+beforeAll(async () => {
+  t = await createTestDb();
+  state.db = t.db;
+  // An account but no start day yet.
+  await t.db.insert(schema.accounts).values(account);
+});
+afterAll(async () => {
+  await t?.drop();
+});
+
+const today = () => todayIn(POCKET_TIME_ZONE, new Date());
+const notStarted = {
+  error: { code: "conflict", message: CONFLICT_MESSAGES.setupNotStarted },
+};
+const expense = {
+  type: "expense",
+  amount: 1290,
+  date: today(),
+  accountId: account.id,
+  lineId: null,
+};
+
+describe("before the start day", () => {
+  it("PUT transactions/:id answers 409 setupNotStarted", async () => {
+    const res = await call("transactionsUpsert", {
+      id: newId(),
+      body: expense,
+    });
+    expect(res).toEqual({ status: 409, json: notStarted });
+  });
+
+  it("GET transactions?month=… answers 409 setupNotStarted", async () => {
+    const res = await call("transactionsList", { query: "?month=2026-12" });
+    expect(res).toEqual({ status: 409, json: notStarted });
+  });
+
+  it("POST setup/before-pocket answers 409 setupNotStarted", async () => {
+    const res = await call("setupBeforePocket", {
+      body: { lines: [], spent: [{ lineId: null, amount: 1000 }] },
+    });
+    expect(res).toEqual({ status: 409, json: notStarted });
+  });
+
+  it("a synced upsert is rejected with the same conflict", async () => {
+    const opId = newId();
+    const res = await call("sync", {
+      body: { ops: [{ opId, kind: "tx.upsert", id: newId(), body: expense }] },
+    });
+    expect(res).toEqual({
+      status: 200,
+      json: {
+        results: [
+          {
+            opId,
+            status: "rejected",
+            code: "conflict",
+            reason: CONFLICT_MESSAGES.setupNotStarted,
+          },
+        ],
+      },
+    });
+  });
+
+  it("GET bootstrap answers a normal bundle with no months and no transactions", async () => {
+    const res = await call("bootstrap");
+    expect(res.status).toBe(200);
+    const b = apiRoutes.bootstrap.response.parse(res.json);
+    expect(b.months).toEqual([]);
+    expect(b.transactions).toEqual([]);
+    expect(b.rules).toEqual([]);
+    expect(b.accounts.map((a) => a.id)).toEqual([account.id]);
+  });
+});
