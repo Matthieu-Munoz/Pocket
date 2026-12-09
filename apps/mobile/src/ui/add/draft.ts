@@ -46,6 +46,8 @@ export type Draft = {
   accountId: Id | null;
   /** The person picked the account: a line no longer moves it. */
   accountByHand: boolean;
+  /** Expense only: paid with this pot (_Payé avec la poche Voyage_). */
+  paidFromPotId: Id | null;
   /** Transfer: out of this pot (in `accountId`). */
   fromPotId: Id | null;
   /** Transfer: _Vers_. */
@@ -125,8 +127,14 @@ export function newDraft(i: {
   /** `from`: a transfer's _De_ account. */
   from?: Id | null;
   lineId?: Id | null;
+  /** `pot`: _Payer avec cette poche_ (an expense paid from this pot). */
+  pot?: Id | null;
 }): Draft {
   const type = i.type ?? "expense";
+  const pot =
+    type === "expense" && i.pot
+      ? i.ctx.pots.find((p) => p.id === i.pot && p.archivedAt === null)
+      : undefined;
   const base: Draft = {
     type,
     refund: false,
@@ -135,6 +143,7 @@ export function newDraft(i: {
     lineId: null,
     accountId: usableAccount(i.ctx, i.ctx.defaultAccountId),
     accountByHand: false,
+    paidFromPotId: pot?.id ?? null,
     fromPotId: null,
     toAccountId: null,
     toPotId: null,
@@ -170,6 +179,7 @@ export function setType(draft: Draft, type: AddType, ctx: DraftContext): Draft {
     toAccountId: type === "transfer" ? draft.toAccountId : null,
     toPotId: type === "transfer" ? draft.toPotId : null,
     fromPotId: type === "transfer" ? draft.fromPotId : null,
+    paidFromPotId: type === "expense" ? draft.paidFromPotId : null,
   };
   return {
     ...next,
@@ -177,8 +187,21 @@ export function setType(draft: Draft, type: AddType, ctx: DraftContext): Draft {
   };
 }
 
+/** A refund is money back: it isn't paid from a pot. */
 export function setRefund(draft: Draft, on: boolean): Draft {
-  return draft.type === "expense" ? { ...draft, refund: on } : draft;
+  if (draft.type !== "expense") return draft;
+  return {
+    ...draft,
+    refund: on,
+    paidFromPotId: on ? null : draft.paidFromPotId,
+  };
+}
+
+/** _Payé avec la poche…_: an expense's pot, or null to pay from the account alone. */
+export function setPot(draft: Draft, potId: Id | null): Draft {
+  if (draft.type !== "expense" || (draft.refund && potId !== null))
+    return draft;
+  return { ...draft, paidFromPotId: potId };
 }
 
 /**
@@ -494,7 +517,8 @@ export function buildSave(
       toPotId: transfer ? draft.toPotId : null,
       lineId: draft.lineId,
       description: description === "" ? null : description,
-      paidFromPotId: original?.paidFromPotId ?? null,
+      paidFromPotId:
+        draft.type === "expense" && !draft.refund ? draft.paidFromPotId : null,
       tags: draft.tags,
     },
   };
@@ -509,6 +533,7 @@ export function isDirty(draft: Draft, start: Draft): boolean {
     draft.lineId !== start.lineId ||
     draft.accountId !== start.accountId ||
     draft.fromPotId !== start.fromPotId ||
+    draft.paidFromPotId !== start.paidFromPotId ||
     draft.toAccountId !== start.toAccountId ||
     draft.toPotId !== start.toPotId ||
     draft.date !== start.date ||
@@ -551,6 +576,7 @@ export function draftFromTransaction(
     lineId: tx.lineId,
     accountId: tx.accountId,
     accountByHand: true,
+    paidFromPotId: tx.type === "expense" ? tx.paidFromPotId : null,
     fromPotId: tx.type === "transfer" ? tx.potId : null,
     toAccountId: tx.toAccountId,
     toPotId: tx.toPotId,

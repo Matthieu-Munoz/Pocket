@@ -32,6 +32,7 @@ import {
   setCountsFor,
   setDate,
   setDescription,
+  setPot,
   setRefund,
   setTransferEnd,
   setType,
@@ -633,5 +634,47 @@ describe("editTarget (an edit whose original disappeared, U6)", () => {
     expect(
       editTarget(tx.id, { ...tx, deletedAt: "2026-12-10T10:00:00.000Z" }),
     ).toEqual(gone);
+  });
+});
+
+describe("paid from a pot (add.md § Entry options, patterns § Paid from a pot)", () => {
+  it("off by default; `?pot=` turns it on for an expense", () => {
+    expect(fresh().paidFromPotId).toBeNull();
+    expect(fresh({ pot: P.voyage }).paidFromPotId).toBe(P.voyage);
+    // Only an expense, and only a live pot.
+    expect(fresh({ type: "income", pot: P.voyage }).paidFromPotId).toBeNull();
+    expect(fresh({ pot: "nope" as never }).paidFromPotId).toBeNull();
+  });
+
+  it("is saved with the expense, and counts as a change", () => {
+    const start = fresh();
+    const draft = setPot(typeAmount(start, "2", "5", "0"), P.voyage);
+    expect(isDirty(setPot(start, P.voyage), start)).toBe(true);
+    const r = buildSave(draft, ctx);
+    expect(r.ok && r.body.paidFromPotId).toBe(P.voyage);
+    expect(r.ok && r.body.lineId).toBeNull();
+    expect(buildSave(setPot(draft, null), ctx)).toMatchObject({
+      ok: true,
+      body: { paidFromPotId: null },
+    });
+  });
+
+  it("goes with the expense: a refund, income or a transfer has none", () => {
+    const draft = setPot(typeAmount(fresh(), "9"), P.voyage);
+    expect(setType(draft, "income", ctx).paidFromPotId).toBeNull();
+    expect(setType(draft, "transfer", ctx).paidFromPotId).toBeNull();
+    expect(setRefund(draft, true).paidFromPotId).toBeNull();
+    expect(
+      setPot(setType(draft, "income", ctx), P.voyage).paidFromPotId,
+    ).toBeNull();
+  });
+
+  it("an edit starts from the stored pot and keeps it", () => {
+    const billets = W.transactions.find((t) => t.paidFromPotId === P.voyage);
+    if (!billets) throw new Error("fixture");
+    const draft = draftFromTransaction(billets, ctx);
+    expect(draft.paidFromPotId).toBe(P.voyage);
+    const r = buildSave(draft, ctx, billets);
+    expect(r.ok && r.body.paidFromPotId).toBe(P.voyage);
   });
 });

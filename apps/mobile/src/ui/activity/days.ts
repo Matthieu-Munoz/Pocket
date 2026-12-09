@@ -6,19 +6,21 @@
 //   else the budget month of the date).
 // - Days newest first, rows newest first within a day; before-Pocket entries
 //   sit under _Avant Pocket_, a day-level header at the bottom of the month.
-// - A day header's total is the money that left that day (`dayTotals`), its
-//   income _… entrés_.
+// - A day header's total is the money that left that day, its income _…
+//   entrés_. A pot payment counts only what its pot didn't cover (`amount −
+//   potCovered`, Phase 4): 250 € paid with 180 € from Voyage counts 70 €.
 // - A row's primary text, its second (and third) line as parts, each meta
 //   with its words then its icon (the tag's `sell` comes first), the amount's
 //   sign mode, its avatar, and what TalkBack says.
 import {
   type Account,
+  type ActivitySummary,
+  activitySummary,
   addDays,
   type BootstrapResponse,
   budgetMonthOf,
   type Cents,
   capitalize,
-  dayTotals,
   formatMoney,
   type Group,
   type Id,
@@ -29,8 +31,10 @@ import {
   type MonthStartRule,
   monthName,
   monthWords,
+  type PendingTransfer,
   type Pot,
   parseIsoDate,
+  potCovered,
   type SignMode,
   spokenMoney,
   type Transaction,
@@ -168,15 +172,66 @@ export type DayHeaderText = {
   spoken: string;
 };
 
-/** A day header's figures and spoken label (pocket-components § Day header). */
-export function dayHeader(day: DaySection): DayHeaderText {
+/** What an expense counts in the budget: its amount less what its pot covers. */
+function uncovered(
+  tx: Transaction,
+  pending: readonly PendingTransfer[],
+): Cents {
+  return tx.amount - potCovered(tx, pending as PendingTransfer[]);
+}
+
+/**
+ * Spending that left: expenses − refunds, any line, each pot payment only
+ * for what its pot didn't cover. Deleted rows count for nothing.
+ */
+export function daySpent(
+  txs: readonly Transaction[],
+  pending: readonly PendingTransfer[],
+): Cents {
+  let spent = 0;
+  for (const tx of txs) {
+    if (tx.deletedAt !== null) continue;
+    if (tx.type === "expense") spent += uncovered(tx, pending);
+    else if (tx.type === "refund") spent -= tx.amount;
+  }
+  return spent;
+}
+
+/** Whether a row spends: a refund, or an expense its pot didn't cover whole. */
+function spendsOf(
+  tx: Transaction,
+  pending: readonly PendingTransfer[],
+): boolean {
+  if (tx.type === "refund") return true;
+  return tx.type === "expense" && uncovered(tx, pending) > 0;
+}
+
+/**
+ * The filter summary (activity.md § Data) with the pot rule: the spending
+ * total counts only what pots didn't cover.
+ */
+export function summaryWithPots(
+  txs: Transaction[],
+  pending: readonly PendingTransfer[],
+): ActivitySummary {
+  const summary = activitySummary(txs);
+  if (summary.form !== "total" && summary.form !== "spending") return summary;
+  return { ...summary, amount: daySpent(txs, pending) };
+}
+
+/**
+ * A day header's figures and spoken label (pocket-components § Day header).
+ * `pending`: the pending transfers, for what pots cover.
+ */
+export function dayHeader(
+  day: DaySection,
+  pending: readonly PendingTransfer[] = [],
+): DayHeaderText {
   const live = day.transactions.filter((tx) => tx.deletedAt === null);
-  const { spent, income } = dayTotals(live);
-  const spends = live.some(
-    (tx) =>
-      (tx.type === "expense" || tx.type === "refund") &&
-      tx.paidFromPotId === null,
-  );
+  const spent = daySpent(live, pending);
+  let income = 0;
+  for (const tx of live) if (tx.type === "income") income += tx.amount;
+  const spends = live.some((tx) => spendsOf(tx, pending));
   const parts = [day.label];
   if (spends) parts.push(`${spokenMoney(spent)} ${C.spentSpoken}`);
   if (income > 0) parts.push(`${spokenMoney(income)} ${C.incomeWord}`);
@@ -199,6 +254,8 @@ export type RowContext = {
   pots: Map<Id, Pot>;
   /** Settings' default account: a line without its own default uses it. */
   defaultAccountId: Id | null;
+  /** The pending transfers: what a pot payment's pot covers, and its link. */
+  pending: PendingTransfer[];
 };
 
 type Named = { id: Id };
@@ -209,7 +266,8 @@ export function rowContext(
   data: Pick<
     BootstrapResponse,
     "today" | "rules" | "lines" | "groups" | "accounts" | "pots" | "settings"
-  >,
+  > &
+    Partial<Pick<BootstrapResponse, "pendingTransfers">>,
   today: IsoDate = data.today,
 ): RowContext {
   return {
@@ -220,6 +278,7 @@ export function rowContext(
     accounts: index(data.accounts),
     pots: index(data.pots),
     defaultAccountId: data.settings.defaultAccountId,
+    pending: data.pendingTransfers ?? [],
   };
 }
 

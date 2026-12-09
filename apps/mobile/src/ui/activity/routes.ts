@@ -19,6 +19,24 @@ export function openTransaction(id: Id): void {
 }
 
 /**
+ * Comptes at _Virements à faire_ (Home's banner _Voir_, a pot payment's
+ * pending transfer on the transaction screen). Comptes (lane
+ * mobile-accounts) reads `section=virements` to land scrolled to the
+ * section, and `pending=<id>` for the row to show.
+ */
+export function openPendingTransfers(pendingId?: Id): void {
+  router.navigate({
+    pathname: "/accounts",
+    params: pendingId
+      ? { section: PENDING_SECTION, pending: pendingId }
+      : { section: PENDING_SECTION },
+  });
+}
+
+/** The Comptes section `openPendingTransfers` opens at (web: `/accounts#virements`). */
+export const PENDING_SECTION = "virements";
+
+/**
  * Plan on a month, from a future month's _Voir le plan de janvier 2027_: the
  * month is shared with Plan (patterns § Month navigation), so Plan opens on it.
  */

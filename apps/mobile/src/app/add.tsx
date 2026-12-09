@@ -1,8 +1,9 @@
 // Add (screens/add.md): a full-screen route over the current screen, opened
 // by the Add button, the launcher shortcut (`pocket://ajouter`) and, in edit
 // mode, a transaction's _Modifier_ (`/add?edit=<id>`). Query parameters
-// pre-fill it as on the web: `type`, `from`, `line`, `edit`; `via=shortcut`
-// marks the launcher shortcut.
+// pre-fill it as on the web: `type`, `from`, `line`, `edit`, `pot`
+// (_Payer avec cette poche_, also `pocket://ajouter?pot=<id>`);
+// `via=shortcut` marks the launcher shortcut.
 import type { Id } from "@pocket/shared";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { type AddParams, AddScreen } from "@/ui/add/AddScreen";
@@ -22,6 +23,7 @@ export default function AddRoute() {
     from?: string;
     line?: string;
     edit?: string;
+    pot?: string;
     via?: string;
   }>();
   const reducedMotion = useReducedMotion();
@@ -31,6 +33,7 @@ export default function AddRoute() {
     from: one(raw.from) as Id | undefined,
     line: one(raw.line) as Id | undefined,
     edit: one(raw.edit) as Id | undefined,
+    pot: one(raw.pot) as Id | undefined,
     via: one(raw.via) === SHORTCUT_VIA ? "shortcut" : undefined,
   };
   return (

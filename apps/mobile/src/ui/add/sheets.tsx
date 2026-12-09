@@ -10,12 +10,14 @@ import {
   RNHostView,
   TextButton,
 } from "@expo/ui/jetpack-compose";
-import type {
-  AccountWithBalance,
-  Id,
-  IsoDate,
-  LikelyLine,
-  MonthKey,
+import {
+  ACCOUNTS_COPY,
+  type AccountWithBalance,
+  type Id,
+  type IsoDate,
+  type LikelyLine,
+  type MonthKey,
+  spokenMoney,
 } from "@pocket/shared";
 import { elevation, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useRef, useState } from "react";
@@ -37,6 +39,7 @@ import { Chip } from "../system/Chip";
 import { DateField } from "../system/DateField";
 import { Icon } from "../system/Icon";
 import { PocketHost } from "../system/PocketHost";
+import type { PocketTone } from "../system/pocket-shape";
 import { SearchField } from "../system/SearchField";
 import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
@@ -45,6 +48,8 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { ADD_COPY } from "./copy";
 import { type PickerSection, withTypedTag } from "./lines";
+import { PotAvatar } from "./PotAvatar";
+import type { PotChoice } from "./pot-payment";
 
 type SheetProps = {
   title: string;
@@ -185,6 +190,126 @@ export function AccountSheet({
           />
         ))
       }
+    </AddSheet>
+  );
+}
+
+/** A pot in the picker: its avatar, its name, what it can still cover (an empty one disabled). */
+export type PotRowItem = PotChoice & { tone: PocketTone };
+
+function PotPickRow({
+  pot,
+  selected,
+  onPress,
+}: {
+  pot: PotRowItem;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const muted = theme.colors.onSurfaceVariant;
+  const spoken = pot.disabled
+    ? `${pot.name}, ${ACCOUNTS_COPY.potEmpty}`
+    : `${pot.name}, ${spokenMoney(pot.available)}`;
+  return (
+    <Pressable
+      onPress={pot.disabled ? undefined : onPress}
+      disabled={pot.disabled}
+      accessibilityRole="button"
+      accessibilityLabel={spoken}
+      accessibilityState={{ selected, disabled: pot.disabled }}
+      android_ripple={{
+        color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
+      }}
+      style={[
+        styles.potRow,
+        selected ? { backgroundColor: theme.colors.secondaryContainer } : null,
+        pot.disabled ? { opacity: motion.stateLayer.disabledContent } : null,
+      ]}
+    >
+      <PotAvatar tone={pot.tone} size="row" />
+      <View style={styles.rowLabel}>
+        <Text
+          numberOfLines={1}
+          style={[
+            textStyle("bodyLarge"),
+            {
+              color: selected
+                ? theme.colors.onSecondaryContainer
+                : theme.colors.onSurface,
+            },
+          ]}
+        >
+          {pot.name}
+        </Text>
+        {pot.supporting ? (
+          <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+            {pot.supporting}
+          </Text>
+        ) : null}
+      </View>
+      {pot.disabled ? null : (
+        <MoneyText cents={pot.available} kind="real" amountStyle="small" />
+      )}
+      {selected ? (
+        <Icon
+          name="check"
+          size={size.iconDense}
+          color={theme.colors.onSecondaryContainer}
+        />
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** The pots, for the sheet and the options sheet. */
+function PotRows({
+  pots,
+  selectedId,
+  onPick,
+}: {
+  pots: PotRowItem[];
+  selectedId: Id | null;
+  onPick: (id: Id) => void;
+}) {
+  return (
+    <View>
+      {pots.map((p) => (
+        <PotPickRow
+          key={p.id}
+          pot={p}
+          selected={p.id === selectedId}
+          onPress={() => onPick(p.id)}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** _Payé avec la poche…_: the pots with what they can still cover; closes on a choice. */
+export function PotSheet({
+  pots,
+  selectedId,
+  onPick,
+  onClose,
+}: {
+  pots: PotRowItem[];
+  selectedId: Id | null;
+  onPick: (id: Id) => void;
+  onClose: () => void;
+}) {
+  return (
+    <AddSheet title={ADD_COPY.payWithPot} onClose={onClose}>
+      {(close) => (
+        <PotRows
+          pots={pots}
+          selectedId={selectedId}
+          onPick={(id) => {
+            onPick(id);
+            close();
+          }}
+        />
+      )}
     </AddSheet>
   );
 }
@@ -363,6 +488,7 @@ export function OptionsSheet({
   countsFor,
   countsForChoices,
   onCountsFor,
+  pot,
   focus,
   onClose,
 }: {
@@ -374,6 +500,16 @@ export function OptionsSheet({
   /** Expense mode only. */
   refund: boolean | null;
   onRefund: (on: boolean) => void;
+  /**
+   * _Payé avec la poche…_ (expense mode, at least one pot): the switch, then
+   * the pots. `locked`: its repay is done, the pot can't change.
+   */
+  pot: {
+    pots: PotRowItem[];
+    selectedId: Id | null;
+    locked: boolean;
+    onPick: (id: Id | null) => void;
+  } | null;
   countsFor: MonthKey;
   countsForChoices: MonthKey[];
   onCountsFor: (month: MonthKey) => void;
@@ -382,6 +518,8 @@ export function OptionsSheet({
 }) {
   const theme = useTheme();
   const [draftTag, setDraftTag] = useState("");
+  // The switch on with no pot picked yet shows the pots to pick from.
+  const [potOpen, setPotOpen] = useState(pot?.selectedId != null);
   const addTag = (name: string) => {
     const next = withTypedTag(tags, name);
     if (next !== tags) onTags(next);
@@ -449,10 +587,39 @@ export function OptionsSheet({
               ))}
             </View>
           ) : null}
+          {pot && !refund ? (
+            <>
+              <Switch
+                label={ADD_COPY.payWithPot}
+                checked={potOpen || pot.selectedId !== null}
+                disabled={pot.locked}
+                onChange={(on) => {
+                  setPotOpen(on);
+                  if (!on) pot.onPick(null);
+                }}
+              />
+              {potOpen || pot.selectedId !== null ? (
+                <View style={styles.potRows}>
+                  <PotRows
+                    pots={
+                      pot.locked
+                        ? pot.pots.filter((p) => p.id === pot.selectedId)
+                        : pot.pots
+                    }
+                    selectedId={pot.selectedId}
+                    onPick={(id) => {
+                      if (!pot.locked) pot.onPick(id);
+                    }}
+                  />
+                </View>
+              ) : null}
+            </>
+          ) : null}
           {refund !== null ? (
             <Switch
               label={ADD_COPY.refund}
               checked={refund}
+              disabled={pot?.locked === true && pot.selectedId !== null}
               onChange={onRefund}
             />
           ) : null}
@@ -526,6 +693,15 @@ const styles = StyleSheet.create({
     gap: space[4],
   },
   rowLabel: { flex: 1 },
+  potRow: {
+    minHeight: size.listTwoLine,
+    paddingHorizontal: space[6],
+    paddingVertical: space[2],
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[4],
+  },
+  potRows: { marginHorizontal: -space[4] },
   field: { paddingHorizontal: space[4], paddingBottom: space[2] },
   groupHeader: {
     flexDirection: "row",

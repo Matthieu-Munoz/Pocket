@@ -100,6 +100,24 @@ describe("transactionDetail", () => {
     expect(detail.footer).toBe("Enregistrée toute seule le 5 déc.");
   });
 
+  it("a pot payment shows its pending transfer, until it is done (activity.md § Transaction detail)", () => {
+    const paid = transactionDetail(byId(T.billetsDeTrain), ctx);
+    const repay = b.pendingTransfers.find((p) => p.kind === "potRepay");
+    expect(paid.pending).toEqual({
+      id: repay?.id,
+      text: "180 € à reprendre de la poche Voyage",
+      spoken: "180 euros à reprendre de la poche Voyage",
+    });
+    const done = rowContext({
+      ...b,
+      pendingTransfers: b.pendingTransfers.map((p) =>
+        p.id === repay?.id ? { ...p, doneAt: "2026-12-10T09:00:00.000Z" } : p,
+      ),
+    });
+    expect(transactionDetail(byId(T.billetsDeTrain), done).pending).toBeNull();
+    expect(transactionDetail(byId(T.croquettes), ctx).pending).toBeNull();
+  });
+
   it("shows the pot that paid and the month it counts for", () => {
     const paid = transactionDetail(byId(T.billetsDeTrain), ctx);
     expect(paid.rows.map((r) => [r.label, r.value])).toContainEqual([

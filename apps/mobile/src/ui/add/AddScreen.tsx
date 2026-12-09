@@ -15,7 +15,7 @@ import {
   newId,
   type Transaction,
 } from "@pocket/shared";
-import { space } from "@pocket/tokens";
+import { size, space } from "@pocket/tokens";
 import {
   router,
   useFocusEffect,
@@ -28,16 +28,20 @@ import {
   AppState,
   BackHandler,
   StyleSheet,
+  Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAccounts } from "@/data/accounts";
 import { useLocalData } from "@/data/local";
 import { deleteTransaction, saveTransaction } from "@/data/mutations";
 import { useSyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
+import { textStyle } from "../fonts";
 import { settle } from "../settle";
 import { haptic } from "../system/haptics";
+import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import {
   SegmentedButtons,
@@ -57,6 +61,7 @@ import {
   type Draft,
   type DraftContext,
   dateChoice,
+  draftCents,
   draftFromTransaction,
   editTarget,
   editTypes,
@@ -70,6 +75,7 @@ import {
   setAccount,
   setCountsFor,
   setDescription,
+  setPot,
   setRefund,
   setTags,
   setTransferEnd,
@@ -94,12 +100,23 @@ import {
 import { type OptionChip, OptionsRow, spokenOption } from "./OptionsRow";
 import { createOfflineNotice } from "./offline-notice";
 import { addExit, addOrigin, type NavState } from "./origin";
+import { PotAvatar } from "./PotAvatar";
+import {
+  potChipLabel,
+  potChoices,
+  potLine,
+  potLocked,
+  potLookup,
+  potTone,
+} from "./pot-payment";
 import {
   AccountSheet,
   DateSheet,
   DiscardDialog,
   LinePickerSheet,
   OptionsSheet,
+  type PotRowItem,
+  PotSheet,
 } from "./sheets";
 
 /** The max helper shows once per app session. */
@@ -112,6 +129,8 @@ export type AddParams = {
   from?: Id;
   line?: Id;
   edit?: Id;
+  /** _Payer avec cette poche_ (`/add?pot=<id>`): an expense paid from this pot. */
+  pot?: Id;
   /** Opened by the launcher shortcut (`/add?via=shortcut`): leaves to Home, warm start or cold. */
   via?: "shortcut";
 };
@@ -120,6 +139,7 @@ type Sheet =
   | "line"
   | "account"
   | "date"
+  | "pot"
   | "options-description"
   | "options-tags"
   | "options"
@@ -176,6 +196,7 @@ export function AddScreen({ params }: { params: AddParams }) {
       type: params.type,
       from: params.from,
       lineId: params.line,
+      pot: params.pot,
     }),
   );
   const [start, setStart] = useState<Draft>(draft);
@@ -225,12 +246,17 @@ export function AddScreen({ params }: { params: AddParams }) {
       type: params.type,
       from: params.from,
       lineId: params.line,
+      pot: params.pot,
     });
     setStart(fresh);
     setDraft((d) => ({
       ...d,
       accountId: d.accountByHand ? d.accountId : fresh.accountId,
       lineId: d.lineId ?? fresh.lineId,
+      paidFromPotId:
+        d.type === "expense" && !d.refund
+          ? (d.paidFromPotId ?? fresh.paidFromPotId)
+          : null,
     }));
   }, [
     data,
@@ -241,6 +267,7 @@ export function AddScreen({ params }: { params: AddParams }) {
     params.type,
     params.from,
     params.line,
+    params.pot,
   ]);
 
   const [amountError, setAmountError] = useState<string | null>(null);
@@ -415,9 +442,38 @@ export function AddScreen({ params }: { params: AddParams }) {
     }
   };
 
-  // Type switch: edits keep to the types they may change between.
+  // Paying from a pot: what each pot can still cover (with the queue), the
+  // line under the amount, and an edit's pot locked once its repay is done.
+  const accountsData = useAccounts();
+  const pending = data?.pendingTransfers ?? [];
+  const potItems: PotRowItem[] = potChoices(
+    accountsData.pots,
+    pending,
+    original?.id,
+  ).map((c) => ({
+    ...c,
+    tone: potTone(c.id, data?.lines ?? [], data?.groups ?? []),
+  }));
+  const pots = potLookup(accountsData.pots, pending, original?.id);
+  const locked = potLocked(original, pending);
+  const chosenPot =
+    draft.paidFromPotId === null
+      ? undefined
+      : (potItems.find((p) => p.id === draft.paidFromPotId) ??
+        data?.pots.find((p) => p.id === draft.paidFromPotId));
+  const potPayment =
+    draft.type === "expense" && !draft.refund && !locked
+      ? potLine(pots, draft.paidFromPotId, draftCents(draft))
+      : null;
+  const offersPot =
+    draft.type === "expense" && !draft.refund && potItems.length > 0;
+
+  // Type switch: edits keep to the types they may change between; a pot
+  // payment already paid back stays an expense.
   const allowed = original
-    ? editTypes(original)
+    ? locked
+      ? (["expense"] as AddType[])
+      : editTypes(original)
     : (["expense", "income", "transfer"] as AddType[]);
   const typeOptions = TYPE_OPTIONS.filter((o) => allowed.includes(o.value));
   const beforePocket = original?.beforePocket === true;
@@ -456,6 +512,16 @@ export function AddScreen({ params }: { params: AddParams }) {
         label: ADD_COPY.countsFor(countsFor),
         spoken: ADD_COPY.countsFor(countsFor),
         onPress: () => setSheet("options"),
+      });
+    }
+    if (draft.type === "expense" && chosenPot) {
+      const label = potChipLabel(chosenPot.name);
+      optionChips.push({
+        key: "pot",
+        icon: "savings",
+        label,
+        spoken: label,
+        onPress: () => setSheet(locked ? "options" : "pot"),
       });
     }
     if (draft.type === "expense" && draft.refund) {
@@ -565,6 +631,46 @@ export function AddScreen({ params }: { params: AddParams }) {
             setAmountError(null);
           }}
         />
+        {potPayment ? (
+          <View
+            accessible
+            accessibilityLabel={potPayment.spoken}
+            accessibilityLiveRegion="polite"
+            style={styles.potLine}
+          >
+            {chosenPot ? (
+              <PotAvatar
+                tone={potTone(
+                  chosenPot.id,
+                  data?.lines ?? [],
+                  data?.groups ?? [],
+                )}
+                size="chip"
+              />
+            ) : null}
+            {potPayment.tone === "info" ? (
+              <Icon
+                name="info"
+                size={size.iconInline}
+                color={theme.colors.onSurfaceVariant}
+              />
+            ) : null}
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                styles.potLineText,
+                {
+                  color:
+                    potPayment.tone === "pencil"
+                      ? theme.pocket.pencil
+                      : theme.colors.onSurfaceVariant,
+                },
+              ]}
+            >
+              {potPayment.text}
+            </Text>
+          </View>
+        ) : null}
         {draft.type === "transfer" && !beforePocket ? (
           <View style={styles.ends}>
             <SelectField
@@ -641,6 +747,14 @@ export function AddScreen({ params }: { params: AddParams }) {
           onClose={() => setSheet(null)}
         />
       ) : null}
+      {sheet === "pot" ? (
+        <PotSheet
+          pots={potItems}
+          selectedId={draft.paidFromPotId}
+          onPick={(id) => setDraft((d) => setPot(d, id))}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
       {sheet === "date" ? (
         <DateSheet
           value={draft.date}
@@ -666,6 +780,16 @@ export function AddScreen({ params }: { params: AddParams }) {
           countsFor={countsFor}
           countsForChoices={countsForChoices(draft, ctx)}
           onCountsFor={(m) => setDraft((d) => setCountsFor(d, m))}
+          pot={
+            offersPot && !beforePocket
+              ? {
+                  pots: potItems,
+                  selectedId: draft.paidFromPotId,
+                  locked,
+                  onPick: (id) => setDraft((d) => setPot(d, id)),
+                }
+              : null
+          }
           focus={
             sheet === "options-description"
               ? "description"
@@ -702,4 +826,12 @@ const styles = StyleSheet.create({
   middle: { flex: 1, justifyContent: "center" },
   ends: { paddingHorizontal: space[4], gap: space[2] },
   options: { marginTop: space[2], marginBottom: space[3] },
+  potLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[2],
+    paddingHorizontal: space[4],
+    marginBottom: space[2],
+  },
+  potLineText: { flexShrink: 1 },
 });

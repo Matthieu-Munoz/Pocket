@@ -5,12 +5,7 @@
 // then day, newest first, in pages of 50. The query applies 250 ms after the
 // last keystroke. Offline, a line says the search covers the cached months
 // when the period reaches further. Back closes it and restores the month.
-import {
-  activitySummary,
-  type IsoDate,
-  type MonthKey,
-  type Transaction,
-} from "@pocket/shared";
+import type { IsoDate, MonthKey, Transaction } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { type ReactElement, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -27,7 +22,7 @@ import { SearchField } from "../system/SearchField";
 import { useTheme } from "../theme";
 import { useSearchBack } from "./back";
 import { ACTIVITY_COPY as C, noResultsFor, summaryText } from "./copy";
-import { groupByMonth } from "./days";
+import { groupByMonth, summaryWithPots } from "./days";
 import { FilterChips, OfflineScope } from "./FilterChips";
 import {
   type ActivityFilters,
@@ -119,7 +114,7 @@ export function SearchView({
   const items: ReactElement[] = [];
   const sticky: number[] = [];
   if (found && found.results.length > 0) {
-    const summary = activitySummary(found.results);
+    const summary = summaryWithPots(found.results, ctx.pending);
     items.push(
       <Text
         key="summary"
