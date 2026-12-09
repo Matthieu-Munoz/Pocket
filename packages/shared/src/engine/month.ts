@@ -4,9 +4,14 @@
 import type { Line } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import { budgetMonthOf, type DateRange, daysLeft, weekOf } from "./calendar";
-import { planFor } from "./schedule";
-import { notImplemented } from "./stub";
+import {
+  addMonths,
+  budgetMonthOf,
+  type DateRange,
+  daysLeft,
+  weekOf,
+} from "./calendar";
+import { occursIn, planFor, plannedAmount, plannedIn } from "./schedule";
 import type {
   AutomaticEntry,
   DueItem,
@@ -385,20 +390,41 @@ function byDateThenCreation(a: Transaction, b: Transaction): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-/** Subscription lines: what they cost per month and per year. */
+/**
+ * Subscription lines (active bills with _Abonnement_ on; archived ones out):
+ * _par an_ = Σ amount × occurrences in the 12 months from `month` (an ended
+ * line counts none, one ending or starting within them only its own),
+ * _par mois_ = round(par an ÷ 12). Overrides are ignored: the totals describe
+ * the usual cost (subscriptions.md § Data).
+ */
 export function subscriptionTotals(
   lines: Line[],
   month: MonthKey,
-  ctx: PlanContext,
+  _ctx: PlanContext,
 ): { monthly: Cents; yearly: Cents } {
-  return notImplemented("month.subscriptionTotals", lines, month, ctx);
+  let yearly = 0;
+  for (const line of lines) {
+    if (line.kind !== "bill" || !line.subscription) continue;
+    if (line.archivedAt !== null) continue;
+    for (let i = 0; i < 12; i += 1) {
+      if (occursIn(line, addMonths(month, i))) yearly += line.amount;
+    }
+  }
+  return { monthly: Math.round(yearly / 12), yearly };
 }
 
 /**
- * _Prendre sur une autre ligne_: the overrides to write for this month. A
- * monthly line gets its new planned amount; a weekly line an extra on top of
- * weekly × days ÷ 7. `to` is null for the move from a negative hero: only the
+ * _Prendre sur une autre ligne_: the overrides to write for the input's
+ * month, the source first. A monthly line gets its new planned amount (the
+ * month's override, else its amount, ∓ the amount); a weekly line an extra on
+ * top of weekly × days ÷ 7 (the existing extra ∓ the amount), its weekly
+ * amount untouched. `to` is null for the move from a negative hero: only the
  * source's override is written.
+ *
+ * Throws a RangeError for an amount that isn't positive whole cents, a move
+ * to the line itself, or one that would plan the source below 0 (callers cap
+ * the amount at the source's room from `moveSources`), and an Error for a
+ * line not in the input.
  */
 export function moveMoney(
   input: MonthInput,
@@ -406,18 +432,102 @@ export function moveMoney(
   to: Id | null,
   amount: Cents,
 ): LineOverrideChange[] {
-  return notImplemented("month.moveMoney", input, from, to, amount);
+  if (!Number.isInteger(amount) || amount <= 0) {
+    throw new RangeError(`A move must be positive whole cents, got ${amount}`);
+  }
+  if (from === to) throw new RangeError("A line can't take from itself");
+  const changes = [shifted(input, lineIn(input, from), -amount)];
+  if (to !== null) changes.push(shifted(input, lineIn(input, to), amount));
+  return changes;
+}
+
+function lineIn(input: MonthInput, id: Id): Line {
+  const line = input.lines.find((l) => l.id === id);
+  if (!line) throw new Error(`No line ${id} in the month's input`);
+  return line;
+}
+
+/** The line's override for the input's month after adding `delta` to its plan. */
+function shifted(
+  input: MonthInput,
+  line: Line,
+  delta: Cents,
+): LineOverrideChange {
+  const { month } = input;
+  const existing =
+    input.overrides.find((o) => o.lineId === line.id && o.month === month)
+      ?.amount ?? null;
+  let amount: Cents;
+  let plannedAfter: Cents;
+  if (line.frequency === "weekly") {
+    amount = (existing ?? 0) + delta;
+    const weekly = plannedIn(line, month, input.rules)
+      ? Math.round((line.amount * input.range.days) / 7)
+      : 0;
+    plannedAfter = weekly + amount;
+  } else {
+    amount = plannedAmount(line, month, input) + delta;
+    plannedAfter = amount;
+  }
+  if (plannedAfter < 0) {
+    throw new RangeError(
+      `Moving ${-delta} would plan ${line.id} below 0 in ${month}`,
+    );
+  }
+  return { lineId: line.id, month, amount };
 }
 
 /**
- * The lines money can be taken from for `target` this month: spending lines
- * with room (never the target itself), then unsettled savings lines due this
- * month; bills never. `target.lineId` null (a negative hero): savings only.
+ * The lines money can be taken from for `target` this month (patterns.md §
+ * The move-money flow):
+ *
+ * - spending: lines with room, never the target, largest room first (plan
+ *   order on ties). Room = planned (carry included) − spent, at most the
+ *   line's own plan: a rollover carry stays in the pool, since the override
+ *   can't go below 0;
+ * - savings: unsettled savings lines planned above 0 this month, in plan
+ *   order, their room the planned amount;
+ * - bills never, nor archived lines. `target.lineId` null (a negative hero):
+ *   savings only, since moving between spending lines can't change the pool.
+ *
+ * `preselected` is the source with the most room (spending first on a tie),
+ * null when there is none.
  */
 export function moveSources(
   input: MonthInput,
   today: IsoDate,
   target: { lineId: Id | null; amount: Cents },
 ): MoveSources {
-  return notImplemented("month.moveSources", input, today, target);
+  const archived = new Set(
+    input.lines.filter((l) => l.archivedAt !== null).map((l) => l.id),
+  );
+  const spending =
+    target.lineId === null
+      ? []
+      : lineProgress(input, today)
+          .filter((p) => p.lineId !== target.lineId && !archived.has(p.lineId))
+          .map((p) => ({
+            lineId: p.lineId,
+            room: Math.min(p.planned - p.spent, p.planned - p.carried),
+          }))
+          .filter((s) => s.room > 0)
+          .sort((a, b) => b.room - a.room);
+
+  const settled = datedActuals(liveInMonth(input), linesById(input));
+  const savings = planFor(input.month, input)
+    .filter(
+      (p) =>
+        p.line.kind === "savings" &&
+        p.line.id !== target.lineId &&
+        p.line.archivedAt === null &&
+        p.planned > 0 &&
+        !settled.has(p.line.id),
+    )
+    .map((p) => ({ lineId: p.line.id, room: p.planned }));
+
+  let best: { lineId: Id; room: Cents } | null = null;
+  for (const source of [...spending, ...savings]) {
+    if (best === null || source.room > best.room) best = source;
+  }
+  return { spending, savings, preselected: best?.lineId ?? null };
 }

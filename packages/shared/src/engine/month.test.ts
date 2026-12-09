@@ -1,7 +1,7 @@
 // engine-month lane (Phase 3) and the pot parts of engine-pots (Phase 4).
 // "Proven by", roadmap §4 Phases 3 and 4, and the golden test of roadmap §2.3.
 import { describe, expect, expectTypeOf, it } from "vitest";
-import type { LineOverride } from "../domain/lines";
+import type { Line, LineOverride } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
@@ -15,11 +15,12 @@ import {
   moveSources,
   subscriptionTotals,
 } from "./month";
-import {
-  type AutomaticEntry,
-  type DueItem,
-  type MoveSources,
-  NotImplementedError,
+import type {
+  AutomaticEntry,
+  DueItem,
+  LineOverrideChange,
+  MonthInput,
+  MoveSources,
 } from "./types";
 
 const DEC = "2026-12" as MonthKey;
@@ -888,7 +889,7 @@ describe("month: automaticToLog (phase 3 plan Task E3)", () => {
   });
 });
 
-describe("month: automatic entries and moved money (types live now, figures in Phase 3)", () => {
+describe("month: automatic entries and moved money (types)", () => {
   // A line's default account is optional (lineCreateSchema defaults it to
   // null) and the account-wide default lives in settings, outside MonthInput.
   it("an automatic entry's account may be null: the caller then uses settings.defaultAccountId", () => {
@@ -940,26 +941,282 @@ describe("month: automatic entries and moved money (types live now, figures in P
   });
 });
 
+describe("month: subscriptionTotals (phase 3 plan Task E4)", () => {
+  const totals = (lines = input.lines, data = input) =>
+    subscriptionTotals(lines, DEC, data);
+  const edit = (lineId: Id, patch: Partial<Line>) =>
+    input.lines.map((l) => (l.id === lineId ? { ...l, ...patch } : l));
+
+  it("is 31,98 € a month and 383,75 € a year on the example", () => {
+    expect(totals()).toEqual({ monthly: 3198, yearly: 38375 });
+  });
+
+  it("ignores overrides (they describe one month, not the usual cost)", () => {
+    const raised = withData({ overrides: [override(L.netflix, 1599)] });
+    expect(totals(raised.lines, raised)).toEqual({
+      monthly: 3198,
+      yearly: 38375,
+    });
+  });
+
+  it("counts only the remaining occurrences of a line ending within 12 months", () => {
+    // Netflix ends in mai: décembre to mai is 6 payments.
+    const yearly = 19188 + 1349 * 6 + 2999;
+    expect(
+      totals(edit(L.netflix, { endMonth: "2027-05" as MonthKey })),
+    ).toEqual({ monthly: Math.round(yearly / 12), yearly });
+  });
+
+  it("counts a line starting later from its start", () => {
+    // Netflix from mars: mars to novembre is 9 payments.
+    const yearly = 19188 + 1349 * 9 + 2999;
+    expect(
+      totals(
+        edit(L.netflix, {
+          startMonth: "2027-03" as MonthKey,
+          anchorMonth: "2027-03" as MonthKey,
+        }),
+      ),
+    ).toEqual({ monthly: Math.round(yearly / 12), yearly });
+  });
+
+  it("leaves out archived and ended lines, and bills that aren't subscriptions", () => {
+    const archived = edit(L.telephone, {
+      archivedAt: "2026-12-08T10:00:00.000Z",
+    });
+    expect(totals(archived)).toEqual({ monthly: 1599, yearly: 16188 + 2999 });
+    const ended = edit(L.netflix, { endMonth: "2026-11" as MonthKey });
+    expect(totals(ended).yearly).toBe(19188 + 2999);
+    expect(totals(edit(L.loyer, { subscription: false }))).toEqual(totals());
+  });
+});
+
 describe("month: moving money (Phase 3, phase 3 plan Task E4)", () => {
-  it.todo(
-    "moveMoney(Coiffeur → Sorties, 2000) = overrides Coiffeur 500 and Sorties 8000 for 2026-12",
-  );
-  it.todo(
-    "moveMoney into Courses (weekly) writes an extra override of +2000, the weekly amount 3500 unchanged",
-  );
-  it.todo(
-    "moveMoney adjusts a line's existing override instead of adding a second one",
-  );
-  it.todo(
-    "moveMoney with to = null writes only the source's override (savings line lowered by the amount)",
-  );
-  it.todo(
-    "moveSources for Sorties 2000 at 2026-12-10: spending Cadeaux 10500 (preselected), Courses 9070, Carburant 3000, Animaux 2710, Coiffeur 2500; savings Provision assurance auto 2917",
-  );
-  it.todo("moveSources never offers bill lines, nor the target itself");
-  it.todo(
-    "moveSources with lineId null (negative hero) offers only unsettled savings lines due this month",
-  );
+  /** The input with the changes written as the route would (upsert by line and month). */
+  const apply = (data: MonthInput, changes: LineOverrideChange[]) => ({
+    ...data,
+    overrides: [
+      ...data.overrides.filter(
+        (o) =>
+          !changes.some((c) => c.lineId === o.lineId && c.month === o.month),
+      ),
+      ...changes.map((c) => override(c.lineId, c.amount, c.month)),
+    ],
+  });
+  const progressOf = (data: MonthInput, lineId: Id) =>
+    lineProgress(data, today).find((p) => p.lineId === lineId);
+
+  it("moveMoney(Coiffeur → Sorties, 2000) = overrides Coiffeur 500 and Sorties 8000 for 2026-12", () => {
+    expect(moveMoney(input, L.coiffeur, L.sorties, 2000)).toEqual([
+      { lineId: L.coiffeur, month: DEC, amount: 500 },
+      { lineId: L.sorties, month: DEC, amount: 8000 },
+    ]);
+  });
+
+  it("between spending lines, left to spend doesn't change", () => {
+    const moved = apply(input, moveMoney(input, L.coiffeur, L.sorties, 2000));
+    expect(leftToSpend(moved, today)).toEqual(GOLDEN);
+    expect(progressOf(moved, L.sorties)).toMatchObject({
+      planned: 8000,
+      over: 0,
+    });
+  });
+
+  it("moveMoney into Courses (weekly) writes an extra override of +2000, the weekly amount 3500 unchanged", () => {
+    const changes = moveMoney(input, L.coiffeur, L.courses, 2000);
+    expect(changes).toEqual([
+      { lineId: L.coiffeur, month: DEC, amount: 500 },
+      { lineId: L.courses, month: DEC, amount: 2000 },
+    ]);
+    const moved = apply(input, changes);
+    expect(moved.lines.find((l) => l.id === L.courses)?.amount).toBe(3500);
+    expect(progressOf(moved, L.courses)).toMatchObject({
+      planned: 17500,
+      week: { planned: 5500 },
+    });
+  });
+
+  it("moveMoney out of Courses (weekly) writes a negative extra", () => {
+    expect(moveMoney(input, L.courses, L.sorties, 2000)).toEqual([
+      { lineId: L.courses, month: DEC, amount: -2000 },
+      { lineId: L.sorties, month: DEC, amount: 8000 },
+    ]);
+  });
+
+  it("moveMoney adjusts a line's existing override instead of adding a second one", () => {
+    const before = withData({
+      overrides: [
+        override(L.coiffeur, 3000),
+        override(L.sorties, 7000),
+        override(L.courses, 1000),
+      ],
+    });
+    expect(moveMoney(before, L.coiffeur, L.sorties, 2000)).toEqual([
+      { lineId: L.coiffeur, month: DEC, amount: 1000 },
+      { lineId: L.sorties, month: DEC, amount: 9000 },
+    ]);
+    expect(moveMoney(before, L.sorties, L.courses, 2000)).toEqual([
+      { lineId: L.sorties, month: DEC, amount: 5000 },
+      { lineId: L.courses, month: DEC, amount: 3000 },
+    ]);
+    // Moving twice in a row, through the stored result.
+    const once = apply(input, moveMoney(input, L.coiffeur, L.sorties, 1000));
+    expect(moveMoney(once, L.coiffeur, L.sorties, 1000)).toEqual([
+      { lineId: L.coiffeur, month: DEC, amount: 500 },
+      { lineId: L.sorties, month: DEC, amount: 8000 },
+    ]);
+  });
+
+  it("moveMoney with to = null writes only the source's override (savings line lowered by the amount)", () => {
+    const changes = moveMoney(input, L.provision, null, 2000);
+    expect(changes).toEqual([{ lineId: L.provision, month: DEC, amount: 917 }]);
+    expect(leftToSpend(apply(input, changes), today).leftToSpend).toBe(
+      78565 + 2000,
+    );
+  });
+
+  it("from an unsettled savings line to a spending line, left to spend rises by the amount", () => {
+    const moved = apply(input, moveMoney(input, L.provision, L.sorties, 2000));
+    expect(leftToSpend(moved, today).leftToSpend).toBe(78565 + 2000);
+  });
+
+  it("works on a month that isn't today's (a future month is a plan edit)", () => {
+    const january = buildMonthInput(W, "2027-01" as MonthKey);
+    expect(moveMoney(january, L.coiffeur, L.sorties, 2000)).toEqual([
+      { lineId: L.coiffeur, month: "2027-01", amount: 500 },
+      { lineId: L.sorties, month: "2027-01", amount: 8000 },
+    ]);
+  });
+
+  it("refuses a move that would plan the source below 0, to itself, of 0, or from an unknown line", () => {
+    expect(() => moveMoney(input, L.coiffeur, L.sorties, 2600)).toThrow(
+      RangeError,
+    );
+    expect(() => moveMoney(input, L.courses, L.sorties, 15600)).toThrow(
+      RangeError,
+    );
+    expect(() => moveMoney(input, L.sorties, L.sorties, 100)).toThrow(
+      RangeError,
+    );
+    expect(() => moveMoney(input, L.coiffeur, L.sorties, 0)).toThrow(
+      RangeError,
+    );
+    expect(() => moveMoney(input, L.coiffeur, L.sorties, 10.5)).toThrow(
+      RangeError,
+    );
+    expect(() => moveMoney(input, L.ordinateur, L.sorties, 100)).toThrow();
+    expect(() => moveMoney(input, L.coiffeur, L.ordinateur, 100)).toThrow();
+  });
+
+  it("moveSources for Sorties 2000 at 2026-12-10: spending Cadeaux 10500 (preselected), Courses 9070, Carburant 3000, Animaux 2710, Coiffeur 2500; savings Provision assurance auto 2917", () => {
+    expect(
+      moveSources(input, today, { lineId: L.sorties, amount: 2000 }),
+    ).toEqual({
+      spending: [
+        { lineId: L.cadeaux, room: 10500 },
+        { lineId: L.courses, room: 9070 },
+        { lineId: L.carburant, room: 3000 },
+        { lineId: L.animaux, room: 2710 },
+        { lineId: L.coiffeur, room: 2500 },
+      ],
+      savings: [{ lineId: L.provision, room: 2917 }],
+      preselected: L.cadeaux,
+    });
+  });
+
+  it("moveSources never offers bill lines, nor the target itself, nor a line without room", () => {
+    const sources = moveSources(input, today, {
+      lineId: L.courses,
+      amount: 1000,
+    });
+    const offered = [...sources.spending, ...sources.savings].map(
+      (s) => s.lineId,
+    );
+    expect(offered).not.toContain(L.courses); // the target
+    expect(offered).not.toContain(L.sorties); // 20 € over: no room
+    for (const bill of [L.loyer, L.electricite, L.telephone, L.netflix]) {
+      expect(offered).not.toContain(bill);
+    }
+    expect(offered).toEqual([
+      L.cadeaux,
+      L.carburant,
+      L.animaux,
+      L.coiffeur,
+      L.provision,
+    ]);
+  });
+
+  it("moveSources with lineId null (negative hero) offers only unsettled savings lines due this month", () => {
+    expect(moveSources(input, today, { lineId: null, amount: 4800 })).toEqual({
+      spending: [],
+      savings: [{ lineId: L.provision, room: 2917 }],
+      preselected: L.provision,
+    });
+  });
+
+  it("moveSources has nothing to offer from a negative hero once every savings line is settled or skipped", () => {
+    const skipped = withData({ overrides: [override(L.provision, 0)] });
+    expect(moveSources(skipped, today, { lineId: null, amount: 4800 })).toEqual(
+      { spending: [], savings: [], preselected: null },
+    );
+  });
+
+  it("moveSources preselects the source with the most room, savings included", () => {
+    const bigSaving = withData({ overrides: [override(L.provision, 20000)] });
+    expect(
+      moveSources(bigSaving, today, { lineId: L.sorties, amount: 2000 })
+        .preselected,
+    ).toBe(L.provision);
+  });
+
+  it("moveSources never offers more than the line's own plan (a rollover carry stays in the pool)", () => {
+    // Cadeaux with nothing spent: 150 € planned (120 + 30 carried), but its
+    // override can only go down to 0.
+    const unspent = {
+      ...input,
+      transactions: input.transactions.filter((t) => t.lineId !== L.cadeaux),
+    };
+    const cadeaux = moveSources(unspent, today, {
+      lineId: L.sorties,
+      amount: 2000,
+    }).spending.find((s) => s.lineId === L.cadeaux);
+    expect(cadeaux).toEqual({ lineId: L.cadeaux, room: 12000 });
+    expect(() => moveMoney(unspent, L.cadeaux, L.sorties, 12000)).not.toThrow();
+  });
+
+  it("moveSources leaves out archived lines", () => {
+    const archived = {
+      ...input,
+      lines: input.lines.map((l) =>
+        l.id === L.coiffeur
+          ? { ...l, archivedAt: "2026-12-08T10:00:00.000Z" }
+          : l,
+      ),
+    };
+    expect(
+      moveSources(archived, today, {
+        lineId: L.sorties,
+        amount: 2000,
+      }).spending.map((s) => s.lineId),
+    ).not.toContain(L.coiffeur);
+  });
+
+  it("every source's room can be moved in full", () => {
+    const sources = moveSources(input, today, {
+      lineId: L.sorties,
+      amount: 2000,
+    });
+    for (const { lineId, room } of [...sources.spending, ...sources.savings]) {
+      const moved = apply(input, moveMoney(input, lineId, L.sorties, room));
+      const after = moveSources(moved, today, {
+        lineId: L.sorties,
+        amount: 1,
+      });
+      expect(
+        [...after.spending, ...after.savings].map((s) => s.lineId),
+      ).not.toContain(lineId);
+    }
+  });
 });
 
 describe("month: pots and loans (Phase 4, engine-pots)", () => {
@@ -969,16 +1226,4 @@ describe("month: pots and loans (Phase 4, engine-pots)", () => {
   it.todo(
     "an expense of 250 € (25000) from a pot holding 180 € (18000): 70 € (7000) counts in spent",
   );
-});
-
-describe("month", () => {
-  it("is a stub until Phase 3", () => {
-    const calls = [
-      () => subscriptionTotals(input.lines, DEC, input),
-      () => moveMoney(input, X.lines.coiffeur, X.lines.sorties, 2000),
-      () =>
-        moveSources(input, today, { lineId: X.lines.sorties, amount: 2000 }),
-    ];
-    for (const call of calls) expect(call).toThrow(NotImplementedError);
-  });
 });
