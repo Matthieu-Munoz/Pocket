@@ -11,6 +11,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
+import { useFirstRun } from "@/ui/setup/useFirstRun";
 import { watchBackground } from "@/ui/shared-month";
 import { AnimatedSplash } from "@/ui/splash/AnimatedSplash";
 import { splashMode } from "@/ui/splash/mode";
@@ -52,6 +53,8 @@ function RootNavigator() {
   // Activity and Plan's month goes back to the current one after 30 minutes
   // in the background (patterns § Month navigation).
   useEffect(() => watchBackground(AppState), []);
+  // A first launch opens setup at its first step (setup.md § Routes).
+  useFirstRun();
   useEffect(() => {
     if (!held) return;
     const timer = setTimeout(() => setHeld(false), DEV_HOLD_MS);
@@ -79,6 +82,15 @@ function RootNavigator() {
           }}
         >
           <Stack.Screen name="(tabs)" />
+          {/* The group editor: a sheet over Plan (plan.md § Routes). */}
+          <Stack.Screen
+            name="plan/group/[id]"
+            options={{
+              presentation: "transparentModal",
+              animation: "fade",
+              contentStyle: { backgroundColor: "transparent" },
+            }}
+          />
         </Stack>
       </SnackbarHost>
       {splashDone ? null : (

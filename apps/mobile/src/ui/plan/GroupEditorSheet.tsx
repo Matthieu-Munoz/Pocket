@@ -1,0 +1,189 @@
+// The group editor on Android (plan.md § Group editor): a bottom sheet
+// titled with its trigger's label (_Nouveau groupe_, _Modifier le groupe_),
+// the avatar previewed live, _Nom_, _Icône_ (the curated grid by theme, 48dp
+// cells) and _Couleur_ (ten named swatches), then the full-width
+// _Enregistrer_. `onSave` stores the look (or keeps it, in setup); when it
+// throws, the message shows at the top with _Réessayer_ and the values stay.
+import type { GroupColor } from "@pocket/shared";
+import { corner, size, space } from "@pocket/tokens";
+import { useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { textStyle } from "../fonts";
+import { Icon } from "../system/Icon";
+import { TextField } from "../system/TextField";
+import { useTheme } from "../theme";
+import { PLAN_COPY } from "./copy";
+import { FormError } from "./FormError";
+import { FormSheet, SheetButton } from "./FormSheet";
+import { GroupAvatar } from "./GroupAvatar";
+import {
+  GROUP_COLOR_LABELS,
+  GROUP_COLOR_ORDER,
+  type GroupLook,
+} from "./group-style";
+import { IconGrid } from "./IconGrid";
+import { groupLookChanged, groupNameError } from "./plan-actions";
+import { writeErrorMessage } from "./useOnline";
+
+const SELECTED = "sélectionnée";
+
+export function GroupEditorSheet({
+  isNew,
+  initial,
+  onClose,
+  onSave,
+  disabledNote = null,
+}: {
+  isNew: boolean;
+  initial: GroupLook;
+  onClose: () => void;
+  /** Stores the look; throws to keep the sheet open with the message. */
+  onSave: (look: GroupLook) => Promise<void> | void;
+  /** Offline: the note at the top, and _Enregistrer_ off. */
+  disabledNote?: string | null;
+}) {
+  const { colors } = useTheme();
+  const [look, setLook] = useState<GroupLook>(initial);
+  const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const nameError = submitted ? groupNameError(look.name) : null;
+  const dirty = groupLookChanged(initial, look);
+  const lastClose = useRef<() => void>(() => {});
+
+  const save = async (close: () => void) => {
+    if (saving) return;
+    lastClose.current = close;
+    setSubmitted(true);
+    setFormError(null);
+    if (groupNameError(look.name)) return;
+    setSaving(true);
+    try {
+      await onSave({ ...look, name: look.name.trim() });
+      close();
+    } catch (error) {
+      setFormError(writeErrorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const set = (patch: Partial<GroupLook>) => {
+    if (!saving) setLook((l) => ({ ...l, ...patch }));
+  };
+
+  return (
+    <FormSheet
+      title={isNew ? PLAN_COPY.newGroup : PLAN_COPY.editGroup}
+      dirty={dirty && !saving}
+      onClose={onClose}
+      action={(close) => (
+        <SheetButton
+          label={PLAN_COPY.save}
+          loading={saving}
+          disabled={disabledNote !== null}
+          onPress={() => void save(close)}
+        />
+      )}
+    >
+      <FormError message={disabledNote} icon="cloud_off" />
+      <FormError
+        message={formError}
+        onRetry={() => void save(lastClose.current)}
+      />
+      <View style={styles.preview}>
+        <GroupAvatar group={look} size="row" />
+      </View>
+      <TextField
+        label={PLAN_COPY.name}
+        value={look.name}
+        readOnly={saving}
+        errorText={nameError}
+        onChangeText={(name) => set({ name })}
+      />
+      <IconGrid
+        legend={PLAN_COPY.icon}
+        value={look.icon}
+        onChange={(icon) => set({ icon })}
+      />
+      <Text
+        accessibilityRole="header"
+        style={[textStyle("titleSmall"), { color: colors.onSurface }]}
+      >
+        {PLAN_COPY.color}
+      </Text>
+      <View style={styles.swatches}>
+        {GROUP_COLOR_ORDER.map((color) => (
+          <Swatch
+            key={color}
+            color={color}
+            selected={look.color === color}
+            onPress={() => set({ color })}
+          />
+        ))}
+      </View>
+    </FormSheet>
+  );
+}
+
+function Swatch({
+  color,
+  selected,
+  onPress,
+}: {
+  color: GroupColor;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const tone = theme.group(color);
+  const name = GROUP_COLOR_LABELS[color];
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      accessibilityLabel={selected ? `${name}, ${SELECTED}` : name}
+      onPress={onPress}
+      style={styles.swatch}
+    >
+      <View
+        style={[
+          styles.dot,
+          { backgroundColor: tone.fill },
+          selected
+            ? {
+                borderColor: theme.colors.onSurface,
+                borderWidth: size.fieldBorderFocus,
+              }
+            : null,
+        ]}
+      >
+        {selected ? (
+          <Icon name="check" color={tone.onFill} size={size.iconInline} />
+        ) : null}
+      </View>
+      <Text
+        numberOfLines={1}
+        style={[
+          textStyle("labelSmall"),
+          { color: theme.colors.onSurfaceVariant },
+        ]}
+      >
+        {name}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  preview: { alignItems: "center" },
+  swatches: { flexDirection: "row", flexWrap: "wrap", rowGap: space[2] },
+  swatch: { width: space[16], alignItems: "center", gap: space[1] },
+  dot: {
+    width: size.avatar,
+    height: size.avatar,
+    borderRadius: corner.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

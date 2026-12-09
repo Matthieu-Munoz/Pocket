@@ -1,0 +1,198 @@
+import type { Cents, Id, IsoDate, PlanContext } from "@pocket/shared";
+import {
+  exampleIds,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
+import { describe, expect, it } from "vitest";
+import {
+  type AlreadyInput,
+  alreadyRows,
+  beforePocketBody,
+  dayToDayLines,
+  preChecked,
+  rowLabel,
+  sinceSentence,
+} from "./already";
+
+const L = exampleIds.lines;
+const plain = (s: string) => s.replace(/[  ]/g, " ");
+
+// Setup as the example world would run it on 10 décembre: its plan, nothing
+// logged yet (setup.md § Step 6). Ordinateur is illustration only.
+const excluded = new Set<string>(exampleWorld.baselineExcludes);
+const ctx: PlanContext = {
+  rules: exampleWorld.rules,
+  groups: exampleWorld.groups,
+  lines: exampleWorld.lines.filter((l) => !excluded.has(l.id)),
+  overrides: [],
+  transactions: [],
+  carried: [],
+  pendingTransfers: [],
+  pots: exampleWorld.pots,
+  accounts: exampleWorld.accounts,
+  closes: [],
+};
+const today = "2026-12-10" as IsoDate;
+
+const names = (rows: { line: { name: string } }[]) =>
+  rows.map((r) => r.line.name);
+
+describe("alreadyRows (setup.md § Step 6)", () => {
+  const rows = alreadyRows(today, ctx);
+
+  it("lists the dated lines due up to today, income first on a day", () => {
+    expect(names(rows)).toEqual([
+      "Salaire",
+      "Titres-restaurant",
+      "Loyer",
+      "Voyage",
+      "Épargne générale",
+      "Électricité",
+      "Prêt auto",
+    ]);
+  });
+
+  it("due before today: pre-checked; due today: unchecked", () => {
+    const checked = rows.filter((r) => preChecked(r, today));
+    expect(names(checked)).toEqual([
+      "Salaire",
+      "Titres-restaurant",
+      "Loyer",
+      "Voyage",
+      "Épargne générale",
+    ]);
+  });
+
+  it("lines due later and day-to-day lines aren't listed", () => {
+    for (const later of ["Téléphone", "Netflix", "Prêt étudiant", "Courses"]) {
+      expect(names(rows)).not.toContain(later);
+    }
+  });
+
+  it("carries the planned amount", () => {
+    expect(rows.find((r) => r.line.id === L.salaire)?.planned).toBe(240000);
+    expect(rows.find((r) => r.line.id === L.pretAuto)?.planned).toBe(21600);
+  });
+
+  it("on the budget month's first day nothing is due before today", () => {
+    const first = alreadyRows("2026-12-05" as IsoDate, ctx);
+    expect(first.every((r) => !preChecked(r, "2026-12-05" as IsoDate))).toBe(
+      true,
+    );
+  });
+});
+
+describe("dayToDayLines", () => {
+  it("the spending lines of the month, in plan order, with their plan", () => {
+    const lines = dayToDayLines(today, ctx);
+    expect(names(lines)).toEqual([
+      "Courses",
+      "Carburant",
+      "Sorties",
+      "Coiffeur",
+      "Animaux",
+      "Cadeaux",
+    ]);
+    expect(lines.find((l) => l.line.id === L.carburant)?.planned).toBe(8000);
+  });
+});
+
+describe("sinceSentence and rowLabel (09-content § Setup)", () => {
+  it("the help names the month's first day", () => {
+    expect(plain(sinceSentence(today, ctx.rules))).toBe(
+      "Tes soldes d’aujourd’hui en tiennent déjà compte. Coche ce qui est passé depuis le 5 décembre.",
+    );
+  });
+
+  it("a row says the line and its plan (setup.md § Accessibility)", () => {
+    const row = alreadyRows(today, ctx)[0];
+    if (!row) throw new Error("no row");
+    expect(rowLabel(row)).toBe("Salaire, 2400 euros prévus");
+  });
+});
+
+describe("beforePocketBody", () => {
+  const rows = alreadyRows(today, ctx);
+  const input = (over: Partial<AlreadyInput> = {}): AlreadyInput => ({
+    checked: new Set(
+      rows.filter((r) => preChecked(r, today)).map((r) => r.line.id),
+    ),
+    amounts: new Map(),
+    total: null,
+    detail: false,
+    byLine: new Map(),
+    ...over,
+  });
+
+  it("checked lines at their plan; an edited amount wins", () => {
+    const result = beforePocketBody(
+      rows,
+      input({ amounts: new Map([[L.loyer, 79000 as Cents]]) }),
+    );
+    if (!result.ok) throw new Error("refused");
+    expect(result.body.lines).toEqual([
+      { lineId: L.salaire, amount: 240000 },
+      { lineId: L.titresRestaurant, amount: 18000 },
+      { lineId: L.loyer, amount: 79000 },
+      { lineId: L.voyage, amount: 20000 },
+      { lineId: L.epargneGenerale, amount: 10000 },
+    ]);
+    expect(result.body.spent).toEqual([]);
+  });
+
+  it("the day-to-day total counts hors plan without detail", () => {
+    const result = beforePocketBody(rows, input({ total: 27670 }));
+    if (!result.ok) throw new Error("refused");
+    expect(result.body.spent).toEqual([{ lineId: null, amount: 27670 }]);
+  });
+
+  it("with detail: one entry per line, the rest of the total hors plan", () => {
+    const result = beforePocketBody(
+      rows,
+      input({
+        total: 27670,
+        detail: true,
+        byLine: new Map<Id, Cents | null>([
+          [L.courses, 12000],
+          [L.carburant, 4500],
+          [L.sorties, null],
+        ]),
+      }),
+    );
+    if (!result.ok) throw new Error("refused");
+    expect(result.body.spent).toEqual([
+      { lineId: L.courses, amount: 12000 },
+      { lineId: L.carburant, amount: 4500 },
+      { lineId: null, amount: 11170 },
+    ]);
+  });
+
+  it("details above the total: just the details", () => {
+    const result = beforePocketBody(
+      rows,
+      input({
+        total: 1000,
+        detail: true,
+        byLine: new Map<Id, Cents | null>([[L.courses, 12000]]),
+      }),
+    );
+    if (!result.ok) throw new Error("refused");
+    expect(result.body.spent).toEqual([{ lineId: L.courses, amount: 12000 }]);
+  });
+
+  it("a checked line emptied asks for an amount; unchecked ones don't count", () => {
+    const result = beforePocketBody(
+      rows,
+      input({
+        amounts: new Map<Id, Cents | null>([
+          [L.salaire, null],
+          [L.pretAuto, null],
+        ]),
+      }),
+    );
+    expect(result).toEqual({
+      ok: false,
+      errors: new Map([[L.salaire, "Indique un montant"]]),
+    });
+  });
+});
