@@ -202,15 +202,8 @@ function Detail({
 /** A read-only row: icon, label, value; tapping it opens edit mode (when Add edits it). */
 function ReadRow({ row, onPress }: { row: DetailRow; onPress?: () => void }) {
   const { colors } = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? "button" : "text"}
-      accessibilityLabel={`${row.label}, ${row.value}`}
-      accessibilityHint={onPress ? C.edit : undefined}
-      style={styles.row}
-    >
+  const content = (
+    <>
       <Icon name={row.icon} color={colors.onSurfaceVariant} />
       <Text
         style={[
@@ -230,6 +223,26 @@ function ReadRow({ row, onPress }: { row: DetailRow; onPress?: () => void }) {
       >
         {row.value}
       </Text>
+    </>
+  );
+  const label = `${row.label}, ${row.value}`;
+  // Not editable: a plain view, not a disabled Pressable (TalkBack would say
+  // _désactivé_).
+  if (!onPress)
+    return (
+      <View accessible accessibilityLabel={label} style={styles.row}>
+        {content}
+      </View>
+    );
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={C.edit}
+      style={styles.row}
+    >
+      {content}
     </Pressable>
   );
 }

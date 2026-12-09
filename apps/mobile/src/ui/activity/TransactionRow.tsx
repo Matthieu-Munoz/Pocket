@@ -8,7 +8,13 @@
 // amount matched.
 import { motion, size, space } from "@pocket/tokens";
 import { Fragment } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  type AccessibilityActionEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { textStyle } from "../fonts";
 import { MoneyText } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
@@ -44,28 +50,8 @@ export function TransactionRow({
   const theme = useTheme();
   const { colors, pocket } = theme;
   const tall = text.lines.length > 1;
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? "button" : "text"}
-      accessibilityLabel={text.spoken}
-      accessibilityActions={
-        onDelete ? [{ name: "delete", label: C.remove }] : undefined
-      }
-      onAccessibilityAction={(e) => {
-        if (e.nativeEvent.actionName === "delete") onDelete?.();
-      }}
-      android_ripple={{
-        color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
-      }}
-      testID={testID}
-      style={[
-        styles.row,
-        { minHeight: tall ? size.listThreeLine : size.listTwoLine },
-        { backgroundColor: colors.surface },
-      ]}
-    >
+  const content = (
+    <>
       <ActivityAvatar avatar={text.avatar} />
       <View style={styles.body}>
         <View style={styles.top}>
@@ -109,6 +95,48 @@ export function TransactionRow({
           />
         ))}
       </View>
+    </>
+  );
+  const style = [
+    styles.row,
+    { minHeight: tall ? size.listThreeLine : size.listTwoLine },
+    { backgroundColor: colors.surface },
+  ];
+  const deleteAction = {
+    accessibilityActions: onDelete
+      ? [{ name: "delete", label: C.remove }]
+      : undefined,
+    onAccessibilityAction: (e: AccessibilityActionEvent) => {
+      if (e.nativeEvent.actionName === "delete") onDelete?.();
+    },
+  };
+  // A row that opens nothing is a plain view: a disabled Pressable would be
+  // read as _désactivé_ by TalkBack.
+  if (!onPress)
+    return (
+      <View
+        accessible
+        accessibilityLabel={text.spoken}
+        {...deleteAction}
+        testID={testID}
+        style={style}
+      >
+        {content}
+      </View>
+    );
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={text.spoken}
+      {...deleteAction}
+      android_ripple={{
+        color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
+      }}
+      testID={testID}
+      style={style}
+    >
+      {content}
     </Pressable>
   );
 }
