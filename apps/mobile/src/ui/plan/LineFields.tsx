@@ -29,6 +29,7 @@ import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
 import { TextField } from "../system/TextField";
 import { PLAN_COPY as C } from "./copy";
+import { FieldAnchor } from "./FieldAnchor";
 import {
   defaultAutomatic,
   type LineErrors,
@@ -134,14 +135,16 @@ export function LineFields({
 
   return (
     <View style={styles.fields}>
-      <TextField
-        label={C.name}
-        value={form.name}
-        readOnly={readOnly}
-        disabled={readOnly}
-        errorText={errors.name ?? null}
-        onChangeText={(name) => set({ name })}
-      />
+      <FieldAnchor name="name">
+        <TextField
+          label={C.name}
+          value={form.name}
+          readOnly={readOnly}
+          disabled={readOnly}
+          errorText={errors.name ?? null}
+          onChangeText={(name) => set({ name })}
+        />
+      </FieldAnchor>
       <RadioGroup<LineKind>
         legend={C.kind}
         disabled={readOnly}
@@ -166,31 +169,40 @@ export function LineFields({
           })
         }
       />
-      <SelectField
-        label={C.group}
-        value={form.groupId === "" ? null : form.groupId}
-        options={groups.map((g) => ({ value: g.id as string, label: g.name }))}
-        errorText={errors.groupId ?? null}
-        disabled={readOnly}
-        onChange={(groupId) => set({ groupId })}
-      />
-      <AmountField
-        label={amountLabel ?? C.amount}
-        value={form.amount}
-        main
-        disabled={readOnly}
-        errorText={errors.amount ?? null}
-        onChange={(amount, amountError) => set({ amount, amountError })}
-      />
+      <FieldAnchor name="groupId">
+        <SelectField
+          label={C.group}
+          value={form.groupId === "" ? null : form.groupId}
+          options={groups.map((g) => ({
+            value: g.id as string,
+            label: g.name,
+          }))}
+          errorText={errors.groupId ?? null}
+          disabled={readOnly}
+          onChange={(groupId) => set({ groupId })}
+        />
+      </FieldAnchor>
+      <FieldAnchor name="amount">
+        <AmountField
+          label={amountLabel ?? C.amount}
+          value={form.amount}
+          main
+          disabled={readOnly}
+          errorText={errors.amount ?? null}
+          onChange={(amount, amountError) => set({ amount, amountError })}
+        />
+      </FieldAnchor>
       {afterAmount}
-      <SelectField<Frequency>
-        label={C.frequency}
-        value={form.frequency}
-        options={frequencyOptions(form.kind)}
-        errorText={errors.frequency ?? null}
-        disabled={readOnly}
-        onChange={(frequency) => set({ frequency })}
-      />
+      <FieldAnchor name="frequency">
+        <SelectField<Frequency>
+          label={C.frequency}
+          value={form.frequency}
+          options={frequencyOptions(form.kind)}
+          errorText={errors.frequency ?? null}
+          disabled={readOnly}
+          onChange={(frequency) => set({ frequency })}
+        />
+      </FieldAnchor>
       {form.frequency === "yearly" ? (
         <SelectField
           label={C.month}
@@ -203,51 +215,59 @@ export function LineFields({
       {form.frequency === "every2" ||
       form.frequency === "every3" ||
       form.frequency === "every6" ? (
-        <SelectField<MonthKey>
-          label={C.firstMonth}
-          value={form.firstMonth}
-          options={months}
-          errorText={errors.anchorMonth ?? null}
-          disabled={readOnly}
-          onChange={(firstMonth) => set({ firstMonth })}
-        />
+        <FieldAnchor name="anchorMonth">
+          <SelectField<MonthKey>
+            label={C.firstMonth}
+            value={form.firstMonth}
+            options={months}
+            errorText={errors.anchorMonth ?? null}
+            disabled={readOnly}
+            onChange={(firstMonth) => set({ firstMonth })}
+          />
+        </FieldAnchor>
       ) : null}
       {form.frequency === "once" ? (
-        <SelectField<MonthKey>
-          label={C.month}
-          value={form.onceMonth}
-          options={months}
-          errorText={errors.anchorMonth ?? null}
-          disabled={readOnly}
-          onChange={(onceMonth) => set({ onceMonth })}
-        />
+        <FieldAnchor name="anchorMonth">
+          <SelectField<MonthKey>
+            label={C.month}
+            value={form.onceMonth}
+            options={months}
+            errorText={errors.anchorMonth ?? null}
+            disabled={readOnly}
+            onChange={(onceMonth) => set({ onceMonth })}
+          />
+        </FieldAnchor>
       ) : null}
       {dated ? (
         <View style={styles.day}>
-          <TextField
-            label={DAY_LABELS[form.kind] ?? C.debitedOn}
-            value={form.dueDay}
-            keyboardType="number-pad"
-            maxLength={2}
-            disabled={readOnly}
-            supportingText={C.dayOfMonth}
-            errorText={errors.dueDay ?? null}
-            onChangeText={(dueDay) => set({ dueDay })}
-          />
+          <FieldAnchor name="dueDay">
+            <TextField
+              label={DAY_LABELS[form.kind] ?? C.debitedOn}
+              value={form.dueDay}
+              keyboardType="number-pad"
+              maxLength={2}
+              disabled={readOnly}
+              supportingText={C.dayOfMonth}
+              errorText={errors.dueDay ?? null}
+              onChangeText={(dueDay) => set({ dueDay })}
+            />
+          </FieldAnchor>
         </View>
       ) : null}
       {form.kind === "savings" ? (
-        <SelectField
-          label={C.toPot}
-          value={form.potId}
-          options={usablePots.map((p) => ({
-            value: p.id as string,
-            label: p.name,
-          }))}
-          errorText={errors.potId ?? null}
-          disabled={readOnly || usablePots.length === 0}
-          onChange={(potId) => set({ potId })}
-        />
+        <FieldAnchor name="potId">
+          <SelectField
+            label={C.toPot}
+            value={form.potId}
+            options={usablePots.map((p) => ({
+              value: p.id as string,
+              label: p.name,
+            }))}
+            errorText={errors.potId ?? null}
+            disabled={readOnly || usablePots.length === 0}
+            onChange={(potId) => set({ potId })}
+          />
+        </FieldAnchor>
       ) : null}
       {form.kind === "bill" ? (
         <>
@@ -307,16 +327,18 @@ export function LineFields({
                 disabled={readOnly}
                 onChange={(startMonth) => set({ startMonth })}
               />
-              <SelectField<string>
-                label={C.until}
-                value={form.endMonth ?? NO_END}
-                options={[{ value: NO_END, label: C.noEnd }, ...months]}
-                errorText={errors.endMonth ?? null}
-                disabled={readOnly}
-                onChange={(m) =>
-                  set({ endMonth: m === NO_END ? null : (m as MonthKey) })
-                }
-              />
+              <FieldAnchor name="endMonth">
+                <SelectField<string>
+                  label={C.until}
+                  value={form.endMonth ?? NO_END}
+                  options={[{ value: NO_END, label: C.noEnd }, ...months]}
+                  errorText={errors.endMonth ?? null}
+                  disabled={readOnly}
+                  onChange={(m) =>
+                    set({ endMonth: m === NO_END ? null : (m as MonthKey) })
+                  }
+                />
+              </FieldAnchor>
             </>
           ) : null}
           {dated ? (

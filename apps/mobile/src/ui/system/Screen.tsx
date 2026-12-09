@@ -14,6 +14,7 @@ import { size, space } from "@pocket/tokens";
 import {
   createContext,
   type ReactNode,
+  type Ref,
   useCallback,
   useContext,
   useLayoutEffect,
@@ -22,6 +23,7 @@ import {
 } from "react";
 import {
   type LayoutChangeEvent,
+  type ScrollViewInstance,
   type ScrollViewProps,
   StyleSheet,
   View,
@@ -264,7 +266,10 @@ export function Screen({
 export type ScreenScrollViewProps = Omit<
   ScrollViewProps,
   "onScroll" | "scrollEventThrottle"
->;
+> & {
+  /** The scroll view itself (to scroll to a field, FieldAnchor.tsx). */
+  ref?: Ref<ScrollViewInstance>;
+};
 
 /**
  * The screen's main scroll view: it drives the top app bar (colour, and on

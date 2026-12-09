@@ -31,8 +31,14 @@ import {
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
-import { useEffect, useState } from "react";
-import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/data/api";
 import { type LocalData, useLocalData } from "@/data/local";
@@ -72,6 +78,7 @@ import {
   overridesWithEdits,
   writeThenLeave,
 } from "./editor-writes";
+import { FieldAnchors, useFieldAnchors } from "./FieldAnchor";
 import { FormError } from "./FormError";
 import { invalidAnnouncement, invalidFields } from "./form-errors";
 import { kindForGroup } from "./group-style";
@@ -199,6 +206,8 @@ function LineEditor({
   const [start] = useState(() => initialForm(data, line, groupId, current));
   const [form, setForm] = useState(start);
   const [errors, setErrors] = useState<LineErrors>({});
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const anchors = useFieldAnchors(scrollRef);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -295,6 +304,10 @@ function LineEditor({
       if (wrong.includes("endMonth")) setMoreOpen(true);
       const said = invalidAnnouncement(wrong.length);
       if (said) AccessibilityInfo.announceForAccessibility(said);
+      // Once the messages (and _Plus d’options_) have rendered: the first
+      // field to fix comes into view and takes focus (R14).
+      const first = wrong[0];
+      if (first) requestAnimationFrame(() => anchors.reveal(first));
       return;
     }
     setErrors({});
@@ -462,8 +475,10 @@ function LineEditor({
         }
       >
         <ScreenScrollView
+          ref={scrollRef}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
+          onScrollY={anchors.onScrollY}
         >
           {summary ? (
             <Text
@@ -481,42 +496,44 @@ function LineEditor({
             <FormError message={monthClosedMessage(month)} icon="error" />
           ) : null}
           <FormError message={formError} onRetry={() => void save()} />
-          <LineFields
-            form={form}
-            update={update}
-            errors={errors}
-            readOnly={readOnly}
-            groups={data.groups.filter((g) => g.archivedAt === null)}
-            accounts={data.accounts}
-            pots={data.pots}
-            current={current}
-            moreOpen={moreOpen}
-            onMoreOpen={setMoreOpen}
-            onShowSubscriptions={() =>
-              router.push(subscriptionsRoute(line?.id ?? null))
-            }
-            amountLabel={
-              scopeShown && scope === "month"
-                ? overrideAmountLabel(month, current)
-                : undefined
-            }
-            afterAmount={
-              scopeShown ? (
-                // No heading: the amount field right above names it, and
-                // patterns § Editing plan amounts from a month gives none.
-                <RadioGroup<AmountScope>
-                  legend={C.amount}
-                  legendHidden
-                  disabled={readOnly}
-                  options={SCOPE_OPTIONS}
-                  value={scope}
-                  onChange={(next) => {
-                    if (!readOnly) setScope(next);
-                  }}
-                />
-              ) : null
-            }
-          />
+          <FieldAnchors registry={anchors.registry}>
+            <LineFields
+              form={form}
+              update={update}
+              errors={errors}
+              readOnly={readOnly}
+              groups={data.groups.filter((g) => g.archivedAt === null)}
+              accounts={data.accounts}
+              pots={data.pots}
+              current={current}
+              moreOpen={moreOpen}
+              onMoreOpen={setMoreOpen}
+              onShowSubscriptions={() =>
+                router.push(subscriptionsRoute(line?.id ?? null))
+              }
+              amountLabel={
+                scopeShown && scope === "month"
+                  ? overrideAmountLabel(month, current)
+                  : undefined
+              }
+              afterAmount={
+                scopeShown ? (
+                  // No heading: the amount field right above names it, and
+                  // patterns § Editing plan amounts from a month gives none.
+                  <RadioGroup<AmountScope>
+                    legend={C.amount}
+                    legendHidden
+                    disabled={readOnly}
+                    options={SCOPE_OPTIONS}
+                    value={scope}
+                    onChange={(next) => {
+                      if (!readOnly) setScope(next);
+                    }}
+                  />
+                ) : null
+              }
+            />
+          </FieldAnchors>
           {line ? (
             <View style={styles.overrides}>
               <Text
