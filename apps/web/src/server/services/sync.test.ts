@@ -373,9 +373,9 @@ describe("runSync: one bad op never fails the batch", () => {
       ["22P02", "invalid"],
     ] as const;
     const ops = cases.map(([code]) => {
-      const op = upsert(newId());
-      pgFailing.set(op.id, code);
-      return op;
+      const id = newId();
+      pgFailing.set(id, code);
+      return upsert(id);
     });
     const { results } = await sync(ops);
     expect(results).toEqual(
