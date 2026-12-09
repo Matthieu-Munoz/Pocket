@@ -708,14 +708,12 @@ describe("bannerFor (home.md § Banners)", () => {
     checkIn: null,
     pendingTransfers: [],
   };
-  const voyage = {
-    amount: 18000,
-    potName: "Voyage",
-    direction: "fromPot" as const,
-  };
+  // Phase 4: the transfers as stored, with pot names (the pending-transfer
+  // cases themselves are in accounts.test.ts).
+  const voyage = W.pendingTransfers.filter((p) => p.doneAt === null);
 
-  it("pending transfers: one names its pot, several are counted", () => {
-    expect(bannerFor({ ...none, pendingTransfers: [voyage] })).toEqual({
+  it("pending transfers: one pot payment names its pot", () => {
+    expect(bannerFor({ ...none, pendingTransfers: voyage, pots })).toEqual({
       kind: "pendingTransfers",
       icon: "pending",
       headline: `180${NB}€ à reprendre de la poche Voyage`,
@@ -723,17 +721,6 @@ describe("bannerFor (home.md § Banners)", () => {
       action: "Voir",
       actionLabel: "Voir",
     });
-    expect(
-      bannerFor({
-        ...none,
-        pendingTransfers: [
-          { amount: 12640, potName: "Voyage", direction: "toPot" },
-        ],
-      })?.headline,
-    ).toBe(`126,40${NB}€ à mettre dans la poche Voyage`);
-    expect(
-      bannerFor({ ...none, pendingTransfers: [voyage, voyage] })?.headline,
-    ).toBe("2 virements à faire");
   });
 
   it("follows the priority: sync, month to close, check-in, transfers", () => {
@@ -741,7 +728,8 @@ describe("bannerFor (home.md § Banners)", () => {
       syncFailed: 3,
       monthToClose: NOV,
       checkIn: { spent: 18900 },
-      pendingTransfers: [voyage],
+      pendingTransfers: voyage,
+      pots,
     };
     expect(bannerFor(all)).toEqual({
       kind: "syncFailed",
