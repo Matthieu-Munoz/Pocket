@@ -206,7 +206,7 @@ Decisions (these win over the lane sections below):
 // services/months.ts
 loadMonthInput(db, month: MonthKey, today: IsoDate): Promise<MonthInput> // the month's rows, plus live rows dated in weekOf(today) when that week touches the month
 listMonths(db, today): Promise<MonthsListResponse>
-getMonthSummary(db, month: MonthKey, today: IsoDate): Promise<MonthSummary> // calls ensureAutomaticLogged first
+getMonthSummary(db, month: MonthKey, today: IsoDate): Promise<MonthSummary> // calls ensureAutomaticLogged first (sync: after applying the batch, see Outcome of wave 3a)
 // services/automatic.ts
 ensureAutomaticLogged(db, today: IsoDate): Promise<number> // entries written
 // services/due.ts
