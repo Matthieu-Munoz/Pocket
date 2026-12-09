@@ -3,8 +3,11 @@
 // weekly line's week then month, the schedule in pencil, _Modifier la
 // ligne_; _Prendre sur une autre ligne_ in the overflow when over), then
 // the month's rows on that line by day. `unplanned` lists _Hors plan_.
+// _Changer pour ce mois seulement_ opens the month override sheet with the
+// month fixed (`lineMenu`).
 import {
   budgetMonthOf,
+  type Cents,
   HOME_COPY,
   type Id,
   type IsoDate,
@@ -18,9 +21,11 @@ import { router } from "expo-router";
 import { type ReactElement, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { api } from "@/data/api";
 import { type LocalData, useLocalData } from "@/data/local";
 import { monthInputFor } from "@/data/month-input";
 import { moveMoneyOnline, undoMove } from "@/data/mutations";
+import { refresh } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import { amountTextStyle, textStyle } from "../fonts";
 import { MoveSheet } from "../home/HomeSheets";
@@ -29,12 +34,12 @@ import { LineBar } from "../home/LineBar";
 import { PLAN_COPY } from "../plan/copy";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { OverflowMenu } from "../plan/OverflowMenu";
+import { OverrideSheet } from "../plan/OverrideSheet";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { useOnline } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
 import { useSessionSet } from "../session-store";
 import { settle } from "../settle";
-import { sharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { Screen, ScreenScrollView } from "../system/Screen";
@@ -49,6 +54,7 @@ import {
   lineHeaderModel,
   unplannedTransactions,
 } from "./line-header-model";
+import { lineMenu } from "./line-menu";
 import { pushDays } from "./list-items";
 import { isOlderMonth, monthRows } from "./month-rows";
 import { openAdd } from "./routes";
@@ -136,6 +142,10 @@ function LineActivity({
   const days = useMemo(() => groupByDay(rows ?? [], today), [rows, today]);
   const [menu, setMenu] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [overriding, setOverriding] = useState(false);
+  const closed = data.closes.some(
+    (c) => c.month === month && c.reopenedAt === null,
+  );
 
   const title =
     lineId === "unplanned" ? HOME_COPY.sections.unplanned : (line?.name ?? "");
@@ -145,11 +155,10 @@ function LineActivity({
   const edit = () =>
     line &&
     router.push({ pathname: "/plan/line/[id]", params: { id: line.id } });
-  // _Changer pour ce mois seulement_: the editor on this month (the month is
-  // shared with Plan, patterns § Month navigation).
-  const editThisMonth = () => {
-    sharedMonth.set(month);
-    edit();
+  // Plan writes go online (the editor's rule): offline, say so.
+  const whenOnline = (go: () => void) => () => {
+    if (!online) snackbar.show({ message: HOME_COPY.onlineOnly });
+    else go();
   };
 
   const items: ReactElement[] = [];
@@ -269,24 +278,35 @@ function LineActivity({
         onClose={() => setMenu(false)}
         anchor={styles.menuAnchor}
         groups={[
-          [
-            { label: HOME_COPY.editLine, onPress: edit },
-            { label: PLAN_COPY.thisMonthOnly, onPress: editThisMonth },
-            ...(header?.move
-              ? [
-                  {
-                    label: HOME_COPY.move,
-                    onPress: () => {
-                      if (!online)
-                        snackbar.show({ message: HOME_COPY.onlineOnly });
-                      else setMoving(true);
-                    },
-                  },
-                ]
-              : []),
-          ],
+          lineMenu({ month, closed, canMove: Boolean(header?.move) }).map(
+            ({ label, action }) => ({
+              label,
+              onPress:
+                action.kind === "edit"
+                  ? () => edit()
+                  : action.kind === "overrideMonth"
+                    ? whenOnline(() => setOverriding(true))
+                    : whenOnline(() => setMoving(true)),
+            }),
+          ),
         ]}
       />
+      {overriding && line ? (
+        <OverrideSheet
+          line={line}
+          month={month}
+          current={bounds.current}
+          fixed
+          onClose={() => setOverriding(false)}
+          onSave={async (m: MonthKey, amount: Cents) => {
+            await api.lineOverridesPut({
+              params: { id: line.id, month: m },
+              body: { amount },
+            });
+            await refresh().catch(() => {});
+          }}
+        />
+      ) : null}
       {moving && input && header?.move && line ? (
         <MoveSheet
           input={input}
