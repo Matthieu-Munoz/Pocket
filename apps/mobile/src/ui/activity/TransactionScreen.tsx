@@ -2,9 +2,11 @@
 // with `arrow_back`, _Modifier_ (`edit`) and `more_vert` holding _Supprimer_.
 // The avatar and line (titleLarge), the amount (amount.display, ink), the
 // kind and date, then read-only rows; tapping any row opens Add in edit mode
-// too. The footer says when it was added (bodySmall, pencil). A failed
-// operation opens with a note at the top: _Pas envoyée_, the server's reason,
-// and _Réessayer_ / _Supprimer_ (patterns § Offline: failed operations).
+// too, except for what Add doesn't edit (an adjustment, a row fetched from
+// a month older than the cache: `canEditDetail`). The footer says when it
+// was added (bodySmall, pencil). A failed operation opens with a note at the
+// top: _Pas envoyée_, the server's reason, and _Réessayer_ / _Supprimer_
+// (patterns § Offline: failed operations).
 // Deleting goes back to the list, where the snackbar offers _Annuler_.
 //
 // Not here yet (reported): a pot-paid expense's linked pending transfer, an
@@ -44,7 +46,12 @@ import { useTheme } from "../theme";
 import { ActivityAvatar } from "./ActivityAvatar";
 import { ACTIVITY_COPY as C } from "./copy";
 import { rowContext } from "./days";
-import { type DetailRow, transactionDetail } from "./detail";
+import {
+  canEditDetail,
+  type DetailRow,
+  findDetail,
+  transactionDetail,
+} from "./detail";
 import { openEdit } from "./routes";
 import { useDelete } from "./useDelete";
 import { fetchedTransaction } from "./useOlderMonth";
@@ -59,9 +66,11 @@ export function TransactionScreen({ id }: { id: Id }) {
   const [menuOpen, setMenuOpen] = useState(false);
   // Deleted from here: keep showing it while the screen goes back.
   const leaving = useRef<Transaction | null>(null);
-  const found =
-    data?.transactions.find((t) => t.id === id) ?? fetchedTransaction(id);
-  const tx = leaving.current ?? found;
+  const found = data
+    ? findDetail(id, data.transactions, fetchedTransaction)
+    : null;
+  const tx = leaving.current ?? found?.tx;
+  const editable = tx ? canEditDetail(tx, found?.fetched ?? false) : false;
   if (!data) return <Screen onBack={goBack} />;
   if (!tx || (tx.deletedAt !== null && !leaving.current))
     return (
@@ -80,11 +89,13 @@ export function TransactionScreen({ id }: { id: Id }) {
         onBack={goBack}
         actions={
           <>
-            <IconButton
-              icon="edit"
-              label={C.edit}
-              onPress={() => openEdit(tx.id)}
-            />
+            {editable ? (
+              <IconButton
+                icon="edit"
+                label={C.edit}
+                onPress={() => openEdit(tx.id)}
+              />
+            ) : null}
             <IconButton
               icon="more_vert"
               label={C.moreActions}
@@ -93,7 +104,7 @@ export function TransactionScreen({ id }: { id: Id }) {
           </>
         }
       >
-        <Detail data={data} tx={tx} onDelete={del} />
+        <Detail data={data} tx={tx} editable={editable} onDelete={del} />
       </Screen>
       <MoreMenu
         open={menuOpen}
@@ -107,10 +118,13 @@ export function TransactionScreen({ id }: { id: Id }) {
 function Detail({
   data,
   tx,
+  editable,
   onDelete,
 }: {
   data: LocalData;
   tx: Transaction;
+  /** _Modifier_ and the tap-to-edit rows (`canEditDetail`). */
+  editable: boolean;
   onDelete: () => void;
 }) {
   const { colors, pocket } = useTheme();
@@ -121,7 +135,7 @@ function Detail({
   }, [data, tx, today]);
   const failure =
     data.delivery[tx.id] === "failed" ? data.failures[tx.id] : undefined;
-  const edit = () => openEdit(tx.id);
+  const edit = editable ? () => openEdit(tx.id) : undefined;
   return (
     <ScreenScrollView contentContainerStyle={styles.content}>
       {failure ? (
@@ -183,15 +197,16 @@ function Detail({
   );
 }
 
-/** A read-only row: icon, label, value; tapping it opens edit mode. */
-function ReadRow({ row, onPress }: { row: DetailRow; onPress: () => void }) {
+/** A read-only row: icon, label, value; tapping it opens edit mode (when Add edits it). */
+function ReadRow({ row, onPress }: { row: DetailRow; onPress?: () => void }) {
   const { colors } = useTheme();
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
+      disabled={!onPress}
+      accessibilityRole={onPress ? "button" : "text"}
       accessibilityLabel={`${row.label}, ${row.value}`}
-      accessibilityHint={C.edit}
+      accessibilityHint={onPress ? C.edit : undefined}
       style={styles.row}
     >
       <Icon name={row.icon} color={colors.onSurfaceVariant} />

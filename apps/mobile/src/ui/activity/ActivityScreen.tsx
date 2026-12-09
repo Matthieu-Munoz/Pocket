@@ -14,13 +14,11 @@ import { PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import {
   ERROR_MESSAGES,
-  type Id,
   type IsoDate,
   type MonthKey,
   monthSwitcherText,
   monthWords,
   POCKET_TIME_ZONE,
-  type Transaction,
   todayIn,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -39,6 +37,7 @@ import { COPY } from "../copy";
 import { MonthNote, MonthSwitcher } from "../plan/MonthSwitcher";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
+import { useSessionSet } from "../session-store";
 import { SyncStatusButton } from "../sync/SyncStatusButton";
 import { AddButton } from "../system/AddButton";
 import { Button } from "../system/Button";
@@ -67,7 +66,7 @@ import {
   useSharedMonth,
 } from "./session";
 import { useDelete } from "./useDelete";
-import { useOlderMonth } from "./useOlderMonth";
+import { hiddenFetched, useOlderMonth } from "./useOlderMonth";
 
 /** _Ajouter une dépense_ (09-content § Navigation and titles: the Add button's name). */
 const ADD_LABEL = C.addExpense;
@@ -232,22 +231,9 @@ function MonthView({
   const future = month > bounds.current;
   const fetched = isOlderMonth(month, bounds.current, data.months);
   const older = useOlderMonth(month, fetched);
-  // Rows of a fetched month that were deleted here (the cache's rows leave
-  // the list through the queue).
-  const [hidden, setHidden] = useState<ReadonlySet<Id>>(new Set());
-  const local = useMemo(
-    () => ({
-      hide: (tx: Transaction) => setHidden((h) => new Set(h).add(tx.id)),
-      show: (tx: Transaction) =>
-        setHidden((h) => {
-          const next = new Set(h);
-          next.delete(tx.id);
-          return next;
-        }),
-    }),
-    [],
-  );
-  const remove = useDelete(fetched ? local : undefined);
+  // Rows of a fetched month deleted here (the cache's leave through the queue).
+  const hidden = useSessionSet(hiddenFetched);
+  const remove = useDelete();
   const rows = useMemo(
     () =>
       monthRows({

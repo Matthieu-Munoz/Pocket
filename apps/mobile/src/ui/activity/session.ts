@@ -5,36 +5,8 @@
 // JS context) clears them; both tabs stay mounted, so each subscribes and
 // hears the other's changes.
 import type { MonthKey } from "@pocket/shared";
-import { useSyncExternalStore } from "react";
+import { sessionStore, useSessionStore } from "../session-store";
 import { type ActivityFilters, NO_FILTERS } from "./filters";
-
-export type SessionStore<T> = {
-  get: () => T;
-  set: (value: T) => void;
-  subscribe: (listener: () => void) => () => void;
-};
-
-function sessionStore<T>(initial: T): SessionStore<T> {
-  let value = initial;
-  const listeners = new Set<() => void>();
-  return {
-    get: () => value,
-    set: (next) => {
-      if (Object.is(next, value)) return;
-      value = next;
-      for (const listener of listeners) listener();
-    },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-}
-
-/** A session value as React state; the setter is stable. */
-function useSessionStore<T>(store: SessionStore<T>): [T, (value: T) => void] {
-  return [useSyncExternalStore(store.subscribe, store.get), store.set];
-}
 
 /** The month Activity and Plan show (null: the current month). */
 export const sharedMonth = sessionStore<MonthKey | null>(null);

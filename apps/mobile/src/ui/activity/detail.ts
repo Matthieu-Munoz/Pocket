@@ -11,6 +11,7 @@ import {
   budgetMonthOf,
   capitalize,
   formatDayMonth,
+  type Id,
   type IsoDate,
   makeIsoDate,
   monthWords,
@@ -18,6 +19,7 @@ import {
   POCKET_TIME_ZONE,
   type Transaction,
 } from "@pocket/shared";
+import { canEditInAdd } from "../add/draft";
 import { ACTIVITY_COPY as C } from "./copy";
 import {
   countedMonth,
@@ -26,6 +28,31 @@ import {
   rowText,
   spokenDay,
 } from "./days";
+
+/**
+ * The transaction a screen opens: from the phone's cache (queue applied),
+ * else from a fetched older month (`fetched`).
+ */
+export function findDetail(
+  id: Id,
+  cached: readonly Transaction[],
+  lookup: (id: Id) => Transaction | undefined,
+): { tx: Transaction; fetched: boolean } | null {
+  const tx = cached.find((t) => t.id === id);
+  if (tx) return { tx, fetched: false };
+  const older = lookup(id);
+  return older ? { tx: older, fetched: true } : null;
+}
+
+/**
+ * _Modifier_ and the tap-to-edit rows: only for what Add edits. Not an
+ * adjustment (Correct balance edits it, Phase 4), and not a row fetched from
+ * a month older than the cache: Add reads the cache, and the phone's
+ * balances can't count an edit to a row they don't hold.
+ */
+export function canEditDetail(tx: Transaction, fetched: boolean): boolean {
+  return !fetched && canEditInAdd(tx);
+}
 
 /** The snackbar after a delete (09-content § Snackbars; § Add and transactions). */
 export function deletedMessage(tx: Transaction): string {

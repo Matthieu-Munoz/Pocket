@@ -12,32 +12,32 @@ import { deleteTransaction, undoDelete } from "@/data/mutations";
 import { useSnackbar } from "../system/snackbar";
 import { ACTIVITY_COPY as C } from "./copy";
 import { deletedMessage } from "./detail";
+import { fetchedTransaction, hiddenFetched } from "./useOlderMonth";
 
 /**
- * `hide` / `show`: for rows that aren't in the phone's cache (a fetched older
- * month), which the queue can't take out of the list itself.
+ * A row fetched from a month older than the cache leaves that month's list
+ * through `hiddenFetched` (shared by the list and the transaction screen);
+ * the cache's rows leave through the queue.
  */
-export function useDelete(local?: {
-  hide: (tx: Transaction) => void;
-  show: (tx: Transaction) => void;
-}): (tx: Transaction) => void {
+export function useDelete(): (tx: Transaction) => void {
   const snackbar = useSnackbar();
   return useCallback(
     (tx: Transaction) => {
-      local?.hide(tx);
+      const fetched = fetchedTransaction(tx.id) !== undefined;
+      if (fetched) hiddenFetched.add(tx.id);
       void deleteTransaction(tx.id).then(() =>
         snackbar.show({
           message: deletedMessage(tx),
           action: {
             label: C.undo,
             onPress: () => {
-              local?.show(tx);
+              if (fetched) hiddenFetched.remove(tx.id);
               void undoDelete(tx.id);
             },
           },
         }),
       );
     },
-    [snackbar, local],
+    [snackbar],
   );
 }
