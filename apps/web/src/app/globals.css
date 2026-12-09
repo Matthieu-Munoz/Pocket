@@ -721,6 +721,12 @@ dialog::backdrop {
 /* Plain tooltip: fades in and scales from scale-tooltip-enter, on the
    trigger's (group/tooltip) hover after 500ms (system-components § Tooltips;
    no token yet) and at once on keyboard focus. Reduced: a fade. */
+/* A screen with nothing to add to yet (Home before setup, home.md § States)
+   marks itself data-no-add: the shell's Add buttons step aside meanwhile. */
+:root:has([data-no-add]) [data-add-button] {
+  display: none;
+}
+
 .pocket-tooltip {
   opacity: 0;
   transition: opacity var(--duration-effects-fast) var(--easing-effects-fast);

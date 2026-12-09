@@ -420,6 +420,15 @@ test("zero and negative", async ({ page }) => {
     await spend(78565);
     await page.goto("/");
     await expectHero(page, "0 €");
+    // The sentence, then the figures at 0,00 € (Hero amount, zero).
+    const card = hero(page);
+    const sentence = await card
+      .locator("p", { hasText: "Plus rien à dépenser" })
+      .boundingBox();
+    const perDay = await card
+      .getByText("par jour", { exact: true })
+      .boundingBox();
+    expect(sentence?.y ?? Infinity).toBeLessThan(perDay?.y ?? -Infinity);
     await expectAccessible(page, "Home, zero");
     await shoot(page, "zero");
 
@@ -453,6 +462,12 @@ test("before setup: Prépare ton premier mois", async ({ page }) => {
     await expect(
       page.getByText("Prépare ton premier mois", { exact: true }),
     ).toBeVisible();
+    // home.md § States: no Add button before setup, in the sidebar or as the FAB.
+    const add = page.getByRole("link", { name: "Ajouter une dépense" });
+    await expect(add).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(add).toHaveCount(0);
+    await page.setViewportSize({ width: 1280, height: 900 });
     await expectAccessible(page, "Home, before setup");
     await shoot(page, "before-setup");
   } finally {
@@ -498,4 +513,58 @@ test("a past month not closed yet", async ({ page }) => {
     }
     await db.$client.end();
   }
+});
+
+test("nothing scrolls sideways at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const overflow = () =>
+    page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      const wide = [...document.querySelectorAll("body *")]
+        .filter((el) => el.getBoundingClientRect().right > width + 0.5)
+        // Inside a container that scrolls or clips, it doesn't widen the page.
+        .filter((el) => {
+          for (
+            let p = el.parentElement;
+            p && p !== document.body;
+            p = p.parentElement
+          ) {
+            if (getComputedStyle(p).overflowX !== "visible") return false;
+          }
+          return true;
+        })
+        .slice(-4)
+        .map(
+          (el) =>
+            `${el.tagName.toLowerCase()}[${el.textContent?.slice(0, 30)}] in ${el.parentElement?.closest("[aria-label],section,header")?.getAttribute("aria-label") ?? el.parentElement?.closest("section,header")?.tagName} → ${Math.round(el.getBoundingClientRect().right)}`,
+        );
+      return { scroll: document.documentElement.scrollWidth, width, wide };
+    });
+  for (const url of ["/", "/?month=2026-11", "/?month=2027-01"]) {
+    await page.goto(url);
+    await expect(
+      hero(
+        page,
+        url === "/?month=2026-11"
+          ? "Reste du mois"
+          : url === "/"
+            ? "Reste à dépenser"
+            : "Marge prévue",
+      ),
+    ).toBeVisible();
+    const o = await overflow();
+    expect(o.scroll, `${url}: ${o.wide.join(" | ")}`).toBeLessThanOrEqual(
+      o.width,
+    );
+  }
+  await page.goto("/");
+  await page
+    .getByRole("link", { name: /^Sorties/ })
+    .first()
+    .click();
+  await expect(page.getByRole("region", { name: "Sorties" })).toBeVisible();
+  const o = await overflow();
+  expect(o.scroll, `activity: ${o.wide.join(" | ")}`).toBeLessThanOrEqual(
+    o.width,
+  );
 });

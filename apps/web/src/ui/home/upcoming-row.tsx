@@ -13,6 +13,7 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { Menu, type MenuItem } from "@/ui/system/menu";
+import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import { ROW_TARGET } from "./home-line-row";
 
 /**
@@ -119,7 +120,9 @@ export function UpcomingRow({
         </span>
         <span
           className={cx(
+            // At the row's end: its tooltip opens end-aligned, never past the window.
             "relative z-10 -me-2 shrink-0 opacity-100 transition-opacity",
+            TOOLTIPS_END,
             "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-within:opacity-100 pointer-fine:has-[[aria-expanded=true]]:opacity-100",
           )}
         >

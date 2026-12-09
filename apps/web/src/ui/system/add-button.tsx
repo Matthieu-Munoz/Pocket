@@ -159,6 +159,7 @@ export function AddButton({
       <Link
         href={href}
         aria-label={ADD_BUTTON_NAME}
+        data-add-button=""
         className={classes}
         style={style}
         onKeyDown={keys.onKeyDown}
@@ -180,6 +181,7 @@ export function AddButton({
       onKeyDown={flat ? undefined : keys.onKeyDown}
       onKeyUp={flat ? undefined : keys.onKeyUp}
       onBlur={keys.onBlur}
+      data-add-button=""
       className={classes}
       style={style}
     >

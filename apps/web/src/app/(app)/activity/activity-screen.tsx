@@ -50,6 +50,7 @@ import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { SearchField } from "@/ui/system/search-field";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import { TopAppBar } from "@/ui/system/top-app-bar";
 import type { ActivityData } from "./load-activity";
 
@@ -562,6 +563,8 @@ export function ActivityScreen({
                 data-row={tx.id}
                 className={cx(
                   "absolute me-1 mt-1 pointer-coarse:opacity-100",
+                  // At the row's end: the tooltip opens end-aligned.
+                  TOOLTIPS_END,
                   tx.id === hovered || tx.id === focusedRow
                     ? "opacity-100"
                     : "opacity-0 focus-within:opacity-100",

@@ -23,9 +23,11 @@ import { EmptyState } from "@/ui/pocket/empty-state";
 import { MonthSwitcher } from "@/ui/pocket/month-switcher";
 import { monthTitle } from "@/ui/pocket/month-switcher-logic";
 import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
 import { IconButton } from "@/ui/system/icon-button";
 import type { MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import { HeroCard } from "./hero-card";
 import { HERO_MOVE, type HomeMonth } from "./home-data";
 import { HomeLineRow, ROW_TARGET } from "./home-line-row";
@@ -219,7 +221,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
           icon="settings"
           label="Réglages"
           href="/settings"
-          className="medium:hidden"
+          className={cx("medium:hidden", TOOLTIPS_END)}
         />
       </header>
 
@@ -391,7 +393,10 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   );
 }
 
-/** Home before setup is done (home.md § States, Empty, before setup). */
+/**
+ * Home before setup is done (home.md § States, Empty, before setup): no Add
+ * button while it shows (`data-no-add`, globals.css).
+ */
 export function HomeBeforeSetup({
   resume,
   href,
@@ -400,7 +405,10 @@ export function HomeBeforeSetup({
   href: string;
 }) {
   return (
-    <div className="mx-auto w-full px-4 pt-10 medium:max-w-160 medium:px-6">
+    <div
+      data-no-add=""
+      className="mx-auto w-full px-4 pt-10 medium:max-w-160 medium:px-6"
+    >
       <h1 className="sr-only">Accueil</h1>
       <EmptyState
         icon="edit_note"

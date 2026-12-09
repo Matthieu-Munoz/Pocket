@@ -163,8 +163,14 @@ export function HeroCard({
       <div className="mt-2" style={{ anchorName: anchor } as CSSProperties}>
         {trigger(figure, view.spoken)}
       </div>
+      {/* The state's sentence, then the figures under it (Hero amount, zero). */}
+      {view.sentence ? (
+        <p className="mt-5 text-body-large text-brand-pencil">
+          {view.sentence}
+        </p>
+      ) : null}
       {view.summary ? (
-        <div className="mt-5">
+        <div className={view.sentence ? "mt-2" : "mt-5"}>
           {trigger(
             <span
               aria-hidden
@@ -193,16 +199,6 @@ export function HeroCard({
             "py-2",
           )}
         </div>
-      ) : null}
-      {view.sentence ? (
-        <p
-          className={cx(
-            "text-body-large text-brand-pencil",
-            view.summary ? "mt-2" : "mt-5",
-          )}
-        >
-          {view.sentence}
-        </p>
       ) : null}
       {view.status ? (
         <p className="mt-5 text-body-large text-brand-pencil">{view.status}</p>
