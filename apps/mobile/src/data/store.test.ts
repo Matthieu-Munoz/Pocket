@@ -1200,6 +1200,49 @@ describe("a stored queue that can't be read", () => {
     });
   });
 
+  it("retryStorage reads and stores the queue again, offline too", async () => {
+    const sw = switchable();
+    await sw.inner.saveCache(bootstrapFixture());
+    await sw.inner.saveQueue({
+      ...emptyQueue(),
+      pending: [stored(tid("q1"), T2)],
+    });
+    sw.broken.load = true;
+    storage = sw.storage;
+    const store = makeStore();
+    store.setOnline(false);
+    await store.start();
+    expect(store.getStatus()).toMatchObject({
+      state: "failed",
+      storageTrouble: true,
+    });
+    sw.broken.load = false;
+    await store.retryStorage();
+    expect(tx(store, T2)?.amount).toBe(1290);
+    expect(store.getStatus()).toEqual({
+      state: "offline",
+      queued: 1,
+      failed: 0,
+    });
+    expect(server.batches).toEqual([]);
+  });
+
+  it("Réessayer on a row failed by storage works offline", async () => {
+    const sw = switchable();
+    await sw.inner.saveCache(bootstrapFixture());
+    storage = sw.storage;
+    const store = makeStore();
+    await store.start();
+    store.setOnline(false);
+    sw.broken.save = true;
+    await store.saveTransaction(T1, upsertBody());
+    expect(store.getLocal().data?.delivery[T1]).toBe("failed");
+    sw.broken.save = false;
+    await store.retryFailed(T1);
+    expect(store.getLocal().data?.delivery[T1]).toBe("queued");
+    expect((await sw.inner.loadQueue()).pending).toHaveLength(1);
+  });
+
   it("a send whose attempted mark can't be stored doesn't go", async () => {
     const sw = switchable();
     await sw.inner.saveCache(bootstrapFixture());
