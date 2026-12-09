@@ -315,6 +315,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
       >
         <Refreshable>
           <ScreenScrollView
+            nestedScrollEnabled
             contentContainerStyle={styles.content}
             onScrollY={onScrollY}
           >
