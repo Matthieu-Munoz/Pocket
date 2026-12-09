@@ -50,14 +50,25 @@ export function Dock({
           className="pocket-dock @container h-dock min-w-0 flex-1 overflow-x-auto overscroll-x-contain rounded-full px-1 [scrollbar-width:none]"
         >
           <ul className="flex h-full items-center">
-            {items.map((item) => {
+            {items.map((item, index) => {
               const selected = active === item.href;
+              // The pill sits 12px from every edge of the dock, (64 − 40) ÷ 2:
+              // a selected first or last tab takes 8px more on its edge side,
+              // on top of the dock's 4px (spec § Dock, Inner padding).
+              const edge =
+                index === 0
+                  ? "ps-2"
+                  : index === items.length - 1
+                    ? "pe-2"
+                    : undefined;
               return (
                 <li
                   key={item.href}
                   className={cx(
                     "flex justify-center",
-                    selected ? "flex-none" : "min-w-12 flex-1 basis-0",
+                    selected
+                      ? cx("flex-none", edge)
+                      : "min-w-11 flex-1 basis-0",
                   )}
                 >
                   <DockLink item={item} selected={selected} />
@@ -136,7 +147,9 @@ function DockLink({ item, selected }: { item: NavItem; selected: boolean }) {
       aria-label={item.label}
       className={cx(
         TOOLTIP_TRIGGER,
-        "state-layer relative flex h-12 w-full min-w-12 items-center justify-center rounded-full text-on-surface-variant",
+        // 48px where the dock has it, never under 44px; touch-target keeps
+        // the hit area at 48px past a narrower tab.
+        "state-layer touch-target flex h-12 w-full min-w-11 items-center justify-center rounded-full text-on-surface-variant",
       )}
     >
       <Icon name={item.icon} weight="navigation" />

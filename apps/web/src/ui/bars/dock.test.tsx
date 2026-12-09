@@ -45,7 +45,7 @@ describe("Dock (bars spec § Dock)", () => {
     expect(current).toMatch(/pocket-dock-label[^"]*">Activité</);
   });
 
-  it("names the other tabs by their label, with a tooltip, 48px or more", () => {
+  it("names the other tabs by their label, with a tooltip, never under 44px, a 48px target", () => {
     const others = links(dock()).filter((a) => !a.includes("aria-current"));
     expect(others.map((a) => /aria-label="([^"]*)"/.exec(a)?.[1])).toEqual([
       "Accueil",
@@ -54,9 +54,30 @@ describe("Dock (bars spec § Dock)", () => {
     ]);
     for (const a of others) {
       expect(a).toContain("h-12");
-      expect(a).toContain("min-w-12");
+      expect(a).toContain("min-w-11");
+      // The hit area reaches 48px past a 44px tab (touch-target, coarse pointers).
+      expect(a).toContain("touch-target");
       expect(a).toContain("data-tooltip");
     }
+  });
+
+  /** The dock's tab cells (li), in order. */
+  const cells = (html: string) =>
+    (
+      html.split('aria-label="Navigation principale"')[1]?.split("</nav>")[0] ??
+      ""
+    ).match(/<li class="[^"]*"/g) ?? [];
+
+  it("insets a selected first or last pill 12px from the dock's edge: 8px more on that side", () => {
+    // Spec § Dock, Inner padding: (64 − 40) ÷ 2 on every side.
+    const [home] = cells(dock("/"));
+    expect(home).toMatch(/flex-none ps-2"/);
+    const accounts = cells(dock("/accounts"))[3];
+    expect(accounts).toMatch(/flex-none pe-2"/);
+    const activity = cells(dock("/activity"))[1];
+    expect(activity).toMatch(/flex-none"/);
+    for (const other of cells(dock("/")).slice(1))
+      expect(other).toContain("min-w-11 flex-1 basis-0");
   });
 
   it("puts the 56px Add after the dock, its face centred on the dock's line", () => {

@@ -128,7 +128,9 @@ export function MonthHeading({
   });
 
   return (
-    <span className="flex max-w-full min-w-0 flex-col items-start">
+    // The negative start margin lives here, not on the button: on a column
+    // item it would take 6px off the max-content width and cut the name.
+    <span className="-ms-1.5 flex max-w-full min-w-0 flex-col items-start">
       <button
         type="button"
         aria-haspopup="listbox"
@@ -160,7 +162,7 @@ export function MonthHeading({
           setOpen(true);
         }}
         className={cx(
-          "state-layer -ms-1.5 flex max-w-full min-w-0 touch-pan-y select-none flex-col items-start rounded-medium px-1.5 py-0.5 text-start text-on-surface",
+          "state-layer flex max-w-full min-w-0 touch-pan-y select-none flex-col items-start rounded-medium px-1.5 py-0.5 text-start text-on-surface",
           className,
         )}
         style={{ anchorName: anchor } as CSSProperties}
@@ -180,7 +182,7 @@ export function MonthHeading({
         <span
           aria-hidden
           className={cx(
-            "max-w-full truncate text-on-surface-variant",
+            "max-w-full truncate ps-1.5 text-on-surface-variant",
             styles.range,
           )}
         >

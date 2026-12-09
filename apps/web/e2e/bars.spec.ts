@@ -51,6 +51,25 @@ async function scrollTo(page: Page, y: number) {
   await page.waitForTimeout(150);
 }
 
+/** The selected pill's gaps to the dock's edges (bars spec § Dock, Inner padding). */
+async function pillGaps(page: Page) {
+  return page.evaluate(() => {
+    const dock = document
+      .querySelector("nav.pocket-dock")
+      ?.getBoundingClientRect();
+    const pill = document
+      .querySelector('nav.pocket-dock [aria-current="page"]')
+      ?.getBoundingClientRect();
+    if (!dock || !pill) return null;
+    return {
+      start: pill.left - dock.left,
+      end: dock.right - pill.right,
+      top: pill.top - dock.top,
+      bottom: dock.bottom - pill.bottom,
+    };
+  });
+}
+
 test.describe("compact (375 px)", () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize(COMPACT);
@@ -103,6 +122,11 @@ test.describe("compact (375 px)", () => {
 
     const header = await box(page, "header.month-header");
     expect(header.height).toBe(66);
+    // Accueil's pill: 12px from the dock's start, as from its top and bottom.
+    const home = await pillGaps(page);
+    expect(home?.top).toBe(12);
+    expect(home?.bottom).toBe(12);
+    expect(Math.abs((home?.start ?? 0) - 12)).toBeLessThanOrEqual(1);
     await expectAccessible(page, "Home at 375");
 
     // Content under it: 56 px, the range hidden.
@@ -158,11 +182,23 @@ test.describe("compact (375 px)", () => {
         name: /^Novembre, .*clôturé\. Choisir un mois\.$/,
       }),
     ).toBeVisible();
+    // With room to spare before the capsule, the name is whole, not cut.
+    const cut = await page
+      .locator("header.month-header h1 .truncate")
+      .first()
+      .evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(cut).toBe(false);
     const back = page.getByRole("link", { name: "Revenir à décembre" });
     await expect(back).toBeVisible();
+    // It rises into place on arrival: measure once it has settled.
+    await expect
+      .poll(async () => {
+        const a = await box(page, "[data-back-to-now]");
+        const n = await box(page, "nav.pocket-dock");
+        return Math.round((n.top - a.bottom) * 10) / 10;
+      })
+      .toBe(12);
     const accessory = await box(page, "[data-back-to-now]");
-    const d = await box(page, "nav.pocket-dock");
-    expect(d.top - accessory.bottom).toBe(12);
     expect(accessory.height).toBe(40);
     expect(
       Math.abs(accessory.left + accessory.width / 2 - COMPACT.width / 2),
@@ -255,6 +291,10 @@ test.describe("compact (375 px)", () => {
       page.getByRole("heading", { level: 1, name: "Comptes" }),
     ).toBeVisible();
     await expect(page.getByText("Soldes au 10 déc.")).toBeVisible();
+    // Comptes' pill: 12px from the dock's end, as from its top and bottom.
+    const accounts = await pillGaps(page);
+    expect(accounts?.top).toBe(12);
+    expect(Math.abs((accounts?.end ?? 0) - 12)).toBeLessThanOrEqual(1);
     await expectAccessible(page, "Comptes at 375");
   });
 });
