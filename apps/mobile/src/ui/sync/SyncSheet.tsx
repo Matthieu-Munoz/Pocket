@@ -51,7 +51,7 @@ export function SyncSheet({
   onClose: () => void;
 }) {
   const { colors } = useTheme();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [retrying, setRetrying] = useState(false);
   const today = todayIn(POCKET_TIME_ZONE, new Date());
@@ -87,7 +87,9 @@ export function SyncSheet({
         skipPartiallyExpanded
       >
         <RNHostView matchContents={{ vertical: true }}>
-          <View>
+          {/* The sheet's width, so a long row truncates instead of pushing its
+              amount off the edge. */}
+          <View style={{ width }}>
             <Text
               accessibilityRole="header"
               style={[
