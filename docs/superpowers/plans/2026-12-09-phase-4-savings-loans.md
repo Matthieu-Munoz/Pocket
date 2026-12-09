@@ -476,6 +476,24 @@ The owner asked to close everything still open, then ship. Each fix below was ma
 - Screenshots: the session scratchpad's `gate-web/`, `gate-web-fix/`, `fix-4b/`, `fix-4c/`, `gate-emu/`.
 - **CI:** `pnpm verify --docker` ✓ in a clean worktree at `feca009` (shared 772 passed and 19 todo, db 24, tokens 44, mobile 1253, web 1167; web build; E2E 44 and 46; Android bundle; both production images built, migrated on a throwaway Postgres, `/api/health` ok).
 
+### Shipped (9 December, on the owner's word: "Close everything that's still open then proceed to fully deploy")
+
+**Merged:** `phase-4` was pushed, and `main` was fast-forwarded to `1c254dd` (the gate's CI ran on `feca009`; only this plan changed since).
+
+**Deployed** (9 December, 22:21 Paris):
+
+- **Before:** production ran `030d73b`. A standalone backup was taken first (`/opt/pocket-backups/pocket-20261209-212030.sql.gz`) with 10 transactions, 6 lines, 3 accounts, 1 pot, 0 pending transfers, 13 `sync_ops` and 4 migrations.
+- **Deploy of `1c254dd`:** `deploy/deploy.sh` tagged the running images `:previous`, built, took its own backup (`pocket-20261209-212142.sql.gz`), migrated (`0004_checked_and_soft_deleted_transfers`: nullable columns only) and recreated the web container healthy; `/api/health` reports `{"status":"ok","db":"ok","version":"1c254dd"}`.
+- **After:** 5 migrations; the row counts are unchanged. `/`, `/plan`, `/activity`, `/add`, `/accounts`, `/subscriptions`, `/api/bootstrap`, `/api/accounts`, `/api/pots`, `/api/transfers/pending` and `/api/months/2026-12/summary` answer 200; the bootstrap carries the pot with its balance and owed back (Vacances 2026, 0 and 0). The web logs show no errors. To roll back, retag `pocket-web:previous` and `pocket-migrate:previous` (deploy/README.md, Rollback).
+
+**APK:** built from `1c254dd` by `deploy/publish-apk.sh` in a clean worktree with no `apps/mobile/.env` (45 MB), published at `https://pocket.matthieu-mnz.fr/pocket.apk` (200, `application/vnd.android.package-archive`); the served file's SHA-256 matches the build (`5e99126dbc10a7cd…`). Its bundle's API host is `https://pocket.matthieu-mnz.fr`; the only `localhost:8081` string is Expo's dev-server fallback (`expo/build/utils/getDevServer.native.js`). It carries the `fontScale` config change.
+
+**Still open:** the phase gate itself, the owner's trip fund and both loans showing the right figures in production. Production holds one pot (_Vacances 2026_, empty) and no loan yet: the owner enters them.
+
+**Moved to the roadmap** (Phase 5, _Carried from Phase 4_): the two medium Dependabot alerts (`minimatch`, through `pnpm-lock.yaml`); a font-size change made right after a live display-size change waits for a relaunch (seen on the emulator only).
+
+**Cleaned up:** the four 4b lane worktrees with `lane.sh rm` (their databases dropped), every workflow and agent worktree of waves 4a and 4b, the scratch CI worktree, and the fix agents' databases (`pocket_fix_m4b`, `pocket_fix_m4c`, `pocket_gate_m4`). No Phase 4 server, Metro, `adb reverse`, emulator lock or TalkBack setting is left.
+
 ## Orchestrator, after wave 4b
 
 Merge, `pnpm verify --docker` in a clean worktree, the gate checks above (emulator and web screenshots one at a time, by a subagent that returns a verdict), _Outcome of wave 4b_ and _Gate_ sections, then ask the owner before pushing, merging into `main`, deploying (backup first: migration `0004` only adds nullable columns, but the backup comes first anyway) and publishing the APK. After the ship, the roadmap's gate needs the owner's real trip fund and loans in production.
