@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { MoneyText } from "@/ui/pocket/money-text";
+import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { IconButton } from "@/ui/system/icon-button";
@@ -45,6 +46,7 @@ export function OverridesSection({
   const snackbar = useSnackbar();
   const [, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
+  const online = useOnline();
   const refresh = () => startTransition(() => router.refresh());
   const mine = overrides
     .filter((o) => o.lineId === line.id)
@@ -97,6 +99,8 @@ export function OverridesSection({
               <IconButton
                 icon="delete"
                 label="Supprimer"
+                // A write: off while offline, like _Changer pour un mois_.
+                disabled={!online}
                 onClick={() => void remove(o)}
               />
             </li>

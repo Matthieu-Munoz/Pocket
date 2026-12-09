@@ -338,3 +338,31 @@ test("Supprimer in a row's menu moves focus to the next row", async ({
     (await page.request.post(`/api/transactions/${id}/restore`)).ok(),
   ).toBe(true);
 });
+
+test("Annuler after a later filter change keeps the current URL", async ({
+  page,
+}) => {
+  await page.goto("/activity");
+  const list = page.getByRole("region", { name: "Liste" });
+  await expect(list.getByRole("option")).toHaveCount(3);
+  await page.locator(`[id="operation-${CROQUETTES}"]`).focus();
+  await page.keyboard.press("Delete");
+  await expect(page.getByText("Dépense supprimée")).toBeVisible();
+
+  // The search changes before the undo: the undo keeps it.
+  await page
+    .getByRole("searchbox", { name: "Rechercher une opération" })
+    .fill("Pharm");
+  await expect(page).toHaveURL(/\/activity\?q=Pharm$/);
+  await expect(list.getByRole("option")).toHaveCount(1);
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect
+    .poll(async () => {
+      const r = await page.request.get(`/api/transactions?q=Croquettes`);
+      return ((await r.json()) as { transactions: unknown[] }).transactions
+        .length;
+    })
+    .toBe(1);
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/activity\?q=Pharm$/);
+});

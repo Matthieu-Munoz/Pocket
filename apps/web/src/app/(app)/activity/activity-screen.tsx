@@ -86,6 +86,11 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
    * the stale prop (patterns § Pickers: multi-select applies live on web).
    */
   const [latest, setLatest] = useOptimistic(query);
+  /** `latest` for callbacks that run later (a snackbar's _Annuler_). */
+  const latestRef = useRef(latest);
+  useEffect(() => {
+    latestRef.current = latest;
+  }, [latest]);
   const headingId = useId();
   const searching = data.searching;
   const world: ActivityWorld = useMemo(
@@ -265,7 +270,8 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   }, [focusDetail, selectedId, headingId]);
 
   // ---- delete and undo (patterns § Deleting, § Undo) ----
-  const restore = async (tx: Transaction) => {
+  /** `asked`: the query when the row was deleted. */
+  const restore = async (tx: Transaction, asked: ActivityQuery) => {
     try {
       await api.transactionsRestore({ params: { id: tx.id } });
       setRemoved((prev) => {
@@ -274,8 +280,15 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
         return next;
       });
       setMarked(tx.id);
-      // From large the restored operation is selected again.
-      if (isLarge() && selectedId !== tx.id) go({ ...latest, tx: tx.id as Id });
+      // From large the restored operation is selected again, unless the
+      // filters changed since: then the URL stays as it is now.
+      const now = latestRef.current;
+      const sameList =
+        activityHref({ ...now, tx: null }) ===
+        activityHref({ ...asked, tx: null });
+      if (isLarge() && sameList && now.tx !== tx.id) {
+        go({ ...now, tx: tx.id as Id });
+      }
       refresh();
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
@@ -313,7 +326,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     }
     snackbar.show(
       tx.type === "expense" ? "Dépense supprimée" : "Opération supprimée",
-      { label: "Annuler", onAction: () => void restore(tx) },
+      { label: "Annuler", onAction: () => void restore(tx, latest) },
     );
     refresh();
   };
