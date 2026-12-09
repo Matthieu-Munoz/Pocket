@@ -12,6 +12,7 @@ import {
   type StyleProp,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from "react-native";
@@ -48,6 +49,8 @@ const BAR = size.progressBar;
 const SPRING = springFor(motion.standard.spatialDefault);
 /** 1.5dp dashed `pocket.pencilLine` (dash 4, gap 3): pending. */
 const DASH = { width: 1.5, array: "4 3" } as const;
+/** dp at 100 %: a pot name's longest word (_générale_) in `titleMedium`. */
+const TILE_NAME_MIN = 88;
 
 function useRipple() {
   const theme = useTheme();
@@ -439,6 +442,7 @@ export function PotTile({
   const accent = item.avatar.color
     ? theme.group(item.avatar.color).accent
     : theme.colors.primary;
+  const { fontScale } = useWindowDimensions();
   const tone = (part: keyof typeof POT_TILE_TONES) =>
     toneColor(theme, POT_TILE_TONES[part]);
   const [pressed, setPressed] = useState(false);
@@ -472,12 +476,15 @@ export function PotTile({
         <View style={styles.tileHead}>
           <PotAvatar look={item.avatar} />
           <View style={styles.rowText}>
-            <View style={styles.rowTop}>
+            <View style={styles.tileTop}>
               <Text
                 style={[
                   textStyle("titleMedium"),
-                  styles.grow,
-                  { color: theme.colors.onSurface },
+                  styles.tileName,
+                  {
+                    minWidth: TILE_NAME_MIN * fontScale,
+                    color: theme.colors.onSurface,
+                  },
                 ]}
               >
                 {view.name}
@@ -933,6 +940,17 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   tileHead: { flexDirection: "row", alignItems: "flex-start", gap: space[4] },
+  // The balance (amount.title) beside the name while the name keeps a word's
+  // width (`TILE_NAME_MIN` × font scale); at large font sizes on a narrow
+  // screen it moves under the name instead of squeezing it to a few letters
+  // a line (money is never ellipsized).
+  tileTop: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    columnGap: space[2],
+  },
+  tileName: { flexGrow: 1, flexShrink: 1, flexBasis: 0, maxWidth: "100%" },
   tileBody: { gap: space[2], paddingStart: size.avatar + space[4] },
   pendingLine: { flexDirection: "row", alignItems: "center", gap: space[2] },
   pendingOuter: { paddingHorizontal: space[4] },
