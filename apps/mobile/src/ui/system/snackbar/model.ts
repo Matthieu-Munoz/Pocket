@@ -76,13 +76,17 @@ export function dismissOnScreenChange(i: {
   return i.screenReader && i.shownForMs > SCREEN_SETTLE_MS;
 }
 
-/** Distance from the screen's bottom edge: above the navigation bar on the tabs. */
+/**
+ * Distance from the screen's bottom edge: on the tabs, above the bottom
+ * chrome (`chrome`: the dock, and the accessory while it shows; 0 when a
+ * tab hides them), above the inset elsewhere.
+ */
 export function snackbarBottom(i: {
   inTabs: boolean;
   insetBottom: number;
-  navigationBar: number;
+  chrome: number;
 }): number {
-  return i.insetBottom + (i.inTabs ? i.navigationBar : 0);
+  return i.insetBottom + (i.inTabs ? i.chrome : 0);
 }
 
 /** What `useSnackbar().height` says: the shown snackbar plus its margin, 0 when none. */

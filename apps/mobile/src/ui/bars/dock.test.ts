@@ -1,0 +1,217 @@
+import { size, space } from "@pocket/tokens";
+import { describe, expect, it } from "vitest";
+import { themeFor, withOpacity } from "../theme-map";
+import {
+  accessoryBottom,
+  addBottom,
+  chromeHeight,
+  contentBottomPadding,
+  DOCK_LABEL_SCALE_CAP,
+  DOCK_TABS,
+  dockGeometry,
+  dockLabelScale,
+  dockLook,
+  pillPadding,
+  reselectAction,
+  tabFrames,
+} from "./dock";
+
+/**
+ * The labels' widths at font scale 1 in `labelMedium` SemiBold (12sp),
+ * rounded up: the longest is _Comptes_.
+ */
+const LABEL_AT_1 = { Accueil: 44, Activité: 47, Plan: 25, Comptes: 50 };
+type Label = keyof typeof LABEL_AT_1;
+const LABELS = Object.keys(LABEL_AT_1) as Label[];
+const labelAt = (label: Label, fontScale: number) =>
+  Math.ceil(LABEL_AT_1[label] * dockLabelScale(fontScale));
+
+describe("the dock's tabs (bars spec § Dock)", () => {
+  it("are Accueil, Activité, Plan and Comptes, in that order", () => {
+    expect(DOCK_TABS.map((t) => t.label)).toEqual([
+      "Accueil",
+      "Activité",
+      "Plan",
+      "Comptes",
+    ]);
+    expect(DOCK_TABS.map((t) => t.name)).toEqual([
+      "index",
+      "activity",
+      "plan",
+      "accounts",
+    ]);
+  });
+});
+
+describe("the label's font scale", () => {
+  it("follows the system up to 1.15, then stops", () => {
+    expect(DOCK_LABEL_SCALE_CAP).toBe(1.15);
+    expect(dockLabelScale(1)).toBe(1);
+    expect(dockLabelScale(1.1)).toBe(1.1);
+    expect(dockLabelScale(1.3)).toBe(1.15);
+    expect(dockLabelScale(2)).toBe(1.15);
+  });
+
+  it("pads the pill 12 / 16 with a 6dp gap, 10 / 12 and 4dp above 1.15", () => {
+    expect(pillPadding(1)).toEqual({ start: 12, end: 16, gap: space["1half"] });
+    expect(pillPadding(1.15)).toEqual({ start: 12, end: 16, gap: 6 });
+    expect(pillPadding(1.3)).toEqual({ start: 10, end: 12, gap: space[1] });
+    expect(pillPadding(2)).toEqual({ start: 10, end: 12, gap: 4 });
+  });
+});
+
+describe("dockGeometry", () => {
+  it("is 264dp wide at 360dp: the screen less 2 × 16, Add's 56 and the 8dp gap", () => {
+    const g = dockGeometry({ screenWidth: 360, labelWidth: 44, fontScale: 1 });
+    expect(g.dockWidth).toBe(264);
+    expect(g.inner).toBe(256);
+  });
+
+  it("gives the pill its icon, gap, label and padding, the others the rest equally", () => {
+    const g = dockGeometry({ screenWidth: 360, labelWidth: 44, fontScale: 1 });
+    expect(g.pill).toBe(12 + size.icon + 6 + 44 + 16);
+    expect(g.other).toBeCloseTo((256 - g.pill) / 3);
+    expect(g.labelMax).toBe(44);
+  });
+
+  for (const screenWidth of [360, 411])
+    for (const fontScale of [1, 1.3, 2])
+      for (const label of LABELS)
+        it(`keeps every target at 48dp or more: ${screenWidth}dp, ×${fontScale}, ${label}`, () => {
+          const g = dockGeometry({
+            screenWidth,
+            labelWidth: labelAt(label, fontScale),
+            fontScale,
+          });
+          expect(g.other).toBeGreaterThanOrEqual(size.touchTarget);
+          expect(g.pill).toBeGreaterThanOrEqual(size.touchTarget);
+          // The label is never cut at these widths.
+          expect(g.labelMax).toBe(labelAt(label, fontScale));
+          expect(g.pill + 3 * g.other).toBeCloseTo(g.inner);
+        });
+
+  // The spec's 48 to 57 is at the normal padding; the tighter one above
+  // 1.15 gives _Plan_'s neighbours 59dp.
+  it("stays in the spec's ranges at 360dp: the pill up to 118, the others 48 to 59", () => {
+    for (const fontScale of [1, 1.3, 2])
+      for (const label of LABELS) {
+        const g = dockGeometry({
+          screenWidth: 360,
+          labelWidth: labelAt(label, fontScale),
+          fontScale,
+        });
+        expect(g.pill).toBeLessThanOrEqual(118);
+        expect(g.other).toBeLessThanOrEqual(59);
+      }
+  });
+
+  it("first tries the tighter padding when the normal one leaves a target under 48dp", () => {
+    // 256dp inner at 360dp: 12 + 24 + 6 + 62 + 16 = 120 leaves 45.3 each.
+    const g = dockGeometry({ screenWidth: 360, labelWidth: 62, fontScale: 1 });
+    expect(g.padding).toEqual({ start: 10, end: 12, gap: 4 });
+    expect(g.other).toBeGreaterThanOrEqual(48);
+    expect(g.labelMax).toBe(62);
+  });
+
+  it("then shortens a label that can't fit rather than shrink a target under 48dp", () => {
+    const g = dockGeometry({ screenWidth: 320, labelWidth: 90, fontScale: 1 });
+    expect(g.other).toBe(size.touchTarget);
+    expect(g.labelMax).toBeLessThan(90);
+    expect(g.pill + 3 * g.other).toBe(g.inner);
+  });
+});
+
+describe("tabFrames", () => {
+  it("lays the tabs from the dock's 4dp start padding, the selected one pill-wide", () => {
+    const g = dockGeometry({ screenWidth: 360, labelWidth: 44, fontScale: 1 });
+    const frames = tabFrames(g, 1, 4);
+    expect(frames[0]).toEqual({ x: space[1], width: g.other });
+    expect(frames[1]).toEqual({ x: space[1] + g.other, width: g.pill });
+    expect(frames[2]?.x).toBeCloseTo(space[1] + g.other + g.pill);
+    const last = frames[3];
+    expect((last?.x ?? 0) + (last?.width ?? 0)).toBeCloseTo(space[1] + g.inner);
+  });
+});
+
+describe("bottom chrome placement (bars spec § Dock, Add, accessory)", () => {
+  const inset = 24;
+
+  it("puts the dock 16dp above the gesture bar and centres Add's face on its centre line", () => {
+    const dockCentre = inset + space[4] + size.dock / 2;
+    // The button's view: the pocket's 56dp face above the 3dp press base.
+    const faceCentre = addBottom(inset) + size.pressDepth + size.fab / 2;
+    expect(faceCentre).toBe(dockCentre);
+  });
+
+  it("puts the accessory 12dp above the dock's top edge", () => {
+    expect(accessoryBottom(inset)).toBe(
+      inset + space[4] + size.dock + space[3],
+    );
+  });
+
+  it("pads the content so its last row clears the dock by 24dp", () => {
+    expect(contentBottomPadding(inset, false)).toBe(
+      inset + space[4] + size.dock + space[6],
+    );
+    expect(contentBottomPadding(inset, false)).toBe(128);
+  });
+
+  it("adds 12 + 40 while the accessory shows", () => {
+    expect(contentBottomPadding(inset, true)).toBe(128 + space[3] + 40);
+  });
+
+  it("says how tall the chrome stands above the inset (snackbars go above it)", () => {
+    expect(chromeHeight({ accessory: false, hidden: false })).toBe(80);
+    expect(chromeHeight({ accessory: true, hidden: false })).toBe(132);
+    expect(chromeHeight({ accessory: true, hidden: true })).toBe(0);
+  });
+});
+
+describe("reselectAction (bars spec § Dock, Reselect)", () => {
+  it("scrolls a list that isn't at the top back to it", () => {
+    for (const tab of ["index", "activity", "plan", "accounts"] as const)
+      expect(reselectAction({ tab, atTop: false, away: true })).toBe(
+        "scrollTop",
+      );
+  });
+
+  it("brings Accueil back to the current month from the top", () => {
+    expect(reselectAction({ tab: "index", atTop: true, away: true })).toBe(
+      "backToNow",
+    );
+  });
+
+  it("does nothing more at the top elsewhere, or on the current month", () => {
+    expect(reselectAction({ tab: "index", atTop: true, away: false })).toBe(
+      "none",
+    );
+    expect(reselectAction({ tab: "activity", atTop: true, away: true })).toBe(
+      "none",
+    );
+    expect(reselectAction({ tab: "plan", atTop: true, away: true })).toBe(
+      "none",
+    );
+  });
+});
+
+describe("dockLook (bars spec § Dock, Container and Elevation)", () => {
+  it("is the object colour with an outline hairline at 22 % in light", () => {
+    const t = themeFor("light");
+    expect(dockLook(t)).toEqual({
+      container: t.pocket.object,
+      hairline: withOpacity(t.colors.outline, 0.22),
+      pill: t.pocket.navIndicator,
+      onPill: t.pocket.onNavIndicator,
+      icon: t.colors.onSurfaceVariant,
+      pressed: withOpacity(t.colors.onSurface, 0.1),
+    });
+  });
+
+  it("is surfaceContainerHigh with an onSurfaceVariant hairline at 10 % in dark", () => {
+    const t = themeFor("dark");
+    expect(dockLook(t).container).toBe(t.colors.surfaceContainerHigh);
+    expect(dockLook(t).hairline).toBe(
+      withOpacity(t.colors.onSurfaceVariant, 0.1),
+    );
+  });
+});
