@@ -31,6 +31,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { textStyle } from "../fonts";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { MoneyText } from "../pocket/MoneyText";
+import { closeAfter } from "../settle";
 import { Button } from "../system/Button";
 import { Chip } from "../system/Chip";
 import { DateField } from "../system/DateField";
@@ -43,7 +44,7 @@ import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { ADD_COPY } from "./copy";
-import type { PickerSection } from "./lines";
+import { type PickerSection, withTypedTag } from "./lines";
 
 type SheetProps = {
   title: string;
@@ -63,8 +64,10 @@ export function AddSheet({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const ref = useRef<ModalBottomSheetRef>(null);
+  // Close even if the slide out fails.
   const close = () => {
-    void (ref.current?.hide() ?? Promise.resolve()).then(onClose);
+    const sheet = ref.current;
+    closeAfter(sheet ? () => sheet.hide() : undefined, onClose);
   };
   return (
     <PocketHost style={styles.host}>
@@ -380,13 +383,15 @@ export function OptionsSheet({
   const theme = useTheme();
   const [draftTag, setDraftTag] = useState("");
   const addTag = (name: string) => {
-    const tag = name.trim();
-    if (tag === "") return;
-    const exists = tags.some(
-      (t) => t.toLocaleLowerCase("fr") === tag.toLocaleLowerCase("fr"),
-    );
-    if (!exists) onTags([...tags, tag]);
+    const next = withTypedTag(tags, name);
+    if (next !== tags) onTags(next);
     setDraftTag("");
+  };
+  // Dismissed (scrim, drag, back) with a tag typed but not submitted: it's
+  // added, as _Terminé_ does.
+  const finish = () => {
+    addTag(draftTag);
+    onClose();
   };
   const suggestions = recentTags
     .filter(
@@ -397,7 +402,7 @@ export function OptionsSheet({
     )
     .slice(0, 6);
   return (
-    <AddSheet title={ADD_COPY.moreOptions} onClose={onClose}>
+    <AddSheet title={ADD_COPY.moreOptions} onClose={finish}>
       {(close) => (
         <View style={styles.form}>
           <TextField
@@ -464,10 +469,8 @@ export function OptionsSheet({
             variant="primary"
             fullWidth
             label={ADD_COPY.done}
-            onPress={() => {
-              addTag(draftTag);
-              close();
-            }}
+            // Closing adds a tag typed but not submitted (`finish`).
+            onPress={close}
           />
         </View>
       )}

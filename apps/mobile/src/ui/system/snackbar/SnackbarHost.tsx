@@ -47,6 +47,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { settle } from "../../settle";
 import { useTheme } from "../../theme";
 import { PocketHost } from "../PocketHost";
 import {
@@ -143,21 +144,31 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
     if (!current) return;
     shownAt.current = Date.now();
     let live = true;
-    void showWhenReady({
-      show: () =>
-        hostRef.current?.showSnackbar({
-          message: current.message,
-          actionLabel: current.action?.label,
-          withDismissAction: false,
-          duration: "indefinite",
-        }),
-      live: () => live,
-      wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    }).then((result) => {
-      if (!live || result !== "actionPerformed") return;
-      current.action?.onPress();
-      finish(current.id);
-    });
+    // A host that can't show it (unmounted, a native error): the snackbar
+    // is let go, so the next one isn't held behind it.
+    settle(
+      showWhenReady({
+        show: () =>
+          hostRef.current?.showSnackbar({
+            message: current.message,
+            actionLabel: current.action?.label,
+            withDismissAction: false,
+            duration: "indefinite",
+          }),
+        live: () => live,
+        wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      }),
+      {
+        done: (result) => {
+          if (!live || result !== "actionPerformed") return;
+          current.action?.onPress();
+          finish(current.id);
+        },
+        failed: () => {
+          if (live) finish(current.id);
+        },
+      },
+    );
     return () => {
       live = false;
     };

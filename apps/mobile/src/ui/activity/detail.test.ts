@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
 import { rowContext } from "./days";
 import {
+  canEditDetail,
   cubicBezier,
   deletedMessage,
+  detailShown,
+  findDetail,
   localStamp,
   SWIPE_THRESHOLD,
   swipeCrossing,
@@ -147,5 +150,60 @@ describe("transactionDetail", () => {
         value: "Avant Pocket",
       },
     ]);
+  });
+});
+
+describe("edit only what Add can edit (U2)", () => {
+  it("an adjustment has no Modifier and no tap-to-edit (Correct balance, Phase 4)", () => {
+    const adjustment = like("adj", { type: "adjustment", lineId: null });
+    expect(canEditDetail(adjustment, false)).toBe(false);
+  });
+
+  it("a row fetched from a month older than the cache isn't edited in Add", () => {
+    // Add reads the cache only, and the phone's balances can't count an
+    // edit to a row they don't hold.
+    expect(canEditDetail(byId(T.croquettes), true)).toBe(false);
+  });
+
+  it("a cached expense, income or transfer opens Add", () => {
+    expect(canEditDetail(byId(T.croquettes), false)).toBe(true);
+    expect(canEditDetail(byId(T.salaire), false)).toBe(true);
+    expect(canEditDetail(byId(T.virementVoyage), false)).toBe(true);
+  });
+});
+
+describe("findDetail", () => {
+  const old = like("old", { date: "2025-06-10" as IsoDate });
+  const lookup = (id: string) => (id === old.id ? old : undefined);
+  it("the cache first, then the fetched older months", () => {
+    expect(findDetail(T.croquettes, b.transactions, lookup)).toEqual({
+      tx: byId(T.croquettes),
+      fetched: false,
+    });
+    expect(findDetail(old.id, b.transactions, lookup)).toEqual({
+      tx: old,
+      fetched: true,
+    });
+    expect(findDetail(tid("none"), b.transactions, lookup)).toBeNull();
+  });
+});
+
+describe("a failed delete opens its note (fix round)", () => {
+  const deleted = {
+    ...byId(T.croquettes),
+    deletedAt: "2026-12-10T09:00:00.000Z",
+  } as Transaction;
+  it("a deleted row whose delete failed is shown, with its note", () => {
+    expect(detailShown(deleted, "failed")).toBe(true);
+  });
+  it("a deleted row otherwise is gone (Cet élément n’existe plus)", () => {
+    expect(detailShown(deleted, "queued")).toBe(false);
+    expect(detailShown(deleted, undefined)).toBe(false);
+  });
+  it("a live row is shown", () => {
+    expect(detailShown(byId(T.croquettes), undefined)).toBe(true);
+  });
+  it("a deleted row isn't edited", () => {
+    expect(canEditDetail(deleted, false)).toBe(false);
   });
 });

@@ -32,7 +32,11 @@ export type KeypadProps = {
   onSave: () => void;
   /** _Enregistrer_, or _Enregistrer les modifications_ in edit mode. */
   saveLabel: string;
-  /** While saving the save key holds down and its check fills. */
+  /**
+   * While saving the save key holds down on its base. Its check would fill
+   * (FILL 1), but expo-symbols has no fill axis on Android and `check` has
+   * no filled form, so the glyph stays.
+   */
   saving?: boolean;
   bottomInset: number;
 };
@@ -131,6 +135,7 @@ export function Keypad({
             stateLayer={theme.colors.onPrimary}
             accessibilityLabel={saveLabel}
             accessibilityState={{ busy: saving }}
+            held={saving}
             onPress={onSave}
             style={[styles.cell, { height: rowHeight * 3 + space[2] * 2 }]}
             objectStyle={[

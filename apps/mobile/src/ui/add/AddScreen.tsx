@@ -18,14 +18,26 @@ import {
   todayIn,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { router, useNavigation, usePreventRemove } from "expo-router";
+import {
+  router,
+  useFocusEffect,
+  useNavigation,
+  usePreventRemove,
+} from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, BackHandler, StyleSheet, View } from "react-native";
+import {
+  AccessibilityInfo,
+  AppState,
+  BackHandler,
+  StyleSheet,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalData } from "@/data/local";
 import { deleteTransaction, saveTransaction } from "@/data/mutations";
 import { useSyncStatus } from "@/data/sync";
 import type { LocalData } from "@/data/view";
+import { settle } from "../settle";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import {
@@ -47,22 +59,24 @@ import {
   type DraftContext,
   dateChoice,
   draftFromTransaction,
+  editTarget,
   editTypes,
   effectiveCountsFor,
   isDirty,
   keyPress,
   monthRules,
   newDraft,
+  pickDate,
   selectLine,
   setAccount,
   setCountsFor,
-  setDate,
   setDescription,
   setRefund,
   setTags,
   setTransferEnd,
   setType,
   showCountsForChip,
+  withSaveDay,
 } from "./draft";
 import { Keypad } from "./Keypad";
 import { type KeypadKey, MAX_HELPER_MS, maxHelperOnce } from "./keypad-input";
@@ -80,7 +94,7 @@ import {
 } from "./lines";
 import { type OptionChip, OptionsRow, spokenOption } from "./OptionsRow";
 import { createOfflineNotice } from "./offline-notice";
-import { addOrigin, type NavState } from "./origin";
+import { addExit, addOrigin, type NavState } from "./origin";
 import {
   AccountSheet,
   DateSheet,
@@ -99,6 +113,8 @@ export type AddParams = {
   from?: Id;
   line?: Id;
   edit?: Id;
+  /** Opened by the launcher shortcut (`/add?via=shortcut`): leaves to Home, warm start or cold. */
+  via?: "shortcut";
 };
 
 type Sheet =
@@ -135,7 +151,9 @@ export function AddScreen({ params }: { params: AddParams }) {
   useEffect(() => {
     OFFLINE.status(syncStatus);
   }, [syncStatus]);
-  const [today] = useState(() => todayIn(POCKET_TIME_ZONE, new Date()));
+  const [today, setToday] = useState(() =>
+    todayIn(POCKET_TIME_ZONE, new Date()),
+  );
   const { data: stored } = useLocalData();
   // Setup may not have set a start day yet: months then start on the 1st.
   const data = useMemo(
@@ -164,6 +182,29 @@ export function AddScreen({ params }: { params: AddParams }) {
     }),
   );
   const [start, setStart] = useState<Draft>(draft);
+
+  // Today is read again when the app comes back to the foreground and when
+  // Add gets focus: a draft still on its default date follows the new day
+  // (`withSaveDay`; a date picked by hand stays, and an edit keeps its own).
+  const latest = useRef({ today, ctx, editing });
+  latest.current = { today, ctx, editing };
+  const refreshToday = useCallback(() => {
+    const { today: before, ctx: c, editing: isEdit } = latest.current;
+    const now = todayIn(POCKET_TIME_ZONE, new Date());
+    if (now === before) return;
+    latest.current = { ...latest.current, today: now };
+    setToday(now);
+    if (isEdit) return;
+    setDraft((d) => withSaveDay(d, before, now, c));
+    setStart((d) => withSaveDay(d, before, now, c));
+  }, []);
+  useFocusEffect(refreshToday);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshToday();
+    });
+    return () => sub.remove();
+  }, [refreshToday]);
   // `?edit=` on an adjustment (Correct balance edits it) or on nothing there:
   // Add doesn't open on it, it closes at once.
   const [refused, setRefused] = useState(false);
@@ -277,10 +318,19 @@ export function AddScreen({ params }: { params: AddParams }) {
   }, [transferChip, editing, ctx]);
 
   const dirty = isDirty(draft, start);
+  const shortcut = params.via === "shortcut";
   const back = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace("/");
-  }, []);
+    switch (addExit({ shortcut, canGoBack: router.canGoBack() })) {
+      case "back":
+        router.back();
+        return;
+      case "dismissToHome":
+        router.dismissTo("/");
+        return;
+      case "replaceHome":
+        router.replace("/");
+    }
+  }, [shortcut]);
   const close = useCallback(() => setLeaving(() => back), [back]);
   useEffect(() => {
     if (refused) close();
@@ -291,15 +341,16 @@ export function AddScreen({ params }: { params: AddParams }) {
     setDiscard(() => () => navigation.dispatch(event.action));
   });
   useEffect(() => {
-    // Opened by the shortcut on a cold start: nothing under Add, back lands on Home.
+    // Opened by the shortcut: back lands on Home, whatever is under Add
+    // (nothing on a cold start, Activity or Plan on a warm one).
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (router.canGoBack()) return false;
+      if (router.canGoBack() && !shortcut) return false;
       if (dirty) setDiscard(() => back);
       else close();
       return true;
     });
     return () => sub.remove();
-  }, [dirty, close, back]);
+  }, [dirty, close, back, shortcut]);
 
   const onKey = (key: KeypadKey) => {
     const r = keyPress(draft, key);
@@ -318,7 +369,17 @@ export function AddScreen({ params }: { params: AddParams }) {
 
   const onSave = async () => {
     if (saving) return;
-    const r = buildSave(draft, ctx, original);
+    // Today is read now: a save after midnight is dated the new day.
+    const now = todayIn(POCKET_TIME_ZONE, new Date());
+    const toSave = editing ? draft : withSaveDay(draft, today, now, ctx);
+    // An edit whose original disappeared meanwhile is refused, never saved new.
+    const target = editTarget(params.edit, original);
+    if (!target.ok) {
+      haptic("reject");
+      setAmountError(target.message);
+      return;
+    }
+    const r = buildSave(toSave, ctx, original);
     if (!r.ok) {
       haptic("reject");
       if (r.field === "to") setToError(r.message);
@@ -327,8 +388,10 @@ export function AddScreen({ params }: { params: AddParams }) {
     }
     haptic("confirm");
     setSaving(true);
-    const id = original?.id ?? newId();
-    const origin = addOrigin(navigation.getState() as NavState | undefined);
+    const id = target.id ?? newId();
+    const origin = addOrigin(navigation.getState() as NavState | undefined, {
+      shortcut,
+    });
     try {
       const { queuedOffline } = await saveTransaction(id, r.body);
       close();
@@ -340,12 +403,12 @@ export function AddScreen({ params }: { params: AddParams }) {
       else if (queuedOffline)
         return; // Later saves while offline are silent.
       else if (origin === "other") {
-        const kind = r.body.type === "refund" ? "refund" : draft.type;
+        const kind = r.body.type === "refund" ? "refund" : toSave.type;
         snackbar.show({
           message: ADD_COPY.saved[kind],
           action: {
             label: ADD_COPY.undo,
-            onPress: () => void deleteTransaction(id),
+            onPress: () => settle(deleteTransaction(id)),
           },
         });
       }
@@ -363,7 +426,10 @@ export function AddScreen({ params }: { params: AddParams }) {
   const beforePocket = original?.beforePocket === true;
 
   const accounts = accountOptions(data?.accounts ?? []);
-  const account = accounts.find((a) => a.id === draft.accountId);
+  // An edit on an archived account still names it.
+  const account =
+    accounts.find((a) => a.id === draft.accountId) ??
+    data?.accounts.find((a) => a.id === draft.accountId);
   const date = dateChoice(draft.date, today);
   const countsFor = effectiveCountsFor(draft, ctx);
   const ends = transferEnds(data?.accounts ?? [], data?.pots ?? []);
@@ -583,7 +649,9 @@ export function AddScreen({ params }: { params: AddParams }) {
           value={draft.date}
           today={today}
           yesterday={addDays(today, -1)}
-          onPick={(picked) => setDraft((d) => setDate(d, picked, today).draft)}
+          onPick={(picked) =>
+            setDraft((d) => pickDate(d, picked, today, ctx).draft)
+          }
           onClose={() => setSheet(null)}
         />
       ) : null}

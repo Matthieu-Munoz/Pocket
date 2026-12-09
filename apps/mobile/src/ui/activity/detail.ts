@@ -11,6 +11,7 @@ import {
   budgetMonthOf,
   capitalize,
   formatDayMonth,
+  type Id,
   type IsoDate,
   makeIsoDate,
   monthWords,
@@ -18,6 +19,7 @@ import {
   POCKET_TIME_ZONE,
   type Transaction,
 } from "@pocket/shared";
+import { canEditInAdd } from "../add/draft";
 import { ACTIVITY_COPY as C } from "./copy";
 import {
   countedMonth,
@@ -26,6 +28,43 @@ import {
   rowText,
   spokenDay,
 } from "./days";
+
+/**
+ * The transaction a screen opens: from the phone's cache (queue applied),
+ * else from a fetched older month (`fetched`).
+ */
+export function findDetail(
+  id: Id,
+  cached: readonly Transaction[],
+  lookup: (id: Id) => Transaction | undefined,
+): { tx: Transaction; fetched: boolean } | null {
+  const tx = cached.find((t) => t.id === id);
+  if (tx) return { tx, fetched: false };
+  const older = lookup(id);
+  return older ? { tx: older, fetched: true } : null;
+}
+
+/**
+ * _Modifier_ and the tap-to-edit rows: only for what Add edits. Not an
+ * adjustment (Correct balance edits it, Phase 4), and not a row fetched from
+ * a month older than the cache: Add reads the cache, and the phone's
+ * balances can't count an edit to a row they don't hold.
+ */
+export function canEditDetail(tx: Transaction, fetched: boolean): boolean {
+  return !fetched && tx.deletedAt === null && canEditInAdd(tx);
+}
+
+/**
+ * The transaction screen shows a row unless it is deleted; a deleted row
+ * whose delete failed still opens, so its note offers _Réessayer_ and
+ * _Supprimer_ (patterns § Offline). Otherwise: _Cet élément n’existe plus_.
+ */
+export function detailShown(
+  tx: Transaction,
+  delivery: "sent" | "queued" | "failed" | undefined,
+): boolean {
+  return tx.deletedAt === null || delivery === "failed";
+}
 
 /** The snackbar after a delete (09-content § Snackbars; § Add and transactions). */
 export function deletedMessage(tx: Transaction): string {

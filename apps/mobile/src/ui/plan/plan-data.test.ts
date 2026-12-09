@@ -15,6 +15,7 @@ import {
   buildPlanContext,
   monthBounds,
   type PlanSource,
+  planNeedsOnline,
   planSourceFrom,
   planView,
 } from "./plan-data";
@@ -43,6 +44,7 @@ describe("planSourceFrom", () => {
       lines: b.lines,
       overrides: b.overrides,
       setupDone: true,
+      months: b.months,
       actuals: {
         transactions: b.transactions,
         carried: b.carried,
@@ -334,5 +336,23 @@ describe("planView", () => {
     expect(view.empty).toBe(false);
     expect(view.sections).toHaveLength(11);
     expect(view.sections.every((s) => s.lines.length === 0)).toBe(true);
+  });
+});
+
+describe("planNeedsOnline (a month older than the cache, U6)", () => {
+  const source = planSourceFrom(bootstrapFixture());
+  const today = d("2026-12-10");
+  it("a month older than the cache: Disponible en ligne, not figures without their carry", () => {
+    expect(planNeedsOnline(m("2025-11"), source, today)).toBe(true);
+  });
+  it("cached, current and future months show their plan", () => {
+    expect(planNeedsOnline(m("2025-12"), source, today)).toBe(false);
+    expect(planNeedsOnline(m("2026-12"), source, today)).toBe(false);
+    expect(planNeedsOnline(m("2027-03"), source, today)).toBe(false);
+  });
+  it("before setup's first bootstrap (no months): nothing is older", () => {
+    expect(
+      planNeedsOnline(m("2026-12"), { ...source, months: [] }, today),
+    ).toBe(false);
   });
 });

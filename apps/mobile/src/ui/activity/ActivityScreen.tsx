@@ -2,9 +2,10 @@
 // from the phone's cache with the queue applied (`useLocalData`), newest
 // first, grouped by day under sticky headers. The month switcher under the
 // title (R26) covers the first budget month to 12 months ahead; a future
-// month has nothing yet, a past month outside the cache is fetched. Pull to
-// refresh sends the queue and refetches; a failed refetch is the snackbar
-// _Le serveur ne répond pas. Réessaie dans un moment._ (the cache stays).
+// month lists what already counts for it, a past month outside the cache is
+// fetched (`monthRows`). Pull to refresh sends the queue and refetches; a
+// failed refetch is the snackbar _Le serveur ne répond pas. Réessaie dans un
+// moment._ (the cache stays).
 // The Add button sits at the bottom end, above the snackbar. The top app
 // bar holds the sync status icon (when there is something to say), then
 // search.
@@ -13,13 +14,11 @@ import { PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import {
   ERROR_MESSAGES,
-  type Id,
   type IsoDate,
   type MonthKey,
   monthSwitcherText,
   monthWords,
   POCKET_TIME_ZONE,
-  type Transaction,
   todayIn,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -38,6 +37,8 @@ import { COPY } from "../copy";
 import { MonthNote, MonthSwitcher } from "../plan/MonthSwitcher";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
+import { useSessionSet } from "../session-store";
+import { useSharedMonth } from "../shared-month";
 import { SyncStatusButton } from "../sync/SyncStatusButton";
 import { AddButton } from "../system/AddButton";
 import { Button } from "../system/Button";
@@ -48,7 +49,7 @@ import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { ActivitySkeleton } from "./ActivitySkeleton";
 import { ACTIVITY_COPY as C, seePlanOf } from "./copy";
-import { groupByDay, monthTransactions } from "./days";
+import { groupByDay } from "./days";
 import { FilterChips } from "./FilterChips";
 import {
   type ActivityFilters,
@@ -57,15 +58,12 @@ import {
   searchContext,
 } from "./filters";
 import { pushDays } from "./list-items";
+import { activityNote, isOlderMonth, monthRows } from "./month-rows";
 import { openAdd, openPlan } from "./routes";
 import { SearchView } from "./SearchView";
-import {
-  useSessionFilters,
-  useSessionSearchOpen,
-  useSharedMonth,
-} from "./session";
+import { useSessionFilters, useSessionSearchOpen } from "./session";
 import { useDelete } from "./useDelete";
-import { useOlderMonth } from "./useOlderMonth";
+import { hiddenFetched, useOlderMonth } from "./useOlderMonth";
 
 /** _Ajouter une dépense_ (09-content § Navigation and titles: the Add button's name). */
 const ADD_LABEL = C.addExpense;
@@ -228,36 +226,25 @@ function MonthView({
     [data, rules, today],
   );
   const future = month > bounds.current;
-  const cached = data.months.includes(month);
-  const older = useOlderMonth(month, !future && !cached);
-  // Rows of a fetched month that were deleted here (the cache's rows leave
-  // the list through the queue).
-  const [hidden, setHidden] = useState<ReadonlySet<Id>>(new Set());
-  const local = useMemo(
-    () => ({
-      hide: (tx: Transaction) => setHidden((h) => new Set(h).add(tx.id)),
-      show: (tx: Transaction) =>
-        setHidden((h) => {
-          const next = new Set(h);
-          next.delete(tx.id);
-          return next;
-        }),
-    }),
-    [],
+  const fetched = isOlderMonth(month, bounds.current, data.months);
+  const older = useOlderMonth(month, fetched, data.delivery);
+  // Rows of a fetched month deleted here (the cache's leave through the queue).
+  const hidden = useSessionSet(hiddenFetched);
+  const remove = useDelete();
+  const rows = useMemo(
+    () =>
+      monthRows({
+        month,
+        current: bounds.current,
+        rules,
+        cachedMonths: data.months,
+        transactions: data.transactions,
+        older: older.state,
+        hidden,
+      }),
+    [month, bounds, rules, data, older.state, hidden],
   );
-  const remove = useDelete(cached ? undefined : local);
-  const txs = useMemo(() => {
-    if (future) return [];
-    if (cached) return monthTransactions(data.transactions, month, rules);
-    return older.state.status === "ready"
-      ? monthTransactions(
-          older.state.transactions.filter((t) => !hidden.has(t.id)),
-          month,
-          rules,
-        )
-      : [];
-  }, [future, cached, data.transactions, month, rules, older.state, hidden]);
-  const days = useMemo(() => groupByDay(txs, today), [txs, today]);
+  const days = useMemo(() => groupByDay(rows ?? [], today), [rows, today]);
   const text = monthSwitcherText(month, today, rules, { menu: false });
 
   const items: ReactElement[] = [
@@ -270,14 +257,15 @@ function MonthView({
       onChange={setPicked}
     />,
   ];
-  if (text.note) items.push(<MonthNote key="note" note={text.note} />);
+  const note = activityNote(text.note, future, rows?.length ?? 0);
+  if (note) items.push(<MonthNote key="note" note={note} />);
   items.push(
     <View key="chips" style={styles.chips}>
       <FilterChips filters={filters} ctx={ctx} onChange={onFilters} />
     </View>,
   );
   const sticky: number[] = [];
-  if (!cached && !future && older.state.status !== "ready") {
+  if (rows === null) {
     items.push(
       older.state.status === "error" ? (
         <EmptyState
