@@ -82,6 +82,16 @@ Gate: `pnpm verify --docker` green in a clean worktree; the web E2E covers Compt
 - **Fixture.** Prêt auto's bill line starts `2024-04`, Prêt étudiant's `2025-01`, so the seed reproduces the design's _33 paiements sur 48_ and _23 paiements sur 36_ (Phase 0 put every line but Loyer in July 2026, which would hide both bars). December's figures don't change: planned amounts read only the month asked, and automatic entries start at the first budget month.
 - **Not in Phase 4:** the leftover choice and its pending transfers, and a paid-off loan or finished instalment moving to the archive at close (Phase 5, api-close); pot and loan projections in Les mois à venir (Phase 5, engine-close, which reuses `potTargetPace`'s month walk); the weekly check-in's balance step (Phase 6). Clients render a `leftoverToPot` or `coverFromPot` row (the seed has a done one) but nothing in Phase 4 creates one.
 
+### Settled with the owner (9 December)
+
+The owner answered the plan's open decisions; each is kept as written above:
+
+- **A pot payment can be on any account:** wave 2c's account rule is dropped for `paidFromPotId` and stays for `potId` and `toPotId`.
+- **Loan fixture:** Prêt auto starts in April 2024, Prêt étudiant in January 2025 (Task K2).
+- **Pending transfers:** undoing _C’est fait_ deletes its transfer (offline through `tx.delete`); editing and deleting a pending transfer are online only.
+- **Copy approved:** _1 virement à faire_ and _Virement supprimé_.
+- **Instalments:** the schedule gives the last payment its remainder, with no override; plan.md is corrected in Task K2.
+
 ### Where the carried items go
 
 | Carried from Phase 3 (roadmap)                                                    | Goes to                                                                                                                                                         |
