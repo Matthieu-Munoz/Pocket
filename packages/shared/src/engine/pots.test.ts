@@ -26,17 +26,57 @@ if (!voyage || !pretAuto || !ordinateur || !billets)
   throw new Error("example world");
 
 describe("covering from a pot (Task E1)", () => {
-  it.todo(
-    "spendFromPot(18000, 25000): 250 € from a 180 € pot is 180 € (18000) from the pot, 70 € (7000) from the budget",
-  );
-  it.todo("spendFromPot(11668, 15000) → { fromPot: 11668, fromBudget: 3332 }");
-  it.todo("spendFromPot(0, 5000) → { fromPot: 0, fromBudget: 5000 }");
-  it.todo("potAvailable(Voyage, balance 180000, owed back 18000) → 162000");
-  it.todo("potCovered(Billets de train, its potRepay 18000) → 18000");
-  it.todo("potCovered with that repay soft-deleted → 0");
-  it.todo(
-    "potCovered of an expense edited down to 15000 with a done repay of 18000 → 15000",
-  );
+  it("spendFromPot(18000, 25000): 250 € from a 180 € pot is 180 € from the pot, 70 € from the budget", () => {
+    expect(spendFromPot(18000, 25000)).toEqual({
+      fromPot: 18000,
+      fromBudget: 7000,
+    });
+  });
+  it("spendFromPot(11668, 15000) → { fromPot: 11668, fromBudget: 3332 }", () => {
+    expect(spendFromPot(11668, 15000)).toEqual({
+      fromPot: 11668,
+      fromBudget: 3332,
+    });
+  });
+  it("spendFromPot(0, 5000) → { fromPot: 0, fromBudget: 5000 }", () => {
+    expect(spendFromPot(0, 5000)).toEqual({ fromPot: 0, fromBudget: 5000 });
+  });
+  it("a pot holding more than the amount covers it all", () => {
+    expect(spendFromPot(162000, 25000)).toEqual({
+      fromPot: 25000,
+      fromBudget: 0,
+    });
+  });
+  it("a pot below zero covers nothing", () => {
+    expect(spendFromPot(-500, 5000)).toEqual({ fromPot: 0, fromBudget: 5000 });
+  });
+  it("potAvailable(Voyage, balance 180000, owed back 18000) → 162000", () => {
+    expect(potAvailable({ ...voyage, balance: 180000, owedBack: 18000 })).toBe(
+      162000,
+    );
+  });
+  it("potCovered(Billets de train, its potRepay 18000) → 18000", () => {
+    expect(potCovered(billets, W.pendingTransfers)).toBe(18000);
+  });
+  it("potCovered with that repay soft-deleted → 0", () => {
+    const deleted = W.pendingTransfers.map((p) =>
+      p.sourceTransactionId === billets.id
+        ? { ...p, deletedAt: "2026-12-10T12:00:00.000Z" }
+        : p,
+    );
+    expect(potCovered(billets, deleted)).toBe(0);
+  });
+  it("potCovered of an expense edited down to 15000 with a done repay of 18000 → 15000", () => {
+    const done = W.pendingTransfers.map((p) =>
+      p.sourceTransactionId === billets.id
+        ? { ...p, doneAt: "2026-12-10T12:00:00.000Z" }
+        : p,
+    );
+    expect(potCovered({ ...billets, amount: 15000 }, done)).toBe(15000);
+  });
+  it("potCovered of an expense with no repay → 0", () => {
+    expect(potCovered({ ...billets, paidFromPotId: null }, [])).toBe(0);
+  });
 });
 
 describe("instalments and set-asides (Task E3)", () => {
@@ -84,10 +124,7 @@ describe("pots (Phase 4)", () => {
     const input = buildMonthInput(W, "2026-12" as MonthKey);
     const today = W.today as IsoDate;
     const calls = [
-      () => spendFromPot(18000, 25000),
       () => setAsideMonthly(35000, 12),
-      () => potAvailable(pot),
-      () => potCovered(billets, W.pendingTransfers),
       () => potTargetPace(pot, input, today),
       () =>
         setAsideProposal(

@@ -63,7 +63,8 @@ export function accountBalance(
 
 /**
  * The pot's balance (starting balance, transfers in and out, adjustments) and
- * what it owes back: undone `potRepay` pending transfers from it.
+ * what it owes back: live, undone pending transfers out of it (`potRepay`,
+ * and `coverFromPot`: money the pot has already promised).
  *
  * An expense paid from the pot doesn't move the pot: its pending transfer
  * does, once done (a transfer out of the pot). `startingDate` is the pot's
@@ -89,7 +90,12 @@ export function potBalance(
   }
   let owedBack = 0;
   for (const p of pending) {
-    if (p.kind === "potRepay" && p.fromPotId === pot.id && p.doneAt === null) {
+    if (
+      p.fromPotId === pot.id &&
+      p.doneAt === null &&
+      p.deletedAt === null &&
+      (p.kind === "potRepay" || p.kind === "coverFromPot")
+    ) {
       owedBack += p.amount;
     }
   }

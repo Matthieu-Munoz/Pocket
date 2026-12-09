@@ -340,6 +340,26 @@ describe("potBalance", () => {
       ).owedBack,
     ).toBe(0);
   });
+
+  it("owedBack counts an undone coverFromPot from the pot and ignores a deleted potRepay", () => {
+    const voyage = pot(X.pots.voyage);
+    const repay = input.pendingTransfers.find(
+      (p) => p.kind === "potRepay" && p.fromPotId === voyage.id,
+    );
+    if (!repay) throw new Error("example world");
+    const cover = {
+      ...repay,
+      id: "00000000-0000-4000-8000-0000000009c1" as typeof repay.id,
+      kind: "coverFromPot" as const,
+      amount: 5000,
+      sourceTransactionId: null,
+    };
+    expect(
+      potBalance(voyage, [], [repay, cover], startOf(voyage)).owedBack,
+    ).toBe(23000);
+    const deleted = { ...repay, deletedAt: "2026-12-10T12:00:00.000Z" };
+    expect(potBalance(voyage, [], [deleted], startOf(voyage)).owedBack).toBe(0);
+  });
 });
 
 describe("loanRemaining", () => {

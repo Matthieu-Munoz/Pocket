@@ -183,8 +183,10 @@ CI for wave K: `pnpm verify` ✓ (frozen install, tokens, schema drift, Biome, t
 
 ### Task E1: covering from a pot
 
-- [ ] **Step 1:** turn on the `it.todo`s and add: `spendFromPot(18000, 25000)` → `{ fromPot: 18000, fromBudget: 7000 }`; `spendFromPot(11668, 15000)` → `{ 11668, 3332 }`; `spendFromPot(0, 5000)` → `{ 0, 5000 }`; `potAvailable(Voyage with balance 180000, owedBack 18000)` → 162000; `potCovered`: _Billets de train_ with its `potRepay` 18000 → 18000; the repay soft-deleted → 0; a done repay of 18000 on an expense edited down to 15000 → 15000; `potBalance`'s owed back counts an undone `coverFromPot` from the pot and ignores a deleted `potRepay`.
-- [ ] **Step 2:** implement.
+- [x] **Step 1:** turn on the `it.todo`s and add: `spendFromPot(18000, 25000)` → `{ fromPot: 18000, fromBudget: 7000 }`; `spendFromPot(11668, 15000)` → `{ 11668, 3332 }`; `spendFromPot(0, 5000)` → `{ 0, 5000 }`; `potAvailable(Voyage with balance 180000, owedBack 18000)` → 162000; `potCovered`: _Billets de train_ with its `potRepay` 18000 → 18000; the repay soft-deleted → 0; a done repay of 18000 on an expense edited down to 15000 → 15000; `potBalance`'s owed back counts an undone `coverFromPot` from the pot and ignores a deleted `potRepay`.
+- [x] **Step 2:** implement.
+
+Done by the orchestrator before wave 4a (Outcome of wave 4a), so api-pots and mobile-pots-data run on real figures.
 
 ### Task E2: the month without double counting
 

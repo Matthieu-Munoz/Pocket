@@ -25,7 +25,8 @@ export function spendFromPot(
   available: Cents,
   amount: Cents,
 ): { fromPot: Cents; fromBudget: Cents } {
-  return notImplemented("pots.spendFromPot", available, amount);
+  const fromPot = Math.min(Math.max(available, 0), amount) as Cents;
+  return { fromPot, fromBudget: (amount - fromPot) as Cents };
 }
 
 /** The monthly savings that cover a bill in `months` months, rounded up to the cent (350 € ÷ 12 = 29,17 €). */
@@ -35,7 +36,7 @@ export function setAsideMonthly(billAmount: Cents, months: number): Cents {
 
 /** What the pot can still cover: its balance minus what it owes back. */
 export function potAvailable(pot: PotWithBalance): Cents {
-  return notImplemented("pots.potAvailable", pot);
+  return (pot.balance - pot.owedBack) as Cents;
 }
 
 /**
@@ -44,7 +45,17 @@ export function potAvailable(pot: PotWithBalance): Cents {
  * in _spent_ or _committed_.
  */
 export function potCovered(tx: Transaction, pending: PendingTransfer[]): Cents {
-  return notImplemented("pots.potCovered", tx, pending);
+  let repaid = 0;
+  for (const p of pending) {
+    if (
+      p.kind === "potRepay" &&
+      p.sourceTransactionId === tx.id &&
+      p.deletedAt === null
+    ) {
+      repaid += p.amount;
+    }
+  }
+  return Math.min(tx.amount, repaid) as Cents;
 }
 
 /**
