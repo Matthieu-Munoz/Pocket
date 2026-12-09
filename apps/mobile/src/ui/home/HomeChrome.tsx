@@ -171,7 +171,7 @@ export function HomeBannerRow({
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center" },
-  title: { paddingHorizontal: space[1], flexShrink: 1 },
+  title: { paddingHorizontal: space[1] },
   nameRow: { flexDirection: "row", alignItems: "center", gap: space[2] },
   highlight: { borderRadius: corner.extraSmall, paddingHorizontal: space[1] },
   dot: {

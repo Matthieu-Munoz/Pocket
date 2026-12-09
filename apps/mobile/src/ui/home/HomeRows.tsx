@@ -141,8 +141,10 @@ export function LineRow({
             {view.plan ? (
               <View style={styles.planRow}>
                 <Text
+                  numberOfLines={1}
                   style={[
                     amountTextStyle("small", "planned"),
+                    styles.noShrink,
                     { color: theme.pocket.pencil },
                   ]}
                 >
@@ -262,7 +264,9 @@ export function UpcomingRow({
             {view.metaStart}
           </Text>
           {view.icon ? (
-            <Icon name={view.icon} size={size.iconInline} color={muted} />
+            <View style={styles.metaIcon}>
+              <Icon name={view.icon} size={size.iconInline} color={muted} />
+            </View>
           ) : null}
           {view.metaEnd ? (
             <Text style={[textStyle("bodyMedium"), { color: muted }]}>
@@ -277,6 +281,7 @@ export function UpcomingRow({
               label={view.validateLabel}
               accessibilityLabel={view.validateSpoken}
               onPress={onValidate}
+              style={styles.trailingButton}
             />
           </View>
         ) : null}
@@ -409,10 +414,14 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: space[1] },
   top: { flexDirection: "row", alignItems: "flex-start", gap: space[2] },
   nameColumn: { flex: 1 },
-  amounts: { alignItems: "flex-end" },
+  amounts: { alignItems: "flex-end", flexShrink: 0 },
   planRow: { flexDirection: "row", alignItems: "center", gap: space[1] },
   bar: { marginTop: space[1] },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: space[1] },
+  // The icon follows its word; _, aujourd’hui_ follows the icon.
+  metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
+  metaIcon: { marginStart: space[1] },
+  noShrink: { flexShrink: 0 },
+  trailingButton: { alignSelf: "flex-end" },
   action: { alignItems: "flex-start", marginStart: -space[4] },
   validate: { alignItems: "flex-end", marginEnd: -space[4] },
   section: {

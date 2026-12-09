@@ -10,7 +10,7 @@
 // row has scrolled under it. Either way the container turns surfaceContainer
 // as soon as content scrolls under it (effects.default).
 import { RNHostView, Text, TopAppBar } from "@expo/ui/jetpack-compose";
-import { space } from "@pocket/tokens";
+import { size, space } from "@pocket/tokens";
 import {
   createContext,
   type ReactNode,
@@ -169,7 +169,23 @@ export function Screen({
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
       <Animated.View style={[{ paddingTop: insets.top }, barStyle]}>
-        {title !== undefined || onBack || actions || titleContent ? (
+        {titleContent ? (
+          // A control as the title (Home's month switcher): an RN row the
+          // height of a small top app bar. Compose's title slot can't size an
+          // RN row of buttons from its content.
+          <View style={styles.customBar}>
+            {onBack ? (
+              <IconButton
+                icon={navIcon === "close" ? "close" : "arrow_back"}
+                label={navIcon === "close" ? CLOSE : BACK}
+                onPress={onBack}
+                color={colors.onSurface}
+              />
+            ) : null}
+            <View style={styles.customTitle}>{titleContent}</View>
+            {actions ? <View style={styles.actions}>{actions}</View> : null}
+          </View>
+        ) : title !== undefined || onBack || actions ? (
           <PocketHost matchContents={{ vertical: true }} style={styles.bar}>
             <TopAppBar
               windowInsets={{ start: 0, top: 0, end: 0, bottom: 0 }}
@@ -200,11 +216,7 @@ export function Screen({
                 </TopAppBar.Actions>
               ) : null}
               <TopAppBar.Title>
-                {titleContent ? (
-                  <RNHostView matchContents>
-                    <View>{titleContent}</View>
-                  </RNHostView>
-                ) : expanded && title ? (
+                {expanded && title ? (
                   <RNHostView matchContents>
                     {/* The large title is the screen's heading for TalkBack. */}
                     <Animated.View
@@ -316,6 +328,13 @@ const styles = StyleSheet.create({
   bar: { width: "100%" },
   actions: { flexDirection: "row", alignItems: "center" },
   titleHost: { alignSelf: "flex-start", paddingHorizontal: space[1] },
+  customBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: size.topAppBarSmall,
+    paddingHorizontal: space[1],
+  },
+  customTitle: { flex: 1, flexDirection: "row", alignItems: "center" },
   largeTitle: {
     minHeight: LARGE_TITLE_ROW.minHeight,
     justifyContent: "flex-end",

@@ -209,6 +209,7 @@ function Radio<V extends string>({
         <Text
           style={[
             amountTextStyle("small", "planned"),
+            styles.trailing,
             { color: theme.pocket.pencil },
           ]}
         >
@@ -244,6 +245,8 @@ const styles = StyleSheet.create({
   },
   dot: { width: DOT, height: DOT, borderRadius: corner.full },
   text: { flex: 1, paddingVertical: space[2] },
+  // A long name and its figure share the row: the figure wraps, right-aligned.
+  trailing: { flexShrink: 1, maxWidth: "45%", textAlign: "right" },
   error: {
     flexDirection: "row",
     alignItems: "center",

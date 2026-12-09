@@ -17,6 +17,7 @@ import { space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { type ReactElement, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { type LocalData, useLocalData } from "@/data/local";
 import { monthInputFor } from "@/data/month-input";
 import { moveMoneyOnline, undoMove } from "@/data/mutations";
@@ -222,7 +223,7 @@ function LineActivity({
   };
 
   return (
-    <View style={styles.flex}>
+    <GestureHandlerRootView style={styles.flex}>
       <Screen
         titleContent={
           <View accessible accessibilityRole="header">
@@ -295,7 +296,7 @@ function LineActivity({
           onMove={move}
         />
       ) : null}
-    </View>
+    </GestureHandlerRootView>
   );
 }
 
