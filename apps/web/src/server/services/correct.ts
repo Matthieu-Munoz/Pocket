@@ -1,6 +1,7 @@
 // POST accounts/:id/correct (phase 2 plan, Task S4; accounts.md § Correct
 // balance): the balance the bank shows, recorded as one signed `adjustment`
-// for the difference, dated today, through the transactions service.
+// for the difference, dated today (or on the account's starting date when it
+// is later: hardening plan, Decisions), through the transactions service.
 //
 // - `potId`: the pot's balance is corrected (the adjustment is on the pot, so
 //   its savings account moves too). A loan's balance is what is still owed.
@@ -90,6 +91,11 @@ export async function correctBalance(
       : balanceOfAccount(account, without);
     const difference = body.balance - current;
 
+    // Balances count from the account's starting date: on an account that
+    // starts after today, an adjustment dated today wouldn't count.
+    const date =
+      account.startingDate > opts.today ? account.startingDate : opts.today;
+
     let transaction: Transaction | null = null;
     if (difference !== 0) {
       ({ transaction } = await upsertTransaction(
@@ -98,7 +104,7 @@ export async function correctBalance(
         {
           type: "adjustment",
           amount: difference,
-          date: opts.today,
+          date,
           countsFor: null,
           accountId: account.id,
           potId,
@@ -109,7 +115,8 @@ export async function correctBalance(
           paidFromPotId: null,
           tags: previous?.tags ?? [],
         },
-        { today: opts.today },
+        // The adjustment's own date bounds it, not the wall clock.
+        { today: date },
       ));
     } else if (previous && previous.deletedAt === null) {
       await deleteTransaction(tx, previous.id);

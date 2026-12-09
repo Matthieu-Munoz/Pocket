@@ -149,6 +149,28 @@ describe("correctBalance", () => {
     expect(await balanceOf(A.compteCourant)).toBe(148235);
   });
 
+  it("an account starting after today: the adjustment is dated on its starting date, so it counts", async () => {
+    await t.db
+      .update(schema.accounts)
+      .set({ startingDate: "2026-12-15" as IsoDate })
+      .where(sql`${schema.accounts.id} = ${A.especes}`);
+    const { transaction, account } = await correct(A.especes, {
+      balance: 12345,
+    });
+    expect(transaction).toMatchObject({
+      type: "adjustment",
+      date: "2026-12-15",
+      accountId: A.especes,
+    });
+    expect(account.balance).toBe(12345);
+    expect(await balanceOf(A.especes)).toBe(12345);
+    expect(await adjustments()).toHaveLength(1);
+
+    const again = await correct(A.especes, { balance: 12345 });
+    expect(again.transaction).toBeNull();
+    expect(await adjustments()).toHaveLength(1);
+  });
+
   it("the same balance answers transaction null and saves nothing", async () => {
     const same = await correct(A.compteCourant, { balance: 148235 });
     expect(same.transaction).toBeNull();
