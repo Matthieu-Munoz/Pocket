@@ -303,4 +303,11 @@ Run on 9 December 2026 from the owner's request to audit phases 0 to 2, hunt bug
 
 **Gate.** `pnpm verify --docker` on `ac1081e`, 9 December 09:37 Paris: all checks passed. Install, tokens, schema drift (no changes), ignored and case-clash checks, Biome, typecheck; tests: tokens 44, shared 464 (3 skipped, 28 todo), db 24, mobile 609, web 787; web build; Playwright 39 passed; Metro bundle; both Docker images built, a throwaway Postgres migrated and the web image answered `/api/health` `{"status":"ok","db":"ok"}`. Emulator (H-mobile-ui U7 and its fix round) and web screenshots (H-web W6) were taken on the lane branches; the screenshots are not committed.
 
-**Still to do (owner's word).** Merge `p2/hardening` into `main`, deploy (backup first; no migration in this wave), publish the APK. The Phase 1 and Phase 2 gates (the real plan entered; a day of real logging) stay open.
+**Shipped (9 December, on the owner's word).**
+
+- `main` fast-forwarded to `1e871fe` after `pnpm verify --docker` passed on that exact commit (same counts as above, 39 Playwright tests, docker smoke `ok`).
+- First deploy of `1e871fe` (09:42 Paris): tagged `:previous`, built, backed up (`pocket-20261209-084244.sql.gz`), then stopped silently with exit 0, production left on `5d90f3a`. Cause: `deploy.sh` feeds its remote script to `bash -s` over stdin, and `backup.sh`'s `docker compose exec -T` forwards stdin, so `pg_dump` swallowed the rest of the script. The lane had tested the steps outside the SSH pipe. Reproduced locally (`bash -s` with a stdin-reading `docker run`).
+- `ccbcb57` fixes it: every docker and script call in the remote part reads `</dev/null`, and the deploy fails unless `/api/health` reports the version it shipped.
+- Deploy of `ccbcb57` (09:44 Paris): backup `pocket-20261209-084427.sql.gz`, migrate (no new migration: still 4), web recreated and healthy, `/api/health` `{"status":"ok","db":"ok","version":"ccbcb57"}`. Rows unchanged (1 transaction, 5 lines, 3 accounts, 1 start-day rule, 2 `sync_ops`). `/plan`, `/activity`, `/add` and `/api/bootstrap` answer 200; `/add?edit=<unknown>` answers 404. No error in the web logs. `pocket-web:previous` and `pocket-migrate:previous` are the `5d90f3a` images.
+- APK built from `ccbcb57` against production (arm64, 44 MB) and published at `https://pocket.matthieu-mnz.fr/pocket.apk` (200, `application/vnd.android.package-archive`); its bundle calls `https://pocket.matthieu-mnz.fr` only.
+- The Phase 1 and Phase 2 gates (the real plan entered; a day of real logging) stay open.
