@@ -499,4 +499,104 @@ describe("the writes that open or close a pending row wait for its pot's lock", 
     );
     expect((await pendingRow(billets)).doneAt).not.toBeNull();
   });
+
+  it("an upsert bringing its deleted transfer back from another pot", async () => {
+    // The row it closes again draws on Voyage, the pot the stored transfer
+    // names, whatever pot the replayed body names.
+    const res = await done(billets, newId());
+    await deleteTransaction(t.db, res.transaction.id);
+    const tx = res.transaction;
+    await waitsForVoyage(() =>
+      upsertTransaction(
+        t.db,
+        tx.id,
+        transactionUpsertSchema.parse({
+          type: tx.type,
+          amount: tx.amount,
+          date: tx.date,
+          countsFor: tx.countsFor,
+          accountId: tx.accountId,
+          potId: P.epargneGenerale,
+          toAccountId: tx.toAccountId,
+          toPotId: tx.toPotId,
+          lineId: tx.lineId,
+        }),
+        { today },
+      ),
+    );
+    expect((await pendingRow(billets)).doneAt).not.toBeNull();
+  });
+});
+
+// Locks in one order everywhere (pots, the transaction row, the pending row).
+// A `leftoverToPot` draws on no pot, so no pot lock lines up _C’est fait_
+// with restoring its undone transfer: if _C’est fait_ took the pending row
+// before the transfer's row, the two would wait on each other (40P01).
+describe("C’est fait takes the transfer's row before the pending row", () => {
+  const reste = PT.resteNovembre;
+  const virement = T.virementResteNovembre;
+
+  /** Holds the transaction row's lock the way a write does, until released. */
+  async function holdTransaction(id: Id) {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = () => {};
+    const locked = new Promise<void>((resolve) => {
+      held = resolve;
+    });
+    const finished = t.db.transaction(async (tx) => {
+      await tx
+        .select({ id: schema.transactions.id })
+        .from(schema.transactions)
+        .where(sql`${schema.transactions.id} = ${id}`)
+        .for("update");
+      held();
+      await released;
+    });
+    await locked;
+    return { release, finished };
+  }
+
+  /** Whether another transaction can lock the pending row right now. */
+  const pendingIsFree = (id: Id) =>
+    t.db
+      .transaction(async (tx) => {
+        await tx
+          .select({ id: schema.pendingTransfers.id })
+          .from(schema.pendingTransfers)
+          .where(sql`${schema.pendingTransfers.id} = ${id}`)
+          .for("update", { noWait: true });
+      })
+      .then(
+        () => true,
+        () => false,
+      );
+
+  it("a reopened leftoverToPot marked done again with its undone transfer", async () => {
+    await deleteTransaction(t.db, virement);
+    const reopened = await pendingRow(reste);
+    expect([reopened.fromPotId, reopened.doneAt]).toEqual([null, null]);
+    expect(reopened.transferTransactionId).toBe(virement);
+
+    const row = await holdTransaction(virement);
+    const running = done(reste, virement);
+    const early = await Promise.race([
+      running.then(
+        () => true,
+        () => true,
+      ),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 300)),
+    ]);
+    // While it waits for the transfer's row, it holds nothing after it.
+    const free = await pendingIsFree(reste);
+    row.release();
+    await row.finished;
+    const res = await running;
+    expect(early).toBe(false);
+    expect(free).toBe(true);
+    expect(res.transaction.id).toBe(virement);
+    expect((await pendingRow(reste)).doneAt).not.toBeNull();
+  });
 });

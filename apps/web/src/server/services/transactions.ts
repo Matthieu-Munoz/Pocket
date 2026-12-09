@@ -900,10 +900,17 @@ export async function putTransaction(
       const rules = await requireRules(tx);
       // The pot it is paid from first: two payments from one pot run in turn.
       // A transfer's source pot too: bringing back a deleted transfer that
-      // _C’est fait_ wrote closes its pending row again (see setDeletedIn).
+      // _C’est fait_ wrote closes its pending row again (see setDeletedIn),
+      // and that row draws on the stored transfer's pot, whatever pot the
+      // body names.
+      const [peek] = await tx
+        .select({ type: transactions.type, potId: transactions.potId })
+        .from(transactions)
+        .where(sql`${transactions.id} = ${id}`);
       const lockedPots = await lockPots(tx, [
         body.paidFromPotId,
         body.type === "transfer" ? body.potId : null,
+        peek?.type === "transfer" ? peek.potId : null,
       ]);
       await checkPots(tx, body);
       const notes: TransactionNote[] = [];

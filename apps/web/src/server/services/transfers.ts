@@ -14,8 +14,8 @@
 //   400 with _La poche [nom] contient [montant]._ Deleting a `potRepay`
 //   clears its expense's `paidFromPotId` (the expense counts in the month
 //   whole); restoring puts both back, re-checked against the pot.
-// - Locks in the transactions service's order: pots, then the expense's row,
-//   then the pending row.
+// - Locks in the transactions service's order: pots, then the transaction row
+//   (the expense's, or the transfer _C’est fait_ writes), then the pending row.
 import "server-only";
 import { schema, sql } from "@pocket/db";
 import {
@@ -99,8 +99,8 @@ async function setPending(
   return row;
 }
 
-/** The pot-paid expense's row, locked; null when it is gone. */
-async function lockExpense(db: DbOrTx, id: Id | null) {
+/** A transaction's row (a pot-paid expense, a transfer), locked; null when it is gone. */
+async function lockTransaction(db: DbOrTx, id: Id | null) {
   if (id === null) return null;
   const [row] = await db
     .select()
@@ -143,6 +143,11 @@ export async function putTransferDone(
     const seen = await peek(tx, id);
     if (!seen) throw notFound();
     await lockPots(tx, [seen.fromPotId]);
+    // Then the transaction row it writes, before the pending row: restoring
+    // or deleting that transfer locks them in this order too, and a row
+    // drawing on no pot (a `leftoverToPot`) has no pot lock to line them up.
+    const transactionId = body.transactionId ?? newId();
+    await lockTransaction(tx, transactionId);
     const row = await lockPending(tx, id);
     if (row.deletedAt !== null) throw notFound();
     if (row.doneAt !== null) {
@@ -158,7 +163,6 @@ export async function putTransferDone(
     }
     if (body.date > opts.today) throw invalid(VALIDATION_MESSAGES.futureDate);
 
-    const transactionId = body.transactionId ?? newId();
     // A client id naming another transaction (not this row's undone transfer)
     // would overwrite it.
     const existing = await getTransaction(tx, transactionId);
@@ -263,7 +267,7 @@ export async function deletePendingTransfer(
     if (!seen) throw notFound();
     const expense =
       seen.kind === "potRepay"
-        ? await lockExpense(tx, seen.sourceTransactionId)
+        ? await lockTransaction(tx, seen.sourceTransactionId)
         : null;
     const row = await lockPending(tx, id);
     if (row.deletedAt !== null) return { pendingTransfer: row };
@@ -296,7 +300,7 @@ export async function restorePendingTransfer(
     const pots = await lockPots(tx, [seen.fromPotId]);
     const expense =
       seen.kind === "potRepay"
-        ? await lockExpense(tx, seen.sourceTransactionId)
+        ? await lockTransaction(tx, seen.sourceTransactionId)
         : null;
     const row = await lockPending(tx, id);
     if (row.deletedAt === null) return { pendingTransfer: row };
