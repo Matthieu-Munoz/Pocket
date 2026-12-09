@@ -12,13 +12,16 @@ import {
   monthWords,
   newId,
   type PotWithBalance,
+  type SetAsideResponse,
   type SetupStep,
+  type Transaction,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import {
   type KeyboardEvent,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useTransition,
@@ -35,6 +38,9 @@ import {
   kindForGroup,
   nextGroupColor,
 } from "@/ui/plan/group-style";
+import { InstalmentDialog } from "@/ui/plan/instalment-dialog";
+import { instalmentViews } from "@/ui/plan/instalment-meta";
+import { InstalmentProgress } from "@/ui/plan/instalment-progress";
 import { LineEditor } from "@/ui/plan/line-editor";
 import { emptyLineForm, lineFormFromLine } from "@/ui/plan/line-form";
 import { LineRow } from "@/ui/plan/line-row";
@@ -48,6 +54,13 @@ import {
 } from "@/ui/plan/plan-copy";
 import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
 import type { PlanView } from "@/ui/plan/plan-view";
+import { SetAsideDialog } from "@/ui/plan/set-aside-dialog";
+import {
+  emptySetAsideForm,
+  SET_ASIDE_FREQUENCIES,
+  type SetAsideForm,
+  setAsideFromBill,
+} from "@/ui/plan/set-aside-form";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { useOnline } from "@/ui/pocket/use-online";
@@ -85,6 +98,8 @@ export type PlanScreenProps = {
   overrides: LineOverride[];
   accounts: AccountWithBalance[];
   pots: PotWithBalance[];
+  /** Every live row on an instalment line (their progress). */
+  instalmentTransactions?: Transaction[];
   defaultAccountId: Id | null;
   /** The setup step to resume, while setup isn't finished. */
   setupStep: SetupStep | null;
@@ -137,6 +152,12 @@ export function PlanScreen(props: PlanScreenProps) {
   const [archiveAsk, setArchiveAsk] = useState<{
     group: Group;
     lines: number;
+  } | null>(null);
+  const [instalmentOpen, setInstalmentOpen] = useState(false);
+  /** The set-aside dialog's starting form, and the bill it replaces (_Mettre de côté chaque mois_). */
+  const [setAside, setSetAside] = useState<{
+    form: SetAsideForm;
+    replaces: Line | null;
   } | null>(null);
   const [deleteAsk, setDeleteAsk] = useState<{
     line: Line;
@@ -203,6 +224,52 @@ export function PlanScreen(props: PlanScreenProps) {
 
   const fail = (error: unknown) => {
     snackbar.show(apiErrorMessage(error));
+  };
+
+  // ---- instalments and set-asides (plan.md § Instalment purchase, § Set-aside) ----
+
+  const instalmentTransactions = props.instalmentTransactions;
+  const instalments = useMemo(
+    () =>
+      instalmentViews([...lines, ...props.archivedLines], {
+        current,
+        rules: props.rules,
+        overrides: props.overrides,
+        transactions: instalmentTransactions ?? [],
+      }),
+    [
+      lines,
+      props.archivedLines,
+      current,
+      props.rules,
+      props.overrides,
+      instalmentTransactions,
+    ],
+  );
+  const setAsideCtx = {
+    current,
+    groups,
+    accounts: props.accounts,
+    pots: props.pots,
+    defaultAccountId: props.defaultAccountId,
+  };
+  const onInstalmentSaved = (line: Line) => {
+    setInstalmentOpen(false);
+    go(href({ line: line.id }));
+  };
+  const onSetAsideSaved = async (made: SetAsideResponse) => {
+    const replaces = setAside?.replaces ?? null;
+    // The bill's own line is now the set-aside's: the old one is archived
+    // (its history stays), so the bill isn't planned twice.
+    if (replaces) {
+      try {
+        await api.linesArchive({ params: { id: replaces.id } });
+      } catch (error) {
+        fail(error);
+      }
+    }
+    setSetAside(null);
+    go(href({ line: made.bill.id }));
   };
 
   // ---- the list's rows, in reading order (expanded groups only) ----
@@ -590,10 +657,26 @@ export function PlanScreen(props: PlanScreenProps) {
           else newGroup();
         },
       },
+      {
+        label: "Paiement en plusieurs fois",
+        icon: "add",
+        onSelect: () => setInstalmentOpen(true),
+      },
+      {
+        label: "Provision",
+        icon: "add",
+        onSelect: () =>
+          setSetAside({ form: emptySetAsideForm(setAsideCtx), replaces: null }),
+      },
       { label: "Nouveau groupe", icon: "add", onSelect: newGroup },
       { label: "Lignes archivées", icon: "archive", href: "/plan?archived=1" },
     ],
-    ["Nouvelle ligne", "Nouveau groupe"],
+    [
+      "Nouvelle ligne",
+      "Paiement en plusieurs fois",
+      "Provision",
+      "Nouveau groupe",
+    ],
   );
 
   if (archivedView) {
@@ -693,6 +776,7 @@ export function PlanScreen(props: PlanScreenProps) {
                               group={group}
                               month={month}
                               current={current}
+                              instalment={instalments.get(id)}
                               selected={id === selectedId}
                               marked={id === marked}
                               tabIndex={id === activeId ? 0 : -1}
@@ -756,6 +840,16 @@ export function PlanScreen(props: PlanScreenProps) {
   };
   if (selection?.kind === "line") {
     const { line, transactionCount } = selection;
+    const progress = instalments.get(line.id);
+    const lineGroup = groups.find((g) => g.id === line.groupId);
+    // plan.md § Set-aside: a non-monthly bill not yet paid from a pot.
+    const canSetAside =
+      online &&
+      line.archivedAt === null &&
+      line.kind === "bill" &&
+      line.paidFromPotId === null &&
+      line.instalmentCount === null &&
+      (SET_ASIDE_FREQUENCIES as readonly string[]).includes(line.frequency);
     detail = (
       <LineEditor
         key={`${line.id}-${line.updatedAt}`}
@@ -772,6 +866,28 @@ export function PlanScreen(props: PlanScreenProps) {
           else closeDetail(line.id);
         }}
       >
+        {progress && lineGroup ? (
+          <InstalmentProgress
+            view={progress.full}
+            color={lineGroup.color}
+            className="mt-6"
+          />
+        ) : null}
+        {canSetAside ? (
+          <Button
+            variant="text"
+            icon="savings"
+            className="mt-4 self-start"
+            onClick={() =>
+              setSetAside({
+                form: setAsideFromBill(line, setAsideCtx),
+                replaces: line,
+              })
+            }
+          >
+            Mettre de côté chaque mois
+          </Button>
+        ) : null}
         <OverridesSection
           line={line}
           overrides={props.overrides}
@@ -864,6 +980,22 @@ export function PlanScreen(props: PlanScreenProps) {
           {detail ?? (empty ? null : <GroupTotals view={view} />)}
         </section>
       </div>
+
+      <InstalmentDialog
+        open={instalmentOpen}
+        current={current}
+        groups={groups}
+        accounts={props.accounts}
+        defaultAccountId={props.defaultAccountId}
+        onClose={() => setInstalmentOpen(false)}
+        onSaved={onInstalmentSaved}
+      />
+      <SetAsideDialog
+        initial={setAside?.form ?? null}
+        ctx={setAsideCtx}
+        onClose={() => setSetAside(null)}
+        onSaved={onSetAsideSaved}
+      />
 
       <GroupEditorDialog
         open={groupEditor !== null}

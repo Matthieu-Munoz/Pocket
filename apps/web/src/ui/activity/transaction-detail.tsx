@@ -1,17 +1,20 @@
 "use client";
 
-import type { Transaction } from "@pocket/shared";
+import type { PendingTransfer, Transaction } from "@pocket/shared";
 import type { KeyboardEvent, ReactNode } from "react";
 import { MoneyText } from "@/ui/pocket/money-text";
+import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
-import { addedText, detailRows, detailSubtitle } from "./detail";
+import { addedText, detailRows, detailSubtitle, pendingNote } from "./detail";
 import { RowAvatarView } from "./row-avatar";
 import { type ActivityWorld, rowView } from "./rows";
 
 export type TransactionDetailProps = {
   tx: Transaction;
   world: ActivityWorld;
+  /** The pending transfers: a pot-paid expense shows its own while it waits. */
+  pending?: readonly PendingTransfer[];
   headingId: string;
   /** The bar: `arrow_back` below large, then _Modifier_ and `more_vert`. */
   bar: ReactNode;
@@ -30,6 +33,7 @@ export type TransactionDetailProps = {
 export function TransactionDetail({
   tx,
   world,
+  pending = [],
   headingId,
   bar,
   onEscape,
@@ -37,6 +41,7 @@ export function TransactionDetail({
 }: TransactionDetailProps) {
   const view = rowView(tx, world);
   const rows = detailRows(tx, world);
+  const note = pendingNote(tx, pending, world);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Escape" || !onEscape) return;
     // A menu or picker open inside handles its own Escape.
@@ -108,6 +113,15 @@ export function TransactionDetail({
             ]
           : [],
       )}
+      {note ? (
+        // The linked pending transfer, pencil, and the way to it on Comptes.
+        <div className="flex flex-wrap items-center gap-x-4 px-4 ps-14">
+          <p className="num-pencil text-body-large text-pencil">{note.text}</p>
+          <Button variant="text" href={note.href} className="-ms-3">
+            {note.action}
+          </Button>
+        </div>
+      ) : null}
       <p className="mt-6 px-4 text-body-small text-pencil">{addedText(tx)}</p>
     </article>
   );

@@ -98,6 +98,7 @@ async function PlanContent({
       overrides={data.overrides}
       accounts={data.accounts}
       pots={data.pots}
+      instalmentTransactions={data.instalmentTransactions}
       defaultAccountId={data.settings.defaultAccountId}
       setupStep={
         data.settings.setupDoneAt

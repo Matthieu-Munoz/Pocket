@@ -9,6 +9,7 @@ import type {
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
+  bannerShown,
   barGeometry,
   countsForNote,
   heroVoice,
@@ -20,8 +21,10 @@ import {
   splitFigures,
   unplannedActivityHref,
   upcomingItems,
+  upcomingPot,
   validateCorrection,
   validateDefaults,
+  validatePotLine,
 } from "./home-view";
 
 const m = (s: string) => s as MonthKey;
@@ -385,5 +388,42 @@ describe("validateCorrection: a retry keeps the user's last edit", () => {
         accountId: DEFAULT,
       }),
     ).toMatchObject({ amount: 7490, accountId: ACCOUNT });
+  });
+});
+
+describe("a pot-paid bill on Home (W2: patterns § Provision)", () => {
+  const POT = "44444444-4444-4444-8444-444444444444" as Id;
+  const pots = [
+    { id: POT, name: "Provision assurance auto", available: 11668 },
+  ];
+
+  it("its upcoming row says which pot pays it", () => {
+    expect(upcomingPot({ paidFromPotId: POT }, pots)).toEqual({
+      text: "Payé avec la poche Provision assurance auto",
+      spoken: "payé avec la poche Provision assurance auto",
+    });
+    expect(upcomingPot({ paidFromPotId: null }, pots)).toBe(null);
+  });
+
+  it("_Valider_'s line: what the pot covers, or the shortfall", () => {
+    const pot = pots[0] ?? null;
+    expect(validatePotLine(10000, pot)?.text).toBe(
+      "100\u00a0€ à reprendre de la poche Provision assurance auto",
+    );
+    expect(validatePotLine(35000, pot)).toMatchObject({
+      tone: "info",
+      text: "La poche Provision assurance auto contient 116,68\u00a0€. Les 233,32\u00a0€ restants comptent dans ce mois.",
+    });
+    expect(validatePotLine(null, pot)).toBe(null);
+    expect(validatePotLine(10000, null)).toBe(null);
+  });
+});
+
+describe("bannerShown (home.md § Banners: ✕ until the state changes)", () => {
+  it("shows unless closed for these very transfers", () => {
+    expect(bannerShown("a:18000", null)).toBe(true);
+    expect(bannerShown("a:18000", "a:18000")).toBe(false);
+    expect(bannerShown("a:18000,b:25000", "a:18000")).toBe(true);
+    expect(bannerShown("", null)).toBe(false);
   });
 });

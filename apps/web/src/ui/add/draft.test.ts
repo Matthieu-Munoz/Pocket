@@ -1,8 +1,11 @@
 import {
+  type Cents,
   type Id,
   type IsoDate,
   type MonthKey,
   type MonthStartRule,
+  type PendingTransfer,
+  type PotWithBalance,
   type Transaction,
   VALIDATION_MESSAGES,
 } from "@pocket/shared";
@@ -21,12 +24,16 @@ import {
   editLimits,
   newDraft,
   pickAccount,
+  potChoices,
+  potLine,
+  potLocked,
   selectLine,
   setAmountText,
   setCountsFor,
   setDate,
   setDescription,
   setFrom,
+  setPaidFromPot,
   setRefund,
   setTo,
   setType,
@@ -37,12 +44,24 @@ const A = exampleIds.accounts;
 const P = exampleIds.pots;
 const L = exampleIds.lines;
 
+/** The seed's pots on 10 December (Phase 4 plan, Seed figures). */
+const BALANCES: Record<string, { balance: number; owedBack: number }> = {
+  [P.voyage]: { balance: 180000, owedBack: 18000 },
+  [P.epargneGenerale]: { balance: 408000, owedBack: 0 },
+  [P.provision]: { balance: 11668, owedBack: 0 },
+};
+const potsWithBalance: PotWithBalance[] = exampleWorld.pots.map((p) => ({
+  ...p,
+  ...(BALANCES[p.id] ?? { balance: 0, owedBack: 0 }),
+}));
+
 const ctx: AddContext = {
   today: "2026-12-10" as IsoDate,
   rules: exampleWorld.rules,
   lines: exampleWorld.lines,
   accounts: exampleWorld.accounts,
-  pots: exampleWorld.pots,
+  pots: potsWithBalance,
+  pendingTransfers: exampleWorld.pendingTransfers,
   defaultAccountId: A.compteCourant,
 };
 
@@ -546,32 +565,169 @@ describe("the account when the default can't pay (hardening Decisions)", () => {
   });
 });
 
-describe("edit mode keeps an expense paid from a pot", () => {
-  const fromPot = tx({
-    accountId: A.livretA,
-    lineId: null,
-    paidFromPotId: P.provision,
+describe("paying from a pot (patterns § Paid from a pot)", () => {
+  it("the pots with what each can still cover; an empty one is disabled", () => {
+    const choices = potChoices(ctx);
+    const voyage = choices.find((c) => c.pot.id === P.voyage);
+    expect(voyage).toMatchObject({ available: 162000, empty: false });
+    expect(voyage?.label).toBe("Voyage, 1\u202f620,00\u00a0€");
+    const empty = { ...ctx, pots: ctx.pots.map((p) => ({ ...p, balance: 0 })) };
+    expect(potChoices(empty).every((c) => c.empty)).toBe(true);
+    expect(potChoices(empty)[0]?.label).toMatch(/La poche est vide$/);
   });
 
-  it("an edited amount keeps paidFromPotId", () => {
-    const d = setAmountText(draftFromTransaction(fromPot, ctx), "20");
-    const r = validateDraft(d, ctx, { original: fromPot });
+  it("archived pots aren't offered", () => {
+    const archived = {
+      ...ctx,
+      pots: ctx.pots.map((p) =>
+        p.id === P.voyage
+          ? { ...p, archivedAt: "2026-12-01T00:00:00.000Z" }
+          : p,
+      ),
+    };
+    expect(potChoices(archived).some((c) => c.pot.id === P.voyage)).toBe(false);
+  });
+
+  it("a pot set on an expense saves with its pending transfer id", () => {
+    const d = setAmountText(setPaidFromPot(newDraft(ctx), P.voyage), "250");
+    const r = validateDraft(d, ctx, { pendingTransferId: "p1" as Id });
     expect(r.ok && r.body).toMatchObject({
-      amount: 2000,
-      accountId: A.livretA,
-      paidFromPotId: P.provision,
+      type: "expense",
+      amount: 25000,
+      accountId: A.compteCourant,
+      paidFromPotId: P.voyage,
+      pendingTransferId: "p1",
     });
   });
 
-  it("another account, or an income, drops it (the pot is the account's)", () => {
-    const start = draftFromTransaction(fromPot, ctx);
-    const moved = validateDraft(pickAccount(start, A.compteCourant), ctx, {
-      original: fromPot,
+  it("no pot: neither field", () => {
+    const r = validateDraft(setAmountText(newDraft(ctx), "12"), ctx, {
+      pendingTransferId: "p1" as Id,
     });
-    expect(moved.ok && moved.body.paidFromPotId).toBe(null);
-    const income = validateDraft(setType(start, "income", ctx), ctx, {
-      original: fromPot,
+    expect(r.ok && r.body.paidFromPotId).toBe(null);
+    expect(r.ok && "pendingTransferId" in r.body).toBe(false);
+  });
+
+  it("/add?pot=<id> starts with the pot (an empty or unknown one is ignored)", () => {
+    expect(newDraft(ctx, { pot: P.voyage }).paidFromPotId).toBe(P.voyage);
+    const empty = { ...ctx, pots: ctx.pots.map((p) => ({ ...p, balance: 0 })) };
+    expect(newDraft(empty, { pot: P.voyage }).paidFromPotId).toBe(null);
+    expect(newDraft(ctx, { pot: L.courses }).paidFromPotId).toBe(null);
+    expect(newDraft(ctx, { type: "income", pot: P.voyage }).paidFromPotId).toBe(
+      null,
+    );
+  });
+
+  it("an income, a transfer or a refund drops the pot", () => {
+    const d = setPaidFromPot(newDraft(ctx), P.voyage);
+    expect(setType(d, "income", ctx).paidFromPotId).toBe(null);
+    expect(setType(d, "transfer", ctx).paidFromPotId).toBe(null);
+    expect(setRefund(d, true, ctx).paidFromPotId).toBe(null);
+  });
+
+  it("the pot stays when the account changes (a pot pays any account)", () => {
+    const d = pickAccount(setPaidFromPot(newDraft(ctx), P.voyage), A.especes);
+    const r = validateDraft(setAmountText(d, "20"), ctx, {
+      pendingTransferId: "p1" as Id,
     });
-    expect(income.ok && income.body.paidFromPotId).toBe(null);
+    expect(r.ok && r.body).toMatchObject({
+      accountId: A.especes,
+      paidFromPotId: P.voyage,
+    });
+  });
+
+  it("the pencil line follows the amount; above the pot, the shortfall", () => {
+    const voyage = setPaidFromPot(newDraft(ctx), P.voyage);
+    expect(potLine(setAmountText(voyage, "250"), ctx)?.text).toBe(
+      "250\u00a0€ à reprendre de la poche Voyage",
+    );
+    expect(potLine(voyage, ctx)).toBe(null);
+    const provision = setAmountText(
+      setPaidFromPot(newDraft(ctx), P.provision),
+      "150",
+    );
+    expect(potLine(provision, ctx)).toMatchObject({
+      tone: "info",
+      text: "La poche Provision assurance auto contient 116,68\u00a0€. Les 33,32\u00a0€ restants comptent dans ce mois.",
+    });
+    expect(potLine(newDraft(ctx), ctx)).toBe(null);
+  });
+});
+
+describe("edit mode with a pot (Phase 4 Decisions)", () => {
+  const billets = tx({
+    id: exampleIds.transactions.billetsDeTrain,
+    amount: 18000,
+    accountId: A.compteCourant,
+    lineId: null,
+    paidFromPotId: P.voyage,
+  });
+
+  it("starts with the pot; its own repay counts as available", () => {
+    const start = draftFromTransaction(billets, ctx);
+    expect(start.paidFromPotId).toBe(P.voyage);
+    const voyage = potChoices(ctx, billets).find((c) => c.pot.id === P.voyage);
+    expect(voyage?.available).toBe(180000);
+    // Edited up to 1 900 €: the pot covers its 1 800 €, 100 € in the month.
+    expect(
+      potLine(setAmountText(start, "1900"), ctx, { original: billets })?.text,
+    ).toMatch(/^La poche Voyage contient 1\u202f800,00\u00a0€\. Les 100,00/);
+  });
+
+  it("an edit keeps the stored repay's id", () => {
+    const d = setAmountText(draftFromTransaction(billets, ctx), "150");
+    const r = validateDraft(d, ctx, {
+      original: billets,
+      pendingTransferId: "new" as Id,
+    });
+    expect(r.ok && r.body).toMatchObject({
+      amount: 15000,
+      paidFromPotId: P.voyage,
+      pendingTransferId: exampleIds.pendingTransfers.voyageBilletsDeTrain,
+    });
+  });
+
+  it("clearing the pot saves without it", () => {
+    const d = setPaidFromPot(draftFromTransaction(billets, ctx), null);
+    const r = validateDraft(d, ctx, { original: billets });
+    expect(r.ok && r.body.paidFromPotId).toBe(null);
+  });
+
+  it("once its transfer is done, the pot is locked", () => {
+    expect(potLocked(ctx, billets)).toBe(false);
+    const done: PendingTransfer[] = (ctx.pendingTransfers ?? []).map((p) =>
+      p.sourceTransactionId === billets.id
+        ? { ...p, doneAt: "2026-12-10T10:00:00.000Z" }
+        : p,
+    );
+    expect(potLocked({ ...ctx, pendingTransfers: done }, billets)).toBe(true);
+    expect(potLocked(ctx)).toBe(false);
+  });
+
+  // The money has moved: nothing is left to take back, and the server keeps
+  // the done repay whatever the amount becomes (the budget sees
+  // min(amount, repay)). No _à reprendre_ or shortfall line.
+  it("once its transfer is done, no pot line under the amount", () => {
+    const done: PendingTransfer[] = (ctx.pendingTransfers ?? []).map((p) =>
+      p.sourceTransactionId === billets.id
+        ? { ...p, doneAt: "2026-12-10T10:00:00.000Z" }
+        : p,
+    );
+    // After _C'est fait_: Voyage holds 1 620 €, owes nothing back.
+    const after = {
+      ...ctx,
+      pendingTransfers: done,
+      pots: ctx.pots.map((p) =>
+        p.id === P.voyage
+          ? { ...p, balance: 162000 as Cents, owedBack: 0 as Cents }
+          : p,
+      ),
+    };
+    const start = draftFromTransaction(billets, after);
+    const opts = { original: billets };
+    expect(potLine(start, after, opts)).toBe(null);
+    expect(potLine(setAmountText(start, "180"), after, opts)).toBe(null);
+    expect(potLine(setAmountText(start, "200"), after, opts)).toBe(null);
+    expect(potLine(setAmountText(start, "5000"), after, opts)).toBe(null);
   });
 });

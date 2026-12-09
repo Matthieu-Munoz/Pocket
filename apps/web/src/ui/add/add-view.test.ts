@@ -30,6 +30,7 @@ const data: AddData = {
   overrides: [],
   accounts: exampleWorld.accounts,
   pots: exampleWorld.pots.map((p) => ({ ...p, balance: 0, owedBack: 0 })),
+  pendingTransfers: exampleWorld.pendingTransfers,
   defaultAccountId: exampleIds.accounts.compteCourant,
   tags: exampleWorld.tags,
   transactions: exampleWorld.transactions,

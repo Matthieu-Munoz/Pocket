@@ -28,6 +28,7 @@ export function UpcomingRow({
   line,
   group,
   view,
+  pot = null,
   href,
   showValidate,
   confirmed,
@@ -38,6 +39,8 @@ export function UpcomingRow({
   line: Line;
   group: Group | undefined;
   view: UpcomingView;
+  /** A pot-paid bill: _Payé avec la poche Provision assurance auto_ under its name. */
+  pot?: { text: string; spoken: string } | null;
   href: string;
   /** _Valider_ shows (not on a future month). */
   showValidate: boolean;
@@ -60,7 +63,15 @@ export function UpcomingRow({
         className="group/row relative flex min-h-0 items-start gap-4 overflow-hidden rounded-small px-4 py-3"
         style={{ anchorName: anchor } as CSSProperties}
       >
-        <Link href={href} aria-label={view.spoken} className={ROW_TARGET} />
+        <Link
+          href={href}
+          aria-label={
+            pot
+              ? `${view.spoken.replace(/\.$/, "")}, ${pot.spoken}.`
+              : view.spoken
+          }
+          className={ROW_TARGET}
+        />
         <span className="relative shrink-0 p-0.5" aria-hidden>
           {group ? (
             <GroupAvatar color={group.color} icon={group.icon} />
@@ -84,6 +95,12 @@ export function UpcomingRow({
           <span className="truncate text-body-large text-on-surface">
             {line.name}
           </span>
+          {pot ? (
+            <span className="flex items-center gap-1 text-body-medium text-on-surface-variant">
+              <Icon name="savings" size={18} className="shrink-0" />
+              <span className="min-w-0 truncate">{pot.text}</span>
+            </span>
+          ) : null}
           <span className="text-body-medium text-on-surface-variant">
             {view.metaStart}
             {view.icon ? (

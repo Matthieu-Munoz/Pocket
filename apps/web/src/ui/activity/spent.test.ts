@@ -4,7 +4,7 @@ import {
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
-import { spentByGroup } from "./spent";
+import { countedRows, spentByGroup } from "./spent";
 
 const G = exampleIds.groups;
 const december = exampleWorld.transactions.filter(
@@ -41,5 +41,38 @@ describe("spentByGroup (patterns § List-detail: the month's summary)", () => {
         groups: [],
       },
     );
+  });
+});
+
+describe("countedRows (Phase 4: a pot-paid expense counts amount − covered)", () => {
+  const train = exampleWorld.transactions.find(
+    (t) => t.id === exampleIds.transactions.billetsDeTrain,
+  ) as Transaction;
+  const pending = exampleWorld.pendingTransfers;
+
+  it("a fully covered expense stays out", () => {
+    expect(
+      spentByGroup(countedRows([train], pending), exampleWorld).total,
+    ).toBe(0);
+  });
+
+  it("an expense its repay covers in part counts the rest, hors plan", () => {
+    const edited = { ...train, amount: 25000 };
+    const counted = countedRows([edited], pending);
+    expect(counted[0]).toMatchObject({ amount: 7000, paidFromPotId: null });
+    expect(spentByGroup(counted, exampleWorld)).toEqual({
+      total: 7000,
+      groups: [{ group: null, amount: 7000 }],
+    });
+  });
+
+  it("no live repay: the whole expense counts", () => {
+    const deleted = pending.map((p) => ({
+      ...p,
+      deletedAt: "2026-12-10T10:00:00.000Z",
+    }));
+    expect(
+      spentByGroup(countedRows([train], deleted), exampleWorld).total,
+    ).toBe(18000);
   });
 });

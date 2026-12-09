@@ -11,19 +11,29 @@ import {
 } from "@pocket/shared";
 import { useId, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { potOptionLabel } from "@/ui/add/draft";
 import { FormError, useInvalidSubmit } from "@/ui/plan/form-feedback";
 import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
 import { DateField } from "@/ui/system/date-field";
 import { Dialog } from "@/ui/system/dialog";
+import { Icon } from "@/ui/system/icon";
 import { MoneyField } from "@/ui/system/money-field";
 import { Select } from "@/ui/system/select";
-import { countsForNote, validateDefaults } from "./home-view";
+import {
+  countsForNote,
+  type HomePot,
+  validateDefaults,
+  validatePotLine,
+} from "./home-view";
 
 export type ValidateTarget = {
   item: DueItem;
   line: { id: Id; name: string; defaultAccountId: Id | null };
   /** _Valider Électricité_. */
   title: string;
+  /** A pot-paid bill: its pot, set and not changed here (it is the line's). */
+  pot?: HomePot | null;
 };
 
 export type ValidateBody = {
@@ -117,6 +127,8 @@ function ValidateForm({
   const [transactionId] = useState<Id>(newId);
   const [formError, setFormError] = useState<string | null>(null);
   const note = countsForNote(date, target.item.month, rules);
+  const pot = target.pot ?? null;
+  const potLine = validatePotLine(amount, pot);
 
   const save = async () => {
     if (saving) return;
@@ -167,6 +179,27 @@ function ValidateForm({
           if (cents !== null) setAmountError(null);
         }}
       />
+      {pot ? (
+        // patterns § Provision: _Payé avec la poche …_ already set, and what
+        // it covers of the amount, or the shortfall (information, not an error).
+        <div className="flex flex-col gap-1 pb-2">
+          <p className="flex items-center gap-2 text-body-large text-on-surface">
+            <Icon name="savings" className="shrink-0 text-on-surface-variant" />
+            {potOptionLabel(pot.name)}
+          </p>
+          <p
+            aria-live="polite"
+            className={cx(
+              "text-body-medium",
+              potLine?.tone === "pencil"
+                ? "num-pencil text-pencil"
+                : "text-on-surface-variant",
+            )}
+          >
+            {potLine?.text}
+          </p>
+        </div>
+      ) : null}
       <DateField
         label={HOME_COPY.date}
         value={date}

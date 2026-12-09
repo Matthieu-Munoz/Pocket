@@ -19,7 +19,7 @@ const id = (v: string | string[] | undefined) => {
 
 /**
  * Add's query (add.md § Routes): `?type=income`, `?type=transfer&from=<id>`,
- * `?line=<id>`, `?edit=<id>`. An edit of a transaction that doesn't exist
+ * `?line=<id>`, `?edit=<id>`, `?pot=<id>` (_Payer avec cette poche_). An edit of a transaction that doesn't exist
  * (or that Add doesn't edit, an adjustment) is a 404.
  */
 export async function AddRoute({
@@ -40,6 +40,7 @@ export async function AddRoute({
     type: TYPES.includes(type as AddType) ? (type as AddType) : undefined,
     lineId: id(query.line),
     from: id(query.from),
+    pot: id(query.pot),
   };
   return (
     <AddScreen

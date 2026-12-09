@@ -6,6 +6,7 @@ import { MoneyText } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { GroupAvatar } from "./group-avatar";
+import { type InstalmentViews, withInstalmentMeta } from "./instalment-meta";
 import { metaPieces, rowText } from "./line-meta";
 import type { PlanRow } from "./plan-view";
 import { useFitDrop } from "./use-fit-drop";
@@ -15,6 +16,8 @@ export type LineRowProps = {
   group: Group;
   month: MonthKey;
   current: MonthKey;
+  /** An instalment line: _2 paiements sur 4_ as its meta (plan.md § Instalment purchase). */
+  instalment?: InstalmentViews;
   /**
    * `option`: a row of Plan's listbox (list-detail: roving focus, the
    * screen handles the keys); `button`: a row that opens its editor in a
@@ -46,6 +49,7 @@ export function LineRow({
   group,
   month,
   current,
+  instalment,
   as,
   id,
   selected = false,
@@ -56,7 +60,10 @@ export function LineRow({
   onKeyDown,
 }: LineRowProps) {
   const { line } = row;
-  const { meta, label } = rowText(row, { month, current });
+  const { meta, label } = withInstalmentMeta(
+    rowText(row, { month, current }),
+    instalment,
+  );
   const metaRef = useRef<HTMLSpanElement>(null);
   const drop = useFitDrop(metaRef, maxDrop(meta), meta.text);
   const filled = selected || marked;

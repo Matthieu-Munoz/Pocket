@@ -125,6 +125,20 @@ export async function listPendingTransfers(
 }
 
 /**
+ * Every pending transfer as stored, done and deleted ones too, oldest first:
+ * what a pot paid of each expense (`potCovered` counts done repays) and
+ * whether an expense's repay is done (Add locks its pot then).
+ */
+export async function allPendingTransfers(
+  db: DbOrTx,
+): Promise<PendingTransfer[]> {
+  return db
+    .select()
+    .from(pendingTransfers)
+    .orderBy(pendingTransfers.createdAt, pendingTransfers.id);
+}
+
+/**
  * POST transfers/pending/:id/done (and the `transfer.done` sync kind). The
  * transfer is dated `body.date`, never after today. `created` says whether
  * this call wrote it (201) or found the row done (200).

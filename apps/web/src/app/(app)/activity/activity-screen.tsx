@@ -35,7 +35,7 @@ import {
 } from "@/ui/activity/query";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { type ActivityWorld, rowView } from "@/ui/activity/rows";
-import { spentByGroup } from "@/ui/activity/spent";
+import { countedRows, spentByGroup } from "@/ui/activity/spent";
 import { TransactionDetail } from "@/ui/activity/transaction-detail";
 import { TransactionRow } from "@/ui/activity/transaction-row";
 import { PageMonthHeader } from "@/ui/bars/month-header";
@@ -132,6 +132,7 @@ export function ActivityScreen({
     }),
     [data],
   );
+  const pending = data.pendingTransfers;
 
   // ---- pages after the first (search results, 50 at a time) ----
   const requestKey = JSON.stringify(data.request);
@@ -181,19 +182,26 @@ export function ActivityScreen({
   const sections: Section[] = useMemo(
     () =>
       searching
-        ? groupMonths(rows, data.today, data.rules).map((m) => ({
+        ? groupMonths(rows, data.today, data.rules, pending).map((m) => ({
             key: m.month,
             title: m.title,
             days: m.days,
           }))
-        : [{ key: "month", title: null, days: groupDays(rows, data.today) }],
-    [searching, rows, data.today, data.rules],
+        : [
+            {
+              key: "month",
+              title: null,
+              days: groupDays(rows, data.today, pending),
+            },
+          ],
+    [searching, rows, data.today, data.rules, pending],
   );
   /** Headers count what is still there. */
   const liveDay = (day: DayGroup): DayGroup =>
     groupDays(
       day.transactions.filter((tx) => !removed.has(tx.id)),
       data.today,
+      pending,
     )[0] ?? { ...day, spent: null, income: null, spoken: `${day.label}.` };
 
   const rowIds = sections.flatMap((s) =>
@@ -701,7 +709,7 @@ export function ActivityScreen({
     </div>
   ) : null;
 
-  const spent = spentByGroup(live, world);
+  const spent = spentByGroup(countedRows(live, pending), world);
 
   return (
     <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8 large:max-w-360">
@@ -791,6 +799,7 @@ export function ActivityScreen({
               key={selected.id}
               tx={selected}
               world={world}
+              pending={pending}
               headingId={headingId}
               bar={detailBar}
               onEscape={() => {

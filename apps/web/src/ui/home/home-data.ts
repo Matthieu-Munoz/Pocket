@@ -11,7 +11,9 @@ import type {
   MonthStartRule,
   MonthSummary,
   MoveSources,
+  PendingTransfer,
 } from "@pocket/shared";
+import type { HomePot } from "./home-view";
 
 /** The key of the move from a negative hero in `HomeMonth.moves`. */
 export const HERO_MOVE = "hero";
@@ -37,7 +39,10 @@ export type HomeMonth = {
   groups: Group[];
   /** Accounts a validated item can land on (no loans). */
   accounts: { id: Id; name: string }[];
-  pots: { id: Id; name: string }[];
+  /** Archived ones too (an old month names them), with what each can still cover. */
+  pots: HomePot[];
+  /** Live and undone (`GET transfers/pending`): the banner. */
+  pendingTransfers: PendingTransfer[];
   defaultAccountId: Id | null;
   /** Savings lines that fill a provision (_la provision_ in a long button). */
   provisions: Id[];

@@ -26,6 +26,7 @@ import { IconButton } from "@/ui/system/icon-button";
 import type { MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { HeroCard } from "./hero-card";
+import { HomeBanner } from "./home-banner";
 import { HERO_MOVE, type HomeMonth } from "./home-data";
 import { HomeLineRow, ROW_TARGET } from "./home-line-row";
 import {
@@ -36,6 +37,7 @@ import {
   planLineHref,
   unplannedActivityHref,
   upcomingItems,
+  upcomingPot,
   validateCorrection,
 } from "./home-view";
 import { useMoveMoney } from "./move-dialog";
@@ -221,6 +223,8 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         defaultAccountId: (line.defaultAccountId ?? null) as Id | null,
       },
       title: view.validateSpoken,
+      // A pot-paid bill: the server pays it from the line's pot.
+      pot: data.pots.find((p) => p.id === line.paidFromPotId) ?? null,
     });
   };
 
@@ -257,6 +261,8 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
           />
         }
       />
+
+      <HomeBanner pending={data.pendingTransfers} pots={data.pots} />
 
       <div className="mt-2 flex flex-col gap-8 medium:mt-0 min-[68.75rem]:grid min-[68.75rem]:grid-cols-[minmax(0,40rem)_22.5rem] min-[68.75rem]:items-start large:grid-cols-[minmax(0,40rem)_25rem]">
         <div className="@container/main flex min-w-0 flex-col gap-8">
@@ -357,6 +363,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                         line={line}
                         group={groupOf(line.groupId as Id)}
                         view={view}
+                        pot={upcomingPot(line, data.pots)}
                         href={editHref}
                         showValidate={kind !== "future"}
                         confirmed={confirmed.has(dueKey(item))}

@@ -1,7 +1,35 @@
 // The detail pane with nothing selected (patterns § List-detail on web, No
 // selection): what the listed operations spent, by group. Same rule as a day
-// total: expenses − refunds on any line, bills included, not pot-paid. Pure.
-import type { Cents, Group, Line, Transaction } from "@pocket/shared";
+// total: expenses − refunds on any line, bills included, not the part a pot
+// paid. Pure.
+import {
+  type Cents,
+  type Group,
+  type Line,
+  type PendingTransfer,
+  potCovered,
+  type Transaction,
+} from "@pocket/shared";
+
+/**
+ * The rows as the sums count them (Phase 4 Decisions, What counts in the
+ * month): a pot-paid expense counts `amount − potCovered`. One its pot
+ * covers in full stays pot-paid (left out, as before); one covered in part
+ * becomes a plain expense of the rest; one with no live repay (its pending
+ * transfer deleted) a plain expense of its whole amount. Only for sums: the
+ * rows shown keep their stored amount.
+ */
+export function countedRows(
+  txs: readonly Transaction[],
+  pending: readonly PendingTransfer[],
+): Transaction[] {
+  return txs.map((tx) => {
+    if (tx.paidFromPotId === null || tx.type !== "expense") return tx;
+    const covered = potCovered(tx, pending as PendingTransfer[]);
+    if (covered >= tx.amount) return tx;
+    return { ...tx, amount: tx.amount - covered, paidFromPotId: null };
+  });
+}
 
 export type GroupSpent = {
   /** Null: _Hors plan_. */
