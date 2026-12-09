@@ -29,7 +29,7 @@ const data: AddData = {
   lines: exampleWorld.lines,
   overrides: [],
   accounts: exampleWorld.accounts,
-  pots: exampleWorld.pots,
+  pots: exampleWorld.pots.map((p) => ({ ...p, balance: 0, owedBack: 0 })),
   defaultAccountId: exampleIds.accounts.compteCourant,
   tags: exampleWorld.tags,
   transactions: exampleWorld.transactions,

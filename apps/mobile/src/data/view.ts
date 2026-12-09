@@ -135,6 +135,12 @@ function validated(
   if (!line) return null;
   const savings = line.kind === "savings";
   const pot = savings ? b.pots.find((p) => p.id === line.potId) : undefined;
+  // A pot-paid bill is paid from its pot, as the server writes it (an
+  // archived or unknown pot: a plain bill); settleRepay adds the repay.
+  const fromPot =
+    line.kind === "bill" && line.paidFromPotId !== null
+      ? b.pots.find((p) => p.id === line.paidFromPotId && p.archivedAt === null)
+      : undefined;
   return {
     id,
     createdAt: queued.queuedAt,
@@ -149,7 +155,7 @@ function validated(
     toPotId: savings ? line.potId : null,
     lineId: line.id,
     description: null,
-    paidFromPotId: null,
+    paidFromPotId: fromPot?.id ?? null,
     tags: [],
     beforePocket: false,
     source: "due",
@@ -319,7 +325,8 @@ function apply(
   if (op.kind === "due.validate") {
     // Already there: the server answers the stored row for a second validate.
     const tx = existing ? null : validated(id, op.body, queued, b);
-    if (tx) w.txs.set(id, tx);
+    const repayId = op.body.pendingTransferId ?? op.opId;
+    if (tx) w.txs.set(id, settleRepay(w, tx, repayId, at, b, pots));
   } else if (op.kind === "transfer.done") {
     // Deleted or unknown: the server refuses. Done: it answers the stored pair.
     const p = w.pending.get(op.id);

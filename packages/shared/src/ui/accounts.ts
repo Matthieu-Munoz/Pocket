@@ -33,7 +33,6 @@ import {
   type Cents,
   type IsoDate,
   type MonthKey,
-  monthOf,
   POCKET_TIME_ZONE,
   parseIsoDate,
   parseMonthKey,
@@ -221,14 +220,18 @@ export type PotTileView = {
   spoken: string;
 };
 
-/** A pot on Comptes and its detail's figures (`pace` from `potTargetPace`). */
+/**
+ * A pot on Comptes and its detail's figures (`pace` from `potTargetPace`).
+ * `opts.current` is the current budget month (`budgetMonthOf(today, rules)`),
+ * as for `loanRowView`: it decides when a month drops its year.
+ */
 export function potTileView(
   pot: PotWithBalance,
   pace: PotPace,
   accountName: string,
-  opts: { today: IsoDate },
+  opts: { current: MonthKey },
 ): PotTileView {
-  const ref = monthOf(opts.today);
+  const ref = opts.current;
   const available = Math.max(0, pot.balance - pot.owedBack);
   const owed = Math.max(0, pot.owedBack);
   const balance = formatMoney(pot.balance, MONEY_ALWAYS);
@@ -680,13 +683,14 @@ export type PendingRowView = {
  * A _virement à faire_. `names.pot` is the pot on either side, `names.account`
  * the account on the other side (a `potRepay`'s paying account, a leftover's
  * current account); `names.expense` the pot-paid expense, for its detail.
+ * `current` is the current budget month, as for `loanRowView`.
  */
 export function pendingRowView(
   p: PendingTransfer,
   names: { pot: string; account: string; expense?: string | null },
-  today: IsoDate,
+  current: MonthKey,
 ): PendingRowView {
-  const ref = monthOf(today);
+  const ref = current;
   const account = accountPhrase(names.account);
   const pot = `la poche ${names.pot}`;
   const direction =

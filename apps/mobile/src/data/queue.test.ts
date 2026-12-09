@@ -578,7 +578,12 @@ describe("due.validate in the queue", () => {
     const q = enqueueValidate(emptyQueue(), validateBody(), context());
     expect(q.pending).toEqual([
       {
-        op: { opId: tid("a1"), kind: "due.validate", body: validateBody() },
+        op: {
+          opId: tid("a1"),
+          kind: "due.validate",
+          // A pot-paid bill's repay is named after the op (Outcome of wave 4a).
+          body: { ...validateBody(), pendingTransferId: tid("a1") },
+        },
         queuedAt: NOW,
         attempted: false,
         earlierAttempt: false,
@@ -640,10 +645,11 @@ describe("due.validate in the queue", () => {
     ]);
     expect(q.pending[0]?.failure).toBe("Compte supprimé");
     q = retryFailed(q, VALIDATED, ctx);
+    // A new op id, the same repay id.
     expect(q.pending[0]?.op).toEqual({
       opId: tid("a2"),
       kind: "due.validate",
-      body: validateBody(),
+      body: { ...validateBody(), pendingTransferId: tid("a1") },
     });
     expect(q.pending[0]?.failure).toBeNull();
   });

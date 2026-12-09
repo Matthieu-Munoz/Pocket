@@ -185,7 +185,12 @@ export function enqueueValidate(
   ctx: QueueContext,
 ): QueueState {
   const parked = q.parked?.id === body.transactionId ? null : q.parked;
-  const op: SyncOp = { opId: ctx.newId(), kind: "due.validate", body };
+  // Every validate names the potRepay a pot-paid bill gets (the op's own id
+  // unless the caller set one), so the server's row and the phone's
+  // optimistic copy are one; the server ignores it for any other line.
+  const opId = ctx.newId();
+  const named = { ...body, pendingTransferId: body.pendingTransferId ?? opId };
+  const op: SyncOp = { opId, kind: "due.validate", body: named };
   return { ...q, pending: [...q.pending, queued(op, ctx)], parked };
 }
 

@@ -2,6 +2,7 @@
 // tests and UI work. Drops `baselineExcludes` (Ordinateur) with everything tied
 // to it, as the fixture asks of its consumers; keeps the rest unfiltered.
 import type { MonthKey } from "../domain/primitives";
+import { potBalance } from "../engine/balances";
 import { budgetMonthRange } from "../engine/calendar";
 import type { MonthInput } from "../engine/types";
 import type { ExampleWorld } from "./example-world";
@@ -19,6 +20,22 @@ export function buildMonthInput(
     world.transactions.filter((t) => !kept(t)).map((t) => t.id),
   );
 
+  const pendingTransfers = world.pendingTransfers.filter(
+    (p) =>
+      p.sourceTransactionId === null || !dropped.has(p.sourceTransactionId),
+  );
+  const starts = new Map(world.accounts.map((a) => [a.id, a.startingDate]));
+  // The world holds every row, so the engine's own potBalance gives what the
+  // server's loader does.
+  const pots = world.pots.map((pot) => {
+    const start = starts.get(pot.accountId);
+    if (start === undefined) throw new Error(`pot ${pot.id}: no account`);
+    return {
+      ...pot,
+      ...potBalance(pot, transactions, pendingTransfers, start),
+    };
+  });
+
   return {
     month,
     range: budgetMonthRange(month, world.rules),
@@ -28,11 +45,8 @@ export function buildMonthInput(
     overrides: world.overrides.filter(kept),
     transactions,
     carried: world.carried.filter(kept),
-    pendingTransfers: world.pendingTransfers.filter(
-      (p) =>
-        p.sourceTransactionId === null || !dropped.has(p.sourceTransactionId),
-    ),
-    pots: world.pots,
+    pendingTransfers,
+    pots,
     accounts: world.accounts,
     closes: world.closes,
   };

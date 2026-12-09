@@ -1350,11 +1350,11 @@ describe("month: pots and loans (Phase 4, engine-pots)", () => {
       l.id === L.assuranceAuto ? { ...l, anchorMonth: DEC } : l,
     ),
   };
-  /** That input with Provision holding `balance` (nothing owed back). */
-  const provisionAt = (balance: number): MonthInput => ({
+  /** That input with Provision holding `balance` and owing back `owedBack` (its balance over every row, as the loaders give it). */
+  const provisionAt = (balance: number, owedBack = 0): MonthInput => ({
     ...insuranceInDecember,
     pots: insuranceInDecember.pots.map((p) =>
-      p.id === P.provision ? { ...p, startingBalance: balance } : p,
+      p.id === P.provision ? { ...p, balance, owedBack } : p,
     ),
   });
   const insurancePaid = (amount = 35000) =>
@@ -1469,50 +1469,31 @@ describe("month: pots and loans (Phase 4, engine-pots)", () => {
   });
 
   it("what the pot owes back isn't available to an unsettled bill", () => {
-    const other = tx({ amount: 10000, paidFromPotId: P.provision });
-    const data = withPots(
-      { pendingTransfers: [repay(other, 10000, P.provision)] },
-      provisionAt(35004),
-    );
     // Available 35004 − 10000 = 25004: 9996 of the bill counts.
-    expect(leftToSpend(data, today).committed).toBe(GOLDEN.committed + 9996);
+    expect(leftToSpend(provisionAt(35004, 10000), today).committed).toBe(
+      GOLDEN.committed + 9996,
+    );
   });
 
-  it("an unsettled pot-paid bill sees the pot's money from earlier months (input.transactions holds its whole history)", () => {
-    // Provision from 0, filled by 29,17 € on 29 décembre and 28 janvier;
-    // Assurance auto due in février, not paid yet.
+  it("an unsettled pot-paid bill reads the pot's balance from input.pots, not from the month's rows", () => {
+    // Provision filled by 29,17 € on 29 décembre and 28 janvier (58,34 €);
+    // Assurance auto due in février, not paid yet. The rows aren't in
+    // février's input: only the pot's balance says they happened.
     const FEB = "2027-02" as MonthKey;
     const feb = buildMonthInput(W, FEB);
-    const empty: MonthInput = {
+    const provisionHolding = (balance: number): MonthInput => ({
       ...feb,
       pots: feb.pots.map((p) =>
-        p.id === P.provision ? { ...p, startingBalance: 0 } : p,
+        p.id === P.provision ? { ...p, balance, owedBack: 0 } : p,
       ),
       lines: feb.lines.map((l) =>
         l.id === L.assuranceAuto ? { ...l, anchorMonth: FEB } : l,
       ),
-    };
-    const filled = (date: string) =>
-      tx({
-        type: "transfer",
-        amount: 2917,
-        date,
-        toAccountId: X.accounts.livretA,
-        toPotId: P.provision,
-      });
-    const funded: MonthInput = {
-      ...empty,
-      transactions: [
-        ...empty.transactions,
-        filled("2026-12-29"),
-        filled("2027-01-28"),
-      ],
-    };
+    });
     const at = "2027-02-10" as IsoDate;
-    expect(leftToSpend(funded, at).committed).toBe(
-      leftToSpend(empty, at).committed - 5834,
-    );
-    expect(leftToSpend(funded, at).committed).toBe(180931);
+    const funded = leftToSpend(provisionHolding(5834), at).committed;
+    expect(funded).toBe(leftToSpend(provisionHolding(0), at).committed - 5834);
+    expect(funded).toBe(180931);
   });
 
   it("two unsettled bills on one pot share what it has, in plan order", () => {

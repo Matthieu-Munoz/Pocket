@@ -4,7 +4,9 @@
 import {
   type AccountCorrectResponse,
   ApiError,
+  budgetMonthOf,
   type Id,
+  leftToSpend,
   type PendingTransfer,
   type SyncOp,
   type SyncResult,
@@ -12,6 +14,7 @@ import {
 } from "@pocket/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { accountsFrom } from "./accounts-data";
+import { monthInputFor } from "./month-input";
 import { createMemoryStorage, type Storage } from "./storage";
 import { createDataStore, type DataStore, type DataStoreDeps } from "./store";
 import { bootstrapFixture, date, ids, tid, upsertBody } from "./test-fixtures";
@@ -320,9 +323,24 @@ describe("a pot payment offline", () => {
     expect(accounts(store).pending).toHaveLength(2);
   });
 
-  it.todo(
-    "a queued 250 € Voyage expense adds 0 to Home's spent (on after engine-pots E2)",
-  );
+  it("a queued 250 € Voyage expense adds 0 to Home's spent and left to spend", async () => {
+    const store = await seededStore(false);
+    const figures = () => {
+      const data = store.getLocal().data;
+      if (!data) throw new Error("no data");
+      const input = monthInputFor(
+        data,
+        budgetMonthOf(TODAY, data.rules),
+        TODAY,
+      );
+      if (!input) throw new Error("no month");
+      return leftToSpend(input, TODAY);
+    };
+    const before = figures();
+    await store.saveTransaction(EXPENSE, voyagePayment());
+    expect(figures().spent).toBe(before.spent);
+    expect(figures().leftToSpend).toBe(before.leftToSpend);
+  });
 
   it("the expense carries a new pendingTransferId, kept across edits", async () => {
     const store = await seededStore(false);

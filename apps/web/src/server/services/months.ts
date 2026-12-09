@@ -40,6 +40,7 @@ import {
 import { conflict, type DbOrTx, listOrder, notFound } from "@/server/api";
 // automatic.ts reads month inputs from here too; both use the other only inside functions.
 import { ensureAutomaticLogged } from "./automatic";
+import { withPotBalances } from "./balances";
 import { requireRules } from "./settings";
 import { countedMonth, transactionsForMonths } from "./transactions";
 
@@ -128,10 +129,14 @@ export async function loadWithRules(
       .select()
       .from(pendingTransfers)
       .orderBy(pendingTransfers.createdAt, pendingTransfers.id),
-    pots: await db
-      .select()
-      .from(pots)
-      .orderBy(...listOrder(pots)),
+    // Balances over every row: `transactions` holds only the month's and the week's.
+    pots: await withPotBalances(
+      db,
+      await db
+        .select()
+        .from(pots)
+        .orderBy(...listOrder(pots)),
+    ),
     accounts: await db
       .select()
       .from(accounts)

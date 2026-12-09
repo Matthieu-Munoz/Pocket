@@ -26,7 +26,10 @@ import {
   withTypedTag,
 } from "./lines";
 
-const ctx: PlanContext = W;
+const ctx: PlanContext = {
+  ...W,
+  pots: W.pots.map((p) => ({ ...p, balance: 0, owedBack: 0 })),
+};
 const TODAY = "2026-12-10" as IsoDate;
 const MONTH = "2026-12" as MonthKey;
 const L = X.lines;

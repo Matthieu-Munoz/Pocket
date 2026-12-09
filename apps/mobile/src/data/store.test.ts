@@ -1440,7 +1440,11 @@ describe("due items and moving money", () => {
       {
         opId: tid("a2"),
         kind: "due.validate",
-        body: { ...validateBody, transactionId: tid("a1") },
+        body: {
+          ...validateBody,
+          transactionId: tid("a1"),
+          pendingTransferId: tid("a2"),
+        },
       },
     ]);
     expect(tx(store, tid("a1"))).toMatchObject({

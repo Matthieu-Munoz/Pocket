@@ -17,6 +17,7 @@ import {
   occursIn,
   type PlanContext,
   type Pot,
+  type PotWithBalance,
   planFor,
   searchKey,
   spokenMoney,
@@ -35,7 +36,8 @@ export type AddData = {
   overrides: LineOverride[];
   /** Active and archived (an edit may be on an archived one). */
   accounts: (Account & { balance?: Cents })[];
-  pots: Pot[];
+  /** With their balances (`listPots`). */
+  pots: PotWithBalance[];
   defaultAccountId: Id | null;
   /** By last use, newest first (`GET tags`). */
   tags: Tag[];

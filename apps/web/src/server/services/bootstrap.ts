@@ -31,6 +31,7 @@ import {
   purgeDeletedBefore,
   transactionsCountingAfter,
   transactionsForMonths,
+  transactionsOnInstalmentLines,
 } from "./transactions";
 
 const {
@@ -112,9 +113,17 @@ async function readBundle(
         for (let n = CACHED_MONTHS_BEFORE; n >= 0; n--) {
           months.push(addMonths(current, -n));
         }
-        transactions = [
+        const cached = [
           ...(await transactionsCountingAfter(tx, current)),
           ...(await transactionsForMonths(tx, months, rules)),
+        ];
+        const ids = new Set(cached.map((row) => row.id));
+        transactions = [
+          ...cached,
+          // Older payments of an instalment purchase (instalmentProgress).
+          ...(await transactionsOnInstalmentLines(tx)).filter(
+            (row) => !ids.has(row.id),
+          ),
         ];
       }
 

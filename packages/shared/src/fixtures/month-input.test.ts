@@ -32,7 +32,9 @@ describe("buildMonthInput", () => {
 
   it("keeps everything else of the world, unfiltered by month", () => {
     expect(input.accounts).toEqual(W.accounts);
-    expect(input.pots).toEqual(W.pots);
+    expect(
+      input.pots.map(({ balance: _b, owedBack: _o, ...pot }) => pot),
+    ).toEqual(W.pots);
     expect(input.overrides).toEqual(W.overrides);
     expect(input.carried).toEqual(W.carried);
     expect(input.pendingTransfers).toEqual(W.pendingTransfers);
@@ -41,6 +43,11 @@ describe("buildMonthInput", () => {
     expect(input.transactions.map((t) => t.id)).toContain(
       X.transactions.billetsDeTrain,
     );
+  });
+
+  it("gives each pot its balance and owed back over the whole world (Voyage 1 800 €, 180 € owed back)", () => {
+    const voyage = input.pots.find((p) => p.id === X.pots.voyage);
+    expect(voyage).toMatchObject({ balance: 180000, owedBack: 18000 });
   });
 
   it("drops overrides, carried entries and pending transfers tied to an excluded line", () => {

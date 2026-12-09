@@ -1,12 +1,13 @@
 // Test-only data for the data layer: a `GET bootstrap` answer built from the
 // example world (today Thursday 10 December 2026), and transaction bodies.
 // Imported by *.test.ts files only.
-import type {
-  BootstrapResponse,
-  Id,
-  IsoDate,
-  MonthKey,
-  TransactionUpsert,
+import {
+  type BootstrapResponse,
+  buildMonthInput,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  type TransactionUpsert,
 } from "@pocket/shared";
 import {
   exampleWorld as W,
@@ -28,9 +29,8 @@ const BALANCES: Record<Id, number> = {
   [X.accounts.pretAuto]: 324000,
   [X.accounts.pretEtudiant]: 123500,
 };
-const POT_BALANCES: Record<Id, { balance: number; owedBack: number }> = {
-  [X.pots.voyage]: { balance: 180000, owedBack: 18000 },
-};
+/** Each pot's balance and owed back over the whole world, as the server's bootstrap gives them (Voyage 1 800 €, 180 € owed back). */
+const POTS_WITH_BALANCES = buildMonthInput(W, "2026-12" as MonthKey).pots;
 
 /** A fresh copy each call: tests may change it. */
 export function bootstrapFixture(): BootstrapResponse {
@@ -47,13 +47,7 @@ export function bootstrapFixture(): BootstrapResponse {
       ...account,
       balance: BALANCES[account.id] ?? account.startingBalance,
     })),
-    pots: W.pots.map((pot) => ({
-      ...pot,
-      ...(POT_BALANCES[pot.id] ?? {
-        balance: pot.startingBalance,
-        owedBack: 0,
-      }),
-    })),
+    pots: POTS_WITH_BALANCES.map((pot) => ({ ...pot })),
     groups: W.groups,
     lines: W.lines.filter((line) => !excluded.has(line.id)),
     overrides: W.overrides,

@@ -142,6 +142,46 @@ describe("getBootstrap", () => {
     });
   });
 
+  it("an instalment line's live rows come from any month, so the phone can count its payments", async () => {
+    // Animaux as a 24-payment purchase: a row from June 2025, before the 13
+    // cached months, still counts for instalmentProgress (Outcome of wave 4a).
+    await t.db
+      .update(schema.lines)
+      .set({ instalmentTotal: 288000, instalmentCount: 24 })
+      .where(sql`${schema.lines.id} = ${L.animaux}`);
+    const old = newId();
+    const gone = newId();
+    const plain = newId();
+    await upsertTransaction(
+      t.db,
+      old,
+      body({ date: "2025-06-10" as IsoDate }),
+      {
+        today,
+      },
+    );
+    await upsertTransaction(
+      t.db,
+      gone,
+      body({ date: "2025-06-11" as IsoDate }),
+      {
+        today,
+      },
+    );
+    await softDelete(gone, new Date(now.getTime() - DAY));
+    await upsertTransaction(
+      t.db,
+      plain,
+      body({ date: "2025-06-12" as IsoDate, lineId: L.sorties }),
+      { today },
+    );
+    const ids = (await bootstrap()).transactions.map((tx) => tx.id);
+    expect(ids).toContain(old);
+    expect(ids).not.toContain(gone);
+    expect(ids).not.toContain(plain);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it("prunes the sync ledger: rows older than 90 days go, newer ones stay", async () => {
     const old = newId();
     const recent = newId();

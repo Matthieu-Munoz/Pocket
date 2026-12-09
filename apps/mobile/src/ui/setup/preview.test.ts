@@ -21,7 +21,7 @@ const ctx: PlanContext = {
   transactions: [],
   carried: [],
   pendingTransfers: [],
-  pots: exampleWorld.pots,
+  pots: exampleWorld.pots.map((p) => ({ ...p, balance: 0, owedBack: 0 })),
   accounts: exampleWorld.accounts,
   closes: [],
 };

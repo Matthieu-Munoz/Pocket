@@ -2,6 +2,7 @@
 // phone's Home figures, computed from a real bootstrap of the seeded database
 // with its queue applied, are the server's summary for the same month, before
 // and after a queued expense, a validate and a skip are synced.
+import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
   dueItems,
@@ -10,12 +11,15 @@ import {
   leftToSpend,
   lineProgress,
   type MonthKey,
+  type PendingTransfer,
+  type PotWithBalance,
 } from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { monthInputFor } from "../../../../mobile/src/data/month-input";
 import {
   enqueueSkip,
+  enqueueTransferDone,
   enqueueUpsert,
   enqueueValidate,
   type QueueContext,
@@ -31,6 +35,8 @@ import { runSync } from "./sync";
 
 const A = exampleIds.accounts;
 const L = exampleIds.lines;
+const P = exampleIds.pots;
+const PT = exampleIds.pendingTransfers;
 const today = "2026-12-10" as IsoDate;
 const now = new Date("2026-12-10T09:00:00.000Z");
 const DEC = "2026-12" as MonthKey;
@@ -61,15 +67,35 @@ function context(serverIds: Iterable<Id>): QueueContext {
 async function phoneFigures(queue: (ctx: QueueContext) => QueueState) {
   const bootstrap = await getBootstrap(t.db, { today, now });
   const q = queue(context(bootstrap.transactions.map((tx) => tx.id)));
-  const input = monthInputFor(applyQueue(bootstrap, q), DEC, today);
+  const local = applyQueue(bootstrap, q);
+  const input = monthInputFor(local, DEC, today);
   if (!input) throw new Error("the phone can't build December");
   return {
     figures: leftToSpend(input, today),
     lines: lineProgress(input, today),
     due: dueItems(input, today),
+    pots: potFigures(local.pots),
+    pending: pendingOf(local.pendingTransfers),
     ops: sendable(q),
   };
 }
+
+/** What Comptes shows of each pot. */
+const potFigures = (pots: PotWithBalance[]) =>
+  pots.map((p) => ({ id: p.id, balance: p.balance, owedBack: p.owedBack }));
+
+/** _Virements à faire_: live and undone, without the server's timestamps. */
+const pendingOf = (rows: PendingTransfer[]) =>
+  rows
+    .filter((p) => p.deletedAt === null && p.doneAt === null)
+    .map((p) => ({
+      id: p.id,
+      kind: p.kind,
+      fromPotId: p.fromPotId,
+      amount: p.amount,
+      sourceTransactionId: p.sourceTransactionId,
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
 
 async function serverFigures() {
   const summary = await getMonthSummary(t.db, DEC, today);
@@ -85,7 +111,10 @@ async function expectSameAfterSync(queue: (ctx: QueueContext) => QueueState) {
   expect(phone.figures).toEqual(server.figures);
   expect(phone.lines).toEqual(server.lines);
   expect(phone.due).toEqual(server.due);
-  return phone.figures;
+  const after = await getBootstrap(t.db, { today, now });
+  expect(phone.pots).toEqual(potFigures(after.pots));
+  expect(phone.pending).toEqual(pendingOf(after.pendingTransfers));
+  return phone;
 }
 
 describe("offline equals online, December at 2026-12-10", () => {
@@ -120,7 +149,7 @@ describe("offline equals online, December at 2026-12-10", () => {
         ctx,
       ),
     );
-    expect(figures.leftToSpend).toBe(74315);
+    expect(figures.figures.leftToSpend).toBe(74315);
   });
 
   it("Électricité validated at 71,20 €: committed 152085, left 78245 on both sides", async () => {
@@ -138,12 +167,95 @@ describe("offline equals online, December at 2026-12-10", () => {
         ctx,
       ),
     );
-    expect(figures).toMatchObject({ committed: 152085, leftToSpend: 78245 });
+    expect(figures.figures).toMatchObject({
+      committed: 152085,
+      leftToSpend: 78245,
+    });
   });
 
   it("Téléphone skipped for December: the same figures on both sides", async () => {
     await expectSameAfterSync((ctx) =>
       enqueueSkip(emptyQueue(), { lineId: L.telephone, month: DEC }, ctx),
     );
+  });
+
+  it("a queued 250 € Voyage expense: Voyage owes back 430 €, left to spend unchanged, on both sides", async () => {
+    const phone = await expectSameAfterSync((ctx) =>
+      enqueueUpsert(
+        emptyQueue(),
+        "00000000-0000-4000-8000-0000000b0003" as Id,
+        {
+          type: "expense",
+          amount: 25000,
+          date: today,
+          countsFor: null,
+          accountId: A.compteCourant,
+          potId: null,
+          toAccountId: null,
+          toPotId: null,
+          lineId: L.sorties,
+          description: "Hôtel",
+          paidFromPotId: P.voyage,
+          pendingTransferId: "00000000-0000-4000-8000-0000000c0003" as Id,
+          tags: [],
+        },
+        ctx,
+      ),
+    );
+    expect(phone.figures.leftToSpend).toBe(78565);
+    expect(phone.pots.find((p) => p.id === P.voyage)).toEqual({
+      id: P.voyage,
+      balance: 180000,
+      owedBack: 43000,
+    });
+    expect(phone.pending.map((p) => p.amount).sort()).toEqual([18000, 25000]);
+  });
+
+  it("C’est fait on Billets de train: Voyage drops to 1 620 €, owes nothing, on both sides", async () => {
+    const phone = await expectSameAfterSync((ctx) =>
+      enqueueTransferDone(
+        emptyQueue(),
+        PT.voyageBilletsDeTrain,
+        {
+          date: today,
+          transactionId: "00000000-0000-4000-8000-0000000b0004" as Id,
+        },
+        ctx,
+      ),
+    );
+    expect(phone.pots.find((p) => p.id === P.voyage)).toEqual({
+      id: P.voyage,
+      balance: 162000,
+      owedBack: 0,
+    });
+    expect(phone.pending).toEqual([]);
+  });
+
+  it("Assurance auto validated from Provision (116,68 €): the pot pays its part, on both sides", async () => {
+    // Due on 11 December instead of in July.
+    await t.db
+      .update(schema.lines)
+      .set({ anchorMonth: DEC, dueDay: 11 })
+      .where(sql`${schema.lines.id} = ${L.assuranceAuto}`);
+    const phone = await expectSameAfterSync((ctx) =>
+      enqueueValidate(
+        emptyQueue(),
+        {
+          lineId: L.assuranceAuto,
+          month: DEC,
+          amount: 35000,
+          accountId: A.compteCourant,
+          date: today,
+          transactionId: "00000000-0000-4000-8000-0000000b0005" as Id,
+        },
+        ctx,
+      ),
+    );
+    expect(phone.pots.find((p) => p.id === P.provision)).toEqual({
+      id: P.provision,
+      balance: 11668,
+      owedBack: 11668,
+    });
+    expect(phone.pending.map((p) => p.amount).sort()).toEqual([11668, 18000]);
   });
 });

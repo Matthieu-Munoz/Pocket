@@ -126,6 +126,7 @@ export async function putDueValidation(
           accountId: body.accountId,
           paidFromPotId: line.kind === "bill" ? line.paidFromPotId : null,
           month: body.month,
+          pendingTransferId: body.pendingTransferId,
         },
         lockedPots,
       );

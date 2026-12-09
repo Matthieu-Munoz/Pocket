@@ -129,6 +129,12 @@ export const dueValidateRequestSchema = z.object({
   accountId: idSchema,
   date: isoDateSchema,
   transactionId: idSchema.optional(),
+  /**
+   * A pot-paid bill (`paidFromPotId` on its line): the client id of the
+   * `potRepay` this validate creates, as `transactionUpsertSchema`'s, so the
+   * phone's optimistic copy names the same row (Outcome of wave 4a).
+   */
+  pendingTransferId: idSchema.optional(),
 });
 export type DueValidateRequest = z.infer<typeof dueValidateRequestSchema>;
 

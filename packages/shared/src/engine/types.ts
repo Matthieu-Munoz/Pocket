@@ -4,11 +4,12 @@
 // The result shapes that cross the API are zod schemas in `api/` (and
 // MonthSnapshot in `domain/`); they are re-exported here, never redeclared, so
 // `@pocket/shared` exports one type per name.
+
+import type { PotWithBalance } from "../api/pots";
 import type { Account } from "../domain/accounts";
 import type { Group } from "../domain/groups";
 import type { Line, LineOverride } from "../domain/lines";
 import type { CarriedEntry, MonthClose } from "../domain/months";
-import type { Pot } from "../domain/pots";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction, TransactionType } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
@@ -45,7 +46,9 @@ export class NotImplementedError extends Error {
  * - `groups`: archived ones included; their `sortOrder` gives the plan order.
  * - `lines`: archived ones included (their history still counts); a line's
  *   schedule decides whether it occurs in a month.
- * - `transactions`: all of them, soft-deleted ones included (`deletedAt` set),
+ * - `transactions`: all those the formula reads (a month's input: the
+ *   month's and the week's rows; the phone: its 13 cached months and every
+ *   instalment line's rows), soft-deleted ones included (`deletedAt` set),
  *   so automatic lines can tell a deleted entry from a missing one. Formulas
  *   skip deleted rows unless they say otherwise.
  */
@@ -57,7 +60,13 @@ export type PlanContext = {
   transactions: Transaction[];
   carried: CarriedEntry[];
   pendingTransfers: PendingTransfer[];
-  pots: Pot[];
+  /**
+   * With their balance and owed back over the pot's whole history (the
+   * server's `potBalance` over every row; on the phone, the bootstrap's moved
+   * by the queue). `transactions` holds only the months a formula reads, so a
+   * pot's available amount can't be worked out from it (Outcome of wave 4a).
+   */
+  pots: PotWithBalance[];
   accounts: Account[];
   closes: MonthClose[];
 };

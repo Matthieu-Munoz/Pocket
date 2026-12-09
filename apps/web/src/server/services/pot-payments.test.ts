@@ -439,12 +439,20 @@ describe("the month counts only what the pot didn't cover", () => {
     });
   });
 
-  it.todo(
-    "an expense of 250 € from Voyage adds 0 to spent and leaves left to spend as it was (on after engine-pots E2)",
-  );
-  it.todo(
-    "250 € from Provision (116,68 €) adds 133,32 € to spent (on after engine-pots E2)",
-  );
+  it("an expense of 250 € from Voyage adds 0 to spent and leaves left to spend as it was", async () => {
+    const before = await getMonthSummary(t.db, DEC, today);
+    await put(newId());
+    const after = await getMonthSummary(t.db, DEC, today);
+    expect(after.figures.spent).toBe(before.figures.spent);
+    expect(after.figures.leftToSpend).toBe(before.figures.leftToSpend);
+  });
+
+  it("250 € from Provision (116,68 €) adds 133,32 € to spent", async () => {
+    const before = await getMonthSummary(t.db, DEC, today);
+    await put(newId(), { paidFromPotId: P.provision });
+    const after = await getMonthSummary(t.db, DEC, today);
+    expect(after.figures.spent).toBe(before.figures.spent + 13332);
+  });
 });
 
 // A bill line with `paidFromPotId` (a set-aside: Assurance auto from
@@ -554,6 +562,25 @@ describe("a pot-paid bill logged automatically or validated writes its potRepay"
     ]);
   });
 
+  it("validated with a pendingTransferId: the repay takes that id, as the phone's optimistic copy does", async () => {
+    const id = newId();
+    const repayId = newId();
+    await validateDue(
+      t.db,
+      {
+        lineId: L.assuranceAuto,
+        month: DEC,
+        amount: 35000,
+        accountId: A.compteCourant,
+        date: today,
+        transactionId: id,
+        pendingTransferId: repayId,
+      },
+      { today },
+    );
+    expect(live(await repaysOf(id)).map((r) => r.id)).toEqual([repayId]);
+  });
+
   it("validated from an archived pot: a plain bill", async () => {
     await archivePot(t.db, P.provision);
     const id = newId();
@@ -562,10 +589,33 @@ describe("a pot-paid bill logged automatically or validated writes its potRepay"
     expect(await repaysOf(id)).toEqual([]);
   });
 
-  it.todo(
-    "a set-aside bill paid in full by its pot adds 0 to committed (on after engine-pots E2)",
-  );
-  it.todo(
-    "Assurance auto validated from Provision (116,68 €) adds only 233,32 € to committed (on after engine-pots E2)",
-  );
+  it("a set-aside bill paid in full by its pot adds 0 to committed", async () => {
+    const before = await getMonthSummary(t.db, DEC, today);
+    await dueInDecember();
+    await validateDue(
+      t.db,
+      {
+        lineId: L.assuranceAuto,
+        month: DEC,
+        amount: 10000,
+        accountId: A.compteCourant,
+        date: today,
+        transactionId: newId(),
+      },
+      { today },
+    );
+    const after = await getMonthSummary(t.db, DEC, today);
+    expect(after.figures.committed).toBe(before.figures.committed);
+  });
+
+  it("Assurance auto validated from Provision (116,68 €) adds only 233,32 € to committed", async () => {
+    const before = await getMonthSummary(t.db, DEC, today);
+    await dueInDecember();
+    // Not paid yet: what Provision can't cover counts already.
+    const due = await getMonthSummary(t.db, DEC, today);
+    expect(due.figures.committed).toBe(before.figures.committed + 23332);
+    await validate(newId());
+    const after = await getMonthSummary(t.db, DEC, today);
+    expect(after.figures.committed).toBe(before.figures.committed + 23332);
+  });
 });

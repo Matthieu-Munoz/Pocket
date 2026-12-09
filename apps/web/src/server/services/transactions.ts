@@ -177,6 +177,24 @@ export async function transactionsForMonths(
 }
 
 /**
+ * Every live row on a line with `instalment_count` set, from any month, newest
+ * first: `instalmentProgress` counts the line's payments from its first month,
+ * which may be older than the phone's 13 cached months (Outcome of wave 4a).
+ */
+export async function transactionsOnInstalmentLines(
+  db: DbOrTx,
+): Promise<Transaction[]> {
+  const rows = await db
+    .select()
+    .from(transactions)
+    .where(
+      sql`${transactions.deletedAt} is null and ${transactions.lineId} in (select ${lines.id} from ${lines} where ${lines.instalmentCount} is not null)`,
+    )
+    .orderBy(...NEWEST_FIRST);
+  return withTags(db, rows);
+}
+
+/**
  * Every transaction counting for a month after `month`, soft-deleted ones
  * included, newest first. Dates are never in the future, so these are a few
  * days old at most: a salary counting for next month (hardening plan,

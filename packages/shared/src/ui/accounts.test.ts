@@ -48,7 +48,6 @@ const MINUS = "−";
 
 const m = (s: string) => s as MonthKey;
 const d = (s: string) => s as IsoDate;
-const TODAY = d("2026-12-10");
 /** The budget month of TODAY (months start on the 5th). */
 const CURRENT = m("2026-12");
 const A = X.accounts;
@@ -109,7 +108,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
     VOYAGE_PACE,
     "Livret A",
     {
-      today: TODAY,
+      current: CURRENT,
     },
   );
 
@@ -151,7 +150,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
         reachedIn: m("2027-04"),
       },
       "Livret A",
-      { today: TODAY },
+      { current: CURRENT },
     );
     expect(view.projection).toEqual({
       text: `300${NB}€ par mois, à ce rythme objectif atteint en avril`,
@@ -170,7 +169,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
       pot(P.provision, 11668, 0),
       PROVISION_PACE,
       "Livret A",
-      { today: TODAY },
+      { current: CURRENT },
     );
     expect(view.balance).toBe(`116,68${NB}€`);
     expect(view.bar).toEqual({ fill: 11668, owed: 0, track: 35000 });
@@ -191,7 +190,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
       pot(P.epargneGenerale, 408000, 0),
       NO_TARGET_PACE,
       "Livret A",
-      { today: TODAY },
+      { current: CURRENT },
     );
     expect(view.bar).toBeNull();
     expect(view.target).toBeNull();
@@ -211,7 +210,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
       pot(P.epargneGenerale, 408000, 0),
       { ...NO_TARGET_PACE, monthly: 0 },
       "Livret A",
-      { today: TODAY },
+      { current: CURRENT },
     );
     expect(view.projection).toBeNull();
     expect(view.spoken).toBe("Poche Épargne générale, 4080 euros.");
@@ -228,7 +227,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
         neededMonthly: null,
       },
       "Livret A",
-      { today: TODAY },
+      { current: CURRENT },
     );
     expect(view.target).toBe(`1${NN}800,00${NB}€ sur 3${NN}000${NB}€`);
     expect(view.projection?.text).toBe(`200${NB}€ par mois`);
@@ -248,7 +247,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
         reachedIn: m("2026-12"),
       },
       "Livret A",
-      { today: TODAY },
+      { current: CURRENT },
     );
     expect(view.target).toBe(
       `3${NN}000,00${NB}€ sur 3${NN}000${NB}€ (objectif juin)`,
@@ -265,7 +264,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
       pot(P.voyage, 320000, 30000),
       { ...VOYAGE_PACE, neededMonthly: null },
       "Livret A",
-      { today: TODAY },
+      { current: CURRENT },
     );
     expect(view.bar).toEqual({ fill: 290000, owed: 10000, track: 300000 });
   });
@@ -279,7 +278,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
       neededMonthly: null,
     };
     const over = potTileView(pot(P.voyage, 312000, 0), passed, "Livret A", {
-      today: TODAY,
+      current: CURRENT,
     });
     expect(over.fact).toEqual({
       kind: "over",
@@ -287,7 +286,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
     });
     expect(over.projection).toEqual({ text: "Objectif atteint", tone: "ink" });
     const short = potTileView(pot(P.voyage, 270000, 0), passed, "Livret A", {
-      today: TODAY,
+      current: CURRENT,
     });
     expect(short.fact).toEqual({
       kind: "short",
@@ -298,7 +297,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
       pot(P.voyage, 270000, 0),
       { ...passed, targetMonth: m("2026-10") },
       "Livret A",
-      { today: TODAY },
+      { current: CURRENT },
     );
     expect(octobre.fact?.text).toBe(`Il manquait 300${NB}€ en octobre`);
     expect(
@@ -306,7 +305,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
         pot(P.voyage, 312000, 0),
         { ...passed, targetMonth: m("2026-04") },
         "Livret A",
-        { today: TODAY },
+        { current: CURRENT },
       ).fact?.text,
     ).toBe(`Objectif d’avril dépassé de 120${NB}€`);
   });
@@ -316,7 +315,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
       pot(P.voyage, 180000, 0),
       { ...VOYAGE_PACE, targetMonth: m("2028-06") },
       "Livret A",
-      { today: TODAY },
+      { current: CURRENT },
     );
     expect(view.target).toBe(
       `1${NN}800,00${NB}€ sur 3${NN}000${NB}€ (objectif juin 2028)`,
@@ -332,7 +331,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
       VOYAGE_PACE,
       "Livret A",
       {
-        today: TODAY,
+        current: CURRENT,
       },
     );
     expect(view.available).toBe(0);
@@ -886,7 +885,7 @@ describe("pendingRowView (pocket-components § Pending transfer row)", () => {
           account: "Compte courant",
           expense: "Billets de train",
         },
-        TODAY,
+        CURRENT,
       ),
     ).toEqual({
       title: "Virement à faire",
@@ -908,14 +907,14 @@ describe("pendingRowView (pocket-components § Pending transfer row)", () => {
       pendingRowView(
         { ...billets, sourceMonth: m("2026-12") },
         { pot: "Voyage", account: "Compte courant" },
-        TODAY,
+        CURRENT,
       ).deleteNote,
     ).toBe("La dépense comptera dans le budget de décembre.");
     expect(
       pendingRowView(
         { ...billets, sourceMonth: m("2027-04") },
         { pot: "Voyage", account: "Compte courant" },
-        TODAY,
+        CURRENT,
       ).deleteNote,
     ).toBe("La dépense comptera dans le budget d’avril.");
   });
@@ -929,7 +928,7 @@ describe("pendingRowView (pocket-components § Pending transfer row)", () => {
     const view = pendingRowView(
       reste,
       { pot: "Voyage", account: "Compte courant" },
-      TODAY,
+      CURRENT,
     );
     expect(view.direction).toBe("Du compte courant vers la poche Voyage");
     expect(view.amount).toBe(`126,40${NB}€`);
@@ -939,18 +938,18 @@ describe("pendingRowView (pocket-components § Pending transfer row)", () => {
       pendingRowView(
         { ...reste, sourceMonth: m("2026-10") },
         { pot: "Voyage", account: "Compte courant" },
-        TODAY,
+        CURRENT,
       ).origin,
     ).toBe("Créé par la clôture d’octobre");
   });
 
   it("other accounts: an article for a type's name, the bare name otherwise", () => {
     const names = (account: string) => ({ pot: "Voyage", account });
-    expect(pendingRowView(billets, names("Boursorama"), TODAY).direction).toBe(
-      "De la poche Voyage vers Boursorama",
-    );
     expect(
-      pendingRowView(billets, names("Carte titres-restaurant"), TODAY)
+      pendingRowView(billets, names("Boursorama"), CURRENT).direction,
+    ).toBe("De la poche Voyage vers Boursorama");
+    expect(
+      pendingRowView(billets, names("Carte titres-restaurant"), CURRENT)
         .direction,
     ).toBe("De la poche Voyage vers la carte titres-restaurant");
     const toPot = {
@@ -961,13 +960,13 @@ describe("pendingRowView (pocket-components § Pending transfer row)", () => {
       toAccountId: A.livretA,
       toPotId: P.voyage,
     };
-    expect(pendingRowView(toPot, names("Espèces"), TODAY).direction).toBe(
+    expect(pendingRowView(toPot, names("Espèces"), CURRENT).direction).toBe(
       "Des espèces vers la poche Voyage",
     );
-    expect(pendingRowView(toPot, names("Boursorama"), TODAY).direction).toBe(
+    expect(pendingRowView(toPot, names("Boursorama"), CURRENT).direction).toBe(
       "De Boursorama vers la poche Voyage",
     );
-    expect(pendingRowView(toPot, names("Ing"), TODAY).direction).toBe(
+    expect(pendingRowView(toPot, names("Ing"), CURRENT).direction).toBe(
       "D’Ing vers la poche Voyage",
     );
   });
@@ -977,7 +976,7 @@ describe("pendingRowView (pocket-components § Pending transfer row)", () => {
       pendingRowView(
         { ...billets, createdAt: "2026-12-01T23:30:00.000Z" },
         { pot: "Voyage", account: "Compte courant" },
-        TODAY,
+        CURRENT,
       ).age,
     ).toBe("Depuis le 2 déc.");
   });

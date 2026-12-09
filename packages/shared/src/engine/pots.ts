@@ -97,8 +97,8 @@ const MAX_MONTHS_AHEAD = 1200;
  * No target month, or one before the current month: only `monthly` and the
  * target fields; `months` 0 and the projection null.
  *
- * Input: `pot` with its balance from `potBalance` over every row (the
- * accounts service's, not the month's); `input.transactions` holding the
+ * Input: `pot` with its balance from `potBalance` over every row (as
+ * `input.pots` carries it); `input.transactions` holding the
  * rows that count for today's budget month (the input of that month, as
  * `loadMonthInput(db, current, today)` gives, does); the plan whole.
  */
@@ -359,8 +359,10 @@ function occurrences(line: Line, from: MonthKey, to: MonthKey): number {
  *
  * Input: every live row on the line, from every month of the line (not only
  * `input.month`'s: the month's input from `loadMonthInput` holds only those,
- * and its earlier payments would show as unpaid). The month itself isn't
- * read: a month is settled by its rows, not by today.
+ * and its earlier payments would show as unpaid). On the web, pass every live
+ * row (the accounts service has them); on the phone, the bootstrap carries
+ * every live row of an instalment line, whatever its month. The month itself
+ * isn't read: a month is settled by its rows, not by today.
  */
 export function instalmentProgress(
   line: Line,

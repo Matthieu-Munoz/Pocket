@@ -41,8 +41,8 @@ export function monthInputFor(
     transactions: data.transactions,
     carried: data.carried,
     pendingTransfers: data.pendingTransfers,
-    // The engine's own rows, without the server's balances.
-    pots: data.pots.map(({ balance: _b, owedBack: _o, ...pot }) => pot),
+    // With their balances: the server's, moved by the queue (view.ts).
+    pots: data.pots,
     accounts: data.accounts.map(({ balance: _b, ...account }) => account),
     closes: data.closes,
   };
