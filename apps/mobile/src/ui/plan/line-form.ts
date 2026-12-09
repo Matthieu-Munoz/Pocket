@@ -302,3 +302,16 @@ export function targetMonthOptions(
 ): { value: MonthKey; label: string }[] {
   return monthOptionsKeeping(current, 0, 120, [stored]);
 }
+
+/** How far a loan's _Jusqu’à_ reaches: 30 years, a mortgage's length. */
+const LOAN_END_MONTHS = 360;
+
+/**
+ * A loan's _Jusqu’à_ month (setup step 2, Comptes' _Ajouter un prêt_): from
+ * this month to 30 years ahead.
+ */
+export function loanEndMonthOptions(
+  current: MonthKey,
+): { value: MonthKey; label: string }[] {
+  return monthOptions(current, 0, LOAN_END_MONTHS);
+}

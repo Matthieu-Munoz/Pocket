@@ -9,6 +9,7 @@ import {
   formChanged,
   type LineForm,
   lineFormFromLine,
+  loanEndMonthOptions,
   monthOptions,
   overrideMonthOptions,
   targetMonthOptions,
@@ -189,6 +190,20 @@ describe("monthOptions", () => {
       { value: "2027-01", label: "Janvier 2027" },
       { value: "2027-02", label: "Février 2027" },
     ]);
+  });
+});
+
+describe("loanEndMonthOptions (a loan's _Jusqu’à_: setup and Comptes)", () => {
+  it("offers 30 years from this month: décembre 2026 to décembre 2056, 361 months", () => {
+    const options = loanEndMonthOptions(DEC);
+    expect(options).toHaveLength(361);
+    expect(options[0]).toEqual({ value: "2026-12", label: "Décembre 2026" });
+    expect(options.at(-1)).toEqual({
+      value: "2056-12",
+      label: "Décembre 2056",
+    });
+    // A mortgage until décembre 2040 is among them.
+    expect(options.some((o) => o.value === "2040-12")).toBe(true);
   });
 });
 

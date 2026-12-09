@@ -22,7 +22,7 @@ import { FormError } from "../../plan/FormError";
 import { FormSheet, SheetButton } from "../../plan/FormSheet";
 import {
   emptyLineForm,
-  monthOptions,
+  loanEndMonthOptions,
   validateLineForm,
 } from "../../plan/line-form";
 import { writeErrorMessage } from "../../plan/useOnline";
@@ -335,7 +335,7 @@ function AccountSheet({
             value={endMonth ?? NO_END}
             options={[
               { value: NO_END, label: C.noEnd },
-              ...monthOptions(current, 0, 120),
+              ...loanEndMonthOptions(current),
             ]}
             errorText={errors.endMonth ?? null}
             disabled={saving}

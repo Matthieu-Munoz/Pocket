@@ -218,9 +218,13 @@ export type LoanProgress = {
   payment: Cents | null;
   dueDay: number | null;
   endMonth: MonthKey | null;
-  /** Payments made since the line's start month; null when the start is unknown. */
+  /**
+   * Payments made since the line's start month; null when the start is
+   * unknown: the line starts in the first budget month or in the budget
+   * month of the loan's starting date (when Pocket learnt of it).
+   */
   made: number | null;
-  /** Payments from start to end month; null when the start or end is unknown. */
+  /** Payments from start to end month; null when the start (as `made`) or end is unknown. */
   total: number | null;
   /** ceil(remaining ÷ payment). */
   remainingPayments: number | null;

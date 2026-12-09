@@ -376,8 +376,9 @@ test("a loan added from Comptes: its start unknown, only the payments left", asy
   page,
 }) => {
   // + Ajouter > Prêt after setup: the line starts in the current month,
-  // where Pocket learnt of the loan, so no bar and no _0 paiement sur 100_
-  // (pocket-components § Loan row, start month unknown).
+  // where Pocket learnt of the loan, so no bar and no _0 paiement sur 169_
+  // (pocket-components § Loan row, start month unknown). Its _Jusqu’à_
+  // reaches past 10 years (30).
   const d = db();
   try {
     await page.goto("/accounts");
@@ -387,17 +388,17 @@ test("a loan added from Comptes: its start unknown, only the payments left", asy
     await page.getByRole("menuitem", { name: "Prêt", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nom").fill("Prêt immo");
-    await dialog.getByLabel("Reste à payer").fill("80000");
+    await dialog.getByLabel("Reste à payer").fill("100000");
     await dialog.getByLabel("Mensualité").fill("800");
     await dialog.getByLabel("Prélevé le").selectOption("5");
-    await dialog.getByLabel("Jusqu’à").selectOption("2035-03");
+    await dialog.getByLabel("Jusqu’à").selectOption("2040-12");
     await dialog.getByRole("button", { name: "Enregistrer" }).click();
     await expect(dialog).toBeHidden();
     const row = section(page, "Prêts")
       .getByRole("link")
       .filter({ hasText: "Prêt immo" });
-    await expect(row).toContainText("100 paiements restants");
-    await expect(row).not.toContainText(" sur 100");
+    await expect(row).toContainText("125 paiements restants");
+    await expect(row).not.toContainText(" sur 169");
   } finally {
     const loans = await d.execute<{ id: string }>(
       sql`select id from accounts where name = 'Prêt immo'`,

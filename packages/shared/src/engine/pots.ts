@@ -249,8 +249,13 @@ export function setAsideProposal(
  *
  * - `total`: the line's occurrences from its start month to its end month;
  *   `made`: those before the current month, plus the current one if settled.
- *   Both null when the line has no end month or starts in the first budget
- *   month (the start is unknown: the bar is hidden);
+ *   Both null when the line has no end month or its start is unknown (the
+ *   bar is hidden): the line starts in the first budget month (setup starts
+ *   its lines there) or in the budget month Pocket learnt of the loan, its
+ *   starting date's (_Ajouter un prêt_ after setup can only start its line
+ *   in the current month: an earlier start would plan and log payments in
+ *   the open months before it). A start set in the past from Plan's line
+ *   editor is known;
  * - `remainingPayments` = ceil(remaining ÷ payment), 0 once paid off;
  * - `projectedEnd`: the month of the last of those payments, on the line's
  *   schedule past its end month, from the current month if it isn't
@@ -290,7 +295,9 @@ export function loanProgress(
 
   const current = input.month;
   const settledNow = lineActuals(line, input).has(current);
-  const startKnown = line.startMonth !== firstBudgetMonth(input);
+  const startKnown =
+    line.startMonth !== firstBudgetMonth(input) &&
+    line.startMonth !== budgetMonthOf(loan.startingDate, input.rules);
   let made: number | null = null;
   let total: number | null = null;
   if (startKnown && line.endMonth !== null) {

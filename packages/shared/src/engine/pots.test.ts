@@ -1,11 +1,13 @@
 // engine-pots lane (Phase 4): the Phase 4 plan's Tasks E1, E3 and E4, with
 // the seed figures at 2026-12-10.
 import { describe, expect, it } from "vitest";
+import type { Account } from "../domain/accounts";
 import type { Line } from "../domain/lines";
-import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
+import { loanRowView } from "../ui/accounts";
 import {
   instalmentProgress,
   loanProgress,
@@ -546,6 +548,73 @@ describe("pace and loans (Task E4)", () => {
       remainingPayments: null,
       projectedEnd: null,
       paidOff: false,
+    });
+  });
+});
+
+describe("a loan added after setup (pocket-components § Loan row)", () => {
+  // Today 2026-12-10, months from 2026-07: + Ajouter > Prêt with 100 000 €
+  // left, 800 € a month on the 5th, until décembre 2040. Comptes starts its
+  // line in the current month, the month Pocket learnt of the loan (its
+  // starting date's): the start is unknown, as setup's lines in the first
+  // budget month.
+  const DEC = "2026-12" as MonthKey;
+  const autoLine = W.lines.find((l) => l.id === X.lines.pretAuto);
+  const pretEtudiant = W.accounts.find((a) => a.id === X.accounts.pretEtudiant);
+  if (!autoLine || !pretEtudiant) throw new Error("example world");
+  const loan: Account = {
+    ...pretAuto,
+    id: "0000e2e4-0000-4000-8000-0000000000a1" as Id,
+    name: "Prêt immo",
+    startingBalance: 10_000_000 as Cents,
+    startingDate: "2026-12-10" as IsoDate,
+    sortOrder: 9,
+  };
+  const line: Line = {
+    ...autoLine,
+    id: "0000e2e4-0000-4000-8000-0000000000a2" as Id,
+    name: "Prêt immo",
+    amount: 80000 as Cents,
+    dueDay: 5,
+    startMonth: DEC,
+    endMonth: "2040-12" as MonthKey,
+    loanAccountId: loan.id,
+  };
+  const inputWith = (l: Line) =>
+    buildMonthInput(
+      { ...W, accounts: [...W.accounts, loan], lines: [...W.lines, l] },
+      DEC,
+    );
+  const left = 10_000_000 as Cents;
+
+  it("100 000 € left at 800 € a month until décembre 2040 → made and total null: no bar, 125 paiements restants", () => {
+    const progress = loanProgress(loan, inputWith(line), left);
+    expect(progress).toMatchObject({
+      made: null,
+      total: null,
+      remainingPayments: 125,
+    });
+    const row = loanRowView({ ...loan, balance: left }, progress, DEC);
+    expect(row.bar).toBeNull();
+    expect(row.count).toBe("125 paiements restants");
+  });
+
+  it("the seed's loans (lines from 2024-04 and 2025-01, met 2026-12) keep known starts: 33 sur 48, 23 sur 36", () => {
+    const input = buildMonthInput(W, DEC);
+    expect(loanProgress(pretAuto, input, 345600 as Cents)).toMatchObject({
+      made: 33,
+      total: 48,
+    });
+    expect(loanProgress(pretEtudiant, input, 123500 as Cents)).toMatchObject({
+      made: 23,
+      total: 36,
+    });
+  });
+
+  it("a start set in the past from Plan's line editor stays known", () => {
+    const past = { ...line, startMonth: "2025-03" as MonthKey };
+    expect(loanProgress(loan, inputWith(past), left)).toMatchObject({
+      total: 190,
     });
   });
 });
