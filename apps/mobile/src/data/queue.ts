@@ -19,11 +19,18 @@
 // for the same line and month replaces the first, an unsent one can be taken
 // back (`skipState`, `dropSkips`), and one the server rejects leaves the
 // queue (the item is due again).
+//
+// _C’est fait_ (Phase 4 plan, Decisions): a `transfer.done` carries the
+// client's `transactionId` and is the create of that transfer, like a
+// `due.validate`. Undoing it is deleting the transfer (unsent: both leave the
+// queue; sent: a `tx.delete`, which reopens the pending row on the server).
+// A second one for the same pending row replaces the one still unsent.
 import {
   type DueSkipRequest,
   type DueValidateRequest,
   ERROR_MESSAGES,
   type Id,
+  type PendingTransferDone,
   type SyncOp,
   type SyncResult,
   type TransactionUpsert,
@@ -75,6 +82,7 @@ export function txIdOf(op: SyncOp): Id | null {
     case "tx.restore":
       return op.id;
     case "due.validate":
+    case "transfer.done":
       return op.body.transactionId ?? null;
     default:
       return null;
@@ -179,6 +187,43 @@ export function enqueueValidate(
   const parked = q.parked?.id === body.transactionId ? null : q.parked;
   const op: SyncOp = { opId: ctx.newId(), kind: "due.validate", body };
   return { ...q, pending: [...q.pending, queued(op, ctx)], parked };
+}
+
+/**
+ * _C’est fait_ on pending transfer `pendingId`: the create of transaction
+ * `body.transactionId` (the caller always sets it). One still unsent for the
+ * same pending row is replaced in place (its op id kept unless it was
+ * attempted); one that may be on the server stays, and this one follows it.
+ */
+export function enqueueTransferDone(
+  q: QueueState,
+  pendingId: Id,
+  body: PendingTransferDone & { transactionId: Id },
+  ctx: QueueContext,
+): QueueState {
+  const parked = q.parked?.id === body.transactionId ? null : q.parked;
+  const index = q.pending.findLastIndex(
+    (o) => o.op.kind === "transfer.done" && o.op.id === pendingId,
+  );
+  const last = q.pending[index];
+  const op = (opId: Id): SyncOp => ({
+    opId,
+    kind: "transfer.done",
+    id: pendingId,
+    body,
+  });
+  if (!last || mayHaveReached(last))
+    return {
+      ...q,
+      pending: [...q.pending, queued(op(ctx.newId()), ctx)],
+      parked,
+    };
+  const pending = [...q.pending];
+  pending[index] = {
+    ...queued(op(last.attempted ? ctx.newId() : last.op.opId), ctx),
+    queuedAt: last.queuedAt,
+  };
+  return { ...q, pending, parked };
 }
 
 const isSkipOf =
