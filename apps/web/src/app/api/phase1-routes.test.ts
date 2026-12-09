@@ -218,3 +218,17 @@ describe("with no credentials, the happy path matches the contract", () => {
     });
   }
 });
+
+describe("crafted input answers 400, not 500", () => {
+  it("POST groups with a sortOrder past a Postgres integer", async () => {
+    const res = await (await handlerFor("groupsCreate"))(
+      request({
+        key: "groupsCreate",
+        body: () => ({ name: "Trop loin", sortOrder: 2_147_483_648 }),
+      }),
+      { params: Promise.resolve({}) },
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: { code: "invalid" } });
+  });
+});

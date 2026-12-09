@@ -25,6 +25,8 @@ import {
   budgetMonthRange,
   type Id,
   type IsoDate,
+  idSchema,
+  isoDateSchema,
   type MonthKey,
   type MonthStartRule,
   SCHEMA_MESSAGES,
@@ -40,7 +42,7 @@ import {
   transactionUpsertSchema,
   VALIDATION_MESSAGES,
 } from "@pocket/shared";
-import type { z } from "zod";
+import { z } from "zod";
 import {
   type DbOrTx,
   invalid,
@@ -163,28 +165,26 @@ function encodeCursor(c: Cursor): string {
   );
 }
 
+/** `[date, createdAt, id]`, each part checked: a crafted cursor is a 400, not a database error. */
+const cursorSchema = z.tuple([
+  isoDateSchema,
+  z.iso
+    .datetime()
+    .refine((s) => isoDateSchema.safeParse(s.slice(0, 10)).success),
+  idSchema,
+]);
+
 function decodeCursor(cursor: string): Cursor {
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(
-      Buffer.from(cursor, "base64url").toString("utf8"),
-    );
-    if (
-      Array.isArray(parsed) &&
-      parsed.length === 3 &&
-      parsed.every((p) => typeof p === "string") &&
-      /^\d{4}-\d{2}-\d{2}$/.test(parsed[0]) &&
-      !Number.isNaN(Date.parse(parsed[1]))
-    ) {
-      return {
-        date: parsed[0] as IsoDate,
-        createdAt: parsed[1],
-        id: parsed[2] as Id,
-      };
-    }
+    parsed = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
   } catch {
-    // falls through
+    throw invalid(BAD_CURSOR);
   }
-  throw invalid(BAD_CURSOR);
+  const parts = cursorSchema.safeParse(parsed);
+  if (!parts.success) throw invalid(BAD_CURSOR);
+  const [date, createdAt, id] = parts.data;
+  return { date, createdAt, id };
 }
 
 /** `translate(lower(…))` with SEARCH_FOLD, like `searchKey` on the phone. */
