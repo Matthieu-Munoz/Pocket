@@ -27,15 +27,22 @@ git fetch --quiet origin main
 git checkout --quiet --detach "$2"
 
 # 1. Keep the images that run now as :previous, so a bad deploy can be undone
-#    by retagging them (deploy/README.md, Rollback). Tag what the containers
-#    were started from, not :latest, which a failed deploy may have rebuilt.
-#    A first deploy has none.
+#    by retagging them (deploy/README.md, Rollback). Tag what the container
+#    was started from, not :latest, which a failed deploy may have rebuilt.
+#    The one-shot migrate container may be gone: then its :latest, if any.
+#    A first deploy has neither.
 for service in web migrate; do
   container="$(docker compose -f compose.prod.yml --env-file .env.production ps -a -q "$service")"
   if [[ -n "$container" ]]; then
-    docker tag "$(docker inspect --format '{{.Image}}' "$container")" "pocket-$service:previous"
-    echo "Tagged the running pocket-$service image as pocket-$service:previous"
+    image="$(docker inspect --format '{{.Image}}' "$container")"
+  elif docker image inspect "pocket-$service:latest" >/dev/null 2>&1; then
+    image="pocket-$service:latest"
+  else
+    echo "No pocket-$service image to keep."
+    continue
   fi
+  docker tag "$image" "pocket-$service:previous"
+  echo "Tagged the running pocket-$service image as pocket-$service:previous"
 done
 
 # 2. Build the new images while the old ones still serve.

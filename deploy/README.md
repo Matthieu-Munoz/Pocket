@@ -118,25 +118,24 @@ first keeps writes out while it runs.
 ## 6. Rollback
 
 A deploy that broke the app is undone on the VPS, from `/opt/pocket`, by
-putting back the images it replaced:
+putting back the web image it replaced:
 
 ```bash
 docker tag pocket-web:previous pocket-web:latest
-docker tag pocket-migrate:previous pocket-migrate:latest
 # the commit the previous image was built from (its APP_VERSION):
 docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' \
   pocket-web:previous | grep APP_VERSION
 git checkout --quiet --detach <that commit>       # keeps compose.prod.yml in step
-docker compose -f compose.prod.yml --env-file .env.production up -d --no-build --wait
+docker compose -f compose.prod.yml --env-file .env.production up -d --no-build --no-deps --wait web
 curl -fsS http://127.0.0.1:3500/api/health        # the old version
 ```
 
-The old migrate image finds nothing to apply (Drizzle only applies
-migrations newer than the last one recorded), so the database keeps the new
-schema. That is fine when the deploy added nothing the old code can't read.
-If it ran a migration the old code can't use, also restore the backup the
-deploy took just before (section 5: the newest dump written before the
-deploy). The dump puts back Drizzle's migration list too; a table the new
+`--no-deps` restarts only `web` and skips the migrate step, so the database
+keeps the new schema. That is fine when the deploy added nothing the old code
+can't read. If it ran a migration the old code can't use, also restore the
+backup the deploy took just before (section 5: the newest dump written before
+the deploy). The dump puts back Drizzle's migration list too; a table the new
 migration created is not in the dump and stays, so drop it before deploying
-that migration again. Keep `:previous` until the new version has been checked: the next
-deploy overwrites it.
+that migration again. `pocket-migrate:previous`, when the deploy found one to
+keep, is not needed for this. Keep `:previous` until the new version has been
+checked: the next deploy overwrites it.
