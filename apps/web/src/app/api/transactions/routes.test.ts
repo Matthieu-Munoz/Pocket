@@ -206,6 +206,31 @@ describe("crafted input answers 400, not 500", () => {
   });
 });
 
+describe("automatic entries", () => {
+  it("restoring a deleted automatic entry while another is live is a 409", async () => {
+    const deleted = newId();
+    const entry = {
+      type: "expense" as const,
+      amount: 6800,
+      date: "2026-11-05",
+      countsFor: "2026-11",
+      accountId: A.compteCourant,
+      lineId: L.electricite,
+      source: "automatic" as const,
+      occurrenceMonth: "2026-11",
+    } as const;
+    await t.db.insert(schema.transactions).values([
+      { ...entry, id: deleted, deletedAt: "2026-11-06T08:00:00.000Z" },
+      { ...entry, id: newId() },
+    ] as (typeof schema.transactions.$inferInsert)[]);
+    const res = await call("transactionsRestore", { id: deleted });
+    expect(res).toEqual({
+      status: 409,
+      json: { error: { code: "conflict", message: ERROR_MESSAGES.invalid } },
+    });
+  });
+});
+
 describe("tags", () => {
   it("GET tags answers the tags, last used first", async () => {
     const { status, json } = await call("tagsList");

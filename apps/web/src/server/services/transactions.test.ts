@@ -3,8 +3,10 @@
 import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
+  ERROR_MESSAGES,
   type Id,
   type IsoDate,
+  type MonthKey,
   newId,
   type TransactionUpsert,
   transactionUpsertSchema,
@@ -313,6 +315,54 @@ describe("deleteTransaction and restoreTransaction", () => {
     expect((await rejection(restoreTransaction(t.db, newId()))).status).toBe(
       404,
     );
+  });
+});
+
+/** Two automatic entries for one line and month, the first soft-deleted. */
+async function automaticPair(): Promise<{ deleted: Id; live: Id }> {
+  const deleted = newId();
+  const live = newId();
+  const entry = {
+    type: "expense" as const,
+    amount: 6800,
+    date: "2026-12-05" as IsoDate,
+    countsFor: "2026-12" as MonthKey,
+    accountId: A.compteCourant,
+    lineId: L.electricite,
+    source: "automatic" as const,
+    occurrenceMonth: "2026-12" as MonthKey,
+  };
+  await t.db
+    .insert(schema.transactions)
+    .values({ ...entry, id: deleted, deletedAt: "2026-12-06T08:00:00.000Z" });
+  await t.db.insert(schema.transactions).values({ ...entry, id: live });
+  return { deleted, live };
+}
+
+describe("automatic entries: one live per line and occurrence", () => {
+  it("restoring a deleted automatic entry while another is live is a 409, nothing written", async () => {
+    const { deleted } = await automaticPair();
+    const before = await getTransaction(t.db, deleted);
+    const error = await rejection(restoreTransaction(t.db, deleted));
+    expect(error).toMatchObject({
+      status: 409,
+      code: "conflict",
+      message: ERROR_MESSAGES.invalid,
+    });
+    expect(await getTransaction(t.db, deleted)).toEqual(before);
+  });
+
+  it("an upsert of that deleted entry is a 409 too, nothing written", async () => {
+    const { deleted } = await automaticPair();
+    const before = await getTransaction(t.db, deleted);
+    const error = await rejection(
+      put(
+        deleted,
+        body({ amount: 7000, date: "2026-12-05", lineId: L.electricite }),
+      ),
+    );
+    expect(error).toMatchObject({ status: 409, code: "conflict" });
+    expect(await getTransaction(t.db, deleted)).toEqual(before);
   });
 });
 

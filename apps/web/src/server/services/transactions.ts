@@ -24,6 +24,7 @@ import {
   budgetMonthOf,
   budgetMonthRange,
   CONFLICT_MESSAGES,
+  ERROR_MESSAGES,
   type Id,
   type IsoDate,
   idSchema,
@@ -53,6 +54,7 @@ import {
   nowIso,
   validate,
 } from "@/server/api";
+import { isUniqueViolation } from "./create-once";
 import { requireRules } from "./settings";
 
 const { transactions, transactionTags, tags, lines, monthCloses } = schema;
@@ -451,12 +453,21 @@ async function setTags(db: DbOrTx, id: Id, tagIds: Id[]): Promise<void> {
 const sameSet = (a: Set<Id>, b: Id[]) =>
   a.size === b.length && b.every((id) => a.has(id));
 
-/** A foreign key pointing at an account or pot that doesn't exist: 404. */
-async function orNotFound<T>(write: () => Promise<T>): Promise<T> {
+/**
+ * A write's constraint errors as service errors: a foreign key pointing at an
+ * account or pot that doesn't exist is a 404; a second live automatic entry
+ * for the same line and occurrence (restoring or editing a deleted one while
+ * another is live) is a 409.
+ */
+async function mapWriteErrors<T>(write: () => Promise<T>): Promise<T> {
   try {
     return await write();
   } catch (error) {
     if (isForeignKeyViolation(error)) throw notFound();
+    if (isUniqueViolation(error, "transactions_automatic_occurrence_key")) {
+      // 09-content has no sentence for it yet (hardening plan, Decisions).
+      throw conflict(ERROR_MESSAGES.invalid);
+    }
     throw error;
   }
 }
@@ -482,7 +493,7 @@ export async function putTransaction(
   const body = validate(transactionUpsertSchema, input);
   if (body.date > opts.today) throw invalid(VALIDATION_MESSAGES.futureDate);
 
-  return orNotFound(() =>
+  return mapWriteErrors(() =>
     db.transaction(async (tx) => {
       const rules = await requireRules(tx);
       const notes: TransactionNote[] = [];
@@ -584,6 +595,15 @@ export async function upsertTransaction(
 
 /** Sets or clears `deletedAt`; a repeat changes nothing. 404 when the row doesn't exist. */
 async function setDeleted(
+  db: DbOrTx,
+  id: Id,
+  deleted: boolean,
+  clientOpId: Id | undefined,
+): Promise<TransactionResponse> {
+  return mapWriteErrors(() => setDeletedIn(db, id, deleted, clientOpId));
+}
+
+async function setDeletedIn(
   db: DbOrTx,
   id: Id,
   deleted: boolean,

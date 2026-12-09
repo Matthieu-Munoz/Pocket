@@ -339,6 +339,22 @@ describe("runSync: one bad op never fails the batch", () => {
     expect((await ledger()).map((r) => r.opId)).toEqual(ops.map((o) => o.opId));
   });
 
+  it("an upsert of a deleted automatic entry while another is live: rejected conflict, nothing written", async () => {
+    const { deleted } = await automaticPair();
+    const before = await getTransaction(t.db, deleted);
+    const op = upsert(deleted, { amount: 7000, lineId: L.electricite });
+    const { results } = await sync([op]);
+    expect(results).toEqual([
+      {
+        opId: op.opId,
+        status: "rejected",
+        code: "conflict",
+        reason: ERROR_MESSAGES.invalid,
+      },
+    ]);
+    expect(await getTransaction(t.db, deleted)).toEqual(before);
+  });
+
   it("an op that throws anything else is rejected without a ledger row; a resend applies it", async () => {
     const broken = newId();
     const next = newId();
