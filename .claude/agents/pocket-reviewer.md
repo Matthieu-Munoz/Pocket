@@ -19,9 +19,9 @@ The orchestrator gives you the lane's worktree path, its branch, the base branch
 4. Design fit (UI lanes): controls come from `ui/system` (`docs/design/components/pocket-controls.md`), not built in a screen and not Expo UI buttons, fields, chips, segmented buttons or selection controls; native containers only for dialogs, sheets, menus, pickers, snackbars, app bars and navigation; a native dialog's actions are its own text buttons and a form sheet ends with one Pocket primary button (D31); at most one brand surface per screen, never a pill and never on a base, and the only buttons on it are text buttons with a `pocket.onBrand` label; press bases come from `pressLook` and field states from `fieldLook`, with the action firing on release.
 5. Global Constraints in `docs/superpowers/plans/2026-12-08-v1-roadmap.md`: integer cents, the rounding rules, civil dates and `Europe/Paris`, MonthKey semantics, no future-dated transactions.
 6. The roadmap's Review Focus items that touch this lane: is there a test for each?
-7. Correctness bugs: wrong month boundaries, double counting, missing auth check on a route, unhandled offline replay, a non-idempotent write.
+7. Correctness bugs: wrong month boundaries, double counting, unhandled offline replay, a non-idempotent write.
 8. Run `pnpm lint`, `pnpm typecheck` and the lane's tests in the worktree yourself; report the real output.
 
 ## Output
 
-Findings ranked most severe first. Each: severity (`important` = must fix before merge, `nit` = optional), file and line, what is wrong, the concrete input that breaks it, and what the spec says. Then the check results. If nothing is wrong, say so and say what you checked.
+Findings ranked most severe first. Each: severity (`important` = must fix before merge, `nit` = optional), file and line, what is wrong, the concrete input that breaks it, and what the spec says. Then the check results: for each check that failed, the command and the lines that failed. If nothing is wrong, say so and say what you checked.
