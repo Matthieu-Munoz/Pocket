@@ -997,7 +997,7 @@ Activity, Plan and Comptes from large width (1200px) up ([04-layout.md](04-layou
 ### Rules
 
 - **Selection** opens the item in the detail pane and marks the row with `secondaryContainer`. The URL holds the selected id in the query string (`/activity?tx=<id>`, `/plan?line=<id>`; a new line is `/plan?line=new&group=<id>`) so reload and browser back work. Paths are English, like every web route.
-- **No selection**: the detail pane shows the page's context instead of an empty frame: Activity shows the month's summary (total spent, by group); Plan shows the month's _Marge prévue_ and group totals; Comptes shows the totals. Never a "select an item" placeholder alone.
+- **No selection**: the detail pane shows the page's context instead of an empty frame: Activity shows the month's summary (total spent, by group); Plan shows the month's _Marge prévue_ and group totals. Comptes is the exception: it has no grand total ([accounts.md](screens/accounts.md#android-layout)), so with nothing selected it keeps its single centred column and opens no detail pane (no totals pane). Never a "select an item" placeholder alone.
 - **Creating** (_Ajouter une ligne_, _Ajouter un compte_) opens an empty editor in the detail pane; saving selects the new row. Add (transactions) stays a dialog, as everywhere.
 - **Editing** happens in the pane. Selecting another row with unsaved changes triggers [Leaving unsaved changes](#leaving-unsaved-changes).
 - **Deleting** the selected item selects the next row (or the previous at the end) and shows the undo snackbar. _Annuler_ restores and reselects it.

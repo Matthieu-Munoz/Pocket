@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { useOnline } from "@/ui/pocket/use-online";
+import { buttonClasses } from "./button";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import { iconButtonClasses } from "./icon-button";
@@ -37,11 +38,18 @@ export type MenuProps = {
   /** The trigger's accessible name; _Plus d’actions_ for `more_vert`. */
   label?: string;
   icon?: IconName;
+  /**
+   * A labelled menu button instead of the icon button: the icon, these
+   * words (its accessible name) and `expand_more`, which turns 180° while
+   * open, as on a select trigger (accounts.md § Web layout, _+ Ajouter ▾_).
+   */
+  text?: string;
   className?: string;
 };
 
 /**
- * Overflow actions in a popover menu anchored to an icon button
+ * Overflow actions in a popover menu anchored to an icon button (or, with
+ * `text`, a labelled tonal button)
  * (system-components § Menus and selects). Arrow keys, Home/End and the
  * first letter (type-ahead) move; Escape and outside clicks close
  * (popover="auto"). Items fade in `stagger-menu` apart (`.pocket-menu`).
@@ -50,6 +58,7 @@ export function Menu({
   items,
   label = "Plus d’actions",
   icon = "more_vert",
+  text,
   className,
 }: MenuProps) {
   const id = useId();
@@ -186,16 +195,37 @@ export function Menu({
         ref={triggerRef}
         id={triggerId}
         type="button"
-        aria-label={label}
+        aria-label={text ? undefined : label}
         aria-haspopup="menu"
         aria-expanded={open}
         popoverTarget={menuId}
         onKeyDown={onTriggerKeyDown}
-        className={iconButtonClasses("standard", className)}
+        className={
+          text
+            ? buttonClasses({ variant: "tonal", className })
+            : iconButtonClasses("standard", className)
+        }
         style={{ anchorName: anchor } as CSSProperties}
       >
-        <Icon name={icon} />
-        <PlainTooltip label={label} />
+        {text ? (
+          <>
+            <Icon name={icon} size={20} />
+            {text}
+            <Icon
+              name="expand_more"
+              size={20}
+              className={cx(
+                "motion-safe:transition-transform motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-spatial-fast",
+                open && "rotate-180",
+              )}
+            />
+          </>
+        ) : (
+          <>
+            <Icon name={icon} />
+            <PlainTooltip label={label} />
+          </>
+        )}
       </button>
       <div
         ref={menuRef}

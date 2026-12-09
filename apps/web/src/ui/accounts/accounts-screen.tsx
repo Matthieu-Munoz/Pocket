@@ -230,6 +230,22 @@ export function AccountsScreen({
     void refreshPendingBadge();
   };
 
+  /** An account row's menu (pocket-components § Account row): the detail's actions. */
+  const rowMenu = (account: AccountWithBalance): MenuItem[] => [
+    {
+      label: ACCOUNTS_COPY.correct.title,
+      icon: "account_balance_wallet",
+      writes: true,
+      onSelect: () => setCorrecting(account),
+    },
+    {
+      label: ACCOUNTS_COPY.archive,
+      icon: "archive",
+      writes: true,
+      onSelect: () => void archive(account),
+    },
+  ];
+
   // ---- header ----
   const addItems: MenuItem[] = [
     {
@@ -296,6 +312,7 @@ export function AccountsScreen({
     headingId,
     world,
     history,
+    leftovers: data.leftovers,
     onBack: () => startTransition(() => router.push("/accounts")),
   };
 
@@ -367,7 +384,9 @@ export function AccountsScreen({
           subtitle={ACCOUNTS_COPY.balancesAsOf(data.today)}
           actions={
             <>
-              <Menu items={addItems} icon="add" label="Ajouter" />
+              {/* _+ Ajouter ▾_ (accounts.md § Web layout): named by its
+                  words, unlike the sidebar's _Ajouter une dépense_. */}
+              <Menu items={addItems} icon="add" text="Ajouter" />
               {moreItems.length > 0 ? <Menu items={moreItems} /> : null}
             </>
           }
@@ -404,6 +423,7 @@ export function AccountsScreen({
                   <AccountRow
                     item={item}
                     selected={item.account.id === selectedId}
+                    menu={rowMenu(item.account)}
                   />
                 </li>
               ))}

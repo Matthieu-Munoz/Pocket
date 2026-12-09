@@ -1,4 +1,8 @@
-import { exampleIds } from "@pocket/shared/fixtures/example-world";
+import type { Transaction } from "@pocket/shared";
+import {
+  exampleIds,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { SnackbarProvider } from "@/ui/system/snackbar";
@@ -24,12 +28,32 @@ const text = (html: string) =>
     .replace(/−/g, "-")
     .replace(/\s+/g, " ");
 
-function render(selection: Selection = null, data: AccountsData = seed) {
+function render(
+  selection: Selection = null,
+  data: AccountsData = seed,
+  history: readonly Transaction[] = [],
+) {
   return renderToStaticMarkup(
     <SnackbarProvider>
-      <AccountsScreen data={data} selection={selection} history={[]} />
+      <AccountsScreen data={data} selection={selection} history={history} />
     </SnackbarProvider>,
   );
+}
+
+/** Every button's opening tag and its accessible name (aria-label, else its text). */
+function buttons(html: string) {
+  return [
+    ...html.matchAll(/<button([^>]*)>((?:(?!<\/button>).)*)<\/button>/g),
+  ].map(([, attrs = "", inner = ""]) => ({
+    attrs,
+    name:
+      /aria-label="([^"]*)"/.exec(attrs)?.[1] ??
+      text(
+        inner
+          .replace(/<span class="icon[^"]*"[^>]*>[^<]*<\/span>/g, "")
+          .replace(/<span role="tooltip"[^>]*>[^<]*<\/span>/g, ""),
+      ).trim(),
+  }));
 }
 
 describe("Comptes (accounts.md § Web layout)", () => {
@@ -79,6 +103,43 @@ describe("Comptes (accounts.md § Web layout)", () => {
     expect(quiet).not.toContain("Virements à faire");
   });
 
+  it("adds from a labelled Ajouter menu button, not an icon named like the sidebar's", () => {
+    const add = buttons(html).filter((b) => b.name === "Ajouter");
+    expect(add).toHaveLength(1);
+    expect(add[0]?.attrs).toContain('aria-haspopup="menu"');
+    expect(add[0]?.attrs).not.toContain("aria-label");
+  });
+
+  it("gives each account row its menu, named after the account", () => {
+    const names = buttons(html).map((b) => b.name);
+    for (const name of [
+      "Compte courant",
+      "Livret A",
+      "Carte titres-restaurant",
+      "Espèces",
+    ]) {
+      expect(names).toContain(`Plus d’actions pour ${name}`);
+    }
+    // Loans have no row menu (pocket-components § Loan row).
+    expect(names).not.toContain("Plus d’actions pour Prêt auto");
+  });
+
+  it("no two buttons on the page share a name (menu items are named in their menu)", () => {
+    const names = buttons(html)
+      .filter((b) => !b.attrs.includes('role="menuitem"'))
+      .map((b) => b.name);
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+  });
+
+  it("lets names wrap: no row cuts a name", () => {
+    const row = /<a[^>]*href="\/accounts\/[^"]*"[^>]*>((?:(?!<\/a>).)*)<\/a>/g;
+    const rows = [...html.matchAll(row)];
+    expect(rows.length).toBeGreaterThan(4);
+    for (const [, inner = ""] of rows) {
+      expect(inner).not.toContain("truncate");
+    }
+  });
+
   it("shows the empty pots state", () => {
     const none = text(render(null, { ...seed, pots: [] }));
     expect(none).toContain("Pas encore de poche");
@@ -110,6 +171,23 @@ describe("the details", () => {
     );
     expect(flat).toContain("Mensualité");
     expect(flat).toContain("Corriger le reste à payer");
+  });
+
+  it("a loan payment: automatique, then the bolt, and nothing cut", () => {
+    const payment = exampleWorld.transactions.filter(
+      (t) => t.id === exampleIds.transactions.pretAuto,
+    );
+    const html = render(
+      { kind: "loan", id: exampleIds.accounts.pretAuto },
+      seed,
+      payment,
+    );
+    expect(html).toMatch(
+      /automatique\u00a0(?:<\/?span[^>]*>)*<span class="icon[^"]*"[^>]*>bolt</,
+    );
+    const history = html.slice(html.indexOf(">Paiements<"));
+    expect(history).toContain("Compte courant");
+    expect(history).not.toContain("truncate");
   });
 });
 

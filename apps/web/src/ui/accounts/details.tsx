@@ -9,6 +9,7 @@ import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
@@ -18,7 +19,12 @@ import {
   PENDING_ANCHOR,
   type PotDetail,
 } from "./accounts-view";
-import { type HistorySubject, historyDays } from "./history";
+import {
+  type HistoryRow,
+  type HistorySubject,
+  historyDays,
+  type LeftoverMonths,
+} from "./history";
 import { PotAvatar, PotBar } from "./parts";
 
 /**
@@ -79,19 +85,54 @@ function Section({
   );
 }
 
+/**
+ * A row's second line: the pieces joined with _, _, each meta icon right
+ * after its words (`bolt` after _automatique_), as on Activity's rows. It
+ * wraps; nothing is cut.
+ */
+function Secondary({ segments }: { segments: HistoryRow["segments"] }) {
+  return (
+    <span className="text-body-medium text-on-surface-variant">
+      {segments.map((segment, i) => {
+        const last = i === segments.length - 1;
+        const icon = segment.icon ? (
+          <Icon
+            name={segment.icon}
+            size={18}
+            className="inline-block align-text-bottom"
+          />
+        ) : null;
+        return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: segments keep their order
+          <span key={i}>
+            {segment.iconBefore ? icon : null}
+            {segment.iconBefore && icon ? "\u00a0" : null}
+            {segment.text}
+            {!segment.iconBefore && icon ? "\u00a0" : null}
+            {segment.iconBefore ? null : icon}
+            {last ? null : ", "}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
 /** _Historique_ (or _Paiements_): days, then rows signed both ways. */
 function History({
   title,
   transactions,
   subject,
   world,
+  leftovers,
 }: {
   title: string;
   transactions: readonly Transaction[];
   subject: HistorySubject;
   world: ActivityWorld;
+  leftovers: LeftoverMonths;
 }) {
-  const days = historyDays(transactions, subject, world);
+  const days = historyDays(transactions, subject, world, leftovers);
   if (days.length === 0) return null;
   return (
     <Section title={title}>
@@ -109,13 +150,11 @@ function History({
                 <span aria-hidden className="contents">
                   <RowAvatarView avatar={row.avatar} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-body-large text-on-surface">
+                    <span className="text-body-large text-on-surface">
                       {row.primary}
                     </span>
-                    {row.secondary ? (
-                      <span className="truncate text-body-medium text-on-surface-variant">
-                        {row.secondary}
-                      </span>
+                    {row.segments.length > 0 ? (
+                      <Secondary segments={row.segments} />
                     ) : null}
                   </span>
                   <MoneyText cents={row.cents} sign={row.sign} inRow />
@@ -158,6 +197,8 @@ export type DetailContext = {
   headingId: string;
   world: ActivityWorld;
   history: readonly Transaction[];
+  /** Transfers that moved a closed month's leftover: _reste de novembre_. */
+  leftovers: LeftoverMonths;
   onBack: () => void;
 };
 
@@ -259,6 +300,7 @@ export function AccountDetailPane({
         transactions={ctx.history}
         subject={{ kind: "account", id: account.id }}
         world={ctx.world}
+        leftovers={ctx.leftovers}
       />
     </>
   );
@@ -410,6 +452,7 @@ export function PotDetailPane({
         transactions={ctx.history}
         subject={{ kind: "pot", id: pot.id }}
         world={ctx.world}
+        leftovers={ctx.leftovers}
       />
     </>
   );
@@ -492,6 +535,7 @@ export function LoanDetailPane({
         transactions={ctx.history}
         subject={{ kind: "loan", id: loan.id }}
         world={ctx.world}
+        leftovers={ctx.leftovers}
       />
     </>
   );

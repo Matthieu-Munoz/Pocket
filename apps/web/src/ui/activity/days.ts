@@ -34,6 +34,23 @@ const WEEKDAYS = [
 
 export const BEFORE_POCKET = "Avant Pocket";
 
+/**
+ * Activity's order, newest first: by date, then when it was entered, then
+ * the id (uuid v7, so the later one first). The list API sorts the same way
+ * (`NEWEST_FIRST` in services/transactions.ts), so a list merged on the
+ * client reads like one the server sent.
+ */
+export function newestFirst(
+  a: Pick<Transaction, "date" | "createdAt" | "id">,
+  b: Pick<Transaction, "date" | "createdAt" | "id">,
+): number {
+  return (
+    b.date.localeCompare(a.date) ||
+    b.createdAt.localeCompare(a.createdAt) ||
+    (a.id < b.id ? 1 : a.id > b.id ? -1 : 0)
+  );
+}
+
 /** _mardi 8 décembre_, _mardi 1er décembre_, with the year when it isn't today's. Lower case. */
 export function dateWords(date: IsoDate, today: IsoDate): string {
   const [year, month, day] = parseIsoDate(date);

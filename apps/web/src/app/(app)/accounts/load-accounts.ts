@@ -30,9 +30,14 @@ import { listLines } from "@/server/services/lines";
 import { loadWithRules } from "@/server/services/months";
 import { getSettingsResponse } from "@/server/services/settings";
 import { listTransactions } from "@/server/services/transactions";
-import { listPendingTransfers } from "@/server/services/transfers";
+import {
+  allPendingTransfers,
+  listPendingTransfers,
+} from "@/server/services/transfers";
 import { serverToday } from "@/server/today";
 import type { AccountsData, Selection } from "@/ui/accounts/accounts-view";
+import { leftoverMonths } from "@/ui/accounts/history";
+import { newestFirst } from "@/ui/activity/days";
 
 const { accounts, pots } = schema;
 
@@ -60,17 +65,19 @@ export async function loadAccountsData(): Promise<AccountsData> {
       listLines(db, { archived: true }),
       loadBalanceInputs(db),
     ]);
-  const [accountRows, potRows, { transfers: pending }] = await Promise.all([
-    db
-      .select()
-      .from(accounts)
-      .orderBy(...listOrder(accounts)),
-    db
-      .select()
-      .from(pots)
-      .orderBy(...listOrder(pots)),
-    listPendingTransfers(db),
-  ]);
+  const [accountRows, potRows, { transfers: pending }, allPending] =
+    await Promise.all([
+      db
+        .select()
+        .from(accounts)
+        .orderBy(...listOrder(accounts)),
+      db
+        .select()
+        .from(pots)
+        .orderBy(...listOrder(pots)),
+      listPendingTransfers(db),
+      allPendingTransfers(db),
+    ]);
   const [allAccounts, allPots] = await Promise.all([
     withAccountBalances(db, accountRows, inputs),
     withPotBalances(db, potRows, inputs),
@@ -133,6 +140,7 @@ export async function loadAccountsData(): Promise<AccountsData> {
     loans,
     instalments,
     expenses,
+    leftovers: leftoverMonths(allPending),
   };
 }
 
@@ -167,11 +175,7 @@ export async function loadHistory(
         list({ accountId: [selection.id] }),
       ]);
       const unique = new Map([...payments, ...own].map((tx) => [tx.id, tx]));
-      return [...unique.values()].sort(
-        (a, b) =>
-          b.date.localeCompare(a.date) ||
-          b.createdAt.localeCompare(a.createdAt),
-      );
+      return [...unique.values()].sort(newestFirst);
     }
   }
 }
