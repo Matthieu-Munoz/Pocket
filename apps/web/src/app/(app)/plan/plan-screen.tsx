@@ -637,14 +637,7 @@ export function PlanScreen(props: PlanScreenProps) {
         />
       ) : (
         <>
-          {setupHref ? (
-            // R37: until Home exists, setup left halfway is resumed from here.
-            <div className="pt-2">
-              <Button variant="text" href={setupHref} className="-ms-3">
-                Reprendre les premiers pas
-              </Button>
-            </div>
-          ) : null}
+          {/* Setup left halfway is resumed from Home (R37 ended with Phase 3). */}
           {view.groups.map(({ group, rows, total }) => {
             const expanded = !collapsed.has(group.id);
             const activeLines = lines.filter(

@@ -46,7 +46,7 @@ export function SetupStepPage({ step }: { step: SetupPhaseStep }) {
 async function SetupStepContent({ step }: { step: SetupPhaseStep }) {
   const data = await loadPlanData();
   // Never again once finished (setup.md § Entry points).
-  if (data.settings.setupDoneAt !== null) redirect("/plan");
+  if (data.settings.setupDoneAt !== null) redirect("/");
 
   // Before step 1 is saved, the start day step 1 offers (the 5th).
   const rules = data.hasRules

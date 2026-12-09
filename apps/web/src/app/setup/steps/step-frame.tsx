@@ -61,7 +61,7 @@ export type StepData = {
 /**
  * Moving between steps: _Continuer_ runs the step's save, then stores the
  * next step (`PATCH setup`) and opens it; the last step (_Commencer_)
- * finishes setup and opens Plan (Home from Phase 3). A failed save keeps the step and its values, and its message
+ * finishes setup and opens Home. A failed save keeps the step and its values, and its message
  * shows at the top of the step with _Réessayer_ (R13): render `errorBox`
  * above the step's fields.
  */
@@ -90,7 +90,7 @@ export function useSetupNav(step: SetupPhaseStep) {
           router.push(`/setup/${next}`);
         } else {
           await api.setupPatch({ body: { done: true } });
-          router.push("/plan");
+          router.push("/");
         }
         router.refresh();
       } catch (error) {

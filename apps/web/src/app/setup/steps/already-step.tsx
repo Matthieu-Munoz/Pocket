@@ -1,6 +1,6 @@
 "use client";
 
-import type { Cents, Id } from "@pocket/shared";
+import { type Cents, formatMoney, type Id } from "@pocket/shared";
 import { useId, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { planContext } from "@/ui/plan/plan-view";
@@ -17,15 +17,16 @@ import {
   preChecked,
   rowLabel,
 } from "../already";
+import { alreadyPreview } from "../preview";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 
 /**
- * Step 6, _Avant Pocket_ (setup.md § Step 6, without the _Reste à dépenser
- * aujourd’hui_ preview): the dated lines due so far this month, those due
- * before today checked, each amount editable (ink once checked, pencil
- * otherwise); the day-to-day total, detailed per line on demand (the rest
- * counts hors plan). _Commencer_ records them as before-Pocket entries and
- * finishes setup; _Passer_ finishes without.
+ * Step 6, _Avant Pocket_ (setup.md § Step 6): the dated lines due so far
+ * this month, those due before today checked, each amount editable (ink once
+ * checked, pencil otherwise); the day-to-day total, detailed per line on
+ * demand (the rest counts hors plan); _Reste à dépenser aujourd’hui_ as Home
+ * will show it. _Commencer_ records them as before-Pocket entries and
+ * finishes setup on Home; _Passer_ finishes without.
  */
 export function AlreadyStep(props: StepData) {
   const { today } = props;
@@ -62,6 +63,13 @@ export function AlreadyStep(props: StepData) {
     () => new Map(),
   );
   const saving = busy !== null;
+  // What Home will show once setup is done, as the step stands.
+  const preview = alreadyPreview(
+    rows,
+    { checked, amounts, total, detail, byLine },
+    { ...ctx, pots: props.pots, accounts: props.accounts },
+    today,
+  );
   const fieldId = (lineId: Id) => `${uid}-amount-${lineId}`;
 
   const toggle = <T,>(set: ReadonlySet<T>, value: T, on: boolean) => {
@@ -220,6 +228,21 @@ export function AlreadyStep(props: StepData) {
             </div>
           </>
         ) : null}
+      </section>
+
+      <section
+        aria-labelledby={`${uid}-preview`}
+        className="flex flex-col gap-1"
+      >
+        <h2
+          id={`${uid}-preview`}
+          className="text-title-small text-on-surface-variant"
+        >
+          Reste à dépenser aujourd’hui
+        </h2>
+        <p className="text-amount-title num-ink text-ink">
+          {formatMoney(preview, { centsMode: "always" })}
+        </p>
       </section>
 
       <StepButtons

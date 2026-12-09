@@ -24,6 +24,7 @@ import { api, apiErrorMessage } from "@/lib/api";
 import { DayHeader, MonthHeader } from "@/ui/activity/day-header";
 import { type DayGroup, groupDays, groupMonths } from "@/ui/activity/days";
 import { FilterBar } from "@/ui/activity/filter-bar";
+import { LineHeader, type LineHeaderData } from "@/ui/activity/line-header";
 import {
   type ActivityQuery,
   activityHref,
@@ -55,6 +56,8 @@ import type { ActivityData } from "./load-activity";
 export type ActivityScreenProps = {
   query: ActivityQuery;
   data: ActivityData;
+  /** Filtered by one spending line: its progress header (activity.md § Filtered by a line). */
+  lineHeader?: LineHeaderData | null;
 };
 
 /** List-detail from large (R9). */
@@ -100,7 +103,11 @@ type Section = { key: string; title: string | null; days: DayGroup[] };
 /** No second page loaded: one array, so the memos that read it hold. */
 const NO_ROWS: readonly Transaction[] = [];
 
-export function ActivityScreen({ query, data }: ActivityScreenProps) {
+export function ActivityScreen({
+  query,
+  data,
+  lineHeader,
+}: ActivityScreenProps) {
   const router = useRouter();
   const snackbar = useSnackbar();
   const online = useOnline();
@@ -749,6 +756,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
             tags={data.tags}
             onChange={(next) => go(next)}
           />
+          {lineHeader ? <LineHeader data={lineHeader} /> : null}
           {searching && data.summary ? (
             // Announced as filters change (activity.md § Accessibility).
             <p

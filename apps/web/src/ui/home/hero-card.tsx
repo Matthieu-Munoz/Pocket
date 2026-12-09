@@ -1,0 +1,308 @@
+"use client";
+
+import {
+  type BreakdownView,
+  type HeroView,
+  HOME_COPY,
+  type MonthKey,
+} from "@pocket/shared";
+import Link from "next/link";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
+import { Icon } from "@/ui/system/icon";
+import { PocketShape } from "@/ui/system/pocket-shape";
+
+/** `785` and `,65 €`: the cents take the half-size hero style. */
+export function heroParts(text: string): { euros: string; cents: string } {
+  const comma = text.lastIndexOf(",");
+  return comma < 0
+    ? { euros: text, cents: "" }
+    : { euros: text.slice(0, comma), cents: text.slice(comma) };
+}
+
+/** Steps down with the card's width to the hero style's floor (shrink-to-fit). */
+const HERO_SIZE: CSSProperties = {
+  fontSize:
+    "clamp(var(--text-amount-hero--min-font-size), 18cqi, var(--text-amount-hero))",
+  lineHeight: 1.05,
+};
+const CENTS_SIZE: CSSProperties = {
+  fontSize:
+    "clamp(calc(var(--text-amount-hero--min-font-size) / 2), 9cqi, var(--text-amount-hero-cents))",
+  lineHeight: 1.05,
+};
+
+/** The hero's figure: on its swipe (current month, positive), on the card, or in pencil. */
+function Figure({ view }: { view: HeroView }) {
+  const { euros, cents } = heroParts(view.text);
+  const pencil = view.look === "pencil";
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        "relative isolate inline-block whitespace-nowrap",
+        view.look === "swipe" && "mx-3 my-2",
+      )}
+    >
+      {view.look === "swipe" ? (
+        // The highlighter: tilted −2°, hand-drawn corners, drawn in from its
+        // start edge on arrival (a clip, never a scale); reduced motion: there.
+        <span className="absolute -inset-x-3 -inset-y-2 -z-10 -rotate-2 bg-hero-swipe [border-radius:0.5rem_0.9rem_0.6rem_1rem/0.8rem_0.5rem_0.9rem_0.6rem] [clip-path:inset(0)] motion-safe:transition-[clip-path] motion-safe:duration-(--duration-spatial-slow) motion-safe:ease-spatial-slow motion-safe:starting:[clip-path:inset(0_100%_0_0)]" />
+      ) : null}
+      <span
+        className={cx(
+          view.look === "swipe" && "text-on-hero-swipe",
+          view.look === "ink" && "text-on-brand",
+          // Planned: slanted, brandPencil, the hero's pencil weight.
+          pencil && "text-brand-pencil",
+        )}
+      >
+        <span
+          className={cx(
+            "text-amount-hero",
+            pencil &&
+              "font-(--pencil-amount-hero-font-weight) [font-variation-settings:var(--pencil-amount-hero-font-variation-settings)]",
+          )}
+          style={HERO_SIZE}
+        >
+          {euros}
+        </span>
+        {cents ? (
+          <span
+            className={cx(
+              "text-amount-hero-cents",
+              pencil &&
+                "font-(--pencil-amount-hero-cents-font-weight) [font-variation-settings:var(--pencil-amount-hero-cents-font-variation-settings)]",
+            )}
+            style={CENTS_SIZE}
+          >
+            {cents}
+          </span>
+        ) : null}
+      </span>
+    </span>
+  );
+}
+
+/** A breakdown row's destination (rows tap through to Plan or Activity). */
+function rowHref(
+  target: "plan" | "activity" | "close" | null,
+  month: MonthKey,
+): string | null {
+  if (target === "plan") return `/plan?month=${month}`;
+  if (target === "activity") return `/activity?month=${month}`;
+  // The close summary arrives with the month close (Phase 5).
+  return null;
+}
+
+/**
+ * The hero card (pocket-components § Hero amount, § Summary figures): the
+ * screen's one brand surface, its label, the figure (a button that opens
+ * _D’où vient ce chiffre_, a popover anchored to it), per day and this
+ * week, or the state's sentence, status line and one on-brand text button.
+ * A polite live region says the new figure once after it changes.
+ */
+export function HeroCard({
+  view,
+  breakdown,
+  month,
+  onMove,
+}: {
+  view: HeroView;
+  /** Null: the figure isn't a button (a closed or future month). */
+  breakdown: BreakdownView | null;
+  month: MonthKey;
+  onMove: () => void;
+}) {
+  const id = useId();
+  const popoverId = `${id}-detail`;
+  const titleId = `${id}-detail-title`;
+  const anchor = `--hero${id.replace(/[^a-zA-Z0-9]/g, "")}`;
+  const announced = useAnnouncement(view.text);
+
+  const figure = <Figure view={view} />;
+  const trigger = (content: ReactNode, label: string, className?: string) =>
+    breakdown ? (
+      // Named by its spoken text (the drawn figure is hidden from it), so the
+      // name says the amount the way it is read, not "785,65 €".
+      <button
+        type="button"
+        popoverTarget={popoverId}
+        aria-description={HOME_COPY.details}
+        aria-haspopup="dialog"
+        className={cx(
+          "state-layer -mx-2 min-h-touch-target rounded-medium px-2 text-start focus-visible:outline-on-brand",
+          className,
+        )}
+      >
+        {content}
+        <span className="sr-only">{label}</span>
+      </button>
+    ) : (
+      <div className={cx("-mx-2 px-2", className)}>
+        {content}
+        <span className="sr-only">{label}</span>
+      </div>
+    );
+
+  return (
+    <PocketShape
+      tone="brand"
+      topRadius={16}
+      className="flex flex-col items-start px-4 pt-6 pb-14 [container-type:inline-size] medium:px-6"
+    >
+      <h2 className="text-label-large text-on-brand">{view.label}</h2>
+      <div className="mt-2" style={{ anchorName: anchor } as CSSProperties}>
+        {trigger(figure, view.spoken)}
+      </div>
+      {view.summary ? (
+        <div className="mt-5">
+          {trigger(
+            <span
+              aria-hidden
+              className="flex flex-wrap items-baseline gap-x-6 gap-y-1"
+            >
+              <span className="flex items-baseline gap-1">
+                <span className="text-amount-title num-ink text-on-brand">
+                  {view.summary.perDay}
+                </span>
+                <span className="text-body-medium text-brand-pencil">
+                  {HOME_COPY.perDay}
+                </span>
+              </span>
+              {view.summary.week ? (
+                <span className="flex items-baseline gap-1">
+                  <span className="text-amount-title num-ink text-on-brand">
+                    {view.summary.week}
+                  </span>
+                  <span className="text-body-medium text-brand-pencil">
+                    {HOME_COPY.thisWeek}
+                  </span>
+                </span>
+              ) : null}
+            </span>,
+            view.summary.spoken,
+            "py-2",
+          )}
+        </div>
+      ) : null}
+      {view.sentence ? (
+        <p
+          className={cx(
+            "text-body-large text-brand-pencil",
+            view.summary ? "mt-2" : "mt-5",
+          )}
+        >
+          {view.sentence}
+        </p>
+      ) : null}
+      {view.status ? (
+        <p className="mt-5 text-body-large text-brand-pencil">{view.status}</p>
+      ) : null}
+      {view.lateChange ? (
+        <p className="mt-1 flex items-center gap-1 text-body-medium text-brand-pencil">
+          <Icon name="edit_calendar" size={18} />
+          {view.lateChange}
+        </p>
+      ) : null}
+      {view.button === "move" ? (
+        <Button
+          variant="text"
+          tone="onBrand"
+          icon="swap_vert"
+          writes
+          aria-haspopup="dialog"
+          className="-ms-3 mt-2"
+          onClick={onMove}
+        >
+          {HOME_COPY.move}
+        </Button>
+      ) : null}
+      <p className="sr-only" role="status" aria-live="polite">
+        {announced}
+      </p>
+      {breakdown ? (
+        <div
+          id={popoverId}
+          popover="auto"
+          role="dialog"
+          aria-labelledby={titleId}
+          className="pocket-menu w-[min(22.5rem,calc(100vw-2rem))] rounded-large bg-surface-container p-4 text-on-surface shadow-level2"
+          style={{ positionAnchor: anchor } as CSSProperties}
+        >
+          <h2 id={titleId} className="mb-2 text-title-medium">
+            {breakdown.title}
+          </h2>
+          <ul className="flex flex-col">
+            {breakdown.rows.map((row) => {
+              const href = rowHref(row.target, month);
+              const last = row.key === "left";
+              return (
+                <li
+                  key={row.key}
+                  className={cx(
+                    "relative flex min-h-12 items-center justify-between gap-4 rounded-small px-2",
+                    last && "mt-1 border-t border-divider pt-1",
+                    row.key === "beforePocket" &&
+                      "ps-6 text-on-surface-variant",
+                  )}
+                >
+                  {href ? (
+                    <Link
+                      href={href}
+                      aria-label={row.spoken}
+                      className="state-layer absolute inset-0 rounded-small"
+                    />
+                  ) : (
+                    <span className="sr-only">{row.spoken}</span>
+                  )}
+                  <span
+                    aria-hidden
+                    className={last ? "text-title-small" : "text-body-medium"}
+                  >
+                    {row.label}
+                  </span>
+                  <span
+                    aria-hidden
+                    className={cx(
+                      "num-ink text-ink whitespace-nowrap",
+                      last ? "text-amount-body" : "text-amount-small",
+                    )}
+                  >
+                    {row.text}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          {breakdown.perDay || breakdown.week ? (
+            <div className="mt-2 flex flex-col gap-1 px-2 text-body-medium text-on-surface-variant">
+              {breakdown.perDay ? <p>{breakdown.perDay}</p> : null}
+              {breakdown.week ? <p>{breakdown.week}</p> : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </PocketShape>
+  );
+}
+
+/** The figure to announce: empty on arrival, the new text once after a change. */
+function useAnnouncement(text: string): string {
+  const first = useRef(text);
+  const [said, setSaid] = useState("");
+  useEffect(() => {
+    if (text === first.current) return;
+    first.current = text;
+    setSaid(text);
+  }, [text]);
+  return said;
+}

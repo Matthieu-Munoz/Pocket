@@ -2,10 +2,11 @@
 //
 //   pnpm --filter @pocket/web e2e [playwright args]
 //
-// Needs the shared test Postgres (scripts/swarm/test-db.sh up). Creates a fresh
-// migrated database, picks a free port, runs `playwright test` with
-// DATABASE_URL and E2E_PORT set (they override apps/web/.env.local), and
-// drops the database afterwards.
+// Needs the shared test Postgres (scripts/swarm/test-db.sh up). Runs
+// `playwright test` twice, each pass on a fresh migrated database and a free
+// port (DATABASE_URL and E2E_PORT override apps/web/.env.local), dropping the
+// database afterwards: first every spec but Home's, from an empty database;
+// then Home's, on the seeded example world with POCKET_TODAY=2026-12-10.
 import { spawn } from "node:child_process";
 import { registerHooks } from "node:module";
 import { createServer } from "node:net";
@@ -52,41 +53,82 @@ function freePort(): Promise<number> {
   });
 }
 
-let testDb: Awaited<ReturnType<typeof createTestDb>>;
-try {
-  testDb = await createTestDb();
-} catch (error) {
-  process.stderr.write(
-    `e2e: cannot create the test database (${String(error)}).\n` +
-      "Start the test Postgres with scripts/swarm/test-db.sh up.\n",
-  );
-  process.exit(1);
-}
+const cwd = fileURLToPath(new URL("..", import.meta.url));
 
-let code = 1;
-try {
-  const port = await freePort();
-  const cwd = fileURLToPath(new URL("..", import.meta.url));
-  code = await new Promise<number>((resolve) => {
-    const child = spawn(
-      "pnpm",
-      ["exec", "playwright", "test", ...process.argv.slice(2)],
-      {
-        cwd,
-        stdio: "inherit",
-        env: {
-          ...process.env,
-          DATABASE_URL: testDb.url,
-          E2E_PORT: String(port),
-        },
-      },
-    );
+function run(
+  command: string,
+  args: string[],
+  env: Record<string, string>,
+): Promise<number> {
+  return new Promise<number>((resolve) => {
+    const child = spawn(command, args, {
+      cwd,
+      stdio: "inherit",
+      env: { ...process.env, ...env },
+    });
     child.on("exit", (exitCode, signal) =>
       resolve(exitCode ?? (signal ? 1 : 0)),
     );
     child.on("error", () => resolve(1));
   });
-} finally {
-  await testDb.drop();
 }
-process.exit(code);
+
+async function withTestDb(
+  body: (url: string) => Promise<number>,
+): Promise<number> {
+  let testDb: Awaited<ReturnType<typeof createTestDb>>;
+  try {
+    testDb = await createTestDb();
+  } catch (error) {
+    process.stderr.write(
+      `e2e: cannot create the test database (${String(error)}).\n` +
+        "Start the test Postgres with scripts/swarm/test-db.sh up.\n",
+    );
+    return 1;
+  }
+  try {
+    return await body(testDb.url);
+  } finally {
+    await testDb.drop();
+  }
+}
+
+// Arguments go to both passes; a filter that matches nothing in one pass
+// leaves it empty, which is not a failure.
+const playwright = [
+  "exec",
+  "playwright",
+  "test",
+  "--pass-with-no-tests",
+  ...process.argv.slice(2),
+];
+
+// Pass 1: the specs that start from an empty database (Premiers pas) and
+// those that run on the plan it leaves.
+const first = await withTestDb(async (url) =>
+  run("pnpm", playwright, {
+    DATABASE_URL: url,
+    E2E_PORT: String(await freePort()),
+  }),
+);
+
+// Pass 2: Home's golden figures, on the example world seeded fresh and the
+// clock pinned to its Thursday 10 December 2026 (`E2E_HOME` picks the
+// project). Its own server, after the first one stopped: one `next dev` per
+// app directory at a time.
+const home = await withTestDb(async (url) => {
+  const seeded = await run(
+    "pnpm",
+    ["--filter", "@pocket/db", "--silent", "seed"],
+    { DATABASE_URL: url },
+  );
+  if (seeded !== 0) return seeded;
+  return run("pnpm", playwright, {
+    DATABASE_URL: url,
+    E2E_PORT: String(await freePort()),
+    E2E_HOME: "1",
+    POCKET_TODAY: "2026-12-10",
+  });
+});
+
+process.exit(first !== 0 ? first : home);

@@ -1,0 +1,369 @@
+// Home on the example world (home.md), the clock pinned to Thursday
+// 10 December 2026 by scripts/e2e.ts's second pass: the golden figures,
+// validate, skip and move money with their undo, axe on each state, and the
+// screenshots of every Phase 3 state.
+import { mkdirSync } from "node:fs";
+import type { Locator, Page } from "@playwright/test";
+import { createDb, sql } from "@pocket/db";
+import { expect, expectAccessible, test } from "./fixtures";
+
+const SHOTS = "/private/tmp/pocket-shots/p3-web-home";
+
+test.describe.configure({ mode: "serial" });
+
+/** The hero card: its label is the card's heading. */
+function hero(page: Page, label = "Reste à dépenser"): Locator {
+  return page
+    .getByRole("heading", { name: label, exact: true })
+    .locator("xpath=..");
+}
+
+/** The hero's figure (Playwright folds the no-break spaces). */
+async function expectHero(page: Page, amount: string) {
+  await expect(hero(page)).toContainText(amount);
+}
+
+async function settle(page: Page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addStyleTag({
+    content: "nextjs-portal { display: none !important; }",
+  });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+}
+
+async function shoot(page: Page, name: string) {
+  mkdirSync(SHOTS, { recursive: true });
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await settle(page);
+      await page.screenshot({
+        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        fullPage: true,
+      });
+    }
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+}
+
+/** A row of a Home section, by the line's name. */
+function row(page: Page, section: string, name: string): Locator {
+  return page
+    .getByRole("region", { name: section })
+    .getByRole("listitem")
+    .filter({ hasText: name });
+}
+
+function snackbar(page: Page): Locator {
+  return page.getByRole("status").filter({ hasText: /\S/ }).last();
+}
+
+test("the golden figures for décembre", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle(/Accueil/);
+  await expectHero(page, "785,65 €");
+  await expect(hero(page)).toContainText("30,21 €");
+  await expect(hero(page)).toContainText("120,86 €");
+  await expect(
+    page.getByRole("heading", { name: "Dépenses courantes" }),
+  ).toBeVisible();
+  await expect(row(page, "Dépenses courantes", "Sorties")).toContainText(
+    "20 € de plus que prévu",
+  );
+  await expect(row(page, "Dépenses courantes", "Cadeaux")).toContainText(
+    "dont 30 € reportés de novembre",
+  );
+  await expect(row(page, "À venir ce mois-ci", "Électricité")).toContainText(
+    "68 €",
+  );
+  await expect(row(page, "Hors plan", "Hors plan")).toContainText("42,50 €");
+  await expectAccessible(page, "Home, décembre");
+  await shoot(page, "current");
+});
+
+test("D’où vient ce chiffre", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Reste à dépenser/ }).click();
+  const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
+  await expect(detail).toBeVisible();
+  await expectAccessible(page, "Home, breakdown");
+  await page.keyboard.press("Escape");
+  await expect(detail).toBeHidden();
+});
+
+test("validate Électricité at 71,20 €, then Annuler", async ({ page }) => {
+  await page.goto("/");
+  await row(page, "À venir ce mois-ci", "Électricité")
+    .getByRole("button", { name: /^Valider/ })
+    .click();
+  const dialog = page.getByRole("dialog", { name: /Valider/ });
+  await expect(dialog.getByLabel("Montant réel")).toHaveValue("68");
+  await expect(dialog).toContainText("Prévu : 68 €");
+  await expectAccessible(page, "Home, Valider");
+  await dialog.getByLabel("Montant réel").fill("71,20");
+  await dialog.getByRole("button", { name: "Valider" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(snackbar(page)).toContainText("Électricité validée : 71,20 €");
+  await expectHero(page, "782,45 €");
+  await expect(row(page, "À venir ce mois-ci", "Électricité")).toHaveCount(0);
+  await expectAccessible(page, "Home, validated");
+
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expectHero(page, "785,65 €");
+  await expect(row(page, "À venir ce mois-ci", "Électricité")).toBeVisible();
+});
+
+/**
+ * Runs `body`, then deletes the validations (`source = 'due'`) it left, so
+ * the next test starts from the golden figures whatever happened. Hands
+ * `body` a count of the live (not deleted) due transactions it added for a
+ * line's month.
+ */
+async function withDueCleanup(
+  body: (
+    dueCount: (line: string, month: string) => Promise<number>,
+  ) => Promise<void>,
+) {
+  const db = createDb(String(process.env.DATABASE_URL));
+  const ids = async () =>
+    (
+      await db.execute<{ id: string }>(
+        sql`select id from transactions where source = 'due'`,
+      )
+    ).map((r) => r.id);
+  const before = new Set(await ids());
+  try {
+    await body(async (line, month) => {
+      const rows = await db.execute<{ id: string }>(
+        sql`select t.id from transactions t
+            join lines l on l.id = t.line_id
+            where t.source = 'due' and t.deleted_at is null
+              and l.name = ${line}
+              and t.occurrence_month = ${month}`,
+      );
+      return rows.filter((r) => !before.has(r.id)).length;
+    });
+  } finally {
+    for (const id of await ids()) {
+      if (before.has(id)) continue;
+      await db.execute(
+        sql`delete from transaction_tags where transaction_id = ${id}`,
+      );
+      await db.execute(sql`delete from transactions where id = ${id}`);
+    }
+    await db.$client.end();
+  }
+}
+
+test("Réessayer after a lost answer validates once", async ({ page }) => {
+  await withDueCleanup(async (dueCount) => {
+    // The first POST reaches the server and commits, but its answer is lost.
+    let lost = false;
+    await page.route("**/api/due/validate", async (route) => {
+      if (lost) return route.continue();
+      lost = true;
+      await route.fetch();
+      await route.abort("failed");
+    });
+    await page.goto("/");
+    await row(page, "À venir ce mois-ci", "Électricité")
+      .getByRole("button", { name: /^Valider/ })
+      .click();
+    const dialog = page.getByRole("dialog", { name: /Valider/ });
+    await dialog.getByLabel("Montant réel").fill("71,20");
+    await dialog.getByRole("button", { name: "Valider" }).click();
+    const retry = dialog.getByRole("button", { name: "Réessayer" });
+    await expect(retry).toBeVisible();
+    expect(await dueCount("Électricité", "2026-12")).toBe(1);
+
+    await retry.click();
+    await expect(dialog).toBeHidden();
+    await expect(snackbar(page)).toContainText("Électricité validée : 71,20 €");
+    await expectHero(page, "782,45 €");
+    expect(await dueCount("Électricité", "2026-12")).toBe(1);
+
+    // Annuler removes the one transaction there is.
+    await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+    await expectHero(page, "785,65 €");
+    expect(await dueCount("Électricité", "2026-12")).toBe(0);
+  });
+});
+
+test("a validated row stays collapsed only in its own month", async ({
+  page,
+}) => {
+  await withDueCleanup(async () => {
+    await page.goto("/");
+    await row(page, "À venir ce mois-ci", "Électricité")
+      .getByRole("button", { name: /^Valider/ })
+      .click();
+    const dialog = page.getByRole("dialog", { name: /Valider/ });
+    await dialog.getByRole("button", { name: "Valider" }).click();
+    await expect(dialog).toBeHidden();
+    await expectHero(page, "785,65 €");
+    await expect(row(page, "À venir ce mois-ci", "Électricité")).toHaveCount(0);
+
+    // The same page, another month: janvier's Électricité is still due.
+    await page.getByRole("link", { name: "Mois suivant" }).click();
+    await expect(page).toHaveURL(/\?month=2027-01/);
+    await expect(hero(page, "Marge prévue")).toBeVisible();
+    const janvier = row(page, "À venir ce mois-ci", "Électricité");
+    await expect(janvier).toBeVisible();
+    await expect(janvier).toHaveCSS("opacity", "1");
+  });
+});
+
+test("skip Provision assurance auto, then Annuler", async ({ page }) => {
+  await page.goto("/");
+  const provision = row(page, "À venir ce mois-ci", "Provision assurance auto");
+  await provision.getByRole("button", { name: "Plus d’actions" }).click();
+  await expectAccessible(page, "Home, row menu");
+  await page.getByRole("menuitem", { name: "Pas ce mois-ci" }).click();
+  await expect(snackbar(page)).toContainText(
+    "Provision assurance auto : pas ce mois-ci",
+  );
+  await expectHero(page, "814,82 €");
+  await expect(provision).toHaveCount(0);
+  await expectAccessible(page, "Home, skipped");
+
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expectHero(page, "785,65 €");
+  await expect(provision).toBeVisible();
+});
+
+test("move 20 € from Cadeaux to Sorties, then Annuler", async ({ page }) => {
+  await page.goto("/");
+  const sorties = row(page, "Dépenses courantes", "Sorties");
+  await sorties
+    .getByRole("button", { name: "Prendre sur une autre ligne" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Montant")).toHaveValue("20");
+  await dialog.getByRole("radio", { name: /^Cadeaux/ }).check();
+  await expectAccessible(page, "Home, move money");
+  await dialog.getByRole("button", { name: /Cadeaux/ }).click();
+  await expect(dialog).toBeHidden();
+  await expect(snackbar(page)).toContainText(
+    "20 € pris sur Cadeaux pour Sorties",
+  );
+  await expect(sorties).toContainText("sur 80 €");
+  await expect(sorties).not.toContainText("de plus que prévu");
+  await expect(row(page, "Dépenses courantes", "Cadeaux")).toContainText(
+    "sur 130 €",
+  );
+  await expectHero(page, "785,65 €");
+  await expectAccessible(page, "Home, moved");
+
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expect(sorties).toContainText("sur 60 €");
+  await expect(row(page, "Dépenses courantes", "Cadeaux")).toContainText(
+    "sur 150 €",
+  );
+});
+
+test("a line row opens its operations with the line's header", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("link", { name: /^Sorties/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/activity\?.*line=/);
+  const header = page.getByRole("region", { name: "Sorties" });
+  await expect(header).toContainText("80,00 €");
+  await expect(header).toContainText("20 € de plus que prévu");
+  await expect(
+    header.getByRole("link", { name: "Modifier la ligne" }),
+  ).toHaveAttribute("href", /\/plan\?line=/);
+  await expect(
+    header.getByRole("button", { name: "Prendre sur une autre ligne" }),
+  ).toBeVisible();
+  await expectAccessible(page, "Activity, filtered by Sorties");
+  await shoot(page, "activity-line");
+});
+
+test("a closed month and a future one", async ({ page }) => {
+  await page.goto("/?month=2026-11");
+  await expect(hero(page, "Reste du mois")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "À venir ce mois-ci" }),
+  ).toHaveCount(0);
+  await expectAccessible(page, "Home, novembre (closed)");
+  await shoot(page, "closed");
+
+  await page.goto("/?month=2027-01");
+  await expect(hero(page, "Marge prévue")).toBeVisible();
+  await expectAccessible(page, "Home, janvier (future)");
+  await shoot(page, "future");
+});
+
+test("zero and negative", async ({ page }) => {
+  const db = createDb(String(process.env.DATABASE_URL));
+  const id = "0000e2e0-0000-4000-8000-000000000001";
+  const { accounts } = (await (
+    await page.request.get("/api/accounts")
+  ).json()) as { accounts: { id: string; kind: string }[] };
+  const account = accounts.find((a) => a.kind === "current") ?? accounts[0];
+  const spend = async (amount: number) => {
+    const put = await page.request.put(`/api/transactions/${id}`, {
+      data: {
+        type: "expense",
+        amount,
+        date: "2026-12-10",
+        accountId: account?.id,
+        description: "Imprévu",
+      },
+    });
+    expect(put.ok(), await put.text()).toBe(true);
+  };
+  try {
+    // Hors plan takes it all: exactly nothing left.
+    await spend(78565);
+    await page.goto("/");
+    await expectHero(page, "0 €");
+    await expectAccessible(page, "Home, zero");
+    await shoot(page, "zero");
+
+    // 100 € more than the plan: the hero offers to take it from a line.
+    await spend(88565);
+    await page.goto("/");
+    await expectHero(page, "100 €");
+    const take = page.getByRole("button", {
+      name: "Prendre sur une autre ligne",
+    });
+    await expect(take.first()).toBeVisible();
+    await expectAccessible(page, "Home, negative");
+    await shoot(page, "negative");
+  } finally {
+    await db.execute(
+      sql`delete from transaction_tags where transaction_id = ${id}`,
+    );
+    await db.execute(sql`delete from transactions where id = ${id}`);
+    await db.$client.end();
+  }
+});
+
+test("before setup: Prépare ton premier mois", async ({ page }) => {
+  const db = createDb(String(process.env.DATABASE_URL));
+  const [before] = await db.execute<{ setup_done_at: string | null }>(
+    sql`select setup_done_at from settings`,
+  );
+  try {
+    await db.execute(sql`update settings set setup_done_at = null`);
+    await page.goto("/");
+    await expect(
+      page.getByText("Prépare ton premier mois", { exact: true }),
+    ).toBeVisible();
+    await expectAccessible(page, "Home, before setup");
+    await shoot(page, "before-setup");
+  } finally {
+    await db.execute(
+      sql`update settings set setup_done_at = ${before?.setup_done_at ?? null}`,
+    );
+    await db.$client.end();
+  }
+});

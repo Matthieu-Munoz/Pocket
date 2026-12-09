@@ -23,6 +23,7 @@ type SettingsRow = {
 
 let before: SettingsRow | null = null;
 let rulesBefore: string[] = [];
+let automaticBefore: string[] = [];
 
 test.beforeAll(async ({ request }) => {
   const db = createDb(String(process.env.DATABASE_URL));
@@ -35,6 +36,14 @@ test.beforeAll(async ({ request }) => {
       sql`select id from month_start_rules`,
     );
     rulesBefore = rules.map((r) => r.id);
+    // Home logs the automatic lines due so far once setup lands on it
+    // (plan.spec): set them aside, deleted (so they aren't logged again),
+    // and the month holds only this file's rows.
+    const automatic = await db.execute<{ id: string }>(
+      sql`update transactions set deleted_at = now()
+        where source = 'automatic' and deleted_at is null returning id`,
+    );
+    automaticBefore = automatic.map((r) => r.id);
   } finally {
     await db.$client.end();
   }
@@ -85,6 +94,14 @@ test.afterAll(async () => {
   const db = createDb(String(process.env.DATABASE_URL));
   try {
     const ids = [CROQUETTES, PHARMACIE, BAGUETTE];
+    if (automaticBefore.length > 0) {
+      await db.execute(
+        sql`update transactions set deleted_at = null where id in (${sql.join(
+          automaticBefore.map((id) => sql`${id}`),
+          sql`, `,
+        )})`,
+      );
+    }
     if (before) {
       await db.execute(
         sql`update settings set setup_step = ${before.setup_step},

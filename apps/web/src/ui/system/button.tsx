@@ -33,11 +33,23 @@ const DISABLED: Record<ButtonVariant, string> = {
   text: "disabled:text-on-surface/38",
 };
 
+/**
+ * The text button's colour: `onBrand` on the Home hero card, its label, icon,
+ * state layer and focus ring in `pocket.onBrand` (pocket-controls § On a
+ * brand surface). Pills ignore it: they never sit on the brand card.
+ */
+export type ButtonTone = "default" | "onBrand";
+
+const ON_BRAND =
+  "text-on-brand focus-visible:outline-on-brand disabled:text-on-brand/38";
+
 export type ButtonProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
   "children"
 > & {
   variant?: ButtonVariant;
+  /** `onBrand`: a text button on the hero card. */
+  tone?: ButtonTone;
   /** Medium (56dp): the single bottom action of a full-screen flow. */
   size?: "small" | "medium";
   icon?: IconName;
@@ -62,6 +74,7 @@ export type ButtonProps = Omit<
  */
 export function buttonClasses({
   variant = "primary",
+  tone = "default",
   size = "small",
   destructive = false,
   fullWidth = false,
@@ -70,7 +83,13 @@ export function buttonClasses({
   className,
 }: Pick<
   ButtonProps,
-  "variant" | "size" | "destructive" | "fullWidth" | "disabled" | "className"
+  | "variant"
+  | "tone"
+  | "size"
+  | "destructive"
+  | "fullWidth"
+  | "disabled"
+  | "className"
 > & {
   /** Held down from the keyboard (Enter): the pressed look. */
   pressed?: boolean;
@@ -83,8 +102,12 @@ export function buttonClasses({
     size === "medium"
       ? "h-button-medium px-6 text-title-medium"
       : "h-button px-4 text-label-large",
-    destructive && variant === "text" ? "text-error" : VARIANTS[variant],
-    DISABLED[variant],
+    variant === "text" && tone === "onBrand"
+      ? ON_BRAND
+      : cx(
+          destructive && variant === "text" ? "text-error" : VARIANTS[variant],
+          DISABLED[variant],
+        ),
     // The press base carries the 48px touch target; the rest get their own.
     press || "touch-target",
     fullWidth && "w-full",
@@ -99,6 +122,7 @@ export function buttonClasses({
  */
 export function Button({
   variant = "primary",
+  tone = "default",
   size = "small",
   icon,
   children,
@@ -123,6 +147,7 @@ export function Button({
   const keys = usePressKey();
   const classes = buttonClasses({
     variant,
+    tone,
     size,
     destructive,
     fullWidth,
