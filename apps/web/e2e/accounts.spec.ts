@@ -372,6 +372,53 @@ test("an instalment purchase under Prêts", async ({ page }) => {
   }
 });
 
+test("a loan added from Comptes: its start unknown, only the payments left", async ({
+  page,
+}) => {
+  // + Ajouter > Prêt after setup: the line starts in the current month,
+  // where Pocket learnt of the loan, so no bar and no _0 paiement sur 100_
+  // (pocket-components § Loan row, start month unknown).
+  const d = db();
+  try {
+    await page.goto("/accounts");
+    await main(page)
+      .getByRole("button", { name: "Ajouter", exact: true })
+      .click();
+    await page.getByRole("menuitem", { name: "Prêt", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Nom").fill("Prêt immo");
+    await dialog.getByLabel("Reste à payer").fill("80000");
+    await dialog.getByLabel("Mensualité").fill("800");
+    await dialog.getByLabel("Prélevé le").selectOption("5");
+    await dialog.getByLabel("Jusqu’à").selectOption("2035-03");
+    await dialog.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(dialog).toBeHidden();
+    const row = section(page, "Prêts")
+      .getByRole("link")
+      .filter({ hasText: "Prêt immo" });
+    await expect(row).toContainText("100 paiements restants");
+    await expect(row).not.toContainText(" sur 100");
+  } finally {
+    const loans = await d.execute<{ id: string }>(
+      sql`select id from accounts where name = 'Prêt immo'`,
+    );
+    for (const { id } of loans) {
+      const lines = await d.execute<{ id: string }>(
+        sql`select id from lines where loan_account_id = ${id}`,
+      );
+      for (const line of lines) {
+        await d.execute(
+          sql`delete from transactions where line_id = ${line.id}`,
+        );
+        await d.execute(sql`delete from lines where id = ${line.id}`);
+      }
+      await d.execute(sql`delete from transactions where account_id = ${id}`);
+      await d.execute(sql`delete from accounts where id = ${id}`);
+    }
+    await d.$client.end();
+  }
+});
+
 test("empty pots, no loans and a reached target", async ({ page }) => {
   const d = db();
   const archived = {

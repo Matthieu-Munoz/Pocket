@@ -321,6 +321,9 @@ function AccountForm({
       ...emptyLineForm({
         groupId,
         kind: "bill",
+        // The month Pocket learns of the loan: its start is unknown there
+        // (`comptesLoanProgress`), and no open month before it gets a
+        // payment planned or logged.
         startMonth: data.current,
         defaultAccountId: data.defaultAccountId,
       }),

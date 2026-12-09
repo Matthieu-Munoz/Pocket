@@ -7,6 +7,7 @@ import {
   type AccountRowView,
   type AccountWithBalance,
   accountRowView,
+  budgetMonthOf,
   type Cents,
   checkedNote,
   formatMoney,
@@ -21,7 +22,9 @@ import {
   type Line,
   type LoanProgress,
   type LoanRowView,
+  loanProgress,
   loanRowView,
+  type MonthInput,
   type MonthKey,
   type MonthStartRule,
   monthName,
@@ -111,6 +114,31 @@ export function paceOf(pot: PotWithBalance, data: AccountsData): PotPace {
       fromBill: null,
     }
   );
+}
+
+/**
+ * `loanProgress` for Comptes, current month's input (load-accounts.ts). Its
+ * start is also unknown (bar hidden, only _N paiements restants_) when the
+ * bill line starts in the budget month the loan came into Pocket (its
+ * starting date's): _Ajouter un prêt_ after setup can only start its line in
+ * the current month (an earlier start would plan and log payments in the
+ * open months before it), as setup starts its lines in the first budget
+ * month, which the engine already reads as unknown (pocket-components §
+ * Loan row). A start set in the past from Plan's line editor is known.
+ */
+export function comptesLoanProgress(
+  loan: AccountWithBalance,
+  input: MonthInput,
+): LoanProgress {
+  const progress = loanProgress(loan, input, loan.balance);
+  const line = input.lines.find((l) => l.id === progress.lineId);
+  if (
+    line !== undefined &&
+    line.startMonth === budgetMonthOf(loan.startingDate, input.rules)
+  ) {
+    return { ...progress, made: null, total: null };
+  }
+  return progress;
 }
 
 export function loanProgressOf(

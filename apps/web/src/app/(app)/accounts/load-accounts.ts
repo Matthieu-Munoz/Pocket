@@ -9,7 +9,6 @@ import {
   type IsoDate,
   instalmentProgress,
   type LoanProgress,
-  loanProgress,
   type MonthKey,
   type MonthStartRule,
   monthOf,
@@ -32,7 +31,11 @@ import { getSettingsResponse } from "@/server/services/settings";
 import { listTransactions } from "@/server/services/transactions";
 import { listPendingTransfers } from "@/server/services/transfers";
 import { serverToday } from "@/server/today";
-import type { AccountsData, Selection } from "@/ui/accounts/accounts-view";
+import {
+  type AccountsData,
+  comptesLoanProgress,
+  type Selection,
+} from "@/ui/accounts/accounts-view";
 
 const { accounts, pots } = schema;
 
@@ -95,7 +98,7 @@ export async function loadAccountsData(): Promise<AccountsData> {
     }
     for (const loan of allAccounts) {
       if (loan.kind === "loan" && loan.archivedAt === null) {
-        loans[loan.id] = loanProgress(loan, input, loan.balance);
+        loans[loan.id] = comptesLoanProgress(loan, input);
       }
     }
     const every = { ...input, transactions: inputs.transactions };
