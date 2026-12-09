@@ -186,7 +186,7 @@ What changed from this plan during the wave:
 - The purge keeps manual soft-deleted rows on non-automatic bills until a close.
 - A failed skip shows only in the sync status.
 
-**Process:** lane agents must run in isolated worktrees. This session can't edit `.claude/` (it belongs to the owner's session), so the change to `.claude/workflows/pocket-wave.js` and `.claude/agents/pocket-lane.md` is waiting for the owner. Wave 3b uses the same isolated copy of the script.
+**Process:** lane agents must run in isolated worktrees. This session can't edit `.claude/` (it belongs to the owner's session), so the change to `.claude/workflows/pocket-wave.js` and `.claude/agents/pocket-lane.md` was left to the owner. It landed in `a0abf99`. Wave 3b uses the same isolated copy of the script.
 
 **CI** (`pnpm verify` on `6388f9d`): ✓
 
@@ -481,7 +481,7 @@ All three lanes ran in isolated worktrees (`wf_28474178-38a`), with one fix roun
 **Process:**
 
 - Isolated worktrees are cut from `main`, not from `phase-3`, so a lane branch can carry `main`'s commits; merge `main` into the phase branch first.
-- The `.claude/workflows/pocket-wave.js` and `.claude/agents/pocket-lane.md` change (isolation) is still waiting for the owner.
+- ~~The `.claude/workflows/pocket-wave.js` and `.claude/agents/pocket-lane.md` change (isolation) is still waiting for the owner.~~ Done in `a0abf99` (owner, 9 December). The worktree now moves onto `phase-N` itself, so merging `main` into the phase branch first is no longer needed.
 
 ---
 
@@ -658,7 +658,7 @@ All three lanes ran in isolated worktrees (`wf_f7af4956-27e`, 12 agents). Each h
 - the merge into `main`;
 - the deploy, after a production backup on pocket-vps if a migration is destructive;
 - the APK;
-- the `.claude/` isolation change for `pocket-wave.js` and `pocket-lane.md`, which this session can't write.
+- ~~the `.claude/` isolation change for `pocket-wave.js` and `pocket-lane.md`, which this session can't write.~~ Done in `a0abf99`.
 
 **Merged** (9 December, on the owner's word): `phase-3` was pushed, and `main` was fast-forwarded to `17989f8`, as phase 2 was. The production backup, deploy, APK and production check are still to do; the _Shipped_ line comes after them.
 
