@@ -23,7 +23,8 @@ db_name() { echo "pocket_${1//-/_}"; }
 dev_db_up() {
   "${COMPOSE[@]}" up -d db >/dev/null
   for _ in $(seq 1 60); do
-    "${COMPOSE[@]}" exec -T db pg_isready -U pocket -d pocket -q 2>/dev/null && return 0
+    # -h 127.0.0.1: TCP, which only answers once the first-start init is done.
+    "${COMPOSE[@]}" exec -T db pg_isready -h 127.0.0.1 -U pocket -d pocket -q 2>/dev/null && return 0
     sleep 0.5
   done
   die "dev database did not become ready"
@@ -44,6 +45,21 @@ free_port() {
   echo "$p"
 }
 
+# Choose a port and write it to the lane's .env at once, under a lock, so two
+# `new` running in parallel never pick the same one.
+reserve_port() {
+  local dir=$1 lock="$TREES/.port.lock" p
+  for _ in $(seq 1 100); do
+    mkdir "$lock" 2>/dev/null && break
+    sleep 0.1
+  done
+  [[ -d "$lock" ]] || die "could not take $lock (remove it if no lane.sh is running)"
+  p="$(free_port)"
+  printf 'WEB_PORT=%s\n' "$p" >"$dir/.env"
+  rmdir "$lock"
+  echo "$p"
+}
+
 write_env() {
   local dir=$1 url=$2 port=$3
   local body
@@ -51,6 +67,19 @@ write_env() {
   printf '%s\nWEB_PORT=%s\n' "$body" "$port" >"$dir/.env"
   printf '%s\nWEB_PORT=%s\n' "$body" "$port" >"$dir/apps/web/.env.local"
   [[ -f "$dir/apps/mobile/.env" ]] || cp "$ROOT/apps/mobile/.env.example" "$dir/apps/mobile/.env"
+}
+
+NEW_DIR="" NEW_BRANCH="" NEW_MADE_BRANCH=0
+cleanup_new() {
+  local status=$?
+  [[ $status == 0 || -z "$NEW_DIR" ]] && return
+  echo "lane.sh: new failed; removing the half-made worktree $NEW_DIR" >&2
+  git -C "$ROOT" worktree remove --force "$NEW_DIR" 2>/dev/null || rm -rf "$NEW_DIR"
+  git -C "$ROOT" worktree prune
+  if [[ $NEW_MADE_BRANCH == 1 ]]; then
+    git -C "$ROOT" branch -q -D "$NEW_BRANCH" 2>/dev/null || true
+  fi
+  exit "$status"
 }
 
 cmd_new() {
@@ -63,11 +92,20 @@ cmd_new() {
   git -C "$ROOT" rev-parse --verify -q "$base" >/dev/null || die "base branch $base does not exist"
 
   mkdir -p "$TREES"
+  local made_branch=0
   if git -C "$ROOT" rev-parse --verify -q "$branch" >/dev/null; then
     git -C "$ROOT" worktree add -q "$dir" "$branch"
   else
     git -C "$ROOT" worktree add -q -b "$branch" "$dir" "$base"
+    made_branch=1
   fi
+  # From here on, a failure removes the half-made worktree (and the branch if
+  # this run created it), so the next `new` starts clean.
+  NEW_DIR="$dir" NEW_BRANCH="$branch" NEW_MADE_BRANCH="$made_branch"
+  trap cleanup_new EXIT
+
+  local port
+  port="$(reserve_port "$dir")"
 
   dev_db_up
   if [[ -z "$(psql_dev -c "select 1 from pg_database where datname = '$db'")" ]]; then
@@ -76,10 +114,10 @@ cmd_new() {
 
   # The graphify knowledge graph lives in the main checkout (gitignored, kept
   # current by its post-commit hook); lanes query it through a symlink.
-  [[ -d "$ROOT/graphify-out" && ! -e "$dir/graphify-out" ]] && ln -s "$ROOT/graphify-out" "$dir/graphify-out"
+  if [[ -d "$ROOT/graphify-out" && ! -e "$dir/graphify-out" ]]; then
+    ln -s "$ROOT/graphify-out" "$dir/graphify-out"
+  fi
 
-  local port
-  port="$(free_port)"
   write_env "$dir" "postgres://pocket:pocket@localhost:54329/$db" "$port"
 
   (cd "$dir" && pnpm install --frozen-lockfile --silent)
@@ -88,6 +126,7 @@ cmd_new() {
     (cd "$dir" && pnpm db:seed >/dev/null)
   fi
 
+  trap - EXIT
   echo "lane $lane ready"
   echo "  worktree  $dir"
   echo "  branch    $branch"
@@ -100,8 +139,10 @@ cmd_rm() {
   check_lane "$lane"
   local dir="$TREES/$lane" db
   db="$(db_name "$lane")"
-  if "${COMPOSE[@]}" ps -q db 2>/dev/null | grep -q .; then
-    psql_dev -c "drop database if exists \"$db\" with (force)"
+  if ! "${COMPOSE[@]}" ps -q db 2>/dev/null | grep -q .; then
+    echo "lane.sh: the dev database is not running, so $db was not dropped (pnpm db:up, then lane.sh rm $lane again)" >&2
+  elif ! psql_dev -c "drop database if exists \"$db\" with (force)"; then
+    echo "lane.sh: could not drop database $db; drop it by hand" >&2
   fi
   if [[ -e "$dir" ]]; then
     git -C "$ROOT" worktree remove --force "$dir"

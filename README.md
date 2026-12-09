@@ -109,7 +109,8 @@ Cloudflare (HTTPS) → Tunnel vps-main → cloudflared on VPS 51.77.145.211
 ### Android release builds
 
 ```bash
-pnpm --filter @pocket/mobile build:apk   # local Gradle build, release APK
+pnpm --filter @pocket/mobile build:apk   # local Gradle build, release APK; reads apps/mobile/.env,
+                                         # so set EXPO_PUBLIC_API_URL there to production first
 # or with EAS (cloud): npx eas-cli@latest build -p android --profile preview
 ```
 
@@ -120,4 +121,4 @@ Publish one for download at **https://pocket.matthieu-mnz.fr/pocket.apk**:
 ./deploy/publish-apk.sh my-app.apk  # upload an APK you already built
 ```
 
-Build it from the deployed commit so the app matches the API. The APK is signed with the Expo template's debug key, so a newer one installs over the old one.
+`publish-apk.sh` sets the production URL itself and refuses a dirty tree or a HEAD that isn't the commit `/api/health` reports, so the app matches the API. The APK is signed with the Expo template's debug key, so a newer one installs over the old one.
