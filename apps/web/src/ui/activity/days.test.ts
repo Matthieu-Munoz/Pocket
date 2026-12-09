@@ -96,7 +96,7 @@ describe("groupDays", () => {
     const train = exampleWorld.transactions.find(
       (t) => t.id === T.billetsDeTrain,
     ) as Transaction;
-    const [trainDay] = groupDays([train], TODAY);
+    const [trainDay] = groupDays([train], TODAY, exampleWorld.pendingTransfers);
     expect(trainDay && dayTotalText(trainDay)).toEqual({
       spent: null,
       income: null,
@@ -110,6 +110,38 @@ describe("groupDays", () => {
     };
     const [day] = groupDays([refund, pharmacie], TODAY);
     expect(day && dayTotalText(day).spent).toBe("5,00 €");
+  });
+
+  it("a pot-paid expense counts what its pot didn't cover (Phase 4)", () => {
+    const train = exampleWorld.transactions.find(
+      (t) => t.id === T.billetsDeTrain,
+    ) as Transaction;
+    const pending = exampleWorld.pendingTransfers;
+    // Fully covered by Voyage's 180 €: nothing to count, as before.
+    const [covered] = groupDays([train], TODAY, pending);
+    expect(covered && dayTotalText(covered).spent).toBe(null);
+    // 150 € from Provision, which held 116,68 €: 33,32 € count.
+    const short: Transaction = {
+      ...train,
+      id: "00000000-0000-7000-8000-000000000998" as Transaction["id"],
+      amount: 15000,
+      paidFromPotId: exampleIds.pots.provision as Transaction["paidFromPotId"],
+    };
+    const repay = {
+      ...pending[0],
+      id: "00000000-0000-7000-8000-000000000997",
+      fromPotId: exampleIds.pots.provision,
+      amount: 11668,
+      sourceTransactionId: short.id,
+    } as (typeof pending)[number];
+    const [day] = groupDays([short], TODAY, [...pending, repay]);
+    expect(day && dayTotalText(day).spent).toBe("33,32\u00a0€");
+    expect(day?.transactions[0]?.amount).toBe(15000);
+    // Its pending transfer deleted: the whole expense counts.
+    const [whole] = groupDays([short], TODAY, [
+      { ...repay, deletedAt: "2026-12-10T10:00:00.000Z" },
+    ]);
+    expect(whole && dayTotalText(whole).spent).toBe("150,00\u00a0€");
   });
 
   it("skips deleted rows", () => {

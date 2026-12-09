@@ -86,12 +86,16 @@ import {
   modeOf,
   newDraft,
   pickAccount,
+  potChoices,
+  potLine,
+  potLocked,
   selectLine,
   setAmountText,
   setCountsFor,
   setDate,
   setDescription,
   setFrom,
+  setPaidFromPot,
   setRefund,
   setTags,
   setTo,
@@ -102,6 +106,7 @@ import {
 } from "./draft";
 import { Keypad } from "./keypad";
 import { LineChips, LinePickerDialog } from "./line-picker";
+import { PotOption } from "./pot-option";
 import { TagsField } from "./tags-field";
 
 const TYPE_OPTIONS = {
@@ -211,6 +216,9 @@ function AddForm({
   );
   const [draft, setDraft] = useState<AddDraft>(start);
   const [id] = useState<Id>(() => edit?.id ?? newId());
+  // The pot payment's pending transfer, named once per form: a retry after a
+  // lost answer names the same row (an edit keeps its stored one).
+  const [pendingTransferId] = useState<Id>(newId);
   const [errors, setErrors] = useState<AddErrors>({});
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -218,6 +226,9 @@ function AddForm({
   const [helper, setHelper] = useState<string | null>(null);
   const [picker, setPicker] = useState(false);
   const [moreOptions, setMoreOptions] = useState(false);
+  // A pot set when Add opens (`?pot=`, an edit) shows among the set extras,
+  // after the date; otherwise the option waits in _Plus d’options_.
+  const [potInline] = useState(() => start.paidFromPotId !== null);
   // A day typed past today stays in the date field, refused: no saving then.
   const [dateRefused, setDateRefused] = useState(false);
   const [customDate, setCustomDate] = useState(
@@ -303,6 +314,7 @@ function AddForm({
       const result = validateDraft(next, ctx, {
         prefill: prefillFor(next, chips, frozen.planned),
         original: edit ?? undefined,
+        pendingTransferId,
       });
       setErrors(result.ok ? {} : result.errors);
     }
@@ -341,6 +353,7 @@ function AddForm({
     const result = validateDraft(draft, ctx, {
       prefill,
       original: edit ?? undefined,
+      pendingTransferId,
     });
     if (!result.ok) {
       setErrors(result.errors);
@@ -415,6 +428,21 @@ function AddForm({
       }
     />
   );
+  const pots = potChoices(ctx, edit ?? undefined);
+  const potSelect =
+    draft.type === "expense" && !draft.refund && pots.length > 0 ? (
+      <PotOption
+        choices={pots}
+        value={draft.paidFromPotId}
+        locked={potLocked(ctx, edit ?? undefined)}
+        readOnly={saving}
+        onChange={(potId) => update(setPaidFromPot(draft, potId))}
+      />
+    ) : null;
+  const pencilLine = potLine(draft, ctx, {
+    original: edit ?? undefined,
+    prefill,
+  });
   const anyLine = data.lines.some(
     (l) => l.archivedAt === null && lineFits(l, mode),
   );
@@ -484,6 +512,19 @@ function AddForm({
         ) : (
           helper
         )}
+      </p>
+      {/* What the pot will cover, live as the amount changes (patterns §
+          Paid from a pot): pencil, or the shortfall as information. */}
+      <p
+        aria-live="polite"
+        className={cx(
+          "text-center text-body-medium",
+          pencilLine?.tone === "pencil"
+            ? "num-pencil text-pencil"
+            : "text-on-surface-variant",
+        )}
+      >
+        {pencilLine?.text}
       </p>
     </div>
   );
@@ -625,6 +666,7 @@ function AddForm({
               />
             )}
             {countsForShown(draft, ctx) ? countsForSelect : null}
+            {potInline ? potSelect : null}
             <TextField
               id={fieldId("description")}
               label="Description (facultatif)"
@@ -666,6 +708,7 @@ function AddForm({
                   onChange={(on) => update(setRefund(draft, on, ctx))}
                 />
               ) : null}
+              {potInline ? null : potSelect}
               {countsForShown(draft, ctx) ? null : countsForSelect}
             </div>
           </div>

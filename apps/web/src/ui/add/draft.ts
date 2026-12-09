@@ -4,6 +4,7 @@
 // (the account follows the line, a manual counts-for stays, a line that
 // doesn't fit the type goes) are tested here without a browser.
 import {
+  ACCOUNTS_COPY,
   type Account,
   addMonths,
   budgetMonthOf,
@@ -11,14 +12,20 @@ import {
   checkTransactionRules,
   countsForMonth,
   DESCRIPTION_MAX,
+  formatMoney,
   type Id,
   type IsoDate,
   type LikelyMode,
   type Line,
   type MonthKey,
   type MonthStartRule,
-  type Pot,
+  type PendingTransfer,
+  type PotPaymentLine,
+  type PotWithBalance,
+  potAvailable,
+  potPaymentLine,
   SCHEMA_MESSAGES,
+  spendFromPot,
   TAG_MAX,
   type Transaction,
   type TransactionUpsert,
@@ -37,7 +44,13 @@ export type AddContext = {
   /** Active and archived lines (an edit may point at an archived one). */
   lines: Line[];
   accounts: Account[];
-  pots: Pot[];
+  /** With their balance and owed back (`listPots`): what each can still cover. */
+  pots: PotWithBalance[];
+  /**
+   * The pending transfers as stored (`GET transfers/pending` leaves the done
+   * ones out; edit mode needs them: a done repay locks the pot).
+   */
+  pendingTransfers?: PendingTransfer[];
   /** Settings' _Compte par défaut_. */
   defaultAccountId: Id | null;
   /**
@@ -69,6 +82,8 @@ export type AddDraft = {
   tags: string[];
   /** A counts-for month chosen by hand; null follows the rule. */
   countsFor: MonthKey | null;
+  /** _Payé avec la poche…_ (expense only): the pot that covers it. */
+  paidFromPotId: Id | null;
 };
 
 /** A side of a transfer: an account, or a pot. */
@@ -80,6 +95,8 @@ export type AddParams = {
   lineId?: Id;
   /** `?from=`: the transfer's _De_ account. */
   from?: Id;
+  /** `?pot=`: _Payer avec cette poche_ (Comptes), an expense paid from it. */
+  pot?: Id;
 };
 
 /** Accounts that can pay or receive (loans are repaid through bills). */
@@ -156,6 +173,12 @@ export function newDraft(ctx: AddContext, params: AddParams = {}): AddDraft {
     description: "",
     tags: [],
     countsFor: null,
+    paidFromPotId:
+      type === "expense" &&
+      params.pot &&
+      potChoices(ctx).some((c) => c.pot.id === params.pot && !c.empty)
+        ? params.pot
+        : null,
   };
 }
 
@@ -185,6 +208,7 @@ export function setType(
       ...draft,
       type,
       refund: false,
+      paidFromPotId: type === "expense" ? draft.paidFromPotId : null,
       fromPotId: type === "transfer" ? draft.fromPotId : null,
       toAccountId: type === "transfer" ? draft.toAccountId : null,
       toPotId: type === "transfer" ? draft.toPotId : null,
@@ -200,7 +224,119 @@ export function setRefund(
   ctx: AddContext,
 ): AddDraft {
   if (draft.type !== "expense") return draft;
-  return refit({ ...draft, refund }, ctx);
+  return refit(
+    { ...draft, refund, paidFromPotId: refund ? null : draft.paidFromPotId },
+    ctx,
+  );
+}
+
+// ---- paying from a pot (patterns § Paid from a pot) ----
+
+/** _Payé avec la poche…_ off; set: _Payé avec la poche Voyage_ (09-content § Add). */
+export function potOptionLabel(potName: string | null): string {
+  return potName === null
+    ? "Payé avec la poche…"
+    : `Payé avec la poche ${potName}`;
+}
+
+/** A pot in _Payé avec la poche…_'s menu. */
+export type PotChoice = {
+  pot: PotWithBalance;
+  /** What it can still cover for this expense. */
+  available: Cents;
+  /** Nothing to cover: disabled with _La poche est vide_. */
+  empty: boolean;
+  /** _Voyage, 1 620,00 €_; empty: _Voyage, La poche est vide_. */
+  label: string;
+};
+
+/** The live undone repay an expense already has (edit mode). */
+function ownRepay(
+  ctx: Pick<AddContext, "pendingTransfers">,
+  original: Transaction | undefined,
+): PendingTransfer | undefined {
+  if (!original) return undefined;
+  return ctx.pendingTransfers?.find(
+    (p) =>
+      p.kind === "potRepay" &&
+      p.sourceTransactionId === original.id &&
+      p.deletedAt === null,
+  );
+}
+
+/**
+ * The pots an expense can be paid from, in their stored order, with what
+ * each can still cover: its balance minus what it owes back, this expense's
+ * own repay left out in edit mode (as the server counts it). Archived pots
+ * aren't offered, except the one an edit is already paid from.
+ */
+export function potChoices(
+  ctx: Pick<AddContext, "pots" | "pendingTransfers">,
+  original?: Transaction,
+): PotChoice[] {
+  const own = ownRepay(ctx, original);
+  return ctx.pots
+    .filter((p) => p.archivedAt === null || p.id === original?.paidFromPotId)
+    .map((pot) => {
+      const back =
+        own && own.doneAt === null && own.fromPotId === pot.id ? own.amount : 0;
+      const available = (potAvailable(pot) + back) as Cents;
+      const empty = available <= 0;
+      return {
+        pot,
+        available,
+        empty,
+        label: `${pot.name}, ${
+          empty
+            ? ACCOUNTS_COPY.potEmpty
+            : formatMoney(available, { centsMode: "always" })
+        }`,
+      };
+    });
+}
+
+/** _Payé avec la poche…_: a pot, or none. */
+export function setPaidFromPot(draft: AddDraft, potId: Id | null): AddDraft {
+  if (draft.type !== "expense" || draft.refund) return draft;
+  return { ...draft, paidFromPotId: potId };
+}
+
+/**
+ * Edit mode: once the expense's transfer is done, its pot can't change or be
+ * cleared (409 on the server); the option shows, disabled.
+ */
+export function potLocked(
+  ctx: Pick<AddContext, "pendingTransfers">,
+  original?: Transaction,
+): boolean {
+  const own = ownRepay(ctx, original);
+  return own !== undefined && own.doneAt !== null;
+}
+
+/**
+ * The line under the amount with a pot chosen: _250 € à reprendre de la
+ * poche Voyage_, or the shortfall sentence. Null with no pot or no amount.
+ */
+export function potLine(
+  draft: AddDraft,
+  ctx: Pick<AddContext, "pots" | "pendingTransfers">,
+  opts: { original?: Transaction; prefill?: Cents | null } = {},
+): PotPaymentLine | null {
+  if (draft.paidFromPotId === null) return null;
+  const choice = potChoices(ctx, opts.original).find(
+    (c) => c.pot.id === draft.paidFromPotId,
+  );
+  if (!choice) return null;
+  const amount =
+    draft.amountText === "" && opts.prefill
+      ? { cents: opts.prefill }
+      : readAddAmount(draft.amountText);
+  if (!("cents" in amount) || amount.cents <= 0) return null;
+  return potPaymentLine(
+    spendFromPot(choice.available, amount.cents),
+    choice.pot.name,
+    choice.available,
+  );
 }
 
 /** A line chip or the picker; null for _Hors plan_. The account follows. */
@@ -381,7 +517,15 @@ export type DraftResult =
 export function validateDraft(
   draft: AddDraft,
   ctx: AddContext,
-  opts: { prefill?: Cents | null; original?: Transaction } = {},
+  opts: {
+    prefill?: Cents | null;
+    original?: Transaction;
+    /**
+     * The id of the pot payment's pending transfer, made once per form (a
+     * retry names the same row); an edit keeps its stored repay's id.
+     */
+    pendingTransferId?: Id;
+  } = {},
 ): DraftResult {
   const errors: AddErrors = {};
   const amount =
@@ -431,16 +575,16 @@ export function validateDraft(
     toPotId: transfer ? draft.toPotId : null,
     lineId: draft.lineId,
     description: description === "" ? null : description,
-    // Add has no pot field: an edit keeps the original's pot while the
-    // expense stays an expense on that pot's account.
-    paidFromPotId:
-      original?.paidFromPotId &&
-      type === "expense" &&
-      draft.accountId === original.accountId
-        ? original.paidFromPotId
-        : null,
+    // A pot pays an expense on any account (Phase 4 Decisions).
+    paidFromPotId: type === "expense" ? draft.paidFromPotId : null,
     tags: draft.tags.map((t) => t.trim()).filter((t) => t !== ""),
   } satisfies TransactionUpsert;
+  const repayId =
+    ownRepay(ctx, original)?.id ?? opts.pendingTransferId ?? undefined;
+  const withRepay: TransactionUpsert =
+    body.paidFromPotId !== null && repayId !== undefined
+      ? { ...body, pendingTransferId: repayId }
+      : body;
 
   if (transfer) {
     // The shared rule: destination missing or the same on both sides.
@@ -454,7 +598,7 @@ export function validateDraft(
   if (!body.accountId) errors.amount ??= SCHEMA_MESSAGES.invalidRequest;
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, body };
+  return { ok: true, body: withRepay };
 }
 
 /** A stored transaction as an upsert body (what an edit starts from). */
@@ -528,6 +672,7 @@ export function draftFromTransaction(
     tags: [...tx.tags],
     countsFor:
       tx.countsFor !== null && tx.countsFor !== suggested ? tx.countsFor : null,
+    paidFromPotId: tx.type === "expense" ? tx.paidFromPotId : null,
   };
 }
 

@@ -2,11 +2,14 @@
 // subtitle under the amount, the read-only rows, and when it was added.
 // Pure.
 import {
+  ACCOUNTS_COPY,
   budgetMonthOf,
   formatDayMonth,
   type IsoDate,
   NBSP,
+  type PendingTransfer,
   POCKET_TIME_ZONE,
+  potPaymentLine,
   type Transaction,
   type TransactionType,
   todayIn,
@@ -122,4 +125,53 @@ export function detailRows(tx: Transaction, world: ActivityWorld): DetailRow[] {
     });
   }
   return rows;
+}
+
+/** Where Comptes lists the pending transfers (Home's _Voir_ goes there too). */
+export const PENDING_HREF = "/accounts#virements";
+
+export type PendingNote = {
+  /** The pending transfer. */
+  id: string;
+  /** Pencil: _180 € à reprendre de la poche Voyage_. */
+  text: string;
+  href: string;
+  /** _Voir le virement à faire_. */
+  action: string;
+};
+
+/**
+ * A pot-paid expense's pending transfer while it waits (activity.md
+ * § Transaction detail): _180 € à reprendre de la poche Voyage_ and the way
+ * to it on Comptes. Null once done or deleted, or for any other operation.
+ */
+export function pendingNote(
+  tx: Transaction,
+  pending: readonly PendingTransfer[],
+  world: Pick<ActivityWorld, "pots">,
+): PendingNote | null {
+  if (tx.paidFromPotId === null) return null;
+  const repay = pending.find(
+    (p) =>
+      p.kind === "potRepay" &&
+      p.sourceTransactionId === tx.id &&
+      p.doneAt === null &&
+      p.deletedAt === null,
+  );
+  if (!repay) return null;
+  const pot = world.pots.find((p) => p.id === repay.fromPotId);
+  const line = pot
+    ? potPaymentLine(
+        { fromPot: repay.amount, fromBudget: 0 },
+        pot.name,
+        repay.amount,
+      )
+    : null;
+  if (!line) return null;
+  return {
+    id: repay.id,
+    text: line.text,
+    href: PENDING_HREF,
+    action: ACCOUNTS_COPY.viewPending,
+  };
 }

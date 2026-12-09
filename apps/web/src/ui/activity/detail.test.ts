@@ -4,7 +4,7 @@ import {
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
-import { addedText, detailRows, detailSubtitle } from "./detail";
+import { addedText, detailRows, detailSubtitle, pendingNote } from "./detail";
 import type { ActivityWorld } from "./rows";
 
 const TODAY = "2026-12-10" as IsoDate;
@@ -118,5 +118,32 @@ describe("detailRows (activity.md § Transaction detail)", () => {
       label: "Compte",
       value: "Livret A, Voyage",
     });
+  });
+});
+
+describe("pendingNote (activity.md § Transaction detail: pot-paid)", () => {
+  const pending = exampleWorld.pendingTransfers;
+
+  it("the linked pending transfer while it waits", () => {
+    expect(pendingNote(tx(T.billetsDeTrain), pending, world)).toEqual({
+      id: exampleIds.pendingTransfers.voyageBilletsDeTrain,
+      text: "180\u00a0€ à reprendre de la poche Voyage",
+      href: "/accounts#virements",
+      action: "Voir le virement à faire",
+    });
+  });
+
+  it("none once done or deleted, nor on a plain expense", () => {
+    const done = pending.map((p) => ({
+      ...p,
+      doneAt: "2026-12-10T10:00:00.000Z",
+    }));
+    expect(pendingNote(tx(T.billetsDeTrain), done, world)).toBe(null);
+    const deleted = pending.map((p) => ({
+      ...p,
+      deletedAt: "2026-12-10T10:00:00.000Z",
+    }));
+    expect(pendingNote(tx(T.billetsDeTrain), deleted, world)).toBe(null);
+    expect(pendingNote(tx(T.sortiesResto), pending, world)).toBe(null);
   });
 });

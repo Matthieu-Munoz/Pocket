@@ -14,11 +14,13 @@ import {
   type MonthKey,
   type MonthStartRule,
   monthName,
+  type PendingTransfer,
   parseIsoDate,
   parseMonthKey,
   spokenMoney,
   type Transaction,
 } from "@pocket/shared";
+import { countedRows } from "./spent";
 
 const WEEKDAYS = [
   "lundi",
@@ -57,7 +59,7 @@ export type DayGroup = {
   key: string;
   date: IsoDate | null;
   label: string;
-  /** Expenses − refunds that left (not pot-paid); null when the day has none to count. */
+  /** Expenses − refunds that left (less what a pot paid); null when the day has none to count. */
   spent: Cents | null;
   /** Income that day; null when there is none. */
   income: Cents | null;
@@ -67,7 +69,7 @@ export type DayGroup = {
   transactions: Transaction[];
 };
 
-/** True for a row that a day total counts: an expense or refund not paid with a pot. */
+/** True for a row that a day total counts (after `countedRows`): an expense or refund not paid with a pot. */
 const countsInTotal = (tx: Transaction) =>
   (tx.type === "expense" || tx.type === "refund") && tx.paidFromPotId === null;
 
@@ -76,9 +78,11 @@ function makeDay(
   date: IsoDate | null,
   label: string,
   transactions: Transaction[],
+  pending: readonly PendingTransfer[],
 ): DayGroup {
-  const totals = dayTotals(transactions);
-  const spent = transactions.some(countsInTotal) ? totals.spent : null;
+  const counted = countedRows(transactions, pending);
+  const totals = dayTotals(counted);
+  const spent = counted.some(countsInTotal) ? totals.spent : null;
   const income = transactions.some((tx) => tx.type === "income")
     ? totals.income
     : null;
@@ -99,8 +103,13 @@ function makeDay(
 /**
  * Live rows grouped by day in the order given (the API's: newest first), and
  * the before-Pocket entries under one _Avant Pocket_ header after them.
+ * `pending`: the pending transfers, for what a pot paid of each expense.
  */
-export function groupDays(txs: Transaction[], today: IsoDate): DayGroup[] {
+export function groupDays(
+  txs: Transaction[],
+  today: IsoDate,
+  pending: readonly PendingTransfer[] = [],
+): DayGroup[] {
   const days = new Map<string, Transaction[]>();
   const before: Transaction[] = [];
   for (const tx of txs) {
@@ -116,10 +125,16 @@ export function groupDays(txs: Transaction[], today: IsoDate): DayGroup[] {
   const groups = [...days.entries()]
     .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
     .map(([date, rows]) =>
-      makeDay(date, date as IsoDate, dayLabel(date as IsoDate, today), rows),
+      makeDay(
+        date,
+        date as IsoDate,
+        dayLabel(date as IsoDate, today),
+        rows,
+        pending,
+      ),
     );
   if (before.length > 0) {
-    groups.push(makeDay("before-pocket", null, BEFORE_POCKET, before));
+    groups.push(makeDay("before-pocket", null, BEFORE_POCKET, before, pending));
   }
   return groups;
 }
@@ -165,6 +180,7 @@ export function groupMonths(
   txs: Transaction[],
   today: IsoDate,
   rules: MonthStartRule[],
+  pending: readonly PendingTransfer[] = [],
 ): MonthSection[] {
   const months = new Map<MonthKey, Transaction[]>();
   for (const tx of txs) {
@@ -179,6 +195,6 @@ export function groupMonths(
     .map(([month, rows]) => ({
       month,
       title: monthTitle(month, today),
-      days: groupDays(rows, today),
+      days: groupDays(rows, today, pending),
     }));
 }

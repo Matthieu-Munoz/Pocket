@@ -20,11 +20,14 @@ import {
   getTransaction,
   transactionsForMonths,
 } from "@/server/services/transactions";
+import { allPendingTransfers } from "@/server/services/transfers";
 import { serverToday } from "@/server/today";
 import type { AddData } from "@/ui/add/add-view";
 
 /**
- * Today, the plan (lines and groups, archived ones too), accounts and pots,
+ * Today, the plan (lines and groups, archived ones too), accounts and pots
+ * with their balances, the pending transfers (what each pot owes back, an
+ * edit's repay),
  * known tags, this budget month's and the previous one's transactions (the
  * likely lines look 30 days back), and in edit mode the transaction.
  */
@@ -43,6 +46,7 @@ export async function loadAddData(editId?: Id): Promise<AddData> {
     archivedAccounts,
     pots,
     tags,
+    pendingTransfers,
   ] = await Promise.all([
     getSettingsResponse(db),
     listGroups(db, {}),
@@ -53,6 +57,7 @@ export async function loadAddData(editId?: Id): Promise<AddData> {
     listAccounts(db, { archived: true }),
     listPots(db, {}),
     listTags(db),
+    allPendingTransfers(db),
   ]);
   const rules: MonthStartRule[] =
     storedRules.length > 0
@@ -71,6 +76,7 @@ export async function loadAddData(editId?: Id): Promise<AddData> {
     overrides: [...active.overrides, ...archived.overrides],
     accounts: [...accounts, ...archivedAccounts],
     pots,
+    pendingTransfers,
     defaultAccountId: settings.defaultAccountId,
     tags,
     transactions,

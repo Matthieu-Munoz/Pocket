@@ -15,6 +15,7 @@ import {
   likelyLines,
   type MonthKey,
   occursIn,
+  type PendingTransfer,
   type PlanContext,
   type Pot,
   type PotWithBalance,
@@ -36,8 +37,10 @@ export type AddData = {
   overrides: LineOverride[];
   /** Active and archived (an edit may be on an archived one). */
   accounts: (Account & { balance?: Cents })[];
-  /** With their balances (`listPots`). */
+  /** With their balances and owed back (`listPots`). */
   pots: PotWithBalance[];
+  /** Every pending transfer, done and deleted ones too (an edit's repay). */
+  pendingTransfers: PendingTransfer[];
   defaultAccountId: Id | null;
   /** By last use, newest first (`GET tags`). */
   tags: Tag[];
@@ -54,6 +57,7 @@ export function addContext(data: AddData): AddContext {
     lines: data.lines,
     accounts: data.accounts,
     pots: data.pots,
+    pendingTransfers: data.pendingTransfers,
     defaultAccountId: data.defaultAccountId,
     storedCountsFor: data.edit?.countsFor ?? null,
   };
@@ -67,7 +71,7 @@ export function planContextOf(data: AddData): PlanContext {
     overrides: data.overrides,
     transactions: data.transactions,
     carried: [],
-    pendingTransfers: [],
+    pendingTransfers: data.pendingTransfers,
     pots: data.pots,
     accounts: data.accounts,
     closes: [],

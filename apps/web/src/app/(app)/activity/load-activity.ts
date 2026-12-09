@@ -29,12 +29,14 @@ import {
   MAX_LIST_LIMIT,
   transactionsForMonths,
 } from "@/server/services/transactions";
+import { allPendingTransfers } from "@/server/services/transfers";
 import { serverToday } from "@/server/today";
 import {
   type ActivityQuery,
   isSearching,
   listQuery,
 } from "@/ui/activity/query";
+import { countedRows } from "@/ui/activity/spent";
 
 export type ActivityData = Awaited<ReturnType<typeof loadActivity>>;
 
@@ -60,6 +62,7 @@ export async function loadActivity(query: ActivityQuery) {
     pots,
     archivedPots,
     tags,
+    pendingTransfers,
   ] = await Promise.all([
     getSettingsResponse(db),
     listGroups(db, {}),
@@ -71,6 +74,7 @@ export async function loadActivity(query: ActivityQuery) {
     listPots(db, {}),
     listPots(db, { archived: true }),
     listTags(db),
+    allPendingTransfers(db),
   ]);
   // Before setup step 1 there is no rule yet: calendar months.
   const rules: MonthStartRule[] =
@@ -102,7 +106,8 @@ export async function loadActivity(query: ActivityQuery) {
     ]);
     transactions = page.transactions;
     nextCursor = page.nextCursor;
-    summary = activitySummary(everything);
+    // What a pot paid doesn't count (Phase 4 Decisions).
+    summary = activitySummary(countedRows(everything, pendingTransfers));
   } else {
     transactions = (await transactionsForMonths(db, [month], rules)).filter(
       (tx) => tx.deletedAt === null,
@@ -126,6 +131,8 @@ export async function loadActivity(query: ActivityQuery) {
     accounts: [...accounts, ...archivedAccounts],
     pots: [...pots, ...archivedPots],
     tags,
+    /** Every pending transfer: what a pot paid of each expense. */
+    pendingTransfers,
     searching,
     request,
     transactions,
