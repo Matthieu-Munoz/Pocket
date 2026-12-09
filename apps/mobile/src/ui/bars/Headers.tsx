@@ -43,6 +43,7 @@ import { useTheme } from "../theme";
 import {
   homeHeaderLayout,
   monthMark,
+  nameScale,
   stepMonth,
   titleRowCollapsed,
 } from "./header";
@@ -170,7 +171,8 @@ export function HomeHeader({
     <MonthHeading
       text={h.text}
       mark={h.mark}
-      nameRole={layout.name}
+      nameRole="headlineSmall"
+      nameScale={nameScale(layout.name)}
       showRange={showRange}
       sync={h.sync.view}
       onSync={h.sync.open}

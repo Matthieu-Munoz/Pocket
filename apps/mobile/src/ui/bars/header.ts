@@ -2,7 +2,7 @@
 // and on scroll, its two rows at large text, Activité's and Plan's title
 // row collapsing, the month heading's swipe and its mark.
 import { addMonths, type MonthKey } from "@pocket/shared";
-import { size, space, type TypeRole } from "@pocket/tokens";
+import { size, space, type TypeRole, type as typeScale } from "@pocket/tokens";
 
 /** Above this font scale Accueil's header takes two rows. */
 export const HEADER_LARGE_TEXT = 1.15;
@@ -46,6 +46,17 @@ export function homeHeaderLayout(i: {
         name: "headlineSmall",
         showRange: true,
       };
+}
+
+/**
+ * The name is always drawn in `headlineSmall` and scaled to its role, so the
+ * move to `titleLarge` on scroll eases with the row (spring.effects.default)
+ * instead of jumping: 22 ÷ 24 scrolled, 1 at rest.
+ */
+export function nameScale(
+  role: Extract<TypeRole, "headlineSmall" | "titleLarge">,
+): number {
+  return typeScale[role].fontSize / typeScale.headlineSmall.fontSize;
 }
 
 /** Activité's and Plan's title row collapses past this offset. */

@@ -23,3 +23,16 @@ export function barColors(theme: Theme): { rest: string; scrolled: string } {
     scrolled: theme.colors.surfaceContainer,
   };
 }
+
+/**
+ * Whether a screen's scroll view shows its scroll bar. Android awakens the
+ * bar whenever the view comes into sight, so a tab flashed it on every
+ * visit before anything moved. It shows once the person drags, and hides
+ * again when the screen loses focus.
+ */
+export function scrollIndicatorShown(s: {
+  focused: boolean;
+  dragged: boolean;
+}): boolean {
+  return s.focused && s.dragged;
+}

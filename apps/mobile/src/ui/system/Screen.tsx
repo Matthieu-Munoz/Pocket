@@ -11,14 +11,17 @@
 // titleLarge title.
 import { RNHostView, Text, TopAppBar } from "@expo/ui/jetpack-compose";
 import { size, space } from "@pocket/tokens";
+import { useIsFocused } from "expo-router";
 import {
   createContext,
   type ReactNode,
   type Ref,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import {
   type ScrollViewInstance,
@@ -45,7 +48,12 @@ import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { IconButton } from "./IconButton";
 import { PocketHost } from "./PocketHost";
-import { BAR_SPRING, barColors, barState } from "./top-app-bar";
+import {
+  BAR_SPRING,
+  barColors,
+  barState,
+  scrollIndicatorShown,
+} from "./top-app-bar";
 
 /** 09-content § Controls: the back and close icon buttons. */
 const BACK = "Retour";
@@ -118,7 +126,9 @@ export function Screen({
     if (!tab) return;
     const action = reselectAction({
       tab,
-      atTop: scrollY.value <= 0,
+      // `.get()`, not `.value`: the React Compiler made `scrollY.value` a
+      // memo dependency, read on every render (Reanimated's strict warning).
+      atTop: scrollY.get() <= 0,
       away: onReselectAtTop !== undefined,
     });
     if (action === "scrollTop")
@@ -248,6 +258,22 @@ export function ScreenScrollView({
   onScrollY?: (y: number, contentHeight: number, viewport: number) => void;
 }) {
   const screen = useContext(ScreenScrollContext);
+  const focused = useIsFocused();
+  const [dragged, setDragged] = useState(false);
+  useEffect(() => {
+    if (!focused) setDragged(false);
+  }, [focused]);
+  const indicator = {
+    showsVerticalScrollIndicator:
+      rest.showsVerticalScrollIndicator ??
+      scrollIndicatorShown({ focused, dragged }),
+    onScrollBeginDrag: (
+      e: Parameters<NonNullable<ScrollViewProps["onScrollBeginDrag"]>>[0],
+    ) => {
+      setDragged(true);
+      rest.onScrollBeginDrag?.(e);
+    },
+  };
   const fallback = useSharedValue(0);
   const scrollY = screen?.scrollY ?? fallback;
   const scroller = screen?.scroller;
@@ -278,6 +304,7 @@ export function ScreenScrollView({
     return (
       <Animated.ScrollView
         {...rest}
+        {...indicator}
         ref={setRef}
         contentContainerStyle={[contentContainerStyle, padding]}
         stickyHeaderIndices={stickyHeaderIndices}
@@ -291,6 +318,7 @@ export function ScreenScrollView({
   return (
     <Animated.ScrollView
       {...rest}
+      {...indicator}
       ref={setRef}
       onScroll={onScroll}
       scrollEventThrottle={16}

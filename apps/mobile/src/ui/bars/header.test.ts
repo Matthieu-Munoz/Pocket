@@ -5,6 +5,7 @@ import {
   HEADER_LARGE_TEXT,
   homeHeaderLayout,
   monthMark,
+  nameScale,
   SWIPE_MIN,
   stepMonth,
   swipeStep,
@@ -16,6 +17,11 @@ const mk = (m: string) => m as MonthKey;
 const bounds = { first: mk("2026-03"), last: mk("2027-12") };
 
 describe("Accueil's header (bars spec § Header, Accueil)", () => {
+  it("eases the name to titleLarge by scale: 22 ÷ 24 scrolled, 1 at rest", () => {
+    expect(nameScale("headlineSmall")).toBe(1);
+    expect(nameScale("titleLarge")).toBeCloseTo(22 / 24);
+  });
+
   it("is one 66dp row at rest, 56dp once content scrolls under it", () => {
     expect(homeHeaderLayout({ fontScale: 1, scrolled: false })).toEqual({
       rows: 1,

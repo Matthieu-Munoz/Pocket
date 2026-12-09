@@ -1,7 +1,12 @@
 import { motion } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { themeFor } from "../theme-map";
-import { BAR_SPRING, barColors, barState } from "./top-app-bar";
+import {
+  BAR_SPRING,
+  barColors,
+  barState,
+  scrollIndicatorShown,
+} from "./top-app-bar";
 
 describe("barState", () => {
   it("rests at the top", () => {
@@ -28,5 +33,13 @@ describe("barColors", () => {
 
   it("changes on effects.default", () => {
     expect(BAR_SPRING).toBe(motion.expressive.effectsDefault);
+  });
+});
+
+describe("the scroll bar (no flash when a screen comes into sight)", () => {
+  it("shows only once the person drags, while the screen has focus", () => {
+    expect(scrollIndicatorShown({ focused: true, dragged: false })).toBe(false);
+    expect(scrollIndicatorShown({ focused: true, dragged: true })).toBe(true);
+    expect(scrollIndicatorShown({ focused: false, dragged: true })).toBe(false);
   });
 });

@@ -11,8 +11,8 @@
 // it doesn't draw in), filled `task_alt` after a closed one, pencil for a
 // future one, nothing for a past month not closed. No status dot.
 import type { MonthSwitcherText } from "@pocket/shared";
-import { size, space, type TypeRole } from "@pocket/tokens";
-import { type ReactNode, useMemo, useRef } from "react";
+import { motion, size, space, type TypeRole } from "@pocket/tokens";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import {
   PanResponder,
   Pressable,
@@ -23,12 +23,21 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { textStyle } from "../fonts";
+import { springFor } from "../motion";
 import { type RangeSyncView, SYNC_COPY } from "../sync/sync-status";
 import { Icon } from "../system/Icon";
+import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { Glyph } from "./Glyph";
 import { type MonthMark, swipeStep } from "./header";
+
+const EASE = springFor(motion.expressive.effectsDefault);
 
 /** The swipe takes over once the finger has moved this far across. */
 const CLAIM_DP = space[2];
@@ -46,6 +55,7 @@ export function MonthHeading({
   onPress,
   onStep,
   trailing,
+  nameScale = 1,
   style,
 }: {
   text: MonthSwitcherText;
@@ -59,6 +69,8 @@ export function MonthHeading({
   onStep: (step: -1 | 1) => void;
   /** Drawn after the name on its row (large text: Accueil's actions). */
   trailing?: ReactNode;
+  /** The name's scale, eased (Accueil on scroll: 22 ÷ 24). */
+  nameScale?: number;
   style?: StyleProp<ViewStyle>;
 }) {
   const step = useRef(onStep);
@@ -76,6 +88,14 @@ export function MonthHeading({
       }),
     [],
   );
+  const reduced = useReducedMotion();
+  const scale = useSharedValue(nameScale);
+  useEffect(() => {
+    scale.value = reduced ? nameScale : withSpring(nameScale, EASE);
+  }, [nameScale, reduced, scale]);
+  const scaleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
   const range = showRange ? text.range : null;
   const segment = showRange ? sync : null;
   return (
@@ -99,11 +119,13 @@ export function MonthHeading({
         style={styles.button}
       >
         <View style={styles.nameRow}>
-          <MonthName
-            title={text.title}
-            mark={mark}
-            style={textStyle(nameRole)}
-          />
+          <Animated.View style={[styles.scaled, scaleStyle]}>
+            <MonthName
+              title={text.title}
+              mark={mark}
+              style={textStyle(nameRole)}
+            />
+          </Animated.View>
           {trailing}
         </View>
         {range || segment ? (
@@ -213,6 +235,8 @@ const styles = StyleSheet.create({
   root: { flexShrink: 1, minWidth: 0 },
   button: { justifyContent: "center", minHeight: size.touchTarget },
   nameRow: { flexDirection: "row", alignItems: "center" },
+  // Scaled from its start, so the name stays on the 16dp keyline.
+  scaled: { flexShrink: 1, transformOrigin: "0% 50%" },
   name: { flexDirection: "row", alignItems: "center", flexShrink: 1 },
   word: { flexShrink: 1 },
   // From 44 % of the line height to 98 %, skewed and tilted like a hand's
