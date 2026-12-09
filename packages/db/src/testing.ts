@@ -9,7 +9,7 @@ import postgres from "postgres";
 import type { Db } from "./index";
 import * as schema from "./schema";
 
-const DEFAULT_ADMIN_URL = "postgres://pocket:pocket@localhost:54339/postgres";
+const DEFAULT_ADMIN_URL = `postgres://pocket:pocket@localhost:${process.env.TEST_DB_PORT ?? "54339"}/postgres`;
 const migrationsFolder = fileURLToPath(new URL("../drizzle", import.meta.url));
 
 export function adminUrl(): string {

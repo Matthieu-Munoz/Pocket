@@ -68,9 +68,11 @@ const REVIEW = {
       },
     },
     checksPassed: { type: 'boolean' },
+    // One entry per failing check: the command and the lines that failed. Empty when checksPassed.
+    failedChecks: { type: 'array', items: { type: 'string' } },
     summary: { type: 'string' },
   },
-  required: ['findings', 'checksPassed', 'summary'],
+  required: ['findings', 'checksPassed', 'failedChecks', 'summary'],
 }
 
 const worktree = (lane) => `${A.repo}/.claude/worktrees/${lane.name}`
@@ -88,11 +90,31 @@ The lane reported: ${report ? report.summary : '(no report: the lane agent faile
 Contract change requests it raised: ${report && report.contractRequests.length ? report.contractRequests.join(' | ') : 'none'}.
 Read "${A.repo}/.claude/agents/pocket-reviewer.md" (skip its front matter) and follow it as your instructions: you do not edit files. Return the findings.`
 
-const fixPrompt = (lane, review) => `You are the lane agent for lane "${lane.name}" of Pocket phase ${A.phase}, back for a fix round. Your instructions are in "${A.repo}/.claude/agents/pocket-lane.md".
+const fixPrompt = (lane, review) => {
+  const important = review.findings.filter((f) => f.severity === 'important')
+  const failed = review.checksPassed
+    ? []
+    : review.failedChecks && review.failedChecks.length
+      ? review.failedChecks
+      : [`the reviewer reported failing checks without details: ${review.summary}`]
+  return `You are the lane agent for lane "${lane.name}" of Pocket phase ${A.phase}, back for a fix round. Your instructions are in "${A.repo}/.claude/agents/pocket-lane.md".
 Worktree: "${worktree(lane)}", branch p${A.phase}/${lane.name}. Plan: ${A.plan}, tasks: ${lane.tasks}.
-A reviewer found these must-fix problems:
-${review.findings.filter((f) => f.severity === 'important').map((f, i) => `${i + 1}. ${f.file}${f.line ? `:${f.line}` : ''}: ${f.problem} (breaks on: ${f.failingInput})`).join('\n')}
-For each: add a test that reproduces it, see it fail, fix, see it pass. If you disagree with a finding, say why in your report instead of changing code. Commit, re-run lint, typecheck and your tests, and return your report.`
+${
+  important.length
+    ? `A reviewer found these must-fix problems:
+${important.map((f, i) => `${i + 1}. ${f.file}${f.line ? `:${f.line}` : ''}: ${f.problem} (breaks on: ${f.failingInput})`).join('\n')}
+For each: add a test that reproduces it, see it fail, fix, see it pass. If you disagree with a finding, say why in your report instead of changing code.`
+    : 'The reviewer found no must-fix problem in the code.'
+}
+${
+  failed.length
+    ? `These checks failed when the reviewer ran them in your worktree:
+${failed.map((c, i) => `${i + 1}. ${c}`).join('\n')}
+Make each pass (run it yourself and read the real output).`
+    : ''
+}
+Commit, re-run lint, typecheck and your tests, and return your report.`
+}
 
 const results = await pipeline(
   A.lanes,

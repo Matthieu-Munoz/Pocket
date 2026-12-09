@@ -184,6 +184,22 @@ describe("likelyLines: expense mode", () => {
     expect(names(ranked).slice(0, 2)).toEqual(["Courses", "Cadeaux"]);
   });
 
+  it("exactly equal weights tie in plan order, whatever floating point says", () => {
+    // Courses: 5 and 29 days ago, 7/12 + 7/36 = 7/9. Carburant: 2 days ago, 7/9.
+    const ranked = likely(
+      "refund",
+      {
+        transactions: [
+          tx({ lineId: L.carburant, date: "2026-12-29" as IsoDate }),
+          tx({ lineId: L.courses, date: "2026-12-26" as IsoDate }),
+          tx({ lineId: L.courses, date: "2026-12-02" as IsoDate }),
+        ],
+      },
+      { today: "2026-12-31" as IsoDate },
+    );
+    expect(names(ranked).slice(0, 2)).toEqual(["Courses", "Carburant"]);
+  });
+
   it("deleted and before-Pocket operations don't count as use", () => {
     const ranked = likely("refund", {
       transactions: [

@@ -95,6 +95,18 @@ function archivedBefore(
 }
 
 /**
+ * Whether the line is planned in the month: it occurs there and wasn't
+ * archived in an earlier budget month (as for `planFor`).
+ */
+export function plannedIn(
+  line: Line,
+  month: MonthKey,
+  rules: MonthStartRule[],
+): boolean {
+  return occursIn(line, month) && !archivedBefore(line, month, rules);
+}
+
+/**
  * A dated line's due date in the budget month: its due day in the calendar
  * month the budget month starts in, or in the next one when that day comes
  * before the start day; a day past a month's end falls on its last day. Null
@@ -177,10 +189,7 @@ export function planFor(month: MonthKey, ctx: PlanContext): PlannedLine[] {
   const rank = (line: Line) =>
     groupRank.get(line.groupId) ?? Number.MAX_SAFE_INTEGER;
   return ctx.lines
-    .filter(
-      (line) =>
-        occursIn(line, month) && !archivedBefore(line, month, ctx.rules),
-    )
+    .filter((line) => plannedIn(line, month, ctx.rules))
     .sort((a, b) => rank(a) - rank(b) || a.sortOrder - b.sortOrder)
     .map((line) => ({
       line,

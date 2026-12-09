@@ -43,6 +43,7 @@ describe("mutations", () => {
 
     await mutations.retryFailed(id);
     await mutations.discardFailed(id);
+    await mutations.retryStorage();
     expect((await storage.loadQueue()).pending).toHaveLength(1);
   });
 });

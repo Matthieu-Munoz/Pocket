@@ -126,6 +126,111 @@ describe("getBootstrap", () => {
     );
   });
 
+  it("transactions counting for a month after the current one come too", async () => {
+    const next = newId();
+    await upsertTransaction(
+      t.db,
+      next,
+      body({ type: "income", lineId: L.salaire, countsFor: "2027-01" }),
+      { today },
+    );
+    const b = await bootstrap();
+    expect(b.months.at(-1)).toBe("2026-12");
+    expect(b.transactions.find((tx) => tx.id === next)).toMatchObject({
+      countsFor: "2027-01",
+      date: today,
+    });
+  });
+
+  it("prunes the sync ledger: rows older than 90 days go, newer ones stay", async () => {
+    const old = newId();
+    const recent = newId();
+    await t.db.insert(schema.syncOps).values([
+      {
+        opId: old,
+        receivedAt: new Date(now.getTime() - 91 * DAY),
+        result: { opId: old, status: "ok" },
+      },
+      {
+        opId: recent,
+        receivedAt: new Date(now.getTime() - 89 * DAY),
+        result: { opId: recent, status: "ok" },
+      },
+    ]);
+    await bootstrap();
+    const left = await t.db
+      .select({ opId: schema.syncOps.opId })
+      .from(schema.syncOps);
+    expect(left.map((r) => r.opId)).toEqual([recent]);
+  });
+
+  it("purging a deleted expense drops its tag links and unlinks its pending transfer", async () => {
+    const pending = exampleWorld.pendingTransfers.find(
+      (p) => p.sourceTransactionId !== null,
+    );
+    const source = pending?.sourceTransactionId as Id;
+    expect(source).toBeDefined();
+    await t.db
+      .insert(schema.transactionTags)
+      .values({ transactionId: source, tagId: exampleIds.tags.anniversaireLea })
+      .onConflictDoNothing();
+    await softDelete(source, new Date(now.getTime() - 31 * DAY));
+
+    await bootstrap();
+    expect(await getTransaction(t.db, source)).toBeNull();
+    const links = await t.db
+      .select()
+      .from(schema.transactionTags)
+      .where(sql`${schema.transactionTags.transactionId} = ${source}`);
+    expect(links).toEqual([]);
+    const [transfer] = await t.db
+      .select()
+      .from(schema.pendingTransfers)
+      .where(sql`${schema.pendingTransfers.id} = ${pending?.id}`);
+    expect(transfer?.sourceTransactionId).toBeNull();
+  });
+
+  it("bootstraps at once all answer, purging and creating settings in their snapshot", async () => {
+    for (let run = 0; run < 5; run++) {
+      await insertBaselineWorld(t.db);
+      await t.db.delete(schema.settings);
+      const ids = [newId(), newId(), newId()];
+      for (const id of ids) {
+        await upsertTransaction(t.db, id, body(), { today });
+        await softDelete(id, new Date(now.getTime() - 40 * DAY));
+      }
+      const all = await Promise.allSettled(
+        Array.from({ length: 4 }, () => bootstrap()),
+      );
+      expect(all.map((r) => r.status)).toEqual(Array(4).fill("fulfilled"));
+      for (const id of ids) expect(await getTransaction(t.db, id)).toBeNull();
+    }
+  });
+
+  it("a bootstrap that hits a deadlock (40P01) runs again", async () => {
+    // The ledger prune fails once with 40P01: a sequence isn't rolled back.
+    await t.db.execute(sql`create sequence bootstrap_deadlock_once`);
+    await t.db.execute(sql`
+      create function bootstrap_deadlock_once() returns trigger language plpgsql as $$
+      begin
+        if nextval('bootstrap_deadlock_once') = 1 then
+          raise exception 'deadlock detected' using errcode = '40P01';
+        end if;
+        return null;
+      end $$`);
+    await t.db.execute(sql`
+      create trigger bootstrap_deadlock_once before delete on sync_ops
+      for each statement execute function bootstrap_deadlock_once()`);
+    try {
+      const b = await bootstrap();
+      expect(b.months).toHaveLength(13);
+    } finally {
+      await t.db.execute(sql`drop trigger bootstrap_deadlock_once on sync_ops`);
+      await t.db.execute(sql`drop function bootstrap_deadlock_once()`);
+      await t.db.execute(sql`drop sequence bootstrap_deadlock_once`);
+    }
+  });
+
   it("purges first the rows soft-deleted more than 30 days ago", async () => {
     const old = newId();
     const recent = newId();

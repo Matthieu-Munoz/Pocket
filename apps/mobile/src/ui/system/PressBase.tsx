@@ -6,7 +6,7 @@
 // pressed position at once. Disabled: flat, no base, no travel, no haptic.
 // The touch target is layout (`minTarget`), never hitSlop: Android drops a
 // touch outside a parent's box before it reads a child's hitSlop.
-import { type PressVariant, pressLook } from "@pocket/shared";
+import type { PressVariant } from "@pocket/shared";
 import { corner, motion, size } from "@pocket/tokens";
 import { type ReactNode, useEffect, useState } from "react";
 import {
@@ -27,7 +27,7 @@ import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
-import { hasBase, pressBaseColor, pressHaptic } from "./press";
+import { hasBase, pressBaseColor, pressedLook, pressHaptic } from "./press";
 import { useReducedMotion } from "./useReducedMotion";
 
 const PRESS_SPRING = springFor(motion.standard.spatialFast);
@@ -35,6 +35,8 @@ const PRESS_SPRING = springFor(motion.standard.spatialFast);
 export type PressBaseProps = {
   variant: PressVariant;
   disabled?: boolean;
+  /** Held down by the app (the save key while saving): shows pressed with no finger on it. */
+  held?: boolean;
   /** Fires on release, never on press-in. */
   onPress: () => void;
   onLongPress?: () => void;
@@ -64,6 +66,7 @@ export type PressBaseProps = {
 export function PressBase({
   variant,
   disabled = false,
+  held = false,
   onPress,
   onLongPress,
   accessibilityLabel,
@@ -82,7 +85,13 @@ export function PressBase({
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const [pressed, setPressed] = useState(false);
-  const look = pressLook({ variant, pressed, disabled, reducedMotion });
+  const look = pressedLook({
+    variant,
+    pressed,
+    held,
+    disabled,
+    reducedMotion,
+  });
   const baseColor = pressBaseColor(look, theme.pocket);
   const room = hasBase(variant) ? size.pressDepth : 0;
 

@@ -1,7 +1,7 @@
 import { pressLook } from "@pocket/shared";
 import { pocket } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
-import { hasBase, pressBaseColor, pressHaptic } from "./press";
+import { hasBase, pressBaseColor, pressedLook, pressHaptic } from "./press";
 
 const at = { pressed: false, disabled: false, reducedMotion: false };
 
@@ -62,5 +62,16 @@ describe("pressHaptic", () => {
   it("gives no press-in haptic to tonal and text buttons (no base)", () => {
     expect(pressHaptic("tonal")).toBeNull();
     expect(pressHaptic("text")).toBeNull();
+  });
+});
+
+describe("pressedLook (the save key while saving, add.md § Interactions)", () => {
+  it("a held key stays down on its base though no finger is on it", () => {
+    const held = pressedLook({ ...at, variant: "keySave", held: true });
+    expect(held).toEqual(
+      pressLook({ ...at, variant: "keySave", pressed: true }),
+    );
+    const free = pressedLook({ ...at, variant: "keySave", held: false });
+    expect(free).toEqual(pressLook({ ...at, variant: "keySave" }));
   });
 });

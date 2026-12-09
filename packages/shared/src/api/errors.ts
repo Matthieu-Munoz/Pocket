@@ -35,6 +35,12 @@ export const ERROR_MESSAGES = {
   bad_response: SERVER_DOWN,
 } as const satisfies Partial<Record<ErrorCode, string>>;
 
+/** Failures on the phone itself, with no server answer (09-content § Errors). */
+export const DEVICE_MESSAGES = {
+  /** The phone couldn't read or save its queue of unsent changes. */
+  storage: "Le téléphone n’a pas pu l’enregistrer. Réessaie.",
+} as const;
+
 /** 400 `invalid` messages the server adds to the schemas' own (09-content § Errors). */
 export const VALIDATION_MESSAGES = {
   /** A month override below 0 on a line that isn't weekly (only a weekly extra can be negative). */
@@ -49,6 +55,13 @@ export const CONFLICT_MESSAGES = {
   potNeedsSavingsAccount: "Une poche doit être dans un compte épargne",
   /** A write that needs the budget months before setup has chosen a start day. */
   setupNotStarted: "Choisis d’abord le jour de début du mois",
+  /** A second live automatic entry for the same line occurrence. */
+  automaticEntryExists: "Cette échéance est déjà enregistrée",
+  /** Moving an account with transactions between loan and another kind. */
+  accountKindLocked:
+    "Le type d’un compte avec des opérations ne peut pas changer",
+  /** Making the default account a loan. */
+  defaultAccountLoan: "Le compte par défaut ne peut pas être un prêt",
 } as const;
 
 /** Thrown by the API client. `status` is 0 when the request never reached the server. */

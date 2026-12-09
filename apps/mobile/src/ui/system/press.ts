@@ -13,6 +13,25 @@ export function pressBaseColor(
   return look.base === null ? null : pocket[look.base];
 }
 
+/**
+ * The look of a key held down by the app, not a finger (the save key while
+ * saving: it stays down on its base, add.md § Interactions).
+ */
+export function pressedLook(i: {
+  variant: PressVariant;
+  pressed: boolean;
+  held: boolean;
+  disabled: boolean;
+  reducedMotion: boolean;
+}): PressLook {
+  return pressLook({
+    variant: i.variant,
+    pressed: i.pressed || i.held,
+    disabled: i.disabled,
+    reducedMotion: i.reducedMotion,
+  });
+}
+
 /** Whether the variant sits on a base when enabled: its room is kept when disabled too. */
 export function hasBase(variant: PressVariant): boolean {
   return (

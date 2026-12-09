@@ -38,6 +38,14 @@ export function retryFailed(id: Id): Promise<void> {
   return dataStore().retryFailed(id);
 }
 
+/**
+ * _Réessayer_ when the sync status has `storageTrouble`: read and store the
+ * queue again (works offline), then send if online.
+ */
+export function retryStorage(): Promise<void> {
+  return dataStore().retryStorage();
+}
+
 /** Drop the rejected operations of a transaction: it goes back to the server's version (or away, if it never got there). */
 export function discardFailed(id: Id): Promise<void> {
   return dataStore().discardFailed(id);

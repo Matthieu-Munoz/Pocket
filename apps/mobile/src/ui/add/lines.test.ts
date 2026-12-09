@@ -14,6 +14,7 @@ import {
   chipSpoken,
   endValue,
   fitChipCount,
+  fitVisibleChips,
   likelyChips,
   pickerSections,
   readEndValue,
@@ -22,6 +23,7 @@ import {
   visibleChips,
   withPicked,
   withSelected,
+  withTypedTag,
 } from "./lines";
 
 const ctx: PlanContext = W;
@@ -339,5 +341,64 @@ describe("tagsChipLabel", () => {
     expect(tagsChipLabel([])).toBeNull();
     expect(tagsChipLabel(["Anniv."])).toBe("Anniv.");
     expect(tagsChipLabel(["Anniv.", "Léa"])).toBe("Anniv. +1");
+  });
+});
+
+describe("fitVisibleChips (the selected chip, swapped in, is measured too)", () => {
+  const chips = likelyChips({
+    type: "expense",
+    refund: false,
+    month: MONTH,
+    today: TODAY,
+    ctx,
+  });
+  const last = chips[4];
+  if (!last) throw new Error("fixture");
+  // Four 100dp chips, then the selected one at 300dp; Autre… 90dp, 328dp row.
+  const widthOf = (id: string) => (id === last.line.id ? 300 : 100);
+  const shownFor = (selectedId: string | null) =>
+    fitVisibleChips({
+      chips,
+      selectedId: selectedId as never,
+      widthOf: widthOf as never,
+      unplannedWidth: null,
+      otherWidth: 90,
+      rowWidth: 328,
+      gap: 8,
+    });
+
+  it("nothing selected: as many as fit, from the start", () => {
+    // [100][100][100] | [100][Autre 90]: four fit.
+    expect(names(shownFor(null))).toEqual(names(chips.slice(0, 4)));
+  });
+
+  it("the wide selected chip swapped into the last slot drops more chips", () => {
+    // [100][100][100] | [300] then Autre… would need a third row.
+    expect(names(shownFor(last.line.id))).toEqual([last.line.name]);
+  });
+
+  it("counts Hors plan first in edit mode", () => {
+    const shown = fitVisibleChips({
+      chips,
+      selectedId: null,
+      widthOf: () => 100,
+      unplannedWidth: 100,
+      otherWidth: 90,
+      rowWidth: 328,
+      gap: 8,
+    });
+    // [Hors plan][100][100] | [100][100][Autre…]: four line chips, not five.
+    expect(shown.length).toBe(4);
+  });
+});
+
+describe("withTypedTag (a tag typed but not submitted)", () => {
+  it("is added when the sheet closes, trimmed, once", () => {
+    expect(withTypedTag(["Anniv"], "  Vacances ")).toEqual([
+      "Anniv",
+      "Vacances",
+    ]);
+    expect(withTypedTag(["Anniv"], "anniv")).toEqual(["Anniv"]);
+    expect(withTypedTag(["Anniv"], "   ")).toEqual(["Anniv"]);
   });
 });

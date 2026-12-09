@@ -5,6 +5,7 @@
 import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
+  CONFLICT_MESSAGES,
   ERROR_MESSAGES,
   type Id,
   type IsoDate,
@@ -17,11 +18,46 @@ import {
   VALIDATION_MESSAGES,
 } from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { z } from "zod";
+import { pgCode } from "@/server/api";
 import { insertBaselineWorld } from "./baseline.fixture";
-import { runSync } from "./sync";
+import { runSync, SYNC_LOCK_KEY } from "./sync";
 import { getTransaction, upsertTransaction } from "./transactions";
+
+// Ids whose upsert throws a plain Error (a bug, a lost connection): not a
+// ServiceError, not a Postgres data or constraint error.
+const failing = vi.hoisted(() => new Set<string>());
+// Ids whose upsert throws this Postgres-shaped error (drizzle wraps it in `cause`).
+const pgFailing = vi.hoisted(() => new Map<string, string>());
+vi.mock("./transactions", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./transactions")>();
+  return {
+    ...real,
+    upsertTransaction: (
+      ...args: Parameters<typeof real.upsertTransaction>
+    ): ReturnType<typeof real.upsertTransaction> => {
+      if (failing.has(args[1])) {
+        return Promise.reject(new Error("Connection terminated"));
+      }
+      const code = pgFailing.get(args[1]);
+      if (code) {
+        return Promise.reject(
+          Object.assign(new Error("Failed query"), { cause: { code } }),
+        );
+      }
+      return real.upsertTransaction(...args);
+    },
+  };
+});
 
 const A = exampleIds.accounts;
 const L = exampleIds.lines;
@@ -36,6 +72,8 @@ afterAll(async () => {
   await t?.drop();
 });
 beforeEach(async () => {
+  failing.clear();
+  pgFailing.clear();
   await insertBaselineWorld(t.db);
 });
 
@@ -69,6 +107,40 @@ async function ledger(): Promise<{ opId: Id; result: unknown }[]> {
     .select({ opId: schema.syncOps.opId, result: schema.syncOps.result })
     .from(schema.syncOps)
     .orderBy(schema.syncOps.receivedAt, schema.syncOps.id);
+}
+
+/** Runs `statement` in a transaction kept open until `release()`. */
+function hold(statement: ReturnType<typeof sql>) {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let ready!: () => void;
+  const isReady = new Promise<void>((resolve) => {
+    ready = resolve;
+  });
+  const done = t.db.transaction(async (tx) => {
+    await tx.execute(statement);
+    ready();
+    await released;
+  });
+  return {
+    ready: isReady,
+    release: async () => {
+      release();
+      await done;
+    },
+  };
+}
+
+/** `promise`, or a rejection after `ms`: a test that would hang fails instead. */
+function within<T>(ms: number, promise: Promise<T>): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error(`Still waiting after ${ms} ms`)), ms),
+    ),
+  ]);
 }
 
 async function rowsWithId(id: Id) {
@@ -265,5 +337,200 @@ describe("runSync: rejected ops", () => {
       { opId: ok.opId, status: "ok" },
     ]);
     expect(await getTransaction(t.db, id)).not.toBeNull();
+  });
+});
+
+/** Two automatic entries for one line and month, the first soft-deleted. */
+async function automaticPair(): Promise<{ deleted: Id; live: Id }> {
+  const deleted = newId();
+  const live = newId();
+  const entry = {
+    type: "expense" as const,
+    amount: 6800,
+    date: "2026-12-05" as IsoDate,
+    countsFor: "2026-12" as MonthKey,
+    accountId: A.compteCourant,
+    lineId: L.electricite,
+    source: "automatic" as const,
+    occurrenceMonth: "2026-12" as MonthKey,
+  };
+  await t.db
+    .insert(schema.transactions)
+    .values({ ...entry, id: deleted, deletedAt: "2026-12-06T08:00:00.000Z" });
+  await t.db.insert(schema.transactions).values({ ...entry, id: live });
+  return { deleted, live };
+}
+
+describe("runSync: one bad op never fails the batch", () => {
+  it("a second live automatic entry is rejected as a conflict, recorded, and the batch goes on", async () => {
+    const { deleted } = await automaticPair();
+    const first = newId();
+    const third = newId();
+    const ops = [upsert(first), restore(deleted), upsert(third)];
+    const { results } = await sync(ops);
+    expect(results).toEqual([
+      { opId: ops[0]?.opId, status: "ok" },
+      {
+        opId: ops[1]?.opId,
+        status: "rejected",
+        code: "conflict",
+        reason: CONFLICT_MESSAGES.automaticEntryExists,
+      },
+      { opId: ops[2]?.opId, status: "ok" },
+    ]);
+    expect(await getTransaction(t.db, first)).not.toBeNull();
+    expect(await getTransaction(t.db, third)).not.toBeNull();
+    expect((await getTransaction(t.db, deleted))?.deletedAt).not.toBeNull();
+    expect((await ledger()).map((r) => r.opId)).toEqual(ops.map((o) => o.opId));
+  });
+
+  it("an upsert of a deleted automatic entry while another is live: rejected conflict, nothing written", async () => {
+    const { deleted } = await automaticPair();
+    const before = await getTransaction(t.db, deleted);
+    const op = upsert(deleted, { amount: 7000, lineId: L.electricite });
+    const { results } = await sync([op]);
+    expect(results).toEqual([
+      {
+        opId: op.opId,
+        status: "rejected",
+        code: "conflict",
+        reason: CONFLICT_MESSAGES.automaticEntryExists,
+      },
+    ]);
+    expect(await getTransaction(t.db, deleted)).toEqual(before);
+  });
+
+  it("other Postgres data and constraint errors are rejected and recorded: conflict for 23505 and 23503, invalid for the rest", async () => {
+    const cases = [
+      ["23505", "conflict"],
+      ["23503", "conflict"],
+      ["23514", "invalid"],
+      ["22P02", "invalid"],
+    ] as const;
+    const ops = cases.map(([code]) => {
+      const id = newId();
+      pgFailing.set(id, code);
+      return upsert(id);
+    });
+    const { results } = await sync(ops);
+    expect(results).toEqual(
+      ops.map((op, i) => ({
+        opId: op.opId,
+        status: "rejected",
+        code: cases[i]?.[1],
+        reason: ERROR_MESSAGES.invalid,
+      })),
+    );
+    expect(await ledger()).toHaveLength(ops.length);
+  });
+
+  it("an op that throws anything else is rejected without a ledger row; a resend applies it", async () => {
+    const broken = newId();
+    const next = newId();
+    const ops = [upsert(broken), upsert(next)];
+    failing.add(broken);
+    const { results } = await sync(ops);
+    expect(results).toEqual([
+      {
+        opId: ops[0]?.opId,
+        status: "rejected",
+        code: "invalid",
+        reason: ERROR_MESSAGES.invalid,
+      },
+      { opId: ops[1]?.opId, status: "ok" },
+    ]);
+    expect(await getTransaction(t.db, broken)).toBeNull();
+    expect(await getTransaction(t.db, next)).not.toBeNull();
+    expect((await ledger()).map((r) => r.opId)).toEqual([ops[1]?.opId]);
+
+    failing.clear();
+    const again = await sync(ops);
+    expect(again.results).toEqual(
+      ops.map((o) => ({ opId: o.opId, status: "ok" })),
+    );
+    expect(await getTransaction(t.db, broken)).toMatchObject({ amount: 1290 });
+    expect(await ledger()).toHaveLength(2);
+  });
+
+  it("a batch waits while another batch holds the sync lock", async () => {
+    const id = newId();
+    let finished = false;
+    await t.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(${SYNC_LOCK_KEY})`);
+      const pending = sync([upsert(id)]).then((r) => {
+        finished = true;
+        return r;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(finished).toBe(false);
+      // Released when this transaction ends.
+      void pending;
+    });
+    await vi.waitFor(() => expect(finished).toBe(true));
+    expect(await getTransaction(t.db, id)).not.toBeNull();
+  });
+
+  it("a batch that waits for the lock longer than its bound fails (a 5xx: the phone backs off) and writes nothing", async () => {
+    const id = newId();
+    const held = hold(sql`select pg_advisory_xact_lock(${SYNC_LOCK_KEY})`);
+    await held.ready;
+    try {
+      const error = await within(
+        2000,
+        runSync(t.db, [upsert(id)], { today, lockTimeoutMs: 200 }),
+      ).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(pgCode(error)).toBe("55P03");
+    } finally {
+      await held.release();
+    }
+    expect(await getTransaction(t.db, id)).toBeNull();
+    expect(await ledger()).toEqual([]);
+  });
+
+  it("the lock's bound doesn't apply to the ops' own row locks", async () => {
+    const id = newId();
+    await upsertTransaction(t.db, id, body(), { today });
+    // The web holds the row for longer than the bound; the op waits for it.
+    const held = hold(
+      sql`select 1 from ${schema.transactions} where id = ${id} for update`,
+    );
+    await held.ready;
+    const sent = within(
+      5000,
+      runSync(t.db, [upsert(id, { amount: 1490 })], {
+        today,
+        lockTimeoutMs: 200,
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await held.release();
+    const { results } = await sent;
+    expect(results[0]?.status).toBe("ok");
+    expect(await getTransaction(t.db, id)).toMatchObject({ amount: 1490 });
+  });
+
+  it("two batches at once with a conflicting op: the same results, one ledger row per op", async () => {
+    const { deleted } = await automaticPair();
+    const id = newId();
+    const ops = [
+      upsert(id),
+      restore(deleted),
+      upsert(id, { amount: 2000 }),
+      del(newId()),
+    ];
+    const [a, b] = await Promise.all([sync(ops), sync(ops)]);
+    expect(a).toEqual(b);
+    expect(a.results.map((r) => r.status)).toEqual([
+      "ok",
+      "rejected",
+      "ok",
+      "rejected",
+    ]);
+    expect(await rowsWithId(id)).toHaveLength(1);
+    expect(await getTransaction(t.db, id)).toMatchObject({ amount: 2000 });
+    expect(await ledger()).toHaveLength(ops.length);
   });
 });

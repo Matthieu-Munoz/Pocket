@@ -15,7 +15,14 @@ export function isAddLink(url: string | null): boolean {
   return url !== null && firstSegment(url).toLowerCase() === ADD_LINK_PATH;
 }
 
-/** `+native-intent`: the shortcut's link becomes `/add`; anything else is left as is. */
+/** The `via` parameter the shortcut's `/add` carries. */
+export const SHORTCUT_VIA = "shortcut";
+
+/**
+ * `+native-intent`: the shortcut's link becomes `/add?via=shortcut`, so Add
+ * opened over Activity or Plan on a warm start behaves like the cold start
+ * (Home after saving, no snackbar); anything else is left as is.
+ */
 export function addIntentPath(path: string): string {
-  return isAddLink(path) ? "/add" : path;
+  return isAddLink(path) ? `/add?via=${SHORTCUT_VIA}` : path;
 }

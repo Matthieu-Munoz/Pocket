@@ -1,5 +1,7 @@
 # Phase 0: Contracts. Implementation plan
 
+> **Login removed.** Task 7 (auth) and its Review Focus item (login brute force) no longer describe the code: migration `0003_drop_auth` dropped the `sessions` and `login_attempts` tables and the routes went with them. Pocket has no login for now; the [Google accounts design](../specs/2026-12-08-google-accounts-design.md) replaces them. The rest of this plan stands as written.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** freeze everything the v1 swarm codes against: swarm tooling, test database, primitives and the budget-month calendar, every domain and API contract, the full data model with an example-world seed, design tokens, engine signatures, and auth.
@@ -23,7 +25,7 @@ The roadmap's Global Constraints apply. In addition, for this phase:
 1. **Start day 29, 30 or 31** in a short month: February must start on its last day, and the previous month must end the day before. Test in Task 2.
 2. **A start-day change** to a later day (1 → 5) and to an earlier one (5 → 1): the current month keeps its dates, the next one is the transition month, the one after starts on the new day. Test in Task 2.
 3. **Two lanes creating test databases at the same time**: names never collide, and dropped databases don't leak. Test in Task 1.
-4. **Login brute force**: the 6th wrong password within 15 minutes gets 429 with the wait in seconds, even with the right password. Test in Task 7.
+4. ~~**Login brute force**: the 6th wrong password within 15 minutes gets 429 with the wait in seconds, even with the right password. Test in Task 7.~~ Removed with login (`0003_drop_auth`).
 5. **Fixture drift**: the example world must reproduce the design's figures, or every later golden test lies. Totals checked by plain sums in Task 3, before any engine exists.
 
 ## Waves
@@ -198,6 +200,7 @@ Also: Ordinateur exists but is excluded from these totals by a fixture flag `exa
 
 - Consumes: roadmap §2.2 (tables), Task 1 `createTestDb`, Task 3 `exampleWorld` (seed only).
 - Produces: Drizzle tables named as in §2.2 (TS names camelCase: `accounts`, `pots`, `groups`, `lines`, `lineOverrides`, `transactions`, `tags`, `transactionTags`, `pendingTransfers`, `carriedEntries`, `monthCloses`, `monthStartRules`, `settings`, `sessions`, `loginAttempts`, `syncOps`); `seedExampleWorld(db: Db): Promise<void>` (idempotent: truncates domain tables first, leaves `sessions`).
+  _Since then: `sessions` and `loginAttempts` were dropped by `0003_drop_auth` (see the note under the title)._
 
 - [ ] **Step 1: Write the failing tests** in `schema.test.ts` against `createTestDb()`:
   - `seedExampleWorld` then row counts equal the fixture's array lengths;

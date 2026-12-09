@@ -90,9 +90,107 @@ serves at `/pocket.apk`. The folder is created by `setup-vps.sh` and by the
 script; it must exist before the web container starts, or Docker creates it
 owned by root and uploads fail. Until an APK is published, `/pocket.apk` is a 404.
 
-Backups: `deploy/backup.sh` (run by cron). Restore:
+Each deploy, on the VPS:
+
+1. tags the images it is about to replace `pocket-web:previous` and
+   `pocket-migrate:previous` (a web container that isn't healthy is skipped,
+   so `:previous` stays the last good one);
+2. builds the new images while the old ones still serve;
+3. starts the database if it is stopped and runs `deploy/backup.sh`. Only a
+   first deploy, with no `pocket_db-data` volume yet, skips the backup;
+4. migrates and swaps the web container.
+
+If the database won't start or the backup fails, the deploy stops before
+step 4: the checkout and the images have changed, the database and the
+running app have not. Don't finish such a deploy by hand with `docker compose
+... up -d`: that runs the migration with no fresh backup. Fix the backup and
+run `deploy.sh` again.
+
+## 5. Backups and restore
+
+`deploy/backup.sh` writes `/opt/pocket-backups/pocket-YYYYMMDD-HHMMSS.sql.gz`
+every night at 03:15 (cron) and before each deploy's migration; dumps older
+than 14 days are deleted. A dump drops each table before recreating it
+(`pg_dump --clean --if-exists`), so it restores over the live database, as
+long as nothing the dump doesn't know depends on its tables (after a
+migration, see section 6). On the VPS, from `/opt/pocket`:
 
 ```bash
+ls -t /opt/pocket-backups/                # newest first
+docker compose -f compose.prod.yml --env-file .env.production stop web
 gunzip -c /opt/pocket-backups/pocket-XXXX.sql.gz | \
-  docker compose -f compose.prod.yml --env-file .env.production exec -T db psql -U pocket -d pocket
+  docker compose -f compose.prod.yml --env-file .env.production exec -T db \
+  psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction
+docker compose -f compose.prod.yml --env-file .env.production start web
 ```
+
+`--single-transaction` makes the restore all or nothing. Stopping `web`
+first keeps writes out while it runs.
+
+**Dumps from before 9 December 2026** (such as
+`pocket-20261208-220107.sql.gz`) were taken without `--clean`: restored over
+the live database they fail on the first object that exists. Restore them
+into an empty database instead: stop `web`, recreate the database, restore,
+start `web`. Check a dump with `gunzip -c <dump> | grep -c 'DROP TABLE IF
+EXISTS'` (0 means an old one).
+
+```bash
+docker compose -f compose.prod.yml --env-file .env.production stop web
+docker compose -f compose.prod.yml --env-file .env.production exec -T db \
+  psql -U pocket -d postgres -v ON_ERROR_STOP=1 \
+  -c 'DROP DATABASE pocket WITH (FORCE)' -c 'CREATE DATABASE pocket'
+gunzip -c /opt/pocket-backups/pocket-XXXX.sql.gz | \
+  docker compose -f compose.prod.yml --env-file .env.production exec -T db \
+  psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction
+docker compose -f compose.prod.yml --env-file .env.production start web
+```
+
+## 6. Rollback
+
+A deploy that broke the app is undone on the VPS, from `/opt/pocket`. Set
+`C="docker compose -f compose.prod.yml --env-file .env.production"` first.
+
+**The deploy ran no migration** (`packages/db/drizzle/` didn't change between
+the two commits): put the web image back.
+
+```bash
+# the commit the previous image was built from (its APP_VERSION):
+docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' \
+  pocket-web:previous | grep APP_VERSION
+docker tag pocket-web:previous pocket-web:latest
+git checkout --quiet --detach <that commit>       # keeps compose.prod.yml in step
+$C up -d --no-build --no-deps --wait web          # web only: no migrate step
+curl -fsS http://127.0.0.1:3500/api/health        # the old version
+```
+
+**The deploy ran a migration** the old code can't use: the database goes back
+to the backup the deploy took just before migrating (the newest dump written
+before the deploy, section 5). In this order:
+
+1. **Stop web:** `$C stop web`.
+2. **Drop what the new migration created.** Read its SQL (the new files in
+   `packages/db/drizzle/`) and list the tables, views and types it creates.
+   The dump only drops the objects it knows: a new table with a foreign key
+   to an old one blocks the dump's `DROP` of that old table, and the restore
+   fails. Columns the migration added to old tables need nothing: the dump
+   recreates those tables.
+3. **Restore**, with the drops in the same transaction, so a failure leaves
+   the database as it was:
+
+   ```bash
+   { echo 'DROP VIEW IF EXISTS <view> CASCADE;
+           DROP TABLE IF EXISTS <new_table> CASCADE;
+           DROP TYPE IF EXISTS <new_type> CASCADE;'
+     gunzip -c /opt/pocket-backups/pocket-XXXX.sql.gz; } | \
+     $C exec -T db psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction
+   ```
+
+   The dump also puts back Drizzle's migration list, so the next deploy runs
+   the migration again.
+4. **Start the old web:** the three commands of the no-migration case above
+   (`docker tag`, `git checkout`, `$C up -d --no-build --no-deps --wait web`),
+   then the health check.
+
+`pocket-migrate:previous`, when the deploy found one to keep, is not needed
+for either case. Keep `:previous` until the new version has been checked: the
+next deploy replaces it (unless the running web is unhealthy).

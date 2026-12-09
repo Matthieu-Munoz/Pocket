@@ -9,6 +9,14 @@ describe("searchKey", () => {
     expect(searchKey("àâäéèêëîïôöùûüÿç")).toBe("aaaeeeeiioouuuyc");
   });
 
+  it("folds decomposed accents (NFD, as some keyboards and pastes send them)", () => {
+    const decomposed = "ve\u0301te\u0301rinaire";
+    expect(decomposed).toBe("vétérinaire".normalize("NFD"));
+    expect(searchKey(decomposed)).toBe(searchKey("vétérinaire"));
+    expect(searchKey(decomposed)).toBe("veterinaire");
+    expect(searchKey("E\u0301LECTRICITE\u0301")).toBe("electricite");
+  });
+
   it("spells the ligatures out", () => {
     expect(searchKey("ŒUF")).toBe("oeuf");
     expect(searchKey("Œuvre")).toBe("oeuvre");

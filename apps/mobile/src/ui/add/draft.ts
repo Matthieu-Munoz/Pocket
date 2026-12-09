@@ -8,6 +8,7 @@ import {
   budgetMonthOf,
   type Cents,
   countsForMonth,
+  ERROR_MESSAGES,
   formatDayMonth,
   type Id,
   type IsoDate,
@@ -51,6 +52,8 @@ export type Draft = {
   toAccountId: Id | null;
   toPotId: Id | null;
   date: IsoDate;
+  /** The person picked the date (even _Aujourd’hui_): a new day no longer moves it. */
+  dateByHand: boolean;
   /** A month chosen by hand; null follows the counts-for rule. */
   countsFor: MonthKey | null;
   description: string;
@@ -85,13 +88,33 @@ export function lineFits(line: Line, type: AddType): boolean {
   }
 }
 
+/**
+ * The account an operation goes on by default: the first of `wanted` that is
+ * open and not a loan, else the first open non-loan account (plan order).
+ * Null only when there is none at all (setup creates one).
+ */
+export function usableAccount(
+  ctx: DraftContext,
+  ...wanted: (Id | null | undefined)[]
+): Id | null {
+  const open = ctx.accounts
+    .filter((a) => a.archivedAt === null && a.kind !== "loan")
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  for (const id of wanted) {
+    if (id && open.some((a) => a.id === id)) return id;
+  }
+  // Before the local data loads there are no accounts: keep the setting.
+  if (ctx.accounts.length === 0) return ctx.defaultAccountId;
+  return open[0]?.id ?? null;
+}
+
 function followLine(
   draft: Draft,
   ctx: DraftContext,
   line: Line | undefined,
 ): Id | null {
   if (draft.accountByHand || draft.type === "transfer") return draft.accountId;
-  return line?.defaultAccountId ?? ctx.defaultAccountId;
+  return usableAccount(ctx, line?.defaultAccountId, ctx.defaultAccountId);
 }
 
 /** A fresh Add (query parameters as on the web: `type`, `from`, `line`). */
@@ -110,12 +133,13 @@ export function newDraft(i: {
     amount: "",
     prefill: null,
     lineId: null,
-    accountId: i.ctx.defaultAccountId,
+    accountId: usableAccount(i.ctx, i.ctx.defaultAccountId),
     accountByHand: false,
     fromPotId: null,
     toAccountId: null,
     toPotId: null,
     date: i.today,
+    dateByHand: false,
     countsFor: null,
     description: "",
     tags: [],
@@ -201,14 +225,57 @@ export function setTransferEnd(
     : { ...draft, toAccountId: value.accountId, toPotId: value.potId };
 }
 
-/** A future date is refused (_La date ne peut pas être dans le futur_). */
+/**
+ * A future date is refused (_La date ne peut pas être dans le futur_). A
+ * _Compte pour_ picked by hand that the new date no longer offers goes back
+ * to the suggestion (`ctx` given).
+ */
 export function setDate(
   draft: Draft,
   date: IsoDate,
   today: IsoDate,
+  ctx?: DraftContext,
 ): { draft: Draft; error: string | null } {
   if (date > today) return { draft, error: VALIDATION_MESSAGES.futureDate };
-  return { draft: { ...draft, date }, error: null };
+  const next = { ...draft, date };
+  if (
+    ctx &&
+    next.countsFor !== null &&
+    !countsForChoices(next, ctx).includes(next.countsFor)
+  )
+    next.countsFor = null;
+  return { draft: next, error: null };
+}
+
+/** The date sheet: a date the person picked, kept on a new day (`withSaveDay`). */
+export function pickDate(
+  draft: Draft,
+  date: IsoDate,
+  today: IsoDate,
+  ctx?: DraftContext,
+): { draft: Draft; error: string | null } {
+  const result = setDate(draft, date, today, ctx);
+  return result.error
+    ? result
+    : { ...result, draft: { ...result.draft, dateByHand: true } };
+}
+
+/**
+ * Add last read today as `opened`; a draft still on that default date
+ * follows the day (`today`), at save and when the app comes back to the
+ * foreground or the screen gets focus: _Aujourd’hui_ opened at 23:59 and
+ * saved at 00:01 is the new day. A date the person picked stays, even
+ * _Aujourd’hui_ (`dateByHand`).
+ */
+export function withSaveDay(
+  draft: Draft,
+  opened: IsoDate,
+  today: IsoDate,
+  ctx: DraftContext,
+): Draft {
+  if (draft.dateByHand || today === opened || draft.date !== opened)
+    return draft;
+  return setDate(draft, today, today, ctx).draft;
 }
 
 export function setCountsFor(draft: Draft, month: MonthKey): Draft {
@@ -314,6 +381,22 @@ export function dateChoice(
     return { label: ADD_COPY.yesterday, spoken: "hier" };
   const label = formatDayMonth(date);
   return { label, spoken: label };
+}
+
+/**
+ * Where a save goes: a new operation (`id: null`, a new id), or the
+ * original's id. An edit whose original disappeared while Add was open
+ * (deleted here or on the web) is refused with _Cet élément n’existe plus_
+ * rather than saved as a new transaction.
+ */
+export function editTarget(
+  editId: Id | undefined,
+  original: Transaction | undefined,
+): { ok: true; id: Id | null } | { ok: false; message: string } {
+  if (editId === undefined) return { ok: true, id: null };
+  if (!original || original.deletedAt !== null)
+    return { ok: false, message: ERROR_MESSAGES.not_found };
+  return { ok: true, id: original.id };
 }
 
 export type SaveResult =
@@ -472,6 +555,7 @@ export function draftFromTransaction(
     toAccountId: tx.toAccountId,
     toPotId: tx.toPotId,
     date: tx.date,
+    dateByHand: true,
     countsFor:
       tx.countsFor !== null && tx.countsFor !== automatic ? tx.countsFor : null,
     description: tx.description ?? "",

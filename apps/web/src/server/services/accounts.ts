@@ -22,9 +22,9 @@ import {
 } from "@/server/api";
 import { withAccountBalances } from "./balances";
 import { type Created, createOnce } from "./create-once";
-import { claimDefaultAccount } from "./settings";
+import { claimDefaultAccount, ensureSettings } from "./settings";
 
-const { accounts } = schema;
+const { accounts, lines, transactions } = schema;
 
 export async function listAccounts(
   db: Db,
@@ -83,29 +83,60 @@ export async function createAccount(
   return (await createAccountOnce(db, input)).row;
 }
 
-/** A savings account that holds pots can't become another kind (a pot lives in a savings account). */
+/**
+ * A savings account that holds pots can't become another kind (a pot lives in
+ * a savings account). The default account can't become a loan, and an
+ * account with transactions, or a loan that a line repays, can't move
+ * between loan and another kind: 409.
+ */
 export async function patchAccount(
   db: Db,
   id: Id,
   input: z.input<typeof accountPatchSchema>,
 ): Promise<Account> {
   const patch = validate(accountPatchSchema, input);
-  const current = await getAccount(db, id);
-  if (Object.keys(patch).length === 0) return current;
-  if (patch.kind && patch.kind !== "savings" && current.kind === "savings") {
-    const pot = await db.query.pots.findFirst({
-      columns: { id: true },
-      where: (p, { eq }) => eq(p.accountId, id),
-    });
-    if (pot) throw conflict(CONFLICT_MESSAGES.potNeedsSavingsAccount);
-  }
-  const [row] = await db
-    .update(accounts)
-    .set(patch)
-    .where(sql`${accounts.id} = ${id}`)
-    .returning();
-  if (!row) throw notFound();
-  return row;
+  return db.transaction(async (tx) => {
+    // Locked: PATCH settings reads this row (for share) before making it the
+    // default, so the two can't both pass their checks.
+    const [current] = await tx
+      .select()
+      .from(accounts)
+      .where(sql`${accounts.id} = ${id}`)
+      .for("update");
+    if (!current) throw notFound();
+    if (Object.keys(patch).length === 0) return current;
+    if (patch.kind && patch.kind !== "savings" && current.kind === "savings") {
+      const pot = await tx.query.pots.findFirst({
+        columns: { id: true },
+        where: (p, { eq }) => eq(p.accountId, id),
+      });
+      if (pot) throw conflict(CONFLICT_MESSAGES.potNeedsSavingsAccount);
+    }
+    if (patch.kind && (patch.kind === "loan") !== (current.kind === "loan")) {
+      if (patch.kind === "loan") {
+        const { defaultAccountId } = await ensureSettings(tx);
+        if (defaultAccountId === id) {
+          throw conflict(CONFLICT_MESSAGES.defaultAccountLoan);
+        }
+      }
+      // A loan's transactions mean what is owed, anything else's what is
+      // held; a line repaying a loan needs it to stay one.
+      const [used] = await tx.execute<{ used: number }>(
+        sql`select 1 as used from ${transactions} where ${transactions.accountId} = ${id} or ${transactions.toAccountId} = ${id}
+            union all
+            select 1 from ${lines} where ${lines.loanAccountId} = ${id}
+            limit 1`,
+      );
+      if (used) throw conflict(CONFLICT_MESSAGES.accountKindLocked);
+    }
+    const [row] = await tx
+      .update(accounts)
+      .set(patch)
+      .where(sql`${accounts.id} = ${id}`)
+      .returning();
+    if (!row) throw notFound();
+    return row;
+  });
 }
 
 /** Archiving keeps the first archive time when repeated. */

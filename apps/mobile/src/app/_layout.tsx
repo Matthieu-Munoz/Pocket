@@ -9,8 +9,9 @@ import { getLinkingURL } from "expo-linking";
 import { SplashScreen, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
+import { watchBackground } from "@/ui/shared-month";
 import { AnimatedSplash } from "@/ui/splash/AnimatedSplash";
 import { splashMode } from "@/ui/splash/mode";
 import { SplashTargetProvider } from "@/ui/splash/target";
@@ -48,6 +49,9 @@ function RootNavigator() {
   );
   const [splashDone, setSplashDone] = useState(mode === "skip");
   const [held, setHeld] = useState(DEV_HOLD_MS > 0);
+  // Activity and Plan's month goes back to the current one after 30 minutes
+  // in the background (patterns § Month navigation).
+  useEffect(() => watchBackground(AppState), []);
   useEffect(() => {
     if (!held) return;
     const timer = setTimeout(() => setHeld(false), DEV_HOLD_MS);

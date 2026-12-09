@@ -12,6 +12,7 @@ import * as Network from "expo-network";
 import { openDatabaseAsync } from "expo-sqlite";
 import { AppState } from "react-native";
 import { API_URL } from "./api";
+import { isOnline } from "./network";
 import { createSqliteStorage } from "./sqlite-storage";
 import { createMemoryStorage, type Storage } from "./storage";
 import { createDataStore, type DataStore } from "./store";
@@ -53,10 +54,6 @@ const syncApi: Pick<ApiClient, "sync" | "bootstrap"> = createApiClient({
   baseUrl: API_URL,
   fetch: fetchWithTimeout,
 });
-
-function isOnline(state: Network.NetworkState): boolean {
-  return state.isConnected !== false && state.isInternetReachable !== false;
-}
 
 let store: DataStore | null = null;
 

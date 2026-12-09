@@ -149,6 +149,48 @@ export function fitChipCount(i: {
   return 0;
 }
 
+/**
+ * The chips that show, measured as they will show: the first ones, with
+ * the selected chip swapped into the last place when it would drop, and as
+ * many as fit two rows with _Hors plan_ (edit mode) before them and
+ * _Autre…_ after. The swapped-in chip's own width counts, so a wide one
+ * drops more chips. The selected chip always shows.
+ */
+export function fitVisibleChips(i: {
+  chips: LikelyLine[];
+  selectedId: Id | null;
+  widthOf: (id: Id) => number;
+  /** _Hors plan_'s width in edit mode, null when it isn't shown. */
+  unplannedWidth: number | null;
+  otherWidth: number;
+  rowWidth: number;
+  gap: number;
+}): LikelyLine[] {
+  const lead = i.unplannedWidth === null ? [] : [i.unplannedWidth];
+  for (let n = i.chips.length; n >= 0; n -= 1) {
+    const shown = visibleChips(i.chips, n, i.selectedId);
+    const widths = [...lead, ...shown.map((c) => i.widthOf(c.line.id))];
+    const fitted = fitChipCount({
+      widths,
+      otherWidth: i.otherWidth,
+      rowWidth: i.rowWidth,
+      gap: i.gap,
+    });
+    if (fitted === widths.length || n === 0) return shown;
+  }
+  return visibleChips(i.chips, 0, i.selectedId);
+}
+
+/** The options sheet closing with a tag typed but not submitted: it's added (trimmed, once). */
+export function withTypedTag(tags: string[], typed: string): string[] {
+  const tag = typed.trim();
+  if (tag === "") return tags;
+  const exists = tags.some(
+    (t) => t.toLocaleLowerCase("fr") === tag.toLocaleLowerCase("fr"),
+  );
+  return exists ? tags : [...tags, tag];
+}
+
 /** _Courses, sélectionnée_; _Électricité, à valider aujourd’hui, 68 euros prévus_. */
 export function chipSpoken(chip: LikelyLine, selected: boolean): string {
   const parts = [chip.line.name];

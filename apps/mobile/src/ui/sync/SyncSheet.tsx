@@ -1,7 +1,11 @@
 // The sheet _Pas encore envoyées_ (pocket-components § Sync status; patterns
 // § Sync status): the operations still on the phone as transaction rows,
-// failed ones first, with _Réessayer_ when any failed. A row opens its
-// transaction screen (where a failed one shows its reason).
+// failed ones first, with _Réessayer_ when any failed or the status is
+// failed (`sheetRetry`). While the phone's storage fails, a line under the
+// title says so (`sheetNotice`). A queued delete is a
+// row that says _dépense supprimée_ (`syncRowText`). A row opens its
+// transaction screen (where a failed one shows its reason); a queued
+// deletion doesn't (`sheetRowOpens`). The sheet stays open while _Réessayer_ sends.
 import { ModalBottomSheet, RNHostView } from "@expo/ui/jetpack-compose";
 import { POCKET_TIME_ZONE, todayIn } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
@@ -15,26 +19,40 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalData } from "@/data/local";
-import { retryFailed } from "@/data/mutations";
-import { rowContext, rowText } from "../activity/days";
+import { retryFailed, retryStorage } from "@/data/mutations";
+import { type SyncStatus, syncNow } from "@/data/sync";
+import { rowContext } from "../activity/days";
 import { openTransaction } from "../activity/routes";
 import { TransactionRow } from "../activity/TransactionRow";
 import { textStyle } from "../fonts";
 import { rulesOrDefault } from "../plan/plan-data";
+import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { PocketHost } from "../system/PocketHost";
 import { useTheme } from "../theme";
-import { pendingTransactions, SYNC_COPY } from "./sync-status";
+import {
+  type PendingRow,
+  SYNC_COPY,
+  sheetNotice,
+  sheetRetry,
+  sheetRowOpens,
+  syncRowText,
+} from "./sync-status";
 
 export function SyncSheet({
   data,
+  rows,
+  status,
   onClose,
 }: {
   data: LocalData;
+  /** `pendingRows`: one per transaction, deletions marked. */
+  rows: PendingRow[];
+  status: SyncStatus;
   onClose: () => void;
 }) {
   const { colors } = useTheme();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [retrying, setRetrying] = useState(false);
   const today = todayIn(POCKET_TIME_ZONE, new Date());
@@ -43,16 +61,23 @@ export function SyncSheet({
       rowContext({ ...data, rules: rulesOrDefault(data.rules, today) }, today),
     [data, today],
   );
-  const rows = pendingTransactions(data.transactions, data.delivery);
-  const failed = rows.filter((t) => data.delivery[t.id] === "failed");
+  const retryAction = sheetRetry(status, rows);
+  const notice = sheetNotice(status);
   // Full height minus the status bar, the handle's 48dp and the title's row.
   const maxHeight =
     height - insets.top - size.touchTarget - size.topAppBarSmall;
 
   const retry = () => {
     setRetrying(true);
-    void Promise.all(failed.map((t) => retryFailed(t.id))).finally(() =>
-      setRetrying(false),
+    settle(
+      // The storage first (it works offline), then the failed rows, then a
+      // sync (nothing happens offline).
+      (retryAction.storage ? retryStorage() : Promise.resolve())
+        .then(() =>
+          Promise.all(retryAction.failedIds.map((id) => retryFailed(id))),
+        )
+        .then(() => syncNow()),
+      { always: () => setRetrying(false) },
     );
   };
 
@@ -61,9 +86,15 @@ export function SyncSheet({
       <ModalBottomSheet
         onDismissRequest={onClose}
         containerColor={colors.surfaceContainerLow}
+        // Opens at its full height, like the filter sheets (no half-open
+        // start: RN views in an RNHostView stop taking taps once dragged
+        // from partially expanded).
+        skipPartiallyExpanded
       >
         <RNHostView matchContents={{ vertical: true }}>
-          <View>
+          {/* The sheet's width, so a long row truncates instead of pushing its
+              amount off the edge. */}
+          <View style={{ width }}>
             <Text
               accessibilityRole="header"
               style={[
@@ -74,18 +105,35 @@ export function SyncSheet({
             >
               {SYNC_COPY.sheetTitle}
             </Text>
+            {notice ? (
+              <Text
+                style={[
+                  textStyle("bodyMedium"),
+                  styles.notice,
+                  { color: colors.onSurfaceVariant },
+                ]}
+              >
+                {notice}
+              </Text>
+            ) : null}
             <ScrollView style={{ maxHeight }}>
-              {rows.map((tx) => (
+              {rows.map((row) => (
                 <TransactionRow
-                  key={tx.id}
-                  text={rowText(tx, ctx, data.delivery[tx.id])}
-                  onPress={() => {
-                    onClose();
-                    openTransaction(tx.id);
-                  }}
+                  key={row.tx.id}
+                  text={syncRowText(row, ctx)}
+                  // A queued deletion has nothing left to open; a failed
+                  // one opens its note (_Réessayer_, _Supprimer_).
+                  onPress={
+                    !sheetRowOpens(row)
+                      ? undefined
+                      : () => {
+                          onClose();
+                          openTransaction(row.tx.id);
+                        }
+                  }
                 />
               ))}
-              {failed.length > 0 ? (
+              {retryAction.shown ? (
                 <View style={styles.actions}>
                   <Button
                     variant="text"
@@ -106,6 +154,7 @@ export function SyncSheet({
 const styles = StyleSheet.create({
   host: { position: "absolute", width: 0, height: 0 },
   title: { paddingHorizontal: space[6], paddingBottom: space[2] },
+  notice: { paddingHorizontal: space[6], paddingBottom: space[2] },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
