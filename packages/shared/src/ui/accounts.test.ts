@@ -310,6 +310,27 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
     ).toBe(`Objectif d’avril dépassé de 120${NB}€`);
   });
 
+  it("the target month is the current one, its savings settled, short: no fact (no il faudrait, no Il manquait)", () => {
+    // Voyage on 2027-06-10 (Task E4's potTargetPace): June's 200 € settled.
+    const june = m("2027-06");
+    const view = potTileView(
+      pot(P.voyage, 280000, 0),
+      {
+        ...VOYAGE_PACE,
+        months: 0,
+        projectedAtTarget: 280000,
+        neededMonthly: null,
+      },
+      "Livret A",
+      { current: june },
+    );
+    expect(view.fact).toBeNull();
+    expect(view.projection).toEqual({
+      text: `200${NB}€ par mois, à ce rythme 2${NN}800${NB}€ en juin`,
+      tone: "pencil",
+    });
+  });
+
   it("a target a year away or more names its year", () => {
     const view = potTileView(
       pot(P.voyage, 180000, 0),

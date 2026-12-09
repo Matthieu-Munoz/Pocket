@@ -89,7 +89,9 @@ const MAX_MONTHS_AHEAD = 1200;
  *   pot's savings lines at its planned amount (overrides included);
  * - `projectedAtTarget` = available (balance − owed back) + those amounts;
  *   `neededMonthly` = (target − available) ÷ months, rounded up to the euro,
- *   when the projection falls short; `reachedIn` the first month the running
+ *   when the projection falls short and a month is left (null with `months`
+ *   0: the target month is the current one and its savings are all settled,
+ *   `projectedAtTarget` still set); `reachedIn` the first month the running
  *   projection reaches the target (the current month when available already
  *   does), within those months;
  * - `monthly`: Σ the amounts of the pot's live savings lines not ended yet.
@@ -163,9 +165,8 @@ export function potTargetPace(
     months,
     projectedAtTarget: running,
     neededMonthly:
-      short && targetAmount !== null
-        ? Math.ceil((targetAmount - available) / (Math.max(months, 1) * 100)) *
-          100
+      short && targetAmount !== null && months > 0
+        ? Math.ceil((targetAmount - available) / (months * 100)) * 100
         : null,
     reachedIn,
   };
