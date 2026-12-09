@@ -133,7 +133,8 @@ export function applyQueue(
     for (const queued of ops) apply(txs, queued, bootstrap);
     const parked = txs.get(id);
     if (parked) txs.set(id, { ...parked, deletedAt: at });
-    delivery[id] ??= "queued";
+    // A create that never left the phone, deleted: nothing is queued for it
+    // (no delivery). One the server may have keeps its delete's delivery.
   }
 
   const transactions = [...txs.values()];

@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Dump the production database to /opt/pocket-backups, keeping 14 days.
+# Run by cron every night and by deploy/deploy.sh before each migration.
+# The dump drops each object before recreating it (--clean --if-exists), so
+# deploy/README.md's restore works on the live database, not only an empty one.
 set -euo pipefail
 DIR="${POCKET_DIR:-/opt/pocket}"
 OUT="${POCKET_BACKUP_DIR:-/opt/pocket-backups}"
@@ -11,7 +14,7 @@ file="$OUT/pocket-$(date +%Y%m%d-%H%M%S).sql.gz"
 tmp="$file.partial"
 trap 'rm -f "$tmp"' EXIT
 docker compose -f compose.prod.yml --env-file .env.production exec -T db \
-  pg_dump -U pocket -d pocket | gzip > "$tmp"
+  pg_dump -U pocket -d pocket --clean --if-exists | gzip > "$tmp"
 mv "$tmp" "$file"
 find "$OUT" -name 'pocket-*.sql.gz' -mtime +14 -delete
 echo "Backup written: $file"

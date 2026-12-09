@@ -12,7 +12,8 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "env": ["TEST_DATABASE_ADMIN_URL"]
+      "cache": false,
+      "env": ["TEST_DATABASE_ADMIN_URL", "TEST_DB_PORT"]
     },
     "dev": {
       "cache": false,

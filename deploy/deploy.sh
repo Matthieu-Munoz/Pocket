@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Deploy the current origin/main to the VPS.
+# Deploy the current origin/main to the VPS: tag the running images :previous,
+# build, back up the database (deploy/backup.sh), then migrate and restart.
+# Undo: deploy/README.md, Rollback.
 #   POCKET_SSH=pocket-vps ./deploy/deploy.sh
 # POCKET_SSH is an SSH host alias from ~/.ssh/config (default: pocket-vps).
 set -euo pipefail
@@ -21,12 +23,66 @@ echo "Deploying $VERSION to $HOST:$DIR"
 ssh "$HOST" bash -s -- "$DIR" "$VERSION" <<'REMOTE'
 set -euo pipefail
 cd "$1"
+export APP_VERSION="$2"
+compose() { docker compose -f compose.prod.yml --env-file .env.production "$@"; }
 git fetch --quiet origin main
 git checkout --quiet --detach "$2"
-APP_VERSION="$2" docker compose -f compose.prod.yml --env-file .env.production \
-  up -d --build --wait --remove-orphans
+
+# --- steps (deploy/README.md § 4) ---
+# 1. Keep the images that run now as :previous, so a bad deploy can be undone
+#    by retagging them (deploy/README.md, Rollback). Tag what the container
+#    was started from, not :latest, which a failed deploy may have rebuilt.
+#    A web container that isn't healthy is not worth going back to: the
+#    :previous from the last good deploy stays. The one-shot migrate
+#    container may be gone: then its :latest, if any. A first deploy has
+#    neither.
+for service in web migrate; do
+  container="$(compose ps -a -q "$service")"
+  if [[ -n "$container" ]]; then
+    if [[ "$service" == web ]]; then
+      state="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$container")"
+      if [[ "$state" != healthy ]]; then
+        echo "The running web container is $state, not healthy: keeping the existing pocket-web:previous."
+        continue
+      fi
+    fi
+    image="$(docker inspect --format '{{.Image}}' "$container")"
+  elif docker image inspect "pocket-$service:latest" >/dev/null 2>&1; then
+    image="pocket-$service:latest"
+  else
+    echo "No pocket-$service image to keep."
+    continue
+  fi
+  docker tag "$image" "pocket-$service:previous"
+  echo "Tagged the running pocket-$service image as pocket-$service:previous"
+done
+
+# 2. Build the new images while the old ones still serve.
+compose build
+
+# 3. Back up before the migrate container runs. Only a first deploy (no
+#    database volume yet) has nothing to dump. Otherwise the database is
+#    started if it is stopped, and the deploy stops if it won't start or the
+#    backup fails: the migration never runs without a fresh dump.
+project="$(compose config | sed -n 's/^name: //p' | head -1)"
+if [[ -z "$project" ]]; then
+  echo "Could not read the compose project name: deploy stopped before migrating." >&2
+  exit 1
+fi
+if ! docker volume inspect "${project}_db-data" >/dev/null 2>&1; then
+  echo "No ${project}_db-data volume: first deploy, nothing to back up."
+else
+  compose up -d --wait db ||
+    { echo "The database did not start: deploy stopped before migrating." >&2; exit 1; }
+  POCKET_DIR="$1" deploy/backup.sh ||
+    { echo "The backup failed: deploy stopped before migrating." >&2; exit 1; }
+fi
+# --- end of steps ---
+
+# 4. Migrate, then swap the web container.
+compose up -d --no-build --wait --remove-orphans
 docker image prune -f >/dev/null
-docker compose -f compose.prod.yml --env-file .env.production ps
+compose ps
 REMOTE
 
 echo "Checking https://pocket.matthieu-mnz.fr/api/health"

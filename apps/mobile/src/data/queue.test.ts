@@ -527,3 +527,16 @@ describe("sendable holds back what follows a failure", () => {
     ).toEqual([`tx.upsert:${NEW}`]);
   });
 });
+
+describe("sendable never holds back a delete", () => {
+  it("a delete behind a failed create goes: it supersedes the failure", () => {
+    const ctx = context([]);
+    let q = enqueueUpsert(emptyQueue(), NEW, upsertBody(), ctx);
+    q = markAttempted(q, [tid("a1")]);
+    q = enqueueDelete(q, NEW, ctx);
+    q = applyResults(q, [
+      { opId: tid("a1"), status: "rejected", reason: "Compte supprimé" },
+    ]);
+    expect(sendable(q).map((op) => op.kind)).toEqual(["tx.delete"]);
+  });
+});

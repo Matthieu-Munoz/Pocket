@@ -23,8 +23,12 @@ import {
   amountQuery,
   budgetMonthOf,
   budgetMonthRange,
+  CONFLICT_MESSAGES,
+  ERROR_MESSAGES,
   type Id,
   type IsoDate,
+  idSchema,
+  isoDateSchema,
   type MonthKey,
   type MonthStartRule,
   SCHEMA_MESSAGES,
@@ -40,8 +44,9 @@ import {
   transactionUpsertSchema,
   VALIDATION_MESSAGES,
 } from "@pocket/shared";
-import type { z } from "zod";
+import { z } from "zod";
 import {
+  conflict,
   type DbOrTx,
   invalid,
   isForeignKeyViolation,
@@ -49,9 +54,11 @@ import {
   nowIso,
   validate,
 } from "@/server/api";
-import { listRules } from "./settings";
+import { isUniqueViolation } from "./create-once";
+import { requireRules } from "./settings";
 
-const { transactions, transactionTags, tags, lines, monthCloses } = schema;
+const { transactions, transactionTags, tags, lines, monthCloses, pots } =
+  schema;
 
 type Row = typeof transactions.$inferSelect;
 type SQL = ReturnType<typeof sql>;
@@ -138,6 +145,24 @@ export async function transactionsForMonths(
   return withTags(db, rows);
 }
 
+/**
+ * Every transaction counting for a month after `month`, soft-deleted ones
+ * included, newest first. Dates are never in the future, so these are a few
+ * days old at most: a salary counting for next month (hardening plan,
+ * Decisions: bootstrap carries next month).
+ */
+export async function transactionsCountingAfter(
+  db: DbOrTx,
+  month: MonthKey,
+): Promise<Transaction[]> {
+  const rows = await db
+    .select()
+    .from(transactions)
+    .where(sql`${transactions.countsFor} > ${month}`)
+    .orderBy(...NEWEST_FIRST);
+  return withTags(db, rows);
+}
+
 // ---- listing and search ----
 
 const NEWEST_FIRST = [
@@ -163,37 +188,36 @@ function encodeCursor(c: Cursor): string {
   );
 }
 
+/** `[date, createdAt, id]`, each part checked: a crafted cursor is a 400, not a database error. */
+const cursorSchema = z.tuple([
+  isoDateSchema,
+  z.iso
+    .datetime()
+    .refine((s) => isoDateSchema.safeParse(s.slice(0, 10)).success),
+  idSchema,
+]);
+
 function decodeCursor(cursor: string): Cursor {
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(
-      Buffer.from(cursor, "base64url").toString("utf8"),
-    );
-    if (
-      Array.isArray(parsed) &&
-      parsed.length === 3 &&
-      parsed.every((p) => typeof p === "string") &&
-      /^\d{4}-\d{2}-\d{2}$/.test(parsed[0]) &&
-      !Number.isNaN(Date.parse(parsed[1]))
-    ) {
-      return {
-        date: parsed[0] as IsoDate,
-        createdAt: parsed[1],
-        id: parsed[2] as Id,
-      };
-    }
+    parsed = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
   } catch {
-    // falls through
+    throw invalid(BAD_CURSOR);
   }
-  throw invalid(BAD_CURSOR);
+  const parts = cursorSchema.safeParse(parsed);
+  if (!parts.success) throw invalid(BAD_CURSOR);
+  const [date, createdAt, id] = parts.data;
+  return { date, createdAt, id };
 }
 
-/** `translate(lower(…))` with SEARCH_FOLD, like `searchKey` on the phone. */
+/** `normalize(…, NFC)`, then `translate` and `lower` with SEARCH_FOLD, like `searchKey` on the phone. */
 function folded(expr: SQL): SQL {
   const single = SEARCH_FOLD.filter(([from]) => from.length === 1).filter(
     ([, to]) => to.length === 1,
   );
   const ligatures = SEARCH_FOLD.filter(([, to]) => to.length > 1);
-  let out = expr;
+  // Composed first (NFC), like searchKey: e + U+0301 folds like é.
+  let out = sql`normalize(${expr}, NFC)`;
   for (const [from, to] of ligatures) {
     out = sql`replace(replace(${out}, ${from}, ${to}), ${from.toUpperCase()}, ${to})`;
   }
@@ -266,7 +290,10 @@ export async function listTransactions(
     query.unplanned === true ||
     query.from !== undefined ||
     query.to !== undefined;
-  if (!searching && query.month) where.push(inMonths([query.month], rules));
+  if (!searching && query.month) {
+    if (rules.length === 0) throw conflict(CONFLICT_MESSAGES.setupNotStarted);
+    where.push(inMonths([query.month], rules));
+  }
 
   if (query.q !== undefined) where.push(matchesQuery(query.q));
   // Each chip is one condition (AND across chips), its values OR'd.
@@ -384,27 +411,43 @@ async function closedNote(
 
 /**
  * The tag ids for `names`, creating the missing ones. Names equal but for
- * case are one tag, spelled as first stored (or first given).
+ * case are one tag, spelled as first stored (or first given). The missing
+ * ones go in one insert, in folded-name order: two writes creating the same
+ * tags lock them in the same order and can't deadlock.
  */
 async function resolveTags(db: DbOrTx, names: string[]): Promise<Id[]> {
-  const seen = new Set<string>();
-  const unique = names.filter((name) => {
+  const byKey = new Map<string, string>();
+  for (const name of names) {
     const key = name.toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  const ids: Id[] = [];
-  for (const name of unique) {
-    await db.insert(tags).values({ name }).onConflictDoNothing();
-    const [tag] = await db
-      .select({ id: tags.id })
-      .from(tags)
-      .where(sql`lower(${tags.name}) = lower(${name})`);
-    if (!tag) throw new Error(`Tag ${name} missing after insert`);
-    ids.push(tag.id);
+    if (!byKey.has(key)) byKey.set(key, name);
   }
-  return ids;
+  if (byKey.size === 0) return [];
+  const sorted = [...byKey.entries()].sort(([a], [b]) =>
+    a < b ? -1 : a > b ? 1 : 0,
+  );
+  // Residual risk: a sync batch holds the tags its earlier ops created until
+  // the batch commits, so a web PUT creating the same tags in the other order
+  // across two of them can still deadlock with it. Postgres breaks the
+  // deadlock (40P01): the PUT answers a 500, or the sync op is rejected
+  // without a ledger row and its resend applies it.
+  await db
+    .insert(tags)
+    .values(sorted.map(([, name]) => ({ name })))
+    .onConflictDoNothing();
+  // Matched with Postgres' own lower(), like the unique index.
+  const given = sorted.map(([, name]) => name);
+  const rows = await db.execute<{ given: string; id: Id }>(
+    sql`select n.given, t.id from unnest(array[${sql.join(
+      given.map((name) => sql`${name}`),
+      sql`, `,
+    )}]::text[]) as n(given) join ${tags} t on lower(t.name) = lower(n.given)`,
+  );
+  const ids = new Map(rows.map((r) => [r.given, r.id]));
+  return [...byKey.values()].map((name) => {
+    const id = ids.get(name);
+    if (!id) throw new Error(`Tag ${name} missing after insert`);
+    return id;
+  });
 }
 
 async function tagIdsOf(db: DbOrTx, id: Id): Promise<Set<Id>> {
@@ -435,13 +478,54 @@ async function setTags(db: DbOrTx, id: Id, tagIds: Id[]): Promise<void> {
 const sameSet = (a: Set<Id>, b: Id[]) =>
   a.size === b.length && b.every((id) => a.has(id));
 
-/** A foreign key pointing at an account or pot that doesn't exist: 404. */
-async function orNotFound<T>(write: () => Promise<T>): Promise<T> {
+/**
+ * A write's constraint errors as service errors: a foreign key pointing at an
+ * account or pot that doesn't exist is a 404; a second live automatic entry
+ * for the same line and occurrence (restoring or editing a deleted one while
+ * another is live) is a 409.
+ */
+async function mapWriteErrors<T>(write: () => Promise<T>): Promise<T> {
   try {
     return await write();
   } catch (error) {
     if (isForeignKeyViolation(error)) throw notFound();
+    if (isUniqueViolation(error, "transactions_automatic_occurrence_key")) {
+      throw conflict(CONFLICT_MESSAGES.automaticEntryExists);
+    }
     throw error;
+  }
+}
+
+/**
+ * Each pot sits in its account (hardening plan, Decisions): `potId` and
+ * `paidFromPotId` in `accountId`, `toPotId` in `toAccountId`. 400 when one
+ * doesn't; an unknown pot is a 404.
+ */
+async function checkPots(
+  db: DbOrTx,
+  body: Pick<
+    TransactionUpsert,
+    "accountId" | "potId" | "paidFromPotId" | "toAccountId" | "toPotId"
+  >,
+): Promise<void> {
+  const wanted = (
+    [
+      [body.potId, body.accountId],
+      [body.paidFromPotId, body.accountId],
+      [body.toPotId, body.toAccountId],
+    ] as const
+  ).filter((pair): pair is readonly [Id, Id | null] => pair[0] !== null);
+  if (wanted.length === 0) return;
+  const rows = await db
+    .select({ id: pots.id, accountId: pots.accountId })
+    .from(pots)
+    .where(sql`${pots.id} in ${list(wanted.map(([potId]) => potId))}`)
+    .for("key share");
+  const accountOf = new Map(rows.map((r) => [r.id, r.accountId]));
+  for (const [potId, accountId] of wanted) {
+    const owner = accountOf.get(potId);
+    if (owner === undefined) throw notFound();
+    if (owner !== accountId) throw invalid(ERROR_MESSAGES.invalid);
   }
 }
 
@@ -464,11 +548,11 @@ export async function putTransaction(
   opts: UpsertOptions,
 ): Promise<{ response: TransactionResponse; created: boolean }> {
   const body = validate(transactionUpsertSchema, input);
-  if (body.date > opts.today) throw invalid(VALIDATION_MESSAGES.futureDate);
 
-  return orNotFound(() =>
+  return mapWriteErrors(() =>
     db.transaction(async (tx) => {
-      const rules = await listRules(tx);
+      const rules = await requireRules(tx);
+      await checkPots(tx, body);
       const notes: TransactionNote[] = [];
 
       let lineId = body.lineId;
@@ -502,6 +586,11 @@ export async function putTransaction(
       const tagIds = await resolveTags(tx, body.tags);
 
       let stored = await lockRow(tx, id);
+      // No future dates, except the one a row already has: a correct-balance
+      // adjustment dated on an account's later starting date stays editable.
+      if (body.date > opts.today && stored?.date !== body.date) {
+        throw invalid(VALIDATION_MESSAGES.futureDate);
+      }
       let created = false;
       if (!stored) {
         const [row] = await tx
@@ -573,7 +662,19 @@ async function setDeleted(
   deleted: boolean,
   clientOpId: Id | undefined,
 ): Promise<TransactionResponse> {
+  return mapWriteErrors(() => setDeletedIn(db, id, deleted, clientOpId));
+}
+
+async function setDeletedIn(
+  db: DbOrTx,
+  id: Id,
+  deleted: boolean,
+  clientOpId: Id | undefined,
+): Promise<TransactionResponse> {
   return db.transaction(async (tx) => {
+    // Before the start day first: a delete answered not_found would count as
+    // done on the phone, while setupNotStarted is retried after setup.
+    const rules = await requireRules(tx);
     const stored = await lockRow(tx, id);
     if (!stored) throw notFound();
     let row = stored;
@@ -582,14 +683,14 @@ async function setDeleted(
         .update(transactions)
         .set({
           deletedAt: deleted ? nowIso() : null,
-          clientOpId: clientOpId ?? null,
+          // A delete or restore from the web keeps the op id that wrote the row.
+          ...(clientOpId !== undefined ? { clientOpId } : {}),
         })
         .where(sql`${transactions.id} = ${id}`)
         .returning();
       if (!updated) throw notFound();
       row = updated;
     }
-    const rules = await listRules(tx);
     const notes = await closedNote(tx, [countedMonth(row, rules)]);
     const [transaction] = await withTags(tx, [row]);
     if (!transaction) throw notFound();

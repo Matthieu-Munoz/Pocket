@@ -1,12 +1,11 @@
 import { sql } from "@pocket/db";
 import type { Health } from "@pocket/shared";
-import { connection } from "next/server";
+import { serviceRoute } from "@/server/api";
 import { getDb } from "@/server/db";
 import { env } from "@/server/env";
 
-export async function GET() {
-  await connection(); // always run at request time
-
+/** 200 with the database up, 503 `degraded` when it doesn't answer. */
+export const GET = serviceRoute(async () => {
   let db: Health["db"] = "ok";
   try {
     await getDb().execute(sql`select 1`);
@@ -21,4 +20,4 @@ export async function GET() {
     time: new Date().toISOString(),
   };
   return Response.json(body, { status: db === "ok" ? 200 : 503 });
-}
+});

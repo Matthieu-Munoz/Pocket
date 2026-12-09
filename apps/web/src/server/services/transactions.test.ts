@@ -3,8 +3,10 @@
 import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
+  CONFLICT_MESSAGES,
   type Id,
   type IsoDate,
+  type MonthKey,
   newId,
   type TransactionUpsert,
   transactionUpsertSchema,
@@ -223,6 +225,22 @@ describe("upsertTransaction: tags", () => {
   });
 });
 
+describe("upsertTransaction: tags never deadlock", () => {
+  it("two writes at once with the same new tags in opposite orders both succeed (20 runs)", async () => {
+    for (let run = 0; run < 20; run++) {
+      const a = `Alpha ${run}`;
+      const b = `Bravo ${run}`;
+      const results = await Promise.allSettled([
+        put(newId(), body({ tags: [a, b] })),
+        put(newId(), body({ tags: [b, a] })),
+      ]);
+      expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
+      const names = (await tagCount()).filter((n) => n.endsWith(` ${run}`));
+      expect(names).toEqual([a, b]);
+    }
+  });
+});
+
 describe("upsertTransaction: editing", () => {
   it("keeps source, before-Pocket and occurrence month on an automatic row", async () => {
     const loyer = await getTransaction(t.db, T.loyer);
@@ -290,6 +308,19 @@ describe("deleteTransaction and restoreTransaction", () => {
     ).toBe(res);
   });
 
+  it("a delete then a restore without op ids keep the row's clientOpId: a synced row comes back identical", async () => {
+    const id = newId();
+    const opId = newId();
+    const synced = await put(id, body({ tags: ["Vacances"] }), opId);
+    expect(synced.transaction.clientOpId).toBe(opId);
+    const deleted = await deleteTransaction(t.db, id);
+    expect(deleted.transaction.clientOpId).toBe(opId);
+    const restored = await restoreTransaction(t.db, id);
+    const { updatedAt: _a, ...before } = synced.transaction;
+    const { updatedAt: _b, ...after } = restored.transaction;
+    expect(after).toEqual(before);
+  });
+
   it("answers 404 for an unknown id", async () => {
     expect((await rejection(deleteTransaction(t.db, newId()))).status).toBe(
       404,
@@ -297,6 +328,58 @@ describe("deleteTransaction and restoreTransaction", () => {
     expect((await rejection(restoreTransaction(t.db, newId()))).status).toBe(
       404,
     );
+  });
+});
+
+/** Two automatic entries for one line and month, the first soft-deleted. */
+async function automaticPair(): Promise<{ deleted: Id; live: Id }> {
+  const deleted = newId();
+  const live = newId();
+  const entry = {
+    type: "expense" as const,
+    amount: 6800,
+    date: "2026-12-05" as IsoDate,
+    countsFor: "2026-12" as MonthKey,
+    accountId: A.compteCourant,
+    lineId: L.electricite,
+    source: "automatic" as const,
+    occurrenceMonth: "2026-12" as MonthKey,
+  };
+  await t.db
+    .insert(schema.transactions)
+    .values({ ...entry, id: deleted, deletedAt: "2026-12-06T08:00:00.000Z" });
+  await t.db.insert(schema.transactions).values({ ...entry, id: live });
+  return { deleted, live };
+}
+
+describe("automatic entries: one live per line and occurrence", () => {
+  it("restoring a deleted automatic entry while another is live is a 409, nothing written", async () => {
+    const { deleted } = await automaticPair();
+    const before = await getTransaction(t.db, deleted);
+    const error = await rejection(restoreTransaction(t.db, deleted));
+    expect(error).toMatchObject({
+      status: 409,
+      code: "conflict",
+      message: CONFLICT_MESSAGES.automaticEntryExists,
+    });
+    expect(await getTransaction(t.db, deleted)).toEqual(before);
+  });
+
+  it("an upsert of that deleted entry is a 409 too, nothing written", async () => {
+    const { deleted } = await automaticPair();
+    const before = await getTransaction(t.db, deleted);
+    const error = await rejection(
+      put(
+        deleted,
+        body({ amount: 7000, date: "2026-12-05", lineId: L.electricite }),
+      ),
+    );
+    expect(error).toMatchObject({
+      status: 409,
+      code: "conflict",
+      message: CONFLICT_MESSAGES.automaticEntryExists,
+    });
+    expect(await getTransaction(t.db, deleted)).toEqual(before);
   });
 });
 

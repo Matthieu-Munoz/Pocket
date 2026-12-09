@@ -2,8 +2,10 @@
 # Local CI: the full set of checks to run before merging or deploying.
 # GitHub Actions is not used for this project; this script is the CI.
 #
-#   pnpm verify            lint, typecheck, tests, web build, E2E, mobile bundle
-#   pnpm verify --docker   ...plus building both production Docker images
+#   pnpm verify            tokens, schema drift, lint, typecheck, tests, web
+#                          build, E2E, mobile bundle
+#   pnpm verify --docker   ...plus both production Docker images, migrated
+#                          and started once against a throwaway Postgres
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -23,6 +25,24 @@ if ! git diff --exit-code -- packages/tokens docs/design/tokens.json ||
   echo "tokens are stale or hand-edited: change palette.ts's inputs or tokens.json, run pnpm tokens and commit the result" >&2
   exit 1
 fi
+
+step "Schema matches the committed migrations (drizzle-kit generate)"
+# Generate into a copy of packages/db/drizzle: a schema.ts change without its
+# migration (pnpm db:generate) shows up as a new file there. drizzle-kit exits
+# 0 even on errors, so only its "No schema changes" line counts as a pass. The
+# copy sits inside packages/db because drizzle-kit only takes a relative --out.
+drift="$(cd packages/db && mktemp -d .schema-drift.XXXXXX)"
+trap 'rm -rf "packages/db/$drift"' EXIT
+cp -R packages/db/drizzle/. "packages/db/$drift/"
+drift_log="$(cd packages/db && pnpm exec drizzle-kit generate --dialect postgresql \
+  --schema ./src/schema.ts --out "$drift" 2>&1)" || true
+if ! grep -q "No schema changes" <<<"$drift_log" || ! diff -r packages/db/drizzle "packages/db/$drift" >/dev/null; then
+  echo "$drift_log" >&2
+  echo "packages/db/src/schema.ts and packages/db/drizzle/ differ: run pnpm db:generate and commit the migration" >&2
+  exit 1
+fi
+rm -rf "packages/db/$drift"
+trap - EXIT
 
 step "No source file is gitignored"
 # A .gitignore pattern can catch source by accident (*.apk once hid the
@@ -71,6 +91,46 @@ if [[ "${1:-}" == "--docker" ]]; then
   step "Build production Docker images (from HEAD)"
   git archive HEAD | docker build --target web -t pocket-web:verify -
   git archive HEAD | docker build --target migrate -t pocket-migrate:verify -
+
+  step "Migrate a throwaway Postgres and start the web image once"
+  # Names carry the PID so concurrent runs (other worktrees) don't collide.
+  smoke="pocket-verify-$$"
+  smoke_down() {
+    docker rm -f "$smoke-web" "$smoke-db" >/dev/null 2>&1 || true
+    docker network rm "$smoke" >/dev/null 2>&1 || true
+  }
+  trap smoke_down EXIT
+  docker network create "$smoke" >/dev/null
+  docker run -d --name "$smoke-db" --network "$smoke" --tmpfs /var/lib/postgresql \
+    -e POSTGRES_USER=pocket -e POSTGRES_PASSWORD=pocket -e POSTGRES_DB=pocket \
+    postgres:18-alpine >/dev/null
+  # -h 127.0.0.1: TCP only answers once the init scripts are done (the socket
+  # answers during init, then the server restarts).
+  for _ in $(seq 1 60); do
+    docker exec "$smoke-db" pg_isready -h 127.0.0.1 -U pocket -d pocket -q 2>/dev/null && break
+    sleep 0.5
+  done
+  smoke_url="postgres://pocket:pocket@$smoke-db:5432/pocket"
+  docker run --rm --network "$smoke" -e DATABASE_URL="$smoke_url" pocket-migrate:verify
+  docker run -d --name "$smoke-web" --network "$smoke" -e DATABASE_URL="$smoke_url" \
+    -p 127.0.0.1::3000 pocket-web:verify >/dev/null
+  smoke_port="$(docker port "$smoke-web" 3000/tcp | head -1 | sed 's/.*://')"
+  healthy=""
+  for _ in $(seq 1 60); do
+    if health="$(curl -fsS "http://127.0.0.1:$smoke_port/api/health" 2>/dev/null)"; then
+      healthy=1
+      break
+    fi
+    sleep 0.5
+  done
+  if [[ -z "$healthy" ]]; then
+    docker logs "$smoke-web" >&2 || true
+    echo "the web image never answered /api/health with 200" >&2
+    exit 1
+  fi
+  echo "$health"
+  smoke_down
+  trap - EXIT
 fi
 
 printf '\n\033[1;32m✔ All checks passed\033[0m\n'

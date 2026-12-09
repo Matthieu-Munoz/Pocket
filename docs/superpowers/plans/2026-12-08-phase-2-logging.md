@@ -141,7 +141,7 @@ export function isSettled(
 
 ## Lane api-transactions (wave 2a)
 
-**Owns:** `apps/web/src/server/services/{transactions,tags,before-pocket}.ts` and tests, `apps/web/src/app/api/{transactions,tags}/**`, `apps/web/src/app/api/setup/before-pocket/**`, `packages/shared/src/format/search.ts` and its test; for Tasks T6–T7 also `services/{accounts,pots,groups,lines}.ts` (their create functions only) and `apps/web/src/server/auth/request.ts`.
+**Owns:** `apps/web/src/server/services/{transactions,tags,before-pocket}.ts` and tests, `apps/web/src/app/api/{transactions,tags}/**`, `apps/web/src/app/api/setup/before-pocket/**`, `packages/shared/src/format/search.ts` and its test; for Tasks T6–T7 also `services/{accounts,pots,groups,lines}.ts` (their create functions only) and ~~`apps/web/src/server/auth/request.ts`~~ (removed with login).
 
 **Reads:** roadmap §2.2 `transactions`, `tags`; §2.4 transactions; 02-concepts § Transaction; patterns.md § Editing deleting and undo, § Conflicts, § Search and filter; activity.md § Search and filters; setup.md § Step 6; the Phase 1 services and `serviceRoute` for the house style.
 
@@ -419,3 +419,13 @@ All five lanes merged into `phase-2`. `pnpm verify --docker` passed on `52de4b4`
 - Android Add: the selected chip swapped into the last slot isn't re-measured for the two-row fit; an edit whose original disappears while Add is open would save as a new transaction; the snackbar host's `.then` has no rejection handler.
 - Web Add: `/add` has the tab title _Pocket_ only; Escape during a save closes the dialog and loses the _Annuler_ snackbar (both predate the wave).
 - Web Activity: an undo after a later filter change restores the URL from before the change.
+
+## Gate (written 9 December, from the wave 2b outcome and git history)
+
+- **Checked.** `pnpm verify --docker` green on `52de4b4` (tokens 44, shared 450, mobile 496, db 24, web 721, E2E 23). On the emulator against a local server: three expenses logged in airplane mode synced in one `POST /api/sync` with no duplicates; swipe to delete and _Annuler_ restore on the phone and the server; the launcher shortcut's keypad shows about 0.95 s after a cold start. Web: Add from the sidebar dialog with its snackbar, Activity at 1280px and compact in dark mode (wave 2b outcome above).
+- **Not recorded.** The roadmap's gate: one full day of real logging on the phone, offline at least once. Treat it as still open.
+- **Then audited.** The 9 December audit of Phases 0 to 2 found the bugs the [hardening plan](2026-12-09-phase-2-hardening.md) (wave 2c) fixes before Phase 3.
+
+## Shipped
+
+Production runs `c3e0b33`, deployed on 8 December 2026 at 23:01 Paris time, with a backup taken at the same minute (`/opt/pocket-backups/pocket-20261208-220107.sql.gz`). Earlier Phase 2 states went out the same day (VPS reflog): `cbc6f61`, `d5c6729`, `a917819`, `c518200`, `33b3db7`, `b1db0fd`, `6755ee1` and `cb28cc8`, carrying the APK download, login's removal (`0003_drop_auth`), the rebrand and the repass. An APK is served at `/pocket.apk`; the commit it was built from is not recorded (from now on `deploy/publish-apk.sh` only builds the deployed commit).
