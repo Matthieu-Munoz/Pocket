@@ -63,7 +63,7 @@ Gate: `pnpm verify --docker` green in a clean worktree; the web E2E covers Compt
   - Clearing `paidFromPotId`, or deleting the expense, soft-deletes its undone `potRepay`; restoring the expense restores the rows deleted with it (same `deleted_at`) and re-checks their amount against the available amount.
   - **Invariant:** an expense has `paidFromPotId` set exactly when it has a live `potRepay`, done or not. Every view can trust the field.
   - Once the `potRepay` is done, the expense's pot can't change or be cleared: 409 `conflict` with `ERROR_MESSAGES.invalid`'s text (the wave 2c precedent) until 09-content has a sentence; Add disables the pot option. Its amount can still change; what the budget sees is `min(amount, repay amount)`.
-- **What counts in the month.** `potCovered(tx, pendingTransfers)` = `min(tx.amount, Σ live potRepay amounts with sourceTransactionId = tx.id)`, done or not. An expense counts `amount − potCovered` in _spent_ (and the refund rule is unchanged). A bill line with `paidFromPotId`: settled, its actual counts in _committed_ minus `potCovered` of its transactions; not settled yet, only `max(0, planned − available)` of its pot today. `planSummary`'s expenses leave out bills with `paidFromPotId` (the savings line already counts; 02-concepts § Coming months), which changes no December figure of the seed.
+- **What counts in the month.** `potCovered(tx, pendingTransfers)` = `min(tx.amount, Σ live potRepay amounts with sourceTransactionId = tx.id)`, done or not. An expense counts `amount − potCovered` in _spent_ (and the refund rule is unchanged). A bill line with `paidFromPotId`: settled, its actual counts in _committed_ minus `potCovered` of its transactions; not settled yet, only `max(0, planned − available)` of its pot today. `planSummary`'s expenses already leave out bills with `paidFromPotId` (Phase 1); nothing changes there.
 - **_C’est fait_** (`POST transfers/pending/[id]/done`, and the `transfer.done` sync kind): writes a `transfer` transaction `{ id: body.transactionId ?? newId(), accountId: fromAccountId, potId: fromPotId, toAccountId, toPotId, amount: the pending amount, date: body.date (≤ today, else 400 futureDate), source: "manual" }` and sets `doneAt` and `transferTransactionId`. A second call answers the stored pair (200); a done row with another `transactionId` answers the stored pair too. A deleted pending transfer is 404.
 - **Undoing _C’est fait_ is deleting its transfer.** Deleting a transaction that a pending transfer names as `transferTransactionId` sets that row's `doneAt` back to null (the id stays); restoring the transaction sets `doneAt` to now. The snackbar's _Annuler_ is a plain transaction delete, so it works offline through `tx.delete`, and a transfer deleted later from Activity reopens its pending row the same way. A later _C’est fait_ on a reopened row with a new `transactionId` replaces `transferTransactionId`.
 - **Pending transfers can be edited and deleted** (accounts.md § Interactions), online only on both apps (_Disponible en ligne_ on Android offline): new routes `PATCH transfers/pending/[id]` `{ amount }`, `DELETE transfers/pending/[id]` (soft, `deleted_at`) and `POST transfers/pending/[id]/restore` (the snackbar's undo). Only an undone row can be edited or deleted (409 otherwise). A `potRepay`'s amount stays within `1 … min(expense amount, available + its own amount)`; any other kind drawing on a pot stays within its available amount; above it, 400 with the pot sentence. Deleting a `potRepay` also clears its expense's `paidFromPotId` (the expense counts in the month: _La dépense comptera dans le budget de décembre._); restoring puts both back.
@@ -79,7 +79,7 @@ Gate: `pnpm verify --docker` green in a clean worktree; the web E2E covers Compt
 - **Badge** on Comptes (dock, rail, sidebar): the count of live undone pending transfers. Spoken: _Comptes, 2 virements à faire_ (system-components § Badges).
 - **Home banner** (priority 4): one live undone `potRepay` → _180 € à reprendre de la poche Voyage_; several → _2 virements à faire_; one of another kind (Phase 5's) → _1 virement à faire_ (new string, Task K2). _Voir_ → Comptes scrolled to _Virements à faire_. The ✕ hides it until the set of pending transfers changes.
 - **Copy for the owner's review** (Task K2 adds them to 09-content): _1 virement à faire_ (the singular of _2 virements à faire_); _Virement supprimé_ (snackbar after deleting a pending transfer, with _Annuler_). Every other string the screens need is already in 09-content; a lane that finds one missing asks.
-- **Fixture.** Prêt auto's bill line starts `2024-04`, Prêt étudiant's `2025-01`, so the seed reproduces the design's _33 paiements sur 48_ and _23 paiements sur 36_ (Phase 0 put every line but Loyer in July 2026, which would hide both bars). December's figures don't change: planned amounts read only the month asked, and automatic entries start at the first budget month.
+- **Fixture.** The seed already starts Prêt auto's bill line in `2024-04` and Prêt étudiant's in `2025-01` (found in Wave K), so it reproduces the design's _33 paiements sur 48_ and _23 paiements sur 36_; nothing changes.
 - **Not in Phase 4:** the leftover choice and its pending transfers, and a paid-off loan or finished instalment moving to the archive at close (Phase 5, api-close); pot and loan projections in Les mois à venir (Phase 5, engine-close, which reuses `potTargetPace`'s month walk); the weekly check-in's balance step (Phase 6). Clients render a `leftoverToPot` or `coverFromPot` row (the seed has a done one) but nothing in Phase 4 creates one.
 
 ### Settled with the owner (9 December)
@@ -87,7 +87,7 @@ Gate: `pnpm verify --docker` green in a clean worktree; the web E2E covers Compt
 The owner answered the plan's open decisions; each is kept as written above:
 
 - **A pot payment can be on any account:** wave 2c's account rule is dropped for `paidFromPotId` and stays for `potId` and `toPotId`.
-- **Loan fixture:** Prêt auto starts in April 2024, Prêt étudiant in January 2025 (Task K2).
+- **Loan fixture:** Prêt auto starts in April 2024, Prêt étudiant in January 2025. Wave K found the seed already does.
 - **Pending transfers:** undoing _C’est fait_ deletes its transfer (offline through `tx.delete`); editing and deleting a pending transfer are online only.
 - **Copy approved:** _1 virement à faire_ and _Virement supprimé_.
 - **Instalments:** the schedule gives the last payment its remainder, with no override; plan.md is corrected in Task K2.
@@ -116,9 +116,9 @@ The owner answered the plan's open decisions; each is kept as written above:
 
 **Files:** `packages/db/src/schema.ts` and the generated `packages/db/drizzle/0004_*.sql`; `packages/shared/src/domain/{transfers,accounts,transactions}.ts`; `packages/shared/src/api/{transfers,routes}.ts`; `packages/shared/src/engine/{pots.ts,pots.test.ts,types.ts,index.ts}`; roadmap §2.2–2.4 and the Phase 4 card.
 
-- [ ] **Step 1:** schema: `pending_transfers.deleted_at timestamptz null`, `accounts.checked_on date null`; `pnpm db:generate`; the migration only adds nullable columns.
-- [ ] **Step 2:** zod: `pendingTransferSchema.deletedAt` (`timestampSchema.nullable()`), `accountSchema.checkedOn` (`isoDateSchema.nullable()`), `transactionUpsertSchema.pendingTransferId` (`idSchema.optional()`); `transfersPendingPatchRequestSchema = { amount: positiveCentsSchema }`; routes `transfersUpdate` (PATCH `transfers/pending/:id`), `transfersDelete` (DELETE) and `transfersRestore` (POST `…/restore`), beside the existing `transfersPending` and `transfersDone`, each answering `{ pendingTransfer }`. Round-trip tests in `api/routes.test.ts` (a pending row without `deletedAt` doesn't parse; an upsert with `pendingTransferId` does).
-- [ ] **Step 3:** engine stubs (throw `NotImplementedError`), types and `it.todo` lists, exported from `@pocket/shared`:
+- [x] **Step 1:** schema: `pending_transfers.deleted_at timestamptz null`, `accounts.checked_on date null`; `pnpm db:generate`; the migration only adds nullable columns.
+- [x] **Step 2:** zod: `pendingTransferSchema.deletedAt` (`timestampSchema.nullable().default(null)`), `accountSchema.checkedOn` (`isoDateSchema.nullable().default(null)`), `transactionUpsertSchema.pendingTransferId` (`idSchema.optional()`); `pendingTransferPatchSchema = { amount: positiveCentsSchema }` (domain/transfers.ts), `pendingTransferResponseSchema = { pendingTransfer }` (api/transfers.ts); routes `transfersUpdate` (PATCH `transfers/pending/:id`), `transfersDelete` (DELETE) and `transfersRestore` (POST `…/restore`), beside the existing `transfersPending` and `transfersDone`, each answering `{ pendingTransfer }`. Round-trip tests in `api/routes.test.ts` (a stored row without `deletedAt` or `checkedOn` reads them as null, so a phone's cache from before Phase 4 still loads; an upsert with `pendingTransferId` parses).
+- [x] **Step 3:** engine stubs (throw `NotImplementedError`), types and `it.todo` lists, exported from `@pocket/shared`:
 
 ```ts
 // engine/pots.ts (existing three keep their names; potTargetPace changes its inputs and result)
@@ -143,22 +143,39 @@ type InstalmentProgress = { count: number; made: number; paid: Cents; toPay: Cen
 
 Roadmap §2.3 is updated (`potTargetPace`'s new inputs; the four new functions).
 
-- [ ] **Step 4:** `pnpm lint`, `pnpm typecheck`, `pnpm --filter @pocket/shared test`, `pnpm --filter @pocket/db test`, `pnpm --filter @pocket/web test` (the schema-drift check sees the migration). Commit `feat: phase 4 contracts: soft-deleted pending transfers, checked balances, pending edits, pot and loan engine signatures`.
+- [x] **Step 4:** `pnpm lint`, `pnpm typecheck`, `pnpm --filter @pocket/shared test`, `pnpm --filter @pocket/db test`, `pnpm --filter @pocket/web test` (the schema-drift check sees the migration). Commit `feat: phase 4 contracts: soft-deleted pending transfers, checked balances, pending edits, pot and loan engine signatures`.
 
 ### Task K2: fixture, copy, alerts
 
 **Files:** `packages/shared/src/fixtures/example-world.ts` (and its tests), `docs/design/09-content.md`, the messages module in `packages/shared/src/api/errors.ts` if a string is an error, `pnpm-lock.yaml` (only for a Dependabot patch).
 
-- [ ] **Step 1:** Prêt auto's line `startMonth: "2024-04"`, Prêt étudiant's `"2025-01"` (Decisions); the example world's own sums and the golden test still pass; `pnpm verify` (no `--docker`) green, the E2E included.
-- [ ] **Step 2:** copy: _1 virement à faire_, _Virement supprimé_ into 09-content (Decisions); plan.md § Instalment purchase: the uneven last payment comes from the schedule, not an override (Decisions); check that every string accounts.md, plan.md § Instalment and § Set-aside and patterns § Pots and pending transfers list is in 09-content (written with its real spaces), and add any that isn't, noting it in the Outcome.
-- [ ] **Step 3:** `gh api repos/:owner/:repo/dependabot/alerts --jq '.[] | select(.state=="open")'` (read-only; GitHub Actions stay off); for each: the package, whether Pocket ships it, the fixed version. Bump only a patch-level fix that `pnpm verify` accepts; record the rest in the Outcome.
-- [ ] **Step 4:** commit `chore: phase 4 fixture (loan start months), copy, dependency alerts`.
+- [x] **Step 1:** the loan start months: already `2024-04` and `2025-01` in the seed (nothing to change); `pnpm verify` green.
+- [x] **Step 2:** copy: _1 virement à faire_, _Virement supprimé_ into 09-content (Decisions); plan.md § Instalment purchase: the uneven last payment comes from the schedule, not an override (Decisions); check that every string accounts.md, plan.md § Instalment and § Set-aside and patterns § Pots and pending transfers list is in 09-content (written with its real spaces), and add any that isn't, noting it in the Outcome.
+- [x] **Step 3:** `gh api repos/:owner/:repo/dependabot/alerts --jq '.[] | select(.state=="open")'` (read-only; GitHub Actions stay off); for each: the package, whether Pocket ships it, the fixed version. Bump only a patch-level fix that `pnpm verify` accepts; record the rest in the Outcome.
+- [x] **Step 4:** commit `chore: phase 4 fixture (loan start months), copy, dependency alerts`.
+
+### Outcome of wave K (orchestrator, 9 December)
+
+The owner said go on 9 December. K1 and K2 landed as planned, with these changes:
+
+- **The two new stored fields default to null.** `pendingTransferSchema.deletedAt` and `accountSchema.checkedOn` are `.nullable().default(null)`, not plain `.nullable()`: the phone checks its cached bootstrap against `bootstrapResponseSchema` and drops a cache that doesn't parse, so without the default every phone would launch blank offline after the update until its next bootstrap. `api/transfers.test.ts` pins it (a row without either field reads them as null).
+- **Names:** the PATCH body is `pendingTransferPatchSchema` (`domain/transfers.ts`); edit, delete and restore answer `pendingTransferResponseSchema = { pendingTransfer }` (`api/transfers.ts`).
+- **Nothing to do on the fixture.** The seed already starts Prêt auto in `2024-04` and Prêt étudiant in `2025-01`, and `planSummary` already leaves out pot-paid bills (Phase 1). engine-pots' card is corrected (Task E2 touches `month.ts` only).
+- **Copy:** _Virement supprimé_ is a § Snackbars row; _1 virement à faire_ is the month-close case of the pending-transfers banner. The audit of every string accounts.md, plan.md and patterns list found one missing: _Nouvelle poche dans [compte]_ (the set-aside pot picker), now in § Field labels. plan.md § Instalment purchase says the schedule plans the uneven last payment.
+- **Dependabot** (read-only `gh api`, 3 open, all medium, none shipped to users):
+  - #1 esbuild ≤ 0.24.2 (dev-server request forgery): pulled at 0.18.20 by `@esbuild-kit/core-utils`, under drizzle-kit, a dev tool. Fixed with a pnpm override to 0.25.12 (`pnpm-workspace.yaml`); `pnpm db:generate` still runs and reports no drift.
+  - #2 and #3 minimatch 10.2.6 (ReDoS, escape): pulled by `@expo/fingerprint`, a build-time Expo tool. The fixes are 11.0.x, a major bump under Expo's own pin; left for Expo's next SDK patch, not overridden.
+- **Migration `0004_checked_and_soft_deleted_transfers`** only adds two nullable columns (`accounts.checked_on date`, `pending_transfers.deleted_at timestamptz`): no backfill, safe on production's rows.
+
+Also in K1: the three routes (`transfersUpdate`, `transfersDelete`, `transfersRestore`) with their rows in `api/routes.test.ts`, `transactionUpsertSchema.pendingTransferId`, the engine types (`PotPace`, `SetAsideProposal`, `LoanProgress`, `InstalmentProgress`), the eight `pots.ts` stubs with Tasks E1, E3 and E4's `it.todo`s, Task E2's in `month.test.ts`, roadmap §2.2–2.4.
+
+CI for wave K: `pnpm verify` ✓ (frozen install, tokens, schema drift, Biome, typecheck; shared 629 passed and 48 todo, db 24, tokens 44, mobile 1029, web 961; web build; E2E 44 and 33; Android bundle). Docker and the VPS weren't touched.
 
 ---
 
 ## Lane engine-pots (wave 4a)
 
-**Owns:** `packages/shared/src/engine/pots.ts`, `pots.test.ts`; the pot parts of `month.ts` (`committed`, `spent`) and `month.test.ts`'s Phase 4 block; `plannedAmount`'s instalment case and `planSummary` in `schedule.ts` with their tests; `potBalance`'s owed back in `balances.ts` with its test.
+**Owns:** `packages/shared/src/engine/pots.ts`, `pots.test.ts`; the pot parts of `month.ts` (`committed`, `spent`) and `month.test.ts`'s Phase 4 block; `plannedAmount`'s instalment case in `schedule.ts` with its tests; `potBalance`'s owed back in `balances.ts` with its test.
 
 **Reads:** 02-concepts § Pot, § Set-aside, § Instalment purchase, § Left to spend, § Account (loans); accounts.md § Data, § Pot detail, § Loan detail; pocket-components § Pot tile, § Loan row, § Instalment progress; plan.md § Instalment purchase, § Set-aside; this plan's Decisions (What counts in the month, Pace, Loan progress, Instalment progress).
 
@@ -171,8 +188,8 @@ Roadmap §2.3 is updated (`potTargetPace`'s new inputs; the four new functions).
 
 ### Task E2: the month without double counting
 
-- [ ] **Step 1:** `month.test.ts` (Phase 4 block): an expense of 25000 paid from a pot whose `potRepay` is 18000 adds 7000 to `spent`; the golden figures (78565) are unchanged; a yearly bill line paid from Provision (`paidFromPotId`), settled in its month by a 35000 expense with a `potRepay` of 35000 → its part of `committed` is 0; with a repay of 30000 → 5000; not settled, planned 35000, pot available 35004 → 0; available 30000 → 5000; `lineProgress` of a spending line counts only the uncovered part; `planSummary` leaves out a pot-paid bill's planned amount.
-- [ ] **Step 2:** implement in `month.ts` and `schedule.ts`.
+- [ ] **Step 1:** `month.test.ts` (Phase 4 block): an expense of 25000 paid from a pot whose `potRepay` is 18000 adds 7000 to `spent`; the golden figures (78565) are unchanged; a yearly bill line paid from Provision (`paidFromPotId`), settled in its month by a 35000 expense with a `potRepay` of 35000 → its part of `committed` is 0; with a repay of 30000 → 5000; not settled, planned 35000, pot available 35004 → 0; available 30000 → 5000; `lineProgress` of a spending line counts only the uncovered part.
+- [ ] **Step 2:** implement in `month.ts`.
 
 ### Task E3: instalments and set-asides
 

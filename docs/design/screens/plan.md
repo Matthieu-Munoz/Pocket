@@ -231,7 +231,7 @@ The example is the canonical Ordinateur ([Example data](../components/pocket-com
 ```
 
 - _Chaque paiement_ mode lists one amount field per month, for uneven schedules; the total updates from them. A total that doesn't divide evenly gets an uneven last payment, and the preview says so: 899,99 € in 4 reads _4 paiements : 3 de 225 € puis 224,99 €, de janvier à avril 2027_.
-- Creates a bill line with start and end months and overrides for an uneven last payment ([Instalment purchase](../../spec/02-concepts.md#instalment-purchase)), automatic on.
+- Creates a bill line with start and end months, automatic on ([Instalment purchase](../../spec/02-concepts.md#instalment-purchase)). An uneven last payment needs no override: the schedule plans the last month at the remainder (899,99 € in 4 → 224,99 € in avril). _Chaque paiement_ with payments that differ otherwise writes one override per month whose payment isn't the line's amount.
 - In the plan list the line row shows the compact [Instalment progress](../components/pocket-components.md#instalment-progress) as its meta: _2 paiements sur 4_. The line editor shows the full one: _Ordinateur : 2 paiements sur 4_, the four segments (two paid), _Déjà payé 600,00 €_ (ink), _Reste à payer 600 €_ (pencil), _Dernier paiement en février_.
 
 ## Set-aside (provision)

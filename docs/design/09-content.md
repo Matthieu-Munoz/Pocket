@@ -187,6 +187,7 @@ Rich tooltips (the ⓘ next to derived numbers; _par jour_ and _cette semaine_ h
 | Line archived                                    | _Ligne archivée_                                        | _Annuler_ |
 | Due item confirmed                               | _Électricité validée : 71,20 €_                         | _Annuler_ |
 | Transfer confirmed                               | _Virement noté_                                         | _Annuler_ |
+| Pending transfer deleted                         | _Virement supprimé_                                     | _Annuler_ |
 | Balance corrected                                | _Solde corrigé : ajustement de −12,40 €_                | _Annuler_ |
 | Month closed                                     | _Juillet clôturé_                                       | none      |
 | Month closed, leftover sent to a pot             | _Novembre clôturé. Virement à faire : 126,40 €._        | none      |
@@ -211,12 +212,12 @@ On Home, saving an expense shows **no snackbar**: the number settling is the con
 
 One at a time, above the hero ([home.md](screens/home.md#banners)). Headlines have no final period, like notification titles.
 
-| Banner            | Icon              | Headline                                                                       | Supporting line                 | Action                                           |
-| ----------------- | ----------------- | ------------------------------------------------------------------------------ | ------------------------------- | ------------------------------------------------ |
-| Sync failed       | `sync_problem`    | _3 opérations n’ont pas pu être envoyées._                                     | none                            | _Réessayer_                                      |
-| Month to close    | `event_available` | _Novembre est terminé_                                                         | _Clôture-le en 10 secondes._    | _Clôturer_ (accessible name _Clôturer novembre_) |
-| Check-in due      | `checklist`       | _Le point de la semaine_                                                       | _189 € dépensés cette semaine._ | _Faire le point_                                 |
-| Pending transfers | `pending`         | _180 € à reprendre de la poche Voyage_ (one) / _2 virements à faire_ (several) | none                            | _Voir_                                           |
+| Banner            | Icon              | Headline                                                                                                                                            | Supporting line                 | Action                                           |
+| ----------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------ |
+| Sync failed       | `sync_problem`    | _3 opérations n’ont pas pu être envoyées._                                                                                                          | none                            | _Réessayer_                                      |
+| Month to close    | `event_available` | _Novembre est terminé_                                                                                                                              | _Clôture-le en 10 secondes._    | _Clôturer_ (accessible name _Clôturer novembre_) |
+| Check-in due      | `checklist`       | _Le point de la semaine_                                                                                                                            | _189 € dépensés cette semaine._ | _Faire le point_                                 |
+| Pending transfers | `pending`         | _180 € à reprendre de la poche Voyage_ (one, from a pot payment) / _1 virement à faire_ (one, from a month close) / _2 virements à faire_ (several) | none                            | _Voir_                                           |
 
 The sync-failure headline keeps its period: it's the same sentence as the error, word for word.
 
@@ -616,7 +617,7 @@ _Clôturer_, _Voir_, _Ajouter_, _Ajouter une ligne_, _Créer une poche_, _Corrig
 
 #### Field labels and options
 
-_Nom_, _Genre_, _Montant_, _Montant total_, _Icône_, _Couleur_, _Ligne_, _Compte_, _Type_, _De_, _Vers_, _Vers la poche_, _Dans le compte_, _Poche_, _Solde aujourd’hui_, _Solde dans Pocket_, _Mensualité_, _Fin_, _Restants_, _Versé le_, _du mois_, _Sans fin_, _Premier mois_, _Mois_, _Premier paiement_, _Nombre de mois_, _Chaque paiement_, _Payé avec une poche_, _Pour quelle charge ?_, _À mettre de côté_, _depuis_, _Reste à payer affiché par ta banque_, _Le 1er du mois_, _Le [jour]_, _Un autre jour_, _Rappel du soir_, _Point de la semaine_ (setting row), _Clôture du mois_ (setting row), _Aujourd’hui_, _Hier_, _Autre date…_, _6 mois_, _12 mois_, _Rechercher une opération_, _[Filtre] : [valeur]_.
+_Nom_, _Genre_, _Montant_, _Montant total_, _Icône_, _Couleur_, _Ligne_, _Compte_, _Type_, _De_, _Vers_, _Vers la poche_, _Nouvelle poche dans [compte]_ (set-aside pot picker), _Dans le compte_, _Poche_, _Solde aujourd’hui_, _Solde dans Pocket_, _Mensualité_, _Fin_, _Restants_, _Versé le_, _du mois_, _Sans fin_, _Premier mois_, _Mois_, _Premier paiement_, _Nombre de mois_, _Chaque paiement_, _Payé avec une poche_, _Pour quelle charge ?_, _À mettre de côté_, _depuis_, _Reste à payer affiché par ta banque_, _Le 1er du mois_, _Le [jour]_, _Un autre jour_, _Rappel du soir_, _Point de la semaine_ (setting row), _Clôture du mois_ (setting row), _Aujourd’hui_, _Hier_, _Autre date…_, _6 mois_, _12 mois_, _Rechercher une opération_, _[Filtre] : [valeur]_.
 
 #### Figures and summaries
 
