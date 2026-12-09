@@ -35,9 +35,11 @@ const RECENCY_DAYS = 30;
 /**
  * lcm(7…36): every day's weight `1 ÷ (1 + daysAgo ÷ 7)` = `7 ÷ (7 + daysAgo)`
  * is a whole number of `7 ÷ RECENCY_DENOMINATOR`, so weights are summed exactly
- * (as bigint) and equal fractions tie.
+ * (as bigint) and equal fractions tie. `BigInt(…)`, not a literal: the web
+ * app compiles to a target below ES2020.
  */
-const RECENCY_DENOMINATOR = 144_403_552_893_600n;
+const RECENCY_DENOMINATOR = BigInt("144403552893600");
+const NO_USE = BigInt(0);
 
 /** The kind whose lines can be due in each mode (refunds settle nothing). */
 const DUE_KIND: Record<LikelyMode, LineKind | null> = {
@@ -95,7 +97,7 @@ export function likelyLines(input: {
         likely: { line, due, planned: p.planned },
         rank,
         dueDate: p.dueDate,
-        weight: use.get(line.id) ?? 0n,
+        weight: use.get(line.id) ?? NO_USE,
       },
     ];
   });
@@ -153,7 +155,7 @@ function recentUse(txs: Transaction[], today: IsoDate): Map<string, bigint> {
     const daysAgo = diffDays(tx.date, today);
     if (daysAgo < 0 || daysAgo >= RECENCY_DAYS) continue;
     const term = RECENCY_DENOMINATOR / BigInt(7 + daysAgo);
-    use.set(tx.lineId, (use.get(tx.lineId) ?? 0n) + term);
+    use.set(tx.lineId, (use.get(tx.lineId) ?? NO_USE) + term);
   }
   return use;
 }
