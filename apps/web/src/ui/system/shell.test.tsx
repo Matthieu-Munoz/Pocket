@@ -1,7 +1,9 @@
 import type { MonthKey } from "@pocket/shared";
-import { POCKET_GLYPH } from "@pocket/shared";
+import { newId, POCKET_GLYPH } from "@pocket/shared";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { showPendingBadge } from "@/ui/bars/pending-badge";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
 import { EmptyState } from "@/ui/pocket/empty-state";
@@ -125,6 +127,34 @@ describe("NavigationShell", () => {
       "group-active/nav:before:opacity-(--state-layer-pressed)",
     ])
       expect(html).toContain(layer);
+  });
+});
+
+describe("NavigationShell, the Comptes badge (system-components § Badges)", () => {
+  it("counts the virements à faire on the rail's icon and trailing in the sidebar's row", () => {
+    const one = exampleWorld.pendingTransfers.find((p) => p.doneAt === null);
+    if (!one) throw new Error("no pending transfer in the seed");
+    showPendingBadge([one, { ...one, id: newId() }]);
+    const html = renderToStaticMarkup(
+      <NavigationShell>
+        <p>Contenu</p>
+      </NavigationShell>,
+    );
+    showPendingBadge([]);
+    // The name is the visible label then the count, said after it (WCAG
+    // 2.5.3); the dock's unselected icon tab names itself in aria-label.
+    const named = (
+      html.match(/<a [^>]*href="\/accounts"[^>]*>.*?<\/a>/g) ?? []
+    ).filter(
+      (a) =>
+        a.includes('<span class="sr-only">, 2 virements à faire</span>') ||
+        a.includes('aria-label="Comptes, 2 virements à faire"'),
+    );
+    // Sidebar, rail and dock.
+    expect(named).toHaveLength(3);
+    for (const a of named ?? []) expect(a).toContain(">2</span>");
+    const [sidebar] = named ?? [];
+    expect(sidebar).toMatch(/data-badge="" class="[^"]*ms-auto/);
   });
 });
 

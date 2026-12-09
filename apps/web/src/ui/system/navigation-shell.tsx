@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComptesBadge } from "@pocket/shared";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -11,6 +12,12 @@ import {
   useState,
 } from "react";
 import { Dock } from "@/ui/bars/dock";
+import {
+  BadgeSuffix,
+  NavBadge,
+  ON_ICON,
+  usePendingBadge,
+} from "@/ui/bars/pending-badge";
 import { LeaveGuardProvider } from "@/ui/pocket/leave-guard";
 import { useOnline } from "@/ui/pocket/use-online";
 import { AddButton } from "./add-button";
@@ -54,6 +61,7 @@ export function NavigationShell({
   const pathname = usePathname();
   const active = activeNavHref(pathname);
   const online = useOnline();
+  const badge = usePendingBadge();
   const [collapsed, setCollapsed] = useState(false);
   // Focus follows the sidebar's toggle: the button that hid it goes inert
   // with it (WCAG 2.4.3), so focus moves to the one that brings it back.
@@ -86,8 +94,14 @@ export function NavigationShell({
           onCollapse={() => toggle(true)}
           collapseRef={closeRef}
           add={{ addHref, onAdd }}
+          badge={badge}
         />
-        <Rail active={active} online={online} add={{ addHref, onAdd }} />
+        <Rail
+          active={active}
+          online={online}
+          add={{ addHref, onAdd }}
+          badge={badge}
+        />
 
         <div className="flex min-w-0 flex-1 flex-col">
           {collapsed ? (
@@ -126,7 +140,7 @@ export function NavigationShell({
           </main>
         </div>
 
-        <Dock active={active} addHref={addHref} onAdd={onAdd} />
+        <Dock active={active} addHref={addHref} onAdd={onAdd} badge={badge} />
       </div>
     </LeaveGuardProvider>
   );
@@ -139,6 +153,7 @@ function Sidebar({
   onCollapse,
   collapseRef,
   add,
+  badge,
 }: {
   active: string | null;
   online: boolean;
@@ -146,6 +161,7 @@ function Sidebar({
   onCollapse: () => void;
   collapseRef: Ref<HTMLButtonElement>;
   add: AddAction;
+  badge: ComptesBadge | null;
 }) {
   const main = NAV_ITEMS.filter((i) => !i.bottom);
   const bottom = NAV_ITEMS.filter((i) => i.bottom);
@@ -189,7 +205,11 @@ function Sidebar({
         <ul className="flex flex-col gap-0.5">
           {main.map((item) => (
             <li key={item.href}>
-              <SidebarLink item={item} selected={active === item.href} />
+              <SidebarLink
+                item={item}
+                selected={active === item.href}
+                badge={badgeOf(item, badge)}
+              />
             </li>
           ))}
         </ul>
@@ -231,7 +251,20 @@ function NavLink({
   return <Link href={item.href} {...props} />;
 }
 
-function SidebarLink({ item, selected }: { item: NavItem; selected: boolean }) {
+/** Comptes carries the virements à faire (system-components § Badges). */
+function badgeOf(item: NavItem, badge: ComptesBadge | null) {
+  return item.href === "/accounts" ? badge : null;
+}
+
+function SidebarLink({
+  item,
+  selected,
+  badge = null,
+}: {
+  item: NavItem;
+  selected: boolean;
+  badge?: ComptesBadge | null;
+}) {
   return (
     <NavLink
       item={item}
@@ -251,6 +284,11 @@ function SidebarLink({ item, selected }: { item: NavItem; selected: boolean }) {
         className={selected ? undefined : "text-on-surface-variant"}
       />
       {item.label}
+      <BadgeSuffix badge={badge} label={item.label} />
+      {/* Web sidebar: trailing in the row, not on the 20px icon. */}
+      {badge?.label ? (
+        <NavBadge label={badge.label} className="ms-auto me-3" />
+      ) : null}
     </NavLink>
   );
 }
@@ -259,10 +297,12 @@ function Rail({
   active,
   online,
   add,
+  badge,
 }: {
   active: string | null;
   online: boolean;
   add: AddAction;
+  badge: ComptesBadge | null;
 }) {
   const main = NAV_ITEMS.filter((i) => !i.bottom);
   const bottom = NAV_ITEMS.filter((i) => i.bottom);
@@ -283,7 +323,11 @@ function Rail({
         <ul className="flex flex-col gap-1">
           {main.map((item) => (
             <li key={item.href}>
-              <IndicatorLink item={item} selected={active === item.href} />
+              <IndicatorLink
+                item={item}
+                selected={active === item.href}
+                badge={badgeOf(item, badge)}
+              />
             </li>
           ))}
         </ul>
@@ -315,10 +359,12 @@ function IndicatorLink({
   item,
   selected,
   className,
+  badge = null,
 }: {
   item: NavItem;
   selected: boolean;
   className?: string;
+  badge?: ComptesBadge | null;
 }) {
   return (
     <NavLink
@@ -339,7 +385,14 @@ function IndicatorLink({
             : "text-on-surface-variant",
         )}
       >
-        <Icon name={item.icon} weight="navigation" filled={selected} />
+        {badge?.label ? (
+          <span className="relative flex">
+            <Icon name={item.icon} weight="navigation" filled={selected} />
+            <NavBadge label={badge.label} className={ON_ICON} />
+          </span>
+        ) : (
+          <Icon name={item.icon} weight="navigation" filled={selected} />
+        )}
       </span>
       <span
         className={cx(
@@ -349,6 +402,7 @@ function IndicatorLink({
       >
         {item.label}
       </span>
+      <BadgeSuffix badge={badge} label={item.label} />
     </NavLink>
   );
 }

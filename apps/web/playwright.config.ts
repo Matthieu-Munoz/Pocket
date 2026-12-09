@@ -30,7 +30,7 @@ export default defineConfig({
     ? [
         {
           name: "home",
-          testMatch: ["bars.spec.ts", "home.spec.ts"],
+          testMatch: ["accounts.spec.ts", "bars.spec.ts", "home.spec.ts"],
           use: { ...devices["Desktop Chrome"] },
         },
       ]
@@ -45,6 +45,7 @@ export default defineConfig({
           testIgnore: [
             "open.spec.ts",
             "plan.spec.ts",
+            "accounts.spec.ts",
             "home.spec.ts",
             "bars.spec.ts",
           ],

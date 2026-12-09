@@ -1,28 +1,13 @@
-import { balancesAsOf } from "@pocket/shared";
 import type { Metadata } from "next";
-import { io } from "next/cache";
-import { Suspense } from "react";
-import { serverToday } from "@/server/today";
-import { Placeholder, placeholderTitle } from "../_placeholder/placeholder";
+import { AccountsRoute } from "./accounts-route";
 
-export const metadata: Metadata = { title: placeholderTitle("/accounts") };
+export const metadata: Metadata = { title: "Comptes" };
 
 /**
- * Not built yet (R5): the destination's placeholder, under Comptes' header
- * (bars spec § Header, Comptes: _Soldes au 10 déc._). Phase 4 fills it.
+ * Comptes (accounts.md): pending transfers, accounts, pots and loans, under
+ * Comptes' header (bars spec § Header, Comptes: _Soldes au 10 déc._).
+ * `#virements` lands on _Virements à faire_ (Home's _Voir_).
  */
 export default function Page() {
-  return (
-    <Suspense fallback={<Placeholder href="/accounts" />}>
-      <Accounts />
-    </Suspense>
-  );
-}
-
-async function Accounts() {
-  // Request-time only: today, never the build's.
-  await io();
-  return (
-    <Placeholder href="/accounts" subtitle={balancesAsOf(serverToday())} />
-  );
+  return <AccountsRoute />;
 }

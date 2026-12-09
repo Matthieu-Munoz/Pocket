@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComptesBadge } from "@pocket/shared";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useOnline } from "@/ui/pocket/use-online";
@@ -9,6 +10,7 @@ import { Icon } from "@/ui/system/icon";
 import { NAV_ITEMS, type NavItem } from "@/ui/system/nav-items";
 import { PlainTooltip, TOOLTIP_TRIGGER } from "@/ui/system/tooltip";
 import { reselectAction, showsAdd } from "./bars-logic";
+import { BadgeSuffix, NavBadge, ON_ICON } from "./pending-badge";
 
 export const DOCK_LABEL = "Navigation principale";
 
@@ -34,7 +36,12 @@ export function Dock({
   active,
   addHref,
   onAdd,
-}: { active: string | null } & DockAdd) {
+  badge = null,
+}: {
+  active: string | null;
+  /** Comptes' badge: the virements à faire (system-components § Badges). */
+  badge?: ComptesBadge | null;
+} & DockAdd) {
   const pathname = usePathname();
   const online = useOnline();
   const items = NAV_ITEMS.filter((i) => i.primary);
@@ -75,7 +82,11 @@ export function Dock({
                         "min-w-11 flex-1 basis-0 @max-[12rem]:min-w-0",
                   )}
                 >
-                  <DockLink item={item} selected={selected} />
+                  <DockLink
+                    item={item}
+                    selected={selected}
+                    badge={item.href === "/accounts" ? badge : null}
+                  />
                 </li>
               );
             })}
@@ -109,7 +120,26 @@ export function Dock({
   );
 }
 
-function DockLink({ item, selected }: { item: NavItem; selected: boolean }) {
+function DockLink({
+  item,
+  selected,
+  badge,
+}: {
+  item: NavItem;
+  selected: boolean;
+  badge: ComptesBadge | null;
+}) {
+  // The count is part of the name: _Comptes, 2 virements à faire_.
+  const name = badge?.spoken ?? item.label;
+  const icon = (filled: boolean) =>
+    badge?.label ? (
+      <span className="relative flex">
+        <Icon name={item.icon} weight="navigation" filled={filled} />
+        <NavBadge label={badge.label} className={ON_ICON} />
+      </span>
+    ) : (
+      <Icon name={item.icon} weight="navigation" filled={filled} />
+    );
   // Reselect (bars spec § Dock): Link calls this for client navigations
   // only, so a modifier-click still opens a new tab.
   const router = useRouter();
@@ -137,20 +167,21 @@ function DockLink({ item, selected }: { item: NavItem; selected: boolean }) {
         onNavigate={onNavigate}
         className="state-layer touch-target flex h-dock-indicator items-center gap-1.5 rounded-full bg-nav-indicator ps-3 pe-4 text-on-nav-indicator focus-visible:outline-on-nav-indicator @max-[16rem]:px-3"
       >
-        <Icon name={item.icon} weight="navigation" filled />
+        {icon(true)}
         {/* A dock narrower than the pill and three 48px tabs (a window
             under 360px, or zoomed) keeps the name for screen readers only;
             narrower still, it scrolls sideways rather than run under Add. */}
         <span className="pocket-dock-label @max-[16rem]:sr-only">
           {item.label}
         </span>
+        <BadgeSuffix badge={badge} label={item.label} />
       </Link>
     );
   }
   return (
     <Link
       href={item.href}
-      aria-label={item.label}
+      aria-label={name}
       className={cx(
         TOOLTIP_TRIGGER,
         // 48px where the dock has it, never under 44px; touch-target keeps
@@ -158,7 +189,7 @@ function DockLink({ item, selected }: { item: NavItem; selected: boolean }) {
         "state-layer touch-target flex h-12 w-full min-w-11 @max-[12rem]:min-w-0 items-center justify-center rounded-full text-on-surface-variant",
       )}
     >
-      <Icon name={item.icon} weight="navigation" />
+      {icon(false)}
       <PlainTooltip label={item.label} placement="above" />
     </Link>
   );

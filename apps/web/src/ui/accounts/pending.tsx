@@ -1,0 +1,223 @@
+"use client";
+
+import { type Cents, SCHEMA_MESSAGES } from "@pocket/shared";
+import { useId, useState } from "react";
+import { MoneyText } from "@/ui/pocket/money-text";
+import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
+import { Dialog } from "@/ui/system/dialog";
+import { MoneyField } from "@/ui/system/money-field";
+import type { PendingItem } from "./accounts-view";
+import { AccountAvatar, PotAvatar } from "./parts";
+
+/**
+ * A _virement à faire_ (pocket-components § Pending transfer row): the
+ * dashed `pocket.pencilLine` outline, the source's avatar, the title, the
+ * pencil amount, the direction and its age, and _C’est fait_. The row opens
+ * its detail; _C’est fait_ is its own focus stop. `state`: `done` turns the
+ * outline solid and the amount ink (pencil → ink), `gone` collapses it.
+ */
+export function PendingRow({
+  item,
+  state = "idle",
+  onDone,
+  onOpen,
+}: {
+  item: PendingItem;
+  state?: "idle" | "done" | "gone";
+  onDone: () => void;
+  onOpen: () => void;
+}) {
+  const v = item.view;
+  const done = state !== "idle";
+  return (
+    <li
+      inert={state === "gone"}
+      className={cx(
+        "grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-(--duration-exit) motion-safe:ease-exit",
+        state === "gone" ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
+      )}
+    >
+      <div className="min-h-0 overflow-hidden">
+        <div
+          className={cx(
+            "relative flex gap-4 rounded-medium border-[1.5px] px-4 py-3 motion-safe:transition-colors motion-safe:duration-(--duration-effects-default)",
+            done
+              ? "border-solid border-ink"
+              : "border-dashed border-pencil-line",
+          )}
+        >
+          {item.avatar.kind === "pot" ? (
+            <PotAvatar icon={item.avatar.icon} color={item.avatar.color} />
+          ) : (
+            <AccountAvatar kind={item.avatar.account} />
+          )}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex items-baseline gap-3">
+              {/* The row's tap target: a button stretched over the row, under
+                  _C’est fait_, reading the row's sentence. */}
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={onOpen}
+                className="min-w-0 flex-1 text-start text-body-large text-on-surface outline-none after:absolute after:inset-0 after:rounded-medium focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary"
+              >
+                <span aria-hidden>{v.title}</span>
+                <span className="sr-only">{v.spoken}</span>
+              </button>
+              <MoneyText
+                cents={item.transfer.amount}
+                style={done ? "plain" : "pencil"}
+                centsMode={done ? "always" : undefined}
+                inRow
+              />
+            </div>
+            <span aria-hidden className="text-body-medium text-on-surface">
+              {v.direction}
+            </span>
+            <div className="flex items-center justify-between gap-3">
+              <span
+                aria-hidden
+                className="text-body-small text-on-surface-variant"
+              >
+                {v.age}
+              </span>
+              <Button
+                variant="text"
+                writes
+                className="relative z-10 -me-3"
+                disabled={done}
+                onClick={onDone}
+              >
+                {v.doneLabel}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/**
+ * A pending transfer's detail (accounts.md § Interactions, Pending row):
+ * the amount, editable before _C’est fait_; the direction, its age and
+ * origin; _Supprimer_ with its note for a pot payment. Online only.
+ */
+export function PendingDialog({
+  item,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  item: PendingItem | null;
+  onClose: () => void;
+  /** Resolves with the error to show under the amount, or null once saved. */
+  onSave: (amount: Cents) => Promise<string | null>;
+  onDelete: () => void;
+}) {
+  return (
+    <Dialog
+      open={item !== null}
+      onClose={onClose}
+      title={item?.view.title ?? ""}
+      form
+    >
+      {item ? (
+        <PendingForm
+          key={item.transfer.id}
+          item={item}
+          onClose={onClose}
+          onSave={onSave}
+          onDelete={onDelete}
+        />
+      ) : null}
+    </Dialog>
+  );
+}
+
+function PendingForm({
+  item,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  item: PendingItem;
+  onClose: () => void;
+  onSave: (amount: Cents) => Promise<string | null>;
+  onDelete: () => void;
+}) {
+  const uid = useId();
+  const v = item.view;
+  const [amount, setAmount] = useState<Cents | null>(item.transfer.amount);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (saving) return;
+    if (amount === null) {
+      setError(error ?? SCHEMA_MESSAGES.amountMissing);
+      return;
+    }
+    if (amount === item.transfer.amount) {
+      onClose();
+      return;
+    }
+    setSaving(true);
+    const problem = await onSave(amount);
+    setSaving(false);
+    if (problem) setError(problem);
+  };
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <div className="flex flex-col gap-1 text-body-medium">
+        <span className="text-on-surface">{v.direction}</span>
+        <span className="text-on-surface-variant">{v.age}</span>
+        {v.origin ? (
+          <span className="text-on-surface-variant">{v.origin}</span>
+        ) : null}
+      </div>
+      <MoneyField
+        id={`${uid}-amount`}
+        label="Montant"
+        value={amount}
+        readOnly={saving}
+        errorText={error}
+        onValueChange={(cents, problem) => {
+          setAmount(cents);
+          setError(cents === null ? problem : null);
+        }}
+      />
+      {v.deleteNote ? (
+        <p className="text-body-medium text-on-surface-variant">
+          {v.deleteNote}
+        </p>
+      ) : null}
+      <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+        <Button
+          variant="text"
+          destructive
+          writes
+          className="me-auto"
+          onClick={onDelete}
+        >
+          Supprimer
+        </Button>
+        <Button variant="text" onClick={onClose}>
+          Annuler
+        </Button>
+        <Button type="submit" writes loading={saving}>
+          Enregistrer
+        </Button>
+      </div>
+    </form>
+  );
+}
