@@ -659,3 +659,5 @@ All three lanes ran in isolated worktrees (`wf_f7af4956-27e`, 12 agents). Each h
 - the deploy, after a production backup on pocket-vps if a migration is destructive;
 - the APK;
 - the `.claude/` isolation change for `pocket-wave.js` and `pocket-lane.md`, which this session can't write.
+
+**Merged** (9 December, on the owner's word): `phase-3` was pushed, and `main` was fast-forwarded to `17989f8`, as phase 2 was. The production backup, deploy, APK and production check are still to do; the _Shipped_ line comes after them.
