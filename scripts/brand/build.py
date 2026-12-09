@@ -336,6 +336,33 @@ def splash_mark(mark: "Mark") -> dict:
     }
 
 
+# The favicon at tab sizes (16 and 32 px), drawn on the 16 px pixel grid. At
+# 16 px the 72 dp tile makes one pixel 4.5 dp: the 2 dp seam would vanish and
+# the -4 deg tilt would only blur the bar. Here every edge lands on a whole
+# pixel: a flat 2 px bar, a 1 px seam, the pocket 10 px wide with its round
+# bottom; the 32 px image is the same drawing at twice the size.
+SMALL_VIEW = "0 0 16 16"
+
+
+def small_favicon(classes: bool) -> str:
+    x0, x1, bar_y, bar_h, body_y, big = 3, 13, 3, 2, 6, 5
+    mid = body_y + 3  # where the sides meet the round bottom (bottom at 14)
+    r = 0.5
+    body = (
+        f"M{x0 + r} {body_y}H{x1 - r}A{r} {r} 0 0 1 {x1} {body_y + r}V{mid}"
+        f"A{big} {big} 0 0 1 {x0} {mid}V{body_y + r}A{r} {r} 0 0 1 {x0 + r} {body_y}Z"
+    )
+    if classes:
+        tile, pocket, bar = 'class="tile"', 'class="pocket"', 'class="bar"'
+    else:
+        tile, pocket, bar = f'fill="{ENCRE}"', f'fill="{WHITE}"', f'fill="{SURLIGNEUR}"'
+    return (
+        f'<rect {tile} width="16" height="16" rx="3.5"/>\n'
+        f'<rect {bar} x="{x0}" y="{bar_y}" width="{x1 - x0}" height="{bar_h}" rx="{bar_h / 2:g}"/>\n'
+        f'<path {pocket} d="{body}"/>'
+    )
+
+
 def svg(view: str, body: str, extra: str = "") -> str:
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}"{extra}>\n{body}\n</svg>\n'
@@ -396,7 +423,6 @@ def build_svgs() -> dict[str, str]:
     # adaptive icon's 72 dp visible area. Dark mode: Encre dark tile, page-dark pocket.
     tile = 72.0
     o = (CANVAS - tile) / 2
-    tile_rect = f'<rect class="tile" x="{n(o)}" y="{n(o)}" width="{n(tile)}" height="{n(tile)}" rx="{n(tile * 0.22)}"/>'
     style = (
         "<style>\n"
         f"  .tile {{ fill: {ENCRE}; }}\n  .pocket {{ fill: {WHITE}; }}\n  .bar {{ fill: {SURLIGNEUR}; }}\n"
@@ -404,9 +430,11 @@ def build_svgs() -> dict[str, str]:
         f"    .tile {{ fill: {ENCRE_DARK}; }}\n    .pocket {{ fill: {PAGE_DARK}; }}\n"
         "  }\n</style>"
     )
-    marks = f'<path class="pocket" d="{color_body}"/>\n<path class="bar" d="{mark.bar()}"/>'
     tile_view = f"{n(o)} {n(o)} {n(tile)} {n(tile)}"
-    out["favicon.svg"] = svg(tile_view, f"<title>Pocket</title>\n{style}\n{tile_rect}\n{marks}")
+    # The SVG favicon is what browsers show in a tab (16 to 32 px), so it is the
+    # small drawing, with the same dark-mode colours.
+    out["favicon.svg"] = svg(SMALL_VIEW, f"<title>Pocket</title>\n{style}\n{small_favicon(classes=True)}")
+    out["favicon-small.svg"] = svg(SMALL_VIEW, small_favicon(classes=False))
     out["favicon-light.svg"] = svg(
         tile_view,
         f'<rect x="{n(o)}" y="{n(o)}" width="{n(tile)}" height="{n(tile)}" rx="{n(tile * 0.22)}" fill="{ENCRE}"/>\n'
@@ -694,7 +722,8 @@ def main() -> None:
         sizes = []
         for s in (16, 32, 48):
             p = Path(tmp) / f"{s}.png"
-            rasterize(BRAND / "favicon-light.svg", p, s)
+            # Tab sizes use the pixel-grid drawing; 48 px has room for the full mark.
+            rasterize(BRAND / ("favicon-small.svg" if s < 48 else "favicon-light.svg"), p, s)
             sizes.append(str(p))
         subprocess.run(["magick", *sizes, str(WEB_APP / "favicon.ico")], check=True)
     shutil.copyfile(BRAND / "favicon.svg", WEB_APP / "icon.svg")
