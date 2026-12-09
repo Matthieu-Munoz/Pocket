@@ -40,6 +40,10 @@ function fakeServer() {
   );
   let timeoutOnce = false;
   let failNext = 0;
+  /** Syncs that land, then answer 502 (a proxy error after the origin wrote). */
+  let landThenFail = 0;
+  /** Syncs whose ops the server refuses (status `rejected`). */
+  let rejectNext = 0;
   /** What the landed ops moved each account's balance by. */
   const moves = new Map<Id, number>();
 
@@ -83,7 +87,21 @@ function fakeServer() {
         throw new ApiError(503, "server", "x");
       }
       batches.push(ops);
+      if (rejectNext > 0) {
+        rejectNext--;
+        return {
+          results: ops.map((op) => ({
+            opId: op.opId,
+            status: "rejected" as const,
+            reason: "Refusé",
+          })),
+        };
+      }
       const results = ops.map(applyOp);
+      if (landThenFail > 0) {
+        landThenFail--;
+        throw new ApiError(502, "server", "x");
+      }
       if (timeoutOnce) {
         timeoutOnce = false;
         throw new ApiError(0, "network", "x");
@@ -164,6 +182,14 @@ function fakeServer() {
     /** The next `count` syncs answer 503 without landing. */
     failSyncs(count: number) {
       failNext = count;
+    },
+    /** The next `count` syncs land their ops, then answer 502. */
+    landThenFail(count: number) {
+      landThenFail = count;
+    },
+    /** The next `count` syncs reject every op. */
+    rejectSyncs(count: number) {
+      rejectNext = count;
     },
   };
 }
@@ -562,6 +588,21 @@ describe("pending transfers after a pot payment sent this session", () => {
     expect(expense(again)?.paidFromPotId).toBeNull();
     expect(pot(again, VOYAGE).owedBack).toBe(18000);
   });
+  it("the cache fails to save the fold: the expense and its repay are still there after an offline relaunch", async () => {
+    const { store, repayId } = await sentPayment();
+    // The phone can't write its cache from here (disk full); the queue still saves.
+    const saveCache = storage.saveCache;
+    storage.saveCache = vi.fn(async () => {
+      throw new Error("disk full");
+    });
+    await store.updatePending(repayId, 10000);
+    await flush();
+    storage.saveCache = saveCache;
+    const again = await launch(false);
+    expect(expense(again)?.amount).toBe(25000);
+    expect(repayOf(again)?.deletedAt).toBeNull();
+    expect(account(again, CC).balance).toBe(148235 - 25000);
+  });
 });
 
 describe("correct balance", () => {
@@ -679,12 +720,74 @@ describe("correct balance", () => {
     expect(account(store, CC).balance).toBe(123235);
   });
 
-  it("online with an expense the server still refuses to take: the route gets the bank balance as the server will see it", async () => {
+  it("online with an expense the server answered 503 for: it may have it, so the correction is refused and nothing is written", async () => {
     const store = await seededStore(false);
     await store.saveTransaction(EXPENSE, voyagePayment());
     server.failSyncs(100);
     store.setOnline(true);
     await flush();
+    const before = await storage.loadQueue();
+    await expect(
+      store.correctBalance({ accountId: CC, balance: 123235, today: TODAY }),
+    ).rejects.toMatchObject({
+      code: "server",
+      message: "Le serveur ne répond pas. Réessaie dans un moment.",
+    });
+    expect(server.api.accountsCorrect).not.toHaveBeenCalled();
+    const after = await storage.loadQueue();
+    expect(after.pending.map((o) => o.op.opId)).toEqual(
+      before.pending.map((o) => o.op.opId),
+    );
+    expect(account(store, CC).balance).toBe(123235);
+  });
+
+  it("online, an expense the server committed but answered 502 for: refused, no phantom adjustment", async () => {
+    const store = await seededStore(false);
+    await store.saveTransaction(EXPENSE, voyagePayment());
+    server.landThenFail(100);
+    store.setOnline(true);
+    await flush();
+    const queued = (await storage.loadQueue()).pending;
+    expect(queued).toHaveLength(1);
+    expect(queued[0]?.attempted).toBe(true);
+    await expect(
+      store.correctBalance({ accountId: CC, balance: 123235, today: TODAY }),
+    ).rejects.toMatchObject({
+      message: "Le serveur ne répond pas. Réessaie dans un moment.",
+    });
+    expect(server.api.accountsCorrect).not.toHaveBeenCalled();
+    expect((await storage.loadQueue()).pending).toHaveLength(1);
+    expect(
+      store.getLocal().data?.transactions.some((t) => t.type === "adjustment"),
+    ).toBe(false);
+    expect(account(store, CC).balance).toBe(123235);
+  });
+
+  it("online, an op that may be on the server but moves another account doesn't block the correction", async () => {
+    const store = await seededStore(false);
+    await store.saveTransaction(EXPENSE, voyagePayment());
+    server.landThenFail(100);
+    store.setOnline(true);
+    await flush();
+    await store.correctBalance({
+      accountId: LIVRET,
+      balance: 621000,
+      today: TODAY,
+    });
+    expect(server.api.accountsCorrect).toHaveBeenCalledWith({
+      params: { id: LIVRET },
+      body: { balance: 621000 },
+    });
+    expect(account(store, LIVRET).balance).toBe(621000);
+  });
+
+  it("online with an expense the server rejected: the route gets the bank balance as the server sees it", async () => {
+    const store = await seededStore(false);
+    await store.saveTransaction(EXPENSE, voyagePayment());
+    server.rejectSyncs(100);
+    store.setOnline(true);
+    await flush();
+    expect((await storage.loadQueue()).pending[0]?.failure).toBe("Refusé");
     const result = await store.correctBalance({
       accountId: CC,
       balance: 123235,

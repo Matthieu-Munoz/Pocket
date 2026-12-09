@@ -68,6 +68,7 @@ import {
   failOps,
   forgetSent,
   markAttempted,
+  mayHaveReached,
   type QueueContext,
   type QueuedOp,
   type QueueState,
@@ -230,7 +231,9 @@ export type DataStore = {
    * _Corriger le solde_ (of the pot, with `potId`): online through the
    * route, which also sets _Vérifié le_; offline, the gap from the phone's
    * balance is queued as an adjustment dated `today`. The same balance
-   * offline throws the network `ApiError` (_Disponible en ligne_).
+   * offline throws the network `ApiError` (_Disponible en ligne_). Online,
+   * while an op that may have reached the server (no answer, a 5xx) moves
+   * this balance, it throws the `server` `ApiError` and writes nothing.
    * `transactionId`: the adjustment, null when nothing was adjusted.
    */
   correctBalance(args: {
@@ -834,7 +837,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
    * `sent`: a later write the server made over them (a route's answer) is then
    * not redone by replaying them. The cache is stored before the queue: a
    * crash between the two replays them on a cache that has them, which
-   * changes nothing.
+   * changes nothing. A cache that fails to save keeps them in `sent` too.
    */
   async function foldSent(opIds: ReadonlySet<Id>): Promise<void> {
     const ops = queue.sent.filter((o) => opIds.has(o.op.opId));
@@ -845,10 +848,14 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       ...folded
     } = applyQueue(cache, { pending: [], sent: ops, parked: null }, engine);
     cache = folded;
-    queue = forgetSent(queue, opIds);
+    const saved = await storage.saveCache(folded).then(
+      () => true,
+      () => false,
+    );
+    // Not stored: the ops stay in `sent` and replay onto the stored cache.
+    if (saved) queue = forgetSent(queue, opIds);
     emit();
-    await storage.saveCache(folded).catch(noop);
-    await persistQueue();
+    if (saved) await persistQueue();
   }
 
   /**
@@ -872,24 +879,39 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   }
 
   /**
-   * What the ops the server doesn't have yet (still queued, failed, parked)
-   * move this account's balance, or this pot's, by on the phone: its balance
-   * with the whole queue − with only what the server acknowledged.
+   * What the ops that never reached the server (never sent, or refused) move
+   * this account's balance, or this pot's, by on the phone: its balance with
+   * the whole queue − with what the server has. Null when an op that may have
+   * reached it (sent with no answer, a 5xx: it may have committed) moves that
+   * balance: the server's balance is then unknown.
    */
-  function queuedShift(accountId: Id, potId: Id | null): number {
+  function queuedShift(accountId: Id, potId: Id | null): number | null {
     const data = computeLocal().data;
-    if (!cache || !data) return 0;
-    const acknowledged = applyQueue(
-      cache,
-      { pending: [], sent: queue.sent, parked: null },
-      engine,
-    );
+    const cached = cache;
+    if (!cached || !data) return 0;
     const balanceIn = (d: LocalData) =>
       potId === null
         ? d.accounts.find((a) => a.id === accountId)?.balance
         : d.pots.find((p) => p.id === potId)?.balance;
+    const withOps = (ops: QueuedOp[]) =>
+      balanceIn(
+        applyQueue(
+          cached,
+          { pending: ops, sent: queue.sent, parked: null },
+          engine,
+        ),
+      );
+    const server = withOps([]);
+    const maybe = [...queue.pending, ...(queue.parked?.ops ?? [])].filter(
+      mayHaveReached,
+    );
+    // Each alone and all together: either may move it.
+    if (
+      maybe.length > 0 &&
+      [...maybe.map((o) => [o]), maybe].some((ops) => withOps(ops) !== server)
+    )
+      return null;
     const phone = balanceIn(data);
-    const server = balanceIn(acknowledged);
     return phone === undefined || server === undefined ? 0 : phone - server;
   }
 
@@ -1060,10 +1082,14 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       if (isOnline()) {
         // The route takes the gap from the server's balance; the bank's was
         // typed against the phone's. What is queued lands first, and what
-        // still hasn't (the server failing, an op refused) is taken off the
-        // typed balance, so the adjustment is the one the phone shows.
+        // never reached the server (an op refused) is taken off the typed
+        // balance, so the adjustment is the one the phone shows. An op on
+        // this balance that may have reached it (no answer, a 5xx) leaves the
+        // server's balance unknown: refused, nothing written.
         await syncNow();
         const shift = queuedShift(accountId, potId ?? null);
+        if (shift === null)
+          throw new ApiError(0, "server", ERROR_MESSAGES.server);
         const answer = await api.accountsCorrect({
           params: { id: accountId },
           body: shift === 0 ? body : { ...body, balance: body.balance - shift },
