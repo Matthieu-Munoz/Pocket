@@ -13,6 +13,8 @@
 //   planned, so it drops `,00` like every planned amount.
 // - _cette semaine_ shows when the week has more than one day left in the
 //   month: on its last day it would equal _par jour_.
+// - A weekly line leads with this week in the current month only; in a past
+//   month (closed or not) it shows the month's final real vs planned.
 // - The move button sits on the hero only when it is negative (home.md
 //   § States; patterns.md also lists zero, but nothing is short then).
 // - A singular count says _1 jour_, _1 dépense_, _1 opération n’a pas pu
@@ -435,8 +437,9 @@ export type LineProgressContext = { kind: HomeMonthKind; month: MonthKey };
 export type LineProgressView = {
   name: string;
   /**
-   * The trailing figure: real (ink) this week for a weekly line, this month
-   * otherwise; _Rien dépensé_ (words, pencil color) when nothing is spent; the
+   * The trailing figure: real (ink) this week for a weekly line in the
+   * current month, the month's otherwise (a past month shows its final
+   * figure); _Rien dépensé_ (words, pencil color) when nothing is spent; the
    * planned amount (_155 € prévus_) in a future month.
    */
   trailing: { text: string; kind: "real" | "words" | "planned" };
@@ -444,15 +447,15 @@ export type LineProgressView = {
   plan: string | null;
   /** The `redo` icon after the plan: a positive rollover carry. */
   rollover: boolean;
-  /** _Cette semaine_ on a weekly line. */
+  /** _Cette semaine_ on a weekly line in the current month only. */
   weekLabel: string | null;
-  /** A weekly line's month: _64,30 € sur 155 € ce mois-ci_ (64,30 € ink, 155 € pencil). */
+  /** A weekly line's month in the current month: _64,30 € sur 155 € ce mois-ci_ (64,30 € ink, 155 € pencil). */
   monthLine: { spent: string; planned: string; text: string } | null;
   /** _dont 30 € reportés de novembre_, _30 € en moins, reportés de novembre_. */
   carriedNote: string | null;
   /** over: `pocket.over`; calm: `onSurfaceVariant`. */
   sentence: { text: string; tone: "over" | "calm" } | null;
-  /** The bar's values (the week's for a weekly line); null in a future month. */
+  /** The bar's values (the week's for a weekly line in the current month); null in a future month. */
   bar: { spent: Cents; planned: Cents; carried: Cents } | null;
   /** _Prendre sur une autre ligne_ shows: the amount to prefill; null when it doesn't. */
   move: Cents | null;
@@ -505,7 +508,12 @@ export function lineProgressView(
         ? `, ${spokenMoney(-carried)} en moins, reportés ${previous}`
         : "";
 
-  const week = progress.week;
+  // Only the current month has a _this week_. For a past month the engine's
+  // week is the month's last one (clamped to its end), which may hold the
+  // next month's spending and isn't loaded whole unless today falls in it;
+  // home.md § States: a closed month's lines show the final real vs planned,
+  // and a past month not closed drops _cette semaine_ like its hero.
+  const week = ctx.kind === "current" ? progress.week : null;
   // The figure the row leads with: the week for a weekly line.
   const lead = week ?? progress;
   const trailing =

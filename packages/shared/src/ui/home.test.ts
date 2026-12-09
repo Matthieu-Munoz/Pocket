@@ -513,6 +513,55 @@ describe("lineProgressView (Line row, Line progress)", () => {
     expect(v.move).toBeNull();
   });
 
+  it.each(["closed", "pastOpen"] as const)(
+    "weekly line in a past month (%s): the month's final real vs planned, no week",
+    (kind) => {
+      // The engine clamps novembre's week to its last one (30 novembre →
+      // 6 décembre), which holds décembre's spending: not _this week_.
+      const nov = buildMonthInput(W, NOV);
+      const courses = lineProgress(nov, TODAY).find(
+        (p) => p.lineId === L.courses,
+      );
+      if (!courses) throw new Error("no Courses in novembre");
+      expect(courses).toMatchObject({
+        planned: 15000,
+        spent: 0,
+        week: { start: "2026-11-30", planned: 3500, spent: 4230, over: 730 },
+      });
+      const v = lineProgressView(courses, line(L.courses), {
+        kind,
+        month: NOV,
+      });
+      expect(v).toMatchObject({
+        trailing: { text: "Rien dépensé", kind: "words" },
+        plan: `sur 150${NB}€`,
+        weekLabel: null,
+        monthLine: null,
+        sentence: null,
+        bar: { spent: 0, planned: 15000, carried: 0 },
+        move: null,
+      });
+      expect(v.spoken).toBe("Courses, rien dépensé sur 150 euros prévus.");
+
+      const spent = lineProgressView(
+        { ...courses, spent: 16000, over: 1000 },
+        line(L.courses),
+        { kind, month: NOV },
+      );
+      expect(spent).toMatchObject({
+        trailing: { text: `160,00${NB}€`, kind: "real" },
+        plan: `sur 150${NB}€`,
+        weekLabel: null,
+        sentence: { text: `10${NB}€ de plus que prévu`, tone: "over" },
+        bar: { spent: 16000, planned: 15000, carried: 0 },
+        move: kind === "closed" ? null : 1000,
+      });
+      expect(spent.spoken).toBe(
+        "Courses, 160 euros dépensés sur 150 prévus, 10 euros de plus que prévu.",
+      );
+    },
+  );
+
   it("future month: the planned amount only, no bar", () => {
     const jan = buildMonthInput(W, JAN);
     const courses = lineProgress(jan, TODAY).find(
