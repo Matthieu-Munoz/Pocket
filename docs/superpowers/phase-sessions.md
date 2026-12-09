@@ -26,7 +26,7 @@ Before it plans anything, the phase session reads:
 All of the phase, in order, in the same session:
 
 1. **Kick-off.** Cuts `phase-N` from `main`. Writes `docs/superpowers/plans/<date>-phase-N-<name>.md` from the phase card (superpowers:writing-plans), with its waves and lanes. Its Decisions say what this phase takes from earlier ones and what it hands on. Then it waits for the owner's review.
-2. **Waves.** For each wave: creates the lanes (`scripts/swarm/lane.sh new N <lane>`) and runs the `pocket-wave` workflow. Merges the lanes into `phase-N`, fixes what the reviewers left, and runs the CI for what changed. Then removes the lanes and writes an _Outcome of wave Nx_ section: what was built, what was decided and why, and the follow-ups.
+2. **Waves.** For each wave: creates the lanes (`scripts/swarm/lane.sh new N <lane>`) and runs the `pocket-wave` workflow. Merges into `phase-N` the branch each lane last reported (its agents work in isolated worktrees, not in `.claude/worktrees/<lane>`), fixes what the reviewers left, and runs the CI for what changed. Then removes the lanes and writes an _Outcome of wave Nx_ section: what was built, what was decided and why, and the follow-ups.
 3. **Gate.** Runs the full `pnpm verify --docker` in a clean worktree and the phase's end-to-end check from the roadmap. Shows the screenshots to the owner and writes a _Gate_ section.
 4. **Ship**, only on the owner's word: push, merge into `main`, back up production, deploy, publish the APK, check production. Then writes a _Shipped_ line, and moves to the roadmap any follow-ups a later phase must pick up.
 
