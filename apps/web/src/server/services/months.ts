@@ -30,12 +30,13 @@ import {
   type MonthStartRule,
   type MonthSummary,
   type MonthsListResponse,
+  monthClosedMessage,
   planFor,
   planSummary,
   type UnplannedSummary,
   weekOf,
 } from "@pocket/shared";
-import { type DbOrTx, listOrder, notFound } from "@/server/api";
+import { conflict, type DbOrTx, listOrder, notFound } from "@/server/api";
 // automatic.ts reads month inputs from here too; both use the other only inside functions.
 import { ensureAutomaticLogged } from "./automatic";
 import { requireRules } from "./settings";
@@ -170,6 +171,17 @@ export async function isMonthClosed(
     )
     .limit(1);
   return row !== undefined;
+}
+
+/**
+ * 409 _Novembre est clôturé : ses montants ne changeront pas._ when `month`
+ * is closed: validate, skip and move money can't change a closed month.
+ */
+export async function refuseClosedMonth(
+  db: DbOrTx,
+  month: MonthKey,
+): Promise<void> {
+  if (await isMonthClosed(db, month)) throw conflict(monthClosedMessage(month));
 }
 
 /** _Modifié après clôture_: the late changes `month` sent on; null when none. */

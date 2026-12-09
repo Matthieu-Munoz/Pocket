@@ -42,6 +42,8 @@ const ROUTES = {
   monthSummary: () => import("./[month]/summary/route"),
   dueValidate: () => import("../due/validate/route"),
   dueSkip: () => import("../due/skip/route"),
+  planMove: () => import("../plan/move/route"),
+  subscriptions: () => import("../subscriptions/route"),
 } satisfies Partial<Record<ApiRouteName, () => Promise<unknown>>>;
 type Key = keyof typeof ROUTES;
 
@@ -189,5 +191,79 @@ describe("POST due/skip", () => {
         error: { code: "conflict", message: monthClosedMessage(NOV) },
       },
     });
+  });
+});
+
+describe("POST plan/move", () => {
+  it("writes the overrides and answers what they were before", async () => {
+    const res = await call("planMove", {
+      body: {
+        month: "2026-12",
+        fromLineId: L.coiffeur,
+        toLineId: L.sorties,
+        amount: 2000,
+      },
+    });
+    expect(res.status).toBe(200);
+    const parsed = apiRoutes.planMove.response.parse(res.json);
+    expect(parsed.overrides.map((o) => [o.lineId, o.amount])).toEqual([
+      [L.coiffeur, 500],
+      [L.sorties, 8000],
+    ]);
+    expect(parsed.previous.map((p) => p.amount)).toEqual([null, null]);
+  });
+
+  it("from a negative hero (toLineId null) out of a savings line", async () => {
+    const res = await call("planMove", {
+      body: {
+        month: "2026-12",
+        fromLineId: L.provision,
+        toLineId: null,
+        amount: 1000,
+      },
+    });
+    expect(res.status).toBe(200);
+    expect(apiRoutes.planMove.response.parse(res.json).overrides).toMatchObject(
+      [{ lineId: L.provision, amount: 1917 }],
+    );
+  });
+
+  it("more than the source's room is a 400; a closed month a 409", async () => {
+    const tooMuch = await call("planMove", {
+      body: {
+        month: "2026-12",
+        fromLineId: L.coiffeur,
+        toLineId: L.sorties,
+        amount: 2501,
+      },
+    });
+    expect(tooMuch).toEqual({
+      status: 400,
+      json: { error: { code: "invalid", message: ERROR_MESSAGES.invalid } },
+    });
+    const closed = await call("planMove", {
+      body: {
+        month: "2026-11",
+        fromLineId: L.coiffeur,
+        toLineId: L.sorties,
+        amount: 500,
+      },
+    });
+    expect(closed).toEqual({
+      status: 409,
+      json: {
+        error: { code: "conflict", message: monthClosedMessage(NOV) },
+      },
+    });
+  });
+});
+
+describe("GET subscriptions", () => {
+  it("the running subscriptions and their totals", async () => {
+    const res = await call("subscriptions");
+    expect(res.status).toBe(200);
+    const parsed = apiRoutes.subscriptions.response.parse(res.json);
+    expect(parsed.lines).toHaveLength(3);
+    expect(parsed).toMatchObject({ monthly: 3198, yearly: 38375 });
   });
 });

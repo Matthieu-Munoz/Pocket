@@ -26,15 +26,12 @@ import {
   type Id,
   type IsoDate,
   type Line,
-  type MonthKey,
-  monthClosedMessage,
   newId,
   SCHEMA_MESSAGES,
   type TransactionType,
   VALIDATION_MESSAGES,
 } from "@pocket/shared";
 import {
-  conflict,
   type DbOrTx,
   invalid,
   isForeignKeyViolation,
@@ -42,7 +39,7 @@ import {
   nowIso,
   validate,
 } from "@/server/api";
-import { isMonthClosed } from "./months";
+import { refuseClosedMonth } from "./months";
 import { requireRules } from "./settings";
 import { getTransaction } from "./transactions";
 
@@ -59,10 +56,6 @@ async function dueLine(db: DbOrTx, lineId: Id): Promise<Line> {
   // Spending lines have no due date: nothing to validate or skip.
   if (line.kind === "spending") throw invalid(ERROR_MESSAGES.invalid);
   return line;
-}
-
-async function refuseClosed(db: DbOrTx, month: MonthKey): Promise<void> {
-  if (await isMonthClosed(db, month)) throw conflict(monthClosedMessage(month));
 }
 
 const TYPE_OF = {
@@ -109,7 +102,7 @@ export async function putDueValidation(
       if (stored) return { response: { transaction: stored }, created: false };
 
       const line = await dueLine(tx, body.lineId);
-      await refuseClosed(tx, body.month);
+      await refuseClosedMonth(tx, body.month);
       if (body.date > opts.today) {
         throw invalid(VALIDATION_MESSAGES.futureDate);
       }
@@ -168,7 +161,7 @@ export async function skipDue(
   return db.transaction(async (tx) => {
     await requireRules(tx);
     await dueLine(tx, body.lineId);
-    await refuseClosed(tx, body.month);
+    await refuseClosedMonth(tx, body.month);
     const [before] = await tx
       .select({ amount: lineOverrides.amount })
       .from(lineOverrides)
