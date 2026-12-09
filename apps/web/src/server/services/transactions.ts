@@ -91,7 +91,7 @@ const {
 } = schema;
 
 type Row = typeof transactions.$inferSelect;
-type PotRow = typeof pots.$inferSelect;
+export type PotRow = typeof pots.$inferSelect;
 type SQL = ReturnType<typeof sql>;
 
 /** `(a, b, c)` for an `in` clause. */

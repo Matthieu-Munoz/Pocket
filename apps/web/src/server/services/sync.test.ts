@@ -273,8 +273,9 @@ describe("runSync: rejected ops", () => {
     }
   });
 
-  // due.validate and due.skip are applied since phase 3 (due.test.ts).
-  it("kinds not implemented yet answer invalid, unsupported, and aren't recorded", async () => {
+  // due.validate and due.skip are applied since phase 3 (due.test.ts),
+  // transfer.done since phase 4 (transfers.test.ts).
+  it("transfer.done is applied and recorded", async () => {
     const ops: SyncOp[] = [
       {
         opId: newId(),
@@ -284,6 +285,20 @@ describe("runSync: rejected ops", () => {
       },
     ];
     const { results } = await sync(ops);
+    expect(results).toEqual(ops.map((o) => ({ opId: o.opId, status: "ok" })));
+    expect(await ledger()).toHaveLength(1);
+  });
+
+  it("kinds the server doesn't know answer invalid, unsupported, and aren't recorded", async () => {
+    const ops = [
+      {
+        opId: newId(),
+        kind: "transfer.teleport",
+        id: exampleIds.pendingTransfers.voyageBilletsDeTrain,
+        body: { date: today },
+      },
+    ];
+    const { results } = await runSync(t.db, ops, { today });
     expect(results).toEqual(
       ops.map((o) => ({
         opId: o.opId,
