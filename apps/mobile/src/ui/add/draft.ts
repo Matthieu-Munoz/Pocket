@@ -8,6 +8,7 @@ import {
   budgetMonthOf,
   type Cents,
   countsForMonth,
+  ERROR_MESSAGES,
   formatDayMonth,
   type Id,
   type IsoDate,
@@ -361,6 +362,22 @@ export function dateChoice(
     return { label: ADD_COPY.yesterday, spoken: "hier" };
   const label = formatDayMonth(date);
   return { label, spoken: label };
+}
+
+/**
+ * Where a save goes: a new operation (`id: null`, a new id), or the
+ * original's id. An edit whose original disappeared while Add was open
+ * (deleted here or on the web) is refused with _Cet élément n’existe plus_
+ * rather than saved as a new transaction.
+ */
+export function editTarget(
+  editId: Id | undefined,
+  original: Transaction | undefined,
+): { ok: true; id: Id | null } | { ok: false; message: string } {
+  if (editId === undefined) return { ok: true, id: null };
+  if (!original || original.deletedAt !== null)
+    return { ok: false, message: ERROR_MESSAGES.not_found };
+  return { ok: true, id: original.id };
 }
 
 export type SaveResult =

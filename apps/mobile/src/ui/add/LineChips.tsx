@@ -14,7 +14,7 @@ import { Chip } from "../system/Chip";
 import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
 import { ADD_COPY } from "./copy";
-import { chipSpoken, fitChipCount, visibleChips } from "./lines";
+import { chipSpoken, fitVisibleChips, visibleChips } from "./lines";
 
 type GroupLook = { icon: string; color: string };
 
@@ -113,22 +113,21 @@ export function LineChips({
   const all = chips.map((chip) => ({ key: chip.line.id, chip }));
   const known =
     all.every((c) => widths[c.key] !== undefined) && widths.other !== undefined;
-  const count =
+  // Measured as they show: the selected chip swapped into the last place
+  // counts with its own width.
+  const visible =
     transfer || !known || rowWidth === 0
-      ? all.length
-      : fitChipCount({
-          widths: [
-            ...(showUnplanned ? [widths.unplanned ?? 0] : []),
-            ...all.map((c) => widths[c.key] ?? 0),
-          ],
+      ? visibleChips(chips, chips.length, selectedId)
+      : fitVisibleChips({
+          chips,
+          selectedId,
+          widthOf: (id) => widths[id] ?? 0,
+          unplannedWidth: showUnplanned ? (widths.unplanned ?? 0) : null,
           otherWidth: widths.other ?? 0,
           rowWidth,
           gap: space[2],
-        }) - (showUnplanned ? 1 : 0);
-  const shown = visibleChips(chips, count, selectedId).map((chip) => ({
-    key: chip.line.id,
-    chip,
-  }));
+        });
+  const shown = visible.map((chip) => ({ key: chip.line.id, chip }));
 
   const unplannedChip = (
     <Chip

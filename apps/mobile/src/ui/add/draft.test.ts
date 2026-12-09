@@ -19,6 +19,7 @@ import {
   dateChoice,
   draftCents,
   draftFromTransaction,
+  editTarget,
   editTypes,
   effectiveCountsFor,
   isDirty,
@@ -599,5 +600,22 @@ describe("today is read when saving (U3)", () => {
   it("the same day changes nothing", () => {
     const draft = fresh();
     expect(withSaveDay(draft, opened, opened, ctx)).toBe(draft);
+  });
+});
+
+describe("editTarget (an edit whose original disappeared, U6)", () => {
+  const tx = { id: X.transactions.croquettes, deletedAt: null } as Transaction;
+  it("a new operation gets a new id", () => {
+    expect(editTarget(undefined, undefined)).toEqual({ ok: true, id: null });
+  });
+  it("an edit saves on its original's id", () => {
+    expect(editTarget(tx.id, tx)).toEqual({ ok: true, id: tx.id });
+  });
+  it("refused with Cet élément n’existe plus when the original is gone or deleted", () => {
+    const gone = { ok: false, message: "Cet élément n’existe plus" };
+    expect(editTarget(tx.id, undefined)).toEqual(gone);
+    expect(
+      editTarget(tx.id, { ...tx, deletedAt: "2026-12-10T10:00:00.000Z" }),
+    ).toEqual(gone);
   });
 });

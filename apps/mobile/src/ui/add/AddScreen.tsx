@@ -26,6 +26,7 @@ import { useLocalData } from "@/data/local";
 import { deleteTransaction, saveTransaction } from "@/data/mutations";
 import { useSyncStatus } from "@/data/sync";
 import type { LocalData } from "@/data/view";
+import { settle } from "../settle";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import {
@@ -47,6 +48,7 @@ import {
   type DraftContext,
   dateChoice,
   draftFromTransaction,
+  editTarget,
   editTypes,
   effectiveCountsFor,
   isDirty,
@@ -81,7 +83,7 @@ import {
 } from "./lines";
 import { type OptionChip, OptionsRow, spokenOption } from "./OptionsRow";
 import { createOfflineNotice } from "./offline-notice";
-import { addOrigin, type NavState } from "./origin";
+import { addExit, addOrigin, type NavState } from "./origin";
 import {
   AccountSheet,
   DateSheet,
@@ -100,6 +102,8 @@ export type AddParams = {
   from?: Id;
   line?: Id;
   edit?: Id;
+  /** Opened by the launcher shortcut (`/add?via=shortcut`): leaves to Home, warm start or cold. */
+  via?: "shortcut";
 };
 
 type Sheet =
@@ -278,10 +282,19 @@ export function AddScreen({ params }: { params: AddParams }) {
   }, [transferChip, editing, ctx]);
 
   const dirty = isDirty(draft, start);
+  const shortcut = params.via === "shortcut";
   const back = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace("/");
-  }, []);
+    switch (addExit({ shortcut, canGoBack: router.canGoBack() })) {
+      case "back":
+        router.back();
+        return;
+      case "dismissToHome":
+        router.dismissTo("/");
+        return;
+      case "replaceHome":
+        router.replace("/");
+    }
+  }, [shortcut]);
   const close = useCallback(() => setLeaving(() => back), [back]);
   useEffect(() => {
     if (refused) close();
@@ -292,15 +305,16 @@ export function AddScreen({ params }: { params: AddParams }) {
     setDiscard(() => () => navigation.dispatch(event.action));
   });
   useEffect(() => {
-    // Opened by the shortcut on a cold start: nothing under Add, back lands on Home.
+    // Opened by the shortcut: back lands on Home, whatever is under Add
+    // (nothing on a cold start, Activity or Plan on a warm one).
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (router.canGoBack()) return false;
+      if (router.canGoBack() && !shortcut) return false;
       if (dirty) setDiscard(() => back);
       else close();
       return true;
     });
     return () => sub.remove();
-  }, [dirty, close, back]);
+  }, [dirty, close, back, shortcut]);
 
   const onKey = (key: KeypadKey) => {
     const r = keyPress(draft, key);
@@ -322,6 +336,13 @@ export function AddScreen({ params }: { params: AddParams }) {
     // Today is read now: a save after midnight is dated the new day.
     const now = todayIn(POCKET_TIME_ZONE, new Date());
     const toSave = editing ? draft : withSaveDay(draft, today, now, ctx);
+    // An edit whose original disappeared meanwhile is refused, never saved new.
+    const target = editTarget(params.edit, original);
+    if (!target.ok) {
+      haptic("reject");
+      setAmountError(target.message);
+      return;
+    }
     const r = buildSave(toSave, ctx, original);
     if (!r.ok) {
       haptic("reject");
@@ -331,8 +352,10 @@ export function AddScreen({ params }: { params: AddParams }) {
     }
     haptic("confirm");
     setSaving(true);
-    const id = original?.id ?? newId();
-    const origin = addOrigin(navigation.getState() as NavState | undefined);
+    const id = target.id ?? newId();
+    const origin = addOrigin(navigation.getState() as NavState | undefined, {
+      shortcut,
+    });
     try {
       const { queuedOffline } = await saveTransaction(id, r.body);
       close();
@@ -349,7 +372,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           message: ADD_COPY.saved[kind],
           action: {
             label: ADD_COPY.undo,
-            onPress: () => void deleteTransaction(id),
+            onPress: () => settle(deleteTransaction(id)),
           },
         });
       }

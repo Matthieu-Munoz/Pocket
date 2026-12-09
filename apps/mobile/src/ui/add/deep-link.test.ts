@@ -17,7 +17,8 @@ describe("the quick-add deep link (R25: pocket://ajouter)", () => {
   });
 
   it("rewrites it to the /add route, leaves other paths alone", () => {
-    expect(addIntentPath("pocket://ajouter")).toBe("/add");
+    // Marked, so a warm start over Activity or Plan behaves like the cold one.
+    expect(addIntentPath("pocket://ajouter")).toBe("/add?via=shortcut");
     expect(addIntentPath("/plan")).toBe("/plan");
   });
 });

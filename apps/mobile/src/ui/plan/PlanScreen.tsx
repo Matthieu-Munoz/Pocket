@@ -47,6 +47,7 @@ import {
   buildPlanContext,
   monthBounds,
   type PlanSource,
+  planNeedsOnline,
   planView,
 } from "./plan-data";
 import { type PlanState, usePlan } from "./usePlan";
@@ -217,6 +218,8 @@ function PlanContent({
     setCollapsed(new Set(collapsedGroups));
   };
   const options = { month, current: bounds.current };
+  // Older than the cache: its carry isn't on the phone (`planNeedsOnline`).
+  const online = planNeedsOnline(month, source, today);
   const text = monthSwitcherText(month, today, ctx.rules, { menu: false });
   const footer =
     text.isFuture && view.notStarted && revealed !== month
@@ -251,15 +254,21 @@ function PlanContent({
           entering={slide.entering}
           exiting={slide.exiting}
         >
-          <Arrive index={1}>
-            {text.note ? <MonthNote note={text.note} /> : null}
-            <PlanSummaryFigures
-              summary={view.summary}
-              month={month}
-              currentMonth={bounds.current}
-            />
-          </Arrive>
-          {view.sections.map((section) => {
+          {online ? (
+            <Arrive index={1}>
+              <EmptyState variant="section" title={PLAN_COPY.onlineOnly} />
+            </Arrive>
+          ) : (
+            <Arrive index={1}>
+              {text.note ? <MonthNote note={text.note} /> : null}
+              <PlanSummaryFigures
+                summary={view.summary}
+                month={month}
+                currentMonth={bounds.current}
+              />
+            </Arrive>
+          )}
+          {(online ? [] : view.sections).map((section) => {
             const expanded = !collapsed.has(section.group.id);
             return (
               <Animated.View

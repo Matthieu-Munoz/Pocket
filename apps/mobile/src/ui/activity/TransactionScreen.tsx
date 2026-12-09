@@ -37,6 +37,7 @@ import { textStyle } from "../fonts";
 import { rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
+import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -277,7 +278,7 @@ function FailedNote({
           loading={retrying}
           onPress={() => {
             setRetrying(true);
-            void retryFailed(id).finally(() => setRetrying(false));
+            settle(retryFailed(id), { always: () => setRetrying(false) });
           }}
         />
       </View>

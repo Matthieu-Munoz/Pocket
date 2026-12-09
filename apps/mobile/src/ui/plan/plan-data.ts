@@ -29,6 +29,8 @@ export type PlanSource = {
   lines: Line[];
   overrides: LineOverride[];
   setupDone: boolean;
+  /** The budget months the cache holds (`GET bootstrap`'s `months`); absent: all. */
+  months?: MonthKey[];
   /** The cache's transactions (soft-deleted ones included), carry, closes and balances. */
   actuals?: Pick<
     PlanContext,
@@ -46,6 +48,7 @@ export function planSourceFrom(
   data: Pick<
     BootstrapResponse,
     | "settings"
+    | "months"
     | "rules"
     | "groups"
     | "lines"
@@ -64,6 +67,7 @@ export function planSourceFrom(
     lines: data.lines,
     overrides: data.overrides,
     setupDone: data.settings.setupDoneAt !== null,
+    months: data.months,
     actuals: {
       transactions: data.transactions,
       carried: data.carried,
@@ -98,6 +102,22 @@ export function buildPlanContext(
     accounts: source.actuals?.accounts ?? [],
     closes: source.actuals?.closes ?? [],
   };
+}
+
+/**
+ * A past month older than the cache: its rollover carry (and, from Phase 5,
+ * its close snapshot) isn't on the phone, and nothing fetches a month's plan
+ * yet (the month route is Phase 3), so Plan says _Disponible en ligne_
+ * instead of figures missing their carry.
+ */
+export function planNeedsOnline(
+  month: MonthKey,
+  source: PlanSource,
+  today: IsoDate,
+): boolean {
+  if (source.months === undefined) return false;
+  const { current } = monthBounds(source.rules, today);
+  return month < current && !source.months.includes(month);
 }
 
 export type MonthBounds = {

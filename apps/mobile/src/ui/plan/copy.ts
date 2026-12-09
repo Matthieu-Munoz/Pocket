@@ -18,6 +18,8 @@ export const PLAN_COPY = {
   previousMonth: "Mois précédent",
   nextMonth: "Mois suivant",
   thisMonth: "Ce mois-ci",
+  // § Offline and sync: feature needs connection (Android)
+  onlineOnly: "Disponible en ligne",
 } as const;
 
 /** _Le plan dépasse les revenus de {montant}._ (09-content § Months, sync…). */
