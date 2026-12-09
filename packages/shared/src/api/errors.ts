@@ -35,6 +35,12 @@ export const ERROR_MESSAGES = {
   bad_response: SERVER_DOWN,
 } as const satisfies Partial<Record<ErrorCode, string>>;
 
+/** Failures on the phone itself, with no server answer (09-content § Errors). */
+export const DEVICE_MESSAGES = {
+  /** The phone couldn't read or save its queue of unsent changes. */
+  storage: "Le téléphone n’a pas pu l’enregistrer. Réessaie.",
+} as const;
+
 /** 400 `invalid` messages the server adds to the schemas' own (09-content § Errors). */
 export const VALIDATION_MESSAGES = {
   /** A month override below 0 on a line that isn't weekly (only a weekly extra can be negative). */
