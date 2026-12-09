@@ -1,0 +1,791 @@
+"use client";
+
+import {
+  ACCOUNT_KIND_LABELS,
+  ACCOUNTS_COPY,
+  type AccountKind,
+  type AccountWithBalance,
+  type Cents,
+  correctedMessage,
+  correctPreview,
+  type Id,
+  type MonthKey,
+  newId,
+  type PotWithBalance,
+  SCHEMA_MESSAGES,
+} from "@pocket/shared";
+import { useRouter } from "next/navigation";
+import { useId, useRef, useState } from "react";
+import { saveAccount } from "@/app/setup/setup-writes";
+import { api, apiErrorMessage } from "@/lib/api";
+import { refreshPendingBadge } from "@/ui/bars/pending-badge";
+import { createOrPatch } from "@/ui/plan/create-or-patch";
+import { DiscardDialog } from "@/ui/plan/discard-dialog";
+import { invalidFields } from "@/ui/plan/form-errors";
+import {
+  FormError,
+  useDialogGuard,
+  useInvalidSubmit,
+} from "@/ui/plan/form-feedback";
+import { IconPicker } from "@/ui/plan/icon-picker";
+import {
+  emptyLineForm,
+  monthOptions,
+  targetMonthOptions,
+  validateLineForm,
+} from "@/ui/plan/line-form";
+import { MoneyText } from "@/ui/pocket/money-text";
+import { Button } from "@/ui/system/button";
+import { Dialog } from "@/ui/system/dialog";
+import type { IconName } from "@/ui/system/icon-names";
+import { MoneyField } from "@/ui/system/money-field";
+import { Select } from "@/ui/system/select";
+import { useSnackbar } from "@/ui/system/snackbar";
+import { Switch } from "@/ui/system/switch";
+import { TextField } from "@/ui/system/text-field";
+import type { AccountsData } from "./accounts-view";
+import { AccountAvatar } from "./parts";
+
+/** The buttons at the end of a web form dialog: _Annuler_, then the filled save. */
+function FormButtons({
+  label,
+  saving,
+  onCancel,
+}: {
+  label: string;
+  saving: boolean;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="mt-2 flex flex-wrap justify-end gap-2">
+      <Button variant="text" onClick={onCancel}>
+        Annuler
+      </Button>
+      <Button type="submit" writes loading={saving}>
+        {label}
+      </Button>
+    </div>
+  );
+}
+
+// ---- correct balance ----
+
+/**
+ * Correct balance (accounts.md § Correct balance), web: the form in a dialog
+ * with _Annuler_ and the filled _Corriger le solde_, which reads _C’est le
+ * même solde_ while the bank's figure equals Pocket's. Saving writes an
+ * adjustment dated today (snackbar _Solde corrigé : ajustement de −12,40 €_
+ * with _Annuler_), or only _Vérifié le_.
+ */
+export function CorrectDialog({
+  account,
+  onClose,
+}: {
+  account: AccountWithBalance | null;
+  onClose: () => void;
+}) {
+  const loan = account?.kind === "loan";
+  return (
+    <Dialog
+      open={account !== null}
+      onClose={onClose}
+      title={
+        loan ? ACCOUNTS_COPY.correct.loanTitle : ACCOUNTS_COPY.correct.title
+      }
+      form
+    >
+      {account ? (
+        <CorrectForm key={account.id} account={account} onClose={onClose} />
+      ) : null}
+    </Dialog>
+  );
+}
+
+function CorrectForm({
+  account,
+  onClose,
+}: {
+  account: AccountWithBalance;
+  onClose: () => void;
+}) {
+  const uid = useId();
+  const router = useRouter();
+  const snackbar = useSnackbar();
+  const loan = account.kind === "loan";
+  const [typed, setTyped] = useState<Cents | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const preview = correctPreview(account.balance, typed ?? account.balance);
+  const button =
+    preview.gap !== 0 && loan
+      ? ACCOUNTS_COPY.correct.loanTitle
+      : preview.button;
+
+  const save = async () => {
+    if (saving) return;
+    // An unreadable figure stays an error; an empty field is the button's
+    // _C’est le même solde_ (the preview compares Pocket's to itself).
+    if (error) return;
+    setSaving(true);
+    setFormError(null);
+    try {
+      const { transaction } = await api.accountsCorrect({
+        params: { id: account.id },
+        body: { balance: typed ?? account.balance },
+      });
+      onClose();
+      if (transaction) {
+        snackbar.show(correctedMessage(preview.gap), {
+          label: "Annuler",
+          onAction: async () => {
+            try {
+              await api.transactionsDelete({ params: { id: transaction.id } });
+              router.refresh();
+            } catch (problem) {
+              snackbar.show(apiErrorMessage(problem));
+            }
+          },
+        });
+      }
+      router.refresh();
+    } catch (problem) {
+      setFormError(apiErrorMessage(problem));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <FormError message={formError} onRetry={() => void save()} />
+      <p className="-mt-2 text-body-large text-on-surface">{account.name}</p>
+      <p className="flex items-baseline justify-between gap-4 text-body-large text-on-surface">
+        {ACCOUNTS_COPY.correct.pocketBalance}
+        <MoneyText cents={account.balance} sign="none" />
+      </p>
+      <MoneyField
+        id={`${uid}-balance`}
+        // The dialog opens on the field (accounts.md § Correct balance).
+        autoFocus
+        label={
+          loan
+            ? ACCOUNTS_COPY.correct.loanBankBalance
+            : ACCOUNTS_COPY.correct.bankBalance
+        }
+        value={typed}
+        allowZero
+        allowNegative={!loan}
+        readOnly={saving}
+        errorText={error}
+        onValueChange={(cents, problem) => {
+          setTyped(cents);
+          setError(cents === null && problem ? problem : null);
+        }}
+      />
+      <div className="flex flex-col gap-1">
+        <p
+          aria-live="polite"
+          className="min-h-5 text-body-medium text-on-surface"
+        >
+          {typed === null ? null : preview.adjustment}
+        </p>
+        <p className="text-body-medium text-pencil">{preview.helper}</p>
+      </div>
+      <FormButtons label={button} saving={saving} onCancel={onClose} />
+    </form>
+  );
+}
+
+// ---- accounts and loans ----
+
+const KINDS: readonly AccountKind[] = [
+  "current",
+  "savings",
+  "mealVoucher",
+  "cash",
+];
+
+const DAY_OPTIONS = [
+  { value: "", label: "" },
+  ...Array.from({ length: 31 }, (_, i) => ({
+    value: String(i + 1),
+    label: String(i + 1),
+  })),
+];
+
+const ACCOUNT_FIELDS = ["name", "balance", "dueDay", "endMonth"] as const;
+
+export type AccountSheet =
+  | { mode: "new"; loan: boolean }
+  | { mode: "edit"; account: AccountWithBalance };
+
+/**
+ * New and edit dialogs for an account or a loan (accounts.md § Routes, web:
+ * dialog), setup's step 2 sheet in Comptes: a new account with its type,
+ * name, today's balance and _Compte par défaut_; a new loan with what is
+ * left, the payment, its day and its end (its bill line goes in _Prêts_);
+ * an edit changes the name and the default (the balance is corrected, not
+ * edited).
+ */
+export function AccountDialog({
+  sheet,
+  data,
+  onClose,
+}: {
+  sheet: AccountSheet | null;
+  data: AccountsData;
+  onClose: () => void;
+}) {
+  const title =
+    sheet === null
+      ? ""
+      : sheet.mode === "edit"
+        ? ACCOUNTS_COPY.edit
+        : sheet.loan
+          ? ACCOUNTS_COPY.addLoan
+          : ACCOUNTS_COPY.addAccount;
+  return (
+    <Dialog open={sheet !== null} onClose={onClose} title={title} form>
+      {sheet ? (
+        <AccountForm
+          key={sheet.mode === "edit" ? sheet.account.id : String(sheet.loan)}
+          sheet={sheet}
+          data={data}
+          onDone={onClose}
+        />
+      ) : null}
+    </Dialog>
+  );
+}
+
+function AccountForm({
+  sheet,
+  data,
+  onDone,
+}: {
+  sheet: AccountSheet;
+  data: AccountsData;
+  onDone: () => void;
+}) {
+  const router = useRouter();
+  const uid = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const invalid = useInvalidSubmit();
+  const account = sheet.mode === "edit" ? sheet.account : null;
+  const [kind, setKind] = useState<AccountKind>(
+    account?.kind ?? (sheet.mode === "new" && sheet.loan ? "loan" : "current"),
+  );
+  const loan = kind === "loan";
+  const initialName = account?.name ?? ACCOUNT_KIND_LABELS[kind];
+  const [name, setName] = useState(initialName);
+  const [balance, setBalance] = useState<Cents | null>(
+    account ? account.balance : null,
+  );
+  const [balanceError, setBalanceError] = useState<string | null>(null);
+  const [monthly, setMonthly] = useState<Cents | null>(null);
+  const [dueDay, setDueDay] = useState("");
+  const [endMonth, setEndMonth] = useState<MonthKey | "">("");
+  const wasDefault = account !== null && account.id === data.defaultAccountId;
+  const [isDefault, setIsDefault] = useState(wasDefault);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const dirty =
+    name !== initialName ||
+    (account === null && balance !== null) ||
+    monthly !== null ||
+    dueDay !== "" ||
+    endMonth !== "" ||
+    isDefault !== wasDefault;
+  const close = () => (dirty ? setConfirmLeave(true) : onDone());
+  useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
+  // Chosen once per dialog, so a retry after a failure creates nothing twice.
+  const [ids] = useState(() => ({
+    account: newId(),
+    group: newId(),
+    line: newId(),
+  }));
+  const ends = monthOptions(data.current, 0, 120);
+
+  const loanLine = (groupId: string) =>
+    validateLineForm({
+      ...emptyLineForm({
+        groupId,
+        kind: "bill",
+        // The month Pocket learns of the loan: its start is unknown there
+        // (`comptesLoanProgress`), and no open month before it gets a
+        // payment planned or logged.
+        startMonth: data.current,
+        defaultAccountId: data.defaultAccountId,
+      }),
+      name: name.trim(),
+      amount: monthly,
+      dueDay,
+      endMonth: endMonth === "" ? null : endMonth,
+      automatic: true,
+    });
+
+  const save = async () => {
+    if (saving) return;
+    setFormError(null);
+    const next: Record<string, string> = {};
+    if (name.trim() === "") next.name = SCHEMA_MESSAGES.accountName;
+    if (account === null && balance === null)
+      next.balance = balanceError ?? SCHEMA_MESSAGES.amountMissing;
+    if (loan && monthly !== null) {
+      const check = loanLine(data.groups[0]?.id ?? "");
+      if (!check.ok) {
+        if (check.errors.dueDay) next.dueDay = check.errors.dueDay;
+        if (check.errors.endMonth) next.endMonth = check.errors.endMonth;
+      }
+    }
+    setErrors(next);
+    if (Object.keys(next).length > 0) {
+      invalid.report(
+        invalidFields(ACCOUNT_FIELDS, next).map((f) => `${uid}-${f}`),
+      );
+      return;
+    }
+    setSaving(true);
+    try {
+      if (account) {
+        if (name.trim() !== account.name) {
+          await api.accountsPatch({
+            params: { id: account.id },
+            body: { name: name.trim() },
+          });
+        }
+        if (isDefault && !wasDefault) {
+          await api.settingsPatch({ body: { defaultAccountId: account.id } });
+        }
+      } else if (balance !== null) {
+        await saveAccount(api, {
+          ids,
+          account: null,
+          name: name.trim(),
+          kind,
+          balance,
+          today: data.today,
+          isDefault,
+          defaultAccountId: data.defaultAccountId,
+          loanLine:
+            loan && monthly !== null
+              ? (groupId) => {
+                  const line = loanLine(groupId);
+                  return line.ok ? line.body : null;
+                }
+              : null,
+        });
+      }
+      onDone();
+      router.refresh();
+    } catch (problem) {
+      setFormError(apiErrorMessage(problem));
+      // Part of it may be stored: show it behind the dialog. Another press
+      // reuses `ids`, so it finishes the job without a second copy.
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      ref={formRef}
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <FormError message={formError} onRetry={() => void save()} />
+      {invalid.region}
+      {account === null && !loan ? (
+        <Select
+          label="Type"
+          value={kind}
+          options={KINDS.map((k) => ({
+            value: k,
+            label: ACCOUNT_KIND_LABELS[k],
+          }))}
+          onChange={(event) => {
+            if (saving) return;
+            const next = event.target.value as AccountKind;
+            // The name follows the type until it is typed.
+            if (name === ACCOUNT_KIND_LABELS[kind])
+              setName(ACCOUNT_KIND_LABELS[next]);
+            setKind(next);
+          }}
+        />
+      ) : null}
+      <TextField
+        id={`${uid}-name`}
+        label="Nom"
+        value={name}
+        readOnly={saving}
+        errorText={errors.name ?? null}
+        onChange={(event) => setName(event.target.value)}
+      />
+      {account === null ? (
+        <MoneyField
+          id={`${uid}-balance`}
+          readOnly={saving}
+          label={loan ? ACCOUNTS_COPY.remaining : "Solde aujourd’hui"}
+          value={balance}
+          allowZero
+          allowNegative={!loan}
+          errorText={errors.balance ?? null}
+          onValueChange={(cents, problem) => {
+            setBalance(cents);
+            setBalanceError(problem);
+          }}
+        />
+      ) : null}
+      {loan && account === null ? (
+        <>
+          <MoneyField
+            label="Mensualité"
+            value={monthly}
+            readOnly={saving}
+            onValueChange={(cents) => setMonthly(cents)}
+          />
+          <Select
+            id={`${uid}-dueDay`}
+            label="Prélevé le"
+            className="max-w-60"
+            value={dueDay}
+            options={DAY_OPTIONS}
+            errorText={errors.dueDay ?? null}
+            onChange={(event) => {
+              if (!saving) setDueDay(event.target.value);
+            }}
+          />
+          <Select
+            id={`${uid}-endMonth`}
+            label="Jusqu’à"
+            value={endMonth}
+            options={[{ value: "", label: "Sans fin" }, ...ends]}
+            errorText={errors.endMonth ?? null}
+            onChange={(event) => {
+              if (!saving) setEndMonth(event.target.value as MonthKey | "");
+            }}
+          />
+        </>
+      ) : null}
+      {!loan ? (
+        <Switch
+          label="Compte par défaut"
+          checked={isDefault}
+          disabled={wasDefault}
+          onChange={(on) => {
+            if (!saving) setIsDefault(on);
+          }}
+        />
+      ) : null}
+      <FormButtons label="Enregistrer" saving={saving} onCancel={close} />
+      <DiscardDialog
+        open={confirmLeave}
+        onContinue={() => setConfirmLeave(false)}
+        onDiscard={() => {
+          setConfirmLeave(false);
+          onDone();
+        }}
+      />
+    </form>
+  );
+}
+
+// ---- pots ----
+
+/**
+ * _Créer une poche_ and _Modifier la poche_ (setup's step 3 sheet in
+ * Comptes): name, account, today's balance (new pots only: a pot's balance
+ * then moves with its transfers), an optional target and month, the icon.
+ */
+export function PotDialog({
+  sheet,
+  data,
+  onClose,
+}: {
+  sheet: { pot: PotWithBalance | null; accountId?: Id } | null;
+  data: AccountsData;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog
+      open={sheet !== null}
+      onClose={onClose}
+      title={sheet?.pot ? "Modifier la poche" : ACCOUNTS_COPY.createPot}
+      form
+    >
+      {sheet ? (
+        <PotForm
+          key={sheet.pot?.id ?? "new"}
+          pot={sheet.pot}
+          accountId={sheet.accountId}
+          data={data}
+          onDone={onClose}
+        />
+      ) : null}
+    </Dialog>
+  );
+}
+
+function PotForm({
+  pot,
+  accountId: preset,
+  data,
+  onDone,
+}: {
+  pot: PotWithBalance | null;
+  accountId?: Id;
+  data: AccountsData;
+  onDone: () => void;
+}) {
+  const router = useRouter();
+  const uid = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const invalid = useInvalidSubmit();
+  const savings = data.accounts.filter(
+    (a) => a.kind === "savings" && a.archivedAt === null,
+  );
+  const firstAccount = pot?.accountId ?? preset ?? savings[0]?.id ?? "";
+  const [name, setName] = useState(pot?.name ?? "");
+  const [accountId, setAccountId] = useState<Id>(firstAccount as Id);
+  const [balance, setBalance] = useState<Cents | null>(0);
+  const [balanceError, setBalanceError] = useState<string | null>(null);
+  const [target, setTarget] = useState<Cents | null>(pot?.targetAmount ?? null);
+  const [targetMonth, setTargetMonth] = useState<MonthKey | "">(
+    pot?.targetMonth ?? "",
+  );
+  const [icon, setIcon] = useState<IconName>(
+    (pot?.icon as IconName | undefined) ?? "savings",
+  );
+  const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  // A new pot's id, chosen once per dialog: a retry never makes a second pot.
+  const [newPotId] = useState(newId);
+  const months = targetMonthOptions(data.current, pot?.targetMonth ?? null);
+
+  const dirty =
+    name !== (pot?.name ?? "") ||
+    accountId !== firstAccount ||
+    (pot === null && balance !== 0) ||
+    target !== (pot?.targetAmount ?? null) ||
+    targetMonth !== (pot?.targetMonth ?? "") ||
+    icon !== ((pot?.icon as IconName | undefined) ?? "savings");
+  const close = () => (dirty ? setConfirmLeave(true) : onDone());
+  useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
+
+  const errors = {
+    name: submitted && name.trim() === "" ? SCHEMA_MESSAGES.potName : null,
+    balance:
+      submitted && pot === null && balance === null
+        ? (balanceError ?? SCHEMA_MESSAGES.amountMissing)
+        : null,
+  };
+
+  const save = async () => {
+    if (saving) return;
+    setSubmitted(true);
+    setFormError(null);
+    const wrong = invalidFields(["name", "balance"] as const, {
+      name: name.trim() === "" ? "x" : null,
+      balance: pot === null && balance === null ? "x" : null,
+    });
+    if (wrong.length > 0) {
+      invalid.report(wrong.map((f) => `${uid}-${f}`));
+      return;
+    }
+    setSaving(true);
+    const fields = {
+      name: name.trim(),
+      icon,
+      targetAmount: target,
+      targetMonth: target === null || targetMonth === "" ? null : targetMonth,
+    };
+    try {
+      if (pot) {
+        await api.potsPatch({ params: { id: pot.id }, body: fields });
+      } else {
+        const id = newPotId;
+        const created = { ...fields, startingBalance: balance ?? 0 };
+        await createOrPatch({
+          id,
+          list: async () => (await api.potsList()).pots,
+          create: () => api.potsCreate({ body: { id, ...created, accountId } }),
+          patch: () => api.potsPatch({ params: { id }, body: created }),
+        });
+      }
+      onDone();
+      router.refresh();
+    } catch (problem) {
+      setFormError(apiErrorMessage(problem));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      ref={formRef}
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <FormError message={formError} onRetry={() => void save()} />
+      {invalid.region}
+      <TextField
+        id={`${uid}-name`}
+        label="Nom"
+        value={name}
+        readOnly={saving}
+        errorText={errors.name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      {pot === null && savings.length > 1 ? (
+        <Select
+          label="Dans le compte"
+          value={accountId}
+          options={savings.map((a) => ({ value: a.id, label: a.name }))}
+          onChange={(event) => {
+            if (!saving) setAccountId(event.target.value as Id);
+          }}
+        />
+      ) : null}
+      {pot === null ? (
+        <MoneyField
+          id={`${uid}-balance`}
+          label="Solde aujourd’hui"
+          value={balance}
+          allowZero
+          readOnly={saving}
+          errorText={errors.balance}
+          onValueChange={(cents, problem) => {
+            setBalance(cents);
+            setBalanceError(problem);
+          }}
+        />
+      ) : null}
+      <MoneyField
+        label="Objectif (facultatif)"
+        value={target}
+        readOnly={saving}
+        onValueChange={(cents) => setTarget(cents)}
+      />
+      {target !== null ? (
+        <Select
+          label="Mois"
+          value={targetMonth}
+          options={[{ value: "", label: "" }, ...months]}
+          onChange={(event) => {
+            if (!saving) setTargetMonth(event.target.value as MonthKey | "");
+          }}
+        />
+      ) : null}
+      <IconPicker
+        legend="Icône"
+        value={icon}
+        onChange={setIcon}
+        disabled={saving}
+      />
+      <FormButtons label="Enregistrer" saving={saving} onCancel={close} />
+      <DiscardDialog
+        open={confirmLeave}
+        onContinue={() => setConfirmLeave(false)}
+        onDiscard={() => {
+          setConfirmLeave(false);
+          onDone();
+        }}
+      />
+    </form>
+  );
+}
+
+// ---- archived accounts ----
+
+/**
+ * _Comptes archivés_ (pocket-components § Account row, archived): read-only
+ * rows, name and balance in `onSurfaceVariant`, meta _Archivé_, and
+ * _Désarchiver_.
+ */
+export function ArchivedDialog({
+  open,
+  accounts,
+  onClose,
+}: {
+  open: boolean;
+  accounts: readonly AccountWithBalance[];
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const snackbar = useSnackbar();
+  const [busy, setBusy] = useState<Id | null>(null);
+  const unarchive = async (account: AccountWithBalance) => {
+    setBusy(account.id as Id);
+    try {
+      await api.accountsUnarchive({ params: { id: account.id } });
+      router.refresh();
+      void refreshPendingBadge();
+    } catch (problem) {
+      snackbar.show(apiErrorMessage(problem));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={ACCOUNTS_COPY.sections.archived}
+      actions={
+        <Button variant="text" onClick={onClose}>
+          Fermer
+        </Button>
+      }
+    >
+      <ul className="-mx-2 flex flex-col">
+        {accounts.map((account) => (
+          <li
+            key={account.id}
+            className="flex min-h-list-two-line items-center gap-3 px-2"
+          >
+            <AccountAvatar kind={account.kind} />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-body-large">{account.name}</span>
+              <span className="text-body-medium">{ACCOUNTS_COPY.archived}</span>
+            </span>
+            <MoneyText
+              cents={account.balance}
+              className="text-on-surface-variant!"
+            />
+            <Button
+              variant="text"
+              writes
+              loading={busy === account.id}
+              aria-label={`${ACCOUNTS_COPY.unarchive} ${account.name}`}
+              onClick={() => void unarchive(account)}
+            >
+              {ACCOUNTS_COPY.unarchive}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Dialog>
+  );
+}
