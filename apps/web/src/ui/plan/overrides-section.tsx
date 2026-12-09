@@ -133,11 +133,17 @@ export function OverridesSection({
   );
 }
 
-function OverrideDialog({
+/**
+ * The month override sheet (plan.md § Month overrides): _Changer pour un
+ * mois_ in Plan, the month a choice; from anywhere else (Activity filtered by
+ * a line) _Changer pour ce mois seulement_, the month fixed (`fixed`).
+ */
+export function OverrideDialog({
   open,
   line,
   month,
   current,
+  fixed = false,
   onClose,
   onSave,
 }: {
@@ -145,16 +151,24 @@ function OverrideDialog({
   line: Line;
   month: MonthKey;
   current: MonthKey;
+  /** _Changer pour ce mois seulement_: the month shown, not a choice. */
+  fixed?: boolean;
   onClose: () => void;
   onSave: (month: MonthKey, amount: Cents) => Promise<void>;
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title="Changer pour un mois" form>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={fixed ? "Changer pour ce mois seulement" : "Changer pour un mois"}
+      form
+    >
       {open ? (
         <OverrideForm
           line={line}
           month={month}
           current={current}
+          fixed={fixed}
           onCancel={onClose}
           onSave={onSave}
         />
@@ -167,12 +181,14 @@ function OverrideForm({
   line,
   month,
   current,
+  fixed,
   onCancel,
   onSave,
 }: {
   line: Line;
   month: MonthKey;
   current: MonthKey;
+  fixed: boolean;
   onCancel: () => void;
   onSave: (month: MonthKey, amount: Cents) => Promise<void>;
 }) {
@@ -227,8 +243,9 @@ function OverrideForm({
         label="Mois"
         options={options}
         value={m}
+        disabled={fixed}
         onChange={(event) => {
-          if (!saving) setM(event.target.value as MonthKey);
+          if (!saving && !fixed) setM(event.target.value as MonthKey);
         }}
       />
       <MoneyField
