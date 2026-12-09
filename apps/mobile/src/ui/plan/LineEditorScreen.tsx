@@ -8,7 +8,10 @@
 // the server has the write, and the cache is fetched again once it has gone
 // (`refreshBehind`, `leaveGate`). A month's amount set or deleted shows in
 // _Montants différents_ at once, before the refresh lands. Offline, Plan is read only: every write control is off
-// with _Pas de connexion. Le plan se modifie en ligne._
+// with _Pas de connexion. Le plan se modifie en ligne._ An instalment line
+// shows its full progress under the summary; a non-monthly bill not yet
+// paid from a pot offers _Mettre de côté chaque mois_ (the set-aside form,
+// started from it).
 import {
   AlertDialog,
   Text as ComposeText,
@@ -82,6 +85,8 @@ import { FieldAnchors, useFieldAnchors } from "./FieldAnchor";
 import { FormError } from "./FormError";
 import { invalidAnnouncement, invalidFields } from "./form-errors";
 import { kindForGroup } from "./group-style";
+import { InstalmentProgress } from "./InstalmentProgress";
+import { instalmentViewOf } from "./instalments";
 import { LineFields } from "./LineFields";
 import {
   emptyLineForm,
@@ -98,6 +103,7 @@ import { OverrideSheet } from "./OverrideSheet";
 import { countLineOperations, recreateLineBody } from "./plan-actions";
 import { deleteLineBody, deleteLineTitle } from "./plan-copy";
 import { monthBounds, rulesOrDefault } from "./plan-data";
+import { offersSetAside } from "./set-aside-form";
 import { useOnline, writeErrorMessage } from "./useOnline";
 
 const SCOPE_OPTIONS: { value: AmountScope; label: string }[] = [
@@ -186,7 +192,8 @@ function LineEditor({
   line: Line | null;
   groupId?: string;
 }) {
-  const { colors } = useTheme();
+  const theme = useTheme();
+  const { colors } = theme;
   const insets = useSafeAreaInsets();
   const snackbar = useSnackbar();
   const online = useOnline();
@@ -246,6 +253,10 @@ function LineEditor({
     ? overridesWithEdits(line.id, data.overrides, overrideEdits)
     : [];
   const shownOverrides = dropsOverrides(start, form) ? [] : overrides;
+  const instalment = line ? instalmentViewOf(line, data, today, "full") : null;
+  const instalmentGroup = line
+    ? data.groups.find((g) => g.id === line.groupId)
+    : undefined;
 
   // Leaving with changes asks once (patterns § Leaving unsaved changes).
   const disablePrevention = usePreventRemove(dirty && !left, ({ repeat }) => {
@@ -491,6 +502,12 @@ function LineEditor({
               {summary}
             </Text>
           ) : null}
+          {instalment && instalmentGroup ? (
+            <InstalmentProgress
+              view={instalment}
+              accent={theme.group(instalmentGroup.color).accent}
+            />
+          ) : null}
           <FormError message={online ? null : C.offlinePlan} icon="cloud_off" />
           {closed ? (
             <FormError message={monthClosedMessage(month)} icon="error" />
@@ -534,6 +551,22 @@ function LineEditor({
               }
             />
           </FieldAnchors>
+          {line && offersSetAside(line) ? (
+            <View style={styles.textButton}>
+              <Button
+                variant="text"
+                icon="savings"
+                label={C.setAsideEachMonth}
+                disabled={!online}
+                onPress={() =>
+                  router.push({
+                    pathname: "/plan/set-aside/new",
+                    params: { bill: line.id },
+                  })
+                }
+              />
+            </View>
+          ) : null}
           {line ? (
             <View style={styles.overrides}>
               <Text

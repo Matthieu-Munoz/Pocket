@@ -7,6 +7,8 @@
 // - The footer: _Ajoutée le 8 déc. à 21:14_ (Europe/Paris), or _Enregistrée
 //   toute seule le 5 déc._ for an automatic entry.
 // - A transfer that settles a savings line: _Épargne : Voyage, décembre_.
+// - A pot payment whose pot hasn't been paid back yet: its pending transfer,
+//   _180 € à reprendre de la poche Voyage_, with _C’est fait_ (the screen).
 import {
   budgetMonthOf,
   capitalize,
@@ -17,6 +19,7 @@ import {
   monthWords,
   NBSP,
   POCKET_TIME_ZONE,
+  potPaymentLine,
   type Transaction,
 } from "@pocket/shared";
 import { canEditInAdd } from "../add/draft";
@@ -148,6 +151,8 @@ export type TransactionDetail = {
   rows: DetailRow[];
   /** _Épargne : Voyage, décembre_, or null. */
   note: string | null;
+  /** A pot payment's pending transfer, not done yet: _180 € à reprendre de la poche Voyage_. */
+  pending: { id: Id; text: string; spoken: string } | null;
   footer: string;
 };
 
@@ -201,6 +206,28 @@ export function transactionDetail(
   const pot = tx.paidFromPotId ? ctx.pots.get(tx.paidFromPotId) : undefined;
   if (pot) add("paidWith", "savings", C.paidWith, `${C.pot} ${pot.name}`);
 
+  const repay = pot
+    ? ctx.pending.find(
+        (p) =>
+          p.kind === "potRepay" &&
+          p.sourceTransactionId === tx.id &&
+          p.doneAt === null &&
+          p.deletedAt === null,
+      )
+    : undefined;
+  const owed =
+    pot && repay
+      ? potPaymentLine(
+          { fromPot: repay.amount, fromBudget: 0 },
+          pot.name,
+          repay.amount,
+        )
+      : null;
+  const pending =
+    repay && owed
+      ? { id: repay.id, text: owed.text, spoken: owed.spoken }
+      : null;
+
   const line = tx.lineId ? ctx.lines.get(tx.lineId) : undefined;
   const note =
     tx.type === "transfer" && line
@@ -222,6 +249,7 @@ export function transactionDetail(
     kind: `${KIND[tx.type]}, ${spokenDay(tx.date, ctx.today)}`,
     rows,
     note,
+    pending,
     footer,
   };
 }

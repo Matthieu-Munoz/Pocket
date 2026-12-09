@@ -55,6 +55,8 @@ export const ADD_COPY = {
   tagPlaceholder: "Ajouter une étiquette",
   moreOptions: "Plus d’options",
   refund: "Remboursement",
+  /** § Glossary, Spend from a pot: the switch on Add; its sheet's title. */
+  payWithPot: "Payé avec la poche…",
   countsForLabel: "Compte pour",
   // § Flow copy, Forms: _Terminé_ (finish a page) ends the options sheet (D31)
   done: "Terminé",

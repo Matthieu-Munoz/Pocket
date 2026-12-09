@@ -4,7 +4,9 @@
 // - The _Valider_ sheet (patterns § À valider): _Montant réel_ prefilled
 //   with the plan on the decimal keyboard, _Prévu : 68 €_ under it, the
 //   date, the account, _Compte pour [mois]_ when the date falls in another
-//   month; one full-width _Valider_ (D31). Works offline (queued).
+//   month; one full-width _Valider_ (D31). Works offline (queued). A
+//   pot-paid bill shows its pot (the line's, not changed here) and, as the
+//   amount changes, what the pot covers or the shortfall (Phase 4).
 // - The move money sheet (pocket-components § Move money sheet): the
 //   amount, the sources in two radio groups with what each does, the
 //   button naming the whole action. Online only on Android.
@@ -26,10 +28,12 @@ import {
   mayHaveLanded,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
-import { elevation, space } from "@pocket/tokens";
+import { elevation, size, space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PotAvatar } from "../add/PotAvatar";
+import { type PotLookup, potLine, potTone } from "../add/pot-payment";
 import { amountTextStyle, textStyle } from "../fonts";
 import { FormError } from "../plan/FormError";
 import { FormSheet, SheetButton } from "../plan/FormSheet";
@@ -38,6 +42,7 @@ import { writeErrorMessage } from "../plan/useOnline";
 import { closeAfter } from "../settle";
 import { AmountField } from "../system/AmountField";
 import { DateField } from "../system/DateField";
+import { Icon } from "../system/Icon";
 import { PocketHost } from "../system/PocketHost";
 import { RadioGroup } from "../system/RadioGroup";
 import { SelectField } from "../system/SelectField";
@@ -173,12 +178,15 @@ export function ValidateSheet({
   row,
   ctx,
   accounts,
+  pots,
   onClose,
   onValidate,
 }: {
   row: HomeUpcomingRow;
   ctx: HomeContext;
   accounts: Account[];
+  /** What each pot can still cover (`potLookup`), for a pot-paid bill's line. */
+  pots: PotLookup;
   onClose: () => void;
   onValidate: (result: ValidateResult) => Promise<void>;
 }) {
@@ -197,6 +205,9 @@ export function ValidateSheet({
   const [formError, setFormError] = useState<string | null>(null);
   const lastClose = useRef<() => void>(() => {});
   const countsFor = countsForText(row.item, date, ctx);
+  const potPayment = defaults.pot
+    ? potLine(pots, defaults.pot.id, amount)
+    : null;
   const dirty =
     amount !== defaults.amount ||
     date !== defaults.date ||
@@ -251,6 +262,13 @@ export function ValidateSheet({
         errorText={error}
         supportingText={defaults.planned}
       />
+      {defaults.pot ? (
+        <PotNote
+          tone={potTone(defaults.pot.id, ctx.lines, ctx.groups)}
+          label={defaults.pot.label}
+          line={potPayment}
+        />
+      ) : null}
       <DateField
         label={HOME_COPY.date}
         value={date}
@@ -265,6 +283,68 @@ export function ValidateSheet({
         onChange={setAccountId}
       />
     </FormSheet>
+  );
+}
+
+/**
+ * A pot-paid bill's pot in the Valider sheet: _Payé avec la poche …_, then
+ * what it covers (pencil) or the shortfall (information), live.
+ */
+function PotNote({
+  tone,
+  label,
+  line,
+}: {
+  tone: ReturnType<typeof potTone>;
+  label: string;
+  line: ReturnType<typeof potLine>;
+}) {
+  const { colors, pocket } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityLabel={line ? `${label}. ${line.spoken}` : label}
+      accessibilityLiveRegion="polite"
+      style={styles.potNote}
+    >
+      <View style={styles.potNoteRow}>
+        <PotAvatar tone={tone} size="chip" />
+        <Text
+          style={[
+            textStyle("bodyMedium"),
+            styles.potNoteText,
+            { color: colors.onSurface },
+          ]}
+        >
+          {label}
+        </Text>
+      </View>
+      {line ? (
+        <View style={styles.potNoteRow}>
+          {line.tone === "info" ? (
+            <Icon
+              name="info"
+              size={size.iconInline}
+              color={colors.onSurfaceVariant}
+            />
+          ) : null}
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              styles.potNoteText,
+              {
+                color:
+                  line.tone === "pencil"
+                    ? pocket.pencil
+                    : colors.onSurfaceVariant,
+              },
+            ]}
+          >
+            {line.text}
+          </Text>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -394,6 +474,9 @@ function Subtitle({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
+  potNote: { gap: space[1], paddingVertical: space[1] },
+  potNoteRow: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  potNoteText: { flexShrink: 1 },
   host: { position: "absolute", width: 1, height: 1 },
   title: { paddingHorizontal: space[6], paddingBottom: space[4] },
   row: {

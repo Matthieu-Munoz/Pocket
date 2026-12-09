@@ -1,4 +1,9 @@
-import type { BootstrapResponse, DueItem, MonthInput } from "@pocket/shared";
+import {
+  type BootstrapResponse,
+  type DueItem,
+  type MonthInput,
+  pendingTransfersKey,
+} from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import { monthInputFor } from "@/data/month-input";
 import {
@@ -18,9 +23,12 @@ import {
 import { applyQueue, type LocalData } from "@/data/view";
 import {
   countsForText,
+  dismissBanner,
+  homeBanner,
   homeContext,
   homeModel,
   moveSheetInput,
+  NONE_DISMISSED,
   setupPrompt,
   summaryFromInput,
   validateDefaults,
@@ -190,6 +198,122 @@ describe("homeModel", () => {
   });
 });
 
+describe("pots on Home (Phase 4: pot-paid bills, the banner, the pot rule)", () => {
+  const potPaid = (b: BootstrapResponse) =>
+    enqueueUpsert(
+      emptyQueue(),
+      tid(5),
+      upsertBody({
+        amount: 25000,
+        lineId: null,
+        description: "Hôtel",
+        paidFromPotId: ids.pots.voyage,
+        pendingTransferId: tid(6),
+      }),
+      context(b),
+    );
+  const provisionShort = (b: BootstrapResponse) =>
+    enqueueUpsert(
+      emptyQueue(),
+      tid(7),
+      upsertBody({
+        amount: 15000,
+        lineId: null,
+        description: "Garage",
+        paidFromPotId: ids.pots.provision,
+        pendingTransferId: tid(8),
+      }),
+      context(b),
+    );
+
+  it("250 € paid from Voyage leaves the hero and Hors plan as they were", () => {
+    const before = model(local());
+    const after = model(local(potPaid));
+    expect(after.hero.text).toBe(before.hero.text);
+    expect(after.unplanned.amount).toBe(before.unplanned.amount);
+    expect(after.unplanned.meta).toBe(before.unplanned.meta);
+  });
+
+  it("150 € from Provision (116,68 € in it): 33,32 € counts, in the hero and Hors plan", () => {
+    const after = model(local(provisionShort));
+    expect(after.hero.text).toBe("752,33\u00a0€");
+    expect(after.unplanned.amount).toBe("75,82\u00a0€");
+    expect(after.unplanned.meta).toBe("4 dépenses");
+  });
+
+  it("a pot-paid bill's upcoming row says which pot pays it", () => {
+    const jul = model(local(), month("2027-07"));
+    const row = jul.upcoming.find((r) => r.line.id === ids.lines.assuranceAuto);
+    expect(row?.potNote).toBe("Payé avec la poche Provision assurance auto");
+    expect(row?.spoken).toBe(
+      `${row?.view.spoken.slice(0, -1)}, payé avec la poche Provision assurance auto.`,
+    );
+    const dec = model(local());
+    expect(dec.upcoming.every((r) => r.potNote === null)).toBe(true);
+  });
+
+  it("the pending banner: one pot payment names its pot; a sync failure wins", () => {
+    const data = local();
+    const ctx = homeContext(data, TODAY);
+    const shown = homeBanner(data, ctx, {
+      failed: 0,
+      dismissed: NONE_DISMISSED,
+    });
+    expect(shown?.banner.headline).toBe("180 € à reprendre de la poche Voyage");
+    expect(shown?.banner.action).toBe("Voir");
+    expect(shown && dismissBanner(NONE_DISMISSED, shown)).toEqual({
+      syncFailed: null,
+      pending: pendingTransfersKey(data.pendingTransfers),
+    });
+    const failed = homeBanner(data, ctx, {
+      failed: 2,
+      dismissed: NONE_DISMISSED,
+    });
+    expect(failed?.banner.kind).toBe("syncFailed");
+  });
+
+  it("✕ hides it until the transfers change", () => {
+    const data = local();
+    const ctx = homeContext(data, TODAY);
+    const shown = homeBanner(data, ctx, {
+      failed: 0,
+      dismissed: NONE_DISMISSED,
+    });
+    const dismissed = shown ? dismissBanner(NONE_DISMISSED, shown) : null;
+    expect(dismissed).not.toBeNull();
+    if (!dismissed) return;
+    expect(homeBanner(data, ctx, { failed: 0, dismissed })).toBeNull();
+    const more = local(potPaid);
+    const again = homeBanner(more, homeContext(more, TODAY), {
+      failed: 0,
+      dismissed,
+    });
+    expect(again?.banner.headline).toBe("2 virements à faire");
+  });
+
+  it("each banner keeps its own ✕: closing one never brings the other back (review)", () => {
+    // 2 failed ops and Billets de train pending.
+    const data = local();
+    const ctx = homeContext(data, TODAY);
+    let dismissed = NONE_DISMISSED;
+    const close = () => {
+      const shown = homeBanner(data, ctx, { failed: 2, dismissed });
+      if (shown) dismissed = dismissBanner(dismissed, shown);
+      return shown?.banner.kind ?? null;
+    };
+    expect(close()).toBe("syncFailed");
+    expect(close()).toBe("pendingTransfers");
+    // Same count, same transfers: neither comes back.
+    expect(homeBanner(data, ctx, { failed: 2, dismissed })).toBeNull();
+    // The count changes: the sync-failed banner is back, the pending one not.
+    expect(homeBanner(data, ctx, { failed: 3, dismissed })?.banner.kind).toBe(
+      "syncFailed",
+    );
+    // The failures clear: the pending one stays away until its set changes.
+    expect(homeBanner(data, ctx, { failed: 0, dismissed })).toBeNull();
+  });
+});
+
 describe("validateDefaults", () => {
   const item = (over: Partial<DueItem>): DueItem => ({
     lineId: ids.lines.electricite,
@@ -211,6 +335,26 @@ describe("validateDefaults", () => {
     expect(d.date).toBe(TODAY);
     expect(d.accountId).toBeTruthy();
     expect(d.planned).toBe("Prévu : 68 €");
+  });
+
+  it("a pot-paid bill is validated from its pot (the line's: the sheet doesn't change it)", () => {
+    const data = local();
+    const d = validateDefaults(
+      item({
+        lineId: ids.lines.assuranceAuto,
+        month: month("2027-07"),
+        dueDate: date("2027-07-30"),
+        planned: 35000,
+        status: "upcoming",
+      }),
+      homeContext(data, TODAY),
+    );
+    expect(d.pot).toEqual({
+      id: ids.pots.provision,
+      name: "Provision assurance auto",
+      label: "Payé avec la poche Provision assurance auto",
+    });
+    expect(validateDefaults(item({}), homeContext(data, TODAY)).pot).toBeNull();
   });
 
   it("dates an early validation today", () => {

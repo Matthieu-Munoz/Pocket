@@ -45,7 +45,7 @@ export function pushDays(
       <DayHeader
         key={`h-${keyPrefix}${day.key}`}
         label={day.label}
-        header={dayHeader(day)}
+        header={dayHeader(day, o.ctx.pending)}
       />,
     );
     for (const tx of day.transactions) {

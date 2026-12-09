@@ -3,7 +3,7 @@
 // with the capsule, the sync status at the end of its range line; away from
 // the current month the accessory above the dock (_Revenir à décembre_)
 // brings it back, as does a second tap on Accueil from the top. Then the
-// banner (sync failed only in Phase 3), the hero, _Dépenses courantes_, _À
+// banner (sync failed, then the pending transfers), the hero, _Dépenses courantes_, _À
 // venir ce mois-ci_ and _Hors plan_, pull to refresh. Add is the dock's.
 //
 // Figures (Decisions: the phone's figures): a cached month comes from the
@@ -17,7 +17,6 @@ import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import {
   type BreakdownRow,
   backToNowLabel,
-  bannerFor,
   dueSkippedMessage,
   dueValidatedMessage,
   ERROR_MESSAGES,
@@ -38,6 +37,7 @@ import {
 } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import { useAccounts } from "@/data/accounts";
 import { type LocalData, useLocalData } from "@/data/local";
 import { useMonthFigures } from "@/data/month";
 import {
@@ -50,6 +50,8 @@ import {
 } from "@/data/mutations";
 import { refresh, retrySync, useSyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
+import { openPendingTransfers } from "../activity/routes";
+import { potLookup } from "../add/pot-payment";
 import { useBackToNow } from "../bars/chrome";
 import { HomeHeader } from "../bars/Headers";
 import { closedMonths } from "../bars/month-list";
@@ -74,11 +76,15 @@ import { HomeHero } from "./HomeHero";
 import { LineRow, SectionTitle, UnplannedRow, UpcomingRow } from "./HomeRows";
 import { BreakdownSheet, MoveSheet, ValidateSheet } from "./HomeSheets";
 import {
+  type BannersDismissed,
+  dismissBanner,
   type HomeModel,
   type HomeUpcomingRow,
+  homeBanner,
   homeContext,
   homeModel,
   type MoveTarget,
+  NONE_DISMISSED,
   setupPrompt,
   summaryFromInput,
 } from "./home-model";
@@ -174,18 +180,13 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const [validating, setValidating] = useState<HomeUpcomingRow | null>(null);
   const [menu, setMenu] = useState<HomeUpcomingRow | null>(null);
   const [moving, setMoving] = useState<MoveTarget | null>(null);
-  const [bannerDismissed, setBannerDismissed] = useState<number | null>(null);
+  const [bannerDismissed, setBannerDismissed] =
+    useState<BannersDismissed>(NONE_DISMISSED);
+  const { pots } = useAccounts();
 
   const failed = syncCounts(status, data.delivery).failed;
-  const banner =
-    failed > 0 && bannerDismissed !== failed
-      ? bannerFor({
-          syncFailed: failed,
-          monthToClose: null,
-          checkIn: null,
-          pendingTransfers: [],
-        })
-      : null;
+  const shown = homeBanner(data, ctx, { failed, dismissed: bannerDismissed });
+  const banner = shown?.banner ?? null;
 
   const openLine = (lineId: Id | "unplanned") =>
     router.push({
@@ -307,8 +308,14 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
             {banner ? (
               <HomeBannerRow
                 banner={banner}
-                onAction={() => settle(retrySync())}
-                onClose={() => setBannerDismissed(failed)}
+                onAction={() =>
+                  banner.kind === "pendingTransfers"
+                    ? openPendingTransfers()
+                    : settle(retrySync())
+                }
+                onClose={() => {
+                  if (shown) setBannerDismissed((d) => dismissBanner(d, shown));
+                }}
               />
             ) : null}
             {model ? (
@@ -351,6 +358,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
           row={validating}
           ctx={ctx}
           accounts={data.accounts}
+          pots={potLookup(pots, data.pendingTransfers)}
           onClose={() => setValidating(null)}
           onValidate={(r) => validate(validating, r)}
         />

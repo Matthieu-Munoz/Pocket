@@ -24,5 +24,31 @@ export const SHORTCUT_VIA = "shortcut";
  * (Home after saving, no snackbar); anything else is left as is.
  */
 export function addIntentPath(path: string): string {
-  return isAddLink(path) ? `/add?via=${SHORTCUT_VIA}` : path;
+  if (!isAddLink(path)) return path;
+  const pot = potParam(path);
+  return pot ? `/add?pot=${pot}` : `/add?via=${SHORTCUT_VIA}`;
+}
+
+/** A client id (UUID): nothing else is passed on from a link. */
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** `pocket://ajouter?pot=<id>` (_Payer avec cette poche_): the pot's id. */
+function potParam(url: string): string | null {
+  const query = url.split("?")[1]?.split("#")[0] ?? "";
+  for (const pair of query.split("&")) {
+    const [key, value = ""] = pair.split("=");
+    if (key === "pot" && ID.test(value)) return value;
+  }
+  return null;
+}
+
+/**
+ * Add for an expense paid from a pot (_Payer avec cette poche_ on a pot's
+ * detail): `router.push(addWithPot(pot.id))`.
+ */
+export function addWithPot(potId: string): {
+  pathname: "/add";
+  params: { pot: string };
+} {
+  return { pathname: "/add", params: { pot: potId } };
 }

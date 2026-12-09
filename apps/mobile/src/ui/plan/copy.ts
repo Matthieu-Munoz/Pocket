@@ -80,7 +80,30 @@ export const PLAN_COPY = {
   receivedOn: "Reçu le",
   debitedOn: "Prélevé le",
   paidOn: "Versé le",
+  // Phase 4: the _Ajouter_ menu's items, plan.md § Instalment purchase and
+  // § Set-aside (provision), 09-content § Labels and § Buttons and actions
+  instalment: "Paiement en plusieurs fois",
+  setAside: "Provision",
+  totalAmount: "Montant total",
+  countMode: "Nombre de mois",
+  paymentsMode: "Chaque paiement",
+  firstPayment: "Premier paiement",
+  account: "Compte",
+  forWhichBill: "Pour quelle charge ?",
+  toSetAside: "À mettre de côté",
+  since: "depuis",
+  setAsideEachMonth: "Mettre de côté chaque mois",
 } as const;
+
+/** _Nouvelle poche dans Livret A_ (09-content § Labels: the set-aside pot picker). */
+export const newPotIn = (account: string) => `Nouvelle poche dans ${account}`;
+
+/**
+ * _Groupe_ left unset on the instalment and set-aside forms. Not in
+ * 09-content yet (reported as a copy request, after _Choisis la poche_ and
+ * _Choisis le mois_).
+ */
+export const CHOOSE_GROUP = "Choisis le groupe";
 
 /** _Ajouter une ligne dans Logement_ (plan.md § Accessibility). */
 export const addLineIn = (group: string) => `Ajouter une ligne dans ${group}`;

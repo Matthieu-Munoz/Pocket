@@ -9,12 +9,14 @@ import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
 import {
   dayHeader,
   dayLabel,
+  daySpent,
   groupByDay,
   groupByMonth,
   joinParts,
   monthTransactions,
   rowContext,
   rowText,
+  summaryWithPots,
 } from "./days";
 
 const b = bootstrapFixture();
@@ -153,6 +155,51 @@ describe("groupByDay (décembre, today Thursday 10)", () => {
     expect(dayHeader(last as NonNullable<typeof last>).total).toBe(money(3000));
     // Not counted under today.
     expect(grouped[0]?.transactions.map((t) => t.id)).not.toContain(before.id);
+  });
+});
+
+describe("a pot payment counts only what its pot didn't cover (Phase 4, Review focus 3)", () => {
+  const spend = like("10", {
+    lineId: null,
+    amount: 25000,
+    paidFromPotId: ids.pots.voyage,
+  });
+  const repay = {
+    ...(b.pendingTransfers.find((p) => p.kind === "potRepay") as NonNullable<
+      (typeof b.pendingTransfers)[number]
+    >),
+    id: tid("11"),
+    sourceTransactionId: spend.id,
+    amount: 18000,
+  };
+  const [day] = groupByDay([spend], b.today);
+  const header = (pending: (typeof b.pendingTransfers)[number][]) =>
+    dayHeader(day as NonNullable<typeof day>, pending);
+
+  it("250 € paid with 180 € from Voyage: the day counts 70 €", () => {
+    expect(header([repay]).total).toBe(money(7000));
+    expect(daySpent([spend], [repay])).toBe(7000);
+  });
+
+  it("covered whole: no total, nothing spent that day", () => {
+    const whole = { ...repay, amount: 25000 };
+    expect(header([whole])).toMatchObject({ total: null });
+    expect(header([whole]).spoken).toBe("Aujourd’hui.");
+  });
+
+  it("its pending transfer deleted: the whole expense counts", () => {
+    const gone = { ...repay, deletedAt: "2026-12-10T10:00:00.000Z" };
+    expect(header([gone]).total).toBe(money(25000));
+  });
+
+  it("the search summary follows the same rule", () => {
+    const croquettes = byId(T.croquettes);
+    const summary = summaryWithPots([spend, croquettes], [repay]);
+    expect(summary).toMatchObject({
+      count: 2,
+      amount: 7000 + croquettes.amount,
+      form: "total",
+    });
   });
 });
 

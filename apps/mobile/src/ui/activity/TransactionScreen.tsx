@@ -9,8 +9,9 @@
 // (patterns § Offline: failed operations).
 // Deleting goes back to the list, where the snackbar offers _Annuler_.
 //
-// Not here yet (reported): a pot-paid expense's linked pending transfer, an
-// adjustment's before and after balances, the closed-month note.
+// A pot payment's pending transfer shows under the rows, with _C’est fait_.
+// Not here yet (reported): an adjustment's before and after balances, the
+// closed-month note.
 import {
   Box,
   Text as ComposeText,
@@ -19,14 +20,23 @@ import {
   DropdownMenuPopup,
 } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
-import { ERROR_MESSAGES, type Id, type Transaction } from "@pocket/shared";
+import {
+  ACCOUNTS_COPY,
+  ERROR_MESSAGES,
+  type Id,
+  type Transaction,
+} from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type LocalData, useLocalData } from "@/data/local";
-import { retryFailed } from "@/data/mutations";
+import {
+  markTransferDone,
+  retryFailed,
+  undoTransferDone,
+} from "@/data/mutations";
 import { deviceToday } from "@/data/today";
 import { textStyle } from "../fonts";
 import { rulesOrDefault } from "../plan/plan-data";
@@ -34,10 +44,12 @@ import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
 import { settle } from "../settle";
 import { Button } from "../system/Button";
+import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { PocketHost } from "../system/PocketHost";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { ActivityAvatar } from "./ActivityAvatar";
 import { ACTIVITY_COPY as C } from "./copy";
@@ -49,7 +61,7 @@ import {
   findDetail,
   transactionDetail,
 } from "./detail";
-import { openEdit } from "./routes";
+import { openEdit, openPendingTransfers } from "./routes";
 import { useDelete } from "./useDelete";
 import { fetchedTransaction } from "./useOlderMonth";
 
@@ -170,6 +182,7 @@ function Detail({
       {detail.rows.map((row) => (
         <ReadRow key={row.key} row={row} onPress={edit} />
       ))}
+      {detail.pending ? <PendingNote pending={detail.pending} /> : null}
       {detail.note ? (
         <Text
           style={[
@@ -239,6 +252,72 @@ function ReadRow({ row, onPress }: { row: DetailRow; onPress?: () => void }) {
     >
       {content}
     </Pressable>
+  );
+}
+
+/**
+ * A pot payment's pending transfer (activity.md § Transaction detail): the
+ * pending icon and _180 € à reprendre de la poche Voyage_ in pencil, which
+ * opens it in Comptes (_Voir le virement à faire_), and _C’est fait_
+ * (works offline: queued; snackbar _Virement noté_ with _Annuler_).
+ */
+function PendingNote({
+  pending,
+}: {
+  pending: { id: Id; text: string; spoken: string };
+}) {
+  const { colors, pocket } = useTheme();
+  const snackbar = useSnackbar();
+  const [busy, setBusy] = useState(false);
+  const done = () => {
+    if (busy) return;
+    setBusy(true);
+    haptic("confirm");
+    settle(markTransferDone(pending.id, deviceToday()), {
+      done: ({ transactionId }) =>
+        snackbar.show({
+          message: ACCOUNTS_COPY.doneMessage,
+          action: {
+            label: C.undo,
+            onPress: () => settle(undoTransferDone(transactionId)),
+          },
+        }),
+      failed: () => setBusy(false),
+    });
+  };
+  return (
+    <View style={styles.pending}>
+      <Pressable
+        onPress={() => openPendingTransfers(pending.id)}
+        accessibilityRole="button"
+        accessibilityLabel={pending.spoken}
+        accessibilityHint={ACCOUNTS_COPY.viewPending}
+        accessibilityActions={[{ name: "done", label: ACCOUNTS_COPY.done }]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === "done") done();
+        }}
+        style={styles.row}
+      >
+        <Icon name="pending" color={colors.onSurfaceVariant} />
+        <Text
+          style={[
+            textStyle("bodyLarge"),
+            styles.value,
+            { color: pocket.pencil },
+          ]}
+        >
+          {pending.text}
+        </Text>
+      </Pressable>
+      <View style={styles.pendingAction}>
+        <Button
+          variant="text"
+          label={ACCOUNTS_COPY.done}
+          disabled={busy}
+          onPress={done}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -381,6 +460,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
   },
   label: { flex: 2 },
+  pending: { gap: 0 },
+  pendingAction: { alignItems: "flex-end" },
   value: { flex: 3 },
   note: { paddingHorizontal: space[4], paddingTop: space[2] },
   footer: { paddingHorizontal: space[4], paddingTop: space[6] },
