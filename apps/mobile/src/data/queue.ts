@@ -11,7 +11,17 @@
 // transaction still counts as possibly there. A `tx.delete` answered
 // `not_found` is done, and proves nothing: it leaves the queue without going
 // to `sent`.
+//
+// Due items (plan 2026-12-09, Decisions): a `due.validate` carries the
+// client's `transactionId` and is that transaction's create, so editing,
+// deleting and undoing it follow the transaction rules above. A `due.skip`
+// (an override to 0 for a line and month) is on no transaction: a second one
+// for the same line and month replaces the first, an unsent one can be taken
+// back (`skipState`, `dropSkips`), and one the server rejects leaves the
+// queue (the item is due again).
 import {
+  type DueSkipRequest,
+  type DueValidateRequest,
   ERROR_MESSAGES,
   type Id,
   type SyncOp,
@@ -64,6 +74,8 @@ export function txIdOf(op: SyncOp): Id | null {
     case "tx.delete":
     case "tx.restore":
       return op.id;
+    case "due.validate":
+      return op.body.transactionId ?? null;
     default:
       return null;
   }
@@ -156,6 +168,79 @@ export function enqueueUpsert(
 }
 
 /**
+ * _Valider_ a due item: the create of transaction `body.transactionId` (the
+ * caller always sets it, so the transaction rules apply to it).
+ */
+export function enqueueValidate(
+  q: QueueState,
+  body: DueValidateRequest & { transactionId: Id },
+  ctx: QueueContext,
+): QueueState {
+  const parked = q.parked?.id === body.transactionId ? null : q.parked;
+  const op: SyncOp = { opId: ctx.newId(), kind: "due.validate", body };
+  return { ...q, pending: [...q.pending, queued(op, ctx)], parked };
+}
+
+const isSkipOf =
+  (body: DueSkipRequest) =>
+  (o: QueuedOp): boolean =>
+    o.op.kind === "due.skip" &&
+    o.op.body.lineId === body.lineId &&
+    o.op.body.month === body.month;
+
+/**
+ * _Pas ce mois-ci_: a `due.skip` for the line and month. One already queued
+ * for them is replaced in place (its op id kept unless it was attempted).
+ */
+export function enqueueSkip(
+  q: QueueState,
+  body: DueSkipRequest,
+  ctx: QueueContext,
+): QueueState {
+  const index = q.pending.findLastIndex(isSkipOf(body));
+  const last = q.pending[index];
+  if (!last) {
+    const op: SyncOp = { opId: ctx.newId(), kind: "due.skip", body };
+    return { ...q, pending: [...q.pending, queued(op, ctx)] };
+  }
+  const pending = [...q.pending];
+  pending[index] = {
+    op: {
+      opId: last.attempted ? ctx.newId() : last.op.opId,
+      kind: "due.skip",
+      body,
+    },
+    queuedAt: last.queuedAt,
+    attempted: false,
+    earlierAttempt: mayHaveReached(last),
+    failure: null,
+  };
+  return { ...q, pending };
+}
+
+/**
+ * Where the skip of this line and month is: `none` queued (it is in the
+ * cache, or there is none), `unsent` (only on the phone: undo drops it), or
+ * `mayBeOnServer` (acknowledged, attempted, or replacing an attempt: undo
+ * has to restore the override online).
+ */
+export function skipState(
+  q: QueueState,
+  body: DueSkipRequest,
+): "none" | "unsent" | "mayBeOnServer" {
+  const is = isSkipOf(body);
+  if (q.sent.some(is) || q.pending.some((o) => is(o) && mayHaveReached(o)))
+    return "mayBeOnServer";
+  return q.pending.some(is) ? "unsent" : "none";
+}
+
+/** Takes every skip of this line and month out of the queue (pending and sent). */
+export function dropSkips(q: QueueState, body: DueSkipRequest): QueueState {
+  const keep = (o: QueuedOp) => !isSkipOf(body)(o);
+  return { ...q, pending: q.pending.filter(keep), sent: q.sent.filter(keep) };
+}
+
+/**
  * Delete a transaction. One that never reached the server leaves the queue
  * altogether (its ops are parked for undo); otherwise a `tx.delete` is queued
  * and its failed ops leave `pending` for `parked`: the delete supersedes them
@@ -236,6 +321,10 @@ export function markAttempted(q: QueueState, opIds: Id[]): QueueState {
  * it never counts as the transaction being on the server (an undo then
  * queues no `tx.restore` the server would reject forever).
  *
+ * A rejected `due.skip` leaves the queue too: it is on no transaction, so
+ * no row could offer _Réessayer_ or _Supprimer_ for it, and the server's
+ * refusal means the override isn't there (the item shows as due again).
+ *
  * A delete that settles (`ok` or `not_found`) supersedes the ops before it
  * for its transaction that failed (a create sent, timed out, then rejected
  * in the same answer as the delete behind it): they leave with it, as
@@ -253,6 +342,8 @@ export function applyResults(q: QueueState, results: SyncResult[]): QueueState {
     else if (result.status === "ok") sent.push({ ...o, failure: null });
     else if (result.code === "not_found" && o.op.kind === "tx.delete") {
       /* done */
+    } else if (o.op.kind === "due.skip") {
+      /* refused: the override isn't there, the item is due again */
     } else
       kept.push({
         o: { ...o, failure: result.reason ?? ERROR_MESSAGES.invalid },
@@ -316,7 +407,11 @@ export function unfailOps(
   };
 }
 
-/** _Réessayer_: the failed ops of this transaction go again, under new op ids. */
+/**
+ * _Réessayer_: the failed ops of this transaction go again, under new op ids,
+ * with the failed ops that are on no transaction (a skip failed by server
+ * errors), which no row could retry otherwise.
+ */
 export function retryFailed(
   q: QueueState,
   id: Id,
@@ -325,7 +420,7 @@ export function retryFailed(
   return {
     ...q,
     pending: q.pending.map((o) =>
-      isFor(id)(o) && o.failure !== null
+      (isFor(id)(o) || txIdOf(o.op) === null) && o.failure !== null
         ? {
             ...o,
             op: { ...o.op, opId: ctx.newId() },

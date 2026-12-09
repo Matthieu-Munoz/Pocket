@@ -9,7 +9,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   applyResults,
   enqueueDelete,
+  enqueueSkip,
   enqueueUpsert,
+  enqueueValidate,
   markAttempted,
   type QueueContext,
   type QueueState,
@@ -491,5 +493,176 @@ describe("applyQueue before setup (no start day yet)", () => {
     expect(data.transactions.map((t) => t.countsFor)).toEqual([
       month("2026-12"),
     ]);
+  });
+});
+
+// Phase 3: queued due items (plan 2026-12-09, Decisions: what a validated due
+// item writes; skip is an override of 0).
+describe("applyQueue: due items", () => {
+  const validate = (
+    lineId: Id,
+    amount: number,
+    overrides: { month?: string; date?: string; accountId?: Id } = {},
+  ) => ({
+    lineId,
+    month: month(overrides.month ?? "2026-12"),
+    amount,
+    accountId: overrides.accountId ?? CC,
+    date: date(overrides.date ?? "2026-12-10"),
+    transactionId: NEW,
+  });
+
+  it("a queued validate of a bill adds its expense, marked queued, as the server writes it", () => {
+    const b = bootstrapFixture();
+    const q = enqueueValidate(
+      emptyQueue(),
+      validate(ids.lines.electricite, 7120),
+      context(b),
+    );
+    const data = view(b, q);
+    expect(byId(data.transactions, NEW)).toEqual({
+      id: NEW,
+      createdAt: NOW,
+      updatedAt: NOW,
+      type: "expense",
+      amount: 7120,
+      date: "2026-12-10",
+      countsFor: "2026-12",
+      accountId: CC,
+      potId: null,
+      toAccountId: null,
+      toPotId: null,
+      lineId: ids.lines.electricite,
+      description: null,
+      paidFromPotId: null,
+      tags: [],
+      beforePocket: false,
+      source: "due",
+      occurrenceMonth: "2026-12",
+      deletedAt: null,
+      clientOpId: tid("a1"),
+    });
+    expect(data.delivery[NEW]).toBe("queued");
+    // The balance moves as it will on the server.
+    expect(byId(data.accounts, CC).balance).toBe(148235 - 7120);
+  });
+
+  it("income validated late counts for the item's month, not the date's", () => {
+    const b = bootstrapFixture();
+    const q = enqueueValidate(
+      emptyQueue(),
+      validate(ids.lines.salaire, 240000, {
+        month: "2026-11",
+        date: "2026-12-07",
+      }),
+      context(b),
+    );
+    const tx = byId(view(b, q).transactions, NEW);
+    expect(tx).toMatchObject({
+      type: "income",
+      date: "2026-12-07",
+      countsFor: "2026-11",
+      occurrenceMonth: "2026-11",
+    });
+  });
+
+  it("a savings line validates as a transfer into its pot's account and pot", () => {
+    const b = bootstrapFixture();
+    const q = enqueueValidate(
+      emptyQueue(),
+      validate(ids.lines.provision, 2917),
+      context(b),
+    );
+    const data = view(b, q);
+    expect(byId(data.transactions, NEW)).toMatchObject({
+      type: "transfer",
+      accountId: CC,
+      toAccountId: LIVRET,
+      toPotId: ids.pots.provision,
+      source: "due",
+    });
+    expect(byId(data.pots, ids.pots.provision).balance).toBe(
+      byId(b.pots, ids.pots.provision).balance + 2917,
+    );
+  });
+
+  it("a validate whose transaction the cache already has leaves the server's row", () => {
+    const b = bootstrapFixture();
+    const cached = byId(b.transactions, ids.transactions.loyer);
+    const q = enqueueValidate(
+      emptyQueue(),
+      { ...validate(ids.lines.loyer, 1), transactionId: cached.id },
+      context(b),
+    );
+    expect(byId(view(b, q).transactions, cached.id)).toEqual(cached);
+  });
+
+  it("a validated then deleted transaction shows deleted until undo", () => {
+    const b = bootstrapFixture();
+    const ctx = context(b);
+    let q = enqueueValidate(
+      emptyQueue(),
+      validate(ids.lines.electricite, 7120),
+      ctx,
+    );
+    q = enqueueDelete(q, NEW, ctx);
+    expect(byId(view(b, q).transactions, NEW).deletedAt).toBe(NOW);
+  });
+
+  it("a queued skip adds an override of 0 for the line and month", () => {
+    const b = bootstrapFixture();
+    const q = enqueueSkip(
+      emptyQueue(),
+      { lineId: ids.lines.telephone, month: month("2026-12") },
+      context(b),
+    );
+    const data = view(b, q);
+    expect(data.overrides).toEqual([
+      ...b.overrides,
+      {
+        id: tid("a1"),
+        createdAt: NOW,
+        updatedAt: NOW,
+        lineId: ids.lines.telephone,
+        month: "2026-12",
+        amount: 0,
+      },
+    ]);
+    // A skip is on no transaction: nothing to mark.
+    expect(Object.values(data.delivery).every((d) => d === "sent")).toBe(true);
+  });
+
+  it("a queued skip replaces the month's existing override, keeping its id", () => {
+    const b = bootstrapFixture();
+    const existing = {
+      id: tid(77),
+      createdAt: "2026-12-01T08:00:00.000Z",
+      updatedAt: "2026-12-01T08:00:00.000Z",
+      lineId: ids.lines.netflix,
+      month: month("2026-12"),
+      amount: 1599,
+    };
+    b.overrides = [existing];
+    const q = enqueueSkip(
+      emptyQueue(),
+      { lineId: ids.lines.netflix, month: month("2026-12") },
+      context(b),
+    );
+    expect(view(b, q).overrides).toEqual([
+      { ...existing, amount: 0, updatedAt: NOW },
+    ]);
+  });
+
+  it("a skip acknowledged but not yet in a bootstrap still applies", () => {
+    const b = bootstrapFixture();
+    let q = enqueueSkip(
+      emptyQueue(),
+      { lineId: ids.lines.telephone, month: month("2026-12") },
+      context(b),
+    );
+    q = applyResults(markAttempted(q, [tid("a1")]), [
+      { opId: tid("a1"), status: "ok" },
+    ]);
+    expect(view(b, q).overrides.map((o) => o.amount)).toEqual([0]);
   });
 });
