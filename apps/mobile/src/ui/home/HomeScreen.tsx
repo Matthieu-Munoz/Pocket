@@ -32,6 +32,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { StyleSheet, View } from "react-native";
@@ -59,6 +60,7 @@ import { sharedMonth } from "../shared-month";
 import { SyncStatusButton } from "../sync/SyncStatusButton";
 import { syncCounts } from "../sync/sync-status";
 import { AddButton } from "../system/AddButton";
+import { type ScrollFold, scrollFold } from "../system/add-button";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
@@ -271,6 +273,15 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
     else if (row.target === "activity") router.navigate("/activity");
   };
 
+  // The extended Add button folds after a scroll down of more than 8dp and
+  // extends on any scroll up and at the top (pocket-controls § Add button).
+  const fold = useRef<ScrollFold>({ collapsed: false, lastY: 0, anchorY: 0 });
+  const [addCollapsed, setAddCollapsed] = useState(false);
+  const onScrollY = useCallback((y: number) => {
+    fold.current = scrollFold(fold.current, y);
+    setAddCollapsed(fold.current.collapsed);
+  }, []);
+
   const another = month !== bounds.current;
   return (
     <View style={styles.root}>
@@ -303,7 +314,10 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
         }
       >
         <Refreshable>
-          <ScreenScrollView contentContainerStyle={styles.content}>
+          <ScreenScrollView
+            contentContainerStyle={styles.content}
+            onScrollY={onScrollY}
+          >
             {banner ? (
               <HomeBannerRow
                 banner={banner}
@@ -343,7 +357,12 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
         pointerEvents="box-none"
         style={[styles.dock, { bottom: space[4] + snackbar.height }]}
       >
-        <AddButton label={ADD_LABEL} onPress={openAdd} />
+        <AddButton
+          label={ADD_LABEL}
+          onPress={openAdd}
+          extended
+          collapsed={addCollapsed}
+        />
       </View>
       {breakdown && model?.breakdown ? (
         <BreakdownSheet

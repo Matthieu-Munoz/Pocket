@@ -2,7 +2,16 @@ import { brandPocket, pocketPath } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { themeFor } from "../theme-map";
-import { addButtonLook, addButtonShape } from "./add-button";
+import {
+  ADD_BUTTON_EXTENDED_LABEL,
+  addButtonBar,
+  addButtonExtendedWidth,
+  addButtonLabelLeft,
+  addButtonLook,
+  addButtonPocket,
+  addButtonShape,
+  scrollFold,
+} from "./add-button";
 
 describe("addButtonLook (pocket-controls § Add button)", () => {
   it("takes the action color, not pocket.brand: primary body, onPrimary icon", () => {
@@ -47,5 +56,88 @@ describe("addButtonShape (05-shape-elevation § Drawing it)", () => {
     const dy = bottom - (56 - depth);
     const halfWidth = Math.sqrt(28 ** 2 - dy ** 2);
     expect(28 - halfWidth).toBeLessThan(icon.left);
+  });
+});
+
+// The extended Add button (pocket-controls § Add button, home.md § Android
+// layout): the wide pocket with `add` and _Dépense_, folding to the 56dp brand
+// pocket after a scroll down of more than 8dp, back on any scroll up and at
+// the top.
+describe("the extended Add button", () => {
+  it("is labelled Dépense: add 24dp then the label, space.4 padding, space.3 between", () => {
+    expect(ADD_BUTTON_EXTENDED_LABEL).toBe("Dépense");
+    expect(addButtonExtendedWidth(60)).toBe(
+      space[4] + size.icon + space[3] + 60 + space[4],
+    );
+    // Never narrower than the collapsed pocket.
+    expect(addButtonExtendedWidth(0)).toBeGreaterThanOrEqual(size.fab);
+  });
+
+  it("keeps add where the collapsed pocket has it, so only the label fades", () => {
+    expect(space[4]).toBe(addButtonShape(size.fab).icon.left);
+    expect(addButtonLabelLeft()).toBe(space[4] + size.icon + space[3]);
+  });
+
+  it("draws the 56dp brand pocket collapsed", () => {
+    expect(addButtonPocket(56, 0)).toBe(
+      pocketPath({ width: 56, height: 56, ...brandPocket(56) }),
+    );
+  });
+
+  it("draws the pocket card extended: top corners 16, arc a quarter of the height", () => {
+    expect(addButtonPocket(132, 1)).toBe(
+      pocketPath({ width: 132, height: 56, topRadius: 16, depth: 14 }),
+    );
+  });
+
+  it("redraws the pocket from pocketPath at each width in between", () => {
+    const { topRadius, depth } = brandPocket(56);
+    expect(addButtonPocket(94, 0.5)).toBe(
+      pocketPath({
+        width: 94,
+        height: 56,
+        topRadius: (topRadius + 16) / 2,
+        depth: (depth + 14) / 2,
+      }),
+    );
+  });
+
+  it("spans the bar 6 % in from each side at any width", () => {
+    expect(addButtonBar(56)).toEqual({
+      left: addButtonShape(56).bar.left,
+      width: addButtonShape(56).bar.width,
+    });
+    expect(addButtonBar(132)).toEqual({ left: 8, width: 116 });
+  });
+});
+
+describe("scrollFold (collapse on scroll)", () => {
+  const start = { collapsed: false, lastY: 0, anchorY: 0 };
+
+  it("stays extended for a scroll down of 8dp, collapses past it", () => {
+    expect(scrollFold(start, 8).collapsed).toBe(false);
+    expect(scrollFold(scrollFold(start, 8), 9).collapsed).toBe(true);
+  });
+
+  it("measures the 8dp from where the scroll down started", () => {
+    const up = scrollFold({ collapsed: true, lastY: 300, anchorY: 0 }, 200);
+    expect(up.collapsed).toBe(false);
+    expect(scrollFold(up, 206).collapsed).toBe(false);
+    expect(scrollFold(scrollFold(up, 206), 209).collapsed).toBe(true);
+  });
+
+  it("extends on any scroll up and at the top", () => {
+    const down = scrollFold(start, 120);
+    expect(down.collapsed).toBe(true);
+    expect(scrollFold(down, 119).collapsed).toBe(false);
+    expect(scrollFold(down, 0).collapsed).toBe(false);
+    // The pull-to-refresh overscroll counts as the top.
+    expect(scrollFold(down, -4).collapsed).toBe(false);
+  });
+
+  it("stays folded while the scroll keeps going down", () => {
+    let s = scrollFold(start, 40);
+    for (const y of [60, 200, 600]) s = scrollFold(s, y);
+    expect(s.collapsed).toBe(true);
   });
 });
