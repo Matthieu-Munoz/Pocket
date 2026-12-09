@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   // Trace files from the monorepo root so workspace packages are included.
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
   transpilePackages: ["@pocket/db", "@pocket/shared"],
+  // The build checks the app's own code only: tests may import another app
+  // (offline-online.test.ts reads apps/mobile), which the Docker image's
+  // pruned tree leaves out. `pnpm typecheck` still checks the tests.
+  typescript: { tsconfigPath: "tsconfig.build.json" },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

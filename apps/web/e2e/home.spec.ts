@@ -462,3 +462,40 @@ test("before setup: Prépare ton premier mois", async ({ page }) => {
     await db.$client.end();
   }
 });
+
+test("a past month not closed yet", async ({ page }) => {
+  // The seed closes every month up to novembre: reopen novembre for the shot,
+  // then put the close back and drop what the automatic loop logged into it.
+  const db = createDb(String(process.env.DATABASE_URL));
+  const ids = async () =>
+    new Set(
+      (await db.execute<{ id: string }>(sql`select id from transactions`)).map(
+        (r) => r.id,
+      ),
+    );
+  const before = await ids();
+  try {
+    await db.execute(
+      sql`update month_closes set reopened_at = now() where month = '2026-11'`,
+    );
+    await page.goto("/?month=2026-11");
+    const card = hero(page);
+    await expect(card).toBeVisible();
+    // Not the closed month's _Reste du mois_.
+    await expect(hero(page, "Reste du mois")).toHaveCount(0);
+    await expectAccessible(page, "Home, novembre (past, not closed)");
+    await shoot(page, "past-open");
+  } finally {
+    await db.execute(
+      sql`update month_closes set reopened_at = null where month = '2026-11'`,
+    );
+    for (const id of await ids()) {
+      if (before.has(id)) continue;
+      await db.execute(
+        sql`delete from transaction_tags where transaction_id = ${id}`,
+      );
+      await db.execute(sql`delete from transactions where id = ${id}`);
+    }
+    await db.$client.end();
+  }
+});
