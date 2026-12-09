@@ -19,15 +19,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useState, useTransition } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
+import { HomeHeader } from "@/ui/bars/month-header";
 import { EmptyState } from "@/ui/pocket/empty-state";
-import { MonthSwitcher } from "@/ui/pocket/month-switcher";
-import { monthTitle } from "@/ui/pocket/month-switcher-logic";
 import { Button } from "@/ui/system/button";
-import { cx } from "@/ui/system/cx";
 import { IconButton } from "@/ui/system/icon-button";
 import type { MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import { HeroCard } from "./hero-card";
 import { HERO_MOVE, type HomeMonth } from "./home-data";
 import { HomeLineRow, ROW_TARGET } from "./home-line-row";
@@ -69,7 +66,7 @@ function SectionTitle({ id, children }: { id: string; children: string }) {
 }
 
 /**
- * Home on the web (home.md § Web layout): the month switcher as the page
+ * Home on the web (home.md § Web layout): the month header (bars spec) as the page
  * header, the hero card, _Dépenses courantes_; _À venir ce mois-ci_ and
  * _Hors plan_ in the side pane from 1100px, under the main column below.
  * Validate, skip and move money end with a snackbar offering _Annuler_.
@@ -234,36 +231,34 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const unplannedId = "home-unplanned";
 
   return (
-    <div className="mx-auto w-full px-4 pb-24 medium:max-w-160 medium:px-6 expanded:px-8 min-[68.75rem]:max-w-none">
-      {/* items-start: when the switcher wraps (_Ce mois-ci_ on a second row
-          at 390), `settings` stays on its first row, beside the chevrons. */}
-      <header className="flex items-start gap-2 pt-2 medium:pt-10 medium:pb-6">
-        <h1 className="sr-only">{monthTitle(month, current)}</h1>
-        {/* No `lateChange`: Home says _Modifié après clôture_ once, in the
-            hero's status line (wave 3c); Plan and Activity keep the switcher's. */}
-        <MonthSwitcher
-          month={month}
-          current={current}
-          today={today}
-          rules={data.rules}
-          min={data.months[0]?.month ?? month}
-          max={data.months.at(-1)?.month ?? month}
-          closed={info.status === "closed"}
-          closedMonths={data.months
+    <div className="mx-auto w-full px-4 medium:max-w-160 medium:pb-24 medium:px-6 expanded:px-8 min-[68.75rem]:max-w-none">
+      {/* No `lateChange`: Home says _Modifié après clôture_ once, in the
+          hero's status line (wave 3c); Plan and Activity keep the note. */}
+      <HomeHeader
+        nav={{
+          month,
+          current,
+          today,
+          rules: data.rules,
+          min: data.months[0]?.month ?? month,
+          max: data.months.at(-1)?.month ?? month,
+          closed: info.status === "closed",
+          closedMonths: data.months
             .filter((m) => m.status === "closed")
-            .map((m) => m.month)}
-          hrefFor={(m) => homeHref(m, current)}
-          className="min-w-0 flex-1"
-        />
-        <IconButton
-          icon="settings"
-          label="Réglages"
-          href="/settings"
-          className={cx("medium:hidden", TOOLTIPS_END)}
-        />
-      </header>
+            .map((m) => m.month),
+          hrefFor: (m) => homeHref(m, current),
+        }}
+        actions={
+          <IconButton
+            icon="settings"
+            label="Réglages"
+            href="/settings"
+            className="medium:hidden"
+          />
+        }
+      />
 
-      <div className="mt-6 flex flex-col gap-8 medium:mt-0 min-[68.75rem]:grid min-[68.75rem]:grid-cols-[minmax(0,40rem)_22.5rem] min-[68.75rem]:items-start large:grid-cols-[minmax(0,40rem)_25rem]">
+      <div className="mt-2 flex flex-col gap-8 medium:mt-0 min-[68.75rem]:grid min-[68.75rem]:grid-cols-[minmax(0,40rem)_22.5rem] min-[68.75rem]:items-start large:grid-cols-[minmax(0,40rem)_25rem]">
         <div className="@container/main flex min-w-0 flex-col gap-8">
           <HeroCard
             view={hero}

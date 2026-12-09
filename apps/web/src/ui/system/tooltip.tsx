@@ -9,8 +9,10 @@ const PLACEMENT = {
   below: "top-full start-0 mt-1 origin-top-left",
   /** After the trigger, vertically centred (the rail's Add button). */
   end: "start-full top-1/2 ms-1 -translate-y-1/2 origin-left",
-  /** Over the trigger, end-aligned, clear of the Add button's bar (the compact FAB). */
+  /** Over the trigger, end-aligned, clear of the Add button's bar (Add beside the dock). */
   aboveEnd: "bottom-full end-0 mb-4 origin-bottom-right",
+  /** Over the trigger, centred (the dock's icon-only tabs). */
+  above: "bottom-full start-1/2 mb-1 -translate-x-1/2 origin-bottom",
 } as const;
 
 export type TooltipPlacement = keyof typeof PLACEMENT;

@@ -48,6 +48,12 @@ describe("monthListRows (system-components § Date and time pickers, Month list)
     ]);
   });
 
+  it("marks future months, for the pencil and « À venir »", () => {
+    expect(rows.filter((r) => r.isFuture).map((r) => r.month)).toEqual([
+      "2027-01",
+    ]);
+  });
+
   it("speaks each row as the switcher does, without « Choisir un mois. »", () => {
     expect(rows[2]?.spoken).toBe(
       "Novembre, du 5 novembre au 4 décembre, clôturé",

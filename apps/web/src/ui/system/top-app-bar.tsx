@@ -1,4 +1,3 @@
-import { splitTitleSwipe } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { AppBarFlag } from "./app-bar-flag";
 import { cx } from "./cx";
@@ -12,42 +11,22 @@ export type TopAppBarProps = {
   actions?: ReactNode;
   /** Replaces the title (Home's month switcher). */
   titleSlot?: ReactNode;
-  /** A top-level destination: the title's first word gets the highlighter swipe (_À venir_ whole: never a lone letter). */
-  topLevel?: boolean;
   className?: string;
 };
-
-/** The title, its first word swiped with the highlighter on top-level screens. */
-function Title({
-  title = "",
-  topLevel,
-}: {
-  title?: string;
-  topLevel: boolean;
-}) {
-  if (!topLevel) return title;
-  const [first, rest] = splitTitleSwipe(title);
-  return (
-    <>
-      <span className="title-swipe">{first}</span>
-      {rest}
-    </>
-  );
-}
 
 /**
  * Compact: the 64px small top app bar, sticky, fading to `surfaceContainer`
  * once the page scrolls under it (`.app-bar-scrolled`). Medium and up: no bar; the page title
  * (`headlineLarge`) with the actions end-aligned on its line
- * (system-components § Top app bars). On top-level screens the title's first
- * word is marked with the highlighter (rebrand § Surligneur).
+ * (system-components § Top app bars). Titles carry no highlighter swipe
+ * (bars spec, B5): yellow marks the hero, the current tab and the current
+ * month only.
  */
 export function TopAppBar({
   title,
   navigation,
   actions,
   titleSlot,
-  topLevel = false,
   className,
 }: TopAppBarProps) {
   return (
@@ -62,7 +41,7 @@ export function TopAppBar({
         <div className={cx("min-w-0 flex-1", !navigation && "ps-3")}>
           {titleSlot ?? (
             <h1 className="truncate text-title-large text-on-surface">
-              <Title title={title} topLevel={topLevel} />
+              {title}
             </h1>
           )}
         </div>
@@ -76,9 +55,7 @@ export function TopAppBar({
         {navigation ? <div className="shrink-0">{navigation}</div> : null}
         <div className="min-w-0 flex-1">
           {titleSlot ?? (
-            <h1 className="text-headline-large text-on-surface">
-              <Title title={title} topLevel={topLevel} />
-            </h1>
+            <h1 className="text-headline-large text-on-surface">{title}</h1>
           )}
         </div>
         {actions ? (

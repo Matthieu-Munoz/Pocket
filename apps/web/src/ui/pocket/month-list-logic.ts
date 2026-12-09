@@ -20,6 +20,8 @@ export type MonthListRow = {
   closed: boolean;
   /** The budget month today falls in: its name carries the highlighter. */
   isCurrent: boolean;
+  /** After the current month: its name in pencil, _À venir_. */
+  isFuture: boolean;
   /** The month the trigger shows. */
   selected: boolean;
   /** Can't be chosen here: shown, `aria-disabled`, not hidden. */
@@ -73,6 +75,7 @@ export function monthListRows(input: MonthListInput): MonthListRow[] {
       spoken,
       closed,
       isCurrent,
+      isFuture: month > current,
       selected: month === selected,
       disabled: choosable ? !choosable(month) : false,
     });

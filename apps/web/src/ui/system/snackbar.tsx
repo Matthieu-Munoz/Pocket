@@ -58,11 +58,13 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
       {children}
       {/* After the main content in DOM order, so Tab reaches the action from
           the end of the page. The leaving snackbar and the new one share one
-          grid cell: the new one replaces it while it fades out. */}
+          grid cell: the new one replaces it while it fades out. Below
+          600px it sits space.2 above the dock, or above the back-to-now
+          accessory while it shows (bars spec § Back-to-now accessory). */}
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--spacing-navigation-bar)+0.5rem+env(safe-area-inset-bottom))] z-40 grid justify-items-center medium:start-[calc(var(--spacing-navigation-rail)+1.5rem)] medium:bottom-6 medium:justify-items-start expanded:start-[calc(var(--spacing-web-sidebar)+1.5rem)] [&>*]:col-start-1 [&>*]:row-start-1"
+        className="pointer-events-none fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(2))] max-medium:[:root:has([data-back-to-now])_&]:bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(3)+var(--spacing-month-capsule)+--spacing(2))] z-40 grid justify-items-center medium:start-[calc(var(--spacing-navigation-rail)+1.5rem)] medium:bottom-6 medium:justify-items-start expanded:start-[calc(var(--spacing-web-sidebar)+1.5rem)] [&>*]:col-start-1 [&>*]:row-start-1"
       >
         {leaving ? (
           <Snackbar
@@ -85,9 +87,9 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * While a snackbar shows on a compact window, the floating Add button rises
- * by its height + space.2 (pocket-controls § Add button, Behaviour): the
- * height goes to `--snackbar-lift` on <html>.
+ * While a snackbar shows, its height + space.2 goes to `--snackbar-lift` on
+ * <html>, for anything floating that must rise over it. (Below 600px the
+ * snackbar itself sits above the dock, so nothing reads it there now.)
  */
 function useSnackbarLift(ref: RefObject<HTMLDivElement | null>, on: boolean) {
   useEffect(() => {

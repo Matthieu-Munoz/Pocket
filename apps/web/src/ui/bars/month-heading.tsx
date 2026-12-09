@@ -1,0 +1,196 @@
+"use client";
+
+import {
+  addMonths,
+  type Cents,
+  type IsoDate,
+  type MonthKey,
+  type MonthStartRule,
+  monthSwitcherText,
+  rangeSyncText,
+} from "@pocket/shared";
+import { useRouter } from "next/navigation";
+import { type CSSProperties, useId, useRef, useState } from "react";
+import { useConfirmLeave } from "@/ui/pocket/leave-guard";
+import { MonthList } from "@/ui/pocket/month-list";
+import { monthListRows } from "@/ui/pocket/month-list-logic";
+import { useOnline } from "@/ui/pocket/use-online";
+import { cx } from "@/ui/system/cx";
+import { monthMark, swipeStep } from "./bars-logic";
+import { MonthName } from "./month-name";
+
+/** Which month a page shows and where the others are (bars spec § Header). */
+export type MonthNav = {
+  month: MonthKey;
+  /** The budget month today falls in. */
+  current: MonthKey;
+  /** Today (Europe/Paris) and the rules: the words and the dates. */
+  today: IsoDate;
+  rules: MonthStartRule[];
+  /** First month after setup. */
+  min: MonthKey;
+  /** 12 months ahead. */
+  max: MonthKey;
+  /** The shown month is closed. */
+  closed?: boolean;
+  /** Closed months, for the month list's _Clôturé_. */
+  closedMonths?: readonly MonthKey[];
+  /** Net change to the shown closed month since its close (the note line). */
+  lateChange?: Cents | null;
+  /** Links: the URL of another month. */
+  hrefFor?: (month: MonthKey) => string;
+  /** Buttons (the kit). */
+  onChange?: (month: MonthKey) => void;
+};
+
+/** The months either side of the shown one, null past either end. */
+export function monthSteps(nav: MonthNav): {
+  prev: MonthKey | null;
+  next: MonthKey | null;
+} {
+  return {
+    prev: nav.month > nav.min ? addMonths(nav.month, -1) : null,
+    next: nav.month < nav.max ? addMonths(nav.month, 1) : null,
+  };
+}
+
+/** The shown month's words, with the range line's sync segment while offline. */
+export function useMonthWords(nav: MonthNav) {
+  const online = useOnline();
+  const status = online ? null : rangeSyncText({ state: "offline", queued: 0 });
+  const text = monthSwitcherText(nav.month, nav.today, nav.rules, {
+    closed: nav.closed ?? false,
+    lateChange: nav.lateChange ?? null,
+    status,
+  });
+  const rangeLine =
+    [text.range, status].filter((part) => part !== null).join(" · ") || null;
+  return { text, rangeLine };
+}
+
+const VARIANT = {
+  /** Accueil's heading: headlineSmall, titleLarge once scrolled, headlineLarge from medium. */
+  home: {
+    name: "text-headline-small max-medium:group-data-compact/mh:text-title-large medium:text-headline-large [--name-axes:var(--text-headline-small--font-variation-settings)]",
+    range:
+      "text-body-small max-medium:group-data-compact/mh:hidden medium:text-body-medium",
+  },
+  /** The month strip: titleMedium, titleLarge from medium. */
+  strip: {
+    name: "text-title-medium medium:text-title-large",
+    range: "text-body-small medium:text-body-medium",
+  },
+} as const;
+
+/**
+ * The month heading (bars spec § Header): the name with its state and the
+ * range line under it, a button that opens the month list (_Choisir un
+ * mois_). A horizontal swipe of 40px or more steps the month: right is the
+ * previous one, left the next.
+ */
+export function MonthHeading({
+  nav,
+  variant,
+  className,
+}: {
+  nav: MonthNav;
+  variant: keyof typeof VARIANT;
+  className?: string;
+}) {
+  const { month, current, today, rules, min, max } = nav;
+  const { text, rangeLine } = useMonthWords(nav);
+  const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const confirmLeave = useConfirmLeave();
+  const anchor = `--month${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  const styles = VARIANT[variant];
+
+  // Unsaved changes on the page ask first (patterns § Leaving unsaved changes).
+  const go = (target: MonthKey) =>
+    confirmLeave(() => {
+      if (nav.hrefFor) router.push(nav.hrefFor(target));
+      else nav.onChange?.(target);
+    });
+
+  const closed = nav.closed ?? false;
+  const rows = monthListRows({
+    from: min,
+    to: max,
+    selected: month,
+    current,
+    today,
+    rules,
+    closedMonths: closed
+      ? [...(nav.closedMonths ?? []), month]
+      : (nav.closedMonths ?? []),
+  });
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={text.spoken}
+        onPointerDown={(e) => {
+          start.current = { x: e.clientX, y: e.clientY };
+          swiped.current = false;
+        }}
+        onPointerCancel={() => {
+          start.current = null;
+        }}
+        onPointerUp={(e) => {
+          const from = start.current;
+          start.current = null;
+          if (!from) return;
+          const step = swipeStep(e.clientX - from.x, e.clientY - from.y);
+          if (step === 0) return;
+          swiped.current = true;
+          const target = addMonths(month, step);
+          if (target >= min && target <= max) go(target);
+        }}
+        onClick={() => {
+          // A swipe ends on a click: it stepped the month, it doesn't open the list.
+          if (swiped.current) {
+            swiped.current = false;
+            return;
+          }
+          setOpen(true);
+        }}
+        className={cx(
+          "state-layer -ms-1.5 flex max-w-full min-w-0 touch-pan-y select-none flex-col items-start rounded-medium px-1.5 py-0.5 text-start text-on-surface",
+          className,
+        )}
+        style={{ anchorName: anchor } as CSSProperties}
+      >
+        <span className={cx("flex max-w-full min-w-0", styles.name)}>
+          <MonthName
+            title={text.title}
+            mark={monthMark(month, current, closed)}
+          />
+        </span>
+        {rangeLine ? (
+          <span
+            className={cx(
+              "max-w-full truncate text-on-surface-variant",
+              styles.range,
+            )}
+          >
+            {rangeLine}
+          </span>
+        ) : null}
+      </button>
+      <MonthList
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Choisir un mois"
+        rows={rows}
+        onSelect={go}
+        onBack={text.isCurrent ? undefined : () => go(current)}
+        anchor={anchor}
+      />
+    </>
+  );
+}

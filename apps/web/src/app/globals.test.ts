@@ -84,12 +84,10 @@ describe("globals.css", () => {
     }
   });
 
-  it("only moves the press and the title swipe without reduced motion", () => {
-    for (const name of ["press-animate", "title-swipe"]) {
-      expect(block(`@utility ${name} {`)).toContain(
-        "@media (prefers-reduced-motion: no-preference)",
-      );
-    }
+  it("only moves the press without reduced motion", () => {
+    expect(block("@utility press-animate {")).toContain(
+      "@media (prefers-reduced-motion: no-preference)",
+    );
   });
 
   it("slides the switch thumb only without reduced motion; its colours always fade", () => {
@@ -262,19 +260,36 @@ describe("globals.css", () => {
     const forced = block("@media (forced-colors: active) {");
     for (const selector of [
       ".bg-highlight",
-      ".title-swipe",
+      ".month-swipe::before",
       ".bg-nav-indicator",
     ])
       expect(forced, selector).toContain(selector);
     expect(forced).toContain("background-color: Mark;");
     expect(forced).toContain("color: MarkText;");
     expect(forced).toContain("forced-color-adjust: none;");
-    // the closed month's dot stays filled: CanvasText, not the forced Canvas
-    expect(forced).toMatch(/\.size-status-dot\.bg-ink[^{]*\{[^}]*CanvasText/);
   });
 
-  it("swipes titles with the highlighter", () => {
-    expect(block("@utility title-swipe {")).toContain("var(--color-highlight)");
+  it("draws the current month's swipe with the highlighter, as a state (no draw-in)", () => {
+    const swipe = block("@utility month-swipe {");
+    expect(swipe).toContain("var(--color-highlight)");
+    expect(swipe).toContain("top: 44%;");
+    expect(swipe).toContain("bottom: 2%;");
+    expect(swipe).toContain("skewX(-10deg) rotate(-1.2deg)");
+    expect(swipe).not.toContain("animation");
+  });
+
+  it("gives the dock its level 1 and its hairline, surfaceContainerHigh in dark", () => {
+    const dock = block(".pocket-dock {");
+    expect(dock).toContain("var(--elevation-shadow-level1)");
+    expect(dock).toContain("var(--color-outline) 22%");
+    expect(dock).toContain("var(--color-surface-container-high)");
+    expect(dock).toContain("var(--color-on-surface-variant) 10%");
+  });
+
+  it("caps the dock's label at 1.15 times its size", () => {
+    expect(block(".pocket-dock-label {")).toContain(
+      "min(var(--text-label-medium), calc(12px * 1.15))",
+    );
   });
 });
 

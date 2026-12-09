@@ -15,7 +15,7 @@ import { IconButton } from "@/ui/system/icon-button";
 import { listboxMove } from "@/ui/system/listbox";
 import { typeAheadIndex } from "@/ui/system/menu-logic";
 import type { MonthListRow } from "./month-list-logic";
-import { HIGHLIGHTED, StatusDot } from "./month-parts";
+import { HIGHLIGHTED } from "./month-parts";
 
 export type MonthListProps = {
   open: boolean;
@@ -184,11 +184,21 @@ export function MonthList({
               )}
             >
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="flex items-center gap-2 text-body-large">
-                  <span className={cx(row.isCurrent && HIGHLIGHTED)}>
+                <span className="text-body-large">
+                  {/* The current month keeps the highlighter fill; a future
+                      one is in pencil (bars spec § Month states). */}
+                  <span
+                    className={cx(
+                      row.isCurrent && HIGHLIGHTED,
+                      // On the selected fill the slant stays, the colour is the row's.
+                      row.isFuture &&
+                        (row.selected || row.disabled
+                          ? "[font-variation-settings:var(--pencil-font-variation-settings)]"
+                          : "month-pencil"),
+                    )}
+                  >
                     {row.title}
                   </span>
-                  <StatusDot closed={row.closed} selected={row.selected} />
                 </span>
                 {row.range ? (
                   <span
@@ -205,7 +215,8 @@ export function MonthList({
                   </span>
                 ) : null}
               </span>
-              {row.closed ? (
+              {/* The state in words, the dot gone (bars spec § Web, month list). */}
+              {stateWord(row) ? (
                 <span
                   className={cx(
                     "text-label-medium",
@@ -216,7 +227,7 @@ export function MonthList({
                         : "text-on-surface-variant",
                   )}
                 >
-                  Clôturé
+                  {stateWord(row)}
                 </span>
               ) : null}
               {row.selected ? <Icon name="check" size={20} /> : null}
@@ -226,4 +237,12 @@ export function MonthList({
       </div>
     </dialog>
   );
+}
+
+/** _Clôturé_, _En cours_, _À venir_; nothing for an open past month. */
+function stateWord(row: MonthListRow): string | null {
+  if (row.closed) return "Clôturé";
+  if (row.isCurrent) return "En cours";
+  if (row.isFuture) return "À venir";
+  return null;
 }

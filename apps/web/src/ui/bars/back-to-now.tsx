@@ -1,0 +1,75 @@
+"use client";
+
+import { backToNowLabel } from "@pocket/shared";
+import Link from "next/link";
+import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
+import { Icon } from "@/ui/system/icon";
+import type { MonthNav } from "./month-heading";
+
+/** Where the current month is: a link, or the kit's button. */
+function toNow(
+  nav: MonthNav,
+):
+  | { href: string; onClick?: undefined }
+  | { href?: undefined; onClick: () => void } {
+  return nav.hrefFor
+    ? { href: nav.hrefFor(nav.current) }
+    : { onClick: () => nav.onChange?.(nav.current) };
+}
+
+/**
+ * The back-to-now accessory (bars spec § Back-to-now accessory): below
+ * 600px, a 40px tonal pill centred 12px above the dock, _Revenir à
+ * décembre_, while the page shows another month. It rises in (fade, 10px up).
+ * `data-back-to-now` makes room for it: the page's bottom padding and the
+ * snackbar's place (navigation-shell, snackbar).
+ */
+export function BackToNowAccessory({ nav }: { nav: MonthNav }) {
+  if (nav.month === nav.current) return null;
+  const label = backToNowLabel(nav.today, nav.rules);
+  const classes =
+    "pocket-accessory state-layer fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(3))] z-30 mx-auto flex h-month-capsule w-fit items-center gap-1.5 rounded-full bg-primary-container ps-3 pe-4 text-label-large text-on-primary-container shadow-level1 medium:hidden";
+  const content = (
+    <>
+      <Icon name="undo" size={20} />
+      {label}
+    </>
+  );
+  const to = toNow(nav);
+  return to.href !== undefined ? (
+    <Link data-back-to-now="" href={to.href} className={classes}>
+      {content}
+    </Link>
+  ) : (
+    <button
+      type="button"
+      data-back-to-now=""
+      onClick={to.onClick}
+      className={classes}
+    >
+      {content}
+    </button>
+  );
+}
+
+/**
+ * From 600px there is no dock to carry the accessory: the month row ends
+ * with the text button _Revenir à décembre_ (bars spec § Web).
+ */
+export function BackToNowButton({
+  nav,
+  className,
+}: {
+  nav: MonthNav;
+  className?: string;
+}) {
+  if (nav.month === nav.current) return null;
+  return (
+    <span className={cx("hidden medium:inline-flex", className)}>
+      <Button variant="text" {...toNow(nav)}>
+        {backToNowLabel(nav.today, nav.rules)}
+      </Button>
+    </span>
+  );
+}
