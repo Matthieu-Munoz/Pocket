@@ -558,6 +558,8 @@ function Refreshable({ children }: { children: ReactElement }) {
     <PocketHost style={styles.root}>
       <PullToRefreshBox
         isRefreshing={refreshing}
+        // Material centres the indicator; expo/ui's default is topStart.
+        contentAlignment="topCenter"
         onRefresh={onRefresh}
         indicator={{
           color: colors.primary,
