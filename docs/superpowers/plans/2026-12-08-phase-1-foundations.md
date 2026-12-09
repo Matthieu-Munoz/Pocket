@@ -494,3 +494,18 @@ expect(formatRange({ start: "2026-12-05", end: "2027-01-04" })).toBe(
 - [ ] **Step 1:** the Plan tab loads groups, lines and rules, builds a `PlanContext` (empty transactions, carried, closes; Phase 2 brings the cache), shows the month switcher, summary figures, groups with totals and lines with their schedule sentence, pencil style. Loading, empty and error states per plan.md.
 - [ ] **Step 2:** pure helpers (the context builder, the schedule sentence) get Vitest tests in `apps/mobile/src/ui/plan/*.test.ts` if the mobile package has a test runner; it doesn't today: add `"test": "vitest run"` and a minimal `vitest.config.ts` (node environment, only `*.test.ts`), and say so in the report.
 - [ ] **Step 3:** emulator screenshots light and dark of the Plan tab on the lane's seeded database (the emulator lock as in Task M3). Commit `feat(mobile): read-only Plan tab`.
+
+---
+
+## Gate (written 9 December, from git history)
+
+Phase 1 had no _Outcome_ sections; this is rebuilt from the commits on `phase-1` and the VPS's checkout history, for the next phase session.
+
+- **Waves.** 1a merged at `eb66670`, `6203c62`, `2328d24`, `b98d29b` (engine-schedule, web-kit, mobile-kit, api-plan), then the review fixes and contract requests (`0c467a0`). 1b merged at `25079cd` (mobile-plan-read) and `67a763c` (web-plan), then the orchestrator's fixes: a retried account save keeps the sheet's latest values, new pots, groups and lines take a client id once, setup steps 2 and 4 can be saved again after a failure, Plan lists only the lines the month plans, archived groups total up on web Plan.
+- **Checked.** The E2E that enters the example world's plan by hand and compares the Plan totals with the fixture (`26c5f59`), and `pnpm verify` now runs the Playwright E2E (`f2e7b19`).
+- **Not recorded.** The `pnpm verify` output, the screenshots, and the roadmap's gate itself: the owner entering their real plan on the web in about ten minutes. Treat that as still open.
+- **Superseded since.** Login, the session expiry handling and the 401 tests were removed on 8 December (`0003_drop_auth`, see the note under the title).
+
+## Shipped
+
+`phase-1` was merged into `main` as `e134ed8` and deployed on 8 December 2026 at 14:46 Paris time (the VPS checkout's reflog). No _Shipped_ line was written then. Phase 2 work was deployed over it the same day (see the Phase 2 plan).

@@ -8,10 +8,10 @@ Live at **https://pocket.matthieu-mnz.fr**. There is no login for now: the web a
 
 Read these before building a feature. Code follows them; when code and docs disagree, fix one of them in the same change.
 
-- [Product spec](docs/spec/README.md): what Pocket does and doesn't do, the vocabulary and how every number is computed, and the v1 [build order](docs/spec/04-v1-scope.md#build-order). The next phase is [M1. Foundations](docs/spec/04-v1-scope.md#m1-foundations).
+- [Product spec](docs/spec/README.md): what Pocket does and doesn't do, the vocabulary and how every number is computed, and the v1 [build order](docs/spec/04-v1-scope.md#build-order). M1 (foundations) and M2 (logging) are shipped; M3, _This month_ (Home answers "how much is left?"), is next.
 - [Design system](docs/design/README.md): direction, color, type, layout, shape, motion and haptics, icons, content and the French glossary, accessibility, components, patterns and every v1 screen. [`tokens.json`](docs/design/tokens.json) holds the canonical token values.
 - [Design system page](https://claude.ai/artifact/XR18s1gsEdNVsJTwsG9UpY) on claude.ai: the visual reference, with rendered tokens and live component previews. It is private to the owner's account; `docs/design/` is the source of truth.
-- [`docs/superpowers/`](docs/superpowers/): the motion design note and plan, kept as history.
+- [`docs/superpowers/`](docs/superpowers/): how v1 is built. `plans/` holds the [roadmap](docs/superpowers/plans/2026-12-08-v1-roadmap.md) (phases, frozen contracts, swarm protocol) and one plan per phase or wave, each ending with what shipped; `specs/` holds the design notes behind them (rebrand, motion, Google accounts); [`phase-sessions.md`](docs/superpowers/phase-sessions.md) says how a phase is run.
 
 ## Repo layout
 
@@ -46,15 +46,18 @@ cp .env.example .env && cp .env.example apps/web/.env.local
 cp apps/mobile/.env.example apps/mobile/.env
 pnpm db:up          # Postgres on localhost:54329
 pnpm db:migrate
+pnpm db:seed        # optional: replaces the dev data with the design's example world
 pnpm dev            # web on http://localhost:3000
 ```
 
 Android (with the web app running so the API is up):
 
 ```bash
-pnpm dev:mobile     # Metro; press "a" to open in the emulator (Expo Go)
-pnpm --filter @pocket/mobile android   # full native dev build (expo run:android)
+pnpm --filter @pocket/mobile android   # native dev build (expo run:android): use this one
+pnpm dev:mobile     # Metro only, for a dev build already installed (or Expo Go, see below)
 ```
+
+Use a dev build. Expo Go runs the JavaScript but none of the app's native parts: the quick-add launcher shortcut and the French locale (config plugins in `apps/mobile/plugins/`) and the high-contrast module (`apps/mobile/modules/pocket-contrast`). It is fine for a quick look at a screen, not for checking a feature.
 
 The emulator reaches your Mac at `10.0.2.2`, which `apps/mobile/.env` already uses. On a physical phone, set `EXPO_PUBLIC_API_URL` to your Mac's LAN IP or to the production URL.
 
@@ -92,9 +95,11 @@ In a lane, start the web app on its own port: `pnpm --filter @pocket/web exec ne
 GitHub Actions is intentionally not used. Run before every merge/deploy:
 
 ```bash
-pnpm verify            # lint, typecheck, tests, web build, Android bundle
-pnpm verify --docker   # + production Docker images
+pnpm verify            # see below
+pnpm verify --docker   # + both production images, migrated and started against a throwaway Postgres
 ```
+
+`pnpm verify` ([`scripts/verify.sh`](scripts/verify.sh)) runs, in order: a frozen install; the design tokens regenerated and compared with the committed ones; schema drift (`drizzle-kit generate` into a copy of `packages/db/drizzle/`, failing if `schema.ts` has no committed migration); no source file gitignored and no two modules that differ only in case; Biome; typecheck; the test database and every package's tests (never cached); the web build; the Playwright E2E; and the Android bundle (Metro).
 
 ## Production
 
@@ -104,7 +109,7 @@ Cloudflare (HTTPS) → Tunnel vps-main → cloudflared on VPS 51.77.145.211
 ```
 
 - One-time server setup: a dedicated `pocket-deploy` user, then [`deploy/setup-vps.sh`](deploy/setup-vps.sh) (clone to `/opt/pocket`, generated `.env.production`, daily DB backup) and a Cloudflare Tunnel route, see [`deploy/README.md`](deploy/README.md).
-- Deploy: push `main`, then `./deploy/deploy.sh`. The VPS pulls the commit, builds the images, runs migrations and restarts the web container.
+- Deploy: push `main`, then `./deploy/deploy.sh`. The VPS pulls the commit, tags the running images `:previous`, builds the new ones, backs up the database (`deploy/backup.sh`; a failed backup stops the deploy), runs migrations and restarts the web container. Backups, restore and rollback: [`deploy/README.md`](deploy/README.md).
 
 ### Android release builds
 
