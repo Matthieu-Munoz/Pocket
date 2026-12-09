@@ -255,4 +255,67 @@ test.describe
       await expect(amount).toBeVisible();
       await expect(page).toHaveURL(/\/add$/);
     });
+
+    test("compact direct load: saving leaves Plan usable", async ({ page }) => {
+      // A new tab: no referrer, no history to go back to.
+      await page.setViewportSize({ width: 375, height: 812 });
+      const before = (await transactions(page)).filter(
+        (t) => t.amount === 400,
+      ).length;
+      await page.goto("/add");
+      const dialog = page.getByRole("dialog", { name: "Nouvelle dépense" });
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole("button", { name: "4", exact: true }).click();
+      await dialog
+        .getByRole("button", { name: "Enregistrer", exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/plan$/);
+      await expect(page.getByText("Dépense enregistrée")).toBeVisible();
+      // The snackbar's undo is reachable: it deletes the expense.
+      await page
+        .getByRole("button", { name: "Annuler" })
+        .click({ timeout: 5_000 });
+      await expect
+        .poll(
+          async () =>
+            (await transactions(page)).filter((t) => t.amount === 400).length,
+        )
+        .toBe(before);
+      await expectPlanUsable(page);
+    });
+
+    test("compact direct load: Fermer then Abandonner leaves Plan usable", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto("/add");
+      const dialog = page.getByRole("dialog", { name: "Nouvelle dépense" });
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole("button", { name: "4", exact: true }).click();
+      await dialog.getByRole("button", { name: "Fermer" }).click();
+      await page.getByRole("button", { name: "Abandonner" }).click();
+      await expect(page).toHaveURL(/\/plan$/);
+      await expectPlanUsable(page);
+    });
   });
+
+/**
+ * Plan after Add left: nothing modal is left behind (a hidden `<dialog>`
+ * opened with showModal() makes the whole page inert). A Plan control takes
+ * focus and a click.
+ */
+async function expectPlanUsable(page: Page) {
+  await expect(page.getByRole("heading", { name: "Plan" })).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      [...document.querySelectorAll("dialog")].some((d) => d.open),
+    ),
+  ).toBe(false);
+  const button = page.getByRole("button", {
+    name: "Ajouter une ligne dans Logement",
+  });
+  await button.focus();
+  await expect(button).toBeFocused();
+  await button.click({ timeout: 5_000 });
+  await expect(page.getByLabel("Nom", { exact: true })).toBeVisible();
+}

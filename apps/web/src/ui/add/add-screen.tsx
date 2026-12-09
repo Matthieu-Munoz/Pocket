@@ -19,6 +19,7 @@ import {
   type SyntheticEvent,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -697,7 +698,11 @@ export function AddScreen({ data, params, container }: AddScreenProps) {
     <AddDialog
       titleId={`${uid}-title`}
       onCancel={onCancel}
-      onClose={() => leave()}
+      // Escape with nothing to lose closes the dialog itself; Add then
+      // leaves, unless it is already leaving (a save, _Abandonner_).
+      onClose={() => {
+        if (closing === null) leave();
+      }}
     >
       {content}
     </AddDialog>
@@ -717,6 +722,20 @@ function AddDialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Set while a `close` event Add caused itself is on its way.
+  const ownClose = useRef(false);
+  // Leaving keeps Add's route in an <Activity> (cacheComponents): hidden, not
+  // unmounted. A modal <dialog> left open there would keep the page it went
+  // to inert, so it closes as Activity hides it (Next's guide § Preserving
+  // UI state, Dialog). That `close` is not the person leaving: ignored.
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => {
+      if (!dialog?.open) return;
+      ownClose.current = true;
+      dialog.close();
+    };
+  }, []);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog || dialog.open) return;
@@ -729,7 +748,15 @@ function AddDialog({
       ref={ref}
       aria-labelledby={titleId}
       onCancel={onCancel}
-      onClose={onClose}
+      onClose={(event) => {
+        // `close` arrives a task later: the dialog may be open again by then
+        // (Strict Mode's second mount, Activity showing Add again).
+        if (ownClose.current) {
+          ownClose.current = false;
+          return;
+        }
+        if (!event.currentTarget.open) onClose();
+      }}
       className={cx(
         "pocket-dialog m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-surface p-0 text-on-surface",
         "medium:m-auto medium:h-auto medium:max-h-[calc(100dvh-3rem)] medium:w-[calc(100%-3rem)] medium:max-w-dialog-max-width medium:rounded-extra-large medium:bg-object medium:shadow-level3",
