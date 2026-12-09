@@ -223,6 +223,22 @@ describe("upsertTransaction: tags", () => {
   });
 });
 
+describe("upsertTransaction: tags never deadlock", () => {
+  it("two writes at once with the same new tags in opposite orders both succeed (20 runs)", async () => {
+    for (let run = 0; run < 20; run++) {
+      const a = `Alpha ${run}`;
+      const b = `Bravo ${run}`;
+      const results = await Promise.allSettled([
+        put(newId(), body({ tags: [a, b] })),
+        put(newId(), body({ tags: [b, a] })),
+      ]);
+      expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
+      const names = (await tagCount()).filter((n) => n.endsWith(` ${run}`));
+      expect(names).toEqual([a, b]);
+    }
+  });
+});
+
 describe("upsertTransaction: editing", () => {
   it("keeps source, before-Pocket and occurrence month on an automatic row", async () => {
     const loyer = await getTransaction(t.db, T.loyer);

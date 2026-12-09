@@ -384,27 +384,38 @@ async function closedNote(
 
 /**
  * The tag ids for `names`, creating the missing ones. Names equal but for
- * case are one tag, spelled as first stored (or first given).
+ * case are one tag, spelled as first stored (or first given). The missing
+ * ones go in one insert, in folded-name order: two writes creating the same
+ * tags lock them in the same order and can't deadlock.
  */
 async function resolveTags(db: DbOrTx, names: string[]): Promise<Id[]> {
-  const seen = new Set<string>();
-  const unique = names.filter((name) => {
+  const byKey = new Map<string, string>();
+  for (const name of names) {
     const key = name.toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  const ids: Id[] = [];
-  for (const name of unique) {
-    await db.insert(tags).values({ name }).onConflictDoNothing();
-    const [tag] = await db
-      .select({ id: tags.id })
-      .from(tags)
-      .where(sql`lower(${tags.name}) = lower(${name})`);
-    if (!tag) throw new Error(`Tag ${name} missing after insert`);
-    ids.push(tag.id);
+    if (!byKey.has(key)) byKey.set(key, name);
   }
-  return ids;
+  if (byKey.size === 0) return [];
+  const sorted = [...byKey.entries()].sort(([a], [b]) =>
+    a < b ? -1 : a > b ? 1 : 0,
+  );
+  await db
+    .insert(tags)
+    .values(sorted.map(([, name]) => ({ name })))
+    .onConflictDoNothing();
+  // Matched with Postgres' own lower(), like the unique index.
+  const given = sorted.map(([, name]) => name);
+  const rows = await db.execute<{ given: string; id: Id }>(
+    sql`select n.given, t.id from unnest(array[${sql.join(
+      given.map((name) => sql`${name}`),
+      sql`, `,
+    )}]::text[]) as n(given) join ${tags} t on lower(t.name) = lower(n.given)`,
+  );
+  const ids = new Map(rows.map((r) => [r.given, r.id]));
+  return [...byKey.values()].map((name) => {
+    const id = ids.get(name);
+    if (!id) throw new Error(`Tag ${name} missing after insert`);
+    return id;
+  });
 }
 
 async function tagIdsOf(db: DbOrTx, id: Id): Promise<Set<Id>> {
