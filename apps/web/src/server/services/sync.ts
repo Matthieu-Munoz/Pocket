@@ -1,5 +1,6 @@
 // POST sync (roadmap §2.4; phase 2 plan, Task S2; hardening plan, Decisions):
-// the phone's queue, applied in order through the transactions service.
+// the phone's queue, applied in order through the transactions service, and
+// the due items' (phase 3 plan, Task A3) through the due service.
 //
 // - One batch at a time: the batch runs in one DB transaction that first
 //   takes `pg_advisory_xact_lock(SYNC_LOCK_KEY)`, so two batches (a resend
@@ -15,8 +16,7 @@
 //     `rejected` `conflict` (23505, 23503) or `invalid`, recorded;
 //   - anything else (a deadlock, a lost connection, a bug) answers `rejected`
 //     `invalid` without a ledger row, so a resend tries it again.
-// - Kinds not implemented yet (`due.validate`, `due.skip`, `transfer.done`),
-//   unknown kinds and ops their schema refuses answer `invalid` without
+// - Kinds not implemented yet (`transfer.done`), unknown kinds and ops their schema refuses answer `invalid` without
 //   reaching the service; they write nothing and aren't recorded, so the same
 //   op can go through once its kind exists.
 // - A batch holds at most SYNC_BATCH_MAX ops (400 above).
@@ -38,6 +38,7 @@ import {
 import { z } from "zod";
 import { type DbOrTx, pgCode, ServiceError } from "@/server/api";
 import { ensureAutomaticLogged } from "./automatic";
+import { skipDue, validateDue } from "./due";
 import {
   deleteTransaction,
   restoreTransaction,
@@ -59,6 +60,8 @@ const SUPPORTED_KINDS = new Set<string>([
   "tx.upsert",
   "tx.delete",
   "tx.restore",
+  "due.validate",
+  "due.skip",
 ]);
 
 /**
@@ -76,7 +79,17 @@ export const syncBatchSchema = z.object({
 /** One op as the route hands it over: its id checked, the rest checked here. */
 export type SyncOpInput = z.output<typeof syncBatchSchema>["ops"][number];
 
-type TxOp = Extract<SyncOp, { kind: "tx.upsert" | "tx.delete" | "tx.restore" }>;
+type TxOp = Extract<
+  SyncOp,
+  {
+    kind:
+      | "tx.upsert"
+      | "tx.delete"
+      | "tx.restore"
+      | "due.validate"
+      | "due.skip";
+  }
+>;
 
 async function storedResult(db: DbOrTx, opId: Id): Promise<SyncResult | null> {
   const [row] = await db
@@ -94,8 +107,12 @@ async function write(db: DbOrTx, op: TxOp, today: IsoDate): Promise<void> {
     });
   } else if (op.kind === "tx.delete") {
     await deleteTransaction(db, op.id, { clientOpId: op.opId });
-  } else {
+  } else if (op.kind === "tx.restore") {
     await restoreTransaction(db, op.id, { clientOpId: op.opId });
+  } else if (op.kind === "due.validate") {
+    await validateDue(db, op.body, { today, clientOpId: op.opId });
+  } else {
+    await skipDue(db, op.body, { today });
   }
 }
 

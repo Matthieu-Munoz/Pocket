@@ -273,24 +273,9 @@ describe("runSync: rejected ops", () => {
     }
   });
 
+  // due.validate and due.skip are applied since phase 3 (due.test.ts).
   it("kinds not implemented yet answer invalid, unsupported, and aren't recorded", async () => {
     const ops: SyncOp[] = [
-      {
-        opId: newId(),
-        kind: "due.validate",
-        body: {
-          lineId: L.electricite,
-          month: "2026-12" as MonthKey,
-          amount: 6800,
-          accountId: A.compteCourant,
-          date: today,
-        },
-      },
-      {
-        opId: newId(),
-        kind: "due.skip",
-        body: { lineId: L.electricite, month: "2026-12" as MonthKey },
-      },
       {
         opId: newId(),
         kind: "transfer.done",

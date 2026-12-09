@@ -3,7 +3,16 @@
 // statuses, error bodies, and answers that parse with the contract.
 import type { Db } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
-import { type ApiRouteName, apiRoutes, ERROR_MESSAGES } from "@pocket/shared";
+import {
+  type ApiRouteName,
+  apiRoutes,
+  ERROR_MESSAGES,
+  type MonthKey,
+  monthClosedMessage,
+  newId,
+  VALIDATION_MESSAGES,
+} from "@pocket/shared";
+import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import {
   afterAll,
   beforeAll,
@@ -31,6 +40,8 @@ type Handler = (
 const ROUTES = {
   monthsList: () => import("./route"),
   monthSummary: () => import("./[month]/summary/route"),
+  dueValidate: () => import("../due/validate/route"),
+  dueSkip: () => import("../due/skip/route"),
 } satisfies Partial<Record<ApiRouteName, () => Promise<unknown>>>;
 type Key = keyof typeof ROUTES;
 
@@ -103,5 +114,80 @@ describe("GET months/:month/summary", () => {
     });
     expect(malformed.status).toBe(400);
     expect(malformed.json).toMatchObject({ error: { code: "invalid" } });
+  });
+});
+
+const A = exampleIds.accounts;
+const L = exampleIds.lines;
+const NOV = "2026-11" as MonthKey;
+
+describe("POST due/validate", () => {
+  const body = (fields: Record<string, unknown> = {}) => ({
+    lineId: L.electricite,
+    month: "2026-12",
+    amount: 7120,
+    accountId: A.compteCourant,
+    date: "2026-12-10",
+    ...fields,
+  });
+
+  it("201 when it logs the item, 200 with the stored row for the same transaction id", async () => {
+    const transactionId = newId();
+    const first = await call("dueValidate", { body: body({ transactionId }) });
+    expect(first.status).toBe(201);
+    const parsed = apiRoutes.dueValidate.response.parse(first.json);
+    expect(parsed.transaction).toMatchObject({
+      id: transactionId,
+      source: "due",
+      countsFor: "2026-12",
+    });
+    const again = await call("dueValidate", { body: body({ transactionId }) });
+    expect(again).toEqual({ status: 200, json: first.json });
+  });
+
+  it("a date after today is a 400; a closed month a 409", async () => {
+    const future = await call("dueValidate", {
+      body: body({ date: "2026-12-11" }),
+    });
+    expect(future).toEqual({
+      status: 400,
+      json: {
+        error: { code: "invalid", message: VALIDATION_MESSAGES.futureDate },
+      },
+    });
+    const closed = await call("dueValidate", {
+      body: body({ month: "2026-11" }),
+    });
+    expect(closed).toEqual({
+      status: 409,
+      json: {
+        error: { code: "conflict", message: monthClosedMessage(NOV) },
+      },
+    });
+  });
+});
+
+describe("POST due/skip", () => {
+  it("answers the override of 0 and the amount before", async () => {
+    const res = await call("dueSkip", {
+      body: { lineId: L.electricite, month: "2026-12" },
+    });
+    expect(res.status).toBe(200);
+    expect(apiRoutes.dueSkip.response.parse(res.json)).toMatchObject({
+      override: { lineId: L.electricite, month: "2026-12", amount: 0 },
+      previous: null,
+    });
+  });
+
+  it("a closed month is a 409 with the month's name", async () => {
+    const res = await call("dueSkip", {
+      body: { lineId: L.electricite, month: "2026-11" },
+    });
+    expect(res).toEqual({
+      status: 409,
+      json: {
+        error: { code: "conflict", message: monthClosedMessage(NOV) },
+      },
+    });
   });
 });
