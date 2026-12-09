@@ -13,8 +13,10 @@ file="$OUT/pocket-$(date +%Y%m%d-%H%M%S).sql.gz"
 # night never leaves an empty dump that looks like a backup.
 tmp="$file.partial"
 trap 'rm -f "$tmp"' EXIT
+# </dev/null: `exec` forwards stdin even with -T. Under deploy.sh the remote
+# script itself is stdin (ssh ... bash -s), which pg_dump would swallow.
 docker compose -f compose.prod.yml --env-file .env.production exec -T db \
-  pg_dump -U pocket -d pocket --clean --if-exists | gzip > "$tmp"
+  pg_dump -U pocket -d pocket --clean --if-exists </dev/null | gzip > "$tmp"
 mv "$tmp" "$file"
 find "$OUT" -name 'pocket-*.sql.gz' -mtime +14 -delete
 echo "Backup written: $file"

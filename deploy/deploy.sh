@@ -22,6 +22,9 @@ fi
 echo "Deploying $VERSION to $HOST:$DIR"
 ssh "$HOST" bash -s -- "$DIR" "$VERSION" <<'REMOTE'
 set -euo pipefail
+# This script is bash's stdin (ssh ... bash -s): any command below that reads
+# stdin would swallow the rest of it, and the deploy would stop silently with
+# exit 0. Every docker and script call gets </dev/null.
 cd "$1"
 export APP_VERSION="$2"
 compose() { docker compose -f compose.prod.yml --env-file .env.production "$@"; }
@@ -58,7 +61,7 @@ for service in web migrate; do
 done
 
 # 2. Build the new images while the old ones still serve.
-compose build
+compose build </dev/null
 
 # 3. Back up before the migrate container runs. Only a first deploy (no
 #    database volume yet) has nothing to dump. Otherwise the database is
@@ -72,18 +75,25 @@ fi
 if ! docker volume inspect "${project}_db-data" >/dev/null 2>&1; then
   echo "No ${project}_db-data volume: first deploy, nothing to back up."
 else
-  compose up -d --wait db ||
+  compose up -d --wait db </dev/null ||
     { echo "The database did not start: deploy stopped before migrating." >&2; exit 1; }
-  POCKET_DIR="$1" deploy/backup.sh ||
+  POCKET_DIR="$1" deploy/backup.sh </dev/null ||
     { echo "The backup failed: deploy stopped before migrating." >&2; exit 1; }
 fi
 # --- end of steps ---
 
 # 4. Migrate, then swap the web container.
-compose up -d --no-build --wait --remove-orphans
+compose up -d --no-build --wait --remove-orphans </dev/null
 docker image prune -f >/dev/null
 compose ps
 REMOTE
 
 echo "Checking https://pocket.matthieu-mnz.fr/api/health"
-curl -fsS https://pocket.matthieu-mnz.fr/api/health && echo
+health="$(curl -fsS https://pocket.matthieu-mnz.fr/api/health)"
+echo "$health"
+# A deploy that stopped early on the VPS still exits 0 over ssh if its last
+# command did: only the version production reports proves the swap happened.
+if [[ "$health" != *"\"version\":\"$VERSION\""* ]]; then
+  echo "Production does not report $VERSION: the deploy did not complete." >&2
+  exit 1
+fi
