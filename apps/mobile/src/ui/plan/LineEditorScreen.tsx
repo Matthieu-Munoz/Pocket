@@ -43,6 +43,7 @@ import { textStyle } from "../fonts";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
 import { useSharedMonth } from "../shared-month";
+import { subscriptionsRoute } from "../subscriptions/row-tap";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
@@ -195,9 +196,7 @@ function LineEditor({
     (c) => c.month === month && c.reopenedAt === null,
   );
 
-  const [start, setStart] = useState(() =>
-    initialForm(data, line, groupId, current),
-  );
+  const [start] = useState(() => initialForm(data, line, groupId, current));
   const [form, setForm] = useState(start);
   const [errors, setErrors] = useState<LineErrors>({});
   const [submitted, setSubmitted] = useState(false);
@@ -320,16 +319,17 @@ function LineEditor({
           patch: () => api.linesPatch({ params: { id: lineId }, body }),
         });
       }
-      // Saved: nothing left to discard, so the leave guard lets it go.
-      setStart(form);
       haptic("confirm");
     };
     try {
       // Closes on the write (~50 ms); Plan catches up when the refresh lands.
+      // Saved, the editor leaves as it is, every field still off: `leave`
+      // turns the guard off itself, and resetting the form or `saving` here
+      // re-rendered it for a frame or two (fields on, the scope's radios
+      // over _Fréquence_) before the pop.
       await writeThenLeave(write, leave, refreshBehind);
     } catch (error) {
       setFormError(writeErrorMessage(error));
-    } finally {
       setSaving(false);
     }
   };
@@ -492,7 +492,9 @@ function LineEditor({
             current={current}
             moreOpen={moreOpen}
             onMoreOpen={setMoreOpen}
-            onShowSubscriptions={() => router.push("/subscriptions")}
+            onShowSubscriptions={() =>
+              router.push(subscriptionsRoute(line?.id ?? null))
+            }
             amountLabel={
               scopeShown && scope === "month"
                 ? overrideAmountLabel(month, current)

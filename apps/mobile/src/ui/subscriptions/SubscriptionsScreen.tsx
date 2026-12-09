@@ -1,7 +1,8 @@
 // Abonnements on Android (subscriptions.md § Android layout): pushed from
 // Plan's `autorenew`, a small top app bar with back. The totals (pencil),
-// the rows by monthly equivalent, each opening its line editor, and the
-// footer sentence. Read from the cache, so it reads offline as online;
+// the rows by monthly equivalent, each opening its line editor (the line
+// whose editor pushed the page goes back to it: `subscriptionRowTap`), and
+// the footer sentence. Read from the cache, so it reads offline as online;
 // before the first cache arrives, two blocks and three skeleton rows.
 import { SUBSCRIPTIONS_COPY } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
@@ -14,6 +15,7 @@ import { amountTextStyle, textStyle } from "../fonts";
 import { EmptyState } from "../pocket/EmptyState";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useTheme } from "../theme";
+import { subscriptionRowTap } from "./row-tap";
 import { SubscriptionRowItem } from "./SubscriptionRowItem";
 import {
   type SubscriptionsView,
@@ -25,10 +27,17 @@ function goBack() {
   else router.replace("/plan");
 }
 
-const openLine = (id: string) =>
-  router.push({ pathname: "/plan/line/[id]", params: { id } });
+function openLine(id: string, from: string | undefined) {
+  const tap = subscriptionRowTap({
+    lineId: id,
+    from,
+    canGoBack: router.canGoBack(),
+  });
+  if (tap.kind === "back") router.back();
+  else router.push({ pathname: "/plan/line/[id]", params: { id: tap.id } });
+}
 
-export function SubscriptionsScreen() {
+export function SubscriptionsScreen({ from }: { from?: string }) {
   const { data } = useLocalData();
   const view = data ? subscriptionsView(data, deviceToday()) : null;
   return (
@@ -38,7 +47,7 @@ export function SubscriptionsScreen() {
       ) : view.kind === "none" ? (
         <NoSubscriptions />
       ) : (
-        <SubscriptionsList view={view} />
+        <SubscriptionsList view={view} from={from} />
       )}
     </Screen>
   );
@@ -51,8 +60,10 @@ function NoSubscriptions() {
 
 function SubscriptionsList({
   view,
+  from,
 }: {
   view: Extract<SubscriptionsView, { kind: "list" }>;
+  from: string | undefined;
 }) {
   const theme = useTheme();
   const { totals, note } = view;
@@ -107,7 +118,7 @@ function SubscriptionsList({
           <SubscriptionRowItem
             key={item.row.lineId}
             item={item}
-            onPress={() => openLine(item.row.lineId)}
+            onPress={() => openLine(item.row.lineId, from)}
           />
         ))}
       </View>

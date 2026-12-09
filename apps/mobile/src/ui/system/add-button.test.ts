@@ -1,11 +1,13 @@
 import { brandPocket, pocketPath } from "@pocket/shared";
-import { size, space } from "@pocket/tokens";
+import { size, space, type as typeScale } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { themeFor } from "../theme-map";
 import {
   ADD_BUTTON_EXTENDED_LABEL,
   addButtonBar,
   addButtonExtendedWidth,
+  addButtonLabelClip,
+  addButtonLabelFrame,
   addButtonLabelLeft,
   addButtonLook,
   addButtonPocket,
@@ -108,6 +110,59 @@ describe("the extended Add button", () => {
       width: addButtonShape(56).bar.width,
     });
     expect(addButtonBar(132)).toEqual({ left: 8, width: 116 });
+  });
+});
+
+describe("addButtonLabelClip (the label stays inside the pocket)", () => {
+  const left = addButtonLabelLeft();
+
+  it("ends the label's room at the pocket's right edge at every width", () => {
+    for (const width of [56, 70, 90, 110, 132]) {
+      expect(left + addButtonLabelClip(width)).toBe(width);
+    }
+  });
+
+  it("leaves the whole label showing once extended, and past it in the overshoot", () => {
+    const label = 63;
+    const full = addButtonExtendedWidth(label);
+    expect(addButtonLabelClip(full)).toBeGreaterThanOrEqual(label);
+    expect(addButtonLabelClip(full + 6)).toBeGreaterThan(
+      addButtonLabelClip(full),
+    );
+  });
+
+  it("is never negative (the spring undershoots the 56dp pocket)", () => {
+    expect(addButtonLabelClip(40)).toBe(0);
+  });
+});
+
+describe("addButtonLabelFrame (the label is cut only at the right)", () => {
+  const shape = addButtonShape(size.fab);
+  const { clip, room } = addButtonLabelFrame();
+  const buttonHeight = size.fab + shape.barRoom;
+
+  it("centers the label on add's line", () => {
+    const addMiddle = shape.icon.top + size.icon / 2;
+    expect(clip.top + room.top + room.height / 2).toBe(addMiddle);
+    expect(clip.left).toBe(addButtonLabelLeft());
+  });
+
+  it("keeps the label whole top and bottom at a 200% font scale (10-accessibility)", () => {
+    // labelLarge at 200% is a 40dp line, taller than add's 24dp row. The
+    // room caps the text's height (Yoga measures it at most as tall as its
+    // row, and the TextView clips to its bounds), and the clip box cuts
+    // whatever leaves it: the line must fit in both.
+    for (const scale of [1, 1.3, 2]) {
+      const line = typeScale.labelLarge.lineHeight * scale;
+      expect(line).toBeLessThanOrEqual(room.height);
+    }
+    expect(room.top).toBeGreaterThanOrEqual(0);
+    expect(room.top + room.height).toBeLessThanOrEqual(clip.height);
+  });
+
+  it("stays inside the button's box (bar room included)", () => {
+    expect(clip.top).toBeGreaterThanOrEqual(0);
+    expect(clip.top + clip.height).toBeLessThanOrEqual(buttonHeight);
   });
 });
 

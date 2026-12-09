@@ -46,9 +46,44 @@ export const COLLAPSE_AFTER_DP = 8;
 const COLLAPSED = brandPocket(size.fab);
 const EXTENDED = { topRadius: 16, depth: size.fab / 4 };
 
+const LABEL_LEFT = space[4] + size.icon + space[3];
+
 /** Where the label starts: after `add`, which stays where the collapsed pocket centers it. */
 export function addButtonLabelLeft(): number {
-  return space[4] + size.icon + space[3];
+  return LABEL_LEFT;
+}
+
+/**
+ * How much of the label shows at `width`: up to the pocket's right edge, so
+ * nothing shows past it while the button folds and extends (the label's
+ * fade is faster than the width, but not over at every frame).
+ */
+export function addButtonLabelClip(width: number): number {
+  "worklet";
+  return Math.max(0, width - LABEL_LEFT);
+}
+
+export type AddButtonLabelFrame = {
+  /** The box that cuts the label at the pocket's right edge (its width follows the fold). */
+  clip: { top: number; left: number; height: number };
+  /** The row inside it the label centers in: centered on `add`'s line. */
+  room: { top: number; height: number };
+};
+
+/**
+ * Where the extended label is laid out and cut: the clip box is the button's
+ * full height (bar room included), so it cuts the label only at the right;
+ * the label centers in the pocket's body (56dp), which is centered on
+ * `add`'s line, so a 200% font scale (a 40dp line) fits whole
+ * (10-accessibility). A row as tall as `add` (24dp) would cap the text's
+ * height and cut it at the bottom.
+ */
+export function addButtonLabelFrame(): AddButtonLabelFrame {
+  const shape = addButtonShape(size.fab);
+  return {
+    clip: { top: 0, left: LABEL_LEFT, height: size.fab + shape.barRoom },
+    room: { top: shape.barRoom, height: size.fab },
+  };
 }
 
 /** The extended width for a label `labelWidth` wide: `space.4`, add, `space.3`, label, `space.4`. */

@@ -5,14 +5,15 @@
 // name is always _Ajouter une dépense_. Never disabled on Android: offline it
 // still opens Add.
 //
-// `extended` (Home): the wide pocket with `add` and _Dépense_. It folds to
-// the 56dp brand pocket when `collapsed` (after a scroll down, `scrollFold`)
-// and extends again: the width on `spring.spatial.default`, the label fading
-// on `spring.effects.fast`, the pocket redrawn from `pocketPath` at each width
-// (`addButtonPocket`). Reduced motion: the new form at once. Collapsed, a
-// long-press shows the name as a plain tooltip.
+// `extended` (Home and Activity): the wide pocket with `add` and _Dépense_.
+// It folds to the 56dp brand pocket when `collapsed` (after a scroll down,
+// `useScrollFold`) and extends again: the width on `spring.spatial.default`,
+// the label fading on `spring.effects.fast` and clipped at the pocket's right
+// edge (`addButtonLabelClip`), the pocket redrawn from `pocketPath` at each
+// width (`addButtonPocket`). Reduced motion: the new form at once. Collapsed,
+// a long-press shows the name as a plain tooltip.
 import { motion, size } from "@pocket/tokens";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   type SharedValue,
@@ -30,10 +31,13 @@ import {
   ADD_BUTTON_EXTENDED_LABEL,
   addButtonBar,
   addButtonExtendedWidth,
-  addButtonLabelLeft,
+  addButtonLabelClip,
+  addButtonLabelFrame,
   addButtonLook,
   addButtonPocket,
   addButtonShape,
+  type ScrollFold,
+  scrollFold,
 } from "./add-button";
 import { Icon } from "./Icon";
 import { PressBase } from "./PressBase";
@@ -52,6 +56,7 @@ export type AddButtonProps = {
 };
 
 const SHAPE = addButtonShape(size.fab);
+const LABEL = addButtonLabelFrame();
 const WIDTH = springFor(motion.expressive.spatialDefault);
 const FADE = springFor(motion.expressive.effectsFast);
 /** Room the label is measured in: wider than _Dépense_ at any font scale. */
@@ -61,6 +66,31 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 export function AddButton(props: AddButtonProps) {
   return props.extended ? <ExtendedAddButton {...props} /> : <Fab {...props} />;
+}
+
+const UNFOLDED: ScrollFold = { collapsed: false, lastY: 0, anchorY: 0 };
+
+/**
+ * The extended button's fold for one list: pass `onScrollY` to its
+ * `ScreenScrollView` and `collapsed` to the button. `reset` extends it again
+ * for a list that starts over at the top.
+ */
+export function useScrollFold(): {
+  collapsed: boolean;
+  onScrollY: (y: number) => void;
+  reset: () => void;
+} {
+  const fold = useRef<ScrollFold>(UNFOLDED);
+  const [collapsed, setCollapsed] = useState(false);
+  const onScrollY = useCallback((y: number) => {
+    fold.current = scrollFold(fold.current, y);
+    setCollapsed(fold.current.collapsed);
+  }, []);
+  const reset = useCallback(() => {
+    fold.current = UNFOLDED;
+    setCollapsed(false);
+  }, []);
+  return { collapsed, onScrollY, reset };
 }
 
 function Fab({ label, onPress, testID }: AddButtonProps) {
@@ -126,6 +156,11 @@ function ExtendedAddButton({
     return addButtonBar(width);
   });
   const text = useAnimatedStyle(() => ({ opacity: fade.value }));
+  const clip = useAnimatedStyle(() => ({
+    width: addButtonLabelClip(
+      size.fab + (fullWidth.value - size.fab) * progress.value,
+    ),
+  }));
   // The drawing is as wide as the extended pocket plus the spring's overshoot.
   const drawn = full + size.fab / 4;
 
@@ -162,24 +197,26 @@ function ExtendedAddButton({
         <View style={styles.icon} pointerEvents="none">
           <Icon name="add" color={look.content} />
         </View>
-        <View
-          style={styles.labelRoom}
+        <Animated.View
+          style={[styles.labelClip, clip]}
           pointerEvents="none"
           importantForAccessibility="no-hide-descendants"
         >
-          <Animated.View style={text}>
-            <Text
-              numberOfLines={1}
-              onLayout={(e) => {
-                const w = Math.ceil(e.nativeEvent.layout.width);
-                if (w !== labelWidth) setLabelWidth(w);
-              }}
-              style={[textStyle("labelLarge"), { color: look.content }]}
-            >
-              {ADD_BUTTON_EXTENDED_LABEL}
-            </Text>
-          </Animated.View>
-        </View>
+          <View style={styles.labelRoom}>
+            <Animated.View style={text}>
+              <Text
+                numberOfLines={1}
+                onLayout={(e) => {
+                  const w = Math.ceil(e.nativeEvent.layout.width);
+                  if (w !== labelWidth) setLabelWidth(w);
+                }}
+                style={[textStyle("labelLarge"), { color: look.content }]}
+              >
+                {ADD_BUTTON_EXTENDED_LABEL}
+              </Text>
+            </Animated.View>
+          </View>
+        </Animated.View>
       </PressBase>
     </Animated.View>
   );
@@ -251,13 +288,23 @@ const styles = StyleSheet.create({
     top: SHAPE.icon.top,
     left: SHAPE.icon.left,
   },
-  // The label centered on add's line, above the arc; laid out in a wide room
-  // so it measures at its own width.
+  // The label cut at the pocket's right edge (its width follows the fold),
+  // never at the top or bottom: the box is the button's full height...
+  labelClip: {
+    position: "absolute",
+    top: LABEL.clip.top,
+    height: LABEL.clip.height,
+    left: LABEL.clip.left,
+    overflow: "hidden",
+  },
+  // ...and the label centered on add's line inside it, in a room as tall as
+  // the pocket's body (a 200% font scale fits) and wide, so it measures at
+  // its own width.
   labelRoom: {
     position: "absolute",
-    top: SHAPE.icon.top,
-    height: size.icon,
-    left: addButtonLabelLeft(),
+    top: LABEL.room.top,
+    left: 0,
+    height: LABEL.room.height,
     width: LABEL_ROOM,
     flexDirection: "row",
     alignItems: "center",
