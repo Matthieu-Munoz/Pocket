@@ -39,3 +39,4 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a native build: `npx expo run:android` locally (Pocket is Android only; there is no EAS development profile or dev client).
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+- `apps/mobile/.env` wins over the shell: SDK 58's dev bundle spreads `.env` over `process.env`, so `EXPO_PUBLIC_API_URL=… npx expo start` still talks to the server `.env` names. Run the server on the port in `.env`, or edit the worktree's `.env`, then check that the first `GET /api/bootstrap` shows up in that server's log.
