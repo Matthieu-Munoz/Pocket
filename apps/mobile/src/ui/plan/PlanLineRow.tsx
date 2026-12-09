@@ -7,6 +7,7 @@
 // line editor comes later, so the row isn't a button.
 import {
   type Group,
+  type InstalmentView,
   lineMeta,
   maxDrop,
   type PlannedLine,
@@ -40,10 +41,16 @@ export function PlanLineRow({
   options,
   divider,
   onPress,
+  instalment = null,
 }: {
   planned: PlannedLine;
   group: Group;
   options: ScheduleContext;
+  /**
+   * A _paiement en plusieurs fois_: its compact progress (_2 paiements sur
+   * 4_) is the meta (plan.md § Instalment purchase).
+   */
+  instalment?: InstalmentView | null;
   /** A hairline under the row, inset to the text (Plan's long lists). */
   divider: boolean;
   /** Opens the line editor (the whole row is the button). */
@@ -77,7 +84,11 @@ export function PlanLineRow({
     <Pressable
       accessible
       accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={spokenLineLabel(planned, options)}
+      accessibilityLabel={
+        instalment
+          ? `${spokenLineLabel(planned, options).replace(/\.$/, "")}, ${instalment.title}.`
+          : spokenLineLabel(planned, options)
+      }
       disabled={!onPress}
       onPress={onPress}
       android_ripple={
@@ -107,26 +118,32 @@ export function PlanLineRow({
           {stacked ? null : amount}
         </View>
         {stacked ? amount : null}
-        <View style={styles.metaRow}>
-          <Text
-            onTextLayout={onMetaLayout}
-            style={[textStyle("bodyMedium"), styles.meta, { color: muted }]}
-          >
-            {shown.lead}
+        {instalment ? (
+          <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+            {instalment.title}
           </Text>
-          {shown.modeIcon ? <MetaIcon name={shown.modeIcon} /> : null}
-          {shown.rest ? (
+        ) : (
+          <View style={styles.metaRow}>
             <Text
               onTextLayout={onMetaLayout}
               style={[textStyle("bodyMedium"), styles.meta, { color: muted }]}
             >
-              {shown.rest}
+              {shown.lead}
             </Text>
-          ) : null}
-          {shown.icons.map((icon) => (
-            <MetaIcon key={icon} name={icon} />
-          ))}
-        </View>
+            {shown.modeIcon ? <MetaIcon name={shown.modeIcon} /> : null}
+            {shown.rest ? (
+              <Text
+                onTextLayout={onMetaLayout}
+                style={[textStyle("bodyMedium"), styles.meta, { color: muted }]}
+              >
+                {shown.rest}
+              </Text>
+            ) : null}
+            {shown.icons.map((icon) => (
+              <MetaIcon key={icon} name={icon} />
+            ))}
+          </View>
+        )}
       </View>
       {divider ? (
         <View

@@ -70,6 +70,7 @@ import { ArrivalScope, Arrive } from "./Arrival";
 import { monthDirection, SKELETON_AFTER_MS } from "./choreography";
 import { addLineIn, notStartedYet, PLAN_COPY } from "./copy";
 import { EmptyGroup, GroupHeader } from "./GroupHeader";
+import { instalmentViewOf } from "./instalments";
 import { BAR_MENU_ANCHOR, type MenuItem, OverflowMenu } from "./OverflowMenu";
 import { PlanLineRow } from "./PlanLineRow";
 import { PlanSkeleton } from "./PlanSkeleton";
@@ -199,6 +200,14 @@ export function PlanScreen() {
         groups={[
           [
             { label: PLAN_COPY.newLine, onPress: guard(() => newLine()) },
+            {
+              label: PLAN_COPY.instalment,
+              onPress: guard(() => router.push("/plan/instalment/new")),
+            },
+            {
+              label: PLAN_COPY.setAside,
+              onPress: guard(() => router.push("/plan/set-aside/new")),
+            },
             {
               label: PLAN_COPY.newGroup,
               onPress: guard(() => openGroup("new")),
@@ -574,6 +583,11 @@ function PlanContent({
                           planned={p}
                           group={section.group}
                           options={options}
+                          instalment={
+                            data
+                              ? instalmentViewOf(p.line, data, today, "compact")
+                              : null
+                          }
                           divider={j < section.lines.length - 1}
                           onPress={() =>
                             router.push({
