@@ -17,6 +17,7 @@ import { listLines } from "@/server/services/lines";
 import { listMonths } from "@/server/services/months";
 import { listPots } from "@/server/services/pots";
 import { getSettingsResponse } from "@/server/services/settings";
+import { transactionsOnInstalmentLines } from "@/server/services/transactions";
 import { serverToday } from "@/server/today";
 
 export type PlanData = Awaited<ReturnType<typeof loadPlanData>>;
@@ -40,6 +41,7 @@ export async function loadPlanData() {
     archived,
     accounts,
     pots,
+    instalmentTransactions,
   ] = await Promise.all([
     getSettingsResponse(db),
     listGroups(db, {}),
@@ -48,6 +50,8 @@ export async function loadPlanData() {
     listLines(db, { archived: true }),
     listAccounts(db, {}),
     listPots(db, {}),
+    // Every live row on an instalment line, whatever its month (instalmentProgress).
+    transactionsOnInstalmentLines(db),
   ]);
   // Before step 1 there is no rule yet: calendar months until one is chosen.
   const rules: MonthStartRule[] =
@@ -81,5 +85,6 @@ export async function loadPlanData() {
     overrides: [...active.overrides, ...archived.overrides],
     accounts,
     pots,
+    instalmentTransactions,
   };
 }

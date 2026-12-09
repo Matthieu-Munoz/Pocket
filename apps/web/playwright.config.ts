@@ -23,14 +23,19 @@ export default defineConfig({
   },
   // plan.spec.ts needs the fresh database (it runs Premiers pas) and leaves
   // the example plan behind; the other specs run on that plan, after it.
-  // home.spec.ts and bars.spec.ts run in a second pass (scripts/e2e.ts sets
+  // home.spec.ts, bars.spec.ts and Phase 4's pot specs run in a second pass (scripts/e2e.ts sets
   // E2E_HOME) on the seeded example world with the clock pinned to 10
   // December 2026.
   projects: process.env.E2E_HOME
     ? [
         {
           name: "home",
-          testMatch: ["bars.spec.ts", "home.spec.ts"],
+          testMatch: [
+            "bars.spec.ts",
+            "home.spec.ts",
+            "plan-instalments.spec.ts",
+            "pot-flows.spec.ts",
+          ],
           use: { ...devices["Desktop Chrome"] },
         },
       ]
@@ -47,6 +52,8 @@ export default defineConfig({
             "plan.spec.ts",
             "home.spec.ts",
             "bars.spec.ts",
+            "plan-instalments.spec.ts",
+            "pot-flows.spec.ts",
           ],
           dependencies: ["first-run"],
           use: { ...devices["Desktop Chrome"] },
