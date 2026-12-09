@@ -7,7 +7,7 @@
 //
 // Singular forms (_1 opération pas encore envoyée_, _1 opération n’a pas pu
 // être envoyée._) follow 09-content's plurals; the doc only lists the plural.
-import type { Id, Transaction } from "@pocket/shared";
+import { DEVICE_MESSAGES, type Id, type Transaction } from "@pocket/shared";
 import type { SyncStatus } from "@/data/sync";
 import {
   type MetaPart,
@@ -76,12 +76,18 @@ export function syncStatusView(s: SyncStatus): SyncStatusView | null {
         opensSheet: false,
       };
     case "failed":
-      // The phone's storage failing before anything was queued: no count
-      // to give, the component's name (_Synchronisation_), and the sheet
-      // still offers _Réessayer_.
+      // The phone's storage failing (`storageTrouble`) says so in its own
+      // words (09-content § Errors), the badge counting what failed with it;
+      // the stored queue still unread, there may be nothing to count. A
+      // failed status with no count otherwise falls back to the component's
+      // name. The sheet offers _Réessayer_ either way.
       return {
         icon: "sync_problem",
-        label: s.failed > 0 ? couldNotSend(s.failed) : SYNC_COPY.name,
+        label: s.storageTrouble
+          ? DEVICE_MESSAGES.storage
+          : s.failed > 0
+            ? couldNotSend(s.failed)
+            : SYNC_COPY.name,
         badge: s.failed > 0 ? { count: s.failed, tone: "error" } : null,
         spinning: false,
         opensSheet: true,
@@ -162,6 +168,16 @@ export function syncRowText(row: PendingRow, ctx: RowContext): RowText {
     `, ${lowerFirst(words)}, $1.`,
   );
   return { ...text, lines, spoken };
+}
+
+/**
+ * The line under the sheet's title: the storage message while the phone
+ * can't read or store its queue (09-content § Errors: sync sheet rows and
+ * badge), else none. Rows set aside as unreadable (`unreadable`) have no
+ * copy of their own and say nothing more.
+ */
+export function sheetNotice(status: SyncStatus): string | null {
+  return status.storageTrouble ? DEVICE_MESSAGES.storage : null;
 }
 
 /**

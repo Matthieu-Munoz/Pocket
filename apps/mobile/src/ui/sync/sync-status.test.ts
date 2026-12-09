@@ -4,6 +4,7 @@ import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
 import { joinParts, rowContext } from "../activity/days";
 import {
   pendingRows,
+  sheetNotice,
   sheetRetry,
   syncRowText,
   syncSheetOpen,
@@ -67,6 +68,57 @@ describe("syncStatusView", () => {
       spinning: false,
       opensSheet: true,
     });
+  });
+
+  it("the phone's storage failing says so, never _0 opérations…_", () => {
+    // The stored queue still unread: failed with nothing to count.
+    expect(
+      syncStatusView({
+        state: "failed",
+        queued: 0,
+        failed: 0,
+        storageTrouble: true,
+      }),
+    ).toEqual({
+      icon: "sync_problem",
+      label: "Le téléphone n’a pas pu l’enregistrer. Réessaie.",
+      badge: null,
+      spinning: false,
+      opensSheet: true,
+    });
+    // What was queued meanwhile failed with it: the badge counts those.
+    expect(
+      syncStatusView({
+        state: "failed",
+        queued: 0,
+        failed: 2,
+        storageTrouble: true,
+      }),
+    ).toEqual({
+      icon: "sync_problem",
+      label: "Le téléphone n’a pas pu l’enregistrer. Réessaie.",
+      badge: { count: 2, tone: "error" },
+      spinning: false,
+      opensSheet: true,
+    });
+  });
+});
+
+describe("sheetNotice: the sheet's line under its title", () => {
+  it("the storage message while the phone's storage fails", () => {
+    expect(
+      sheetNotice({
+        state: "failed",
+        queued: 0,
+        failed: 0,
+        storageTrouble: true,
+        unreadable: 3,
+      }),
+    ).toBe("Le téléphone n’a pas pu l’enregistrer. Réessaie.");
+  });
+  it("nothing otherwise", () => {
+    expect(sheetNotice({ state: "failed", queued: 0, failed: 2 })).toBe(null);
+    expect(sheetNotice({ state: "offline", queued: 1, failed: 0 })).toBe(null);
   });
 });
 

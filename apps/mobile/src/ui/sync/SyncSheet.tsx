@@ -1,7 +1,8 @@
 // The sheet _Pas encore envoyées_ (pocket-components § Sync status; patterns
 // § Sync status): the operations still on the phone as transaction rows,
 // failed ones first, with _Réessayer_ when any failed or the status is
-// failed (`sheetRetry`). A queued delete is a
+// failed (`sheetRetry`). While the phone's storage fails, a line under the
+// title says so (`sheetNotice`). A queued delete is a
 // row that says _dépense supprimée_ (`syncRowText`). A row opens its
 // transaction screen (where a failed one shows its reason); a deletion
 // doesn't. The sheet stays open while _Réessayer_ sends.
@@ -32,6 +33,7 @@ import { useTheme } from "../theme";
 import {
   type PendingRow,
   SYNC_COPY,
+  sheetNotice,
   sheetRetry,
   syncRowText,
 } from "./sync-status";
@@ -59,6 +61,7 @@ export function SyncSheet({
     [data, today],
   );
   const retryAction = sheetRetry(status, rows);
+  const notice = sheetNotice(status);
   // Full height minus the status bar, the handle's 48dp and the title's row.
   const maxHeight =
     height - insets.top - size.touchTarget - size.topAppBarSmall;
@@ -95,6 +98,17 @@ export function SyncSheet({
             >
               {SYNC_COPY.sheetTitle}
             </Text>
+            {notice ? (
+              <Text
+                style={[
+                  textStyle("bodyMedium"),
+                  styles.notice,
+                  { color: colors.onSurfaceVariant },
+                ]}
+              >
+                {notice}
+              </Text>
+            ) : null}
             <ScrollView style={{ maxHeight }}>
               {rows.map((row) => (
                 <TransactionRow
@@ -132,6 +146,7 @@ export function SyncSheet({
 const styles = StyleSheet.create({
   host: { position: "absolute", width: 0, height: 0 },
   title: { paddingHorizontal: space[6], paddingBottom: space[2] },
+  notice: { paddingHorizontal: space[6], paddingBottom: space[2] },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
