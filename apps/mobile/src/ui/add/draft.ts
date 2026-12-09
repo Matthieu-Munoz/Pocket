@@ -52,6 +52,8 @@ export type Draft = {
   toAccountId: Id | null;
   toPotId: Id | null;
   date: IsoDate;
+  /** The person picked the date (even _Aujourd’hui_): a new day no longer moves it. */
+  dateByHand: boolean;
   /** A month chosen by hand; null follows the counts-for rule. */
   countsFor: MonthKey | null;
   description: string;
@@ -137,6 +139,7 @@ export function newDraft(i: {
     toAccountId: null,
     toPotId: null,
     date: i.today,
+    dateByHand: false,
     countsFor: null,
     description: "",
     tags: [],
@@ -244,10 +247,25 @@ export function setDate(
   return { draft: next, error: null };
 }
 
+/** The date sheet: a date the person picked, kept on a new day (`withSaveDay`). */
+export function pickDate(
+  draft: Draft,
+  date: IsoDate,
+  today: IsoDate,
+  ctx?: DraftContext,
+): { draft: Draft; error: string | null } {
+  const result = setDate(draft, date, today, ctx);
+  return result.error
+    ? result
+    : { ...result, draft: { ...result.draft, dateByHand: true } };
+}
+
 /**
- * Add read today when it opened (`opened`); a draft still dated that day is
- * saved on the day it is saved (`today`): _Aujourd’hui_ opened at 23:59 and
- * saved at 00:01 is the new day. A date picked by hand stays.
+ * Add last read today as `opened`; a draft still on that default date
+ * follows the day (`today`), at save and when the app comes back to the
+ * foreground or the screen gets focus: _Aujourd’hui_ opened at 23:59 and
+ * saved at 00:01 is the new day. A date the person picked stays, even
+ * _Aujourd’hui_ (`dateByHand`).
  */
 export function withSaveDay(
   draft: Draft,
@@ -255,7 +273,8 @@ export function withSaveDay(
   today: IsoDate,
   ctx: DraftContext,
 ): Draft {
-  if (today === opened || draft.date !== opened) return draft;
+  if (draft.dateByHand || today === opened || draft.date !== opened)
+    return draft;
   return setDate(draft, today, today, ctx).draft;
 }
 
@@ -536,6 +555,7 @@ export function draftFromTransaction(
     toAccountId: tx.toAccountId,
     toPotId: tx.toPotId,
     date: tx.date,
+    dateByHand: true,
     countsFor:
       tx.countsFor !== null && tx.countsFor !== automatic ? tx.countsFor : null,
     description: tx.description ?? "",

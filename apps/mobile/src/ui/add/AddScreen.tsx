@@ -18,9 +18,20 @@ import {
   todayIn,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { router, useNavigation, usePreventRemove } from "expo-router";
+import {
+  router,
+  useFocusEffect,
+  useNavigation,
+  usePreventRemove,
+} from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, BackHandler, StyleSheet, View } from "react-native";
+import {
+  AccessibilityInfo,
+  AppState,
+  BackHandler,
+  StyleSheet,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalData } from "@/data/local";
 import { deleteTransaction, saveTransaction } from "@/data/mutations";
@@ -55,10 +66,10 @@ import {
   keyPress,
   monthRules,
   newDraft,
+  pickDate,
   selectLine,
   setAccount,
   setCountsFor,
-  setDate,
   setDescription,
   setRefund,
   setTags,
@@ -140,7 +151,9 @@ export function AddScreen({ params }: { params: AddParams }) {
   useEffect(() => {
     OFFLINE.status(syncStatus);
   }, [syncStatus]);
-  const [today] = useState(() => todayIn(POCKET_TIME_ZONE, new Date()));
+  const [today, setToday] = useState(() =>
+    todayIn(POCKET_TIME_ZONE, new Date()),
+  );
   const { data: stored } = useLocalData();
   // Setup may not have set a start day yet: months then start on the 1st.
   const data = useMemo(
@@ -169,6 +182,29 @@ export function AddScreen({ params }: { params: AddParams }) {
     }),
   );
   const [start, setStart] = useState<Draft>(draft);
+
+  // Today is read again when the app comes back to the foreground and when
+  // Add gets focus: a draft still on its default date follows the new day
+  // (`withSaveDay`; a date picked by hand stays, and an edit keeps its own).
+  const latest = useRef({ today, ctx, editing });
+  latest.current = { today, ctx, editing };
+  const refreshToday = useCallback(() => {
+    const { today: before, ctx: c, editing: isEdit } = latest.current;
+    const now = todayIn(POCKET_TIME_ZONE, new Date());
+    if (now === before) return;
+    latest.current = { ...latest.current, today: now };
+    setToday(now);
+    if (isEdit) return;
+    setDraft((d) => withSaveDay(d, before, now, c));
+    setStart((d) => withSaveDay(d, before, now, c));
+  }, []);
+  useFocusEffect(refreshToday);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshToday();
+    });
+    return () => sub.remove();
+  }, [refreshToday]);
   // `?edit=` on an adjustment (Correct balance edits it) or on nothing there:
   // Add doesn't open on it, it closes at once.
   const [refused, setRefused] = useState(false);
@@ -614,7 +650,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           today={today}
           yesterday={addDays(today, -1)}
           onPick={(picked) =>
-            setDraft((d) => setDate(d, picked, today, ctx).draft)
+            setDraft((d) => pickDate(d, picked, today, ctx).draft)
           }
           onClose={() => setSheet(null)}
         />

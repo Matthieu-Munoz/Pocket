@@ -26,6 +26,7 @@ import {
   keyPress,
   monthRules,
   newDraft,
+  pickDate,
   selectLine,
   setAccount,
   setCountsFor,
@@ -593,8 +594,23 @@ describe("today is read when saving (U3)", () => {
   });
 
   it("a date picked by hand stays", () => {
-    const yesterday = setDate(fresh(), d("2026-12-09"), opened, ctx).draft;
+    const yesterday = pickDate(fresh(), d("2026-12-09"), opened, ctx).draft;
     expect(withSaveDay(yesterday, opened, now, ctx).date).toBe(d("2026-12-09"));
+  });
+
+  it("Aujourd’hui picked by hand stays too (fix round)", () => {
+    const draft = fresh();
+    expect(draft.dateByHand).toBe(false);
+    const picked = pickDate(draft, opened, opened, ctx).draft;
+    expect(picked.dateByHand).toBe(true);
+    expect(withSaveDay(picked, opened, now, ctx).date).toBe(opened);
+  });
+
+  it("the app back in the foreground on a new day moves the default date", () => {
+    // AddScreen re-reads today on foreground and focus; the draft follows.
+    const moved = withSaveDay(fresh(), opened, now, ctx);
+    expect(moved.date).toBe(now);
+    expect(moved.dateByHand).toBe(false);
   });
 
   it("the same day changes nothing", () => {
