@@ -20,15 +20,30 @@ export const test = base.extend<{ app: Page }>({
 export async function expectAccessible(page: Page, label: string) {
   // A dialog or field still fading in blends its colours with the page, and
   // axe would measure the blend: wait for every running animation and
-  // transition to finish first (reduced motion keeps the fades).
-  await page.evaluate(() =>
-    Promise.all(
-      document
+  // transition to finish first (reduced motion keeps the fades). Something
+  // that mounts after hydration (Home's banner reads its dismissal from
+  // localStorage) starts its fade later: wait until two frames in a row
+  // start nothing new.
+  await page.evaluate(async () => {
+    const frame = () =>
+      new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    for (let quiet = 0; quiet < 2; ) {
+      await frame();
+      await frame();
+      const running = document
         .getAnimations()
-        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
-  );
+        .filter(
+          (a) =>
+            a.effect?.getTiming().iterations !== Infinity &&
+            a.playState !== "finished",
+        );
+      if (running.length === 0) quiet++;
+      else {
+        quiet = 0;
+        await Promise.all(running.map((a) => a.finished.catch(() => null)));
+      }
+    }
+  });
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .exclude("nextjs-portal")
