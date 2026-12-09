@@ -90,9 +90,53 @@ serves at `/pocket.apk`. The folder is created by `setup-vps.sh` and by the
 script; it must exist before the web container starts, or Docker creates it
 owned by root and uploads fail. Until an APK is published, `/pocket.apk` is a 404.
 
-Backups: `deploy/backup.sh` (run by cron). Restore:
+Each deploy, before it migrates, tags the images that were running as
+`pocket-web:previous` and `pocket-migrate:previous` and runs
+`deploy/backup.sh`. If the backup fails, the deploy stops before anything
+changed.
+
+## 5. Backups and restore
+
+`deploy/backup.sh` writes `/opt/pocket-backups/pocket-YYYYMMDD-HHMMSS.sql.gz`
+every night at 03:15 (cron) and before each deploy's migration; dumps older
+than 14 days are deleted. A dump drops each table before recreating it
+(`pg_dump --clean --if-exists`), so it restores over the live database. On
+the VPS, from `/opt/pocket`:
 
 ```bash
+ls -t /opt/pocket-backups/                # newest first
+docker compose -f compose.prod.yml --env-file .env.production stop web
 gunzip -c /opt/pocket-backups/pocket-XXXX.sql.gz | \
-  docker compose -f compose.prod.yml --env-file .env.production exec -T db psql -U pocket -d pocket
+  docker compose -f compose.prod.yml --env-file .env.production exec -T db \
+  psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction
+docker compose -f compose.prod.yml --env-file .env.production start web
 ```
+
+`--single-transaction` makes the restore all or nothing. Stopping `web`
+first keeps writes out while it runs.
+
+## 6. Rollback
+
+A deploy that broke the app is undone on the VPS, from `/opt/pocket`, by
+putting back the images it replaced:
+
+```bash
+docker tag pocket-web:previous pocket-web:latest
+docker tag pocket-migrate:previous pocket-migrate:latest
+# the commit the previous image was built from (its APP_VERSION):
+docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' \
+  pocket-web:previous | grep APP_VERSION
+git checkout --quiet --detach <that commit>       # keeps compose.prod.yml in step
+docker compose -f compose.prod.yml --env-file .env.production up -d --no-build --wait
+curl -fsS http://127.0.0.1:3500/api/health        # the old version
+```
+
+The old migrate image finds nothing to apply (Drizzle only applies
+migrations newer than the last one recorded), so the database keeps the new
+schema. That is fine when the deploy added nothing the old code can't read.
+If it ran a migration the old code can't use, also restore the backup the
+deploy took just before (section 5: the newest dump written before the
+deploy). The dump puts back Drizzle's migration list too; a table the new
+migration created is not in the dump and stays, so drop it before deploying
+that migration again. Keep `:previous` until the new version has been checked: the next
+deploy overwrites it.
