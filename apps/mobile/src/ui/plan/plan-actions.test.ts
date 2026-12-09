@@ -1,0 +1,124 @@
+import type { Group, Id, Line, Transaction } from "@pocket/shared";
+import { describe, expect, it, vi } from "vitest";
+import {
+  countLineOperations,
+  groupDeletable,
+  groupLookChanged,
+  groupNameError,
+  groupWriteBody,
+  newGroupLook,
+  recreateLineBody,
+} from "./plan-actions";
+
+const group = (id: string, color: Group["color"], archived = false): Group =>
+  ({
+    id: id as Id,
+    name: id,
+    icon: "cottage",
+    color,
+    sortOrder: 0,
+    archivedAt: archived ? "2026-12-01T00:00:00.000Z" : null,
+    createdAt: "2026-12-01T00:00:00.000Z",
+    updatedAt: "2026-12-01T00:00:00.000Z",
+  }) as Group;
+
+describe("countLineOperations (the delete dialog's count)", () => {
+  it("pages through the line's transactions", async () => {
+    const page = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ id: `t${i}` })) as Transaction[];
+    const transactionsList = vi
+      .fn()
+      .mockResolvedValueOnce({ transactions: page(500), nextCursor: "c1" })
+      .mockResolvedValueOnce({ transactions: page(12), nextCursor: null });
+    await expect(
+      countLineOperations({ transactionsList }, "l1" as Id),
+    ).resolves.toBe(512);
+    expect(transactionsList).toHaveBeenNthCalledWith(1, {
+      query: { lineId: ["l1"], limit: 500 },
+    });
+    expect(transactionsList).toHaveBeenNthCalledWith(2, {
+      query: { lineId: ["l1"], limit: 500, cursor: "c1" },
+    });
+  });
+
+  it("no operation: 0", async () => {
+    const transactionsList = vi
+      .fn()
+      .mockResolvedValue({ transactions: [], nextCursor: null });
+    await expect(
+      countLineOperations({ transactionsList }, "l1" as Id),
+    ).resolves.toBe(0);
+  });
+});
+
+describe("recreateLineBody (undo of a delete)", () => {
+  it("keeps the id and the fields, not the timestamps", () => {
+    const line = {
+      id: "l1",
+      name: "Loyer",
+      amount: 78000,
+      createdAt: "x",
+      updatedAt: "y",
+      archivedAt: null,
+    } as unknown as Line;
+    expect(recreateLineBody(line)).toEqual({
+      id: "l1",
+      name: "Loyer",
+      amount: 78000,
+    });
+  });
+});
+
+describe("group editor drafts (plan.md § Group editor)", () => {
+  it("a new group takes the next unused color", () => {
+    expect(newGroupLook([group("a", "ardoise"), group("b", "bleuet")])).toEqual(
+      { name: "", icon: "cottage", color: "lagon" },
+    );
+  });
+
+  it("archived groups don't hold a color", () => {
+    expect(
+      newGroupLook([group("a", "ardoise"), group("b", "bleuet", true)]).color,
+    ).toBe("bleuet");
+  });
+
+  it("asks for a name", () => {
+    expect(groupNameError("  ")).toBe("Donne un nom à ce groupe");
+    expect(groupNameError("Vacances")).toBeNull();
+  });
+
+  it("knows when nothing changed", () => {
+    const look = {
+      name: "Logement",
+      icon: "cottage",
+      color: "ardoise" as const,
+    };
+    expect(groupLookChanged(look, { ...look })).toBe(false);
+    expect(groupLookChanged(look, { ...look, name: "Logement " })).toBe(true);
+    expect(groupLookChanged(look, { ...look, color: "lagon" })).toBe(true);
+  });
+
+  it("writes the trimmed name; a new group goes last", () => {
+    const look = {
+      name: " Vacances ",
+      icon: "flight",
+      color: "lagon" as const,
+    };
+    expect(
+      groupWriteBody(look, [group("a", "ardoise"), group("b", "olive")]),
+    ).toEqual({
+      name: "Vacances",
+      icon: "flight",
+      color: "lagon",
+      sortOrder: 2,
+    });
+  });
+
+  it("a group can be deleted only with no lines at all", () => {
+    const lines = [
+      { groupId: "a", archivedAt: "2026-11-01T00:00:00.000Z" },
+    ] as unknown as Line[];
+    expect(groupDeletable("a" as Id, lines)).toBe(false);
+    expect(groupDeletable("b" as Id, lines)).toBe(true);
+  });
+});

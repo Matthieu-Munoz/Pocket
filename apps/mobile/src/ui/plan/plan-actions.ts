@@ -1,0 +1,82 @@
+// What Plan's write flows need besides the API calls themselves (plan.md §
+// Archive and delete, § Group editor): the delete dialog's operation count,
+// the body that undoes a delete, and the group editor's draft rules. Pure,
+// with the API passed in.
+import {
+  type ApiClient,
+  type Group,
+  type GroupColor,
+  type Id,
+  type Line,
+  SCHEMA_MESSAGES,
+} from "@pocket/shared";
+import { type GroupLook, nextGroupColor } from "./group-style";
+
+/** The largest page the transactions list serves. */
+const PAGE = 500;
+
+/**
+ * How many operations a line has, every month included (the phone's cache
+ * holds 13): _Ses 46 opérations passeront hors plan._ Online only.
+ */
+export async function countLineOperations(
+  api: Pick<ApiClient, "transactionsList">,
+  lineId: Id,
+): Promise<number> {
+  let count = 0;
+  let cursor: string | null = null;
+  do {
+    const query: { lineId: Id[]; limit: number; cursor?: string } = {
+      lineId: [lineId],
+      limit: PAGE,
+    };
+    if (cursor) query.cursor = cursor;
+    const page: { transactions: unknown[]; nextCursor: string | null } =
+      await api.transactionsList({ query });
+    count += page.transactions.length;
+    cursor = page.nextCursor;
+  } while (cursor);
+  return count;
+}
+
+/** The create body that puts a deleted line back, same id (_Annuler_). */
+export function recreateLineBody(line: Line) {
+  const { createdAt: _c, updatedAt: _u, archivedAt: _a, ...fields } = line;
+  return fields;
+}
+
+/** _Nouveau groupe_: no name yet, the next unused color (02-color § Group colors). */
+export function newGroupLook(groups: readonly Group[]): GroupLook {
+  const used: GroupColor[] = groups
+    .filter((g) => g.archivedAt === null)
+    .map((g) => g.color);
+  return { name: "", icon: "cottage", color: nextGroupColor(used) };
+}
+
+/** _Donne un nom à ce groupe_ when the name is blank. */
+export function groupNameError(name: string): string | null {
+  return name.trim() === "" ? SCHEMA_MESSAGES.groupName : null;
+}
+
+export function groupLookChanged(start: GroupLook, now: GroupLook): boolean {
+  return (
+    start.name !== now.name ||
+    start.icon !== now.icon ||
+    start.color !== now.color
+  );
+}
+
+/** A new group's body: the trimmed name, last in the plan's order. */
+export function groupWriteBody(look: GroupLook, groups: readonly Group[]) {
+  return {
+    name: look.name.trim(),
+    icon: look.icon,
+    color: look.color,
+    sortOrder: groups.length,
+  };
+}
+
+/** A group can be deleted only when it has no lines, archived ones included. */
+export function groupDeletable(groupId: Id, lines: readonly Line[]): boolean {
+  return !lines.some((l) => l.groupId === groupId);
+}

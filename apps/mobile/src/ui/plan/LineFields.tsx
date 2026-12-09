@@ -1,0 +1,348 @@
+// The line editor's fields on Android (plan.md § Line editor, § Fields by
+// kind), shared by the full-screen editor and setup's quick line sheet:
+// _Nom_, _Genre_ (radio group), _Groupe_, _Montant_, _Fréquence_ and its
+// month, the day for dated kinds, the kind's own switches, then _Plus
+// d’options_ expanding in place: _À partir de_ / _Jusqu’à_, _Automatique_,
+// _Report_, _Compte par défaut_. The state and its checks are `line-form`'s.
+import {
+  type AccountWithBalance,
+  addMonths,
+  capitalize,
+  DATED_LINE_KINDS,
+  FREQUENCIES,
+  FREQUENCY_LABELS,
+  type Frequency,
+  type Group,
+  type LineKind,
+  type MonthKey,
+  monthName,
+  monthsBetween,
+  type PotWithBalance,
+} from "@pocket/shared";
+import { space } from "@pocket/tokens";
+import { type ReactNode, useMemo } from "react";
+import { StyleSheet, View } from "react-native";
+import { AmountField } from "../system/AmountField";
+import { Button } from "../system/Button";
+import { RadioGroup } from "../system/RadioGroup";
+import { SelectField } from "../system/SelectField";
+import { Switch } from "../system/Switch";
+import { TextField } from "../system/TextField";
+import { PLAN_COPY as C } from "./copy";
+import {
+  defaultAutomatic,
+  type LineErrors,
+  type LineForm,
+  monthOptions,
+} from "./line-form";
+
+const KIND_OPTIONS: { value: LineKind; label: string }[] = [
+  { value: "income", label: C.kindIncome },
+  { value: "bill", label: C.kindBill },
+  { value: "spending", label: C.kindSpending },
+  { value: "savings", label: C.kindSavings },
+];
+
+const DAY_LABELS: Partial<Record<LineKind, string>> = {
+  income: C.receivedOn,
+  bill: C.debitedOn,
+  savings: C.paidOn,
+};
+
+/** Weekly is for day-to-day spending only (plan.md § Fields by kind). */
+function frequencyOptions(kind: LineKind) {
+  return FREQUENCIES.filter((f) => f !== "weekly" || kind === "spending").map(
+    (f) => ({ value: f, label: FREQUENCY_LABELS[f] }),
+  );
+}
+
+const MONTH_OF_YEAR = Array.from({ length: 12 }, (_, i) => ({
+  value: String(i + 1),
+  label: capitalize(monthName(i + 1, "long")),
+}));
+
+const NO_END = "none";
+
+export type LineFieldsProps = {
+  form: LineForm;
+  update: (patch: Partial<LineForm>) => void;
+  errors: LineErrors;
+  readOnly: boolean;
+  groups: readonly Group[];
+  accounts: readonly AccountWithBalance[];
+  pots: readonly PotWithBalance[];
+  current: MonthKey;
+  moreOpen: boolean;
+  onMoreOpen: (open: boolean) => void;
+  /** Between _Montant_ and _Fréquence_: the scope radio of an edited line. */
+  afterAmount?: ReactNode;
+  /** _Montant différent pour décembre_ while the scope is this month only. */
+  amountLabel?: string;
+};
+
+export function LineFields({
+  form,
+  update,
+  errors,
+  readOnly,
+  groups,
+  accounts,
+  pots,
+  current,
+  moreOpen,
+  onMoreOpen,
+  afterAmount,
+  amountLabel,
+}: LineFieldsProps) {
+  const dated = DATED_LINE_KINDS.includes(form.kind);
+  const usablePots = pots.filter((p) => p.archivedAt === null);
+  const payingAccounts = accounts.filter(
+    (a) => a.kind !== "loan" && a.archivedAt === null,
+  );
+  const months = useMemo(() => {
+    const values = [
+      form.startMonth,
+      form.endMonth,
+      form.firstMonth,
+      form.onceMonth,
+    ].filter((m): m is MonthKey => m !== null);
+    const sorted = [
+      addMonths(current, -24),
+      ...values,
+      addMonths(current, 36),
+    ].sort();
+    const lo = sorted[0] ?? current;
+    const hi = sorted[sorted.length - 1] ?? current;
+    return monthOptions(
+      current,
+      monthsBetween(lo, current),
+      monthsBetween(current, hi),
+    );
+  }, [
+    current,
+    form.startMonth,
+    form.endMonth,
+    form.firstMonth,
+    form.onceMonth,
+  ]);
+  const set = (patch: Partial<LineForm>) => {
+    if (!readOnly) update(patch);
+  };
+
+  return (
+    <View style={styles.fields}>
+      <TextField
+        label={C.name}
+        value={form.name}
+        readOnly={readOnly}
+        errorText={errors.name ?? null}
+        onChangeText={(name) => set({ name })}
+      />
+      <RadioGroup<LineKind>
+        legend={C.kind}
+        options={KIND_OPTIONS}
+        value={form.kind}
+        onChange={(kind) =>
+          set({
+            kind,
+            // Compatible values stay: between dated kinds, _Automatique_ too.
+            automatic:
+              DATED_LINE_KINDS.includes(kind) && dated
+                ? form.automatic
+                : defaultAutomatic(kind),
+            frequency:
+              kind !== "spending" && form.frequency === "weekly"
+                ? "monthly"
+                : form.frequency,
+            potId:
+              kind === "savings"
+                ? (form.potId ?? usablePots[0]?.id ?? null)
+                : form.potId,
+          })
+        }
+      />
+      <SelectField
+        label={C.group}
+        value={form.groupId === "" ? null : form.groupId}
+        options={groups.map((g) => ({ value: g.id as string, label: g.name }))}
+        errorText={errors.groupId ?? null}
+        disabled={readOnly}
+        onChange={(groupId) => set({ groupId })}
+      />
+      <AmountField
+        label={amountLabel ?? C.amount}
+        value={form.amount}
+        main
+        disabled={readOnly}
+        errorText={errors.amount ?? null}
+        onChange={(amount, amountError) => set({ amount, amountError })}
+      />
+      {afterAmount}
+      <SelectField<Frequency>
+        label={C.frequency}
+        value={form.frequency}
+        options={frequencyOptions(form.kind)}
+        errorText={errors.frequency ?? null}
+        disabled={readOnly}
+        onChange={(frequency) => set({ frequency })}
+      />
+      {form.frequency === "yearly" ? (
+        <SelectField
+          label={C.month}
+          value={String(form.yearMonth)}
+          options={MONTH_OF_YEAR}
+          disabled={readOnly}
+          onChange={(m) => set({ yearMonth: Number(m) })}
+        />
+      ) : null}
+      {form.frequency === "every2" ||
+      form.frequency === "every3" ||
+      form.frequency === "every6" ? (
+        <SelectField<MonthKey>
+          label={C.firstMonth}
+          value={form.firstMonth}
+          options={months}
+          errorText={errors.anchorMonth ?? null}
+          disabled={readOnly}
+          onChange={(firstMonth) => set({ firstMonth })}
+        />
+      ) : null}
+      {form.frequency === "once" ? (
+        <SelectField<MonthKey>
+          label={C.month}
+          value={form.onceMonth}
+          options={months}
+          errorText={errors.anchorMonth ?? null}
+          disabled={readOnly}
+          onChange={(onceMonth) => set({ onceMonth })}
+        />
+      ) : null}
+      {dated ? (
+        <View style={styles.day}>
+          <TextField
+            label={DAY_LABELS[form.kind] ?? C.debitedOn}
+            value={form.dueDay}
+            keyboardType="number-pad"
+            maxLength={2}
+            readOnly={readOnly}
+            supportingText={C.dayOfMonth}
+            errorText={errors.dueDay ?? null}
+            onChangeText={(dueDay) => set({ dueDay })}
+          />
+        </View>
+      ) : null}
+      {form.kind === "savings" ? (
+        <SelectField
+          label={C.toPot}
+          value={form.potId}
+          options={usablePots.map((p) => ({
+            value: p.id as string,
+            label: p.name,
+          }))}
+          errorText={errors.potId ?? null}
+          disabled={readOnly || usablePots.length === 0}
+          onChange={(potId) => set({ potId })}
+        />
+      ) : null}
+      {form.kind === "bill" ? (
+        <>
+          <Switch
+            label={C.subscription}
+            checked={form.subscription}
+            disabled={readOnly}
+            onChange={(subscription) => set({ subscription })}
+          />
+          <Switch
+            label={C.paidFromPot}
+            checked={form.paidFromPotId !== null}
+            disabled={readOnly || usablePots.length === 0}
+            onChange={(on) =>
+              set({ paidFromPotId: on ? (usablePots[0]?.id ?? null) : null })
+            }
+          />
+          {form.paidFromPotId !== null ? (
+            <SelectField
+              label={C.pot}
+              value={form.paidFromPotId}
+              options={usablePots.map((p) => ({
+                value: p.id as string,
+                label: p.name,
+              }))}
+              disabled={readOnly}
+              onChange={(paidFromPotId) => set({ paidFromPotId })}
+            />
+          ) : null}
+        </>
+      ) : null}
+      <View style={styles.more}>
+        <Button
+          variant="text"
+          icon={moreOpen ? "expand_less" : "expand_more"}
+          label={C.moreOptions}
+          onPress={() => onMoreOpen(!moreOpen)}
+        />
+      </View>
+      {moreOpen ? (
+        <>
+          {form.frequency !== "once" ? (
+            <>
+              <SelectField<MonthKey>
+                label={C.from}
+                value={form.startMonth}
+                options={months}
+                disabled={readOnly}
+                onChange={(startMonth) => set({ startMonth })}
+              />
+              <SelectField<string>
+                label={C.until}
+                value={form.endMonth ?? NO_END}
+                options={[{ value: NO_END, label: C.noEnd }, ...months]}
+                errorText={errors.endMonth ?? null}
+                disabled={readOnly}
+                onChange={(m) =>
+                  set({ endMonth: m === NO_END ? null : (m as MonthKey) })
+                }
+              />
+            </>
+          ) : null}
+          {dated ? (
+            <Switch
+              label={C.automatic}
+              supportingText={C.automaticHelp}
+              checked={form.automatic}
+              disabled={readOnly}
+              onChange={(automatic) => set({ automatic })}
+            />
+          ) : null}
+          {form.kind === "spending" ? (
+            <Switch
+              label={C.rollover}
+              checked={form.rollover}
+              disabled={readOnly}
+              onChange={(rollover) => set({ rollover })}
+            />
+          ) : null}
+          {payingAccounts.length > 0 ? (
+            <SelectField
+              label={C.defaultAccount}
+              value={form.defaultAccountId ?? payingAccounts[0]?.id ?? null}
+              options={payingAccounts.map((a) => ({
+                value: a.id as string,
+                label: a.name,
+              }))}
+              disabled={readOnly}
+              onChange={(defaultAccountId) => set({ defaultAccountId })}
+            />
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fields: { gap: space[4] },
+  day: { maxWidth: space[20] * 2 },
+  // The text button's label on the fields' edge (12dp padding before it).
+  more: { alignItems: "flex-start", marginStart: -space[3] },
+});

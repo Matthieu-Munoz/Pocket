@@ -1,0 +1,154 @@
+// A form in a modal bottom sheet (system-components § Bottom sheets; plan.md
+// § Group editor; setup.md's sheets): `surfaceContainerLow`, the title in
+// `headlineSmall` (the trigger's label), the fields, then one full-width
+// Pocket primary button, no _Annuler_ (D31). Drag, back and the scrim
+// dismiss it. With changes (patterns § Leaving unsaved changes) drag and the
+// scrim do nothing, and back asks _Abandonner les modifications ?_: the
+// values live with the caller, so _Continuer l’édition_ brings the sheet
+// back as it was.
+import {
+  ModalBottomSheet,
+  type ModalBottomSheetRef,
+  RNHostView,
+} from "@expo/ui/jetpack-compose";
+import { elevation, space } from "@pocket/tokens";
+import { type ReactNode, useRef, useState } from "react";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DiscardDialog } from "../add/sheets";
+import { textStyle } from "../fonts";
+import { closeAfter } from "../settle";
+import { Button } from "../system/Button";
+import { PocketHost } from "../system/PocketHost";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+
+/** The sheet's content stops short of the status bar and scrolls. */
+const MAX_HEIGHT_RATIO = 0.8;
+
+export function FormSheet({
+  title,
+  dirty,
+  onClose,
+  action,
+  children,
+}: {
+  title: string;
+  /** Leaving asks first. */
+  dirty: boolean;
+  /** Dismissed (after _Abandonner_ when dirty), or closed after a save. */
+  onClose: () => void;
+  /** The full-width primary button (and anything right above it). */
+  action: (close: () => void) => ReactNode;
+  children: ReactNode;
+}) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const ref = useRef<ModalBottomSheetRef>(null);
+  const [asking, setAsking] = useState(false);
+  const close = () => {
+    const sheet = ref.current;
+    closeAfter(sheet ? () => sheet.hide() : undefined, onClose);
+  };
+  return (
+    <>
+      {asking ? null : (
+        <PocketHost style={styles.host}>
+          <ModalBottomSheet
+            ref={ref}
+            onDismissRequest={() => (dirty ? setAsking(true) : onClose())}
+            skipPartiallyExpanded
+            sheetGesturesEnabled={!dirty}
+            properties={{
+              shouldDismissOnBackPress: true,
+              shouldDismissOnClickOutside: !dirty,
+            }}
+            containerColor={theme.colors.surfaceContainerLow}
+            scrimColor={withOpacity(theme.colors.scrim, elevation.scrimOpacity)}
+          >
+            <RNHostView matchContents>
+              <View
+                style={[
+                  styles.sheet,
+                  { paddingBottom: space[4] + insets.bottom },
+                ]}
+              >
+                <Text
+                  accessibilityRole="header"
+                  style={[
+                    textStyle("headlineSmall"),
+                    styles.title,
+                    { color: theme.colors.onSurface },
+                  ]}
+                >
+                  {title}
+                </Text>
+                <ScrollView
+                  nestedScrollEnabled
+                  keyboardShouldPersistTaps="handled"
+                  style={{ maxHeight: height * MAX_HEIGHT_RATIO }}
+                  contentContainerStyle={styles.fields}
+                >
+                  {children}
+                </ScrollView>
+                <View style={styles.action}>{action(close)}</View>
+              </View>
+            </RNHostView>
+          </ModalBottomSheet>
+        </PocketHost>
+      )}
+      {asking ? (
+        <DiscardDialog
+          onDiscard={() => {
+            setAsking(false);
+            onClose();
+          }}
+          onKeep={() => setAsking(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** The sheet's one full-width primary button (_Enregistrer_). */
+export function SheetButton({
+  label,
+  onPress,
+  loading,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  loading?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <Button
+      variant="primary"
+      label={label}
+      fullWidth
+      loading={loading}
+      disabled={disabled}
+      onPress={onPress}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  host: { position: "absolute", width: 1, height: 1 },
+  sheet: { paddingTop: 0 },
+  title: { paddingHorizontal: space[6], paddingBottom: space[4] },
+  fields: {
+    paddingHorizontal: space[4],
+    gap: space[4],
+    paddingBottom: space[2],
+  },
+  action: { paddingHorizontal: space[4], paddingTop: space[4], gap: space[2] },
+});
