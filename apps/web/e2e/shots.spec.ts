@@ -65,3 +65,73 @@ test("kit at 200% zoom", async ({ browser, baseURL }) => {
   }
   await zoomed.close();
 });
+
+// Phase 2 gate screenshots (hardening plan, Task W6): Add and Activity,
+// compact and expanded, light and dark. E2E_SHOTS picks the folder.
+const P2_SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/p2-web";
+
+async function snap(page: Page, name: string) {
+  mkdirSync(P2_SHOTS, { recursive: true });
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await settle(page);
+    await page.screenshot({ path: `${P2_SHOTS}/${name}-${scheme}.png` });
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+test("add and activity", async ({ app: page }) => {
+  const accounts = await page.request.get("/api/accounts");
+  const { accounts: list } = (await accounts.json()) as {
+    accounts: { id: string; kind: string }[];
+  };
+  const account = list.find((a) => a.kind !== "loan");
+  if (!account) throw new Error("no account");
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+  }).format(new Date());
+  const ids: string[] = [];
+  for (const [amount, description] of [
+    [1290, "Marché"],
+    [740, "Pharmacie"],
+    [4500, "Plein"],
+  ] as const) {
+    const id = crypto.randomUUID();
+    ids.push(id);
+    const put = await page.request.put(`/api/transactions/${id}`, {
+      data: {
+        type: "expense",
+        amount,
+        date: today,
+        accountId: account.id,
+        description,
+      },
+    });
+    expect(put.ok(), await put.text()).toBe(true);
+  }
+  try {
+    for (const [size, width, height] of [
+      ["compact", 390, 844],
+      ["expanded", 1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/activity");
+      await expect(page.getByRole("region", { name: "Liste" })).toBeVisible();
+      await snap(page, `activity-${size}`);
+      await page.locator(`[id="operation-${ids[0]}"]`).click();
+      await expect(page).toHaveURL(/[?&]tx=/);
+      await snap(page, `activity-detail-${size}`);
+
+      await page.goto("/activity");
+      await page.getByRole("link", { name: "Ajouter une dépense" }).click();
+      const dialog = page.getByRole("dialog", { name: "Nouvelle dépense" });
+      await expect(
+        dialog.getByRole("textbox", { name: /^Montant/ }),
+      ).toBeFocused();
+      await page.keyboard.type("12,90");
+      await snap(page, `add-${size}`);
+    }
+  } finally {
+    for (const id of ids) await page.request.delete(`/api/transactions/${id}`);
+  }
+});
