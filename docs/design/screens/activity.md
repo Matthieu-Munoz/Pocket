@@ -40,8 +40,8 @@ Routes: Android `/(tabs)/activity`, `/transaction/[id]`; web `/activity`, with t
 │      Ciné avec Léa                            │
 │  (◎) Carburant                     50,00 €    │
 │      Compte courant                           │ no description: account
-│  ┊…┊ Hors plan                      7,40 €    │ dashed unplanned avatar
-│      Pharmacie                                │
+│  ┊💊┊ Pharmacie                     7,40 €    │ named expense, no line: dashed unplanned
+│      Hors plan                                │ avatar holding its emoji; Hors plan under
 │                                               │
 │  Mardi 8 décembre                   64,00 €   │
 │  (◎) Sorties                       42,00 €    │
@@ -73,8 +73,9 @@ Routes: Android `/(tabs)/activity`, `/transaction/[id]`; web `/activity`, with t
 
 Row anatomy (see [Transaction row](../components/pocket-components.md#transaction-row)):
 
-- Primary text: the line name, or _Hors plan_, or _Virement vers Voyage_ / _Ajustement de solde_.
-- Secondary text: the description if any, else the account. When there is a description, the account moves to a third line only if the account isn't the line's default (keeps rows short).
+- Primary text: the line name; for an expense or refund with no line, its own name if it has one (_Pharmacie_), else _Hors plan_; or _Virement vers Voyage_ / _Ajustement de solde_.
+- Secondary text: the description if any, else the account. When there is a description, the account moves to a third line only if the account isn't the line's default (keeps rows short). A named expense with no line reads _Hors plan_, then its description after a comma when there is one (_Hors plan, pharmacie de garde_); its account takes the third line only when it isn't the default account. A named expense that later got a line is that line's row, with its name as the secondary text when there is no description (_Santé_ / _Pharmacie_).
+- Avatar: the line's group avatar; with no line, the dashed unplanned circle, holding the expense's emoji when it has one (`more_horiz` otherwise). The emoji isn't shown while the expense has a line.
 - Trailing: amount in ink. Expenses unsigned, income and refunds with `+`, transfers unsigned in neutral `onSurfaceVariant` (not spending), adjustments signed.
 - Meta after the secondary text: the words are always shown, with the 18dp icon after them (_Compte courant, automatique_ `bolt`): `bolt` (automatic), `savings` (paid from a pot: _Payée avec la poche Voyage_), `event_repeat` (counts for another month: _Compte pour novembre_), `history` (_Avant Pocket_). The one exception is the tag: `sell` comes before the first tag's name (_Resto,_ `sell` _Anniversaire Léa_), because it marks the token.
 - Day header: _Aujourd’hui_, _Hier_, then the weekday and date (_Mardi 8 décembre_); trailing: the money that left that day (expenses on any line, bills included, minus refunds; transfers, income and pot-paid expenses excluded). Income that day follows the total on the same line, _2 580,00 € entrés_ (at 360dp _Samedi 5 décembre 780,00 € 2 580,00 € entrés_ fits); only when the label, total and income don't fit one line does the income go to a second line, right-aligned (header 56dp). A day with only transfers shows no total. See [Day header](../components/pocket-components.md#day-header).
@@ -105,7 +106,7 @@ The overflow menu has _Modifier la ligne_, _Changer pour ce mois seulement_ and,
 
 Search follows [Search and filter](../patterns.md#search-and-filter).
 
-- Android: the `search` icon opens the full-screen search view, a Pocket screen with the [search field](../components/pocket-controls.md#text-field-family) (a pill, `arrow_back` before it) at the top, on the page, with the placeholder _Rechercher une opération_. Web, all widths: a search field is always visible at the top of the list. Results update 250 ms after the last keystroke. Search matches description, line name, group name, pot name, tag, account name, and amounts (typing `12,40` or `12.40` matches 12,40 €; `12` matches 12,00 € to 12,99 €).
+- Android: the `search` icon opens the full-screen search view, a Pocket screen with the [search field](../components/pocket-controls.md#text-field-family) (a pill, `arrow_back` before it) at the top, on the page, with the placeholder _Rechercher une opération_. Web, all widths: a search field is always visible at the top of the list. Results update 250 ms after the last keystroke. Search matches description, an expense's own name, line name, group name, pot name, tag, account name, and amounts (typing `12,40` or `12.40` matches 12,40 €; `12` matches 12,00 € to 12,99 €).
 - **While searching or filtering, results cover all months** unless a _Période_ filter is set; the month strip hides and results are grouped under month headers (_Décembre_, _Novembre_: `titleMedium`, `onSurface`, 48dp) then day headers. Matches are highlighted in the text (the one place where several highlights per screen are allowed).
 - Filter chips are always visible under the month strip, in one row that scrolls sideways (like Add's options row; only Add's line picker wraps), in this order: _Ligne_ (multi-select, includes _Hors plan_), _Étiquette_, _Compte_, _Type_ (Dépense, Revenu, Remboursement, Virement, Ajustement, Avant Pocket). There is no filter toggle. _Période_ (range picker) is not in the month view, where the header already sets the period; it comes first in the row only while a search or another filter is active, so a search can still be narrowed to a date range ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md), B9). Unset chips end with `expand_more`. A set chip is selected (`primaryContainer` with a check), shows its value (_Ligne : Courses_) and ends with `close`, which clears it; tapping the chip body reopens its picker.
 - A **filter summary row** sits above the results whenever a filter or search is active: _12 opérations, 486,30 € au total_ (spending total, expenses − refunds; when income or transfers are mixed in, _12 opérations, 486,30 € de dépenses_). With a tag filter it reads as the trip total the spec asks for.
@@ -135,6 +136,7 @@ Android: a pushed screen. Web: the right pane (large and up) or a full page (bel
 ```
 
 - The rows are read-only. _Modifier_ (the `edit` icon button, or tapping any row) opens Add in [edit mode](add.md#edit-mode) with that field focused; `more_vert` holds _Supprimer_.
+- A named expense with no line has its name as the title beside its avatar (the dashed circle with its emoji, if any), and _Dépense hors plan, mercredi 9 décembre_ under the amount (_Remboursement hors plan, …_ for a refund). A named expense with a line keeps the line as its title and shows a read-only row _Nom_ (_Pharmacie_) under _Description_.
 - Automatic entries show _Enregistrée toute seule le 5 déc._ in place of _Ajoutée le…_.
 - Pot-paid expenses show the linked pending transfer: _180 € à reprendre de la poche Voyage_ with _C’est fait_.
 - Transfers show _De_ and _Vers_; if the transfer settles a savings line: _Épargne : Voyage, décembre_.
@@ -160,7 +162,7 @@ Large and up (1200px): [list-detail](../04-layout.md#list-detail-on-web).
 │            │ Hier                        95,40 €  │   Étiquettes   Anniversaire Léa  │
 │            │ Sorties   Ciné avec Léa     38,00 €  │                                  │
 │            │ Carburant Compte courant    50,00 €  │   Ajoutée le 8 déc. à 21:14      │
-│            │ Hors plan Pharmacie          7,40 €  │                                  │
+│            │ Pharmacie Hors plan          7,40 €  │                                  │
 │            │                                      │                                  │
 │            │ Mardi 8 décembre            64,00 €  │                                  │
 │            │▌Sorties   Resto             42,00 € ◀│                                  │
@@ -227,13 +229,13 @@ Delete fades the row, then collapses it ([Delete with undo](../06-motion-haptics
 ## Accessibility
 
 - Headings: _Activité_ (h1), the month as h2 (the month strip's name, or the month headers in search), day headers and _Avant Pocket_ as h3, as in [Day header](../components/pocket-components.md#day-header), so screen-reader users can jump day by day. A day header reads _Aujourd’hui, 228 euros 90 dépensés._; with income _Samedi 5 décembre, 780 euros dépensés, 2580 euros entrés._
-- Row label: _Sorties, 38 euros, Ciné avec Léa, compte courant, hier._ Automatic: append _enregistrée toute seule_. Pot-paid: _payée avec la poche Voyage_.
+- Row label: _Sorties, 38 euros, Ciné avec Léa, compte courant, hier._ Automatic: append _enregistrée toute seule_. Pot-paid: _payée avec la poche Voyage_. A named expense with no line: its name, the amount, then _hors plan_ (_Pharmacie, 7 euros 40, hors plan, hier._); the emoji isn't spoken.
 - Swipe to delete has an accessibility action _Supprimer_ on each row, so it never depends on the gesture.
 - The filter summary row is a live region (polite) so result counts are announced as filters change.
 - Search highlights are also conveyed by text (the match count in the summary row).
 
 ## Copy
 
-From [09-content.md](../09-content.md): _Activité_, _Aujourd’hui_, _Hier_, _Opération_, _Dépense_, _Revenu_, _Remboursement_, _Virement_, _Ajustement de solde_, _Hors plan_, _Compte pour novembre_, _Avant Pocket_, _Étiquettes_, _Rien ce mois-ci pour l’instant_, _Ajouter une dépense_, _Aucune opération pour « vétérinaire »_, _Effacer la recherche_, _Dépense supprimée_, _Annuler_, _C’est fait_, _Modifié après clôture : −12 €_, _Payé avec la poche…_.
+From [09-content.md](../09-content.md): _Activité_, _Aujourd’hui_, _Hier_, _Opération_, _Dépense_, _Revenu_, _Remboursement_, _Virement_, _Ajustement de solde_, _Hors plan_, _Compte pour novembre_, _Avant Pocket_, _Étiquettes_, _Rien ce mois-ci pour l’instant_, _Ajouter une dépense_, _Aucune opération pour « vétérinaire »_, _Effacer la recherche_, _Dépense supprimée_, _Annuler_, _C’est fait_, _Modifié après clôture : −12 €_, _Payé avec la poche…_, _Nom_, _Dépense hors plan, mercredi 9 décembre_, _Remboursement hors plan_, _Hors plan, pharmacie de garde_.
 
 Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Rechercher une opération_, _Ligne_, _Étiquette_, _Compte_, _Type_, _Ligne : Courses_, _2 580,00 € entrés_, _Effacer les filtres_, _12 opérations, 486,30 € au total_, _12 opérations, 486,30 € de dépenses_, _2 opérations, +2 580,00 € au total_, _Virement vers Voyage_, _Payée avec la poche Voyage_, _Enregistrée toute seule le 5 déc._, _Ajoutée le 8 déc. à 21:14_, _Ajoutée après clôture_, _Novembre est clôturé. La différence sera reportée sur décembre._, _Novembre, clôturé_, _Ce mois-ci_, _Ajouter_, _Changer pour ce mois seulement_ (exists as action), _Voir le plan de janvier_, _Pas encore envoyée_, _Pas envoyée_, _Épargne : Voyage, décembre_.

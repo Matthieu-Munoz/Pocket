@@ -54,10 +54,11 @@ A line can be **archived**: it stops appearing in new months but keeps its histo
 
 A spending line can be planned **per week** instead of per month: _Groceries, €35 a week_. It still belongs to the monthly budget:
 
-- **planned for the month** = weekly amount × days in the budget month ÷ 7, rounded to the cent;
+- a weekly line can name its **day** (_Courses, 35 € every Wednesday_). With a day, **planned for the month** = weekly amount × the number of times that day falls in the budget month. Example: the budget month that runs from 5 December to 4 January has four Wednesdays (9, 16, 23 and 30 December), so 4 × 35 € = 140 €; Wednesday 6 January belongs to January's plan;
+- with no day, **planned for the month** = weekly amount × days in the budget month ÷ 7, rounded to the cent (35 € in that 31-day month: 155 €). It suits spending spread over the week, and needs no rule for a week that straddles two months;
 - **this week's progress** = spending on that line from Monday to Sunday of the current week, against the weekly amount, whichever budget month the days fall in;
 - a week that straddles two budget months counts each day's spending in the month it belongs to; only the "this week" view spans both.
-- a **month override** on a weekly line is an extra amount for that month only (positive or negative), on top of weekly × days ÷ 7. Moving money into or out of a weekly line (_take from another line_) writes such an override; the weekly amount itself doesn't change, and the extra shows on the current week's progress.
+- a **month override** on a weekly line is an extra amount for that month only (positive or negative), on top of the month's planned amount above. Moving money into or out of a weekly line (_take from another line_) writes such an override; the weekly amount itself doesn't change, and the extra shows on the current week's progress.
 
 ### Instalment purchase
 
@@ -69,7 +70,7 @@ For a given budget month, the plan is the set of planned amounts that every acti
 
 ### Transaction
 
-Something that really happened. Every transaction has a date, an amount in integer cents, an account, an optional line, an optional **description** and optional **tags**. Types:
+Something that really happened. Every transaction has a date, an amount in integer cents, an account, an optional line, an optional **description** and optional **tags**. An expense (or refund) saved with no line can also carry a **name** and an **emoji** of its own, both optional: the name is its title in every list, the way a line's name is (_Pharmacie_ instead of _Hors plan_), and the emoji stands in its avatar. It keeps both if it gets a line later, and shows them again if it loses that line. Types:
 
 | Type           | Effect                                                                                                                           |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------- |

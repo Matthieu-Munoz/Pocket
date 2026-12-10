@@ -170,16 +170,16 @@ Coming months: the margin per month is the figure; totals and projections are th
 
 ## Data
 
-| Figure                         | Formula                                                                                                                                                               |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| _Marge prévue_                 | Σ income planned − Σ bills planned (except bills paid from a pot) − Σ savings planned − Σ spending planned ([Coming months](../../spec/02-concepts.md#coming-months)) |
-| Spending planned, weekly lines | weekly amount × days in that budget month ÷ 7                                                                                                                         |
-| Pot projection                 | balance today + Σ planned savings into it − Σ pot-paid bills from it, month by month, never below zero                                                                |
-| Loan projection                | remaining today − Σ planned payments, month by month, until 0                                                                                                         |
-| Year grid, closed month        | current real figures, including changes after close (changed cells marked `edit_calendar`), over the snapshot's planned amounts                                       |
-| Year grid, current month       | real so far / planned                                                                                                                                                 |
-| Year grid, future month        | planned                                                                                                                                                               |
-| Year grid _Fin du mois_        | the closed month's leftover as closed (changes after close are carried into the open month)                                                                           |
+| Figure                         | Formula                                                                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| _Marge prévue_                 | Σ income planned − Σ bills planned (except bills paid from a pot) − Σ savings planned − Σ spending planned ([Coming months](../../spec/02-concepts.md#coming-months))          |
+| Spending planned, weekly lines | the month base (`weeklyBase`): with a day, weekly amount × the number of times that day falls in that budget month; with no day, weekly amount × days in that budget month ÷ 7 |
+| Pot projection                 | balance today + Σ planned savings into it − Σ pot-paid bills from it, month by month, never below zero                                                                         |
+| Loan projection                | remaining today − Σ planned payments, month by month, until 0                                                                                                                  |
+| Year grid, closed month        | current real figures, including changes after close (changed cells marked `edit_calendar`), over the snapshot's planned amounts                                                |
+| Year grid, current month       | real so far / planned                                                                                                                                                          |
+| Year grid, future month        | planned                                                                                                                                                                        |
+| Year grid _Fin du mois_        | the closed month's leftover as closed (changes after close are carried into the open month)                                                                                    |
 
 Pending transfers (_à reprendre_) are counted in pot projections from the month they're created (the money is already owed).
 

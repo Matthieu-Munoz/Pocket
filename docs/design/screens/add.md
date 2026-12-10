@@ -64,9 +64,34 @@ The full flow, including the order of decisions, is in [Adding an expense](../pa
 
 - The keypad sits at the bottom, in thumb reach; the amount sits in the middle of the screen; chips and options sit between them so one thumb covers the whole flow. The exact key grid is owned by [Keypad](../components/pocket-components.md#keypad); the wireframe shows intent (digits on the left, backspace top right, a tall save key bottom right). If the component spec differs, the component wins.
 - No visible title. The segmented button says what kind of operation this is.
-- No system keyboard on open. The system keyboard appears only when the description or a tag field is focused, and the keypad panel slides away while it's up.
+- No system keyboard on open. The system keyboard appears only when the description, a tag field or the name field is focused, and the keypad panel slides away while it's up.
 - When no line is selected the caption under the chips reads _Hors plan si aucune ligne n’est choisie_ in `bodySmall`, pencil color. Selecting a chip hides it.
 - When a line with its own default account is selected, the account chip changes (_Compte courant_ → _Titres-resto_) with an effects.default cross-fade. Tapping the same chip again deselects it and restores the global default account.
+
+### Name and emoji (an expense with no line)
+
+In _Dépense_ mode (a refund included) with no line chosen, one row sits under the chips' caption: the emoji button and the field _Nom_.
+
+```
+│  ┌───────────────────┐ ┌───────────┐     │ same chips, none selected
+│  │(⌁)Électricité 68 €│ │(⊕)Courses │     │
+│  └───────────────────┘ └───────────┘     │
+│  ┌───────────┐ ┌──────────┐              │
+│  │(◎)Sorties │ │ Autre… ▾ │              │
+│  └───────────┘ └──────────┘              │
+│  Hors plan si aucune ligne n’est choisie │ caption, bodySmall, pencil
+│  ┌╌╌╌┐  ┌─────────────────────────────┐  │ name row: emoji button (the dashed
+│  ╎ ⋯ ╎  │ Ajouter un nom              │  │ unplanned avatar, 40dp) and the
+│  └╌╌╌┘  └─────────────────────────────┘  │ field Nom; both optional
+│                                          │
+│  [⊟ Compte courant]  [◷ Aujourd’hui]  [≡]│ entry options, as above
+```
+
+- The emoji button is the dashed unplanned [avatar](../components/pocket-components.md#avatars) itself (40dp, a 48dp target), so it previews the row: `more_horiz` until an emoji is picked, then the emoji. It opens the sheet _Émoji_: _Aucun émoji_, then a grid of 48 everyday emojis, 6 columns of 48dp cells; one tap picks and closes. No keyboard.
+- The field _Nom_ (placeholder _Ajouter un nom_, 60 characters at most, sentence capitalization) opens the system keyboard; the keypad panel slides away while it's up and comes back when it closes. Its IME action _Terminé_ closes the keyboard and doesn't save.
+- Both are optional, each on its own: Add still saves in one tap with neither, and nothing asks for them. The saved expense is titled by its name in every list and shows its emoji in its avatar ([Transaction row](../components/pocket-components.md#transaction-row)).
+- Choosing a line hides the row and keeps what was typed; deselecting the line shows it again. _Revenu_ and _Virement_ never show it, and save neither.
+- At 360 × 640dp and 100 % font, the amount, the chips, the caption, the name row, the options row and the whole keypad fit with no scrolling; the keypad and the save key keep their size and place.
 
 ### Revenu mode
 
@@ -102,6 +127,8 @@ The options row holds four chips: _Compte_ and _Date_ with icon and label, _Desc
 | Remboursement (`undo`)            | off                                          | Expense mode, inside the options sheet; turns the expense into a refund on the selected line                                                                                                                          |
 | Compte pour (`event_repeat`)      | the date's budget month                      | Shown only when set automatically (salary on the 4th counts for the next month) or opened from the options sheet                                                                                                      |
 
+The name and the emoji of an expense with no line are not options: they have their own row under the chips' caption ([Name and emoji](#name-and-emoji-an-expense-with-no-line)), and the options row doesn't change.
+
 ## Web layout
 
 Medium and up: a dialog, 560px wide, centered, `corner.extraLarge`, over a scrim.
@@ -127,6 +154,18 @@ Medium and up: a dialog, 560px wide, centered, `corner.extraLarge`, over a scrim
 │                                                          │
 │                              Annuler    [ Enregistrer ]  │ text button, primary button
 └──────────────────────────────────────────────────────────┘
+```
+
+With no line chosen in _Dépense_ mode, the row _Nom (facultatif)_ sits between _Ligne_ and _Compte_:
+
+```
+│  Ligne                                                   │
+│  [Électricité 68 €] [Courses] [Sorties] [Carburant]      │ no line chosen
+│  [Animaux] [Autre ligne…]                                │
+│                                                          │
+│  Nom (facultatif)  (⋯)  Ajouter un nom                   │ emoji button (dashed avatar,
+│  Compte        Compte courant                        ▾   │ 40px) and name field, only
+│  Date          10/12/2026                            ▾   │ while no line is chosen
 ```
 
 - No on-screen keypad on medium and up: the physical keyboard types the amount, which is focused on open.
@@ -172,7 +211,7 @@ The segmented button at the top is small on purpose: 90% of uses are _Dépense_,
 | State                                                      | What shows                                                                                                                                                                                                                                                                                                                                              |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Fresh**                                                  | `0 €` in pencil, no line selected, caption _Hors plan si aucune ligne n’est choisie_.                                                                                                                                                                                                                                                                   |
-| **Amount typed, no line**                                  | Save allowed: saves as _Hors plan_.                                                                                                                                                                                                                                                                                                                     |
+| **Amount typed, no line**                                  | Save allowed: saves as _Hors plan_. The name row shows; a name or an emoji, if given, are saved with it, and with neither the expense is a plain _Hors plan_ one.                                                                                                                                                                                       |
 | **Save with no amount**                                    | Save key doesn't move (no shake on error), `REJECT` haptic, the amount display shows _Indique un montant_ in `error` under it. Zero: _Le montant doit être supérieur à 0_.                                                                                                                                                                              |
 | **No lines yet** (first use, nothing planned)              | Chip row replaced by _Aucune ligne pour l’instant. La dépense sera hors plan._ Save works.                                                                                                                                                                                                                                                              |
 | **Line due today selected** (_Électricité_, automatic off) | Amount pre-filled with 68 € in pencil; saving with the planned amount or a typed one confirms the due item; snackbar becomes _Électricité validée : 71,20 €_.                                                                                                                                                                                           |
@@ -190,9 +229,10 @@ Opened from a transaction's detail. Same screen, pre-filled, with:
 - title (web) or content description (Android) _Modifier la dépense_ / _Modifier le revenu_ / _Modifier le virement_;
 - the type can change among _Dépense_, _Revenu_ and refund; a _Virement_, an _Ajustement_ or an _Avant Pocket_ entry can't change type (delete it and add the right thing), see [patterns.md](../patterns.md#editing-deleting-and-undo);
 - the save key content description _Enregistrer les modifications_;
-- back with changes asks once: _Abandonner les modifications ?_ ([Leaving unsaved changes](../patterns.md#leaving-unsaved-changes)).
+- back with changes asks once: _Abandonner les modifications ?_ ([Leaving unsaved changes](../patterns.md#leaving-unsaved-changes));
+- an expense's name and emoji pre-filled; an expense with a line keeps them while the name row is hidden, and they show again if the line is deselected. A change of either counts as a change.
 
-Before-Pocket entries are edited here too, with only the amount and the line editable (no account, date or type). Adjustments are not edited here; they open the [Correct balance](accounts.md#correct-balance) sheet from the detail (see [activity.md](activity.md#transaction-detail)).
+Before-Pocket entries are edited here too, with only the amount and the line editable (no account, date, type, name or emoji). Adjustments are not edited here; they open the [Correct balance](accounts.md#correct-balance) sheet from the detail (see [activity.md](activity.md#transaction-detail)).
 
 ## Interactions
 
@@ -209,7 +249,7 @@ Before-Pocket entries are edited here too, with only the amount and the line edi
 | Close `✕` / back                         | Tap / gesture    | Closes. If an amount was typed, asks once (_Abandonner les modifications ?_). Predictive back shrinks the screen toward the Add button. |
 | Swipe down on the screen                 | Gesture          | Nothing (avoids accidental dismiss mid-entry).                                                                                          |
 
-**Web keyboard:** digits, `,` and `.` (both become the comma), `Backspace` in the amount field; `Tab` moves amount → line chips (arrow keys move between chips, `Space` selects) → account → date → description → tags → _Enregistrer_. `Enter` anywhere outside the description saves. `Escape` closes (asking once if an amount was typed).
+**Web keyboard:** digits, `,` and `.` (both become the comma), `Backspace` in the amount field; `Tab` moves amount → line chips (arrow keys move between chips, `Space` selects) → emoji button → name (these two only while no line is chosen) → account → date → description → tags → _Enregistrer_. `Enter` anywhere outside the description saves, the name field included. The emoji popover is a radio grid: arrow keys move, `Enter` or `Space` picks and closes, `Escape` closes. `Escape` closes (asking once if an amount was typed).
 
 ## Motion
 
@@ -225,12 +265,13 @@ Before-Pocket entries are edited here too, with only the amount and the line edi
 - Keypad keys are buttons labelled _1_ to _9_, _0_, _Virgule_, _Double zéro_, _Effacer_ (long-press action _Tout effacer_ exposed as a custom action), _Enregistrer_.
 - Each line chip label includes its state: _Courses, sélectionnée_ / _Électricité, à valider aujourd’hui, 68 euros prévus_.
 - The caption _Hors plan si aucune ligne n’est choisie_ is read after the chip group.
+- The emoji button is named _Choisir un émoji_ (none chosen) or _Changer l’émoji_ (one chosen). In the picker each cell is a radio, spoken as the emoji itself; the first is _Aucun émoji_.
 - Errors are announced as an assertive live region.
 - Web: the dialog has `aria-labelledby` the title, focus is trapped, the amount input is `inputmode="decimal"` with `aria-describedby` the error.
 - Keypad keys are at least 64dp tall; chips 48dp touch targets even though they render at 32dp.
 
 ## Copy
 
-From [09-content.md](../09-content.md): _Dépense_, _Revenu_, _Virement_, _Remboursement_, _Nouvelle dépense_, _Nouveau revenu_, _Nouveau virement_, _Enregistrer_, _Ajouter une description_, _Étiquettes_, _Payé avec la poche…_, _Compte pour novembre_, _Hors plan_, _Indique un montant_, _Le montant doit être supérieur à 0_, _Dépense enregistrée_, _Annuler_, _Enregistrée sur le téléphone. Envoi dès que possible._, _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants comptent dans ce mois._, _Électricité validée : 71,20 €_, _Abandonner les modifications ?_, _Abandonner_, _Continuer l’édition_, _Pas de connexion. Les modifications ne sont pas enregistrées._
+From [09-content.md](../09-content.md): _Dépense_, _Revenu_, _Virement_, _Remboursement_, _Nouvelle dépense_, _Nouveau revenu_, _Nouveau virement_, _Enregistrer_, _Ajouter une description_, _Étiquettes_, _Payé avec la poche…_, _Compte pour novembre_, _Hors plan_, _Indique un montant_, _Le montant doit être supérieur à 0_, _Dépense enregistrée_, _Annuler_, _Enregistrée sur le téléphone. Envoi dès que possible._, _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants comptent dans ce mois._, _Électricité validée : 71,20 €_, _Abandonner les modifications ?_, _Abandonner_, _Continuer l’édition_, _Pas de connexion. Les modifications ne sont pas enregistrées._, _Nom_, _Nom (facultatif)_, _Ajouter un nom_, _Choisir un émoji_, _Changer l’émoji_, _Émoji_, _Aucun émoji_, _60 caractères au maximum_, _Terminé_.
 
 Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Hors plan si aucune ligne n’est choisie_, _Autre…_, _Autre ligne…_, _De_, _Vers_, _Aujourd’hui_ (chip), _Hier_, _Autre date…_, _Ajouter une étiquette_, _Plus d’options_, _Aucune ligne pour l’instant. La dépense sera hors plan._, _Novembre est clôturé. La différence sera reportée sur décembre._, _Virement enregistré_, _Revenu enregistré_, _Modifier la dépense_, _Modifier le revenu_, _Modifier le virement_, _Enregistrer les modifications_, _Payer avec cette poche_, _Montant_, keypad labels _Virgule_, _Double zéro_, _Effacer_, _Tout effacer_.
