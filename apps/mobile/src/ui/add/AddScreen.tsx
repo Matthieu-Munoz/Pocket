@@ -327,10 +327,18 @@ export function AddScreen({ params }: { params: AddParams }) {
   const [step, setStepState] = useState<Step>(() => firstStep({ editing }));
   const axis = useSharedValue(0);
   const slide = sharedAxis(axis, reduced);
-  const setStep = (next: Step) => {
-    axis.value = next === "what" ? 1 : -1;
-    setStepState(next);
-  };
+  // The first screen mounts with no entering animation at all (an empty
+  // custom one can leave content laid out but invisible on Android, as on
+  // Plan); only a change of step slides.
+  const slid = useRef(false);
+  const setStep = useCallback(
+    (next: Step) => {
+      axis.value = next === "what" ? 1 : -1;
+      slid.current = true;
+      setStepState(next);
+    },
+    [axis],
+  );
 
   // Today is read again when the app comes back to the foreground and when
   // Add gets focus: a draft still on its default date follows the new day
@@ -490,13 +498,11 @@ export function AddScreen({ params }: { params: AddParams }) {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       const s = backState.current;
       if (!s.editing && s.step === "what") {
-        axis.value = -1;
-        setStepState("amount");
+        setStep("amount");
         return true;
       }
       if (s.editing && s.step === "amount") {
-        axis.value = 1;
-        setStepState("what");
+        setStep("what");
         return true;
       }
       if (router.canGoBack() && !shortcut) return false;
@@ -505,7 +511,7 @@ export function AddScreen({ params }: { params: AddParams }) {
       return true;
     });
     return () => sub.remove();
-  }, [close, back, shortcut, axis]);
+  }, [close, back, shortcut, setStep]);
 
   const onKey = (key: KeypadKey) => {
     const r = keyPress(draft, key);
@@ -1077,7 +1083,7 @@ export function AddScreen({ params }: { params: AddParams }) {
     >
       <Animated.View
         key={step}
-        entering={slide.entering}
+        entering={slid.current ? slide.entering : undefined}
         exiting={slide.exiting}
         style={styles.step}
       >
