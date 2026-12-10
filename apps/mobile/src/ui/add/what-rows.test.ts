@@ -20,6 +20,13 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it, vi } from "vitest";
 import {
+  applyWhat,
+  type Draft,
+  type DraftContext,
+  newDraft,
+  setAccount,
+} from "./draft";
+import {
   choiceKey,
   leftAfterSave,
   noneRow,
@@ -51,14 +58,25 @@ const groupOf = (id: Id) => {
   return found;
 };
 
-const opts: RowsOptions = {
+// The options row shows the draft's account; a row says where its tap
+// saves (`applyWhat`, the call the screen makes) when that differs.
+const ctx: DraftContext = {
   lines: W.lines,
   accounts: W.accounts,
-  accountId: A.compteCourant,
-  accountByHand: false,
+  pots: W.pots,
+  rules: W.rules,
+  defaultAccountId: A.compteCourant,
+};
+const fresh = newDraft({ today: TODAY, ctx });
+const optsFor = (draft: Draft): RowsOptions => ({
+  lines: W.lines,
+  accounts: W.accounts,
+  accountId: draft.accountId,
+  savesOn: (pick) => applyWhat(draft, pick, ctx).accountId,
   refund: false,
   editing: false,
-};
+});
+const opts = optsFor(fresh);
 
 const courses: WhatSuggestion = {
   kind: "line",
@@ -89,17 +107,24 @@ const boulangerie: WhatSuggestion = {
 
 describe("whatRows (add.md § Screen 2)", () => {
   it("a line: its group avatar, no subtitle, what's left this week", () => {
+    // Sorties saves on Compte courant, the account the options row shows.
+    const [plain] = whatRows([sorties], progress, W.groups, opts);
+    expect(plain?.subtitle).toBeNull();
+    // Courses brings its own account: the row says so (quick add § Screen 2,
+    // nothing is set silently).
     const [row] = whatRows([courses], progress, W.groups, opts);
     expect(row).toMatchObject({
       key: `line:${L.courses}`,
       title: "Courses",
-      subtitle: null,
+      subtitle: "Carte titres-restaurant",
       trailing: { text: `reste 13${NBSP}€`, over: false },
       avatar: { kind: "group", group: groupOf(L.courses) },
       named: false,
       pick: { kind: "line", lineId: L.courses, due: false, planned: 3500 },
     });
-    expect(row?.spoken).toBe("Courses, reste 13 euros, enregistrer");
+    expect(row?.spoken).toBe(
+      "Courses, Carte titres-restaurant, reste 13 euros, enregistrer",
+    );
   });
 
   it("a line over its plan: −20 € in pencil", () => {
@@ -135,13 +160,45 @@ describe("whatRows (add.md § Screen 2)", () => {
     );
     expect(row?.subtitle).toBe("Courses · Carte titres-restaurant");
     // An account picked by hand wins: nothing to say.
-    const [byHand] = whatRows(
-      [carrefour(A.carteTitresRestaurant)],
+    const byHand = optsFor(setAccount(fresh, A.compteCourant));
+    const [named, bare] = whatRows(
+      [carrefour(A.carteTitresRestaurant), courses],
       progress,
       W.groups,
-      { ...opts, accountByHand: true },
+      byHand,
     );
-    expect(byHand?.subtitle).toBe("Courses");
+    expect(named?.subtitle).toBe("Courses");
+    expect(bare?.subtitle).toBeNull();
+  });
+
+  it("a remembered name with no remembered account follows its line's: the row says so", () => {
+    const [row] = whatRows([carrefour(null)], progress, W.groups, opts);
+    expect(row?.subtitle).toBe("Courses · Carte titres-restaurant");
+    expect(row?.spoken).toBe(
+      "Carrefour, Courses, Carte titres-restaurant, reste 13 euros, enregistrer",
+    );
+  });
+
+  it("every row names the account its tap saves on whenever it isn't the options row's", () => {
+    const rows = screenRows({
+      suggestions: [
+        carrefour(null),
+        carrefour(A.compteCourant),
+        courses,
+        sorties,
+        boulangerie,
+      ],
+      query: "Pressing",
+      progress,
+      groups: W.groups,
+      opts,
+    });
+    for (const row of rows) {
+      const saved = applyWhat(fresh, row.pick, ctx).accountId;
+      const name = W.accounts.find((a) => a.id === saved)?.name ?? "";
+      const says = (row.subtitle ?? "").split(" · ").includes(name);
+      expect(says, row.key).toBe(saved !== fresh.accountId);
+    }
   });
 
   it("a remembered name with no line: the dashed avatar with its emoji, Hors plan, no trailing", () => {
@@ -181,8 +238,8 @@ describe("whatRows (add.md § Screen 2)", () => {
       refund: true,
     });
     expect(rows.map((r) => r.subtitle)).toEqual([
-      "Remboursement · Courses",
-      "Remboursement",
+      "Remboursement · Courses · Carte titres-restaurant",
+      "Remboursement · Carte titres-restaurant",
     ]);
   });
 });
@@ -304,7 +361,9 @@ describe("screenRows: the list (add.md § Screen 2, § Edit mode)", () => {
     expect(rows[0]?.selected).toBe(true);
     expect(rows[0]?.spoken).toBe("Boulangerie, Hors plan, sélectionnée");
     expect(rows[1]?.selected).toBe(false);
-    expect(rows[1]?.spoken).toBe("Courses, reste 13 euros");
+    expect(rows[1]?.spoken).toBe(
+      "Courses, Carte titres-restaurant, reste 13 euros",
+    );
   });
 
   it("edit mode: a line not among the suggestions, or none, still shows first", () => {
@@ -346,7 +405,13 @@ describe("screenRows: the list (add.md § Screen 2, § Edit mode)", () => {
   });
 
   it("edit mode: a tap selects in place; the pinned original stays first", () => {
-    const editing = { ...opts, editing: true };
+    // The draft now on Courses and its account: that row has nothing to add.
+    const onCourses = applyWhat(
+      fresh,
+      { kind: "line", lineId: L.courses, due: false, planned: 3500 },
+      ctx,
+    );
+    const editing = { ...optsFor(onCourses), editing: true };
     const rows = screenRows({
       suggestions: two,
       query: "",

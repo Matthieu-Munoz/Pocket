@@ -132,15 +132,13 @@ import {
   likelyMode,
   pickerSections,
   readEndValue,
-  tagsChipLabel,
   transferEnds,
 } from "./lines";
-import { type OptionChip, spokenOption } from "./OptionsRow";
+import { type EntrySheet, entryOptions } from "./OptionsRow";
 import { createOfflineNotice } from "./offline-notice";
 import { addExit, addOrigin, type NavState } from "./origin";
 import { PotAvatar } from "./PotAvatar";
 import {
-  potChipLabel,
   potChoices,
   potLine,
   potLocked,
@@ -188,15 +186,7 @@ type Sheet =
   /** _Toutes les lignes_: the link (a line), or _Ligne…_ on _Créer « … »_. */
   | { kind: "line"; create: WhatRow | null }
   | { kind: "emoji"; row: WhatRow }
-  | {
-      kind:
-        | "account"
-        | "date"
-        | "pot"
-        | "options-description"
-        | "options-tags"
-        | "options";
-    }
+  | { kind: EntrySheet }
   | null;
 
 function contextOf(data: LocalData | null, today: IsoDate): DraftContext {
@@ -695,73 +685,17 @@ export function AddScreen({ params }: { params: AddParams }) {
   const countsFor = effectiveCountsFor(draft, ctx);
   const ends = transferEnds(data?.accounts ?? [], data?.pots ?? []);
 
-  const optionChips: OptionChip[] = [];
-  if (!beforePocket) {
-    if (draft.type !== "transfer" && account) {
-      optionChips.push({
-        key: "account",
-        icon: "account_balance_wallet",
-        label: account.name,
-        spoken: spokenOption(ADD_COPY.account, account.name),
-        onPress: () => setSheet({ kind: "account" }),
-      });
-    }
-    optionChips.push({
-      key: "date",
-      icon: "calendar_today",
-      label: date.label,
-      spoken: spokenOption(ADD_COPY.date, date.spoken),
-      onPress: () => setSheet({ kind: "date" }),
-    });
-    if (showCountsForChip(draft, ctx)) {
-      optionChips.push({
-        key: "counts-for",
-        icon: "event_repeat",
-        label: ADD_COPY.countsFor(countsFor),
-        spoken: ADD_COPY.countsFor(countsFor),
-        onPress: () => setSheet({ kind: "options" }),
-      });
-    }
-    if (draft.type === "expense" && chosenPot) {
-      const label = potChipLabel(chosenPot.name);
-      optionChips.push({
-        key: "pot",
-        icon: "savings",
-        label,
-        spoken: label,
-        onPress: () => setSheet({ kind: locked ? "options" : "pot" }),
-      });
-    }
-    if (draft.type === "expense" && draft.refund) {
-      optionChips.push({
-        key: "refund",
-        icon: "undo",
-        label: ADD_COPY.refund,
-        spoken: ADD_COPY.refund,
-        onPress: () => setSheet({ kind: "options" }),
-      });
-    }
-    const description = draft.description.trim();
-    optionChips.push({
-      key: "description",
-      icon: "notes",
-      label: description || ADD_COPY.description,
-      spoken: description
-        ? spokenOption(ADD_COPY.description, description)
-        : ADD_COPY.description,
-      onPress: () => setSheet({ kind: "options-description" }),
-    });
-    const tags = tagsChipLabel(draft.tags);
-    optionChips.push({
-      key: "tags",
-      icon: "sell",
-      label: tags ?? ADD_COPY.tags,
-      spoken: tags
-        ? spokenOption(ADD_COPY.tags, draft.tags.join(", "))
-        : ADD_COPY.tags,
-      onPress: () => setSheet({ kind: "options-tags" }),
-    });
-  }
+  const optionChips = entryOptions({
+    draft,
+    beforePocket,
+    account,
+    date,
+    countsFor: showCountsForChip(draft, ctx) ? countsFor : null,
+    pot: chosenPot,
+    locked,
+    open: (kind) => setSheet({ kind }),
+    onRefund: (on) => setDraft((d) => setRefund(d, on)),
+  });
 
   // Screen 2's rows: computed per mode and search once the data is there,
   // then frozen, so nothing moves under the thumb while Add is open.
@@ -800,7 +734,9 @@ export function AddScreen({ params }: { params: AddParams }) {
       lines: data?.lines ?? [],
       accounts: data?.accounts ?? [],
       accountId: draft.accountId,
-      accountByHand: draft.accountByHand,
+      // The same call a tap makes (`answer`), so the subtitle names the
+      // account the save lands on.
+      savesOn: (pick) => applyWhat(draft, pick, ctx).accountId,
       refund: draft.type === "expense" && draft.refund,
       editing,
     },

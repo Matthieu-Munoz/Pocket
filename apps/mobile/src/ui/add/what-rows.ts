@@ -29,7 +29,11 @@ export type WhatRow = {
   key: string;
   /** The name, else the line (_Créer « … »_, _Sans nom, hors plan_). */
   title: string;
-  /** The line, else _Hors plan_ (a bare line: none), with a remembered account that differs. */
+  /**
+   * The line, else _Hors plan_ (a bare line: none), then the account the
+   * tap saves on when it isn't the options row's (_Courses · Carte
+   * titres-restaurant_; a bare line: _Carte titres-restaurant_).
+   */
   subtitle: string | null;
   /**
    * What's left on the line this period (_reste 13 €_), in pencil when over
@@ -53,8 +57,13 @@ export type RowsOptions = {
   accounts: Account[];
   /** The account the options row shows (the default, or one picked by hand). */
   accountId: Id | null;
-  /** Picked by hand: it wins over any row's memory, so no row names one. */
-  accountByHand: boolean;
+  /**
+   * The account a tap on a row saves on (`applyWhat(draft, pick, ctx)`):
+   * a row says it in its subtitle when it isn't `accountId`, so nothing is
+   * set silently (quick add § Screen 2). An account picked by hand wins
+   * over any row, so then no row names one.
+   */
+  savesOn: (pick: WhatPick) => Id | null;
   /** _Remboursement_ is on: rows read _Remboursement · Courses_. */
   refund: boolean;
   /** Edit mode: a tap selects; rows speak _sélectionnée_ instead of _enregistrer_. */
@@ -69,8 +78,6 @@ type Parts = {
   /** Under a name: the line or _Hors plan_; a bare line has none. */
   lead: boolean;
   emoji: string | null;
-  /** A remembered account, said when it differs from the options row's. */
-  accountId: Id | null;
   due: { planned: Cents } | null;
   pick: WhatPick;
   named: boolean;
@@ -90,11 +97,10 @@ function rowOf(
   const sub: string[] = [];
   if (opts.refund) sub.push(ADD_COPY.refund);
   if (p.lead) sub.push(line ? line.name : ADD_COPY.unplanned);
+  const savesOn = opts.savesOn(p.pick);
   const account =
-    !opts.accountByHand &&
-    p.accountId !== null &&
-    p.accountId !== opts.accountId
-      ? opts.accounts.find((a) => a.id === p.accountId)
+    savesOn !== null && savesOn !== opts.accountId
+      ? opts.accounts.find((a) => a.id === savesOn)
       : undefined;
   if (account) sub.push(account.name);
   const subtitle = sub.length > 0 ? sub.join(" · ") : null;
@@ -154,7 +160,6 @@ function partsOf(s: WhatSuggestion): Parts {
       lineId: s.memory.lineId,
       lead: true,
       emoji: s.memory.emoji,
-      accountId: s.memory.accountId,
       due: null,
       pick: { kind: "name", name: s.name, memory: s.memory },
       named: true,
@@ -165,7 +170,6 @@ function partsOf(s: WhatSuggestion): Parts {
     lineId: s.line.id,
     lead: false,
     emoji: null,
-    accountId: null,
     due: s.due ? { planned: s.planned } : null,
     pick: {
       kind: "line",
@@ -217,7 +221,6 @@ const NONE_PARTS: Parts = {
   lineId: null,
   lead: false,
   emoji: null,
-  accountId: null,
   due: null,
   pick: { kind: "none" },
   named: false,
@@ -252,7 +255,6 @@ function currentParts(c: CurrentChoice, lines: Line[]): Parts {
       lineId: c.lineId,
       lead: true,
       emoji: c.emoji,
-      accountId: null,
       due: null,
       pick: {
         kind: "name",
@@ -270,7 +272,6 @@ function currentParts(c: CurrentChoice, lines: Line[]): Parts {
       lineId: line.id,
       lead: false,
       emoji: null,
-      accountId: null,
       due: null,
       pick: { kind: "line", lineId: line.id, due: false, planned: 0 },
       named: false,
@@ -329,7 +330,6 @@ export function screenRows(i: {
           lineId: null,
           lead: true,
           emoji,
-          accountId: null,
           due: null,
           pick: { kind: "create", name, emoji, lineId: null },
           named: true,
