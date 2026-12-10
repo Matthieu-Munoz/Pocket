@@ -14,9 +14,12 @@
 //   never after today (400 `futureDate`).
 // - _Pas ce mois-ci_ sets the line's override for the month to 0 (created or
 //   replaced) and answers the amount it had before (null: none), for undo.
-// - Both refuse a closed month (409, _Novembre est clôturé : ses montants ne
-//   changeront pas._), a spending line (400: not a due item) and, before
-//   setup's start day, 409 `setupNotStarted`.
+// - _Valider_ into a closed month is taken (an op queued offline before the
+//   close): its late change is carried into today's month (Phase 5,
+//   `carryLateChanges`). _Pas ce mois-ci_ refuses a closed month (409,
+//   _Novembre est clôturé : ses montants ne changeront pas._). Both refuse a
+//   spending line (400: not a due item) and, before setup's start day, 409
+//   `setupNotStarted`.
 import "server-only";
 import { schema, sql } from "@pocket/db";
 import {
@@ -43,6 +46,7 @@ import {
   nowIso,
   validate,
 } from "@/server/api";
+import { carryLateChanges } from "./close";
 import { refuseClosedMonth } from "./months";
 import { requireRules } from "./settings";
 import { getTransaction, lockPots, planBillFromPot } from "./transactions";
@@ -114,7 +118,6 @@ export async function putDueValidation(
         seen?.kind === "bill" ? seen.paidFromPotId : null,
       ]);
       const line = await dueLine(tx, body.lineId);
-      await refuseClosedMonth(tx, body.month);
       if (body.date > opts.today) {
         throw invalid(VALIDATION_MESSAGES.futureDate);
       }
@@ -153,7 +156,10 @@ export async function putDueValidation(
         })
         .onConflictDoNothing({ target: transactions.id })
         .returning();
-      if (row) await payment.apply();
+      if (row) {
+        await payment.apply();
+        await carryLateChanges(tx, [body.month], opts.today);
+      }
       // Created by a concurrent identical request: answer that row.
       const transaction = row
         ? { ...row, tags: [] }

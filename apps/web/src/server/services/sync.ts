@@ -119,9 +119,9 @@ async function write(db: DbOrTx, op: TxOp, today: IsoDate): Promise<void> {
       clientOpId: op.opId,
     });
   } else if (op.kind === "tx.delete") {
-    await deleteTransaction(db, op.id, { clientOpId: op.opId });
+    await deleteTransaction(db, op.id, { clientOpId: op.opId, today });
   } else if (op.kind === "tx.restore") {
-    await restoreTransaction(db, op.id, { clientOpId: op.opId });
+    await restoreTransaction(db, op.id, { clientOpId: op.opId, today });
   } else if (op.kind === "due.validate") {
     await validateDue(db, op.body, { today, clientOpId: op.opId });
   } else if (op.kind === "transfer.done") {

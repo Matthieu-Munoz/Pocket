@@ -11,7 +11,9 @@
 //   in the month's range.
 // - A line deleted meanwhile: saved hors plan with note `lineGone`. A write
 //   that touches a month with an open `month_closes` row (before or after the
-//   edit) answers note `closedMonth` (Phase 5 carries the difference).
+//   edit) answers note `closedMonth`, and carries the closed month's late
+//   change into today's month in the same database transaction
+//   (`carryLateChanges`, Phase 5).
 // - Tags go through `transaction_tags`; names are unique case-insensitively
 //   and keep the first spelling used.
 // - The writes take a handle or an open transaction (`DbOrTx`). Given a
@@ -76,6 +78,9 @@ import {
   nowIso,
   validate,
 } from "@/server/api";
+import { serverToday } from "@/server/today";
+// close.ts reads transactions through months.ts; both use the other only inside functions.
+import { carryLateChanges } from "./close";
 import { isUniqueViolation } from "./create-once";
 import { requireRules } from "./settings";
 
@@ -1020,6 +1025,7 @@ export async function putTransaction(
       await payment.apply();
       if (revivesTransfer) await closeAgainBy(tx, id);
 
+      await carryLateChanges(tx, months, opts.today);
       notes.push(...(await closedNote(tx, months)));
       const [transaction] = await withTags(tx, [row]);
       if (!transaction) throw new Error("No transaction");
@@ -1043,16 +1049,16 @@ async function setDeleted(
   db: DbOrTx,
   id: Id,
   deleted: boolean,
-  clientOpId: Id | undefined,
+  opts: DeleteOptions,
 ): Promise<TransactionResponse> {
-  return mapWriteErrors(() => setDeletedIn(db, id, deleted, clientOpId));
+  return mapWriteErrors(() => setDeletedIn(db, id, deleted, opts));
 }
 
 async function setDeletedIn(
   db: DbOrTx,
   id: Id,
   deleted: boolean,
-  clientOpId: Id | undefined,
+  { clientOpId, today = serverToday() }: DeleteOptions,
 ): Promise<TransactionResponse> {
   return db.transaction(async (tx) => {
     // Before the start day first: a delete answered not_found would count as
@@ -1112,29 +1118,34 @@ async function setDeletedIn(
         await closeAgainBy(tx, id);
       }
     }
-    const notes = await closedNote(tx, [countedMonth(row, rules)]);
+    const month = countedMonth(row, rules);
+    await carryLateChanges(tx, [month], today);
+    const notes = await closedNote(tx, [month]);
     const [transaction] = await withTags(tx, [row]);
     if (!transaction) throw notFound();
     return { transaction, notes };
   });
 }
 
+/** The sync's op id; today (for late changes) when the caller read it already. */
+export type DeleteOptions = { clientOpId?: Id; today?: IsoDate };
+
 /** DELETE transactions/:id: soft (`deletedAt`), purged after 30 days. Tags stay for a restore. */
 export function deleteTransaction(
   db: DbOrTx,
   id: Id,
-  opts: { clientOpId?: Id } = {},
+  opts: DeleteOptions = {},
 ): Promise<TransactionResponse> {
-  return setDeleted(db, id, true, opts.clientOpId);
+  return setDeleted(db, id, true, opts);
 }
 
 /** POST transactions/:id/restore: the row as it was, tags included. */
 export function restoreTransaction(
   db: DbOrTx,
   id: Id,
-  opts: { clientOpId?: Id } = {},
+  opts: DeleteOptions = {},
 ): Promise<TransactionResponse> {
-  return setDeleted(db, id, false, opts.clientOpId);
+  return setDeleted(db, id, false, opts);
 }
 
 /**
