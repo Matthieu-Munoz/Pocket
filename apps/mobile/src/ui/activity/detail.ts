@@ -1,12 +1,13 @@
 // The transaction screen's content and the delete gesture's rules, pure
 // (activity.md § Transaction detail, § Interactions; patterns § Deleting).
 //
-// - Read-only rows: _Compte_ (or _De_ / _Vers_; _Avant Pocket_ in place of an
-//   account), _Description_, _Étiquettes_, _Compte pour_ when it differs
-//   from the date's month, _Payée avec_ when a pot paid; _Nom_ under
-//   _Description_ for a named expense with a line.
-// - A named expense with no line: its name as the title, _Dépense hors plan,
-//   mardi 8 décembre_ under the amount (_Remboursement hors plan, …_).
+// - Read-only rows: _Ligne_ first when a name titles the screen (quick add §
+//   Names everywhere), _Compte_ (or _De_ / _Vers_; _Avant Pocket_ in place
+//   of an account), _Description_, _Étiquettes_, _Compte pour_ when it
+//   differs from the date's month, _Payée avec_ when a pot paid.
+// - A named operation: its name as the title, its emoji in the avatar; with
+//   no line, _Dépense hors plan, mardi 8 décembre_ under the amount
+//   (_Remboursement hors plan, …_).
 // - The footer: _Ajoutée le 8 déc. à 21:14_ (Europe/Paris), or _Enregistrée
 //   toute seule le 5 déc._ for an automatic entry.
 // - A transfer that settles a savings line: _Épargne : Voyage, décembre_.
@@ -23,13 +24,13 @@ import {
   NBSP,
   POCKET_TIME_ZONE,
   potPaymentLine,
-  rowName,
   type Transaction,
 } from "@pocket/shared";
 import { canEditInAdd } from "../add/draft";
 import { ACTIVITY_COPY as C } from "./copy";
 import {
   countedMonth,
+  namedOf,
   type RowAvatar,
   type RowContext,
   rowText,
@@ -182,6 +183,10 @@ export function transactionDetail(
     label: string,
     value: string,
   ) => rows.push({ key, icon, label, value });
+  const line = tx.lineId ? ctx.lines.get(tx.lineId) : undefined;
+  const named = namedOf(tx, line);
+  // A name titles the screen: the line it's on gets its own row, first.
+  if (line && named?.lead) add("line", "label", C.line, line.name);
 
   if (tx.type === "transfer") {
     const from = (tx.potId && ctx.pots.get(tx.potId)?.name) || account;
@@ -198,13 +203,6 @@ export function transactionDetail(
   }
   if (tx.description)
     add("description", "notes", C.description, tx.description);
-  const line = tx.lineId ? ctx.lines.get(tx.lineId) : undefined;
-  const named =
-    tx.type === "expense" || tx.type === "refund"
-      ? rowName(tx, line?.name ?? null)
-      : null;
-  if (named?.nameAsSecondary)
-    add("name", "label", C.name, named.nameAsSecondary);
   if (tx.tags.length > 0) add("tags", "sell", C.tags, tx.tags.join(", "));
   const counted = countedMonth(tx, ctx.rules);
   const current = budgetMonthOf(ctx.today, ctx.rules);
@@ -258,7 +256,7 @@ export function transactionDetail(
     avatar: row.avatar,
     amount: row.amount,
     kind: `${
-      named?.lead && (tx.type === "expense" || tx.type === "refund")
+      !line && named?.lead && (tx.type === "expense" || tx.type === "refund")
         ? C.unplannedKind[tx.type]
         : KIND[tx.type]
     }, ${spokenDay(tx.date, ctx.today)}`,
