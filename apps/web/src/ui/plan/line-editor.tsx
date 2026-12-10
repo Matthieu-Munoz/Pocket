@@ -18,6 +18,7 @@ import {
   monthsBetween,
   newId,
   type PotWithBalance,
+  WEEK_DAY_OPTIONS,
 } from "@pocket/shared";
 import {
   type ReactNode,
@@ -73,6 +74,12 @@ const FREQUENCY_OPTIONS: SelectOption[] = FREQUENCIES.map((f) => ({
   label: FREQUENCY_LABELS[f],
 }));
 
+/** _Jour_ (weekly lines): _Pas de jour fixe_ is the empty value. */
+const WEEK_DAY_SELECT_OPTIONS: SelectOption[] = WEEK_DAY_OPTIONS.map((o) => ({
+  value: o.value === null ? "" : String(o.value),
+  label: o.label,
+}));
+
 const MONTH_OF_YEAR_OPTIONS: SelectOption[] = Array.from(
   { length: 12 },
   (_, i) => ({
@@ -119,6 +126,7 @@ const FIELD_ORDER: readonly LineField[] = [
   "groupId",
   "amount",
   "frequency",
+  "weekDay",
   "anchorMonth",
   "dueDay",
   "potId",
@@ -422,6 +430,22 @@ export function LineEditor({
             update({ frequency: event.target.value as LineForm["frequency"] })
           }
         />
+
+        {form.frequency === "weekly" ? (
+          <Select
+            id={fieldId("weekDay")}
+            label="Jour"
+            options={WEEK_DAY_SELECT_OPTIONS}
+            value={form.weekDay === null ? "" : String(form.weekDay)}
+            errorText={errors.weekDay}
+            onChange={(event) =>
+              update({
+                weekDay:
+                  event.target.value === "" ? null : Number(event.target.value),
+              })
+            }
+          />
+        ) : null}
 
         {form.frequency === "yearly" ? (
           <Select
