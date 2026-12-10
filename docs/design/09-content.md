@@ -463,6 +463,8 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 | Queued operations during close       | _[n] opérations pas encore envoyées seront comptées à l’envoi._                                                                                    |
 | Weekly check-in mention              | _[Mois] modifié après clôture : [montant] reportés sur [mois]._                                                                                    |
 | Re-close after a done transfer       | _Déjà mis dans la poche [nom] : [montant]_                                                                                                         |
+| Reopen refused, a later month closed | _Rouvre d’abord [mois]._ (only the latest closed month can be reopened; approved 10 December)                                                      |
+| Cover with a pot that holds less     | _La poche [nom] couvre [montant], les [montant] restants sont gardés pour [mois]._ (approved 10 December)                                          |
 
 #### Weekly check-in
 

@@ -41,12 +41,12 @@ Everything in [roadmap § Global Constraints](2026-12-08-v1-roadmap.md#global-co
 
 ## Waves
 
-| Wave | Lanes (parallel)                                                                  | Starts after                                                |
-| ---- | --------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| K    | orchestrator: Task K1 (contract changes), Task K2 (fixture and copy), Task K3 (alerts) | the owner's review of this plan                        |
-| 5a   | engine-close, engine-ahead, close-shared                                          | K1 to K3 committed on `phase-5`                             |
-| 5b   | api-close, api-ahead, mobile-close-data                                           | 5a merged                                                   |
-| 5c   | web-close, web-ahead, mobile-close, mobile-ahead                                  | 5b merged and the orchestrator's between-waves step (below) |
+| Wave | Lanes (parallel)                                                                       | Starts after                                                |
+| ---- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| K    | orchestrator: Task K1 (contract changes), Task K2 (fixture and copy), Task K3 (alerts) | the owner's review of this plan                             |
+| 5a   | engine-close, engine-ahead, close-shared                                               | K1 to K3 committed on `phase-5`                             |
+| 5b   | api-close, api-ahead, mobile-close-data                                                | 5a merged                                                   |
+| 5c   | web-close, web-ahead, mobile-close, mobile-ahead                                       | 5b merged and the orchestrator's between-waves step (below) |
 
 Lane branches `p5/<lane>` from `phase-5` (`scripts/swarm/lane.sh new 5 <lane>`), run with the `pocket-wave` workflow (`phase: 5`), merged into `phase-5` by the orchestrator after review. In 5c, the two mobile lanes take the emulator lock in turn; web-close and web-ahead both touch Home's page only through `bannerFor`'s input and one hero button each (merge web-close first).
 
@@ -70,7 +70,7 @@ Gate: `pnpm verify --docker` green in a clean worktree. Web E2E, with axe: close
   3. one `rollover` carried entry per rollover line with a non-zero carry, into the next month, `line_id` set;
   4. the leftover: positive with `{ kind: "pot", potId }` → a `leftoverToPot` pending transfer from the default account (`settings.defaultAccountId`, else the first current account) to the pot, for the leftover (`sourceMonth` = the month); positive with `{ kind: "carry" }` → a `leftover` carried entry; negative with `{ kind: "carry" }` → a negative `leftover` entry; negative with `{ kind: "pot" }` → a `coverFromPot` pending transfer pot → default account (see Open questions, point 2, when the pot holds less); zero → no choice, `leftoverChoice: null`;
   5. archiving what ended: a loan account whose remaining is ≤ 0 at the month's end, with its bill line; an instalment line whose `endMonth` ≤ the month.
-  The ids written in 1 and 5 are kept on the close (new column, Task K1) so a reopen can undo them.
+     The ids written in 1 and 5 are kept on the close (new column, Task K1) so a reopen can undo them.
 - **Late changes.** `lateChange(snapshot, recomputed)` = `recomputed.leftToSpend − snapshot.leftToSpend` (signed; a 12 € expense → −1200). After every write that touches a closed month (transaction upsert, delete, restore, re-date, _counts for_, `due.validate` into a closed month, _C’est fait_ dated in one; through the route or the sync), the transactions service calls `carryLateChanges(tx, months, today)` in the same database transaction, for the old and the new counted month. For each closed month M it recomputes the snapshot from data and keeps **one** `lateChange` carried entry from M into the current open month (`budgetMonthOf(today)`) whose amount is M's total late change minus what M already carried into earlier months; 0 deletes it. A unique partial index on (`from_month`, `into_month`) where `reason = 'lateChange'` makes the upsert safe under concurrency (Task K1). So a replay, an edit back to the original amount or a move between two closed months always lands on the right net. The closed month shows _Modifié après clôture : [Σ of its lateChange entries]_.
 - **Reopen** (`POST reopen`): only the latest live close can be reopened (409 otherwise, see Open questions, point 1). In one transaction: `reopened_at` set; the close's `rollover` and `leftover` entries and every `lateChange` entry from that month deleted (they all go into open months, since no later month is closed); its undone `leftoverToPot` / `coverFromPot` soft-deleted, a done one kept; the overrides the close wrote (point 1 above) deleted; what it archived unarchived. Closing again recomputes everything; a done leftover transfer from the previous close is subtracted first (_Déjà mis dans la poche [poche] : [montant]_), so only the difference is chosen (positive or negative).
 - **Automatic lines and closes.** `ensureAutomaticLogged` never materializes in a month that has a `month_closes` row, closed or reopened: a reopened month's unlogged automatic line shows as _à valider_ (`dueItems` already does this for a missing entry). This closes the reopen-after-purge item: nothing older than the purge can be re-logged silently.
@@ -95,16 +95,16 @@ Each has a recommendation; the plan is written with it.
 
 ### Where the carried items go
 
-| Carried                                                                                       | Goes to                                                                                                      |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| The owner's loans in production (Phase 4 gate)                                                | Phase 5's gate: checked once the owner adds them (Comptes and the loan detail, web and phone), or says there are none |
-| 2 medium Dependabot alerts (`minimatch`)                                                      | orchestrator, Task K3: bump through the lockfile if a patched version fits, else record why not             |
-| Reopen after the 30-day purge                                                                 | api-close, Task A3 (Decisions, Automatic lines and closes)                                                   |
-| Font-size change right after a display-size change (emulator only)                            | Phase 7 polish (no lane here touches the config plugin)                                                      |
-| Owner round: its Android screens never ran on the emulator                                    | mobile-close's emulator task (MC4) runs them first, while the emulator is up                                 |
-| Owner round: three questions for the owner                                                    | coordinator (they belong to the owner round); _Corriger le solde_ at 200 % goes to Phase 7 polish if not answered before |
-| Owner round: wave B without reviewers, wave A's nits                                          | orchestrator, between 5b and 5c: one `pocket-reviewer` pass over wave B's four commits, findings into 5c's lanes or Phase 7 |
-| Six Expo patch updates                                                                        | orchestrator, Task K3, only on the owner's word (a native change needs a new dev build and APK)              |
+| Carried                                                            | Goes to                                                                                                                     |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| The owner's loans in production (Phase 4 gate)                     | Phase 5's gate: checked once the owner adds them (Comptes and the loan detail, web and phone), or says there are none       |
+| 2 medium Dependabot alerts (`minimatch`)                           | orchestrator, Task K3: bump through the lockfile if a patched version fits, else record why not                             |
+| Reopen after the 30-day purge                                      | api-close, Task A3 (Decisions, Automatic lines and closes)                                                                  |
+| Font-size change right after a display-size change (emulator only) | Phase 7 polish (no lane here touches the config plugin)                                                                     |
+| Owner round: its Android screens never ran on the emulator         | mobile-close's emulator task (MC4) runs them first, while the emulator is up                                                |
+| Owner round: three questions for the owner                         | coordinator (they belong to the owner round); _Corriger le solde_ at 200 % goes to Phase 7 polish if not answered before    |
+| Owner round: wave B without reviewers, wave A's nits               | orchestrator, between 5b and 5c: one `pocket-reviewer` pass over wave B's four commits, findings into 5c's lanes or Phase 7 |
+| Six Expo patch updates                                             | orchestrator, Task K3, only on the owner's word (a native change needs a new dev build and APK)                             |
 
 ### What this phase hands on
 
@@ -117,25 +117,30 @@ Each has a recommendation; the plan is written with it.
 
 ### Task K1: contract changes
 
-- [ ] **Step 1:** `month_closes.effects` jsonb, not null, default `{}`: `{ skippedLineIds: Id[], archivedLineIds: Id[], archivedAccountIds: Id[] }` (`monthCloseSchema.effects`, `.default(...)` so a cached bootstrap still parses: Phase 4's lesson). A unique partial index on `carried_entries (from_month, into_month) where reason = 'lateChange'`. `pnpm db:generate`, commit `0006_*.sql`.
-- [ ] **Step 2:** `closePreviewSchema` gains `alreadySent: { potId, amount } | null` (the done leftover transfer of a previous close) and `lateChange: Cents` (0 when never closed). `reopenResponseSchema` unchanged. A `conflict` error code for out-of-order closes and reopens if `ERROR_CODES` lacks it.
-- [ ] **Step 3:** engine signatures unchanged except a doc note: `closePreview` returns `closeFirst: null`. Add `carryLateChanges` to the services' contract notes in roadmap §2.4 when the roadmap is free.
-- [ ] **Step 4:** `pnpm --filter @pocket/shared test`, `pnpm --filter @pocket/db test`, `pnpm typecheck`. Commit `feat(contracts): close effects and one late-change carry per month pair`.
+- [x] **Step 1:** `month_closes.effects` jsonb, not null, default `{}`: `{ skippedLineIds: Id[], archivedLineIds: Id[], archivedAccountIds: Id[] }` (`monthCloseSchema.effects`, `.default(...)` so a cached bootstrap still parses: Phase 4's lesson). A unique partial index on `carried_entries (from_month, into_month) where reason = 'lateChange'`. `pnpm db:generate`, commit `0006_*.sql`.
+- [x] **Step 2:** `closePreviewSchema` gains `alreadySent: { potId, amount } | null` (the done leftover transfer of a previous close) and `lateChange: Cents` (0 when never closed). `reopenResponseSchema` unchanged. A `conflict` error code for out-of-order closes and reopens if `ERROR_CODES` lacks it.
+- [x] **Step 3:** engine signatures unchanged except a doc note: `closePreview` returns `closeFirst: null`. Add `carryLateChanges` to the services' contract notes in roadmap §2.4 when the roadmap is free.
+- [x] **Step 4:** `pnpm --filter @pocket/shared test`, `pnpm --filter @pocket/db test`, `pnpm typecheck`. Commit `feat(contracts): close effects and one late-change carry per month pair`.
 
 ### Task K2: fixture and copy
 
-- [ ] **Step 1:** per-line snapshots for juillet–novembre in `example-world.ts` (totals unchanged; novembre's lines match month-close.md § The example: Électricité 71,20 €, Cadeaux 90 of 120 with carry 3000). Its `effects` `{}`. A fixture test: each snapshot's lines sum to its totals.
-- [ ] **Step 2:** 09-content: the strings of Open questions 1 and 2 once approved; check that every string in month-close.md, ahead.md and reports.md § Copy is in 09-content (a missing one is added here, not by a lane).
-- [ ] **Step 3:** commit `feat(fixture): per-line snapshots for juillet to novembre` and `docs(content): close strings`.
+- [x] **Step 1:** per-line snapshots for juillet–novembre in `example-world.ts` (totals unchanged; novembre's lines match month-close.md § The example: Électricité 71,20 €, Cadeaux 90 of 120 with carry 3000). Its `effects` `{}`. A fixture test: each snapshot's lines sum to its totals.
+- [x] **Step 2:** 09-content: the strings of Open questions 1 and 2 once approved; check that every string in month-close.md, ahead.md and reports.md § Copy is in 09-content (a missing one is added here, not by a lane).
+- [x] **Step 3:** commit `feat(fixture): per-line snapshots for juillet to novembre` and `docs(content): close strings`.
 
 ### Task K3: alerts and updates
 
-- [ ] **Step 1:** triage the two `minimatch` alerts: `pnpm why minimatch`; bump through `pnpm.overrides` or the parent if a patched version fits, else record why not here.
+- [x] **Step 1:** triage the two `minimatch` alerts: `pnpm why minimatch`; bump through `pnpm.overrides` or the parent if a patched version fits, else record why not here.
 - [ ] **Step 2 (only on the owner's word):** `npx expo install --check` from `apps/mobile`, apply the six patch updates, one commit; the emulator needs a new dev build.
 
-### Outcome of wave K
+### Outcome of wave K (10 December)
 
-_(to write)_
+The owner asked to start wave K the same day ("Start wave K now"), still in budget mode: only the targeted checks below ran.
+
+- **K1** (`0006_close_effects_and_late_change_key`): `month_closes.effects` jsonb, not null, default empty lists (`closeEffectsSchema`, `EMPTY_CLOSE_EFFECTS`, defaulted in `monthCloseSchema` so a cached bootstrap from before still parses); the unique partial index `carried_entries_late_change_key` on (`from_month`, `into_month`) where `reason = 'lateChange'`; `closePreviewSchema` gains `alreadySent` (default null) and `lateChange` (default 0). `conflict` already existed in `ERROR_CODES`. Engine signatures unchanged. Roadmap §2.2/§2.4 not edited yet: the orchestrator adds `effects` and `carryLateChanges` there with wave 5b's outcome.
+- **K2:** juillet–octobre now have per-line snapshots (`atPlan`): bills, income and savings at plan, every spending line at plan (Courses 155 € in 31 days, 150 € in 30), and the rest of the month's day-to-day spending is **hors plan** (`unplanned`). Before, it was all in `spending`. `spending + unplanned`, `leftToSpend` and `leftover` are unchanged, so the reports' figures hold. The design gives no count of those hors plan expenses, so `unplannedCount` stays 0 for these four months. Novembre already had its lines. New fixture test: every snapshot's lines sum to its totals, its rollover carries to `rolloverCarried`, and its `effects` are empty. Novembre's transactions aren't in the fixture (only its stored snapshot), so deferred check 2 (does the seed give 156,40 €?) has nothing to compute: it is closed. The two approved strings are in 09-content § Month close and month-close.md (§ Step 3, § States).
+- **K3:** the open Dependabot alerts are now five: two on `minimatch` 10.2.6 (fixed only in 11.0.1 / 11.0.8) and three new ones on `css-what` 6.2.2 (fixed only in 8.1.0). None is bumped. `minimatch` comes only through `@expo/fingerprint` 0.22.0, its latest release, which asks `^10.2.6`, and it is a build-time tool run on the project's own globs. `css-what` comes through `css-select` 5.2.2 under `react-native-svg` 15.16.0 (Expo-pinned), which asks `^6`; it only parses the app's own SVGs. Forcing either major with an override risks breaking a parser for no exposure. Recheck after the Expo patch updates (Task K3 Step 2, still waiting for the owner's word). The alerts are left open on GitHub, not dismissed.
+- **Checks:** `pnpm typecheck` ✓ (every package, web and mobile included), `pnpm lint` ✓, `@pocket/shared` tests ✓ (817 passed + 19 todo, then `close.test.ts` again after its fix), `@pocket/db` tests ✓ (24, migrations on the test Postgres). Not run: web and mobile tests, E2E, `pnpm verify` (budget; added to the deferred checks).
 
 ---
 
@@ -302,4 +307,5 @@ Budget mode on 10 December (the owner's instruction, until the quota resets): th
 2. **The fixture's novembre** against month-close.md's example before Task K2: that the seed's transactions really give 156,40 € on 4 déc. and Cadeaux 90 of 120 (assumed here from the design, not computed).
 3. **The owner round's emulator checks** (carried): _Jour_, Add's name row and emoji sheet at 360 dp, 100 % and 200 %, the offline Pharmacie 💊 run; TalkBack on the emoji grid (or Phase 7).
 4. **The owner round's wave B review** (carried), planned between 5b and 5c above.
-5. **No CI was run on `phase-5`** at kick-off (only this plan file changed since `42a1144`, which passed `pnpm verify --docker` as `76fa007` plus docs).
+5. **Wave K ran only typecheck, lint and the shared and db tests.** Before wave 5a: `pnpm verify` on `phase-5` (web 1227 and mobile 1342 unit tests, both Playwright runs, the Android bundle), since `monthCloseSchema` gained `effects` and the seed's juillet–octobre snapshots changed shape (any web or mobile test that reads those closes' `spending` or `lines`).
+6. **Before the ship:** `pnpm verify --docker` (migration `0006` on a throwaway Postgres with production-like data: the column default fills existing closes).
