@@ -54,21 +54,19 @@ Gate: `pnpm verify --docker` green in a clean worktree. Web E2E, with axe: a wee
 
 ## Decisions taken for this round (orchestrator)
 
-### For the owner's review
+### Settled (10 December)
 
-These three are open; each has a recommendation, and the rest of this plan is written with it. Nothing the roadmap section marks as decided is reopened.
+The owner asked the session to answer every open point ("answer all open questions"), so each is settled with the plan's recommendation; nothing the roadmap section marks as decided was reopened.
 
-1. **A named expense that later gets a line** (edited in Add, or Phase 6's _Hors plan à ranger_).
-   - **Recommended: keep both, show the name.** Nothing is erased. The row becomes that line's row (the line's name, its group's avatar); the expense's name shows on the second line where a description would be, when there is no description (_Santé_ / _Pharmacie_). The emoji isn't shown while the expense has a line. If the line is removed later, the expense is _hors plan_ again under its own name and emoji.
-   - Other choices: keep both but show neither while it has a line; or erase both when a line is chosen (simplest, loses what the owner typed).
-2. **How the emoji is picked.**
-   - **Recommended: a grid of 48 everyday emojis**, opened from the button beside the name (a sheet on Android, a popover on the web), like the icon grid of groups and pots. One tap opens it, one tap picks; it works the same on both apps and needs no keyboard. The first cell is _Aucun émoji_. The list is in Task K1 for the owner to amend; it can grow later without a migration.
-   - Other choices: the system keyboard's emoji panel (any emoji, but the app can't open that panel itself, and on a desktop it is a hidden shortcut); or the grid plus a free field.
-3. **What a weekly line with a day shows for its month.**
-   - **Recommended:** the editor's sentence reads _35 € chaque mercredi, soit 140 € en décembre (4 mercredis)_. The count answers "why 140 and not 155" where the owner sets the day. Plan's row keeps its month total as the figure (_140 €_) with _35 € chaque mercredi_ under it; the schedule summary's frequency reads _Chaque mercredi_; spoken, _Courses, 140 euros prévus, 35 euros chaque mercredi._ A weekly line with no day keeps today's wording (_35 € chaque semaine, soit 155 € en décembre_, _35 € par semaine_).
-   - Other wordings for the sentence: _35 € chaque mercredi, soit 140 € en décembre_ (no count), or _35 € chaque mercredi, soit 4 × 35 € = 140 € en décembre_.
-
-One question, to save a reproduction (item 3): **which control did the owner use to add the line?** In the code, the two controls that belong to a group (the _Ajouter une ligne_ row under an open group, and the group's ⋮ menu) pass the group on both apps. Plan's own ⋮ › _Nouvelle ligne_ on Android and Accueil's _Ajouter une ligne_ pass none, and the editor then opens on the first group. Lane plan-group reproduces each on the emulator either way.
+1. **A named expense that later gets a line keeps both its name and its emoji.** Nothing is erased. The row becomes that line's row (the line's name, its group's avatar); the expense's name shows on the second line where a description would be, when there is no description (_Santé_ / _Pharmacie_). The emoji isn't shown while the expense has a line. If the line is removed later, the expense is _hors plan_ again under its own name and emoji. Not taken: showing neither while it has a line; erasing both (loses what the owner typed).
+2. **The emoji is picked from a grid of 48 everyday emojis**, opened from the button beside the name (a sheet on Android, a popover on the web), like the icon grid of groups and pots: one tap opens it, one tap picks, no keyboard, the same on both apps. The first cell is _Aucun émoji_. The list is the one in Task K1; it can grow later without a migration. Not taken: the system keyboard's emoji panel (the app can't open it, and on a desktop it is a hidden shortcut); a grid plus a free field.
+3. **A weekly line with a day reads _35 € chaque mercredi, soit 140 € en décembre (4 mercredis)_** in the editor: the count answers "why 140 and not 155" where the day is set. Plan's row keeps its month total as the figure (_140 €_) with _35 € chaque mercredi_ under it; the schedule summary's frequency reads _Chaque mercredi_; spoken, _Courses, 140 euros prévus, 35 euros chaque mercredi._ A weekly line with no day keeps today's wording (_35 € chaque semaine, soit 155 € en décembre_, _35 € par semaine_).
+4. **Adding a line where no group is named** (item 3). The owner didn't say which control they used, so lane plan-group reproduces every entry point. The two controls that belong to a group must open on that group (a bug if they don't). For the ones that name none:
+   - Android, Plan's ⋮ › _Nouvelle ligne_: the group in view, i.e. the first group whose header is on screen when the menu opens; else the first group. This matches what the web already does with its selected line.
+   - Web, the page menu's _Nouvelle ligne_: unchanged (the selected line's group, else the first group).
+   - Accueil's _Ajouter une ligne_ (both apps; it shows only while the plan has no line) and Plan's empty state: the first group, unchanged.
+   - A group id that isn't an active group (archived, or not yet in the phone's cache): the first group, unchanged, and the phone refreshes its cache when Plan is pulled down, as today.
+5. **The copy** in the table below and the emoji list are approved as written.
 
 ### Decided
 
@@ -84,13 +82,13 @@ One question, to save a reproduction (item 3): **which control did the owner use
   - avatar: the dashed unplanned circle, holding its emoji when it has one, else `more_horiz` as today. The circle stays dashed so the row still reads as outside the plan. pocket-components § Avatars says "Don't put a letter or emoji in an avatar": Task K2 makes this the one exception;
   - second line, with a name: _Hors plan_, then the description after a comma when there is one (_Hors plan, pharmacie de garde_); the account takes the third line only when it isn't the default account. With no name: as today.
 - **Item 4, Accueil doesn't change.** Its _Hors plan_ is one row with the month's total (_Hors plan, 42,50 €, 3 dépenses_); the names show in the list it opens.
-- **Item 4, the detail.** A named expense with no line: its name as the title beside the avatar, and _Dépense hors plan, mercredi 9 décembre_ under the amount (_Remboursement hors plan_ for a refund). With a line (review point 1): a read-only row _Nom_ under _Description_.
+- **Item 4, the detail.** A named expense with no line: its name as the title beside the avatar, and _Dépense hors plan, mercredi 9 décembre_ under the amount (_Remboursement hors plan_ for a refund). With a line (Settled point 1): a read-only row _Nom_ under _Description_.
 - **Item 4, Add.** In _Dépense_ mode (refund included) with no line chosen, one row sits under the chips' caption: the emoji button (the dashed avatar itself, so it previews the row) and the field _Nom_, placeholder _Ajouter un nom_. Choosing a line hides the row and keeps what was typed; deselecting shows it again. _Revenu_ and _Virement_ never show it and save both as null. On Android the field opens the system keyboard and the keypad slides away while it is up (add.md already says so for text fields); _Terminé_ closes the keyboard and does not save. On the web it is a labelled row _Nom (facultatif)_ between _Ligne_ and _Compte_; Enter still saves. A before-Pocket entry keeps its amount-and-line-only edit.
 - **Item 4, search.** The name is searched like the description, on the server (`matchesQuery`) and on the phone (`haystack`).
 - **An old APK against the new server.** Its upserts carry no name or emoji, so an edit made from an old app erases them (last write wins, as for every field). Accepted: one user, and the APK ships with the deploy.
 - **Not in this round:** suggesting earlier names while typing; a start-of-week setting (roadmap backlog); the CSV export's new columns (Phase 6's export lane: the JSON export carries the three fields already, through the shared schemas); the check-in's _Hors plan à ranger_ rows (Phase 6, see below).
 
-### Copy for the owner's review
+### Copy (approved 10 December)
 
 Task K2 adds these to 09-content; every other string the screens need is already there.
 
@@ -100,7 +98,7 @@ Task K2 adds these to 09-content; every other string the screens need is already
 | _Pas de jour fixe_, _Lundi_ … _Dimanche_                                  | its options                                                              |
 | _Chaque lundi_ … _Chaque dimanche_                                        | schedule summary, frequency of a weekly line with a day                  |
 | _35 € chaque mercredi_                                                    | Plan row meta, in place of _35 € par semaine_                            |
-| _35 € chaque mercredi, soit 140 € en décembre (4 mercredis)_              | line editor's sentence (review point 3)                                  |
+| _35 € chaque mercredi, soit 140 € en décembre (4 mercredis)_              | line editor's sentence                                  |
 | _Courses, 140 euros prévus, 35 euros chaque mercredi._                    | Plan row, spoken                                                         |
 | _Seule une ligne prévue par semaine peut avoir un jour_                   | § Errors, checks the API also makes                                      |
 | _Ajouter un nom_                                                          | Add, the name field's placeholder; its label is _Nom_, on the web _Nom (facultatif)_ |
@@ -113,7 +111,7 @@ Task K2 adds these to 09-content; every other string the screens need is already
 ### What this round hands on
 
 - **Phase 5:** `comingMonths`, `yearGrid` and the close's snapshot read planned amounts through `plannedAmount`, so they get real weeks with no work; engine-close's tests can use Courses on Wednesdays (140,00 € in décembre, 175,00 € in janvier) to prove it.
-- **Phase 6:** the check-in's _Hors plan à ranger_ rows are titled by `rowName` (its design already draws them as _Pharmacie_, _Boulangerie_), and assigning a line there keeps the name (review point 1). The export lane adds `week_day`, `name` and `emoji` to its CSV columns. Settings' reminder day can reuse `WEEK_DAY_OPTIONS`' names.
+- **Phase 6:** the check-in's _Hors plan à ranger_ rows are titled by `rowName` (its design already draws them as _Pharmacie_, _Boulangerie_), and assigning a line there keeps the name (Settled point 1). The export lane adds `week_day`, `name` and `emoji` to its CSV columns. Settings' reminder day can reuse `WEEK_DAY_OPTIONS`' names.
 - **Phase 7:** the a11y pass includes the emoji grid under TalkBack.
 
 ---
@@ -312,19 +310,19 @@ sheetMaxHeight(p: { window: number; top: number; bottom: number; chrome: number;
 
 ## Lane plan-group (wave A)
 
-**Owns:** `apps/mobile/src/ui/plan/new-line-group.ts` (new) and its test, the call in `LineEditorScreen.tsx`'s `initialForm`, `apps/mobile/src/ui/plan/PlanScreen.tsx` and `apps/mobile/src/app/plan/line/[id].tsx` only if the cause is there; `apps/web/e2e/plan.spec.ts` (the group assertions), `apps/web/src/app/(app)/plan/{page,plan-screen}.tsx` only if the cause is there. **Reads:** plan.md § Fields by kind (_Groupe_ "defaults to the group the editor was opened from"), the owner's answer to the question above if there is one.
+**Owns:** `apps/mobile/src/ui/plan/new-line-group.ts` (new) and its test, the call in `LineEditorScreen.tsx`'s `initialForm`, `apps/mobile/src/ui/plan/PlanScreen.tsx` (the group in view for _Nouvelle ligne_), `apps/mobile/src/app/plan/line/[id].tsx` only if the cause is there; `apps/web/e2e/plan.spec.ts` (the group assertions), `apps/web/src/app/(app)/plan/{page,plan-screen}.tsx` only if the cause is there. **Reads:** plan.md § Fields by kind (_Groupe_ "defaults to the group the editor was opened from"), this plan's Settled point 4.
 
 ### Task PG1: reproduce
 
 - [ ] **Step 1:** superpowers:systematic-debugging. On the emulator (seed), from a group that isn't the first (_Logement_): (a) the _Ajouter une ligne_ row under the open group, (b) the group's ⋮ › _Ajouter une ligne_, (c) Plan's ⋮ › _Nouvelle ligne_, (d) an empty group's row, (e) a group created a minute ago on the web, before and after a refresh, (f) setup's lines step. For each: which group does _Groupe_ show? If (a) or (b) fails, log `useLocalSearchParams()` in `app/plan/line/[id].tsx` to see whether `group` arrives.
 - [ ] **Step 2:** the same on the web at 390 and 1280: the group's menu, the row under the group, the page menu's _Nouvelle ligne_, Accueil's _Ajouter une ligne_, `/plan?line=new&group=<an archived group's id>`.
-- [ ] **Step 3:** write the table (entry point, expected group, shown group) in the report. If only the entry points with no group in sight open on the first group, stop here with the table: the fix is the owner's choice, not a bug.
+- [ ] **Step 3:** write the table (entry point, expected group, shown group) in the report. Then Task PG2 pins and fixes whatever differs from Settled point 4.
 
 ### Task PG2: pin, then fix
 
 - [ ] **Step 1:** `newLineGroup(groups: Group[], groupId: string | undefined): Group | undefined` in `new-line-group.ts`, moved out of `initialForm` unchanged, with tests: the named group when it is active; the first by `sortOrder` when none is named; and the failing test that shows the cause found in PG1.
 - [ ] **Step 2:** web E2E in `plan.spec.ts`: after _Ajouter une ligne dans Logement_ (the row, then the menu), `getByLabel("Groupe")` has Logement's value and _Genre_ is _Charge_; it fails first if the web is at fault.
-- [ ] **Step 3:** the fix, at the cause. Tests pass; the emulator table of PG1 again, all as expected; `pnpm lint`, `pnpm typecheck`, both apps' tests, `pnpm --filter @pocket/web e2e -- plan`. Commit.
+- [ ] **Step 3:** the fix, at the cause. Then Plan's ⋮ › _Nouvelle ligne_ on Android passes the group in view (Settled point 4): a pure `groupInView(headers: { groupId: string; y: number }[], scrollY: number): string | undefined` beside `newLineGroup`, tested (the first header at or below the top of the list; none → undefined), fed by the group headers' `onLayout` and the scroll offset. Tests pass; the emulator table of PG1 again, all as expected; `pnpm lint`, `pnpm typecheck`, both apps' tests, `pnpm --filter @pocket/web e2e -- plan`. Commit.
 
 ---
 
