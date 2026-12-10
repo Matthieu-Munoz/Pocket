@@ -1,8 +1,10 @@
 // Comptes on the seed (phase 4 plan, Seed figures; accounts.md): the
 // sections in order, each row's words, and the details' facts.
+import type { Id } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
 import {
+  type AccountsData,
   accountDetail,
   comptesView,
   loanDetail,
@@ -106,6 +108,24 @@ describe("pendingNames", () => {
       account: "Compte courant",
       expense: "Billets de train",
     });
+  });
+
+  it("an expense with no description: its line, else its own name, else Hors plan", () => {
+    const [p] = data.pending;
+    if (!p?.sourceTransactionId) throw new Error("no pending transfer");
+    const id = p.sourceTransactionId;
+    const named = (expense: AccountsData["expenses"][Id]) =>
+      pendingNames(p, { ...data, expenses: { [id]: expense } }).expense;
+    const L = X.lines;
+    expect(
+      named({ description: null, lineId: L.sorties, name: "Pharmacie" }),
+    ).toBe("Sorties");
+    expect(named({ description: null, lineId: null, name: "Pharmacie" })).toBe(
+      "Pharmacie",
+    );
+    expect(named({ description: null, lineId: null, name: null })).toBe(
+      "Hors plan",
+    );
   });
 });
 

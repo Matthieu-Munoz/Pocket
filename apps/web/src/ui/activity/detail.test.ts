@@ -41,6 +41,52 @@ describe("detailSubtitle", () => {
   });
 });
 
+describe("a named expense's detail (activity.md § Transaction detail)", () => {
+  const named = (over: Partial<Transaction>): Transaction => ({
+    ...tx(T.pharmacie),
+    description: null,
+    name: "Pharmacie",
+    emoji: "💊",
+    ...over,
+  });
+
+  it("no line: Dépense hors plan (Remboursement hors plan), no Nom row", () => {
+    expect(detailSubtitle(named({}), TODAY, world)).toBe(
+      "Dépense hors plan, hier",
+    );
+    expect(
+      detailSubtitle(
+        named({ date: "2026-12-08" as IsoDate, type: "refund" }),
+        TODAY,
+        world,
+      ),
+    ).toBe("Remboursement hors plan, mardi 8 décembre");
+    expect(detailRows(named({}), world).map((r) => r.label)).toEqual([
+      "Compte",
+    ]);
+  });
+
+  it("no name: the subtitle as today", () => {
+    expect(detailSubtitle(tx(T.pharmacie), TODAY, world)).toBe("Dépense, hier");
+    expect(detailSubtitle(named({ name: null }), TODAY, world)).toBe(
+      "Dépense, hier",
+    );
+  });
+
+  it("with a line: the line's subtitle, a read-only Nom row under Description", () => {
+    const withLine = named({
+      lineId: exampleIds.lines.sorties as Id,
+      description: "pharmacie de garde",
+    });
+    expect(detailSubtitle(withLine, TODAY, world)).toBe("Dépense, hier");
+    expect(detailRows(withLine, world)).toEqual([
+      { icon: "account_balance", label: "Compte", value: "Compte courant" },
+      { icon: "notes", label: "Description", value: "pharmacie de garde" },
+      { icon: "edit_note", label: "Nom", value: "Pharmacie" },
+    ]);
+  });
+});
+
 describe("addedText", () => {
   it("when it was added, in Paris time", () => {
     expect(addedText(tx(T.sortiesResto))).toBe("Ajoutée le 8 déc. à 21:14");

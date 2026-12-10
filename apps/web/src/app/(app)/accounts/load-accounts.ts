@@ -119,10 +119,14 @@ export async function loadAccountsData(): Promise<AccountsData> {
       p.sourceTransactionId === null ? [] : [p.sourceTransactionId],
     ),
   );
-  const expenses: Record<Id, Pick<Transaction, "description" | "lineId">> = {};
+  const expenses: AccountsData["expenses"] = {};
   for (const tx of inputs.transactions) {
     if (sources.has(tx.id)) {
-      expenses[tx.id] = { description: tx.description, lineId: tx.lineId };
+      expenses[tx.id] = {
+        description: tx.description,
+        lineId: tx.lineId,
+        name: tx.name,
+      };
     }
   }
 

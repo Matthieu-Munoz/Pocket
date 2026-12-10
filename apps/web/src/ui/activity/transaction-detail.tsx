@@ -74,7 +74,7 @@ export function TransactionDetail({
           }
         />
         <p className="text-body-medium text-on-surface-variant">
-          {detailSubtitle(tx, world.today)}
+          {detailSubtitle(tx, world.today, world)}
         </p>
       </div>
       <dl className="mt-6 flex flex-col">

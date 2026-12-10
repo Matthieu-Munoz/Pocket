@@ -65,7 +65,7 @@ export type AccountsData = {
   /** `instalmentProgress` per active instalment line. */
   instalments: Record<Id, InstalmentProgress>;
   /** The pot-paid expenses pending transfers come from. */
-  expenses: Record<Id, Pick<Transaction, "description" | "lineId">>;
+  expenses: Record<Id, Pick<Transaction, "description" | "lineId" | "name">>;
   /** Done leftover transfers' months (`leftoverMonths`): _reste de novembre_ in a history. */
   leftovers: LeftoverMonths;
 };
@@ -182,7 +182,10 @@ export function pendingNames(
       ? null
       : data.expenses[p.sourceTransactionId];
   const expense = source
-    ? (source.description ?? nameOf(data.lines, source.lineId) ?? "Hors plan")
+    ? (source.description ??
+      nameOf(data.lines, source.lineId) ??
+      source.name ??
+      "Hors plan")
     : null;
   return {
     pot: nameOf(data.pots, potId) ?? "",

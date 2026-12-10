@@ -3,18 +3,26 @@
 // (`searchKey`), and an amount the query reads as. Pure.
 import { amountQuery, type Cents, searchKey } from "@pocket/shared";
 
-/** [start, end) ranges of `text` (original indices) that match `query`. */
+/** Splits text into what a reader sees as one character (an emoji and its selector, a letter and its accent). */
+const graphemes = new Intl.Segmenter("fr", { granularity: "grapheme" });
+
+/**
+ * [start, end) ranges of `text` (original indices) that match `query`. A
+ * range always starts and ends between graphemes: a highlight never cuts an
+ * emoji (or a letter and its accent) in two.
+ */
 export function matchRanges(text: string, query: string): [number, number][] {
   const needle = searchKey(query);
   if (needle === "") return [];
-  // Fold one character at a time, remembering where each folded character
-  // came from (œ folds to two).
+  // Fold one grapheme at a time, remembering which grapheme each folded
+  // character came from (œ folds to two).
   let folded = "";
-  const origin: number[] = [];
-  for (let i = 0; i < text.length; i++) {
-    const key = searchKey(text.charAt(i));
+  const origin: { start: number; end: number }[] = [];
+  for (const { segment, index } of graphemes.segment(text)) {
+    const key = searchKey(segment);
     folded += key;
-    for (let k = 0; k < key.length; k++) origin.push(i);
+    const from = { start: index, end: index + segment.length };
+    for (let k = 0; k < key.length; k++) origin.push(from);
   }
   const ranges: [number, number][] = [];
   let from = 0;
@@ -22,7 +30,14 @@ export function matchRanges(text: string, query: string): [number, number][] {
     const at = folded.indexOf(needle, from);
     if (at < 0) break;
     const end = at + needle.length;
-    ranges.push([origin[at] ?? 0, (origin[end - 1] ?? 0) + 1]);
+    const range: [number, number] = [
+      origin[at]?.start ?? 0,
+      origin[end - 1]?.end ?? 0,
+    ];
+    // Two matches in one grapheme make one range.
+    const last = ranges.at(-1);
+    if (last && range[0] < last[1]) last[1] = Math.max(last[1], range[1]);
+    else ranges.push(range);
     from = end;
   }
   return ranges;

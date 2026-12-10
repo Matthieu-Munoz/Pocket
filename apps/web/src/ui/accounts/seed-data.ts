@@ -53,6 +53,7 @@ export function seedAccountsData(): AccountsData {
       expenses[tx.id as Id] = {
         description: tx.description,
         lineId: tx.lineId,
+        name: tx.name,
       };
   }
   return {

@@ -15,6 +15,8 @@ import {
   monthName,
   type Pot,
   parseMonthKey,
+  type RowName,
+  rowName,
   type SignMode,
   spokenMoney,
   type Transaction,
@@ -77,11 +79,24 @@ export function transferTitle(tx: Transaction, world: ActivityWorld): string {
   return to ? `Virement vers ${to}` : "Virement";
 }
 
-/** The row's primary text: the line, _Hors plan_, a transfer or _Ajustement de solde_. */
+/**
+ * How an expense, refund or income row is named (`rowName`): its line, else
+ * its own name and emoji, else _Hors plan_. A line that is gone counts as
+ * none. Null for a transfer or an adjustment.
+ */
+export function rowNameOf(
+  tx: Transaction,
+  world: Pick<ActivityWorld, "lines">,
+): RowName | null {
+  if (tx.type === "transfer" || tx.type === "adjustment") return null;
+  return rowName(tx, nameOf(world.lines, tx.lineId));
+}
+
+/** The row's primary text: the line, the expense's name or _Hors plan_, a transfer or _Ajustement de solde_. */
 export function primaryText(tx: Transaction, world: ActivityWorld): string {
   if (tx.type === "transfer") return transferTitle(tx, world);
   if (tx.type === "adjustment") return "Ajustement de solde";
-  return nameOf(world.lines, tx.lineId) ?? "Hors plan";
+  return rowNameOf(tx, world)?.primary ?? "Hors plan";
 }
 
 /** The month name when the row counts for another month than its date's: _novembre_. */
@@ -100,7 +115,9 @@ export function rowAvatar(tx: Transaction, world: ActivityWorld): RowAvatar {
   const line = world.lines.find((l) => l.id === tx.lineId);
   const group = line && world.groups.find((g) => g.id === line.groupId);
   if (group) return { kind: "group", color: group.color, icon: group.icon };
-  return tx.beforePocket ? { kind: "beforePocket" } : { kind: "unplanned" };
+  if (tx.beforePocket) return { kind: "beforePocket" };
+  const emoji = rowNameOf(tx, world)?.emoji ?? null;
+  return emoji ? { kind: "unplanned", emoji } : { kind: "unplanned" };
 }
 
 /** Signed as money moves: expenses out, income and refunds in; adjustments as stored. */
@@ -120,6 +137,7 @@ export function rowAmount(tx: Transaction): RowView["amount"] {
 
 export function rowView(tx: Transaction, world: ActivityWorld): RowView {
   const primary = primaryText(tx, world);
+  const named = rowNameOf(tx, world);
   const account = nameOf(world.accounts, tx.accountId);
   const line = world.lines.find((l) => l.id === tx.lineId);
   const defaultAccount = line?.defaultAccountId ?? world.defaultAccountId;
@@ -140,8 +158,15 @@ export function rowView(tx: Transaction, world: ActivityWorld): RowView {
     const adjustmentOn =
       tx.type === "adjustment" ? nameOf(world.pots, tx.potId) : null;
     const where = adjustmentOn ?? account;
-    if (tx.description) {
-      base.push({ text: tx.description });
+    // A line's row shows the expense's name where a description would be.
+    const what = tx.description ?? named?.nameAsSecondary ?? null;
+    if (named?.lead) {
+      // A named expense with no line: _Hors plan, pharmacie de garde_.
+      base.push({ text: named.lead });
+      if (tx.description) base.push({ text: tx.description });
+      if (where && tx.accountId !== defaultAccount) base.push({ text: where });
+    } else if (what) {
+      base.push({ text: what });
       if (where && tx.accountId !== defaultAccount) base.push({ text: where });
     } else if (where) {
       base.push({ text: where });
@@ -176,13 +201,17 @@ export function rowView(tx: Transaction, world: ActivityWorld): RowView {
   // Visible: the description or the account first; the account only when it
   // isn't the default (keeps rows short). Spoken: line, amount, description,
   // tag, account, date, then the meta (pocket-components § Accessibility).
+  // A named expense with no line: its name, the amount, then _hors plan_;
+  // its emoji isn't spoken.
   const secondary = [...base, ...meta];
   const amount = rowAmount(tx);
+  const spokenWhat = tx.description ?? named?.nameAsSecondary ?? null;
   const spoken = [
     primary,
     spokenMoney(amount.cents, { sign: amount.sign }),
     ...(tx.type === "refund" ? ["Remboursement"] : []),
-    ...(tx.description ? [tx.description] : []),
+    ...(named?.lead ? [named.lead.toLowerCase()] : []),
+    ...(spokenWhat ? [spokenWhat] : []),
     ...(tag ? [tag] : []),
     ...spokenBase,
     relativeDay(tx.date, world.today),
