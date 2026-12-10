@@ -3,6 +3,7 @@
 // Results name tokens (`@pocket/tokens`), never colors: each app maps them.
 
 export { brandPocket } from "./brand-pocket";
+export { emojiFile } from "./emoji-file";
 export {
   GROUP_ICON_THEMES,
   GROUP_ICONS,
