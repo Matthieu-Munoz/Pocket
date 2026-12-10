@@ -1,0 +1,296 @@
+// Screen 2 of Add, _C’était quoi ?_ (add.md § Screen 2, § Virement, § Edit
+// mode): ← and the amount at the top (back to screen 1), the search
+// field (not focused on arrival), the rows, _Toutes les lignes_, the
+// options row at the bottom. A row tap is the answer: it saves a new
+// operation, it selects in an edit (the screen decides). Rows are two-line
+// list items, one TalkBack node each; a row that carries a name has the
+// long-press _Changer l’émoji_, and _Créer « … »_ a trailing _Ligne…_.
+// A transfer shows its ends instead of the search, and a full-width
+// _Enregistrer_; an edit ends with _Enregistrer les modifications_.
+import { motion, size, space } from "@pocket/tokens";
+import type { ReactNode } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityAvatar } from "../activity/ActivityAvatar";
+import { textStyle } from "../fonts";
+import { Button } from "../system/Button";
+import { Icon } from "../system/Icon";
+import { IconButton } from "../system/IconButton";
+import { SearchField } from "../system/SearchField";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import { ADD_COPY } from "./copy";
+import { type OptionChip, OptionsRow } from "./OptionsRow";
+import type { WhatRow } from "./what-rows";
+
+export type WhatStepProps = {
+  /** The amount as it saves (_4,20 €_) and as TalkBack says it. */
+  amount: string;
+  amountSpoken: string;
+  /** ←: back to screen 1 with the amount kept (an edit: leaves Add). */
+  onBack: () => void;
+  /** The amount: screen 1, to change it. */
+  onAmount: () => void;
+  /** The search, or a transfer's ends (`transfer`) in its place. */
+  query: string;
+  onQuery: (query: string) => void;
+  /** The keyboard's action key: the first row. */
+  onSubmitQuery: () => void;
+  rows: WhatRow[];
+  onRow: (row: WhatRow) => void;
+  /** A row with a name, held: the emoji sheet. */
+  onLongRow: (row: WhatRow) => void;
+  /** _Ligne…_ on _Créer « … »_: _Toutes les lignes_, the pick saves with the name. */
+  onCreateLine: () => void;
+  /** _Toutes les lignes_; null when there is no line to pick. */
+  onAllLines: (() => void) | null;
+  /** Lines under the amount (a pot payment, an error). */
+  info?: ReactNode;
+  /** A transfer: _De_, _Vers_ and the savings line's chip, instead of the search. */
+  transfer?: ReactNode;
+  options: OptionChip[];
+  /** A transfer's _Enregistrer_, an edit's _Enregistrer les modifications_. */
+  save: { label: string; onPress: () => void } | null;
+  saving: boolean;
+  bottomInset: number;
+};
+
+export function WhatStep(p: WhatStepProps) {
+  const theme = useTheme();
+  const { colors } = theme;
+  return (
+    <View style={styles.step}>
+      <View style={styles.top}>
+        <IconButton
+          icon="arrow_back"
+          label={ADD_COPY.back}
+          onPress={p.onBack}
+        />
+        <Pressable
+          onPress={p.onAmount}
+          accessibilityRole="button"
+          accessibilityLabel={p.amountSpoken}
+          style={styles.amount}
+          testID="what-amount"
+        >
+          <Text
+            numberOfLines={1}
+            style={[textStyle("titleLarge"), { color: colors.onSurface }]}
+          >
+            {p.amount}
+          </Text>
+        </Pressable>
+      </View>
+      {p.info}
+      {p.transfer ? (
+        <View style={styles.transfer}>{p.transfer}</View>
+      ) : (
+        <View style={styles.search}>
+          <SearchField
+            label={ADD_COPY.what}
+            value={p.query}
+            onChange={p.onQuery}
+            onClear={() => p.onQuery("")}
+            onSubmit={p.onSubmitQuery}
+            testID="what-search"
+          />
+        </View>
+      )}
+      <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+        {p.transfer
+          ? null
+          : p.rows.map((row) => (
+              <Row
+                key={row.key}
+                row={row}
+                disabled={p.saving}
+                onPress={() => p.onRow(row)}
+                onLongPress={row.named ? () => p.onLongRow(row) : undefined}
+                onLine={row.key === "create" ? p.onCreateLine : undefined}
+              />
+            ))}
+        {p.transfer || p.onAllLines === null ? null : (
+          <View style={styles.allLines}>
+            <Button
+              variant="text"
+              label={ADD_COPY.allLines}
+              onPress={p.onAllLines}
+              testID="what-all-lines"
+            />
+          </View>
+        )}
+      </ScrollView>
+      <View
+        style={[
+          styles.bottom,
+          { paddingBottom: space[3] + (p.save ? 0 : p.bottomInset) },
+        ]}
+      >
+        <OptionsRow chips={p.options} />
+      </View>
+      {p.save ? (
+        <View
+          style={[styles.save, { paddingBottom: space[4] + p.bottomInset }]}
+        >
+          <Button
+            variant="primary"
+            icon="check"
+            label={p.save.label}
+            onPress={p.save.onPress}
+            loading={p.saving}
+            fullWidth
+            testID="what-save"
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function Row({
+  row,
+  disabled,
+  onPress,
+  onLongPress,
+  onLine,
+}: {
+  row: WhatRow;
+  disabled: boolean;
+  onPress: () => void;
+  onLongPress?: () => void;
+  onLine?: () => void;
+}) {
+  const theme = useTheme();
+  const { colors, pocket } = theme;
+  const pencil = row.trailing?.over === true || row.trailing?.planned === true;
+  return (
+    <View
+      style={[
+        styles.row,
+        row.selected ? { backgroundColor: colors.secondaryContainer } : null,
+      ]}
+    >
+      <Pressable
+        onPress={disabled ? undefined : onPress}
+        onLongPress={disabled ? undefined : onLongPress}
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={row.spoken}
+        accessibilityState={{ selected: row.selected, busy: disabled }}
+        accessibilityActions={
+          onLongPress
+            ? [
+                { name: "activate" },
+                { name: "longpress", label: ADD_COPY.changeEmoji },
+              ]
+            : undefined
+        }
+        onAccessibilityAction={(e) => {
+          if (disabled) return;
+          if (e.nativeEvent.actionName === "longpress") onLongPress?.();
+          else onPress();
+        }}
+        android_ripple={{
+          color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
+        }}
+        style={styles.rowMain}
+        testID={`what-row-${row.key}`}
+      >
+        <ActivityAvatar avatar={row.avatar} />
+        <View style={styles.texts}>
+          <Text
+            numberOfLines={1}
+            style={[
+              textStyle("bodyLarge"),
+              {
+                color: row.selected
+                  ? colors.onSecondaryContainer
+                  : colors.onSurface,
+              },
+            ]}
+          >
+            {row.title}
+          </Text>
+          {row.subtitle ? (
+            <Text
+              numberOfLines={2}
+              style={[
+                textStyle("bodyMedium"),
+                { color: colors.onSurfaceVariant },
+              ]}
+            >
+              {row.subtitle}
+            </Text>
+          ) : null}
+        </View>
+        {row.trailing ? (
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              styles.trailing,
+              { color: pencil ? pocket.pencil : colors.onSurfaceVariant },
+            ]}
+          >
+            {row.trailing.text}
+          </Text>
+        ) : null}
+        {row.selected ? (
+          <Icon
+            name="check"
+            size={size.iconDense}
+            color={colors.onSecondaryContainer}
+          />
+        ) : null}
+      </Pressable>
+      {onLine ? (
+        <View style={styles.line}>
+          <Button
+            variant="text"
+            label={ADD_COPY.lineButton}
+            onPress={onLine}
+            disabled={disabled}
+            testID="what-create-line"
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  step: { flex: 1 },
+  top: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: space[1],
+    gap: space[1],
+  },
+  amount: {
+    minHeight: size.touchTarget,
+    justifyContent: "center",
+    paddingHorizontal: space[2],
+    flexShrink: 1,
+  },
+  search: { paddingHorizontal: space[4], paddingVertical: space[2] },
+  transfer: {
+    paddingHorizontal: space[4],
+    paddingVertical: space[2],
+    gap: space[2],
+  },
+  list: { flex: 1 },
+  row: { flexDirection: "row", alignItems: "center" },
+  rowMain: {
+    flex: 1,
+    minHeight: size.listOneLine,
+    paddingHorizontal: space[4],
+    paddingVertical: space[2],
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[4],
+  },
+  texts: { flex: 1 },
+  trailing: { flexShrink: 0, textAlign: "right" },
+  line: { paddingEnd: space[2] },
+  allLines: { paddingHorizontal: space[2], paddingVertical: space[1] },
+  bottom: { paddingTop: space[2] },
+  save: { paddingHorizontal: space[4] },
+});

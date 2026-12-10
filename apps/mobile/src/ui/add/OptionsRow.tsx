@@ -1,11 +1,12 @@
-// The entry options row (pocket-components § Entry options): one row of
-// Pocket chips scrolling sideways, opened scrolled to the start: _Compte_
-// and _Date_, then the set extras (_Compte pour décembre_, _Remboursement_),
-// then _Description_ and _Étiquettes_. Each chip says field and value to
-// TalkBack (_Compte : Compte courant_).
+// The entry options row (pocket-components § Entry options; quick add
+// § Screen 2): Pocket chips at the bottom of screen 2, _Compte_ and _Date_,
+// then the set extras (_Compte pour décembre_, _Remboursement_), then _Note_
+// and _Étiquettes_. It never scrolls under the thumb: when the chips don't
+// fit one line (200 % font) they wrap to a second. Each chip says field and
+// value to TalkBack (_Compte : Compte courant_).
 import { size, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Chip } from "../system/Chip";
 import { Icon, type SymbolName } from "../system/Icon";
 import { useTheme } from "../theme";
@@ -45,11 +46,7 @@ function SpokenChip({
 export function OptionsRow({ chips }: { chips: OptionChip[] }) {
   const theme = useTheme();
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.row}
-    >
+    <View style={styles.row}>
       {chips.map((c) => (
         <SpokenChip key={c.key} spoken={c.spoken} onPress={c.onPress}>
           <Chip
@@ -66,7 +63,7 @@ export function OptionsRow({ chips }: { chips: OptionChip[] }) {
           />
         </SpokenChip>
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -76,5 +73,10 @@ export function spokenOption(field: string, value: string): string {
 }
 
 const styles = StyleSheet.create({
-  row: { paddingHorizontal: space[4], columnGap: space[2] },
+  row: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    paddingHorizontal: space[4],
+    columnGap: space[2],
+  },
 });
