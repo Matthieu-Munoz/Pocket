@@ -333,6 +333,27 @@ After 5b merges: run the owner round's wave B review of the plan-week lanes only
 
 ---
 
+### Wave 5c, stopped by the usage limit (10 December, 14:40)
+
+The owner asked to run wave 5c the same day, in budget mode: E2E with axe on the web, no screenshots, and no emulator, so MC4 is deferred. `pocket-wave` run `wf_08a42679-d17` stopped at about 14:40. The web-close and web-ahead implement agents failed with 429 `extra_usage_out_of_credits`, and mobile-close stopped mid-task at the same time. The run was stopped (`TaskStop`). Its worktrees are **kept**, and the uncommitted work was committed as `wip:` on each branch.
+
+| Lane         | Branch (worktree `.claude/worktrees/wf_08a42679-d17-<n>`) | State                                                                                                                                                                                                                                                                                                                               |
+| ------------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| mobile-ahead | `worktree-wf_08a42679-d17-6`                              | **Merged** (`53df8d2`): implemented, reviewed, fixed, re-reviewed, nits only. Plan's _À venir_ segment from the cache (`84cff1d`, `5f7fb01`). Nits for Phase 7: ahead.md's motion (bars growing in a 20 ms stagger, shared axis X between _Lignes_ and _À venir_) isn't built; `incomeText`/`expensesText` are computed but unused. |
+| web-close    | `worktree-wf_08a42679-d17-1`                              | W1 and W2 committed (`5bff511`, `52b2fbb`): the close steps, the summary, Home's banner and hero buttons, Plan on a closed month. **W3 (`e2e/close.spec.ts`) not done.** Not reviewed.                                                                                                                                              |
+| web-ahead    | `worktree-wf_08a42679-d17-2`                              | WA1–WA3 committed (`181a394`, `6d977f0`, `3a3a71a`): coming months, the year grid, the reports. A `wip:` commit (`2c8532e`) holds an edit to `e2e/plan.spec.ts`. **WA4 (its E2E specs) not done.** Not reviewed.                                                                                                                    |
+| mobile-close | `worktree-wf_08a42679-d17-3`                              | `8423f9f`: the 5b data fixes (close waits for every queued op; one id per skip override). `747d0bc`: the close model, Home's banner and hero buttons, Plan's closed months. A `wip:` commit (`310c2d8`) holds `CloseScreen.tsx`, `CloseParts.tsx` and model edits. **MC1's screen unfinished, MC3 partial.** Not reviewed.          |
+
+**To resume (next session, once the quota resets):** a new `pocket-wave` run for web-close, web-ahead and mobile-close. Each lane's note names its branch above as the branch to continue from, in place of `p5/<lane>` (the workflow's fix-round path does the same). Its tasks are the remaining ones: W3 for web-close; WA4 for web-ahead (check the `wip:` commit first); finish MC1, then MC2 and MC3 for mobile-close. Then review and fix as usual. Don't use `resumeFromRunId`: it would replay cached agents and start the failed ones from scratch in fresh worktrees, losing the commits above. Remove the five `wf_08a42679-d17-*` worktrees once their branches are merged.
+
+**Owner round plan-week review** (between waves, done 10 December): `7e4ef40` and `c4aa240` meet their plan sections; no important finding. Nits for Phase 7:
+
+- Android's _Jour_ has no error slot for a `weekDay` 400 (the app can't send one today).
+- The web keeps the day in its form after leaving weekly, where Android clears it.
+- The web _Jour_ (and _Fréquence_) select isn't read-only while saving.
+
+**CI on `53df8d2`:** mobile typecheck ✓, mobile tests 1386 ✓, `pnpm lint` ✓. The rest of the tree is unchanged since `4c36ec2` (wave 5b's CI).
+
 ## Orchestrator, after wave 5c
 
 Merge (web-close before web-ahead), fix what the reviewers left (one worktree each, test first), `pnpm verify --docker` in a clean worktree, the gate checks (emulator and web screenshots by a subagent that returns a verdict), _Outcome of wave 5c_ and _Gate_ sections. Show the screenshots to the owner and ask before pushing `phase-5`, merging into `main`, deploying (a backup first: migration `0006` adds a column with a default and an index) and publishing the APK. After the ship: check production (health, the routes, row counts unchanged, `effects` present), write _Shipped_, add the roadmap's **Shipped** line, then the owner's real close on the phone (the roadmap's gate) and the loans check.
