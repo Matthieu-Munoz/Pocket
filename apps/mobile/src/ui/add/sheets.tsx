@@ -20,12 +20,15 @@ import {
   spokenMoney,
 } from "@pocket/shared";
 import { elevation, motion, size, space } from "@pocket/tokens";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -39,9 +42,16 @@ import { Button } from "../system/Button";
 import { Chip } from "../system/Chip";
 import { DateField } from "../system/DateField";
 import { Icon } from "../system/Icon";
+import {
+  SHEET_CHROME,
+  sheetBottomPadding,
+  sheetExpandsFor,
+  sheetMaxHeight,
+} from "../system/keyboard";
 import { NotesField } from "../system/NotesField";
 import { PocketHost } from "../system/PocketHost";
 import type { PocketTone } from "../system/pocket-shape";
+import { useSheetKeyboard } from "../system/Screen";
 import { SearchField } from "../system/SearchField";
 import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
@@ -58,19 +68,125 @@ type SheetProps = {
   onClose: () => void;
   /** Long lists open at half height; short pickers and forms skip it. */
   long?: boolean;
-  children: (close: () => void) => ReactNode;
+  /**
+   * Scroll the focused field into view once the keyboard is up: off where
+   * the field sits above the scroll area (the line search).
+   */
+  reveal?: boolean;
+  /**
+   * A field in it focuses itself as it opens (`autoFocus`): its keyboard
+   * comes up once the sheet is open.
+   */
+  autoFocused?: boolean;
+  /** Its second argument: the keyboard's height, the scroll view's ref and handler. */
+  children: (close: () => void, sheet: SheetKeyboard) => ReactNode;
 };
+
+type SheetKeyboard = ReturnType<typeof useSheetKeyboard>;
+
+/**
+ * A sheet's scroll area with the keyboard up (patterns § Keyboard and IME):
+ * its share of the window as before, and never more than is left above the
+ * keyboard once Compose has lifted the sheet onto it.
+ */
+function scrollCap(p: {
+  window: number;
+  share: number;
+  top: number;
+  bottom: number;
+  keyboard: number;
+}): number {
+  const usual = p.window * p.share;
+  if (p.keyboard === 0) return usual;
+  return Math.min(usual, sheetMaxHeight({ ...p, chrome: SHEET_CHROME }));
+}
+
+/**
+ * Brings the keyboard up for the field that has focus, if one has: it
+ * focuses again, and the fields, which that scrolls while the sheet opens,
+ * go back to where they were.
+ */
+export function refocusInPlace(p: {
+  field: { blur: () => void; focus: () => void } | null | undefined;
+  offset: number;
+  scrollTo: (y: number) => void;
+}): void {
+  if (!p.field) return;
+  p.field.blur();
+  p.field.focus();
+  p.scrollTo(p.offset);
+}
+
+/**
+ * Calls `raise` every `every` ms until `up()` (the keyboard is up), at most
+ * `tries` times. Returns the cancel.
+ */
+export function raiseUntilUp(p: {
+  raise: () => void;
+  up: () => boolean;
+  every: number;
+  tries: number;
+}): () => void {
+  let left = p.tries;
+  const id = setInterval(() => {
+    if (p.up() || left <= 0) {
+      clearInterval(id);
+      return;
+    }
+    left -= 1;
+    p.raise();
+  }, p.every);
+  return () => clearInterval(id);
+}
 
 /** A modal bottom sheet titled by its trigger, with Pocket content. */
 export function AddSheet({
   title,
   onClose,
   long = false,
+  reveal = true,
+  autoFocused = false,
   children,
 }: SheetProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const ref = useRef<ModalBottomSheetRef>(null);
+  const sheet = useSheetKeyboard({ reveal });
+  // A field focused as the sheet mounts is focused before the sheet's own
+  // window has focus, and Android drops its keyboard request: the field
+  // asks again until the keyboard is up (about a second at most).
+  const keyboardUp = useRef(false);
+  useEffect(() => {
+    keyboardUp.current = sheet.keyboard > 0;
+  }, [sheet.keyboard]);
+  const offset = useRef(0);
+  const scroller = sheet.ref;
+  useEffect(() => {
+    if (!autoFocused) return;
+    return raiseUntilUp({
+      raise: () =>
+        refocusInPlace({
+          field: TextInput.State.currentlyFocusedInput(),
+          offset: offset.current,
+          scrollTo: (y) => scroller.current?.scrollTo({ y, animated: false }),
+        }),
+      up: () => keyboardUp.current,
+      every: 150,
+      tries: 8,
+    });
+  }, [autoFocused, scroller]);
+  const fields = {
+    ...sheet,
+    onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      offset.current = e.nativeEvent.contentOffset.y;
+      sheet.onScroll(e);
+    },
+  };
+  // A long sheet resting half open expands for the keyboard.
+  const expand = sheetExpandsFor({ partial: long, keyboard: sheet.keyboard });
+  useEffect(() => {
+    if (expand) ref.current?.expand().catch(() => {});
+  }, [expand]);
   // Close even if the slide out fails.
   const close = () => {
     const sheet = ref.current;
@@ -89,7 +205,15 @@ export function AddSheet({
             matching both axes sized the content to its widest child. */}
         <RNHostView matchContents={{ vertical: true }}>
           <View
-            style={[styles.sheet, { paddingBottom: space[4] + insets.bottom }]}
+            style={[
+              styles.sheet,
+              {
+                paddingBottom: sheetBottomPadding({
+                  bottom: insets.bottom,
+                  keyboard: sheet.keyboard,
+                }),
+              },
+            ]}
           >
             <Text
               accessibilityRole="header"
@@ -101,7 +225,7 @@ export function AddSheet({
             >
               {title}
             </Text>
-            {children(close)}
+            {children(close, fields)}
           </View>
         </RNHostView>
       </ModalBottomSheet>
@@ -402,11 +526,12 @@ export function LinePickerSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const count = sections.reduce((n, s) => n + s.rows.length, 0);
   return (
-    <AddSheet title={ADD_COPY.allLines} onClose={onClose} long>
-      {(close) => (
+    <AddSheet title={ADD_COPY.allLines} onClose={onClose} long reveal={false}>
+      {(close, sheet) => (
         <View>
           <View style={styles.field}>
             <SearchField
@@ -419,7 +544,21 @@ export function LinePickerSheet({
           <Text accessibilityLiveRegion="polite" style={styles.hidden}>
             {query ? ADD_COPY.lineCount(count) : ""}
           </Text>
-          <ScrollView nestedScrollEnabled style={{ maxHeight: height * 0.6 }}>
+          {/* With the keyboard up the list ends above it, so every line
+              can be reached. */}
+          <ScrollView
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            style={{
+              maxHeight: scrollCap({
+                window: height,
+                share: 0.6,
+                top: insets.top,
+                bottom: insets.bottom,
+                keyboard: sheet.keyboard,
+              }),
+            }}
+          >
             {query === "" ? (
               <PickRow
                 label={ADD_COPY.unplanned}
@@ -529,6 +668,7 @@ export function OptionsSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [draftTag, setDraftTag] = useState("");
   // The switch on with no pot picked yet shows the pots to pick from.
@@ -553,15 +693,31 @@ export function OptionsSheet({
     )
     .slice(0, 6);
   return (
-    <AddSheet title={ADD_COPY.moreOptions} onClose={finish}>
-      {(close) => (
+    <AddSheet
+      title={ADD_COPY.moreOptions}
+      onClose={finish}
+      autoFocused={focus !== null}
+    >
+      {(close, sheet) => (
         <View>
           {/* At large font sizes the fields outgrow the screen: they scroll,
-              _Terminé_ stays under them. */}
+              _Terminé_ stays under them, above the keyboard too. */}
           <ScrollView
+            ref={sheet.ref}
             testID="options-fields"
             nestedScrollEnabled
-            style={{ maxHeight: height * 0.6 }}
+            keyboardShouldPersistTaps="handled"
+            onScroll={sheet.onScroll}
+            scrollEventThrottle={16}
+            style={{
+              maxHeight: scrollCap({
+                window: height,
+                share: 0.6,
+                top: insets.top,
+                bottom: insets.bottom,
+                keyboard: sheet.keyboard,
+              }),
+            }}
             contentContainerStyle={styles.form}
           >
             {/* The notes field (pocket-controls § Text field family): the

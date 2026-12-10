@@ -24,7 +24,6 @@ import { space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
 import { type ReactNode, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccounts } from "@/data/accounts";
 import { api } from "@/data/api";
 import { useLocalData } from "@/data/local";
@@ -46,6 +45,7 @@ import { useOnline, writeErrorMessage } from "../plan/useOnline";
 import { ACCOUNT_KIND_LOOK, SETUP_COPY as C } from "../setup/copy";
 import { saveAccount } from "../setup/writes";
 import { AmountField } from "../system/AmountField";
+import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SelectField } from "../system/SelectField";
@@ -78,7 +78,6 @@ function FormFrame({
   onSave: () => Promise<boolean>;
   children: ReactNode;
 }) {
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const [left, setLeft] = useState(false);
   const [discard, setDiscard] = useState<(() => void) | null>(null);
@@ -109,15 +108,7 @@ function FormFrame({
         >
           {children}
         </ScreenScrollView>
-        <View
-          style={[
-            styles.bottom,
-            {
-              paddingBottom: space[4] + insets.bottom,
-              backgroundColor: colors.surface,
-            },
-          ]}
-        >
+        <BottomBar>
           <Button
             variant="primary"
             label={C.save}
@@ -141,7 +132,7 @@ function FormFrame({
               {ACCOUNTS_COPY.onlineOnly}
             </Text>
           ) : null}
-        </View>
+        </BottomBar>
       </Screen>
       {discard ? (
         <DiscardDialog
@@ -574,6 +565,5 @@ const styles = StyleSheet.create({
     paddingBottom: space[8],
     gap: space[4],
   },
-  bottom: { paddingHorizontal: space[4], paddingTop: space[3], gap: space[2] },
   center: { textAlign: "center" },
 });

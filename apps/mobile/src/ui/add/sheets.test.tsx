@@ -45,6 +45,14 @@ vi.mock("../system/PocketHost", async () => {
     ),
   };
 });
+// The keyboard is down.
+vi.mock("../system/Screen", () => ({
+  useSheetKeyboard: () => ({
+    keyboard: 0,
+    ref: { current: null },
+    onScroll: () => {},
+  }),
+}));
 const nothing = () => null;
 vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: nothing }));
 vi.mock("../pocket/MoneyText", async () => {
@@ -98,7 +106,82 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { AddSheet, OptionsSheet } = await import("./sheets");
+const { AddSheet, OptionsSheet, raiseUntilUp, refocusInPlace } = await import(
+  "./sheets"
+);
+
+// _Description_ and _Étiquettes_ open _Plus d’options_ with their field
+// focused (`autoFocus`), but the field focused before the sheet's window had
+// focus and Android dropped the keyboard request: the field was focused, the
+// keyboard stayed down (emulator, 360 dp, 100 % and 200 %). Once the sheet is
+// open the field asks again, every so often, until the keyboard is up.
+describe("raiseUntilUp", () => {
+  it("asks again until the keyboard is up, then stops", () => {
+    vi.useFakeTimers();
+    let up = false;
+    const raise = vi.fn(() => {
+      if (raise.mock.calls.length === 3) up = true;
+    });
+    raiseUntilUp({ raise, up: () => up, every: 150, tries: 8 });
+    expect(raise).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(150);
+    expect(raise).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(2000);
+    expect(raise).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
+
+  it("gives up after its tries, and a cancel stops it", () => {
+    vi.useFakeTimers();
+    const raise = vi.fn();
+    raiseUntilUp({ raise, up: () => false, every: 150, tries: 4 });
+    vi.advanceTimersByTime(5000);
+    expect(raise).toHaveBeenCalledTimes(4);
+    const again = vi.fn();
+    const cancel = raiseUntilUp({
+      raise: again,
+      up: () => false,
+      every: 150,
+      tries: 4,
+    });
+    vi.advanceTimersByTime(150);
+    cancel();
+    vi.advanceTimersByTime(5000);
+    expect(again).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  // At 200 % the early focus scrolled the options under the title and cut
+  // the _Description_ label: the fields go back to where they were.
+  it("focuses again in place: the fields keep their scroll", () => {
+    const calls: string[] = [];
+    refocusInPlace({
+      field: {
+        blur: () => calls.push("blur"),
+        focus: () => calls.push("focus"),
+      },
+      offset: 0,
+      scrollTo: (y) => calls.push(`scroll ${y}`),
+    });
+    expect(calls).toEqual(["blur", "focus", "scroll 0"]);
+    const none: string[] = [];
+    refocusInPlace({
+      field: null,
+      offset: 40,
+      scrollTo: (y) => none.push(`scroll ${y}`),
+    });
+    expect(none).toEqual([]);
+  });
+
+  it("does nothing once the keyboard is already up", () => {
+    vi.useFakeTimers();
+    const raise = vi.fn();
+    raiseUntilUp({ raise, up: () => true, every: 150, tries: 8 });
+    vi.advanceTimersByTime(5000);
+    expect(raise).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+});
 
 describe("Add's sheets", () => {
   it("host their content at the sheet's width, their height from it", () => {

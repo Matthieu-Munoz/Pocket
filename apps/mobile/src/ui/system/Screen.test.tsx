@@ -1,0 +1,161 @@
+// The keyboard never covers the focused field (patterns § Keyboard and IME):
+// every screen's main scroll view is react-native-keyboard-controller's
+// keyboard-aware scroll view, and the pinned primary-button bar rides above
+// the keyboard. The scroll view keeps what its callers rely on: the ref
+// (FieldAnchor's scroll to a field), keyboardShouldPersistTaps, and the
+// scroll handler that collapses the header and reports the offset.
+import { space } from "@pocket/tokens";
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { render } from "@/test/native-host";
+
+vi.mock("react-native", () =>
+  import("@/test/native-host").then((m) => m.reactNative),
+);
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 24, bottom: 48, left: 0, right: 0 }),
+}));
+/** The scroll handler the screen hands its scroll view. */
+const scrollHandler = vi.hoisted(() => ({ handler: () => {} }));
+vi.mock("react-native-reanimated", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    default: { View, ScrollView: View },
+    ReduceMotion: { Never: "never" },
+    interpolateColor: () => "transparent",
+    useAnimatedReaction: () => {},
+    useAnimatedScrollHandler: () => scrollHandler.handler,
+    useAnimatedStyle: () => ({}),
+    useSharedValue: (value: unknown) => ({ value, get: () => value }),
+    withSpring: (value: unknown) => value,
+  };
+});
+vi.mock("react-native-keyboard-controller", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    KeyboardAwareScrollView: (props: Record<string, unknown>) => (
+      <View {...props} testID="keyboard-aware" />
+    ),
+    KeyboardStickyView: (props: Record<string, unknown>) => (
+      <View {...props} testID="keyboard-sticky" />
+    ),
+  };
+});
+vi.mock("react-native-worklets", () => ({ scheduleOnRN: () => {} }));
+vi.mock("expo-router", () => ({ useIsFocused: () => true }));
+vi.mock("@expo/ui/jetpack-compose", async () => {
+  const { View } = await import("@/test/native-host");
+  const Pass = ({ children }: { children?: ReactNode }) => (
+    <View>{children}</View>
+  );
+  return {
+    RNHostView: Pass,
+    Text: Pass,
+    TopAppBar: Object.assign(Pass, {
+      NavigationIcon: Pass,
+      Actions: Pass,
+      Title: Pass,
+    }),
+  };
+});
+vi.mock("../bars/chrome", () => ({
+  useContentPadding: () => 0,
+  useReselect: () => {},
+}));
+vi.mock("./IconButton", () => ({ IconButton: () => null }));
+vi.mock("./PocketHost", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    PocketHost: ({ children }: { children: ReactNode }) => (
+      <View>{children}</View>
+    ),
+  };
+});
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
+const { Screen, ScreenScrollView } = await import("./Screen");
+const { BottomBar } = await import("./BottomBar");
+const { Text } = await import("@/test/native-host");
+
+describe("ScreenScrollView", () => {
+  it("is the keyboard-aware scroll view, with the caller's props and the screen's scroll handler", () => {
+    const tree = render(
+      <Screen title="Nouvelle ligne">
+        <ScreenScrollView keyboardShouldPersistTaps="handled">
+          <Text>Nom</Text>
+        </ScreenScrollView>
+      </Screen>,
+    );
+    const scroll = tree.nodes.find((n) => n.props.testID === "keyboard-aware");
+    if (!scroll) throw new Error("no keyboard-aware scroll view");
+    expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
+    expect(scroll.props.onScroll).toBe(scrollHandler.handler);
+    expect(scroll.props.scrollEventThrottle).toBe(16);
+    // No pinned bar measured yet: the field ends space.4 above the keyboard.
+    expect(scroll.props.bottomOffset).toBe(space[4]);
+    // The field is inside it.
+    const label = tree.text("Nom");
+    expect(tree.commonParent(label, scroll)).toBeDefined();
+  });
+
+  it("forwards its ref to the caller", () => {
+    const ref = { current: null as unknown };
+    const tree = render(
+      <Screen title="Nouvelle ligne">
+        <ScreenScrollView ref={ref as never}>
+          <Text>Nom</Text>
+        </ScreenScrollView>
+      </Screen>,
+    );
+    const scroll = tree.nodes.find((n) => n.props.testID === "keyboard-aware");
+    const setRef = scroll?.props.ref;
+    if (typeof setRef !== "function") throw new Error("no ref passed down");
+    const node = { scrollTo: () => {} };
+    setRef(node);
+    expect(ref.current).toBe(node);
+  });
+
+  it("keeps sticky rows as the scroll view's direct children", () => {
+    const tree = render(
+      <Screen title="Activité">
+        <ScreenScrollView stickyHeaderIndices={[0]}>
+          <Text>Mercredi 9 décembre</Text>
+        </ScreenScrollView>
+      </Screen>,
+    );
+    const scroll = tree.nodes.find((n) => n.props.testID === "keyboard-aware");
+    if (!scroll) throw new Error("no keyboard-aware scroll view");
+    expect(scroll.props.stickyHeaderIndices).toEqual([0]);
+    expect(tree.text("Mercredi 9 décembre").parent).toBe(scroll.id);
+  });
+});
+
+describe("BottomBar", () => {
+  it("renders its children inside the keyboard-following wrapper", () => {
+    const tree = render(
+      <BottomBar>
+        <Text>Enregistrer</Text>
+      </BottomBar>,
+    );
+    const sticky = tree.nodes.find((n) => n.props.testID === "keyboard-sticky");
+    if (!sticky) throw new Error("no keyboard-sticky wrapper");
+    let at = tree.text("Enregistrer");
+    while (at.parent !== null && at.id !== sticky.id) at = tree.parentOf(at);
+    expect(at.id).toBe(sticky.id);
+  });
+
+  it("keeps its bottom inset padding behind the keyboard once it is up", () => {
+    const tree = render(
+      <BottomBar>
+        <Text>Enregistrer</Text>
+      </BottomBar>,
+    );
+    const sticky = tree.nodes.find((n) => n.props.testID === "keyboard-sticky");
+    expect(sticky?.props.offset).toEqual({ closed: 0, opened: 48 });
+    const bar = tree.parentOf(tree.text("Enregistrer"));
+    expect(bar.style.paddingBottom).toBe(space[4] + 48);
+  });
+});

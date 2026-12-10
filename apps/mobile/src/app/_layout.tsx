@@ -13,6 +13,7 @@ import { StatusBar } from "expo-status-bar";
 import { setBackgroundColorAsync } from "expo-system-ui";
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
 import {
   HOME_READY_CAP_MS,
@@ -36,11 +37,16 @@ const DEV_HOLD_MS = __DEV__
 
 export default function RootLayout() {
   return (
-    <PocketThemeProvider>
-      <SplashTargetProvider>
-        <RootNavigator />
-      </SplashTargetProvider>
-    </PocketThemeProvider>
+    // The keyboard's live height and the focused field for every screen and
+    // sheet (patterns § Keyboard and IME). Edge to edge, it leaves the
+    // window's insets alone; the window isn't resized for the keyboard.
+    <KeyboardProvider>
+      <PocketThemeProvider>
+        <SplashTargetProvider>
+          <RootNavigator />
+        </SplashTargetProvider>
+      </PocketThemeProvider>
+    </KeyboardProvider>
   );
 }
 

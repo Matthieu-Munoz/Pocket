@@ -53,6 +53,7 @@ import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
 import { useSharedMonth } from "../shared-month";
 import { subscriptionsRoute } from "../subscriptions/row-tap";
+import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
@@ -611,15 +612,7 @@ function LineEditor({
             </View>
           ) : null}
         </ScreenScrollView>
-        <View
-          style={[
-            styles.bottom,
-            {
-              paddingBottom: space[4] + insets.bottom,
-              backgroundColor: colors.surface,
-            },
-          ]}
-        >
+        <BottomBar>
           <Button
             variant="primary"
             label={C.save}
@@ -628,7 +621,7 @@ function LineEditor({
             disabled={!online}
             onPress={() => void save()}
           />
-        </View>
+        </BottomBar>
       </Screen>
       {line ? (
         <OverflowMenu
@@ -764,6 +757,5 @@ const styles = StyleSheet.create({
   },
   overrideMonth: { flex: 1 },
   textButton: { alignItems: "flex-start", marginStart: -space[4] },
-  bottom: { paddingHorizontal: space[4], paddingTop: space[3] },
   dialogHost: { position: "absolute", width: 1, height: 1 },
 });

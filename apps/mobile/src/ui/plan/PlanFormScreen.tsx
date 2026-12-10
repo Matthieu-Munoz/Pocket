@@ -8,12 +8,11 @@ import { space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { type ScrollViewInstance, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { refresh } from "@/data/sync";
 import { DiscardDialog } from "../add/sheets";
+import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { Screen, ScreenScrollView } from "../system/Screen";
-import { useTheme } from "../theme";
 import { PLAN_COPY as C } from "./copy";
 import { leaveGate, makeRefreshBehind, writeThenLeave } from "./editor-writes";
 import { FormError } from "./FormError";
@@ -81,8 +80,6 @@ export function PlanFormScreen({
   onSave: () => void;
   children: ReactNode;
 }) {
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
   return (
     <View style={styles.screen}>
       <Screen title={title} onBack={form.close} navIcon="close">
@@ -96,15 +93,7 @@ export function PlanFormScreen({
           <FormError message={form.formError} onRetry={onSave} />
           {children}
         </ScreenScrollView>
-        <View
-          style={[
-            styles.bottom,
-            {
-              paddingBottom: space[4] + insets.bottom,
-              backgroundColor: colors.surface,
-            },
-          ]}
-        >
+        <BottomBar>
           <Button
             variant="primary"
             label={C.save}
@@ -113,7 +102,7 @@ export function PlanFormScreen({
             disabled={!online}
             onPress={onSave}
           />
-        </View>
+        </BottomBar>
       </Screen>
       {form.discard ? (
         <DiscardDialog
@@ -137,5 +126,4 @@ const styles = StyleSheet.create({
     paddingBottom: space[8],
     gap: space[4],
   },
-  bottom: { paddingHorizontal: space[4], paddingTop: space[3] },
 });
