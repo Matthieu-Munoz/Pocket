@@ -164,33 +164,41 @@ weeklyBase(line: Pick<Line, "amount" | "weekDay">, range: BudgetMonthRange): Cen
 🎬 🎮 📚 🎵 🎟️ 🐶 🐱 👶
 ```
 
-- [ ] **Step 1:** schema: `lines.week_day integer null` with `lines_week_day_check (week_day between 1 and 7)`, `transactions.name text null`, `transactions.emoji text null`; update the two tables' comments (days ÷ 7); `pnpm db:generate`. The migration only adds nullable columns and one check.
-- [ ] **Step 2:** write the failing tests, then the zod changes above:
+- [x] **Step 1:** schema: `lines.week_day integer null` with `lines_week_day_check (week_day between 1 and 7)`, `transactions.name text null`, `transactions.emoji text null`; update the two tables' comments (days ÷ 7); `pnpm db:generate`. The migration only adds nullable columns and one check.
+- [x] **Step 2:** write the failing tests, then the zod changes above:
   - `domain/domain.test.ts`: a weekly spending line with `weekDay: 3` parses; a monthly line with `weekDay: 3` fails on path `["weekDay"]` with the message; `weekDay: 0` and `8` fail; a stored line without the key reads `weekDay: null`.
   - transactions: `name: "  Pharmacie  "` parses to `"Pharmacie"`; `"   "` fails; 61 characters fail with _60 caractères au maximum_; `emoji: "💊"` parses and `"🦄"` or `"ab"` fail on the upsert schema but parse on `transactionSchema`; a transfer with a name fails; a stored row without `name` or `emoji` reads both as null.
   - `api/routes.test.ts`: a bootstrap whose lines and transactions lack the three keys parses (the cache from before this round); a `tx.upsert` sync op whose body lacks `name` and `emoji` parses with both null.
   - `expense-emoji.test.ts`: 48 entries, no duplicate, `isExpenseEmoji("🛍️")` true (with its U+FE0F), `isExpenseEmoji("🛍")` false.
-- [ ] **Step 3:** `pnpm typecheck`; add `weekDay: null` or `name: null, emoji: null` to each literal it flags and change nothing else. Known ones: the fixture's `line()` helper and its transactions; `apps/web/src/server/services/{correct,transfers,due,automatic}.ts`, `lines.ts` (`createInstalmentOnce`, `createSetAsideOnce`); `apps/web/src/app/setup/preview.ts`; both apps' Add drafts (`bodyOf`, `validateDraft`, `buildSave`); `apps/mobile/src/data/{view,store}.ts`; test fixtures.
-- [ ] **Step 4:** the two engine stubs with their `it.todo` lists (the titles of Task S1's tests), exported from `@pocket/shared`.
-- [ ] **Step 5:** roadmap: the Global Constraints' rounding line (as in this plan's constraints), §2.2 rows for `lines` (`week_day` null, weekly only), `line_overrides` (the extra is on top of the weekly line's month base) and `transactions` (`name`, `emoji`), §2.3 (`occurrencesOfWeekday`, `weeklyBase`). (The round's section already links this plan.)
-- [ ] **Step 6:** `pnpm lint`, `pnpm typecheck`, `pnpm --filter @pocket/shared test`, `pnpm --filter @pocket/db test`, `pnpm --filter @pocket/web test`, `pnpm --filter @pocket/mobile test`. Commit `feat: owner round contracts: a weekly line's day, an expense's name and emoji`.
+- [x] **Step 3:** `pnpm typecheck`; add `weekDay: null` or `name: null, emoji: null` to each literal it flags and change nothing else. Known ones: the fixture's `line()` helper and its transactions; `apps/web/src/server/services/{correct,transfers,due,automatic}.ts`, `lines.ts` (`createInstalmentOnce`, `createSetAsideOnce`); `apps/web/src/app/setup/preview.ts`; both apps' Add drafts (`bodyOf`, `validateDraft`, `buildSave`); `apps/mobile/src/data/{view,store}.ts`; test fixtures.
+- [x] **Step 4:** the two engine stubs with their `it.todo` lists (the titles of Task S1's tests), exported from `@pocket/shared`.
+- [x] **Step 5:** roadmap: the Global Constraints' rounding line (as in this plan's constraints), §2.2 rows for `lines` (`week_day` null, weekly only), `line_overrides` (the extra is on top of the weekly line's month base) and `transactions` (`name`, `emoji`), §2.3 (`occurrencesOfWeekday`, `weeklyBase`). (The round's section already links this plan.)
+- [x] **Step 6:** `pnpm lint`, `pnpm typecheck`, `pnpm --filter @pocket/shared test`, `pnpm --filter @pocket/db test`, `pnpm --filter @pocket/web test`, `pnpm --filter @pocket/mobile test`. Commit `feat: owner round contracts: a weekly line's day, an expense's name and emoji`.
 
 ### Task K2: copy and docs
 
 **Files:** `docs/spec/02-concepts.md`; `docs/design/09-content.md`; `docs/design/screens/{plan,add,activity,home,ahead}.md`; `docs/design/components/pocket-components.md`; `docs/design/patterns.md`.
 
-- [ ] **Step 1:** 02-concepts § Weekly lines: the planned-for-the-month bullet becomes the two cases of this plan's constraints, with the owner's example (35 € on Wednesdays, 5 December → 4 January: 4 × 35 € = 140 €; Wednesday 6 January is January's); the override bullet says "on top of that amount"; § Transaction gains the name and the emoji of an expense with no line (what they are, both optional, kept when it gets a line).
-- [ ] **Step 2:** 09-content: every row of _Copy for the owner's review_, as approved, in the sections its "Where" names; the glossary's _Fréquence_ row notes the day.
-- [ ] **Step 3:** screens: plan.md (the wireframe's _Jour_, a _Jour_ row in Fields by kind, the sentence, § Data's formula, § Copy); add.md (the name row in both wireframes, a line in Entry options' notes, the States table's _Amount typed, no line_, Edit mode, the web's Tab order, § Copy); activity.md (the wireframe's _Pharmacie_ row drawn as a named one, row anatomy, Transaction detail, § Copy); home.md and ahead.md (the weekly formula, wherever they state days ÷ 7).
-- [ ] **Step 4:** pocket-components: Avatars (the unplanned variant holds the expense's emoji when it has one; the Don't keeps letters out and names this exception), Transaction row (primary, secondary and the types table for a named expense), Schedule summary (the frequency segment _Chaque mercredi_), Line row's Plan variant (_35 € chaque mercredi_), move sources (the month base). patterns.md: decision 1 and the move-money room (the month base, not always days ÷ 7); § Adding an expense's defaults table (name, emoji: none).
-- [ ] **Step 5:** `pnpm lint` (the typography and book-agreement tests read these docs: `pnpm --filter @pocket/web test`). Commit `docs: owner round: weekly lines with a day, named expenses`. Then `graphify update .` from the main checkout.
+- [x] **Step 1:** 02-concepts § Weekly lines: the planned-for-the-month bullet becomes the two cases of this plan's constraints, with the owner's example (35 € on Wednesdays, 5 December → 4 January: 4 × 35 € = 140 €; Wednesday 6 January is January's); the override bullet says "on top of that amount"; § Transaction gains the name and the emoji of an expense with no line (what they are, both optional, kept when it gets a line).
+- [x] **Step 2:** 09-content: every row of _Copy for the owner's review_, as approved, in the sections its "Where" names; the glossary's _Fréquence_ row notes the day.
+- [x] **Step 3:** screens: plan.md (the wireframe's _Jour_, a _Jour_ row in Fields by kind, the sentence, § Data's formula, § Copy); add.md (the name row in both wireframes, a line in Entry options' notes, the States table's _Amount typed, no line_, Edit mode, the web's Tab order, § Copy); activity.md (the wireframe's _Pharmacie_ row drawn as a named one, row anatomy, Transaction detail, § Copy); home.md and ahead.md (the weekly formula, wherever they state days ÷ 7).
+- [x] **Step 4:** pocket-components: Avatars (the unplanned variant holds the expense's emoji when it has one; the Don't keeps letters out and names this exception), Transaction row (primary, secondary and the types table for a named expense), Schedule summary (the frequency segment _Chaque mercredi_), Line row's Plan variant (_35 € chaque mercredi_), move sources (the month base). patterns.md: decision 1 and the move-money room (the month base, not always days ÷ 7); § Adding an expense's defaults table (name, emoji: none).
+- [x] **Step 5:** `pnpm lint` (the typography and book-agreement tests read these docs: `pnpm --filter @pocket/web test`). Commit `docs: owner round: weekly lines with a day, named expenses`. Then `graphify update .` from the main checkout.
 
 ### Task K3: the keyboard dependency
 
 **Files:** `apps/mobile/package.json`, `pnpm-lock.yaml`.
 
-- [ ] **Step 1:** from `apps/mobile`: `npx expo install react-native-keyboard-controller`; check the version is the one SDK 58 pins (`node_modules/expo/bundledNativeModules.json`), then `npx expo-doctor`.
-- [ ] **Step 2:** `pnpm verify` (frozen install, typecheck, tests, the Android bundle). Commit `chore(mobile): react-native-keyboard-controller`. Nothing imports it yet.
+- [x] **Step 1:** from `apps/mobile`: `npx expo install react-native-keyboard-controller`; check the version is the one SDK 58 pins (`node_modules/expo/bundledNativeModules.json`), then `npx expo-doctor`.
+- [x] **Step 2:** `pnpm verify` (frozen install, typecheck, tests, the Android bundle). Commit `chore(mobile): react-native-keyboard-controller`. Nothing imports it yet.
+
+### Outcome of wave K (10 December)
+
+- **Commits on `phase-45`:** `e1fb46a` contracts (K1), `35c29c2` the dependency (K3), `76ae3a8` docs (K2), `7c421c7` a typecheck fix to K1's tests.
+- **K1.** Migration `0005_week_day_and_expense_names` only adds `lines.week_day` (with `lines_week_day_check`), `transactions.name` and `transactions.emoji`, all nullable: no backfill, no backup needed beyond the deploy's usual one. `isoWeekdaySchema` moved to `primitives.ts` (settings imports it). The weekDay rule message is pinned in 09-content § Errors, so the book-agreement test holds it. Besides the plan's literals, `apps/mobile/src/data/old-cache.test.ts` pins that a cached bootstrap and a queued `tx.upsert` from before the round still parse (both read null). `occurrencesOfWeekday` and `weeklyBase` throw `NotImplementedError`, with seven `it.todo` for lane shared-round. The example world's `line()` sets `weekDay: null`, so every golden figure is unchanged.
+- **K2.** The 8 docs of Step 3–4 plus 02-concepts. The wireframes of plan.md and add.md gain separate fragments (Courses on Wednesdays; the name row) rather than altering the Loyer and Courses ones, where neither control shows. The activity wireframe draws 💊 in the _Pharmacie_ avatar.
+- **K3.** `react-native-keyboard-controller` 1.22.7, the version SDK 58 pins. `expo-doctor`'s one failing check is six Expo patch updates (expo 58.1.2, react-native 0.88.2, @expo/ui, expo-router, expo-status-bar, react-native-screens) that predate the round: not taken here, noted for the owner.
+- **CI.** `pnpm verify` green on `7c421c7`: tokens 44, shared 783 (+26 todo), db 24, mobile 1255, web 1167, Playwright 46, the Android bundle. The first run failed on typecheck (K1's tests indexed `W.transactions[0]` unchecked); fixed in `7c421c7`.
 
 ---
 
