@@ -176,6 +176,31 @@ export type HomeModel = {
   unplanned: UnplannedView;
 };
 
+/** A due item as an Upcoming row (Home's À venir, the close's step 1); null for an unknown line. */
+export function upcomingRowFor(
+  item: DueItem,
+  ctx: Pick<HomeContext, "lines" | "groups" | "pots" | "today">,
+): HomeUpcomingRow | null {
+  const line = ctx.lines.find((l) => l.id === item.lineId);
+  if (!line) return null;
+  const view = upcomingView(item, line, ctx.today);
+  const pot =
+    line.paidFromPotId === null
+      ? undefined
+      : ctx.pots.find((p) => p.id === line.paidFromPotId);
+  const potNote = pot ? potChipLabel(pot.name) : null;
+  return {
+    item,
+    line,
+    group: ctx.groups.find((g) => g.id === line.groupId) ?? null,
+    view,
+    potNote,
+    spoken: potNote
+      ? `${view.spoken.replace(/\.$/, "")}, ${potNote.charAt(0).toLocaleLowerCase("fr-FR")}${potNote.slice(1)}.`
+      : view.spoken,
+  };
+}
+
 export function homeModel(summary: MonthSummary, ctx: HomeContext): HomeModel {
   const kind = homeMonthKind(
     summary.month,
@@ -213,24 +238,8 @@ export function homeModel(summary: MonthSummary, ctx: HomeContext): HomeModel {
   if (showUpcoming) {
     for (const item of summary.due) {
       if (item.status !== "due" && item.status !== "upcoming") continue;
-      const line = lineById.get(item.lineId);
-      if (!line) continue;
-      const view = upcomingView(item, line, ctx.today);
-      const pot =
-        line.paidFromPotId === null
-          ? undefined
-          : ctx.pots.find((p) => p.id === line.paidFromPotId);
-      const potNote = pot ? potChipLabel(pot.name) : null;
-      upcoming.push({
-        item,
-        line,
-        group: groupOf(line),
-        view,
-        potNote,
-        spoken: potNote
-          ? `${view.spoken.replace(/\.$/, "")}, ${potNote.charAt(0).toLocaleLowerCase("fr-FR")}${potNote.slice(1)}.`
-          : view.spoken,
-      });
+      const row = upcomingRowFor(item, ctx);
+      if (row) upcoming.push(row);
     }
   }
 

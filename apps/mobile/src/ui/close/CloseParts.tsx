@@ -1,0 +1,462 @@
+// The month close's pieces on Android (month-close.md § Android layout;
+// pocket-components § Close line row, § Group header, § Leftover choice):
+// the bar's title with the step under it, the kind headers, the close line
+// rows, step 2's content (also the closed summary's) and the leftover
+// choice. Real amounts ink, planned pencil; differences are words,
+// never a color.
+import type { Id } from "@pocket/shared";
+import { motion, size, space } from "@pocket/tokens";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import type {
+  EntryAnimationsValues,
+  SharedValue,
+} from "react-native-reanimated";
+import { ReduceMotion, withSpring } from "react-native-reanimated";
+import { amountTextStyle, textStyle } from "../fonts";
+import { springFor } from "../motion";
+import { GroupAvatar } from "../plan/GroupAvatar";
+import { Button } from "../system/Button";
+import { Icon } from "../system/Icon";
+import { RadioGroup } from "../system/RadioGroup";
+import { SelectField } from "../system/SelectField";
+import { useTheme } from "../theme";
+import type {
+  CloseKindSection,
+  CloseLinesView,
+  CloseLineView,
+  LeftoverOption,
+  LeftoverView,
+} from "./close-model";
+import { CLOSE_SCREEN_COPY as C } from "./copy";
+
+// ---- the bar ----
+
+/** _Clôture de novembre_ over _Étape 1 sur 3_ (the step is spoken with its name). */
+export function CloseBarTitle({
+  title,
+  subtitle,
+  spoken,
+  done = false,
+}: {
+  title: string;
+  subtitle: string;
+  spoken: string;
+  /** Closed: `task_alt` after the month's name. */
+  done?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={`${title}, ${spoken}`}
+      style={styles.barTitle}
+      testID="close-bar-title"
+    >
+      <View style={styles.barTitleRow}>
+        <Text
+          numberOfLines={1}
+          style={[textStyle("titleLarge"), { color: colors.onSurface }]}
+        >
+          {title}
+        </Text>
+        {done ? (
+          <Icon
+            name="task_alt"
+            size={size.iconInline}
+            color={colors.onSurface}
+          />
+        ) : null}
+      </View>
+      <Text
+        style={[textStyle("labelMedium"), { color: colors.onSurfaceVariant }]}
+      >
+        {subtitle}
+      </Text>
+    </View>
+  );
+}
+
+// ---- step 2 ----
+
+/** A kind header (Group header, progress variant): real (ink) sur planned (pencil). */
+function KindHeader({ section }: { section: CloseKindSection }) {
+  const theme = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={section.spoken}
+      style={styles.kindHeader}
+    >
+      <Text
+        style={[
+          textStyle("titleSmall"),
+          styles.grow,
+          { color: theme.colors.onSurface },
+        ]}
+      >
+        {section.title}
+      </Text>
+      <Text style={styles.kindFigures}>
+        <Text
+          style={[
+            amountTextStyle("body", "real"),
+            { color: theme.colors.onSurface },
+          ]}
+        >
+          {section.real}
+        </Text>
+        <Text
+          style={[
+            textStyle("bodyMedium"),
+            { color: theme.colors.onSurfaceVariant },
+          ]}
+        >
+          {" sur "}
+        </Text>
+        <Text
+          style={[
+            amountTextStyle("body", "planned"),
+            { color: theme.pocket.pencil },
+          ]}
+        >
+          {section.planned}
+        </Text>
+      </Text>
+    </View>
+  );
+}
+
+/** A Close line row (72dp min): name and real, then _prévu_ and the difference in words. */
+export function CloseLineRow({
+  row,
+  onPress,
+}: {
+  row: CloseLineView;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const muted = theme.colors.onSurfaceVariant;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={row.spoken}
+      onPress={onPress}
+      style={styles.row}
+      testID={`close-line-${row.lineId}`}
+    >
+      {row.group ? (
+        <GroupAvatar group={row.group} size="row" />
+      ) : (
+        <View style={styles.avatarFallback} />
+      )}
+      <View style={styles.rowText}>
+        <View style={styles.rowTop}>
+          <Text
+            style={[
+              textStyle("bodyLarge"),
+              styles.grow,
+              { color: theme.colors.onSurface },
+            ]}
+          >
+            {row.name}
+          </Text>
+          <Text
+            style={[
+              amountTextStyle("body", "real"),
+              { color: theme.colors.onSurface },
+            ]}
+          >
+            {row.real}
+          </Text>
+        </View>
+        {/* _prévu_ and the words side by side when they fit, else wrapped. */}
+        <View style={styles.rowMeta}>
+          <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+            {"prévu "}
+            <Text
+              style={[
+                amountTextStyle("body", "planned"),
+                { color: theme.pocket.pencil },
+              ]}
+            >
+              {row.plannedAmount}
+            </Text>
+          </Text>
+          <View style={styles.difference}>
+            {row.carry ? (
+              <Icon name="redo" size={size.iconInline} color={muted} />
+            ) : null}
+            <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+              {row.difference}
+            </Text>
+          </View>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * Step 2's content (and the closed summary's): the range, each kind with its
+ * lines (the collapsed ones under _Toutes les lignes_), then _Hors plan_.
+ */
+export function LinesContent({
+  view,
+  expanded,
+  onExpand,
+  onLine,
+  onUnplanned,
+}: {
+  view: CloseLinesView;
+  expanded: boolean;
+  onExpand: () => void;
+  onLine: (lineId: Id) => void;
+  onUnplanned: () => void;
+}) {
+  const theme = useTheme();
+  const muted = theme.colors.onSurfaceVariant;
+  return (
+    <View style={styles.lines}>
+      {view.sections.map((section) => (
+        <View key={section.kind}>
+          <KindHeader section={section} />
+          {section.rows
+            .filter((r) => expanded || !r.collapsed)
+            .map((row) => (
+              <CloseLineRow
+                key={row.lineId}
+                row={row}
+                onPress={() => onLine(row.lineId)}
+              />
+            ))}
+        </View>
+      ))}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={view.unplanned.spoken}
+        onPress={onUnplanned}
+        style={styles.unplanned}
+        testID="close-unplanned"
+      >
+        <View style={styles.rowTop}>
+          <Text
+            style={[
+              textStyle("titleSmall"),
+              styles.grow,
+              { color: theme.colors.onSurface },
+            ]}
+          >
+            {C.unplanned}
+          </Text>
+          <Text
+            style={[
+              amountTextStyle("body", "real"),
+              { color: theme.colors.onSurface },
+            ]}
+          >
+            {view.unplanned.real}
+          </Text>
+        </View>
+        <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+          {view.unplanned.count}
+        </Text>
+      </Pressable>
+      {view.hidden > 0 && !expanded ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: false }}
+          onPress={onExpand}
+          style={styles.expand}
+          testID="close-all-lines"
+        >
+          <Text
+            style={[
+              textStyle("labelLarge"),
+              styles.grow,
+              { color: theme.colors.onSurface },
+            ]}
+          >
+            {C.allLines}
+          </Text>
+          <Icon name="expand_more" size={size.iconInline} color={muted} />
+        </Pressable>
+      ) : null}
+      {view.note ? (
+        <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+          {view.note}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+// ---- step 3 ----
+
+/**
+ * The Leftover choice: Pocket's radio group (pocket-controls § Radio
+ * button), nothing pre-selected, named by the title; the pot select under
+ * it once a pot option is chosen, with the pot after the move or what a
+ * short pot covers. With no pot, the pot option is disabled with _Crée
+ * d’abord une poche_ and _Créer une poche_ follows. (The spec's cards around
+ * each option need a card variant of `ui/system`'s RadioGroup: reported.)
+ */
+export function LeftoverChoice({
+  view,
+  choice,
+  potId,
+  potNote,
+  error,
+  disabled,
+  onChoice,
+  onPot,
+  onCreatePot,
+}: {
+  view: LeftoverView;
+  choice: LeftoverOption["value"] | null;
+  potId: Id | null;
+  /** Under the pot select: _Voyage : 1 800,00 € sur 3 000 €_ or the partial cover. */
+  potNote: string | null;
+  /** _Choisis quoi faire du reste_. */
+  error: string | null;
+  disabled: boolean;
+  onChoice: (value: LeftoverOption["value"]) => void;
+  onPot: (id: Id) => void;
+  onCreatePot: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.choice} testID="leftover-choice">
+      <Text
+        importantForAccessibility="no"
+        style={[textStyle("titleMedium"), { color: colors.onSurface }]}
+      >
+        {view.title}
+      </Text>
+      <RadioGroup
+        legend={view.titleSpoken}
+        legendHidden
+        disabled={disabled}
+        value={choice}
+        onChange={onChoice}
+        errorText={error}
+        options={view.options.map((o) => ({
+          value: o.value,
+          label: o.label,
+          description: o.note ?? o.description,
+          disabled: o.disabled,
+        }))}
+      />
+      {view.noPots && view.options.length > 0 ? (
+        <View style={styles.choiceExtra}>
+          <Button
+            variant="text"
+            label={C.createPot}
+            onPress={onCreatePot}
+            testID="leftover-create-pot"
+          />
+        </View>
+      ) : null}
+      {choice === "pot" && !view.noPots ? (
+        <View style={styles.choiceExtra}>
+          <SelectField
+            label={C.pot}
+            value={potId}
+            options={view.pots.map((p) => ({ value: p.id, label: p.name }))}
+            onChange={onPot}
+            disabled={disabled}
+            testID="leftover-pot"
+          />
+          {potNote ? (
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                { color: colors.onSurfaceVariant },
+              ]}
+              testID="leftover-pot-note"
+            >
+              {potNote}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// ---- motion ----
+
+const SPATIAL = springFor(motion.expressive.spatialDefault);
+const EFFECTS = springFor(motion.expressive.effectsDefault);
+const REDUCED_EFFECTS = { ...EFFECTS, reduceMotion: ReduceMotion.Never };
+
+/**
+ * Shared axis X between the steps (month-close.md § Motion): forward comes
+ * in from the right, back from the left, fading. `direction` is +1 / −1 for
+ * the move made, 0 before any (the first step doesn't slide). Reduced
+ * motion: the fade alone.
+ */
+export function stepEntering(direction: SharedValue<number>, reduced: boolean) {
+  const distance = motion.offset.sharedAxis;
+  return (_values: EntryAnimationsValues) => {
+    "worklet";
+    if (direction.value === 0) return { initialValues: {}, animations: {} };
+    if (reduced)
+      return {
+        initialValues: { opacity: 0 },
+        animations: { opacity: withSpring(1, REDUCED_EFFECTS) },
+      };
+    return {
+      initialValues: {
+        opacity: 0,
+        transform: [{ translateX: direction.value * distance }],
+      },
+      animations: {
+        opacity: withSpring(1, EFFECTS),
+        transform: [{ translateX: withSpring(0, SPATIAL) }],
+      },
+    };
+  };
+}
+
+const styles = StyleSheet.create({
+  grow: { flex: 1 },
+  barTitle: { flex: 1, justifyContent: "center" },
+  barTitleRow: { flexDirection: "row", alignItems: "center", gap: space[1] },
+  lines: { gap: space[1] },
+  kindHeader: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: space[2],
+    paddingTop: space[4],
+    paddingBottom: space[1],
+  },
+  kindFigures: { flexShrink: 1 },
+  row: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: space[4],
+    minHeight: 72,
+    paddingVertical: space[2],
+  },
+  avatarFallback: { width: size.avatar, height: size.avatar },
+  rowText: { flex: 1, gap: space[1] },
+  rowTop: { flexDirection: "row", alignItems: "baseline", gap: space[2] },
+  rowMeta: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    columnGap: space[2],
+  },
+  difference: { flexDirection: "row", alignItems: "center", gap: space[1] },
+  unplanned: { paddingVertical: space[2], gap: space[1], minHeight: 72 },
+  expand: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: size.touchTarget,
+  },
+  choice: { gap: space[3] },
+  choiceExtra: { gap: space[2], paddingLeft: space[2] },
+});

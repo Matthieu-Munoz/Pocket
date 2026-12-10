@@ -25,6 +25,8 @@ import {
   coverNote,
   leftoverView,
   potAfterText,
+  remainingDueText,
+  reopenTitle,
   stepSpoken,
   stepText,
 } from "./close-model";
@@ -119,6 +121,11 @@ describe("the steps", () => {
     expect(closeSteps(true)).toEqual(["due", "lines", "leftover"]);
     expect(closeSteps(false)).toEqual(["lines", "leftover"]);
     expect(closeTitle(NOV)).toBe("Clôture de novembre");
+    expect(plain(reopenTitle(NOV))).toBe("Rouvrir novembre ?");
+    expect(plain(remainingDueText(3))).toBe(
+      "Les 3 éléments restants ne seront pas comptés.",
+    );
+    expect(remainingDueText(0)).toBeNull();
     expect(stepText(0, 3)).toBe("Étape 1 sur 3");
     expect(stepText(0, 2)).toBe("Étape 1 sur 2");
     expect(plain(stepSpoken(1, 3, "lines"))).toBe("Étape 2 sur 3 : Lignes");

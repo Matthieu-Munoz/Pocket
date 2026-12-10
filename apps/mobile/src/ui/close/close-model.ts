@@ -161,6 +161,11 @@ export function closeLabel(month: MonthKey): string {
   return `Clôturer ${monthOnly(month)}`;
 }
 
+/** The reopen dialog's title: _Rouvrir novembre ?_ */
+export function reopenTitle(month: MonthKey): string {
+  return `Rouvrir ${monthOnly(month)}\u202f?`;
+}
+
 /** _Étape 1 sur 3_. */
 export function stepText(index: number, total: number): string {
   return `Étape ${index + 1} sur ${total}`;
@@ -191,8 +196,10 @@ export type CloseLineView = {
   group: Group | null;
   /** _141,30 €_, ink. */
   real: string;
-  /** _prévu 150 €_ (the amount in pencil). */
+  /** _prévu 150 €_. */
   planned: string;
+  /** _150 €_: the part of `planned` drawn in pencil. */
+  plannedAmount: string;
   /** _8,70 € de moins que prévu_, _Rien dépensé_, _30 € reportés sur décembre_. */
   difference: string;
   /** A rollover carry: the `redo` icon before the words. */
@@ -275,6 +282,7 @@ export function closeLinesView(
             group: groupById.get(line.groupId) ?? null,
             real: formatMoney(r.actual, ALWAYS),
             planned: `prévu ${formatMoney(r.planned)}`,
+            plannedAmount: formatMoney(r.planned),
             difference: diff.text,
             carry: diff.carry,
             collapsed:
