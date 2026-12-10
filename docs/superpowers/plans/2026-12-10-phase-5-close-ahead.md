@@ -108,7 +108,7 @@ Each has a recommendation; the plan is written with it.
 
 **Moved out of Phase 5 (10 December, the owner's decision, relayed by the quick-add session):** the emulator checks of Add's name row and emoji sheet (360 dp, 100 % and 200 %), the offline Pharmacie 💊 run, TalkBack on the emoji grid, and the wave B reviewers' pass over web-add-name and mobile-add-name. They belong to the quick-add redesign (branch `feat/quick-add`, cut from `main`, design `docs/superpowers/specs/2026-12-10-quick-add-design.md` on that branch), which rewrites Add, merges after Phase 5 and ships on its own. Phase 5 keeps the six Expo patch updates, the _Jour_ check, the three owner-round questions and wave A's nits.
 
-**Shared emulator:** the quick-add session uses `emulator-5554` and Metro on port 8081. Phase 5's mobile lanes ask it to stop Metro before taking the emulator lock (wave 5c).
+**Shared emulator:** the quick-add session uses `emulator-5554` only inside `/private/tmp/pocket-emulator.lock`, as Phase 5's mobile lanes do.
 
 ### What this phase hands on
 
@@ -262,6 +262,29 @@ The owner asked to start wave K the same day ("Start wave K now"), still in budg
 - [ ] **Step 2:** implement. Commit `feat(mobile): close data and offline late changes`.
 
 ---
+
+### Outcome of wave 5b (10 December)
+
+- **Run.** `pocket-wave` run `wf_123b616a-7cf`, 8 agents, no errors. api-close had one fix round; api-ahead and mobile-close-data were ready after their first review. All three were ready to merge with nits only, and merged with no conflict: api-close `d3bf8b8` (last `6d8c23b`), api-ahead `c3f4d81` (`64bb871`), mobile-close-data `7defa24` (`0ce10d5`). The merged tree failed typecheck once, on a mobile test missing api-close's new field; fixed in `4c36ec2`.
+- **api-close.** `GET/POST months/[month]/close` and `POST months/[month]/reopen` (`services/close.ts`), as in the Decisions. Each close runs in one database transaction under an advisory lock, and two `POST`s at once answer the stored close. A month before the first budget month is a 404; today's month or a later one is a 409 _[Mois] se termine le [date]._ Out of order is a 409 (_Clôture d’abord [mois]._ / _Rouvre d’abord [mois]._). A non-zero leftover with no choice is a 400, and so is an empty pot. A pot short of the deficit covers what it has, and the rest is a negative `leftover` carry. `carryLateChanges` runs inside transaction upsert, delete and restore (route and sync), `due.validate`, and a `potRepay`'s edit, delete and restore. `ensureAutomaticLogged` skips any month with a close row.
+  - **Behaviour change:** `due.validate` into a closed month is now accepted and carried as a late change; Phase 3 refused it with a 409. Skip and move money still refuse a closed month. Three Phase 3 tests were updated.
+  - **Contract change** (the lane's request, taken): `closeEffectsSchema.replacedOverrides: { lineId, amount }[]` (default `[]`). A close that skips a due item which already had the owner's own override keeps that amount, and a reopen puts it back. No migration: the column default lacks the field, and `reopenMonth` reads it with `?? []` (reviewer nit, accepted).
+- **api-ahead.** `GET ahead`, `ahead/year`, `reports/monthly`, `reports/groups` (`services/ahead.ts`, `services/reports.ts`). `loadAheadContext` loads today's month, plus every row on a loan's payment line and every adjustment on a loan account, so `loanRemaining` is right. `from` before today's month, `count` outside 1–60, a year out of range, or `to` after today's month all answer 400. `reports/monthly` adds `leftover`, `lateChange` and `current` per month. Settled here (lane's question): `reports/groups` reads a closed month's real figures, hors plan included, from **live rows**, so changes made after the close show (reports.md's novembre hors plan 524,05 €). On the seed, novembre has no rows (K2), so its groups read nearly empty: web-ahead's E2E checks report 2 on décembre, not novembre.
+- **mobile-close-data.** `store.closeMonth` / `reopenMonth` (`data/close.ts`, `store.ts`, `mutations.ts`), online only (the network `ApiError`, shown as _Disponible en ligne_). Each one sends the queue first, then calls the route and patches the cache: close, carries, pending transfer, skip overrides, archives, and the reverse on reopen. Offline, a queued write into a closed month moves the open month's figures through `lateChange` and shows the closed month's note; the next bootstrap replaces it. `comingMonthsInput` is today's month input with every cached loan-line row.
+  - Answered (lane's question): a reclose **updates** the month's one `month_closes` row (`month` is unique), so replacing a close by id in the cache is right.
+- **Routed to wave 5c** (mobile-close's lane note, in its data files):
+  - `writeClose` posts the close even when, after `syncNow`, some ops are still pending or failed (a 5xx, a parked op), which breaks "queued operations are sent first". It must refuse with _[n] opérations pas encore envoyées seront comptées à l’envoi._ or wait.
+  - The skip overrides that `withClose` puts in the cache all share one id.
+  - Run the D2 parity test against the real `GET ahead` route now that it is merged.
+- **Nits not taken** (Phase 7 polish unless a 5c lane touches them):
+  - `GET ahead` has no upper bound on `from`. Clamp it to today + 120 months.
+  - Three copies of the late-change sum: `months.ts`, `reports.ts` and the engine.
+  - `reports/monthly` before the first month answers `[]`, where `reports/groups` answers 404.
+  - The web tests import the `month-input` fixture by relative path. Export `@pocket/shared/fixtures/month-input` in Phase 7.
+  - `isOnline`'s doc comment moved.
+  - Untested: archived lines in mobile `withClose`/`withReopen`, and re-dating a queued row between two closed months.
+- **Emulator:** the quick-add session stopped Metro and now uses `emulator-5554` only inside the lock, so 5c's mobile lanes need only `/private/tmp/pocket-emulator.lock`.
+- **CI on `4c36ec2`:** `pnpm typecheck` ✓, `pnpm lint` ✓, shared 924 passed + 6 todo, web 1286 (unit and integration on the test Postgres), mobile 1357. Not run: E2E, Android bundle, `pnpm verify` (budget).
 
 ## Orchestrator, between waves
 
