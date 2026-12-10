@@ -1,8 +1,8 @@
 // The line editor's fields on Android (plan.md § Line editor, § Fields by
 // kind), shared by the full-screen editor and setup's quick line sheet:
 // _Nom_, _Genre_ (radio group), _Groupe_, _Montant_, _Fréquence_ and its
-// month, the day for dated kinds, the kind's own switches, then _Plus
-// d’options_ expanding in place: _À partir de_ / _Jusqu’à_, _Automatique_,
+// month or, for a weekly line, its _Jour_; the day for dated kinds, the
+// kind's own switches, then _Plus d’options_ expanding in place: _À partir de_ / _Jusqu’à_, _Automatique_,
 // _Report_, _Compte par défaut_. The state and its checks are `line-form`'s.
 import {
   type AccountWithBalance,
@@ -18,6 +18,7 @@ import {
   monthName,
   monthsBetween,
   type PotWithBalance,
+  WEEK_DAY_OPTIONS,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { type ReactNode, useMemo } from "react";
@@ -63,6 +64,13 @@ const MONTH_OF_YEAR = Array.from({ length: 12 }, (_, i) => ({
 }));
 
 const NO_END = "none";
+
+/** _Jour_'s options as select values: _Pas de jour fixe_ is `NO_DAY`. */
+const NO_DAY = "none";
+const WEEK_DAYS = WEEK_DAY_OPTIONS.map((o) => ({
+  value: o.value === null ? NO_DAY : String(o.value),
+  label: o.label,
+}));
 
 export type LineFieldsProps = {
   form: LineForm;
@@ -158,10 +166,9 @@ export function LineFields({
               DATED_LINE_KINDS.includes(kind) && dated
                 ? form.automatic
                 : defaultAutomatic(kind),
-            frequency:
-              kind !== "spending" && form.frequency === "weekly"
-                ? "monthly"
-                : form.frequency,
+            ...(kind !== "spending" && form.frequency === "weekly"
+              ? { frequency: "monthly", weekDay: null }
+              : {}),
             potId:
               kind === "savings"
                 ? (form.potId ?? usablePots[0]?.id ?? null)
@@ -200,9 +207,27 @@ export function LineFields({
           options={frequencyOptions(form.kind)}
           errorText={errors.frequency ?? null}
           disabled={readOnly}
-          onChange={(frequency) => set({ frequency })}
+          onChange={(frequency) =>
+            // The day is a weekly line's only: cleared when it stops being one.
+            set(
+              frequency === "weekly"
+                ? { frequency }
+                : { frequency, weekDay: null },
+            )
+          }
         />
       </FieldAnchor>
+      {form.frequency === "weekly" ? (
+        <SelectField
+          label={C.weekDay}
+          value={form.weekDay === null ? NO_DAY : String(form.weekDay)}
+          options={WEEK_DAYS}
+          disabled={readOnly}
+          onChange={(day) =>
+            set({ weekDay: day === NO_DAY ? null : Number(day) })
+          }
+        />
+      ) : null}
       {form.frequency === "yearly" ? (
         <SelectField
           label={C.month}

@@ -26,6 +26,8 @@ export type LineForm = {
   /** The amount field's own message (unreadable text), if any. */
   amountError: string | null;
   frequency: Frequency;
+  /** Weekly: the ISO day, 1 Monday … 7 Sunday, or null (_Pas de jour fixe_). */
+  weekDay: number | null;
   /** Yearly: the month of the year, 1–12 (_Mois_). */
   yearMonth: number;
   /** Every N months: the first month (_Premier mois_). */
@@ -85,6 +87,7 @@ export function emptyLineForm({
     amount: null,
     amountError: null,
     frequency: "monthly",
+    weekDay: null,
     yearMonth: m,
     firstMonth: startMonth,
     onceMonth: startMonth,
@@ -113,6 +116,7 @@ export function lineFormFromLine(line: Line): LineForm {
     amount: line.amount,
     amountError: null,
     frequency: line.frequency,
+    weekDay: line.weekDay,
     yearMonth: anchorMonthNumber,
     firstMonth: anchor,
     onceMonth: anchor,
@@ -164,6 +168,8 @@ export function lineBody(form: LineForm): LineBody {
     kind: form.kind,
     amount: form.amount as Cents,
     frequency: form.frequency,
+    // A day only on a weekly line (the API refuses it on any other).
+    weekDay: form.frequency === "weekly" ? form.weekDay : null,
     anchorMonth,
     dueDay: dated ? (readDay(form.dueDay) as number) : null,
     startMonth: once ? form.onceMonth : form.startMonth,

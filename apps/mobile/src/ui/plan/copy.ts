@@ -52,6 +52,8 @@ export const PLAN_COPY = {
   group: "Groupe",
   amount: "Montant",
   frequency: "Fréquence",
+  /** A weekly line's day (09-content § Labels; its options are `WEEK_DAY_OPTIONS`). */
+  weekDay: "Jour",
   month: "Mois",
   firstMonth: "Premier mois",
   dayOfMonth: "du mois",
