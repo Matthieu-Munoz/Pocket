@@ -125,6 +125,8 @@ function fakeServer() {
     transfersRestore: vi.fn(async ({ params }) =>
       answerRow(params.id as Id, { deletedAt: null }),
     ),
+    closeMonth: vi.fn(),
+    reopenMonth: vi.fn(),
     accountsCorrect: vi.fn(
       async ({ params, body }): Promise<AccountCorrectResponse> => {
         const account = bootstrapFixture().accounts.find(
