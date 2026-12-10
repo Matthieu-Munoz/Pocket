@@ -1,19 +1,26 @@
-// The emoji sheet (add.md § Name and emoji): _Aucun émoji_, then the 48
-// emojis in 6 columns of 48dp cells, each a radio spoken as the emoji
-// itself; one tap picks and closes.
-import { EXPENSE_EMOJIS } from "@pocket/shared";
+// The emoji sheet (add.md § The sheet Émoji): a search field _Rechercher un
+// émoji_, _Aucun émoji_ first, _Récents_ (the last 12 used) when the search
+// is empty, then the set's grid (about 150) in 6 columns of 48dp cells, or
+// _Aucun émoji pour « … »_ when nothing matches. Each cell is a radio spoken
+// as the emoji itself and drawn as its Fluent image; one tap picks and
+// closes.
+import { EXPENSE_EMOJIS, searchEmojis } from "@pocket/shared";
 import { size } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { render } from "@/test/native-host";
+import { type HostNode, render, type Tree } from "@/test/native-host";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 vi.mock("./sheets", async () => {
   const { View } = await import("@/test/native-host");
   return {
-    // The sheet itself: its title, and `close` as a spy the test reads.
+    // The sheet itself: its title, `close` as a spy the test reads, and the
+    // keyboard down.
     AddSheet: ({
       title,
       children,
@@ -21,8 +28,35 @@ vi.mock("./sheets", async () => {
     }: {
       title: string;
       onClose: () => void;
-      children: (close: () => void) => ReactNode;
-    }) => <View testID={`sheet:${title}`}>{children(onClose)}</View>,
+      children: (
+        close: () => void,
+        sheet: { keyboard: number; ref: unknown; onScroll: () => void },
+      ) => ReactNode;
+    }) => (
+      <View testID={`sheet:${title}`}>
+        {children(onClose, {
+          keyboard: 0,
+          ref: { current: null },
+          onScroll: () => {},
+        })}
+      </View>
+    ),
+  };
+});
+vi.mock("../system/SearchField", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    SearchField: (props: Record<string, unknown>) => (
+      <View testID="search" {...props} />
+    ),
+  };
+});
+vi.mock("../emoji/Emoji", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    Emoji: ({ emoji, size }: { emoji: string; size: number }) => (
+      <View testID={`emoji:${emoji}`} emoji={emoji} size={size} />
+    ),
   };
 });
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
@@ -31,34 +65,87 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { EmojiSheet, EMOJI_COLUMNS } = await import("./EmojiSheet");
+const { EmojiSheet, EmojiPicker, EMOJI_COLUMNS, EMOJI_SHEET_COPY, RECENT_MAX } =
+  await import("./EmojiSheet");
 
-const radios = (tree: ReturnType<typeof render>) =>
+const radios = (tree: Tree) =>
   tree.nodes.filter((n) => n.props.accessibilityRole === "radio");
+const labels = (cells: HostNode[]) =>
+  cells.map((c) => c.props.accessibilityLabel);
+const inside = (tree: Tree, testID: string) => {
+  const box = tree.nodes.find((n) => n.props.testID === testID);
+  if (!box) throw new Error(`no ${testID}`);
+  const within = (n: HostNode): boolean => {
+    if (n.parent === null) return false;
+    if (n.parent === box.id) return true;
+    const up = tree.nodes.find((x) => x.id === n.parent);
+    return up ? within(up) : false;
+  };
+  return radios(tree).filter(within);
+};
 
 describe("EmojiSheet", () => {
-  it("is titled Émoji: Aucun émoji first, then the 48 emojis, each spoken as itself", () => {
+  it("is titled Émoji: the search field, Aucun émoji first, then the whole set, each spoken as itself", () => {
     const tree = render(
-      <EmojiSheet selected={null} onPick={() => {}} onClose={() => {}} />,
+      <EmojiSheet
+        selected={null}
+        recent={[]}
+        onPick={() => {}}
+        onClose={() => {}}
+      />,
     );
     expect(tree.nodes.some((n) => n.props.testID === "sheet:Émoji")).toBe(true);
+    const search = tree.nodes.find((n) => n.props.testID === "search");
+    expect(search?.props.label).toBe("Rechercher un émoji");
+    expect(search?.props.value).toBe("");
+    // The search comes before every cell.
+    expect(search?.id).toBeLessThan(radios(tree)[0]?.id ?? 0);
     const cells = radios(tree);
-    expect(cells.map((c) => c.props.accessibilityLabel)).toEqual([
-      "Aucun émoji",
-      ...EXPENSE_EMOJIS,
-    ]);
+    expect(labels(cells)).toEqual(["Aucun émoji", ...EXPENSE_EMOJIS]);
+    expect(EXPENSE_EMOJIS.length).toBeGreaterThanOrEqual(140);
     expect(cells[0]?.props.accessibilityState).toEqual({ checked: true });
     expect(cells[1]?.props.accessibilityState).toEqual({ checked: false });
+    // No Récents with no history.
+    expect(() => tree.text("Récents")).toThrow();
+  });
+
+  it("draws every cell with the Fluent Emoji, at the icon's size", () => {
+    const tree = render(
+      <EmojiSheet
+        selected={null}
+        recent={[]}
+        onPick={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    const cells = radios(tree).slice(1);
+    for (const cell of cells.slice(0, 5)) {
+      const drawn = tree.nodes.find(
+        (n) =>
+          n.parent === cell.id &&
+          n.props.testID === `emoji:${cell.props.accessibilityLabel}`,
+      );
+      expect(drawn?.props.size).toBe(size.icon);
+    }
+    // No glyph as text: the image (or its own fallback) draws it.
+    expect(
+      tree.nodes.some((n) => n.type === "Text" && n.text === EXPENSE_EMOJIS[0]),
+    ).toBe(false);
   });
 
   it("checks the chosen one; cells are 48dp, 6 to a row", () => {
     const tree = render(
-      <EmojiSheet selected="💊" onPick={() => {}} onClose={() => {}} />,
+      <EmojiSheet
+        selected="💊"
+        recent={[]}
+        onPick={() => {}}
+        onClose={() => {}}
+      />,
     );
     const checked = radios(tree).filter(
       (c) => (c.props.accessibilityState as { checked: boolean }).checked,
     );
-    expect(checked.map((c) => c.props.accessibilityLabel)).toEqual(["💊"]);
+    expect(labels(checked)).toEqual(["💊"]);
     const cell = radios(tree)[1]?.style ?? {};
     expect(cell.width).toBe(size.touchTarget);
     expect(cell.height).toBe(size.touchTarget);
@@ -71,7 +158,12 @@ describe("EmojiSheet", () => {
     const onPick = vi.fn();
     const onClose = vi.fn();
     const tree = render(
-      <EmojiSheet selected="💊" onPick={onPick} onClose={onClose} />,
+      <EmojiSheet
+        selected="💊"
+        recent={[]}
+        onPick={onPick}
+        onClose={onClose}
+      />,
     );
     const cells = radios(tree);
     const press = (label: string) => {
@@ -85,5 +177,114 @@ describe("EmojiSheet", () => {
     press("Aucun émoji");
     expect(onPick).toHaveBeenLastCalledWith(null);
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("Récents after Aucun émoji, before the grid, newest first, when the search is empty", () => {
+    const onPick = vi.fn();
+    const onClose = vi.fn();
+    const tree = render(
+      <EmojiSheet
+        selected="🥐"
+        recent={["🥐", "🛒", "💊"]}
+        onPick={onPick}
+        onClose={onClose}
+      />,
+    );
+    const header = tree.text("Récents");
+    expect(header.props.accessibilityRole).toBe("header");
+    const cells = radios(tree);
+    expect(labels(cells.slice(0, 4))).toEqual([
+      "Aucun émoji",
+      "🥐",
+      "🛒",
+      "💊",
+    ]);
+    expect(cells[0]?.id).toBeLessThan(header.id);
+    expect(header.id).toBeLessThan(cells[1]?.id ?? 0);
+    expect(labels(inside(tree, "emoji-recent"))).toEqual(["🥐", "🛒", "💊"]);
+    expect(labels(inside(tree, "emoji-grid"))).toEqual([...EXPENSE_EMOJIS]);
+    // A recent cell picks and closes like any other.
+    const recentCell = cells[2];
+    if (!recentCell) throw new Error("no recent cell");
+    (recentCell.props.onPress as () => void)();
+    expect(onPick).toHaveBeenLastCalledWith("🛒");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("Récents keeps 12 at most, each once, and only emojis of the set", () => {
+    const set = EXPENSE_EMOJIS.slice(0, 14);
+    const tree = render(
+      <EmojiSheet
+        selected={null}
+        recent={["🦄", set[0] ?? "", ...set]}
+        onPick={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(RECENT_MAX).toBe(12);
+    expect(labels(inside(tree, "emoji-recent"))).toEqual(set.slice(0, 12));
+  });
+});
+
+describe("EmojiPicker with a search", () => {
+  const picker = (query: string, recent: string[] = ["🥐", "🛒"]) =>
+    render(
+      <EmojiPicker
+        selected={null}
+        recent={recent}
+        query={query}
+        onQuery={() => {}}
+        onPick={() => {}}
+      />,
+    );
+
+  it("filters the grid with searchEmojis, keeps Aucun émoji first, hides Récents", () => {
+    const tree = picker("pai");
+    const found = searchEmojis("pai");
+    expect(found).toContain("🥖");
+    expect(found.length).toBeLessThan(EXPENSE_EMOJIS.length);
+    expect(labels(radios(tree))).toEqual(["Aucun émoji", ...found]);
+    expect(() => tree.text("Récents")).toThrow();
+    expect(tree.nodes.some((n) => n.props.testID === "emoji-recent")).toBe(
+      false,
+    );
+    const search = tree.nodes.find((n) => n.props.testID === "search");
+    expect(search?.props.value).toBe("pai");
+  });
+
+  it("a blank search is no search", () => {
+    const tree = picker("   ");
+    expect(labels(inside(tree, "emoji-recent"))).toEqual(["🥐", "🛒"]);
+    expect(labels(inside(tree, "emoji-grid"))).toEqual([...EXPENSE_EMOJIS]);
+  });
+
+  it("says Aucun émoji pour « xyz » when nothing matches, and still offers Aucun émoji", () => {
+    const tree = picker("xyz");
+    expect(searchEmojis("xyz")).toEqual([]);
+    // French typography (R1): a narrow no-break space inside « ».
+    expect(EMOJI_SHEET_COPY.noneFor("xyz")).toBe("Aucun émoji pour « xyz »");
+    const empty = tree.text("Aucun émoji pour « xyz »");
+    expect(empty.props.accessibilityLiveRegion).toBe("polite");
+    expect(labels(radios(tree))).toEqual(["Aucun émoji"]);
+    expect(tree.nodes.some((n) => n.props.testID === "emoji-grid")).toBe(false);
+  });
+
+  it("the search field's typing and clearing go to onQuery", () => {
+    const onQuery = vi.fn();
+    const tree = render(
+      <EmojiPicker
+        selected={null}
+        recent={[]}
+        query="pai"
+        onQuery={onQuery}
+        onPick={() => {}}
+      />,
+    );
+    const search = tree.nodes.find((n) => n.props.testID === "search");
+    if (!search) throw new Error("no search field");
+    (search.props.onChange as (q: string) => void)("pain");
+    expect(onQuery).toHaveBeenLastCalledWith("pain");
+    (search.props.onClear as () => void)();
+    expect(onQuery).toHaveBeenLastCalledWith("");
   });
 });
