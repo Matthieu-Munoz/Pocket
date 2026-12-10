@@ -152,13 +152,16 @@ export function typesIntoSearch(event: {
 export type SearchKeyAction =
   | { kind: "focus"; cell: number }
   | { kind: "pick"; emoji: string }
-  | { kind: "close" };
+  | { kind: "close" }
+  | { kind: "ignore" };
 
 /**
  * A key in the search field (add.md § Accessibility): ↓ enters the grid (the
  * first match while searching, else _Aucun émoji_ under the field), Enter
  * picks the first match while searching, Escape on an empty field closes
- * (with text, the field's own Escape clears it first). Null: the field's.
+ * (with text, the field's own Escape clears it first). Enter with nothing to
+ * pick is ignored: the field sits in Add's form, and Enter there would submit
+ * it (a save only comes from a deliberate save action). Null: the field's.
  */
 export function searchKeyAction(
   key: string,
@@ -172,7 +175,7 @@ export function searchKeyAction(
     case "Enter":
       return searching && firstMatch
         ? { kind: "pick", emoji: firstMatch }
-        : null;
+        : { kind: "ignore" };
     case "Escape":
       return query === "" ? { kind: "close" } : null;
     default:
@@ -193,7 +196,10 @@ export type EmojiPickerDialogProps = {
   onChange: (emoji: string | null) => void;
   /** The last emojis used, newest first (the caller's, from its operations). */
   recent?: readonly string[];
-  /** From medium the popover sits under the element with this CSS anchor-name. */
+  /**
+   * From medium the popover sits under the element with this CSS
+   * anchor-name; without one, it is centred in the window.
+   */
   anchor?: string;
   /** Read-only while the form saves: picks close without changing. */
   disabled?: boolean;
@@ -209,8 +215,8 @@ export type EmojiPickerDialogProps = {
  * the emoji. Opens focused on the chosen cell (patterns § Pickers). Keys:
  * typing goes to the search, arrows move in the grid (↓ from the search
  * enters it), Enter or Space (or a click) picks and closes, Enter in the
- * search picks its first match, Escape clears the search, then closes
- * (`searchKeyAction`).
+ * search picks its first match (and never submits the form around the
+ * picker), Escape clears the search, then closes (`searchKeyAction`).
  * Focus goes back to whatever opened it.
  */
 export function EmojiPickerDialog({
@@ -312,10 +318,12 @@ export function EmojiPickerDialog({
     // (SearchField), Escape on an empty field closes the picker.
     const action = searchKeyAction(event.key, query, content.emojis[0]);
     if (action === null) return;
+    // Every action is the picker's, never the browser's: Enter's default
+    // would submit the form the picker sits in (Add's).
     event.preventDefault();
     if (action.kind === "focus") focusCell(action.cell);
     else if (action.kind === "pick") pick(action.emoji);
-    else shut();
+    else if (action.kind === "close") shut();
   };
 
   const cellClass = (checked: boolean) =>
@@ -388,6 +396,11 @@ export function EmojiPickerDialog({
         // room (the container flips) and no taller than that side (100% is
         // the anchored area, less the gap to the trigger).
         "medium:w-[25rem]! medium:max-h-[min(32rem,80vh,calc(100%_-_0.25rem))]! medium:[position-try-order:most-block-size]",
+        // No anchor: `.pocket-picker`'s anchored placement (inset: auto,
+        // position-area) has nothing to sit under and would leave it in the
+        // window's top-left corner. Centred instead, as where anchor
+        // positioning is missing.
+        !anchor && "medium:inset-0! medium:m-auto!",
       )}
       style={anchor ? ({ positionAnchor: anchor } as CSSProperties) : undefined}
     >

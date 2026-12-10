@@ -1,3 +1,8 @@
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { type Browser, chromium, type Page } from "@playwright/test";
 import {
   EXPENSE_EMOJIS,
   emojiFile,
@@ -5,7 +10,9 @@ import {
   searchEmojis,
 } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { compile } from "tailwindcss";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createViteServer } from "vitest/node";
 import {
   EMOJI_SEARCH,
   EmojiPicker,
@@ -170,8 +177,12 @@ describe("searchKeyAction: keys in the search field", () => {
       kind: "pick",
       emoji: "🥖",
     });
-    expect(searchKeyAction("Enter", "", "🛍️")).toBeNull();
-    expect(searchKeyAction("Enter", "xyz", undefined)).toBeNull();
+    // Nothing to pick: ignored, never left to the browser (it would submit
+    // Add's form around the picker).
+    expect(searchKeyAction("Enter", "", "🛍️")).toEqual({ kind: "ignore" });
+    expect(searchKeyAction("Enter", "xyz", undefined)).toEqual({
+      kind: "ignore",
+    });
   });
 
   it("Escape clears the search first (the field's own), then closes", () => {
@@ -310,4 +321,229 @@ describe("EmojiPicker (the button and its picker)", () => {
     expect(html).toContain("more_horiz");
     expect(html).not.toContain("Récents");
   });
+});
+
+// In Chromium: the real picker, rendered by React from a Vite dev server, with
+// the app's own CSS (globals.css through Tailwind). What a static render can't
+// show: the browser's implicit form submission and the popover's placement.
+describe("EmojiPicker in the browser", () => {
+  const web = fileURLToPath(new URL("../../../", import.meta.url));
+  const require = createRequire(resolve(web, "package.json"));
+  let server: Awaited<ReturnType<typeof createViteServer>>;
+  let browser: Browser;
+  let origin = "";
+  let css = "";
+
+  // The harness: ?mode=form is Add's layout (the picker inside a <form> with
+  // a submit button; a pick shows in #picked, submits count on
+  // window.submits); ?mode=dialog is EmojiPickerDialog alone, no anchor.
+  const harness = `
+    import { createElement as h, useState } from "react";
+    import { createRoot } from "react-dom/client";
+    import { EmojiPicker, EmojiPickerDialog } from "@/ui/add/emoji-picker";
+    window.submits = 0;
+    function Form() {
+      const [emoji, setEmoji] = useState(null);
+      return h("form", {
+        onSubmit: (e) => { e.preventDefault(); window.submits++; },
+        style: { padding: "200px 8px" },
+      },
+        h(EmojiPicker, { value: emoji, onChange: setEmoji }),
+        h("output", { id: "picked" }, emoji ?? ""),
+        h("button", { type: "submit" }, "Enregistrer"));
+    }
+    function Dialog() {
+      const [open, setOpen] = useState(false);
+      return [
+        h("button", { key: "b", type: "button", onClick: () => setOpen(true) }, "Ouvrir"),
+        h(EmojiPickerDialog, { key: "d", open, onClose: () => setOpen(false), value: null, onChange: () => {} }),
+      ];
+    }
+    const mode = new URLSearchParams(location.search).get("mode");
+    createRoot(document.getElementById("root")).render(h(mode === "form" ? Form : Dialog));
+  `;
+  // next/image and next/link, for a browser without Next.
+  const stubs: Record<string, string> = {
+    "next/image": `import { createElement } from "react";
+      export default function Image({ src, alt, width, height, className }) {
+        return createElement("img", { src: typeof src === "string" ? src : src.src, alt, width, height, className });
+      }`,
+    "next/link": `import { createElement } from "react";
+      export default function Link({ href, prefetch, ...rest }) {
+        return createElement("a", { href: String(href), ...rest });
+      }`,
+  };
+
+  beforeAll(async () => {
+    server = await createViteServer({
+      root: web,
+      configFile: false,
+      appType: "custom",
+      logLevel: "silent",
+      cacheDir: resolve(web, "node_modules/.cache/vite-emoji-picker"),
+      server: { host: "127.0.0.1", port: 0, hmr: false },
+      resolve: {
+        alias: [{ find: /^@\//, replacement: `${resolve(web, "src")}/` }],
+      },
+      define: { "process.env.NODE_ENV": JSON.stringify("development") },
+      optimizeDeps: {
+        noDiscovery: true,
+        include: [
+          "react",
+          "react/jsx-runtime",
+          "react/jsx-dev-runtime",
+          "react-dom",
+          "react-dom/client",
+        ],
+      },
+      plugins: [
+        {
+          name: "emoji-picker-harness",
+          enforce: "pre",
+          resolveId: (id) =>
+            id === "virtual:harness" || id in stubs ? `\0${id}` : null,
+          load: (id) =>
+            id === "\0virtual:harness"
+              ? harness
+              : (stubs[id.replace("\0", "")] ?? null),
+          configureServer: (vite) => {
+            vite.middlewares.use((req, res, next) => {
+              if (!req.url?.startsWith("/harness")) return next();
+              res.setHeader("Content-Type", "text/html");
+              res.end(
+                '<!doctype html><html lang="fr"><body><div id="root"></div>' +
+                  '<script type="module" src="/@id/__x00__virtual:harness"></script></body></html>',
+              );
+            });
+          },
+        },
+      ],
+    });
+    await server.listen();
+    const address = server.httpServer?.address();
+    const port = typeof address === "object" && address ? address.port : 0;
+    origin = `http://127.0.0.1:${port}`;
+
+    // globals.css through Tailwind, for every class the picker's files use.
+    const load = async (id: string, base: string) => {
+      const path = id.startsWith(".")
+        ? resolve(base, id)
+        : require.resolve(id === "tailwindcss" ? "tailwindcss/index.css" : id);
+      const content = await readFile(path, "utf8");
+      return { path, base: dirname(path), content };
+    };
+    const globals = resolve(web, "src/app/globals.css");
+    const compiler = await compile(await readFile(globals, "utf8"), {
+      base: dirname(globals),
+      loadStylesheet: load,
+    });
+    const sources = await Promise.all(
+      [
+        "src/ui/add/emoji-picker.tsx",
+        "src/ui/emoji/emoji.tsx",
+        "src/ui/activity/row-avatar.tsx",
+        "src/ui/system/search-field.tsx",
+        "src/ui/system/field-frame.tsx",
+        "src/ui/system/icon-button.tsx",
+        "src/ui/system/icon.tsx",
+        "src/ui/system/tooltip.tsx",
+      ].map((file) => readFile(resolve(web, file), "utf8")),
+    );
+    css = compiler.build(sources.join(" ").split(/[\s"'`{}]+/));
+
+    browser = await chromium.launch();
+  }, 120_000);
+
+  afterAll(async () => {
+    await browser?.close();
+    await server?.close();
+  });
+
+  const open = async (mode: "form" | "dialog") => {
+    const context = await browser.newContext({
+      viewport: { width: 1200, height: 800 },
+      reducedMotion: "reduce",
+      locale: "fr-FR",
+    });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`${origin}/harness?mode=${mode}`);
+    await page.addStyleTag({ content: css });
+    // The harness rendered (or the page's errors, to say why not).
+    await expect
+      .poll(
+        async () =>
+          errors.length > 0
+            ? errors
+            : (await page.locator("#root > *").count()) > 0,
+        { timeout: 15_000 },
+      )
+      .toBe(true);
+    return page;
+  };
+  const submits = (page: Page) =>
+    page.evaluate(() => (window as unknown as { submits: number }).submits);
+  const dialogBox = async (page: Page) => {
+    const dialog = page.getByRole("dialog", { name: "Émoji" });
+    await expect.poll(() => dialog.isVisible()).toBe(true);
+    const box = await dialog.boundingBox();
+    if (!box) throw new Error("the dialog has no box");
+    return box;
+  };
+
+  it("Enter in the search never submits Add's form (a save is deliberate)", async () => {
+    const page = await open("form");
+    await page.getByRole("button", { name: "Choisir un émoji" }).click();
+    const dialog = page.getByRole("dialog", { name: "Émoji" });
+    await expect.poll(() => dialog.isVisible()).toBe(true);
+    const search = page.getByRole("searchbox", { name: "Rechercher un émoji" });
+
+    // No match: typing in the grid goes to the search; Enter does nothing.
+    await page.keyboard.type("xyz");
+    await expect.poll(() => search.inputValue()).toBe("xyz");
+    await expect
+      .poll(() => dialog.getByRole("status").textContent())
+      .toBe(`Aucun émoji pour «${NARROW_NBSP}xyz${NARROW_NBSP}»`);
+    await page.keyboard.press("Enter");
+    expect(await submits(page)).toBe(0);
+
+    // Empty: Enter does nothing either.
+    await search.fill("");
+    await search.focus();
+    await page.keyboard.press("Enter");
+    expect(await submits(page)).toBe(0);
+    expect(await dialog.isVisible()).toBe(true);
+
+    // A match: Enter picks it and closes, still without submitting.
+    await search.fill("pain");
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(() => page.locator("#picked").textContent())
+      .toBe(searchEmojis("pain")[0]);
+    await expect.poll(() => dialog.isVisible()).toBe(false);
+    expect(await submits(page)).toBe(0);
+    await page.context().close();
+  }, 60_000);
+
+  it("from medium: under its trigger, or centred without an anchor", async () => {
+    // Anchored (EmojiPicker): just under its button.
+    const anchored = await open("form");
+    const trigger = anchored.getByRole("button", { name: "Choisir un émoji" });
+    await trigger.click();
+    const button = await trigger.boundingBox();
+    const popover = await dialogBox(anchored);
+    const bottom = (button?.y ?? 0) + (button?.height ?? 0);
+    expect(popover.y).toBeGreaterThanOrEqual(bottom);
+    expect(popover.y).toBeLessThan(bottom + 16);
+    await anchored.context().close();
+
+    // No anchor: centred in the window, not in its top-left corner.
+    const page = await open("dialog");
+    await page.getByRole("button", { name: "Ouvrir" }).click();
+    const centred = await dialogBox(page);
+    expect(Math.abs(centred.x + centred.width / 2 - 600)).toBeLessThan(2);
+    expect(Math.abs(centred.y + centred.height / 2 - 400)).toBeLessThan(2);
+    await page.context().close();
+  }, 60_000);
 });
