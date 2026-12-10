@@ -243,6 +243,22 @@ describe("EmojiPickerDialog", () => {
     expect(html).toContain('aria-checked="true" aria-label="Aucun émoji"');
   });
 
+  it("out of reach while closed or closing (its exit transition)", () => {
+    const at = (open: boolean) =>
+      renderToStaticMarkup(
+        <EmojiPickerDialog
+          open={open}
+          onClose={() => {}}
+          value={null}
+          onChange={() => {}}
+        />,
+      ).match(/<dialog[^>]*>/)?.[0] ?? "";
+    expect(at(false)).toContain('aria-hidden="true"');
+    expect(at(false)).toContain("inert");
+    expect(at(true)).not.toContain("aria-hidden");
+    expect(at(true)).not.toContain("inert");
+  });
+
   it("a sheet at compact: its handle and Fermer", () => {
     const html = renderToStaticMarkup(
       <EmojiPickerDialog

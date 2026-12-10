@@ -252,14 +252,27 @@ export function EmojiPickerDialog({
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      dialog.inert = false;
+      dialog.removeAttribute("aria-hidden");
       dialog.showModal();
       focusCell(openOn);
     }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  // Closing, the sheet or popover stays drawn for its exit transition: out
+  // of the tab order and the accessibility tree from this task on, not from
+  // the re-render after the `close` event.
+  const shut = () => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    dialog.inert = true;
+    dialog.setAttribute("aria-hidden", "true");
+    dialog.close();
+  };
+
   const pick = (emoji: string | null) => {
-    ref.current?.close();
+    shut();
     if (!disabled) onChange(emoji);
   };
 
@@ -302,7 +315,7 @@ export function EmojiPickerDialog({
     event.preventDefault();
     if (action.kind === "focus") focusCell(action.cell);
     else if (action.kind === "pick") pick(action.emoji);
-    else ref.current?.close();
+    else shut();
   };
 
   const cellClass = (checked: boolean) =>
@@ -346,18 +359,26 @@ export function EmojiPickerDialog({
   const grid = "grid grid-cols-6 medium:grid-cols-[repeat(8,3rem)]";
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: the click is the scrim's; Escape closes from the keyboard
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      aria-hidden={open ? undefined : true}
+      inert={!open}
       onCancel={stop}
+      onKeyDown={(event) => {
+        // Escape closes here, at once (`shut`), unless the search took it
+        // to clear its text.
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        event.preventDefault();
+        shut();
+      }}
       onClose={(event) => {
         stop(event);
         setQuery("");
         onClose();
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) ref.current?.close();
+        if (event.target === event.currentTarget) shut();
       }}
       className={cx(
         "pocket-picker",
@@ -382,11 +403,7 @@ export function EmojiPickerDialog({
             Émoji
           </h2>
           <span className="medium:hidden">
-            <IconButton
-              icon="close"
-              label="Fermer"
-              onClick={() => ref.current?.close()}
-            />
+            <IconButton icon="close" label="Fermer" onClick={shut} />
           </span>
         </div>
         {/* biome-ignore lint/a11y/noStaticElementInteractions: keys bubble from the search field inside */}
