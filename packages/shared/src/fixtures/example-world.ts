@@ -12,9 +12,9 @@
 //   balance + the world's transactions (minus `baselineExcludes`, below).
 //   Earlier months (juillet to novembre) exist only as closed months with their
 //   snapshots; their transactions are not in the fixture.
-// - Juillet to octobre snapshots keep totals only (`lines: []`): the design
-//   gives their report figures, not their line detail. Bills are at plan and
-//   the rest of Dépenses is counted as spending.
+// - Juillet to octobre snapshots have per-line rows at plan (`atPlan`): the
+//   design gives their report figures, not their line detail, so the rest of
+//   Dépenses is hors plan.
 // - Ordinateur (instalment, 4 × 300 €) illustrates the instalment components
 //   only. Its line and its two payments are in the world, but it is left out of
 //   every baseline figure: hero, Activity, balances, margins, reports. Consumers
@@ -882,39 +882,6 @@ const carried = [
 
 // ---- closed months ----
 
-const BILLS = 118848; // Loyer, Électricité, Téléphone, Netflix, Prêt auto, Prêt étudiant
-const totalsOnly = (
-  month: string,
-  range: [string, string, number],
-  f: {
-    carriedIn: number;
-    savings: number;
-    spending: number;
-    leftover: number;
-    plannedSpending: number;
-  },
-) => ({
-  month,
-  range: { start: range[0], end: range[1], days: range[2] },
-  income: 258000,
-  carriedIn: f.carriedIn,
-  bills: BILLS,
-  savings: f.savings,
-  spending: f.spending,
-  unplanned: 0,
-  unplannedCount: 0,
-  leftToSpend: f.leftover,
-  rolloverCarried: 0,
-  leftover: f.leftover,
-  planned: {
-    income: 258000,
-    bills: BILLS,
-    savings: f.savings,
-    spending: f.plannedSpending,
-  },
-  lines: [],
-});
-
 const snapLine = (
   lineId: Id,
   kind: string,
@@ -928,6 +895,74 @@ const snapLine = (
   actual,
   rolloverCarry,
 });
+
+const BILLS = 118848; // Loyer, Électricité, Téléphone, Netflix, Prêt auto, Prêt étudiant
+
+/**
+ * Juillet to octobre: the design gives their report figures, not their line
+ * detail. Bills, income and savings are at plan; every spending line is at its
+ * plan with no rollover carry (Courses: 155 € in 31 days, 150 € in 30); the
+ * rest of the month's Dépenses is hors plan. The design gives no count of hors
+ * plan expenses, so `unplannedCount` stays 0. Per-line rows so the year grid
+ * and the reports have them (Phase 5, Task K2).
+ */
+const atPlan = (
+  month: string,
+  range: [string, string, number],
+  f: {
+    carriedIn: number;
+    /** Spending lines and hors plan together, as the reports give them. */
+    dayToDay: number;
+    leftover: number;
+    /** The provision's savings line starts in août. */
+    provision: boolean;
+  },
+) => {
+  const courses = range[2] === 31 ? 15500 : 15000;
+  const lines = [
+    snapLine(L.loyer, "bill", 78000),
+    snapLine(L.electricite, "bill", 6800),
+    snapLine(L.courses, "spending", courses),
+    snapLine(L.carburant, "spending", 8000),
+    snapLine(L.telephone, "bill", 1599),
+    snapLine(L.netflix, "bill", 1349),
+    snapLine(L.sorties, "spending", 6000),
+    snapLine(L.coiffeur, "spending", 2500),
+    snapLine(L.animaux, "spending", 4000),
+    snapLine(L.cadeaux, "spending", 12000),
+    snapLine(L.voyage, "savings", 20000),
+    snapLine(L.epargneGenerale, "savings", 10000),
+    ...(f.provision ? [snapLine(L.provision, "savings", 2917)] : []),
+    snapLine(L.salaire, "income", 240000),
+    snapLine(L.titresRestaurant, "income", 18000),
+    snapLine(L.pretAuto, "bill", 21600),
+    snapLine(L.pretEtudiant, "bill", 9500),
+  ];
+  const sum = (kind: string) =>
+    lines.filter((l) => l.kind === kind).reduce((a, l) => a + l.actual, 0);
+  const spending = sum("spending");
+  return {
+    month,
+    range: { start: range[0], end: range[1], days: range[2] },
+    income: 258000,
+    carriedIn: f.carriedIn,
+    bills: BILLS,
+    savings: sum("savings"),
+    spending,
+    unplanned: f.dayToDay - spending,
+    unplannedCount: 0,
+    leftToSpend: f.leftover,
+    rolloverCarried: 0,
+    leftover: f.leftover,
+    planned: {
+      income: 258000,
+      bills: BILLS,
+      savings: sum("savings"),
+      spending,
+    },
+    lines,
+  };
+};
 
 // Novembre, as in docs/design/screens/month-close.md#the-example
 const novembre = {
@@ -986,48 +1021,44 @@ const closes = [
     exampleIds.closes.juillet,
     "2026-08-05T09:00:00.000Z",
     toVoyage,
-    totalsOnly("2026-07", ["2026-07-05", "2026-08-04", 31], {
+    atPlan("2026-07", ["2026-07-05", "2026-08-04", 31], {
       carriedIn: 0,
-      savings: 30000,
-      spending: 95152,
+      dayToDay: 95152,
       leftover: 14000,
-      plannedSpending: 48000,
+      provision: false,
     }),
   ),
   close(
     exampleIds.closes.aout,
     "2026-09-05T09:00:00.000Z",
     { kind: "carry" },
-    totalsOnly("2026-08", ["2026-08-05", "2026-09-04", 31], {
+    atPlan("2026-08", ["2026-08-05", "2026-09-04", 31], {
       carriedIn: 0,
-      savings: 32917,
-      spending: 87435,
+      dayToDay: 87435,
       leftover: 18800,
-      plannedSpending: 48000,
+      provision: true,
     }),
   ),
   close(
     exampleIds.closes.septembre,
     "2026-10-05T09:00:00.000Z",
     toVoyage,
-    totalsOnly("2026-09", ["2026-09-05", "2026-10-04", 30], {
+    atPlan("2026-09", ["2026-09-05", "2026-10-04", 30], {
       carriedIn: 18800,
-      savings: 32917,
-      spending: 115535,
+      dayToDay: 115535,
       leftover: 9500,
-      plannedSpending: 47500,
+      provision: true,
     }),
   ),
   close(
     exampleIds.closes.octobre,
     "2026-11-05T09:00:00.000Z",
     toVoyage,
-    totalsOnly("2026-10", ["2026-10-05", "2026-11-04", 31], {
+    atPlan("2026-10", ["2026-10-05", "2026-11-04", 31], {
       carriedIn: 0,
-      savings: 32917,
-      spending: 83135,
+      dayToDay: 83135,
       leftover: 23100,
-      plannedSpending: 48000,
+      provision: true,
     }),
   ),
   close(exampleIds.closes.novembre, NOV_CLOSE, toVoyage, novembre),
