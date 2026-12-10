@@ -14,6 +14,10 @@
 //   400 with _La poche [nom] contient [montant]._ Deleting a `potRepay`
 //   clears its expense's `paidFromPotId` (the expense counts in the month
 //   whole); restoring puts both back, re-checked against the pot.
+// - A `potRepay` edited, deleted or restored changes what its expense counts
+//   for: an expense in a closed month carries the late change into today's
+//   month (Phase 5, `carryLateChanges`). _C’est fait_ does through the
+//   transactions service.
 // - Locks in the transactions service's order: pots, then the transaction row
 //   (the expense's, or the transfer _C’est fait_ writes), then the pending row.
 import "server-only";
@@ -24,6 +28,7 @@ import {
   formatMoney,
   type Id,
   type IsoDate,
+  type MonthKey,
   newId,
   type PendingTransfer,
   type PendingTransferDone,
@@ -43,8 +48,12 @@ import {
   nowIso,
   validate,
 } from "@/server/api";
+import { serverToday } from "@/server/today";
+import { carryLateChanges } from "./close";
+import { requireRules } from "./settings";
 import {
   availableIn,
+  countedMonth,
   getTransaction,
   lockPots,
   type PotRow,
@@ -108,6 +117,21 @@ async function lockTransaction(db: DbOrTx, id: Id | null) {
     .where(sql`${transactions.id} = ${id}`)
     .for("update");
   return row ?? null;
+}
+
+/** A potRepay changed: its expense's month carries its late change if closed. */
+async function carryForExpense(
+  tx: DbOrTx,
+  expense: { countsFor: MonthKey | null; date: IsoDate } | null,
+  today: IsoDate | undefined,
+): Promise<void> {
+  if (!expense) return;
+  const rules = await requireRules(tx);
+  await carryLateChanges(
+    tx,
+    [countedMonth(expense, rules)],
+    today ?? serverToday(),
+  );
 }
 
 /** GET transfers/pending: live and undone, oldest first. */
@@ -245,6 +269,7 @@ export async function updatePendingTransfer(
   db: DbOrTx,
   id: Id,
   input: PendingTransferPatch,
+  opts: { today?: IsoDate } = {},
 ): Promise<PendingTransferResponse> {
   const body = validate(pendingTransferPatchSchema, input);
   return db.transaction(async (tx) => {
@@ -265,7 +290,9 @@ export async function updatePendingTransfer(
     if (bound && pot && body.amount > bound.ceiling) {
       throw invalid(potOverdrawnMessage(pot.name, bound.available));
     }
-    return { pendingTransfer: await setPending(tx, id, body) };
+    const pendingTransfer = await setPending(tx, id, body);
+    await carryForExpense(tx, expense, opts.today);
+    return { pendingTransfer };
   });
 }
 
@@ -277,6 +304,7 @@ export async function updatePendingTransfer(
 export async function deletePendingTransfer(
   db: DbOrTx,
   id: Id,
+  opts: { today?: IsoDate } = {},
 ): Promise<PendingTransferResponse> {
   return db.transaction(async (tx) => {
     const seen = await peek(tx, id);
@@ -294,6 +322,7 @@ export async function deletePendingTransfer(
         .update(transactions)
         .set({ paidFromPotId: null })
         .where(sql`${transactions.id} = ${expense.id}`);
+      await carryForExpense(tx, expense, opts.today);
     }
     return { pendingTransfer };
   });
@@ -309,6 +338,7 @@ export async function deletePendingTransfer(
 export async function restorePendingTransfer(
   db: DbOrTx,
   id: Id,
+  opts: { today?: IsoDate } = {},
 ): Promise<PendingTransferResponse> {
   return db.transaction(async (tx) => {
     const seen = await peek(tx, id);
@@ -346,6 +376,7 @@ export async function restorePendingTransfer(
         .update(transactions)
         .set({ paidFromPotId: row.fromPotId })
         .where(sql`${transactions.id} = ${expense.id}`);
+      await carryForExpense(tx, expense, opts.today);
     }
     return { pendingTransfer };
   });
