@@ -40,11 +40,11 @@ Everything in [roadmap § Global Constraints](2026-12-08-v1-roadmap.md#global-co
 
 ## Waves
 
-| Wave | Lanes (parallel)                                                                      | Starts after                                                |
-| ---- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| K    | orchestrator: Task K1 (contracts), Task K2 (copy and docs), Task K3 (the dependency)  | the owner's review of this plan                             |
-| A    | shared-round, api-round, mobile-keyboard, plan-group                                  | K1 to K3 committed on `phase-45`                            |
-| B    | web-plan-week, web-add-name, mobile-plan-week, mobile-add-name                        | A merged and the orchestrator's between-waves step (below)  |
+| Wave | Lanes (parallel)                                                                     | Starts after                                               |
+| ---- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| K    | orchestrator: Task K1 (contracts), Task K2 (copy and docs), Task K3 (the dependency) | the owner's review of this plan                            |
+| A    | shared-round, api-round, mobile-keyboard, plan-group                                 | K1 to K3 committed on `phase-45`                           |
+| B    | web-plan-week, web-add-name, mobile-plan-week, mobile-add-name                       | A merged and the orchestrator's between-waves step (below) |
 
 Lane branches `p45/<lane>` from `phase-45` (`scripts/swarm/lane.sh new 45 <lane>`), run with the `pocket-wave` workflow (`phase: 45`), merged into `phase-45` by the orchestrator after review. In wave A, merge mobile-keyboard before plan-group (both may touch `LineEditorScreen.tsx`, in different places). The mobile lanes take the emulator lock in turn.
 
@@ -92,21 +92,21 @@ The owner asked the session to answer every open point ("answer all open questio
 
 Task K2 adds these to 09-content; every other string the screens need is already there.
 
-| French                                                                    | Where                                                                    |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| _Jour_                                                                    | line editor, field label (weekly lines)                                  |
-| _Pas de jour fixe_, _Lundi_ … _Dimanche_                                  | its options                                                              |
-| _Chaque lundi_ … _Chaque dimanche_                                        | schedule summary, frequency of a weekly line with a day                  |
-| _35 € chaque mercredi_                                                    | Plan row meta, in place of _35 € par semaine_                            |
-| _35 € chaque mercredi, soit 140 € en décembre (4 mercredis)_              | line editor's sentence                                  |
-| _Courses, 140 euros prévus, 35 euros chaque mercredi._                    | Plan row, spoken                                                         |
-| _Seule une ligne prévue par semaine peut avoir un jour_                   | § Errors, checks the API also makes                                      |
-| _Ajouter un nom_                                                          | Add, the name field's placeholder; its label is _Nom_, on the web _Nom (facultatif)_ |
-| _Choisir un émoji_, _Changer l’émoji_                                     | Add, the emoji button's spoken name (none chosen, one chosen)            |
-| _Émoji_                                                                   | the picker's title                                                       |
-| _Aucun émoji_                                                             | the picker's first cell                                                  |
-| _Dépense hors plan_, _Remboursement hors plan_                            | transaction detail, under the amount                                     |
-| _60 caractères au maximum_                                                | the name's length error (the existing pattern)                           |
+| French                                                       | Where                                                                                |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| _Jour_                                                       | line editor, field label (weekly lines)                                              |
+| _Pas de jour fixe_, _Lundi_ … _Dimanche_                     | its options                                                                          |
+| _Chaque lundi_ … _Chaque dimanche_                           | schedule summary, frequency of a weekly line with a day                              |
+| _35 € chaque mercredi_                                       | Plan row meta, in place of _35 € par semaine_                                        |
+| _35 € chaque mercredi, soit 140 € en décembre (4 mercredis)_ | line editor's sentence                                                               |
+| _Courses, 140 euros prévus, 35 euros chaque mercredi._       | Plan row, spoken                                                                     |
+| _Seule une ligne prévue par semaine peut avoir un jour_      | § Errors, checks the API also makes                                                  |
+| _Ajouter un nom_                                             | Add, the name field's placeholder; its label is _Nom_, on the web _Nom (facultatif)_ |
+| _Choisir un émoji_, _Changer l’émoji_                        | Add, the emoji button's spoken name (none chosen, one chosen)                        |
+| _Émoji_                                                      | the picker's title                                                                   |
+| _Aucun émoji_                                                | the picker's first cell                                                              |
+| _Dépense hors plan_, _Remboursement hors plan_               | transaction detail, under the amount                                                 |
+| _60 caractères au maximum_                                   | the name's length error (the existing pattern)                                       |
 
 ### What this round hands on
 
@@ -286,7 +286,8 @@ rowName(tx: Pick<Transaction, "lineId" | "name" | "emoji">, lineName: string | n
 sheetMaxHeight(p: { window: number; top: number; bottom: number; chrome: number; keyboard: number }): number
 ```
 
-  keyboard 0 → `window − top − bottom − chrome` (today's value); keyboard 300 → `window − top − chrome − 300` (the keyboard replaces the bottom inset, never both); never below 0.
+keyboard 0 → `window − top − bottom − chrome` (today's value); keyboard 300 → `window − top − chrome − 300` (the keyboard replaces the bottom inset, never both); never below 0.
+
 - [ ] **Step 2:** implement in `ui/system/keyboard.ts`. Commit.
 
 ### Task MK2: screens

@@ -3,7 +3,7 @@
 import { z } from "zod";
 import type { MonthStartRule } from "../engine/calendar";
 import { rowFields, timeOfDaySchema, timestampSchema } from "./common";
-import { idSchema, monthKeySchema } from "./primitives";
+import { idSchema, isoWeekdaySchema, monthKeySchema } from "./primitives";
 
 /**
  * From `fromMonth` on, budget months start on `startDay`. The type is
@@ -24,9 +24,6 @@ void _ruleShape;
 /** A stored rule row (`month_start_rules`). */
 export const monthStartRuleRowSchema = monthStartRuleSchema.extend(rowFields);
 export type MonthStartRuleRow = z.infer<typeof monthStartRuleRowSchema>;
-
-/** ISO weekday: 1 Monday … 7 Sunday. */
-export const isoWeekdaySchema = z.int().min(1).max(7);
 
 export const remindersSchema = z.object({
   dailyEnabled: z.boolean(),

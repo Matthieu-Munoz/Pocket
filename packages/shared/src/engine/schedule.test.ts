@@ -593,3 +593,12 @@ describe("planSummary", () => {
     });
   });
 });
+
+// Owner round, Task S1 (lane shared-round turns these on).
+describe("weeklyBase", () => {
+  it.todo("35 € on Wednesdays in décembre 2026 → 14000; on Mondays → 17500");
+  it.todo("no day: 35 € → 15500 and 40 € → 17714 in a 31-day month (days ÷ 7)");
+  it.todo(
+    "plannedAmount, Courses on Wednesdays: 14000 in 2026-12, 17500 in 2027-01; +2000 extra → 16000; −20000 → 0",
+  );
+});

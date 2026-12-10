@@ -8,8 +8,10 @@ import {
   rowFields,
   timestampSchema,
 } from "./common";
+import { isExpenseEmoji } from "./expense-emoji";
 import {
   DESCRIPTION_MAX,
+  EXPENSE_NAME_MAX,
   SCHEMA_MESSAGES as M,
   TAG_MAX,
   tooLong,
@@ -59,6 +61,19 @@ const transactionBodyFields = {
     .min(1)
     .max(DESCRIPTION_MAX, { message: tooLong(DESCRIPTION_MAX) })
     .nullable(),
+  /**
+   * An expense or refund with no line: its own title, shown in place of
+   * _Hors plan_ (owner round, Decisions). Kept when it gets a line.
+   */
+  name: z
+    .string()
+    .refine(hasNoNul, NO_NUL)
+    .trim()
+    .min(1)
+    .max(EXPENSE_NAME_MAX, { message: tooLong(EXPENSE_NAME_MAX) })
+    .nullable(),
+  /** Its emoji, one of `EXPENSE_EMOJIS` (checked on writes only). */
+  emoji: z.string().nullable(),
   /** Expense paid from a pot: it doesn't count in left to spend, a pending transfer repays the account. */
   paidFromPotId: idSchema.nullable(),
   /** Tag names (unique, case-insensitive). */
@@ -72,6 +87,8 @@ type TransactionRuleInput = {
   potId?: string | null;
   toAccountId?: string | null;
   toPotId?: string | null;
+  name?: string | null;
+  emoji?: string | null;
 };
 
 /** Cross-field rules. Exported for the server's merge-then-validate paths. */
@@ -100,11 +117,20 @@ export function checkTransactionRules(
   } else if (t.type !== undefined && (t.toAccountId || t.toPotId)) {
     issue(t.toAccountId ? "toAccountId" : "toPotId", M.destinationNotTransfer);
   }
+  // Only an expense (or its refund) has a name of its own; a broken client
+  // gets the default message.
+  if (t.type !== undefined && t.type !== "expense" && t.type !== "refund") {
+    if (t.name != null) issue("name", M.invalidRequest);
+    if (t.emoji != null) issue("emoji", M.invalidRequest);
+  }
 }
 
 export const transactionSchema = z.object({
   ...rowFields,
   ...transactionBodyFields,
+  // Rows stored before the owner round (a cached bootstrap) have neither.
+  name: transactionBodyFields.name.default(null),
+  emoji: transactionBodyFields.emoji.default(null),
   /** Before-Pocket entry: counts in the budget, never in a balance. */
   beforePocket: z.boolean(),
   source: transactionSourceSchema,
@@ -132,6 +158,10 @@ export const transactionUpsertSchema = z
     toPotId: transactionBodyFields.toPotId.default(null),
     lineId: transactionBodyFields.lineId.default(null),
     description: transactionBodyFields.description.default(null),
+    name: transactionBodyFields.name.default(null),
+    emoji: transactionBodyFields.emoji
+      .refine((e) => e === null || isExpenseEmoji(e))
+      .default(null),
     paidFromPotId: transactionBodyFields.paidFromPotId.default(null),
     tags: transactionBodyFields.tags.default([]),
     clientOpId: idSchema.optional(),

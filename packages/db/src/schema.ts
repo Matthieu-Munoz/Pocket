@@ -210,6 +210,8 @@ export const lines = pgTable(
     /** Per occurrence; per week for a weekly line. */
     amount: cents("amount").notNull(),
     frequency: frequency("frequency").notNull(),
+    /** Weekly lines only: ISO weekday 1 Monday … 7 Sunday; null = days ÷ 7. */
+    weekDay: integer("week_day"),
     /** First occurrence; the month of a `once` line. */
     anchorMonth: monthKey("anchor_month"),
     /** Required for income, bills and savings (checked by the zod schema). */
@@ -241,12 +243,13 @@ export const lines = pgTable(
     index("lines_group_id_idx").on(t.groupId),
     check("lines_amount_check", sql`${t.amount} > 0`),
     check("lines_due_day_check", sql`${t.dueDay} between 1 and 31`),
+    check("lines_week_day_check", sql`${t.weekDay} between 1 and 7`),
   ],
 );
 
 /**
  * A different amount for one budget month. Replaces the planned amount; on a
- * weekly line it is an extra on top of weekly × days ÷ 7. Skip = 0.
+ * weekly line it is an extra on top of its month base (`weeklyBase`). Skip = 0.
  */
 export const lineOverrides = pgTable(
   "line_overrides",
@@ -284,6 +287,9 @@ export const transactions = pgTable(
     }),
     lineId: ref("line_id").references(() => lines.id, { onDelete: "set null" }),
     description: text("description"),
+    /** An expense with no line: its own title and emoji (owner round). */
+    name: text("name"),
+    emoji: text("emoji"),
     paidFromPotId: ref("paid_from_pot_id").references(() => pots.id, {
       onDelete: "set null",
     }),

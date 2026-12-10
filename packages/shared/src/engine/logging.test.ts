@@ -49,6 +49,8 @@ function tx(overrides: Partial<Transaction>): Transaction {
     toPotId: null,
     lineId: null,
     description: null,
+    name: null,
+    emoji: null,
     paidFromPotId: null,
     tags: [],
     beforePocket: false,

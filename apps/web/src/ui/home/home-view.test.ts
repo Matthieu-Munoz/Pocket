@@ -320,6 +320,8 @@ describe("validateCorrection: a retry keeps the user's last edit", () => {
     toPotId: null,
     lineId: LINE,
     description: null,
+    name: null,
+    emoji: null,
     paidFromPotId: null,
     tags: [],
     beforePocket: false,
@@ -357,6 +359,8 @@ describe("validateCorrection: a retry keeps the user's last edit", () => {
       toPotId: null,
       lineId: LINE,
       description: null,
+      name: null,
+      emoji: null,
       paidFromPotId: null,
       tags: [],
     });

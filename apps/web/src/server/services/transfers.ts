@@ -197,6 +197,8 @@ export async function putTransferDone(
         toPotId: row.toPotId,
         lineId: null,
         description: null,
+        name: null,
+        emoji: null,
         paidFromPotId: null,
         tags: [],
       },

@@ -285,6 +285,7 @@ type LineInput = {
   loanAccountId?: Id | null;
   instalmentTotal?: number | null;
   instalmentCount?: number | null;
+  weekDay?: number | null;
   createdAt?: string;
 };
 
@@ -294,6 +295,8 @@ const line = ({
   ...l
 }: LineInput) => ({
   frequency: "monthly",
+  // Courses keeps no day: every golden figure stays days ÷ 7 (owner round).
+  weekDay: null,
   anchorMonth: startMonth,
   dueDay: null,
   endMonth: null,
@@ -584,6 +587,8 @@ const tx = ({ source = "manual", createdAt, ...t }: TxInput) => {
     toPotId: null,
     lineId: null,
     description: null,
+    name: null,
+    emoji: null,
     paidFromPotId: null,
     tags: [],
     beforePocket: false,

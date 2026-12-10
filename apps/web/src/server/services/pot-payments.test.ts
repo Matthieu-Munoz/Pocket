@@ -58,6 +58,8 @@ const expense = (fields: Body = {}) =>
     accountId: A.compteCourant,
     lineId: null,
     description: "Hôtel",
+    name: null,
+    emoji: null,
     paidFromPotId: P.voyage,
     ...fields,
   });

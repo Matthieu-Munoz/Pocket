@@ -12,7 +12,7 @@ import {
   timestampSchema,
 } from "./common";
 import { SCHEMA_MESSAGES as M } from "./messages";
-import { idSchema, monthKeySchema } from "./primitives";
+import { idSchema, isoWeekdaySchema, monthKeySchema } from "./primitives";
 
 export const LINE_KINDS = ["income", "bill", "spending", "savings"] as const;
 export const lineKindSchema = z.enum(LINE_KINDS);
@@ -48,6 +48,12 @@ export const lineFields = {
   /** Planned amount per occurrence; per week for a weekly line. */
   amount: positiveCentsSchema,
   frequency: frequencySchema,
+  /**
+   * Weekly lines only: the ISO weekday (1 Monday … 7 Sunday) it falls on. With
+   * a day, the month plans one occurrence per time that day falls in it; with
+   * none, weekly × days ÷ 7 (docs/spec/02-concepts.md#weekly-lines).
+   */
+  weekDay: isoWeekdaySchema.nullable(),
   /** First occurrence (sets the phase of every-N and yearly lines); the month of a `once` line. */
   anchorMonth: monthKeySchema.nullable(),
   /** Required for income, bills and savings. */
@@ -72,6 +78,7 @@ export const lineFields = {
 type LineRuleInput = {
   kind?: LineKind;
   frequency?: Frequency;
+  weekDay?: number | null;
   anchorMonth?: string | null;
   dueDay?: number | null;
   startMonth?: string;
@@ -93,6 +100,13 @@ export function checkLineRules(
     ctx.addIssue({ code: "custom", path: [path], message });
   if (line.frequency === "weekly" && line.kind !== "spending") {
     issue("frequency", M.weeklyNotSpending);
+  }
+  if (
+    line.weekDay !== null &&
+    line.weekDay !== undefined &&
+    line.frequency !== "weekly"
+  ) {
+    issue("weekDay", M.weekDayNotWeekly);
   }
   if (
     line.kind &&
@@ -123,6 +137,8 @@ export const lineSchema = z
   .object({
     ...rowFields,
     ...lineFields,
+    // A line stored before the owner round has no day (a cached bootstrap).
+    weekDay: lineFields.weekDay.default(null),
     archivedAt: timestampSchema.nullable(),
   })
   .superRefine(checkLineRules);
@@ -133,6 +149,7 @@ export const lineCreateSchema = z
   .object({
     id: idSchema.optional(),
     ...lineFields,
+    weekDay: lineFields.weekDay.default(null),
     anchorMonth: lineFields.anchorMonth.default(null),
     dueDay: lineFields.dueDay.default(null),
     endMonth: lineFields.endMonth.default(null),
@@ -159,7 +176,7 @@ export type LinePatch = z.infer<typeof linePatchSchema>;
 
 /**
  * A different amount for one budget month. Replaces the planned amount; on a
- * weekly line it is an extra on top of weekly × days ÷ 7 (any sign). 0 = skip.
+ * weekly line it is an extra on top of its month base (`weeklyBase`), any sign. 0 = skip.
  */
 export const lineOverrideSchema = z.object({
   ...rowFields,

@@ -77,6 +77,8 @@ export function upsertBody(
     toPotId: null,
     lineId: X.lines.animaux,
     description: "Croquettes",
+    name: null,
+    emoji: null,
     paidFromPotId: null,
     tags: [],
     ...overrides,

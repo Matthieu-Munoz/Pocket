@@ -176,3 +176,17 @@ describe("weeks and months", () => {
     expect(monthsBetween(m("2027-02"), m("2026-11"))).toBe(-3);
   });
 });
+
+// Owner round, Task S1 (lane shared-round turns these on).
+describe("occurrencesOfWeekday", () => {
+  it.todo(
+    "décembre 2026 (5 Dec → 4 Jan): Monday … Sunday fall [5, 4, 4, 4, 4, 5, 5] times",
+  );
+  it.todo("janvier 2027 (5 Jan → 4 Feb): Wednesday falls 5 times");
+  it.todo(
+    "a Monday → Sunday range: each day once; Friday → Sunday: no Wednesday",
+  );
+  it.todo(
+    "24 months and a start-day change's transition months: the seven counts add up to the days",
+  );
+});

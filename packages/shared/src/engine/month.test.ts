@@ -47,6 +47,8 @@ function tx(
     toPotId: null,
     lineId: null,
     description: null,
+    name: null,
+    emoji: null,
     paidFromPotId: null,
     tags: [],
     beforePocket: false,

@@ -36,6 +36,13 @@
       "when": 1796836352776,
       "tag": "0004_checked_and_soft_deleted_transfers",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796889553036,
+      "tag": "0005_week_day_and_expense_names",
+      "breakpoints": true
     }
   ]
 }

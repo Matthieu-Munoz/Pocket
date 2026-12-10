@@ -1,5 +1,6 @@
 export * from "./accounts";
 export * from "./common";
+export * from "./expense-emoji";
 export * from "./groups";
 export * from "./lines";
 export * from "./messages";

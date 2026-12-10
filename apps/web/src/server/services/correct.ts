@@ -115,6 +115,8 @@ export async function correctBalance(
           toPotId: null,
           lineId: null,
           description: previous?.description ?? null,
+          name: null,
+          emoji: null,
           paidFromPotId: null,
           tags: previous?.tags ?? [],
         },

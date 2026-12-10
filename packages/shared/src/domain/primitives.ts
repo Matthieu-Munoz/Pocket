@@ -39,6 +39,9 @@ export type MonthKey = z.infer<typeof monthKeySchema>;
 export const idSchema = z.uuid().brand<"Id">();
 export type Id = z.infer<typeof idSchema>;
 
+/** ISO weekday: 1 Monday … 7 Sunday. */
+export const isoWeekdaySchema = z.int().min(1).max(7);
+
 // ---- day numbers (days since 1970-01-01), Hinnant's civil algorithms ----
 
 function daysFromCivil(y: number, m: number, d: number): number {

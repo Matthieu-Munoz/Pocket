@@ -354,3 +354,124 @@ describe("hardening (phase 2 hardening plan, Task C1)", () => {
     ).toBe(false);
   });
 });
+
+describe("owner round contracts (Task K1)", () => {
+  const courses = () => {
+    const line = W.lines.find((l) => l.id === X.lines.courses);
+    if (!line) throw new Error("no Courses");
+    return { ...line };
+  };
+  const pharmacie = () => {
+    // A 7,40 € expense with no line, as a write body.
+    const t = W.transactions.find(
+      (x) => x.lineId === null && x.type === "expense",
+    );
+    if (!t) throw new Error("no hors plan expense");
+    const { clientOpId: _, ...body } = t;
+    return body;
+  };
+
+  it("a weekly spending line can fall on a weekday", () => {
+    const r = lineSchema.safeParse({ ...courses(), weekDay: 3 });
+    expect(r.success).toBe(true);
+    expect(r.data?.weekDay).toBe(3);
+  });
+
+  it("only a weekly line has a day", () => {
+    const r = lineSchema.safeParse({ ...loyer(), weekDay: 3 });
+    expect(paths(r)).toEqual([["weekDay"]]);
+    expect(r.error?.issues[0]?.message).toBe(
+      "Seule une ligne prévue par semaine peut avoir un jour",
+    );
+    expect(
+      paths(lineCreateSchema.safeParse({ ...loyer(), weekDay: 3 })),
+    ).toEqual([["weekDay"]]);
+  });
+
+  it("a day is ISO, 1 Monday … 7 Sunday", () => {
+    for (const weekDay of [0, 8, 2.5]) {
+      expect(lineSchema.safeParse({ ...courses(), weekDay }).success).toBe(
+        false,
+      );
+    }
+  });
+
+  it("a line stored before the round reads no day", () => {
+    const { weekDay: _, ...old } = courses();
+    expect(lineSchema.parse(old).weekDay).toBeNull();
+    expect(lineCreateSchema.parse(old).weekDay).toBeNull();
+  });
+
+  it("an expense's name is trimmed, never blank, 60 characters at most", () => {
+    expect(
+      transactionUpsertSchema.parse({ ...pharmacie(), name: "  Pharmacie  " })
+        .name,
+    ).toBe("Pharmacie");
+    expect(
+      paths(transactionUpsertSchema.safeParse({ ...pharmacie(), name: "   " })),
+    ).toEqual([["name"]]);
+    const long = transactionUpsertSchema.safeParse({
+      ...pharmacie(),
+      name: "a".repeat(61),
+    });
+    expect(paths(long)).toEqual([["name"]]);
+    expect(long.error?.issues[0]?.message).toBe("60 caractères au maximum");
+    expect(
+      transactionUpsertSchema.safeParse({
+        ...pharmacie(),
+        name: "a".repeat(60),
+      }).success,
+    ).toBe(true);
+  });
+
+  it("an emoji comes from the list on a write, not on a stored row", () => {
+    expect(
+      transactionUpsertSchema.parse({ ...pharmacie(), emoji: "💊" }).emoji,
+    ).toBe("💊");
+    for (const emoji of ["🦄", "ab", ""]) {
+      expect(
+        paths(transactionUpsertSchema.safeParse({ ...pharmacie(), emoji })),
+      ).toEqual([["emoji"]]);
+    }
+    const stored = W.transactions[0];
+    expect(
+      transactionSchema.safeParse({ ...stored, emoji: "🦄" }).success,
+    ).toBe(true);
+  });
+
+  it("only an expense or a refund has a name or an emoji", () => {
+    expect(
+      transactionUpsertSchema.safeParse({
+        ...pharmacie(),
+        type: "refund",
+        name: "Pharmacie",
+        emoji: "💊",
+      }).success,
+    ).toBe(true);
+    expect(
+      paths(
+        transactionUpsertSchema.safeParse({
+          ...salaireBody(),
+          name: "Salaire",
+          emoji: "💊",
+        }),
+      ),
+    ).toEqual([["name"], ["emoji"]]);
+  });
+
+  it("rows and bodies from before the round read neither", () => {
+    const { name: _n, emoji: _e, ...old } = W.transactions[0];
+    const row = transactionSchema.parse(old);
+    expect([row.name, row.emoji]).toEqual([null, null]);
+    const { name: _bn, emoji: _be, ...oldBody } = pharmacie();
+    const body = transactionUpsertSchema.parse(oldBody);
+    expect([body.name, body.emoji]).toEqual([null, null]);
+  });
+});
+
+const salaireBody = () => {
+  const t = W.transactions.find((x) => x.id === X.transactions.salaire);
+  if (!t) throw new Error("no Salaire");
+  const { clientOpId: _, ...body } = t;
+  return body;
+};

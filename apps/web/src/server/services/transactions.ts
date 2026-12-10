@@ -940,6 +940,8 @@ export async function putTransaction(
         toPotId: body.toPotId,
         lineId,
         description: body.description,
+        name: body.name,
+        emoji: body.emoji,
         paidFromPotId: body.paidFromPotId,
         clientOpId: opts.clientOpId ?? body.clientOpId ?? null,
       } satisfies Partial<Row>;

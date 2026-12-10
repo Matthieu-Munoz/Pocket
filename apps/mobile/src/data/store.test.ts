@@ -114,6 +114,8 @@ function fakeServer() {
           toPotId: null,
           lineId: op.body.lineId,
           description: null,
+          name: null,
+          emoji: null,
           paidFromPotId: null,
           tags: [],
           beforePocket: false,

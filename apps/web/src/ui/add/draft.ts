@@ -579,6 +579,8 @@ export function validateDraft(
     toPotId: transfer ? draft.toPotId : null,
     lineId: draft.lineId,
     description: description === "" ? null : description,
+    name: null,
+    emoji: null,
     // A pot pays an expense on any account (Phase 4 Decisions).
     paidFromPotId: type === "expense" ? draft.paidFromPotId : null,
     tags: draft.tags.map((t) => t.trim()).filter((t) => t !== ""),
@@ -618,6 +620,8 @@ export function bodyOf(tx: Transaction): TransactionUpsert {
     toPotId: tx.toPotId,
     lineId: tx.lineId,
     description: tx.description,
+    name: tx.name,
+    emoji: tx.emoji,
     paidFromPotId: tx.paidFromPotId,
     tags: tx.tags,
   };

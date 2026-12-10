@@ -13,13 +13,19 @@ import {
 } from "../domain/primitives";
 import {
   addMonths,
+  type BudgetMonthRange,
   budgetMonthOf,
   budgetMonthRange,
   type MonthStartRule,
   monthsBetween,
   startDayFor,
 } from "./calendar";
-import type { PlanContext, PlannedLine, PlanSummary } from "./types";
+import {
+  NotImplementedError,
+  type PlanContext,
+  type PlannedLine,
+  type PlanSummary,
+} from "./types";
 
 /** Months between two occurrences, by frequency (`once` is handled apart). */
 const EVERY_N_MONTHS: Record<Exclude<Frequency, "once">, number> = {
@@ -41,6 +47,19 @@ export function occursIn(line: Line, month: MonthKey): boolean {
   const anchor = line.anchorMonth ?? line.startMonth;
   const since = monthsBetween(anchor, month);
   return since >= 0 && since % every === 0;
+}
+
+/**
+ * A weekly line's base for a budget month, before any extra: with a day,
+ * `amount × occurrencesOfWeekday(range, weekDay)`; with none,
+ * `Math.round(amount × days ÷ 7)` (docs/spec/02-concepts.md#weekly-lines).
+ * Owner round, Task S1.
+ */
+export function weeklyBase(
+  _line: Pick<Line, "amount" | "weekDay">,
+  _range: BudgetMonthRange,
+): Cents {
+  throw new NotImplementedError("weeklyBase");
 }
 
 /**

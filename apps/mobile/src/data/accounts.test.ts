@@ -152,6 +152,8 @@ function fakeServer() {
                   toPotId: null,
                   lineId: null,
                   description: null,
+                  name: null,
+                  emoji: null,
                   paidFromPotId: null,
                   tags: [],
                   beforePocket: false,
@@ -404,6 +406,8 @@ describe("a pot payment offline", () => {
         date: billets.date,
         lineId: billets.lineId,
         description: billets.description,
+        name: billets.name,
+        emoji: billets.emoji,
         paidFromPotId: VOYAGE,
       }),
     );

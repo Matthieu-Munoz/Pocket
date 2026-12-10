@@ -129,6 +129,8 @@ describe("correctBalance", () => {
         toPotId: P.provision,
         lineId: null,
         description: null,
+        name: null,
+        emoji: null,
         paidFromPotId: null,
         tags: [],
       },
@@ -195,6 +197,8 @@ describe("correctBalance", () => {
       toPotId: null,
       lineId: null,
       description,
+      name: null,
+      emoji: null,
       paidFromPotId: null,
       tags: [],
     });

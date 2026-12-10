@@ -117,6 +117,8 @@ export async function ensureAutomaticLogged(
             toPotId: entry.toPotId,
             lineId: entry.lineId,
             description: null,
+            name: null,
+            emoji: null,
             paidFromPotId: payment.paidFromPotId,
             beforePocket: false,
             source: "automatic",

@@ -186,6 +186,8 @@ describe("constraints", () => {
     toPotId: null,
     lineId: loyer.id,
     description: null,
+    name: null,
+    emoji: null,
     paidFromPotId: null,
     beforePocket: false,
     source: "automatic" as const,

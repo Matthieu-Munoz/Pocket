@@ -21,6 +21,7 @@ export const SCHEMA_MESSAGES = {
   accountName: "Donne un nom à ce compte",
   potName: "Donne un nom à cette poche",
   weeklyNotSpending: "Seule une dépense courante peut se prévoir par semaine",
+  weekDayNotWeekly: "Seule une ligne prévue par semaine peut avoir un jour",
   onceWithoutMonth: "Choisis le mois",
   endBeforeStart: "La fin doit être après le début",
   savingsWithoutPot: "Choisis la poche",
@@ -34,9 +35,11 @@ export const SCHEMA_MESSAGES = {
   destinationNotTransfer: "Seul un virement a un compte de destination",
 } as const;
 
-/** Description and tag length limits. */
+/** Description, tag and expense name length limits. */
 export const DESCRIPTION_MAX = 200;
 export const TAG_MAX = 60;
+/** The name of an expense saved with no line (owner round, Decisions). */
+export const EXPENSE_NAME_MAX = 60;
 
 /** _200 caractères au maximum_ (R35). */
 export function tooLong(max: number): string {

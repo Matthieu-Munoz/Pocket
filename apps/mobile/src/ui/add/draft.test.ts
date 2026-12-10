@@ -288,6 +288,8 @@ describe("buildSave (patterns § Validation)", () => {
         toPotId: null,
         lineId: L.courses,
         description: "Marché",
+        name: null,
+        emoji: null,
         paidFromPotId: null,
         tags: [],
       },

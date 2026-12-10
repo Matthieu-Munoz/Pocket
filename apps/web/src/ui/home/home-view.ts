@@ -248,6 +248,8 @@ export function validateCorrection(
     toPotId: stored.toPotId,
     lineId: stored.lineId,
     description: stored.description,
+    name: stored.name,
+    emoji: stored.emoji,
     paidFromPotId: stored.paidFromPotId,
     tags: stored.tags,
   };

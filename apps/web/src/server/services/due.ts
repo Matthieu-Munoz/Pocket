@@ -143,6 +143,8 @@ export async function putDueValidation(
           ...(await destination(tx, line, body.accountId)),
           lineId: line.id,
           description: null,
+          name: null,
+          emoji: null,
           paidFromPotId: payment.paidFromPotId,
           beforePocket: false,
           source: "due",

@@ -12,6 +12,7 @@ import {
   parseIsoDate,
   parseMonthKey,
 } from "../domain/primitives";
+import { NotImplementedError } from "./types";
 
 /** From `fromMonth` on, budget months start on `startDay` (1–31). */
 export type MonthStartRule = { fromMonth: MonthKey; startDay: number };
@@ -100,6 +101,17 @@ export function changeStartDay(
   const fromMonth = addMonths(current, 2);
   const kept = rules.filter((r) => r.fromMonth <= addMonths(current, 1));
   return [...kept, { fromMonth, startDay }];
+}
+
+/**
+ * How many dates of the range (start and end included) fall on `weekDay`
+ * (ISO, 1 Monday … 7 Sunday). Owner round, Task S1.
+ */
+export function occurrencesOfWeekday(
+  _range: DateRange,
+  _weekDay: number,
+): number {
+  throw new NotImplementedError("occurrencesOfWeekday");
 }
 
 /** Monday to Sunday. */
