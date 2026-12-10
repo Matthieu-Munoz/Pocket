@@ -24,7 +24,6 @@ import {
   capitalize,
   ERROR_MESSAGES,
   editorSummary,
-  type Group,
   type Line,
   type LineOverride,
   type MonthKey,
@@ -98,6 +97,7 @@ import {
   lineFormFromLine,
   validateLineForm,
 } from "./line-form";
+import { newLineGroup } from "./new-line-group";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "./OverflowMenu";
 import { OverrideSheet } from "./OverrideSheet";
 import { countLineOperations, recreateLineBody } from "./plan-actions";
@@ -170,11 +170,7 @@ function initialForm(
   current: MonthKey,
 ): LineForm {
   if (line) return lineFormFromLine(line);
-  const active = [...data.groups]
-    .filter((g) => g.archivedAt === null)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-  const group: Group | undefined =
-    active.find((g) => g.id === groupId) ?? active[0];
+  const group = newLineGroup(data.groups, groupId);
   return emptyLineForm({
     groupId: group?.id ?? "",
     kind: group ? kindForGroup(group) : "spending",
