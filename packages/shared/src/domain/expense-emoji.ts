@@ -104,6 +104,7 @@ export const EXPENSE_EMOJI_SET: readonly ExpenseEmoji[] = [
   { emoji: "💄", keywords: ["maquillage", "beaute", "sephora"] },
   { emoji: "💍", keywords: ["bijou", "bijouterie", "bague"] },
   { emoji: "👗", keywords: ["robe", "mode"] },
+  { emoji: "👔", keywords: ["pressing", "chemise", "costume", "cravate"] },
   { emoji: "👖", keywords: ["jean", "pantalon"] },
   { emoji: "🧥", keywords: ["manteau", "veste"] },
   { emoji: "👜", keywords: ["sac", "maroquinerie"] },

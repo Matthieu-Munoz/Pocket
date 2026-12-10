@@ -72,6 +72,7 @@ export const FLUENT: Readonly<Record<string, number>> = {
   "1f484": require("../../../assets/emoji/1f484.webp"),
   "1f48d": require("../../../assets/emoji/1f48d.webp"),
   "1f457": require("../../../assets/emoji/1f457.webp"),
+  "1f454": require("../../../assets/emoji/1f454.webp"),
   "1f456": require("../../../assets/emoji/1f456.webp"),
   "1f9e5": require("../../../assets/emoji/1f9e5.webp"),
   "1f45c": require("../../../assets/emoji/1f45c.webp"),
