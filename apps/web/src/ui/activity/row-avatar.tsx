@@ -21,7 +21,7 @@ const NEUTRAL: Record<"transfer" | "adjustment" | "beforePocket", IconName> = {
 
 /**
  * A transaction's avatar (pocket-components § Avatars): its line's group,
- * the dashed unplanned circle, or the neutral transfer, adjustment and
+ * the dashed unplanned circle (holding an expense's own emoji, if any), or the neutral transfer, adjustment and
  * before-Pocket marks. Decorative: the row's label names it.
  */
 export function RowAvatarView({
@@ -48,7 +48,18 @@ export function RowAvatarView({
           "border-(length:--spacing-field-border) border-dashed border-pencil-line bg-unplanned-container",
         )}
       >
-        <Icon name="more_horiz" size={icon} />
+        {avatar.emoji ? (
+          // The owner's emoji, text sized like the icon (pocket-components
+          // § Avatars, the one exception to "no emoji in an avatar").
+          <span
+            className="leading-none"
+            style={{ fontSize: `${icon / 16}rem` }}
+          >
+            {avatar.emoji}
+          </span>
+        ) : (
+          <Icon name="more_horiz" size={icon} />
+        )}
       </span>
     );
   }

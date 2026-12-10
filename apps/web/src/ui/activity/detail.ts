@@ -16,7 +16,7 @@ import {
 } from "@pocket/shared";
 import type { IconName } from "@/ui/system/icon-names";
 import { BEFORE_POCKET, monthTitle, relativeDay } from "./days";
-import { type ActivityWorld, countsForOther } from "./rows";
+import { type ActivityWorld, countsForOther, rowNameOf } from "./rows";
 
 export const TYPE_WORDS: Record<TransactionType, string> = {
   expense: "Dépense",
@@ -26,9 +26,22 @@ export const TYPE_WORDS: Record<TransactionType, string> = {
   adjustment: "Ajustement de solde",
 };
 
-/** _Dépense, mardi 8 décembre_ (_hier_, _aujourd’hui_ for the last two days). */
-export function detailSubtitle(tx: Transaction, today: IsoDate): string {
-  return `${TYPE_WORDS[tx.type]}, ${relativeDay(tx.date, today)}`;
+/**
+ * _Dépense, mardi 8 décembre_ (_hier_, _aujourd’hui_ for the last two
+ * days). A named expense with no line, whose title is its own name, says
+ * it is outside the plan: _Dépense hors plan, mercredi 9 décembre_
+ * (_Remboursement hors plan, …_).
+ */
+export function detailSubtitle(
+  tx: Transaction,
+  today: IsoDate,
+  world?: Pick<ActivityWorld, "lines">,
+): string {
+  const outside = world ? rowNameOf(tx, world)?.lead != null : false;
+  const type = outside
+    ? `${TYPE_WORDS[tx.type]} hors plan`
+    : TYPE_WORDS[tx.type];
+  return `${type}, ${relativeDay(tx.date, today)}`;
 }
 
 /** _21:14_: the time of day in Paris. */
@@ -97,6 +110,10 @@ export function detailRows(tx: Transaction, world: ActivityWorld): DetailRow[] {
   if (tx.description) {
     rows.push({ icon: "notes", label: "Description", value: tx.description });
   }
+  // A named expense with a line keeps its name, read-only, under
+  // _Description_ (with no line it is the title).
+  const nameRow = rowNameOf(tx, world)?.nameAsSecondary ?? null;
+  if (nameRow) rows.push({ icon: "edit_note", label: "Nom", value: nameRow });
   if (tx.tags.length > 0) {
     rows.push({ icon: "sell", label: "Étiquettes", value: tx.tags.join(", ") });
   }

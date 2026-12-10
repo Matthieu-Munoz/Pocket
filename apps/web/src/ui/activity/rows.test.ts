@@ -53,6 +53,92 @@ describe("rowView (activity.md § Row anatomy)", () => {
     expect(segmentsText(row.secondary)).toBe("Pharmacie");
   });
 
+  describe("a named expense (owner round, item 4)", () => {
+    const named = (over: Partial<Transaction>) =>
+      view({
+        ...tx(T.pharmacie),
+        description: null,
+        name: "Pharmacie",
+        emoji: "💊",
+        ...over,
+      });
+
+    it("no line: its name, Hors plan under it, its emoji in the dashed circle", () => {
+      const row = named({});
+      expect(row.primary).toBe("Pharmacie");
+      expect(row.secondary).toEqual([{ text: "Hors plan" }]);
+      expect(row.avatar).toEqual({ kind: "unplanned", emoji: "💊" });
+      // Its name, the amount, then hors plan; the emoji isn't spoken.
+      expect(row.label).toBe(
+        "Pharmacie, 7 euros 40, hors plan, Compte courant, hier.",
+      );
+    });
+
+    it("with a description: Hors plan, then the description", () => {
+      const row = named({ description: "pharmacie de garde" });
+      expect(segmentsText(row.secondary)).toBe("Hors plan, pharmacie de garde");
+      expect(row.label).toBe(
+        "Pharmacie, 7 euros 40, hors plan, pharmacie de garde, Compte courant, hier.",
+      );
+    });
+
+    it("the account only when it isn't the default", () => {
+      const row = named({ accountId: exampleIds.accounts.especes as Id });
+      expect(segmentsText(row.secondary)).toBe("Hors plan, Espèces");
+    });
+
+    it("a name only: more_horiz; an emoji only: Hors plan as today", () => {
+      expect(named({ emoji: null }).avatar).toEqual({ kind: "unplanned" });
+      const emojiOnly = named({ name: null });
+      expect(emojiOnly.primary).toBe("Hors plan");
+      expect(emojiOnly.avatar).toEqual({ kind: "unplanned", emoji: "💊" });
+      expect(segmentsText(emojiOnly.secondary)).toBe("Compte courant");
+    });
+
+    it("a refund: Remboursement leads, then Hors plan", () => {
+      const row = named({ type: "refund" });
+      expect(row.primary).toBe("Pharmacie");
+      expect(segmentsText(row.secondary)).toBe("Remboursement, Hors plan");
+    });
+
+    it("neither name nor emoji: exactly today's view", () => {
+      const before = view(tx(T.pharmacie));
+      expect(view({ ...tx(T.pharmacie), name: null, emoji: null })).toEqual(
+        before,
+      );
+      expect(before.avatar).toEqual({ kind: "unplanned" });
+    });
+
+    it("given a line later: the line's row, its name as the secondary text", () => {
+      const L = exampleIds.lines;
+      const row = named({
+        lineId: L.sorties as Id,
+        accountId: exampleIds.accounts.compteCourant as Id,
+      });
+      expect(row.primary).toBe("Sorties");
+      expect(row.avatar).toMatchObject({ kind: "group" });
+      expect(segmentsText(row.secondary)).toBe("Pharmacie");
+      expect(row.label).toBe(
+        "Sorties, 7 euros 40, Pharmacie, Compte courant, hier.",
+      );
+      // A description still comes first; the name isn't repeated.
+      const described = named({
+        lineId: L.sorties as Id,
+        description: "pharmacie de garde",
+      });
+      expect(segmentsText(described.secondary)).toBe("pharmacie de garde");
+    });
+
+    it("its line deleted: hors plan again under its own name", () => {
+      const row = named({
+        lineId: "00000000-0000-4000-8000-0000000000ff" as Id,
+      });
+      expect(row.primary).toBe("Pharmacie");
+      expect(row.avatar).toEqual({ kind: "unplanned", emoji: "💊" });
+      expect(segmentsText(row.secondary)).toBe("Hors plan");
+    });
+  });
+
   it("automatic: the words, then bolt", () => {
     const row = view(tx(T.pretAuto));
     expect(row.primary).toBe("Prêt auto");
