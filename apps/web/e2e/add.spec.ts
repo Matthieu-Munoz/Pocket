@@ -216,6 +216,7 @@ test.describe
         "Sans nom, hors plan, Remboursement, enregistrer",
       );
       await expectAccessible(page, "Add dialog, refund");
+      await courses.scrollIntoViewIfNeeded();
       await shoot(page, "add-refund-expanded");
       await courses.click();
 
