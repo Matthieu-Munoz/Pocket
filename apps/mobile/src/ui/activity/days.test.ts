@@ -272,7 +272,102 @@ describe("rowText", () => {
   it("writes Hors plan with the dashed avatar for an expense without a line", () => {
     const r = row(T.pharmacie);
     expect(r.primary).toBe("Hors plan");
-    expect(r.avatar).toEqual({ kind: "unplanned" });
+    expect(r.lines.map(joinParts)).toEqual(["Pharmacie"]);
+    expect(r.avatar).toEqual({ kind: "unplanned", emoji: null });
+  });
+
+  describe("a named expense (pocket-components § Transaction row)", () => {
+    const named = (changes: Partial<Transaction>) =>
+      rowText(
+        like("70", {
+          lineId: null,
+          description: null,
+          tags: [],
+          date: d("2026-12-09"),
+          amount: 740,
+          accountId: ids.accounts.compteCourant,
+          name: "Pharmacie",
+          emoji: "💊",
+          ...changes,
+        }),
+        ctx,
+      );
+
+    it("no line: its name, Hors plan under it, its emoji in the dashed circle", () => {
+      const r = named({});
+      expect(r.primary).toBe("Pharmacie");
+      expect(r.lines.map(joinParts)).toEqual(["Hors plan"]);
+      expect(r.avatar).toEqual({ kind: "unplanned", emoji: "💊" });
+    });
+
+    it("with a description: Hors plan, then the description", () => {
+      const r = named({ description: "pharmacie de garde" });
+      expect(r.lines.map(joinParts)).toEqual(["Hors plan, pharmacie de garde"]);
+    });
+
+    it("the account takes the third line only when it isn't the default", () => {
+      const r = named({ accountId: ids.accounts.carteTitresRestaurant });
+      expect(r.lines.map(joinParts)).toEqual([
+        "Hors plan",
+        "Carte titres-restaurant",
+      ]);
+    });
+
+    it("a name with no emoji: more_horiz; an emoji with no name: Hors plan", () => {
+      expect(named({ emoji: null }).avatar).toEqual({
+        kind: "unplanned",
+        emoji: null,
+      });
+      const r = named({ name: null });
+      expect(r.primary).toBe("Hors plan");
+      expect(r.lines.map(joinParts)).toEqual(["Compte courant"]);
+      expect(r.avatar).toEqual({ kind: "unplanned", emoji: "💊" });
+    });
+
+    it("neither name nor emoji: exactly today's row", () => {
+      const r = named({ name: null, emoji: null, description: "Pharmacie" });
+      const today = rowText(byId(T.pharmacie), ctx);
+      expect(r.primary).toBe(today.primary);
+      expect(r.lines).toEqual(today.lines);
+      expect(r.avatar).toEqual(today.avatar);
+      expect(r.spoken).toBe(today.spoken);
+    });
+
+    it("with a line: the line's row, its name as the secondary when there is no description", () => {
+      const r = named({ lineId: ids.lines.animaux });
+      expect(r.primary).toBe("Animaux");
+      expect(r.lines.map(joinParts)).toEqual(["Pharmacie"]);
+      expect(r.avatar).toMatchObject({ kind: "group" });
+      const described = named({
+        lineId: ids.lines.animaux,
+        description: "Vermifuge",
+      });
+      expect(described.lines.map(joinParts)).toEqual(["Vermifuge"]);
+    });
+
+    it("its line deleted: hors plan again under its own name", () => {
+      const r = named({ lineId: tid("999") });
+      expect(r.primary).toBe("Pharmacie");
+      expect(r.avatar).toEqual({ kind: "unplanned", emoji: "💊" });
+    });
+
+    it("a refund: Hors plan, remboursement", () => {
+      const r = named({ type: "refund" });
+      expect(r.lines.map(joinParts)).toEqual(["Hors plan, remboursement"]);
+    });
+
+    it("speaks its name, the amount, then hors plan; never the emoji", () => {
+      expect(named({}).spoken).toBe("Pharmacie, 7 euros 40, hors plan, hier.");
+      expect(named({ description: "pharmacie de garde" }).spoken).toBe(
+        "Pharmacie, 7 euros 40, hors plan, pharmacie de garde, hier.",
+      );
+      expect(
+        named({ accountId: ids.accounts.carteTitresRestaurant }).spoken,
+      ).toBe("Pharmacie, 7 euros 40, hors plan, carte titres-restaurant, hier.");
+      expect(named({ lineId: ids.lines.animaux }).spoken).toBe(
+        "Animaux, 7 euros 40, Pharmacie, compte courant, hier.",
+      );
+    });
   });
 
   it("signs income with +", () => {

@@ -74,6 +74,13 @@ export const ACTIVITY_COPY = {
   from: "De",
   to: "Vers",
   description: "Description",
+  /** A named expense with a line: its name, read-only under _Description_. */
+  name: "Nom",
+  /** Under a named expense's amount with no line (§ Operation details and meta). */
+  unplannedKind: {
+    expense: "Dépense hors plan",
+    refund: "Remboursement hors plan",
+  },
   tags: "Étiquettes",
   paidWith: "Payée avec",
   pot: "Poche",

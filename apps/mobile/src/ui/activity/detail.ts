@@ -3,7 +3,10 @@
 //
 // - Read-only rows: _Compte_ (or _De_ / _Vers_; _Avant Pocket_ in place of an
 //   account), _Description_, _Étiquettes_, _Compte pour_ when it differs
-//   from the date's month, _Payée avec_ when a pot paid.
+//   from the date's month, _Payée avec_ when a pot paid; _Nom_ under
+//   _Description_ for a named expense with a line.
+// - A named expense with no line: its name as the title, _Dépense hors plan,
+//   mardi 8 décembre_ under the amount (_Remboursement hors plan, …_).
 // - The footer: _Ajoutée le 8 déc. à 21:14_ (Europe/Paris), or _Enregistrée
 //   toute seule le 5 déc._ for an automatic entry.
 // - A transfer that settles a savings line: _Épargne : Voyage, décembre_.
@@ -20,6 +23,7 @@ import {
   NBSP,
   POCKET_TIME_ZONE,
   potPaymentLine,
+  rowName,
   type Transaction,
 } from "@pocket/shared";
 import { canEditInAdd } from "../add/draft";
@@ -136,7 +140,8 @@ export type DetailRow = {
     | "sell"
     | "event_repeat"
     | "savings"
-    | "history";
+    | "history"
+    | "label";
   label: string;
   value: string;
 };
@@ -193,6 +198,13 @@ export function transactionDetail(
   }
   if (tx.description)
     add("description", "notes", C.description, tx.description);
+  const line = tx.lineId ? ctx.lines.get(tx.lineId) : undefined;
+  const named =
+    tx.type === "expense" || tx.type === "refund"
+      ? rowName(tx, line?.name ?? null)
+      : null;
+  if (named?.nameAsSecondary)
+    add("name", "label", C.name, named.nameAsSecondary);
   if (tx.tags.length > 0) add("tags", "sell", C.tags, tx.tags.join(", "));
   const counted = countedMonth(tx, ctx.rules);
   const current = budgetMonthOf(ctx.today, ctx.rules);
@@ -228,7 +240,6 @@ export function transactionDetail(
       ? { id: repay.id, text: owed.text, spoken: owed.spoken }
       : null;
 
-  const line = tx.lineId ? ctx.lines.get(tx.lineId) : undefined;
   const note =
     tx.type === "transfer" && line
       ? `${C.savings}${NBSP}: ${line.name}, ${monthWords(counted, current)}`
@@ -246,7 +257,11 @@ export function transactionDetail(
     title: row.primary,
     avatar: row.avatar,
     amount: row.amount,
-    kind: `${KIND[tx.type]}, ${spokenDay(tx.date, ctx.today)}`,
+    kind: `${
+      named?.lead && (tx.type === "expense" || tx.type === "refund")
+        ? C.unplannedKind[tx.type]
+        : KIND[tx.type]
+    }, ${spokenDay(tx.date, ctx.today)}`,
     rows,
     note,
     pending,

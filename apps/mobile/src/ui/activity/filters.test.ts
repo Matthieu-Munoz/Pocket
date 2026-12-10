@@ -96,6 +96,37 @@ describe("the query", () => {
     );
   });
 
+  it("finds a named expense by its name, as the description (owner round, item 4)", () => {
+    const named = like("4", {
+      lineId: null,
+      description: null,
+      tags: [],
+      name: "Crêperie du port",
+      emoji: "🥖",
+    });
+    const find = (query: string) =>
+      filterTransactions([named], { ...NO_FILTERS, query }, ctx).results.map(
+        (t) => t.id,
+      );
+    expect(find("crep")).toEqual([named.id]);
+    expect(find("CRÊPERIE")).toEqual([named.id]);
+    // A decomposed accent folds as for descriptions.
+    expect(find("crêperie port")).toEqual([named.id]);
+    // The emoji is the owner's mark, not words to search.
+    expect(find("pain")).toEqual([]);
+    // A cached row from before the round has no name: nothing breaks.
+    const old = { ...named } as Partial<Transaction>;
+    delete old.name;
+    delete old.emoji;
+    expect(
+      filterTransactions(
+        [old as Transaction],
+        { ...NO_FILTERS, query: "crep" },
+        ctx,
+      ).results,
+    ).toEqual([]);
+  });
+
   it("needs every word somewhere", () => {
     expect(idsOf({ query: "ciné lea" })).toEqual(new Set([T.sortiesCine]));
     expect(idsOf({ query: "ciné carburant" })).toEqual(new Set());
@@ -227,6 +258,34 @@ describe("highlightRanges", () => {
     expect(highlightRanges("Bœuf bourguignon", "boeuf")).toEqual([[0, 4]]);
     expect(highlightRanges("Courses", "")).toEqual([]);
     expect(highlightRanges("Courses", "12")).toEqual([]);
+  });
+
+  // An emoji is two UTF-16 units: a highlight never cuts one in two.
+  it("never starts or ends inside an emoji", () => {
+    const insidePair = (text: string, [start, end]: [number, number]) =>
+      [start, end].some((i) => {
+        const code = text.charCodeAt(i);
+        return i > 0 && i < text.length && code >= 0xdc00 && code <= 0xdfff;
+      });
+    const cases: [string, string, [number, number][]][] = [
+      ["Café ☕ du coin", "coin", [[10, 14]]],
+      ["💊 Pharmacie", "pharm", [[3, 8]]],
+      ["Pain 🥖 et 🥐 croissant", "croissant", [[14, 23]]],
+      [
+        "Resto 🍕🍺 entre amis",
+        "🍺 entre",
+        [
+          [8, 10],
+          [11, 16],
+        ],
+      ],
+      ["Vélo 🚲", "🚲", [[5, 7]]],
+    ];
+    for (const [text, query, ranges] of cases) {
+      const found = highlightRanges(text, query);
+      expect(found).toEqual(ranges);
+      for (const r of found) expect(insidePair(text, r)).toBe(false);
+    }
   });
 });
 
