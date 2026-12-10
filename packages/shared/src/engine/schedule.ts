@@ -18,14 +18,10 @@ import {
   budgetMonthRange,
   type MonthStartRule,
   monthsBetween,
+  occurrencesOfWeekday,
   startDayFor,
 } from "./calendar";
-import {
-  NotImplementedError,
-  type PlanContext,
-  type PlannedLine,
-  type PlanSummary,
-} from "./types";
+import type { PlanContext, PlannedLine, PlanSummary } from "./types";
 
 /** Months between two occurrences, by frequency (`once` is handled apart). */
 const EVERY_N_MONTHS: Record<Exclude<Frequency, "once">, number> = {
@@ -53,19 +49,20 @@ export function occursIn(line: Line, month: MonthKey): boolean {
  * A weekly line's base for a budget month, before any extra: with a day,
  * `amount × occurrencesOfWeekday(range, weekDay)`; with none,
  * `Math.round(amount × days ÷ 7)` (docs/spec/02-concepts.md#weekly-lines).
- * Owner round, Task S1.
+ * The plan, moving money (`shifted`) and the editor's sentence all read it.
  */
 export function weeklyBase(
-  _line: Pick<Line, "amount" | "weekDay">,
-  _range: BudgetMonthRange,
+  line: Pick<Line, "amount" | "weekDay">,
+  range: BudgetMonthRange,
 ): Cents {
-  throw new NotImplementedError("weeklyBase");
+  if (line.weekDay === null) return Math.round((line.amount * range.days) / 7);
+  return line.amount * occurrencesOfWeekday(range, line.weekDay);
 }
 
 /**
  * The amount planned for the month: 0 if it doesn't occur; the override when
- * there is one; weekly lines `Math.round(weekly × days ÷ 7)` plus the override
- * as an extra. Rollover carry not included. An instalment line's last
+ * there is one; weekly lines their month base (`weeklyBase`) plus the
+ * override as an extra. Rollover carry not included. An instalment line's last
  * payment, with no override, is the remainder (`instalmentRemainder`).
  */
 export function plannedAmount(
@@ -78,9 +75,8 @@ export function plannedAmount(
   }
   const override = overrideFor(line, month, ctx);
   if (line.frequency === "weekly") {
-    const { days } = budgetMonthRange(month, ctx.rules);
-    const weekly = Math.round((line.amount * days) / 7);
-    return Math.max(0, weekly + (override ?? 0));
+    const base = weeklyBase(line, budgetMonthRange(month, ctx.rules));
+    return Math.max(0, base + (override ?? 0));
   }
   if (override === null && isLastInstalment(line, month)) {
     return instalmentRemainder(line, ctx);

@@ -12,6 +12,7 @@ import {
   planFor,
   plannedAmount,
   planSummary,
+  weeklyBase,
 } from "./schedule";
 
 const DEC = "2026-12" as MonthKey;
@@ -40,6 +41,7 @@ function line(
     kind: "spending",
     amount: 5000,
     frequency: "monthly",
+    weekDay: null,
     anchorMonth: null,
     dueDay: null,
     startMonth: "2026-07",
@@ -594,11 +596,50 @@ describe("planSummary", () => {
   });
 });
 
-// Owner round, Task S1 (lane shared-round turns these on).
+// Owner round, Task S1.
 describe("weeklyBase", () => {
-  it.todo("35 € on Wednesdays in décembre 2026 → 14000; on Mondays → 17500");
-  it.todo("no day: 35 € → 15500 and 40 € → 17714 in a 31-day month (days ÷ 7)");
-  it.todo(
-    "plannedAmount, Courses on Wednesdays: 14000 in 2026-12, 17500 in 2027-01; +2000 extra → 16000; −20000 → 0",
-  );
+  const R = [{ fromMonth: "2026-01" as MonthKey, startDay: 5 }];
+  const décembre = budgetMonthRange(DEC, R);
+  const courses = fixtureLine(X.lines.courses);
+  const mercredis = { ...courses, weekDay: 3 };
+
+  it("35 € on Wednesdays in décembre 2026 → 14000; on Mondays → 17500", () => {
+    expect(weeklyBase({ amount: 3500, weekDay: 3 }, décembre)).toBe(14000);
+    expect(weeklyBase({ amount: 3500, weekDay: 1 }, décembre)).toBe(17500);
+  });
+
+  it("no day: 35 € → 15500 and 40 € → 17714 in a 31-day month (days ÷ 7)", () => {
+    expect(weeklyBase({ amount: 3500, weekDay: null }, décembre)).toBe(15500);
+    expect(weeklyBase({ amount: 4000, weekDay: null }, décembre)).toBe(17714);
+  });
+
+  it("plannedAmount, Courses on Wednesdays: 14000 in 2026-12, 17500 in 2027-01; +2000 extra → 16000; −20000 → 0", () => {
+    const rules = { ...ctx, rules: R };
+    expect(plannedAmount(mercredis, DEC, rules)).toBe(14000);
+    expect(plannedAmount(mercredis, "2027-01" as MonthKey, rules)).toBe(17500);
+    const extra = { ...rules, overrides: [override(courses.id, DEC, 2000)] };
+    expect(plannedAmount(mercredis, DEC, extra)).toBe(16000);
+    const tooMuch = {
+      ...rules,
+      overrides: [override(courses.id, DEC, -20000)],
+    };
+    expect(plannedAmount(mercredis, DEC, tooMuch)).toBe(0);
+  });
+
+  it("plannedAmount, Courses on Wednesdays: 0 outside its start and end months", () => {
+    const bounded = {
+      ...mercredis,
+      startMonth: "2026-12" as MonthKey,
+      endMonth: "2027-01" as MonthKey,
+    };
+    expect(plannedAmount(bounded, "2026-11" as MonthKey, ctx)).toBe(0);
+    expect(plannedAmount(bounded, DEC, ctx)).toBe(14000);
+    expect(plannedAmount(bounded, "2027-01" as MonthKey, ctx)).toBe(17500);
+    expect(plannedAmount(bounded, "2027-02" as MonthKey, ctx)).toBe(0);
+  });
+
+  it("the example world's Courses keeps no day: 15500, as before", () => {
+    expect(courses.weekDay).toBeNull();
+    expect(plannedAmount(courses, DEC, ctx)).toBe(15500);
+  });
 });

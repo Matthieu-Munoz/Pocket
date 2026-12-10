@@ -1231,6 +1231,48 @@ describe("month: moving money (Phase 3, phase 3 plan Task E4)", () => {
     });
   });
 
+  describe("Courses on Wednesdays (owner round, Task S1): the month base is 14000, not 15500", () => {
+    const mercredis: MonthInput = {
+      ...input,
+      lines: input.lines.map((l) =>
+        l.id === L.courses ? { ...l, weekDay: 3 } : l,
+      ),
+    };
+
+    it("moveMoney of 2000 into Courses writes an extra of +2000, planned 16000", () => {
+      const changes = moveMoney(mercredis, L.coiffeur, L.courses, 2000);
+      expect(changes).toEqual([
+        { lineId: L.coiffeur, month: DEC, amount: 500 },
+        { lineId: L.courses, month: DEC, amount: 2000 },
+      ]);
+      expect(progressOf(apply(mercredis, changes), L.courses)).toMatchObject({
+        planned: 16000,
+      });
+    });
+
+    it("moveSources gives Courses a room of 14000 − 6430 = 7570", () => {
+      const sources = moveSources(mercredis, today, {
+        lineId: L.sorties,
+        amount: 2000,
+      });
+      expect(sources.spending).toContainEqual({
+        lineId: L.courses,
+        room: 7570,
+      });
+    });
+
+    it("moving out of Courses can't plan it below its own month base", () => {
+      // 15500 − 14500 would still be 1000 with days ÷ 7; with real weeks it is −500.
+      expect(() => moveMoney(mercredis, L.courses, L.sorties, 14500)).toThrow(
+        RangeError,
+      );
+      expect(moveMoney(mercredis, L.courses, L.sorties, 14000)).toEqual([
+        { lineId: L.courses, month: DEC, amount: -14000 },
+        { lineId: L.sorties, month: DEC, amount: 20000 },
+      ]);
+    });
+  });
+
   it("moveSources never offers bill lines, nor the target itself, nor a line without room", () => {
     const sources = moveSources(input, today, {
       lineId: L.courses,
