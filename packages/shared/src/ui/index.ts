@@ -19,6 +19,7 @@ export {
   type RangeSyncState,
   rangeSyncText,
 } from "./month-switcher";
+export { type RowName, rowName } from "./row-name";
 export {
   dayLabel,
   editorSummary,
