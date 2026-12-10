@@ -9,7 +9,8 @@
 // only: write controls answer with _Pas de connexion. Le plan se modifie en
 // ligne._ While setup is unfinished, _Reprendre les premiers pas_ sits above
 // the groups (Home takes it over later). The bar's `autorenew` opens
-// _Abonnements_. The _À venir_ segment arrives with a later phase.
+// _Abonnements_. The segment _Lignes | À venir_ is the content's first row
+// (`PlanViewSegment`; the route shows `AheadScreen` for `?view=ahead`).
 //
 // Motion (06-motion-haptics): nothing for the first 300 ms of a load, then
 // the skeleton; the content arrives (`Arrival`); a month change slides the
@@ -50,6 +51,7 @@ import { api } from "@/data/api";
 import { useLocalData } from "@/data/local";
 import { useMonthFigures } from "@/data/month";
 import { refresh } from "@/data/sync";
+import { PlanViewSegment } from "../ahead/PlanViewSegment";
 import { useBackToNow } from "../bars/chrome";
 import { MonthStripHeader } from "../bars/Headers";
 import { MonthNote } from "../bars/MonthNote";
@@ -591,6 +593,7 @@ function PlanContent({
           onClose={() => setArchiveAsk(null)}
         />
       ) : null}
+      <PlanViewSegment value="lines" />
       <ArrivalScope>
         <Animated.View
           key={month}

@@ -18,6 +18,7 @@ export const SYMBOL_POINTS: Readonly<Record<string, number>> = {
   bolt: 0xea0b,
   box: 0xf5a4,
   calendar_today: 0xe935,
+  calendar_view_month: 0xefe7,
   celebration: 0xea65,
   chair: 0xefed,
   check: 0xe5ca,
