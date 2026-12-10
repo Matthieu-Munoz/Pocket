@@ -286,6 +286,8 @@ function matchesQuery(q: string): SQL {
   const t = transactions;
   const ors: SQL[] = [
     like(sql`coalesce(${t.description}, '')`),
+    // An expense's own name (owner round), searched like the description.
+    like(sql`coalesce(${t.name}, '')`),
     sql`exists (select 1 from ${lines} l left join ${schema.groups} g on g.id = l.group_id where l.id = ${t.lineId} and (${like(sql`l.name`)} or ${like(sql`g.name`)}))`,
     sql`exists (select 1 from ${transactionTags} tt join ${tags} tg on tg.id = tt.tag_id where tt.transaction_id = ${t.id} and ${like(sql`tg.name`)})`,
     sql`exists (select 1 from ${schema.accounts} a where a.id in (${t.accountId}, ${t.toAccountId}) and ${like(sql`a.name`)})`,

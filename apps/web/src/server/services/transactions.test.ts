@@ -12,18 +12,29 @@ import {
   transactionUpsertSchema,
   VALIDATION_MESSAGES,
 } from "@pocket/shared";
-import { exampleIds } from "@pocket/shared/fixtures/example-world";
+import {
+  exampleIds,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import { ServiceError } from "@/server/api";
+import { ensureAutomaticLogged } from "./automatic";
+import { insertBaselineWorld } from "./baseline.fixture";
+import { setBeforePocket } from "./before-pocket";
+import { correctBalance } from "./correct";
+import { validateDue } from "./due";
+import { deleteLine } from "./lines";
 import {
   deleteTransaction,
   getTransaction,
+  listTransactions,
   putTransaction,
   restoreTransaction,
   upsertTransaction,
 } from "./transactions";
 import { insertExampleWorld } from "./transactions.fixture";
+import { markTransferDone } from "./transfers";
 
 const A = exampleIds.accounts;
 const L = exampleIds.lines;
@@ -451,5 +462,221 @@ describe("inside a caller's transaction (sync, Task S2)", () => {
     expect(await getTransaction(t.db, kept)).not.toBeNull();
     expect(await getTransaction(t.db, refused)).toBeNull();
     expect((await getTransaction(t.db, removed))?.deletedAt).not.toBeNull();
+  });
+});
+
+describe("an expense's name and emoji (owner round, Task A2)", () => {
+  const pharmacie = (
+    fields: Partial<z.input<typeof transactionUpsertSchema>> = {},
+  ) =>
+    body({
+      amount: 1850,
+      lineId: null,
+      description: null,
+      name: "Pharmacie",
+      emoji: "💊",
+      ...fields,
+    });
+
+  const stored = async (id: Id) => {
+    const [row] = await t.db
+      .select()
+      .from(schema.transactions)
+      .where(sql`${schema.transactions.id} = ${id}`);
+    if (!row) throw new Error(`No row ${id}`);
+    return row;
+  };
+
+  it("an upsert with a name and an emoji and no line stores both", async () => {
+    const id = newId();
+    const { response, created } = await putTransaction(t.db, id, pharmacie(), {
+      today,
+    });
+    expect(created).toBe(true);
+    expect(response.transaction).toMatchObject({
+      lineId: null,
+      description: null,
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+    expect(await stored(id)).toMatchObject({ name: "Pharmacie", emoji: "💊" });
+    expect(await getTransaction(t.db, id)).toMatchObject({
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+  });
+
+  it("the same upsert again changes nothing; another name or emoji updates it", async () => {
+    const id = newId();
+    const first = await put(id, pharmacie());
+    const again = await putTransaction(t.db, id, pharmacie(), { today });
+    expect(again.created).toBe(false);
+    expect(again.response.transaction.updatedAt).toBe(
+      first.transaction.updatedAt,
+    );
+    expect(again.response).toEqual(first);
+
+    const renamed = await put(id, pharmacie({ name: "Pharmacie de garde" }));
+    expect(renamed.transaction).toMatchObject({
+      name: "Pharmacie de garde",
+      emoji: "💊",
+    });
+    expect(renamed.transaction.updatedAt).not.toBe(first.transaction.updatedAt);
+    expect((await stored(id)).name).toBe("Pharmacie de garde");
+
+    const otherEmoji = await put(
+      id,
+      pharmacie({ name: "Pharmacie de garde", emoji: "🩺" }),
+    );
+    expect(otherEmoji.transaction.emoji).toBe("🩺");
+    expect(otherEmoji.transaction.updatedAt).not.toBe(
+      renamed.transaction.updatedAt,
+    );
+    const cleared = await put(id, pharmacie({ name: null, emoji: null }));
+    expect(cleared.transaction).toMatchObject({ name: null, emoji: null });
+  });
+
+  it("a name only, an emoji only, a refund: each stored as given", async () => {
+    const nameOnly = await put(newId(), pharmacie({ emoji: null }));
+    expect(nameOnly.transaction).toMatchObject({
+      name: "Pharmacie",
+      emoji: null,
+    });
+    const emojiOnly = await put(newId(), pharmacie({ name: null }));
+    expect(emojiOnly.transaction).toMatchObject({ name: null, emoji: "💊" });
+    const refund = await put(
+      newId(),
+      pharmacie({ type: "refund", name: "Mutuelle" }),
+    );
+    expect(refund.transaction).toMatchObject({
+      type: "refund",
+      name: "Mutuelle",
+      emoji: "💊",
+    });
+  });
+
+  it("an upsert that omits both keys (a phone from before the round) stores null", async () => {
+    const id = newId();
+    await put(id, pharmacie());
+    const { name: _n, emoji: _e, ...old } = pharmacie();
+    const { transaction } = await put(id, transactionUpsertSchema.parse(old));
+    expect(transaction).toMatchObject({ name: null, emoji: null });
+    expect(await stored(id)).toMatchObject({ name: null, emoji: null });
+  });
+
+  it("giving it a line keeps both; deleting that line leaves it hors plan with both", async () => {
+    const id = newId();
+    await put(id, pharmacie());
+    const lined = await put(id, pharmacie({ lineId: L.animaux }));
+    expect(lined.transaction).toMatchObject({
+      lineId: L.animaux,
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+
+    await deleteLine(t.db, L.animaux);
+    expect(await getTransaction(t.db, id)).toMatchObject({
+      lineId: null,
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+  });
+
+  it("GET transactions carries both; the example world's rows have neither", async () => {
+    const id = newId();
+    await put(id, pharmacie());
+    const { transactions } = await listTransactions(
+      t.db,
+      { month: "2026-12" as MonthKey },
+      exampleWorld.rules,
+    );
+    expect(transactions.find((r) => r.id === id)).toMatchObject({
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+    for (const r of transactions.filter((r) => r.id !== id)) {
+      expect(r).toMatchObject({ name: null, emoji: null });
+    }
+  });
+
+  it("search finds it by its name, folded as for descriptions", async () => {
+    const id = newId();
+    await put(id, pharmacie());
+    const nfd = newId();
+    await put(
+      nfd,
+      pharmacie({ name: "Ostéopathe".normalize("NFD"), emoji: null }),
+    );
+    const ids = async (q: string) =>
+      (
+        await listTransactions(t.db, { q }, exampleWorld.rules)
+      ).transactions.map((r) => r.id);
+
+    // The example world's own Pharmacie is found by its description.
+    expect(new Set(await ids("pharm"))).toEqual(new Set([id, T.pharmacie]));
+    expect(new Set(await ids("PHARMACIE"))).toEqual(new Set([id, T.pharmacie]));
+    expect(await ids("osteo")).toEqual([nfd]);
+    expect(await ids("OSTÉO")).toEqual([nfd]);
+    expect(await ids("ostéo".normalize("NFD"))).toEqual([nfd]);
+  });
+});
+
+describe("rows the server writes itself have no name or emoji (owner round, Task A2)", () => {
+  beforeEach(async () => {
+    await insertBaselineWorld(t.db);
+  });
+
+  it("validate, automatic, before-Pocket, correct-balance and C’est fait", async () => {
+    const validated = await validateDue(
+      t.db,
+      {
+        lineId: L.electricite,
+        month: "2026-12" as MonthKey,
+        amount: 7120,
+        accountId: A.compteCourant,
+        date: today,
+      },
+      { today },
+    );
+    expect(validated.transaction).toMatchObject({ name: null, emoji: null });
+
+    expect(await ensureAutomaticLogged(t.db, "2026-12-12" as IsoDate)).toBe(1);
+    const automatic = await t.db
+      .select()
+      .from(schema.transactions)
+      .where(
+        sql`${schema.transactions.lineId} = ${L.telephone} and ${schema.transactions.occurrenceMonth} = '2026-12'`,
+      );
+    expect(automatic).toHaveLength(1);
+    expect(automatic[0]).toMatchObject({ name: null, emoji: null });
+
+    const before = await setBeforePocket(
+      t.db,
+      {
+        lines: [{ lineId: L.loyer, amount: 78_000 }],
+        spent: [{ lineId: null, amount: 27_670 }],
+      },
+      { today },
+    );
+    expect(before.transactions).toHaveLength(2);
+    for (const r of before.transactions) {
+      expect(r).toMatchObject({ name: null, emoji: null });
+    }
+
+    const corrected = await correctBalance(
+      t.db,
+      A.compteCourant,
+      { balance: 146995 },
+      { today },
+    );
+    expect(corrected.transaction).toMatchObject({ name: null, emoji: null });
+
+    const done = await markTransferDone(
+      t.db,
+      exampleIds.pendingTransfers.voyageBilletsDeTrain,
+      { date: today },
+      { today },
+    );
+    expect(done.transaction).toMatchObject({ name: null, emoji: null });
   });
 });
