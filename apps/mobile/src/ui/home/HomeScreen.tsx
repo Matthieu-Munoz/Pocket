@@ -52,6 +52,7 @@ import { refresh, retrySync, useSyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import { openPendingTransfers } from "../activity/routes";
 import { potLookup } from "../add/pot-payment";
+import { useRequestedMonth } from "../ahead/open-month";
 import { useBackToNow } from "../bars/chrome";
 import { HomeHeader } from "../bars/Headers";
 import { closedMonths } from "../bars/month-list";
@@ -157,6 +158,8 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
     [data.rules, today],
   );
   const [picked, setPicked] = useState<MonthKey | null>(null);
+  // A coming month row (Plan, À venir) opens its month here.
+  useRequestedMonth(setPicked);
   const month =
     picked && picked >= bounds.first && picked <= bounds.last
       ? picked
