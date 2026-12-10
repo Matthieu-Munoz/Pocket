@@ -23,6 +23,8 @@ type Tx = {
   date: string;
   lineId: string | null;
   toPotId: string | null;
+  name: string | null;
+  emoji: string | null;
   deletedAt: string | null;
 };
 
@@ -333,6 +335,184 @@ test.describe
       expect(
         (await transactions(page)).find((t) => t.id === expense.id)?.amount,
       ).toBe(1350);
+    });
+
+    test("a named expense: Pharmacie and 💊, from Add to Activity, its detail and search", async ({
+      app: page,
+    }) => {
+      const dialog = await openAdd(page);
+      await page.keyboard.type("7,40");
+      // Dépense, no line: the row Nom (facultatif), its emoji button first.
+      const name = dialog.getByRole("textbox", { name: "Nom (facultatif)" });
+      await expect(name).toBeVisible();
+      await expect(name).toHaveAttribute("placeholder", "Ajouter un nom");
+      await expect(name).toHaveAttribute("maxlength", "60");
+      const emojiButton = dialog.getByRole("button", {
+        name: "Choisir un émoji",
+      });
+      // Tab order: … the line chips, the emoji button, the name, Compte.
+      await emojiButton.focus();
+      await page.keyboard.press("Tab");
+      await expect(name).toBeFocused();
+
+      // The picker: a radio grid, Aucun émoji first and checked.
+      await emojiButton.click();
+      const picker = page.getByRole("dialog", { name: "Émoji" });
+      await expect(picker).toBeVisible();
+      const none = picker.getByRole("radio", { name: "Aucun émoji" });
+      await expect(none).toBeFocused();
+      await expect(none).toHaveAttribute("aria-checked", "true");
+      await expect(picker.getByRole("radio")).toHaveCount(49);
+      await expectAccessible(page, "Add, the emoji picker");
+      await shoot(page, "add-emoji-expanded");
+      // Arrow keys move without picking; Escape closes, Add stays.
+      await page.keyboard.press("ArrowRight");
+      await expect(picker.getByRole("radio", { name: "🥖" })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(picker).toBeHidden();
+      await expect(dialog).toBeVisible();
+      await expect(emojiButton).toBeFocused();
+      // Enter picks and closes: 💊 is in the third row, first column.
+      await emojiButton.click();
+      // The picker focuses its checked cell on open: wait, or a key is lost.
+      await expect(none).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await expect(picker.getByRole("radio", { name: "💊" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(picker).toBeHidden();
+      const changeEmoji = dialog.getByRole("button", {
+        name: "Changer l’émoji",
+      });
+      await expect(changeEmoji).toBeFocused();
+      await expect(changeEmoji).toContainText("💊");
+
+      // Enter in the name field saves.
+      await name.fill("Pharmacie");
+      await expectAccessible(page, "Add, a named expense");
+      await shoot(page, "add-named-expanded");
+      await name.press("Enter");
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText("Dépense enregistrée")).toBeVisible();
+      const saved = (await transactions(page)).find(
+        (t) => t.amount === 740 && t.name === "Pharmacie",
+      );
+      expect(saved).toMatchObject({
+        type: "expense",
+        lineId: null,
+        name: "Pharmacie",
+        emoji: "💊",
+      });
+      if (!saved) throw new Error("not saved");
+
+      // Activity: titled by its name, Hors plan under it, the emoji in the
+      // dashed circle; spoken name, amount, then hors plan.
+      await page.goto("/activity");
+      const list = page.getByRole("region", { name: "Liste" });
+      const row = list.getByRole("option", {
+        name: /^Pharmacie, 7 euros 40, hors plan, /,
+      });
+      await expect(row).toBeVisible();
+      await expect(row).toContainText("💊");
+      await expect(row).toContainText("Hors plan");
+      await row.click();
+      await expect(page).toHaveURL(new RegExp(`[?&]tx=${saved.id}`));
+      await expect(
+        page.getByRole("heading", { name: "Pharmacie", level: 2 }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Dépense hors plan, aujourd’hui"),
+      ).toBeVisible();
+      await expectAccessible(page, "Activity, a named expense");
+      await shoot(page, "activity-named-expanded");
+
+      // Search finds it by its name, highlighted.
+      await page
+        .getByRole("searchbox", { name: "Rechercher une opération" })
+        .fill("pharm");
+      await expect(page).toHaveURL(/[?&]q=pharm(&|$)/);
+      await expect(list.getByRole("option")).toHaveCount(1);
+      await expect(list.locator("mark").first()).toHaveText("Pharm");
+      await expectAccessible(page, "Activity, search by name");
+      await shoot(page, "activity-named-search-expanded");
+
+      // Given a line later: the line's row, the name under it.
+      // Loaded directly, /add is a full page, not the dialog.
+      await page.goto(`/add?edit=${saved.id}`);
+      const edit = page;
+      await expect(
+        edit.getByRole("textbox", { name: "Nom (facultatif)" }),
+      ).toHaveValue("Pharmacie");
+      await expect(
+        edit.getByRole("button", { name: "Changer l’émoji" }),
+      ).toBeVisible();
+      await edit
+        .getByRole("group", { name: "Ligne" })
+        .getByRole("button", { name: /^Courses/ })
+        .click();
+      // Choosing a line hides the row and keeps what was typed.
+      await expect(
+        edit.getByRole("textbox", { name: "Nom (facultatif)" }),
+      ).toHaveCount(0);
+      await edit
+        .getByRole("button", { name: "Enregistrer", exact: true })
+        .click();
+      await expect(page).not.toHaveURL(/\/add/);
+      const withLine = (await transactions(page)).find(
+        (t) => t.id === saved.id,
+      );
+      expect(withLine).toMatchObject({ name: "Pharmacie", emoji: "💊" });
+      expect(withLine?.lineId).not.toBeNull();
+      await page.goto("/activity");
+      await expect(
+        list.getByRole("option", { name: /^Courses, 7 euros 40, Pharmacie, / }),
+      ).toBeVisible();
+
+      // An expense with only an amount: a plain Hors plan row.
+      const plain = await openAdd(page);
+      await page.keyboard.type("2,15");
+      await page.keyboard.press("Enter");
+      await expect(plain).toBeHidden();
+      await page.goto("/activity");
+      const plainRow = list.getByRole("option", {
+        name: /^Hors plan, 2 euros 15, /,
+      });
+      await expect(plainRow).toBeVisible();
+      await expect(plainRow).not.toContainText("💊");
+      const plainSaved = (await transactions(page)).find(
+        (t) => t.amount === 215,
+      );
+      expect(plainSaved).toMatchObject({ name: null, emoji: null });
+
+      // Compact: the same row above the keypad, and the picker.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/add");
+      const compact = page.getByRole("dialog", { name: "Nouvelle dépense" });
+      await compact.getByRole("button", { name: "7", exact: true }).click();
+      await compact
+        .getByRole("textbox", { name: "Nom (facultatif)" })
+        .fill("Boulangerie");
+      await expectAccessible(page, "Add, compact, a named expense");
+      await shoot(page, "add-named-compact");
+      await compact.getByRole("button", { name: "Choisir un émoji" }).click();
+      await expect(page.getByRole("dialog", { name: "Émoji" })).toBeVisible();
+      await expectAccessible(page, "Add, compact, the emoji picker");
+      await shoot(page, "add-emoji-compact");
+      await page.keyboard.press("Escape");
+      await compact.getByRole("button", { name: "Fermer" }).click();
+      await page.getByRole("button", { name: "Abandonner" }).click();
+      await expect(compact).toBeHidden();
+      await page.goto(`/activity?tx=${saved.id}`);
+      await expect(
+        page.getByRole("heading", { name: "Courses", level: 2 }),
+      ).toBeVisible();
+      await shoot(page, "activity-named-line-compact");
+
+      // Leave the plan's figures as the next specs expect them.
+      for (const id of [saved.id, plainSaved?.id]) {
+        if (id) await page.request.delete(`/api/transactions/${id}`);
+      }
     });
 
     test("an unknown edit is an HTTP 404; the page is titled Ajouter", async ({
