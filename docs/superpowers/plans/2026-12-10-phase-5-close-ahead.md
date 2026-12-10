@@ -84,6 +84,8 @@ Gate: `pnpm verify --docker` green in a clean worktree. Web E2E, with axe: close
 
 ### Open questions for the owner
 
+**Settled (10 December):** the owner approved the plan as written ("Approve as written"), so each point below is taken with its recommendation, and its new strings go into 09-content in Task K2. The Expo patch updates (Task K3, Step 2) still wait for the owner's explicit word. Wave K starts after the deferred checks below, once the quota resets.
+
 Each has a recommendation; the plan is written with it.
 
 1. **Reopening a month that isn't the latest closed one.** Recommended: refused; only the latest closed month can be reopened, and the reopen menu item of an older one reads _Rouvre d’abord [mois]._ (new string). Reopening an older month would have to reopen every later one, since their carries depend on it. Alternative: reopening a month reopens every later one too, after a dialog that names them.
