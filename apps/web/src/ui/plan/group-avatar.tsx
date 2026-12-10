@@ -1,4 +1,5 @@
 import type { GroupColor } from "@pocket/shared";
+import { Emoji } from "@/ui/emoji/emoji";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
@@ -13,15 +14,22 @@ const SIZES = {
   chip: { box: "size-avatar-chip", icon: 18 },
 } as const;
 
-/** A group's (or its line's) avatar: the group icon on its fill (pocket-components § Avatars; rebrand § Color). Decorative. */
+/**
+ * A group's (or its line's) avatar: the group icon on its fill
+ * (pocket-components § Avatars; rebrand § Color). A named operation's
+ * emoji takes the icon's place, the fill kept. Decorative.
+ */
 export function GroupAvatar({
   color,
   icon,
+  emoji,
   size = "row",
   className,
 }: {
   color: GroupColor;
   icon: string;
+  /** A named operation's own emoji, drawn in place of the icon. */
+  emoji?: string | null;
   size?: keyof typeof SIZES;
   className?: string;
 }) {
@@ -38,7 +46,11 @@ export function GroupAvatar({
         className,
       )}
     >
-      <Icon name={icon as IconName} size={iconSize} />
+      {emoji ? (
+        <Emoji emoji={emoji} size={iconSize} />
+      ) : (
+        <Icon name={icon as IconName} size={iconSize} />
+      )}
     </span>
   );
 }

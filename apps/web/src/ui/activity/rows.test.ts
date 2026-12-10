@@ -3,8 +3,15 @@ import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type ActivityWorld, rowView, segmentsText } from "./rows";
+
+// Quick add's rowName (Task S2), whichever of the two lands first.
+vi.mock("@pocket/shared", async (importOriginal) =>
+  (await import("./row-name-contract")).withRowNameContract(
+    await importOriginal(),
+  ),
+);
 
 const TODAY = "2026-12-10" as IsoDate;
 const T = exampleIds.transactions;
@@ -109,24 +116,87 @@ describe("rowView (activity.md § Row anatomy)", () => {
       expect(before.avatar).toEqual({ kind: "unplanned" });
     });
 
-    it("given a line later: the line's row, its name as the secondary text", () => {
+    it("given a line later: titled by its name, the line leading the second line, its emoji on the group's fill", () => {
       const L = exampleIds.lines;
       const row = named({
         lineId: L.sorties as Id,
         accountId: exampleIds.accounts.compteCourant as Id,
       });
-      expect(row.primary).toBe("Sorties");
-      expect(row.avatar).toMatchObject({ kind: "group" });
-      expect(segmentsText(row.secondary)).toBe("Pharmacie");
+      expect(row.primary).toBe("Pharmacie");
+      expect(row.avatar).toEqual({
+        kind: "group",
+        color: "abricot",
+        icon: "local_bar",
+        emoji: "💊",
+      });
+      expect(segmentsText(row.secondary)).toBe("Sorties");
+      // Its name, the amount, then its line; the emoji isn't spoken.
       expect(row.label).toBe(
-        "Sorties, 7 euros 40, Pharmacie, Compte courant, hier.",
+        "Pharmacie, 7 euros 40, Sorties, Compte courant, hier.",
       );
-      // A description still comes first; the name isn't repeated.
+      // A description follows the line.
       const described = named({
         lineId: L.sorties as Id,
         description: "pharmacie de garde",
       });
-      expect(segmentsText(described.secondary)).toBe("pharmacie de garde");
+      expect(segmentsText(described.secondary)).toBe(
+        "Sorties, pharmacie de garde",
+      );
+      expect(described.label).toBe(
+        "Pharmacie, 7 euros 40, Sorties, pharmacie de garde, Compte courant, hier.",
+      );
+      // A name with no emoji: the group's icon, as any row of the line.
+      expect(named({ lineId: L.sorties as Id, emoji: null }).avatar).toEqual({
+        kind: "group",
+        color: "abricot",
+        icon: "local_bar",
+      });
+    });
+
+    it("Carrefour 🛒 on Courses: Carrefour, then Courses, the cart on the group", () => {
+      const carrefour = (accountId: string) =>
+        named({
+          lineId: exampleIds.lines.courses as Id,
+          accountId: accountId as Id,
+          name: "Carrefour",
+          emoji: "🛒",
+          amount: 420,
+        });
+      // From the card, Courses' own account: no account on the row.
+      const row = carrefour(exampleIds.accounts.carteTitresRestaurant);
+      expect(row.primary).toBe("Carrefour");
+      expect(row.secondary).toEqual([{ text: "Courses" }]);
+      expect(row.avatar).toMatchObject({ kind: "group", emoji: "🛒" });
+      expect(row.label).toBe(
+        "Carrefour, 4 euros 20, Courses, Carte titres-restaurant, hier.",
+      );
+      // From another account: it shows after the line.
+      expect(
+        segmentsText(carrefour(exampleIds.accounts.compteCourant).secondary),
+      ).toBe("Courses, Compte courant");
+    });
+
+    it("an old row on a line (a description, no name) is unchanged", () => {
+      const row = view(tx(T.sortiesCine));
+      expect(row.primary).toBe("Sorties");
+      expect(segmentsText(row.secondary)).toBe("Ciné avec Léa");
+      expect(row.avatar).toEqual({
+        kind: "group",
+        color: "abricot",
+        icon: "local_bar",
+      });
+    });
+
+    it("an income named Vinted 👕 with no line: Vinted, Hors plan, the shirt", () => {
+      const row = named({
+        type: "income",
+        name: "Vinted",
+        emoji: "👕",
+        amount: 1500,
+      });
+      expect(row.primary).toBe("Vinted");
+      expect(row.avatar).toEqual({ kind: "unplanned", emoji: "👕" });
+      expect(segmentsText(row.secondary)).toBe("Hors plan");
     });
 
     it("its line deleted: hors plan again under its own name", () => {

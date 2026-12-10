@@ -3,9 +3,16 @@ import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { addedText, detailRows, detailSubtitle, pendingNote } from "./detail";
 import type { ActivityWorld } from "./rows";
+
+// Quick add's rowName (Task S2), whichever of the two lands first.
+vi.mock("@pocket/shared", async (importOriginal) =>
+  (await import("./row-name-contract")).withRowNameContract(
+    await importOriginal(),
+  ),
+);
 
 const TODAY = "2026-12-10" as IsoDate;
 const T = exampleIds.transactions;
@@ -73,17 +80,41 @@ describe("a named expense's detail (activity.md § Transaction detail)", () => {
     );
   });
 
-  it("with a line: the line's subtitle, a read-only Nom row under Description", () => {
+  it("with a line: titled by its name, so a read-only Ligne row names the line, with its group's icon", () => {
     const withLine = named({
       lineId: exampleIds.lines.sorties as Id,
       description: "pharmacie de garde",
     });
+    // Not outside the plan: it has a line.
     expect(detailSubtitle(withLine, TODAY, world)).toBe("Dépense, hier");
     expect(detailRows(withLine, world)).toEqual([
+      { icon: "local_bar", label: "Ligne", value: "Sorties" },
       { icon: "account_balance", label: "Compte", value: "Compte courant" },
       { icon: "notes", label: "Description", value: "pharmacie de garde" },
-      { icon: "edit_note", label: "Nom", value: "Pharmacie" },
     ]);
+    // The name is the title now: no Nom row.
+  });
+
+  it("a line and no name: the line is the title, no Ligne row (as before)", () => {
+    expect(
+      detailRows(tx(T.sortiesCine), world).map((r) => r.label),
+    ).not.toContain("Ligne");
+    expect(
+      detailRows(
+        named({ lineId: exampleIds.lines.sorties as Id, name: null }),
+        world,
+      ).map((r) => r.label),
+    ).toEqual(["Compte"]);
+  });
+
+  it("an income named Vinted with no line: Revenu hors plan", () => {
+    expect(
+      detailSubtitle(
+        named({ type: "income", name: "Vinted", emoji: "👕" }),
+        TODAY,
+        world,
+      ),
+    ).toBe("Revenu hors plan, hier");
   });
 });
 

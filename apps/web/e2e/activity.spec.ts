@@ -6,14 +6,19 @@
 // opens on its screens, then puts the database back as it found it: the rows
 // it wrote are removed and the settings row gets its setup state back.
 import { randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import type { Page } from "@playwright/test";
 import { createDb, sql } from "@pocket/db";
-import { POCKET_TIME_ZONE, todayIn } from "@pocket/shared";
+import { type Id, POCKET_TIME_ZONE, rowName, todayIn } from "@pocket/shared";
 import { expect, expectAccessible, test } from "./fixtures";
 
 const ACCOUNT = randomUUID();
 const CROQUETTES = randomUUID();
 const PHARMACIE = randomUUID();
 const BAGUETTE = randomUUID();
+// Quick add (Task W1): named rows, written by the last tests.
+const BOULANGERIE = randomUUID();
+const CARREFOUR = randomUUID();
 
 type SettingsRow = {
   setup_step: string | null;
@@ -93,7 +98,7 @@ test.beforeAll(async ({ request }) => {
 test.afterAll(async () => {
   const db = createDb(String(process.env.DATABASE_URL));
   try {
-    const ids = [CROQUETTES, PHARMACIE, BAGUETTE];
+    const ids = [CROQUETTES, PHARMACIE, BAGUETTE, BOULANGERIE, CARREFOUR];
     if (automaticBefore.length > 0) {
       await db.execute(
         sql`update transactions set deleted_at = null where id in (${sql.join(
@@ -406,4 +411,132 @@ test("Annuler after leaving Activity restores without pulling you back", async (
     .toBe(1);
   await page.waitForTimeout(500);
   await expect(page).toHaveURL(/\/plan$/);
+});
+
+// Quick add, Task W1: named rows and Fluent emojis in Activity. Screenshots,
+// compact and expanded, light and dark, go to E2E_SHOTS when it is set.
+const SHOTS = process.env.E2E_SHOTS;
+
+async function shoot(page: Page, name: string) {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  const size = page.viewportSize();
+  await page.mouse.move(0, 0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addStyleTag({
+    content: "nextjs-portal { display: none !important; }",
+  });
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(300);
+      await page.screenshot({
+        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+      });
+    }
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+  if (size) await page.setViewportSize(size);
+}
+
+async function putNamed(
+  page: Page,
+  id: string,
+  body: { amount: number; name: string; emoji: string; lineId: string | null },
+) {
+  const put = await page.request.put(`/api/transactions/${id}`, {
+    data: {
+      type: "expense",
+      date: todayIn(POCKET_TIME_ZONE, new Date()),
+      accountId: ACCOUNT,
+      ...body,
+    },
+  });
+  expect(put.status(), await put.text()).toBe(201);
+}
+
+test("a named expense with no line: its name, Hors plan, its Fluent emoji in the dashed circle", async ({
+  page,
+}) => {
+  await putNamed(page, BOULANGERIE, {
+    amount: 350,
+    name: "Boulangerie",
+    emoji: "🥐",
+    lineId: null,
+  });
+  await page.goto("/activity");
+  const list = page.getByRole("region", { name: "Liste" });
+  // The seeded rows are as they were.
+  await expect(
+    list.getByRole("option", { name: /^Hors plan, 12 euros 90, Croquettes, / }),
+  ).toBeVisible();
+  const row = list.getByRole("option", {
+    name: /^Boulangerie, 3 euros 50, hors plan, /,
+  });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText("Hors plan");
+  // The emoji is its Fluent image, decorative: never the text, never spoken.
+  const image = row.locator('img[src="/emoji/1f950.webp"]');
+  await expect(image).toBeVisible();
+  await expect(image).toHaveAttribute("alt", "");
+  expect(
+    await image.evaluate((img: HTMLImageElement) => img.naturalWidth),
+  ).toBeGreaterThan(0);
+  await expectAccessible(page, "Activity, a named row with its Fluent emoji");
+
+  await row.click();
+  await expect(
+    page.getByRole("heading", { name: "Boulangerie", level: 2 }),
+  ).toBeVisible();
+  await expect(page.getByText("Dépense hors plan, aujourd’hui")).toBeVisible();
+  await expect(
+    page.locator("article").locator('img[src="/emoji/1f950.webp"]'),
+  ).toBeVisible();
+  await expectAccessible(page, "Activity, a named row's detail");
+  await shoot(page, "activity-named-unplanned");
+});
+
+// rowName titles a named row by its name only from quick add's Task S2
+// (lane shared-what), built alongside this lane: until it is on the branch,
+// a line's row keeps the line as its title and this test waits.
+const S2 =
+  rowName({ lineId: "l" as Id, name: "Carrefour", emoji: null }, "Courses")
+    .primary === "Carrefour";
+
+test("Carrefour 🛒 on Courses: titled Carrefour, Courses under it, the cart on the group's fill", async ({
+  page,
+}) => {
+  test.skip(!S2, "rowName's new meaning (Task S2) isn't on this branch yet");
+  const lines = await page.request.get("/api/lines");
+  const courses = (
+    (await lines.json()) as { lines: { id: string; name: string }[] }
+  ).lines.find((l) => l.name === "Courses");
+  if (!courses) throw new Error("no Courses line");
+  await putNamed(page, CARREFOUR, {
+    amount: 420,
+    name: "Carrefour",
+    emoji: "🛒",
+    lineId: courses.id,
+  });
+  await page.goto("/activity");
+  const list = page.getByRole("region", { name: "Liste" });
+  const row = list.getByRole("option", {
+    name: /^Carrefour, 4 euros 20, Courses, /,
+  });
+  await expect(row).toBeVisible();
+  await expect(row.locator('img[src="/emoji/1f6d2.webp"]')).toBeVisible();
+  await expectAccessible(page, "Activity, a named row on a line");
+
+  await row.click();
+  await expect(
+    page.getByRole("heading", { name: "Carrefour", level: 2 }),
+  ).toBeVisible();
+  await expect(page.getByText("Dépense, aujourd’hui")).toBeVisible();
+  const article = page.locator("article");
+  await expect(article.getByText("Ligne", { exact: true })).toBeVisible();
+  await expect(article.getByText("Courses", { exact: true })).toBeVisible();
+  await expectAccessible(page, "Activity, a named row on a line, its detail");
+  await shoot(page, "activity-named-line");
 });

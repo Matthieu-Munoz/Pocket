@@ -386,7 +386,10 @@ test.describe
         name: "Changer l’émoji",
       });
       await expect(changeEmoji).toBeFocused();
-      await expect(changeEmoji).toContainText("💊");
+      // 💊 drawn as its Fluent image (quick add § Emoji).
+      await expect(
+        changeEmoji.locator('img[src="/emoji/1f48a.webp"]'),
+      ).toBeVisible();
 
       // Enter in the name field saves.
       await name.fill("Pharmacie");
@@ -414,7 +417,7 @@ test.describe
         name: /^Pharmacie, 7 euros 40, hors plan, /,
       });
       await expect(row).toBeVisible();
-      await expect(row).toContainText("💊");
+      await expect(row.locator('img[src="/emoji/1f48a.webp"]')).toBeVisible();
       await expect(row).toContainText("Hors plan");
       await row.click();
       await expect(page).toHaveURL(new RegExp(`[?&]tx=${saved.id}`));
@@ -465,9 +468,13 @@ test.describe
       expect(withLine).toMatchObject({ name: "Pharmacie", emoji: "💊" });
       expect(withLine?.lineId).not.toBeNull();
       await page.goto("/activity");
-      await expect(
-        list.getByRole("option", { name: /^Courses, 7 euros 40, Pharmacie, / }),
-      ).toBeVisible();
+      // Quick add: titled by its name, the line under it, 💊 on the group's
+      // fill. (The line's row titled Courses until rowName's Task S2 lands;
+      // W2 rewrites this spec.)
+      const onLine = list.getByRole("option", {
+        name: /^(Pharmacie, 7 euros 40, Courses|Courses, 7 euros 40, Pharmacie), /,
+      });
+      await expect(onLine).toBeVisible();
 
       // An expense with only an amount: a plain Hors plan row.
       const plain = await openAdd(page);
