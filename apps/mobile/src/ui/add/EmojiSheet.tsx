@@ -152,12 +152,19 @@ export function EmojiPicker({
         accessibilityState={{ checked: on }}
         android_ripple={{ ...ripple, borderless: true }}
         onPress={() => onPick(emoji)}
-        style={[
-          styles.cell,
-          on ? { backgroundColor: colors.secondaryContainer } : null,
-        ]}
+        style={styles.cell}
       >
-        <Emoji emoji={emoji} size={size.icon} />
+        {/* The chosen one's circle sits inside: on Android the borderless
+            ripple takes the pressable's own background, which then never
+            draws (seen on the emulator). */}
+        <View
+          style={[
+            styles.circle,
+            on ? { backgroundColor: colors.secondaryContainer } : null,
+          ]}
+        >
+          <Emoji emoji={emoji} size={size.icon} />
+        </View>
       </Pressable>
     );
   };
@@ -269,7 +276,8 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     paddingVertical: space[2],
   },
-  cell: {
+  cell: { width: size.touchTarget, height: size.touchTarget },
+  circle: {
     width: size.touchTarget,
     height: size.touchTarget,
     borderRadius: corner.full,

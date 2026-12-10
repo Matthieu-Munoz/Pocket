@@ -65,6 +65,7 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
+const { themeFor } = await import("../theme-map");
 const { EmojiSheet, EmojiPicker, EMOJI_COLUMNS, EMOJI_SHEET_COPY, RECENT_MAX } =
   await import("./EmojiSheet");
 
@@ -120,9 +121,11 @@ describe("EmojiSheet", () => {
     );
     const cells = radios(tree).slice(1);
     for (const cell of cells.slice(0, 5)) {
+      // Inside the cell's circle.
+      const circle = tree.nodes.find((n) => n.parent === cell.id);
       const drawn = tree.nodes.find(
         (n) =>
-          n.parent === cell.id &&
+          n.parent === circle?.id &&
           n.props.testID === `emoji:${cell.props.accessibilityLabel}`,
       );
       expect(drawn?.props.size).toBe(size.icon);
@@ -152,6 +155,33 @@ describe("EmojiSheet", () => {
     expect(EMOJI_COLUMNS).toBe(6);
     const grid = tree.nodes.find((n) => n.props.testID === "emoji-grid");
     expect(grid?.style.width).toBe(6 * size.touchTarget);
+  });
+
+  it("draws the chosen one's circle inside the cell, not on the pressable (a borderless ripple takes the pressable's background on Android)", () => {
+    const { colors } = themeFor("light");
+    const tree = render(
+      <EmojiSheet
+        selected="💊"
+        recent={[]}
+        onPick={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    const circleOf = (label: string) => {
+      const cell = radios(tree).find(
+        (c) => c.props.accessibilityLabel === label,
+      );
+      if (!cell) throw new Error(`no cell ${label}`);
+      expect(cell.style.backgroundColor).toBeUndefined();
+      return tree.nodes.find(
+        (n) => n.parent === cell.id && n.style.borderRadius !== undefined,
+      );
+    };
+    const on = circleOf("💊");
+    expect(on?.style.backgroundColor).toBe(colors.secondaryContainer);
+    expect(on?.style.width).toBe(size.touchTarget);
+    expect(on?.style.height).toBe(size.touchTarget);
+    expect(circleOf("🥖")?.style.backgroundColor).toBeUndefined();
   });
 
   it("one tap picks and closes; Aucun émoji picks null", () => {
