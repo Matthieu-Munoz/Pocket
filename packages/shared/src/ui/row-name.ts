@@ -1,44 +1,60 @@
 // The name of a transaction row (pocket-components § Transaction row): what
 // Activity, search, the _Hors plan_ list, account and pot history and the sync
-// sheet title an expense or refund with. Both apps read it, so they can't
-// drift. Callers handle transfers and adjustments before it.
+// sheet title an expense, refund or income with. Both apps read it, so they
+// can't drift. Callers handle transfers and adjustments before it. Quick add
+// (docs/superpowers/specs/2026-12-10-quick-add-design.md § Names everywhere):
+// a name titles its row, with or without a line.
 import type { Transaction } from "../domain/transactions";
 
 /** 09-content: an expense with no line. */
 const UNPLANNED = "Hors plan";
 
 export type RowName = {
-  /** The row's title: the line's name, else the expense's name, else _Hors plan_. */
+  /** The row's title: the name, else the line's name, else _Hors plan_. */
   primary: string;
-  /** The emoji in the dashed unplanned avatar; null while the expense has a line. */
+  /**
+   * The avatar's emoji: the name's, with or without a line; with no name,
+   * only on a row with no line (the dashed unplanned avatar). null: the
+   * line's group icon, or the dashed avatar empty.
+   */
   emoji: string | null;
-  /** _Hors plan_, leading the second line of a named expense with no line. */
+  /** Under a name, leading the second line: the line's name, else _Hors plan_. */
   lead: string | null;
-  /** The expense's name on the second line of a line's row (where a description would be). */
+  /** Always null since quick add (the name titles the row); kept so callers compile. */
   nameAsSecondary: string | null;
 };
 
 /**
- * With a line (its name given): the line's row, the expense's name kept on
- * the second line, no emoji. With none, or a line that is gone: the
- * expense's own name and emoji, _Hors plan_ leading the second line.
+ * With a name (trimmed; a name of spaces is none): the name and its emoji,
+ * the line's name leading the second line, or _Hors plan_ with no line or a
+ * line that is gone. With no name: the line's row with no emoji, else _Hors
+ * plan_ with the row's emoji, as before quick add.
  */
 export function rowName(
   tx: Pick<Transaction, "lineId" | "name" | "emoji">,
   lineName: string | null,
 ): RowName {
+  const name = tx.name?.trim() ?? "";
+  if (name !== "") {
+    return {
+      primary: name,
+      emoji: tx.emoji ?? null,
+      lead: lineName ?? UNPLANNED,
+      nameAsSecondary: null,
+    };
+  }
   if (lineName !== null) {
     return {
       primary: lineName,
       emoji: null,
       lead: null,
-      nameAsSecondary: tx.name ?? null,
+      nameAsSecondary: null,
     };
   }
   return {
-    primary: tx.name ?? UNPLANNED,
+    primary: UNPLANNED,
     emoji: tx.emoji ?? null,
-    lead: tx.name ? UNPLANNED : null,
+    lead: null,
     nameAsSecondary: null,
   };
 }
