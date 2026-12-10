@@ -471,10 +471,10 @@ The progress example reads _780,00 € sur 848 €_: Loyer is paid, Électricit�
 
 | Variant       | Shape                                                           | Container                               | Icon                                                                                                                                                                                                                                                        |
 | ------------- | --------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Group / line  | circle (`corner.full`)                                          | group `fill`                            | the group's icon (lines have no icon of their own), group `onFill`                                                                                                                                                                                          |
+| Group / line  | circle (`corner.full`)                                          | group `fill`                            | the group's icon (lines have no icon of their own), group `onFill`; an operation with a name and its own emoji on a line shows that emoji instead (Fluent image sized like the icon)                                                                        |
 | Pot           | the brand pocket proportion of the pocket shape (`pocketPath`)  | the pot's group `fill`                  | pot icon, group `onFill`. Pots only, provisions included where they appear as pots (Comptes, pot picker); a provision's monthly savings line on Home is an [Upcoming row](#upcoming-row) with the group circle (Mimosa, `savings`), like any bill-like line |
 | Account       | circle                                                          | `secondaryContainer`                    | account type icon (`account_balance`, `savings`, `restaurant`, `payments`, `request_quote`), `onSecondaryContainer`                                                                                                                                         |
-| Unplanned     | circle, 1.5dp dashed `pocket.pencilLine` border (dash 4, gap 3) | `surface` (`pocket.unplannedContainer`) | `more_horiz`, `onSurfaceVariant`; for an expense or refund with no line that has its own emoji, that emoji instead (text sized like the icon, decorative). The border stays dashed, so the row still reads as outside the plan                              |
+| Unplanned     | circle, 1.5dp dashed `pocket.pencilLine` border (dash 4, gap 3) | `surface` (`pocket.unplannedContainer`) | `more_horiz`, `onSurfaceVariant`; for an expense, refund or income with no line that has its own emoji, that emoji instead (Fluent image) (text sized like the icon, decorative). The border stays dashed, so the row still reads as outside the plan       |
 | Transfer      | circle                                                          | `surfaceContainerHigh`                  | `swap_horiz`, `onSurfaceVariant`                                                                                                                                                                                                                            |
 | Adjustment    | circle                                                          | `surfaceContainerHigh`                  | `tune`, `onSurfaceVariant`                                                                                                                                                                                                                                  |
 | Before Pocket | circle                                                          | `surfaceContainerHigh`                  | `history`, `onSurfaceVariant`; only the before-Pocket day-to-day total, which has no line (a before-Pocket entry on a line uses its group avatar)                                                                                                           |
@@ -497,7 +497,7 @@ Group colors never change with state: an over line keeps its color.
 
 **Accessibility.** Avatars are decorative: the row's label names the line, pot or account (or the expense's own name; its emoji isn't spoken). Group color is never the only cue: the icon and the name come with it.
 
-**Don't.** Use a pocket shape for a line or an account. Put a letter or emoji in an avatar; the one exception is the emoji the owner picked for an expense with no line, in the unplanned avatar. Use `primary` or `pocket.brand` as a container.
+**Don't.** Use a pocket shape for a line or an account. Put a letter or emoji in an avatar; the one exception is the emoji the owner picked for a named operation (in its group's avatar when it has a line, in the unplanned avatar when not). Use `primary` or `pocket.brand` as a container.
 
 ---
 
@@ -518,7 +518,7 @@ Group colors never change with state: an over line keeps its color.
 │      Compte courant, automatique  ϟ          │  meta icon 18dp after the secondary text
 ```
 
-- **Primary**: the line name; with no line, the expense's own name if it has one (_Pharmacie_), else _Hors plan_; _Virement vers Voyage_ for a transfer; _Ajustement de solde_ for an adjustment.
+- **Primary**: the operation's own name if it has one (_Carrefour_, _Pharmacie_), else the line name, else _Hors plan_; with a name, the secondary text starts with the line, or _Hors plan_ (_Courses, Carte titres-restaurant_); _Virement vers Voyage_ for a transfer; _Ajustement de solde_ for an adjustment.
 - **Secondary**: the description if any, else the account. With a description, the account moves to a third line only if it isn't the line's default account (none of the example's rows needs one: a Courses expense with a description paid from the Compte courant, not the meal-voucher card, would). A named expense with no line reads _Hors plan_, then its description after a comma when there is one (_Hors plan, pharmacie de garde_); its account takes the third line only when it isn't the default account. A named expense with a line is that line's row, with its name as the secondary text when there is no description (_Santé_ / _Pharmacie_); the emoji isn't shown.
 - **Meta icons** (18dp, `onSurfaceVariant`), the one rule for every row in Pocket: each icon sits right after the words it stands for (_Compte courant, automatique_ then `bolt`; _À valider_ then `schedule`), except the tag icon `sell`, which comes before the tag name because it marks the token (`sell` _Anniversaire Léa_). The words are always shown and spoken; the only icon left without its words is the mode at the end of a [Schedule summary](#schedule-summary) that dropped the mode segment to fit (Plan rows). Meanings: `bolt` automatic, `savings` paid with a pot, `event_repeat` counts for another month, `history` before Pocket, `sell` + the first tag, `edit_calendar` added after close, `sync` waiting to be sent, `sync_problem` not sent.
 - **Trailing**: the amount, right-aligned, top-aligned with the primary text.
@@ -761,44 +761,20 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 
 ## Line picker
 
-**Purpose.** Pick the line for an operation in one tap: likely lines as chips, everything else one tap away.
+**Purpose.** Pick the line for an operation: on Add, as rows of _C’était quoi ?_ mixed with remembered names; everywhere, the sheet _Toutes les lignes_.
 
-**Why custom.** Pocket chips are the parts ([pocket-controls.md](pocket-controls.md#chips), the choice job); the ranking, the group avatars inside chips, the two-row limit, the _Hors plan_ rule and the search sheet behind _Autre…_ are Pocket's.
+**On Add (quick add, 10 December).** Add no longer shows line chips. Screen 2 lists the mode's lines and the names used before, ranked together by use ([patterns § What was it](../patterns.md#what-was-it-names-and-lines)); each line row shows its group avatar and what's left on it, and a tap saves. Due bills are not suggested but the search finds them. Transfer mode keeps one chip, for the destination pot's open savings line, pre-selected ([add.md](../screens/add.md#virement)).
 
-**Anatomy.**
+| Mode                      | Lines offered                                        |
+| ------------------------- | ---------------------------------------------------- |
+| Dépense                   | spending lines; bill lines that are due, by search   |
+| Dépense + _Remboursement_ | spending lines                                       |
+| Revenu                    | income lines, due first                              |
+| Virement                  | the destination pot's open savings line, as one chip |
 
-```
-┌───────────────────┐ ┌──────────┐
-│(◎)Électricité 68 €│ │(◎)Courses│      due line first; its chip shows the planned amount in pencil
-└───────────────────┘ └──────────┘
-┌──────────┐ ┌─────────┐
-│(◎)Sorties│ │ Autre…▾ │                 360dp phone: three line chips fit in two rows, then Autre…
-└──────────┘ └─────────┘
-Hors plan si aucune ligne n’est choisie   caption, bodySmall, pencil color
-```
+Never: archived lines, lines not active this month, lines of another mode.
 
-**Chips.** Pocket filter chips ([pocket-controls.md](pocket-controls.md#chips)), 32dp tall rendered (`size.chip`), 48dp touch target, laid out in a wrapping row (at most two rows; never a horizontal scroll). Leading: the line's group avatar at 24dp ([Avatars](#avatars)). Label `labelLarge`. A due chip adds its planned amount after the name in pencil (`amount.small` slant). Selected: `primaryContainer` fill, the avatar's icon becomes `check`, `SEGMENT_TICK`. Single choice; tapping the selected chip deselects it. The last chip is _Autre…_ (web: _Autre ligne…_) with `expand_more`.
-
-**Which lines, in which order.** Computed once when the screen opens and frozen while it's open (chips never jump under a thumb).
-
-1. **Due lines** of the current mode, automatic off, due today or earlier in this budget month and not settled, by due date (_Électricité_ on the 10th).
-2. **Most used** lines of the current mode, by a recency-weighted count over the last 30 days: each operation counts `1 ÷ (1 + days ago ÷ 7)`, so yesterday's expense weighs about 0.9 and one from four weeks ago about 0.2. Ties: plan order.
-3. If fewer than five, the remaining lines of the mode in plan order.
-
-Never: archived lines, lines not active this month (start or end month), lines of another mode. Five chips at most; if five don't fit in two rows at the current width and font scale, chips drop from the end (_Autre…_ always stays).
-
-| Mode                      | Lines offered                                                                                                                                            |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dépense                   | spending lines, plus bill lines that are due (step 1)                                                                                                    |
-| Dépense + _Remboursement_ | spending lines                                                                                                                                           |
-| Revenu                    | income lines, due first                                                                                                                                  |
-| Virement                  | no chips; one chip for the destination pot's savings line when it isn't settled yet this month, pre-selected ([add.md](../screens/add.md#virement-mode)) |
-
-**Hors plan.** No chip selected means _Hors plan_, and the caption says so until a chip is selected. A _Hors plan_ chip (unplanned avatar) appears as the first chip only when editing an operation that has a line, to remove it. The sheet always lists _Hors plan_ first.
-
-**Side effects of selecting.** A line with its own default account switches the account in [Entry options](#entry-options) (cross-fade, `spring.effects.default`); deselecting restores the previous account. A due line with an empty amount prefills its planned amount in pencil ([Amount entry](#amount-entry)).
-
-**The sheet (_Autre…_).** M3 modal bottom sheet titled _Toutes les lignes_, opened at half height, draggable to full:
+**The sheet (_Toutes les lignes_).** Opened from _Toutes les lignes_ and _Ligne…_ on Add's screen 2, and from move money. M3 modal bottom sheet titled _Toutes les lignes_, opened at half height, draggable to full:
 
 ```
 Toutes les lignes
@@ -842,10 +818,10 @@ Type switch, top of the screen (Pocket segmented buttons):
 │✓ Dépense │ Revenu │ Virement │
 └──────────┴────────┴──────────┘
 
-Options row, between the line picker and the keypad (Pocket chips, one row scrolling sideways):
-[⊟ Titres-resto] [◷ Aujourd’hui] [⟲ Compte pour déc│   ← 328dp edge: the cut chip shows the row scrolls
-… [↶ Remboursement] [⌓ Poche Voyage] [≡] [⌗]            ← set extras right after Date; Description and
-                                                           Étiquettes icon-only until set, last
+Options row, at the bottom of Add's screen 2 (Pocket chips; wraps to a second row at large font, never cut):
+[⊟ Titres-resto] [◷ Aujourd’hui] [≡ Note] [⌗]                ← Note (the description) and Étiquettes
+[↶ Remboursement] [⌓ Poche Voyage] [⟲ Compte pour déc.]       icon-only until set; set extras after them;
+                                                               Remboursement is a toggle chip (Dépense only)
 ```
 
 **The type switch.** Pocket segmented buttons with three segments: _Dépense_, _Revenu_, _Virement_ ([pocket-controls.md](pocket-controls.md#segmented-buttons)). _Remboursement_ is not a fourth segment: four labels don't fit a 328dp row at `labelLarge` without truncating _Remboursement_, and a refund is an expense in reverse on the same line, so it is a switch inside the expense's options. Switching mode keeps the amount and clears the line.
