@@ -197,6 +197,37 @@ test.describe
         .toBe(false);
     });
 
+    test("a refund: with Remboursement on, every row says so before a tap saves it", async ({
+      app: page,
+    }) => {
+      const dialog = await openAdd(page);
+      await page.keyboard.type("4,20");
+      // An expense's rows don't say Remboursement.
+      await expect(row(dialog, /^Courses, /)).not.toHaveAccessibleName(
+        /Remboursement/,
+      );
+      await dialog.getByRole("button", { name: "Plus d’options" }).click();
+      await dialog.getByRole("switch", { name: "Remboursement" }).click();
+      // Quick add § Types: rows read _Remboursement · Courses_, seen and heard.
+      const courses = row(dialog, /^Courses, Remboursement\b/);
+      await expect(courses).toBeVisible();
+      await expect(courses).toContainText("Remboursement");
+      await expect(row(dialog, NONE)).toHaveAccessibleName(
+        "Sans nom, hors plan, Remboursement, enregistrer",
+      );
+      await expectAccessible(page, "Add dialog, refund");
+      await shoot(page, "add-refund-expanded");
+      await courses.click();
+
+      await expect(dialog).toBeHidden();
+      await expect(page.getByRole("button", { name: "Annuler" })).toBeVisible();
+      const saved = (await transactions(page)).filter(
+        (t) => t.amount === 420 && t.type === "refund",
+      );
+      expect(saved).toHaveLength(1);
+      expect(saved[0]?.lineId).toBe(await lineId(page, "Courses"));
+    });
+
     test("a row tapped twice while the save is in flight saves once; nothing leaves meanwhile", async ({
       app: page,
     }) => {

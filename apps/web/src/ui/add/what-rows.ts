@@ -25,6 +25,20 @@ import { type AddDraft, applyWhat, type WhatPick } from "./draft";
 export const NONE_TITLE = "Sans nom, hors plan";
 /** 09-content: a row with no line. */
 const UNPLANNED = "Hors plan";
+/** Quick add § Types: with _Remboursement_ on, every row says so first. */
+const REFUND = "Remboursement";
+
+/** A row's subtitle parts joined, _Remboursement_ leading a refund's; null when empty. */
+function subtitleOf(
+  parts: (string | null | undefined)[],
+  refund: boolean,
+): string | null {
+  return (
+    [refund ? REFUND : null, ...parts]
+      .filter((p): p is string => Boolean(p))
+      .join(" · ") || null
+  );
+}
 
 export type WhatRow = {
   /** Stable while the list is open: `name:<searchKey>`, `line:<id>`, `create`, `none`. */
@@ -32,7 +46,11 @@ export type WhatRow = {
   /** What a tap (or Enter) gives the draft. */
   pick: WhatPick;
   title: string;
-  /** The line, else _Hors plan_, and the account when it isn't the one shown; null for a bare line with nothing to add. */
+  /**
+   * _Remboursement_ in refund mode, then the line, else _Hors plan_, and the
+   * account when it isn't the one shown; null for a bare expense line with
+   * nothing to add.
+   */
   subtitle: string | null;
   /** What is left on the row's line this period (pencil when over), or a due line's plan in pencil. */
   trailing: { text: string; pencil: boolean } | null;
@@ -122,19 +140,21 @@ export function createRow(
   query: string,
   action: WhatAction,
   emoji?: string | null,
+  refund = false,
 ): WhatRow | null {
   const name = query.trim().slice(0, EXPENSE_NAME_MAX).trim();
   if (name === "") return null;
   const chosen = emoji === undefined ? guessEmoji(name) : emoji;
   const title = `Créer «${NARROW_NBSP}${name}${NARROW_NBSP}»`;
+  const subtitle = subtitleOf([UNPLANNED], refund);
   return {
     key: "create",
     pick: { kind: "create", name, emoji: chosen, lineId: null },
     title,
-    subtitle: UNPLANNED,
+    subtitle,
     trailing: null,
     avatar: { kind: "unplanned", emoji: chosen },
-    spoken: spokenOf([title, UNPLANNED], action),
+    spoken: spokenOf([title, subtitle], action),
     named: true,
     emoji: chosen,
   };
@@ -159,6 +179,7 @@ export function whatRows(input: {
   emojis?: ReadonlyMap<string, string | null>;
 }): WhatRow[] {
   const { data, draft, action, emojis } = input;
+  const refund = input.mode === "refund";
   const ctx = addContext(data);
   const lineOf = (id: Id | null): Line | undefined =>
     id === null ? undefined : data.lines.find((l) => l.id === id);
@@ -176,15 +197,16 @@ export function whatRows(input: {
   const rowOf = (raw: WhatPick): WhatRow => {
     const pick = withEmoji(raw);
     if (pick.kind === "create") {
-      const base = createRow(pick.name, action, pick.emoji) as WhatRow;
+      const base = createRow(pick.name, action, pick.emoji, refund) as WhatRow;
       // Its line picked with _Ligne…_ (selecting: an edit).
       const line = lineOf(pick.lineId);
       if (!line) return base;
       const group = data.groups.find((g) => g.id === line.groupId);
+      const subtitle = subtitleOf([line.name], refund);
       return {
         ...base,
         pick,
-        subtitle: line.name,
+        subtitle,
         avatar: group
           ? {
               kind: "group",
@@ -193,7 +215,7 @@ export function whatRows(input: {
               emoji: pick.emoji,
             }
           : base.avatar,
-        spoken: spokenOf([base.title, line.name], action),
+        spoken: spokenOf([base.title, subtitle], action),
       };
     }
     const after = applyWhat(draft, pick, ctx);
@@ -211,9 +233,7 @@ export function whatRows(input: {
           ? (line?.name ?? UNPLANNED)
           : NONE_TITLE;
     const lead = named ? (line?.name ?? UNPLANNED) : null;
-    const subtitle =
-      [lead, account].filter((p): p is string => p !== null).join(" · ") ||
-      null;
+    const subtitle = subtitleOf([lead, account], refund);
 
     let trailing: WhatRow["trailing"] = null;
     let trailingSpoken: string | null = null;
@@ -270,7 +290,7 @@ export function whatRows(input: {
   }
   for (const s of input.suggestions) push(rowOf(pickOf(s)));
   if (typed !== "" && !seen.has(`name:${typed}`)) {
-    push(createRow(input.query, action, emojis?.get("create")));
+    push(createRow(input.query, action, emojis?.get("create"), refund));
   }
   push(rowOf({ kind: "none" }));
   return rows;

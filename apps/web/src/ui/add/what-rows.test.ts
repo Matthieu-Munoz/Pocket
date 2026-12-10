@@ -234,6 +234,39 @@ describe("whatRows (add.md § Screen 2)", () => {
     expect(titles).not.toContain("Courses");
   });
 
+  it("refund: every row reads Remboursement first (quick add § Types)", () => {
+    const rows = rowsOf(dataWith(carrefour, boulangerie), { mode: "refund" });
+    expect(byTitle(rows, "Carrefour")).toMatchObject({
+      subtitle: "Remboursement · Courses · Carte titres-restaurant",
+      spoken:
+        "Carrefour, Remboursement · Courses · Carte titres-restaurant, reste 13 euros, enregistrer",
+    });
+    expect(byTitle(rows, "Boulangerie").subtitle).toBe(
+      "Remboursement · Hors plan",
+    );
+    // A bare line: Remboursement, then the account its line saves on (not the one shown).
+    expect(byTitle(rows, "Courses")).toMatchObject({
+      subtitle: "Remboursement · Carte titres-restaurant",
+      spoken:
+        "Courses, Remboursement · Carte titres-restaurant, reste 13 euros, enregistrer",
+    });
+    expect(rows.at(-1)).toMatchObject({
+      key: "none",
+      subtitle: "Remboursement",
+    });
+    const created = rowsOf(dataWith(), { mode: "refund", query: "Pressing" });
+    expect(created[0]).toMatchObject({
+      key: "create",
+      subtitle: "Remboursement · Hors plan",
+      spoken: `Créer «${NARROW_NBSP}Pressing${NARROW_NBSP}», Remboursement · Hors plan, enregistrer`,
+    });
+    // An expense's rows don't say it.
+    const expense = rowsOf(dataWith(carrefour));
+    expect(expense.some((r) => r.subtitle?.includes("Remboursement"))).toBe(
+      false,
+    );
+  });
+
   it("edit mode: the original's own choice first, selected, even when not suggested", () => {
     const data = dataWith();
     const original = tx({
