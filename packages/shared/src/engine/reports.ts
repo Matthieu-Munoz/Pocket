@@ -14,8 +14,9 @@ import type { GroupTotal, MonthInput, MonthTotals, PlanContext } from "./types";
  * - a month with a live close (closed, not reopened) reads its snapshot:
  *   income; bills + spending + hors plan, minus Σ its `lateChange` carried
  *   entries (a −12 € late change is 12 € more spent); savings lines, plus
- *   the leftover when it went to a pot (a negative one covered from a pot:
- *   minus what the pot gave, its live `coverFromPot`, else the leftover);
+ *   the month's live `leftoverToPot` minus its live `coverFromPot`, whatever
+ *   the choice (a reclose keeps what an earlier close moved); with none, the
+ *   leftover when the close sent it to a pot;
  * - any other month (current, reopened, not closed) is real so far, from
  *   `ctx.transactions` (`closePreview` with every due item unresolved, so
  *   nothing planned counts): settled income and income with no line; bills
@@ -88,22 +89,30 @@ function monthInputOf(ctx: PlanContext, month: MonthKey): MonthInput {
   return { ...ctx, month, range: budgetMonthRange(month, ctx.rules) };
 }
 
-/** What a live close sent to a pot (+) or took from one (−). */
+/**
+ * What the month's closes sent to a pot (+) or took from one (−): its live
+ * `leftoverToPot` (+) and `coverFromPot` (−) transfers, netted, whatever the
+ * latest close's choice (a reclose keeps what an earlier close moved, like
+ * `alreadySent` in close.ts). A month with none (closed before the app kept
+ * them) falls back on its close: the leftover when it went to a pot.
+ */
 function sentToPot(
   ctx: PlanContext,
   month: MonthKey,
   choice: { kind: string } | null,
   snapshot: { leftover: Cents },
 ): Cents {
-  if (choice?.kind !== "pot") return 0;
-  if (snapshot.leftover >= 0) return snapshot.leftover;
-  const cover = ctx.pendingTransfers.find(
-    (p) =>
-      p.kind === "coverFromPot" &&
-      p.sourceMonth === month &&
-      p.deletedAt === null,
-  );
-  return cover ? -cover.amount : snapshot.leftover;
+  let net = 0;
+  let found = false;
+  for (const p of ctx.pendingTransfers) {
+    if (p.sourceMonth !== month || p.deletedAt !== null) continue;
+    if (p.kind === "leftoverToPot") net += p.amount;
+    else if (p.kind === "coverFromPot") net -= p.amount;
+    else continue;
+    found = true;
+  }
+  if (found) return net;
+  return choice?.kind === "pot" ? snapshot.leftover : 0;
 }
 
 type GroupFigures = { groupId: Id; amount: Cents; planned: Cents };

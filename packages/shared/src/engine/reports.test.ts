@@ -118,6 +118,68 @@ describe("monthlyTotals", () => {
     expect(t?.saved).toBe(30000 - 10000);
   });
 
+  it("a reclose that covers the difference from the pot again counts both covers", () => {
+    // Juillet closed at −15000, 10000 covered (pot short); reopened, a late
+    // expense brings it to −20000, the reclose covers the −10000 difference.
+    const juillet = W.closes.find((c) => c.month === "2026-07");
+    if (!juillet) throw new Error("no juillet");
+    const cover = (amount: number, doneAt: string | null) => ({
+      ...potRepay(tx({}), amount, X.pots.voyage),
+      kind: "coverFromPot" as const,
+      sourceTransactionId: null,
+      sourceMonth: "2026-07" as MonthKey,
+      doneAt,
+    });
+    const ctx: MonthInput = {
+      ...input,
+      closes: [
+        {
+          ...juillet,
+          leftoverChoice: { kind: "pot", potId: X.pots.voyage },
+          snapshot: {
+            ...juillet.snapshot,
+            unplanned: juillet.snapshot.unplanned + 34000,
+            leftToSpend: -20000,
+            leftover: -20000,
+          },
+        },
+      ],
+      pendingTransfers: [
+        cover(10000, "2026-08-06T18:00:00.000Z"),
+        cover(10000, null),
+      ],
+    };
+    const [t] = monthlyTotals(
+      ctx,
+      "2026-07" as MonthKey,
+      "2026-07" as MonthKey,
+    );
+    expect(t?.saved).toBe(30000 - 20000);
+  });
+
+  it("a reclose that keeps the difference with carry still counts what was sent before the reopen", () => {
+    // Novembre's 126,40 € went to Voyage (done); reopened, the leftover
+    // became 100 €, the −26,40 € difference kept with carry.
+    const world = worldWithNovembre({ reopened: false });
+    const ctx = inputOf(
+      {
+        ...world,
+        closes: world.closes.map((c) =>
+          c.month === NOV
+            ? {
+                ...c,
+                leftoverChoice: { kind: "carry" as const },
+                snapshot: { ...c.snapshot, leftover: 10000 as Cents },
+              }
+            : c,
+        ),
+      },
+      DEC,
+    );
+    const [nov] = monthlyTotals(ctx, NOV, NOV);
+    expect(nov?.saved).toBe(32917 + 12640);
+  });
+
   it("from after to: no months", () => {
     expect(monthlyTotals(input, DEC, NOV)).toEqual([]);
   });
