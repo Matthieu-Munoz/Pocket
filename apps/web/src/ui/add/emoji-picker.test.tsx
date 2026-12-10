@@ -6,7 +6,7 @@ import { EmojiPicker, emojiButtonLabel, nextEmojiCell } from "./emoji-picker";
 const N = EXPENSE_EMOJIS.length;
 
 describe("nextEmojiCell (add.md § Accessibility, web keyboard)", () => {
-  // Cell 0 is _Aucun émoji_, then the 48 emojis, 8 per row.
+  // Cell 0 is _Aucun émoji_, then the set's emojis, 8 per row.
   it("left and right move one cell, stopping at the ends", () => {
     expect(nextEmojiCell("ArrowRight", 0, N, 8)).toBe(1);
     expect(nextEmojiCell("ArrowRight", 5, N, 8)).toBe(6);
@@ -41,7 +41,7 @@ describe("EmojiPicker", () => {
     expect(emojiButtonLabel("💊")).toBe("Changer l’émoji");
   });
 
-  it("a popover titled Émoji: Aucun émoji then the 48 emojis, as radios", () => {
+  it("a popover titled Émoji: Aucun émoji then the set's emojis, as radios", () => {
     const html = renderToStaticMarkup(
       <EmojiPicker value="💊" onChange={() => {}} />,
     );
@@ -54,8 +54,11 @@ describe("EmojiPicker", () => {
     // Each emoji is spoken as itself; the chosen one is checked.
     expect(html).toContain('aria-label="💊" aria-checked="true"');
     expect(html).toContain('aria-label="🛍️" aria-checked="false"');
-    // The trigger previews the row: the emoji in the dashed avatar.
-    expect(html.indexOf("💊")).toBeLessThan(html.indexOf('popover="auto"'));
+    // The trigger previews the row: the emoji's Fluent image in the dashed avatar.
+    expect(html.indexOf("/emoji/1f48a.webp")).toBeGreaterThan(-1);
+    expect(html.indexOf("/emoji/1f48a.webp")).toBeLessThan(
+      html.indexOf('popover="auto"'),
+    );
   });
 
   it("with none chosen the button shows more_horiz and Aucun émoji is checked", () => {

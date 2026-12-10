@@ -4,6 +4,7 @@
 // Voyage pot, no future date, and an edit with no snackbar after it.
 import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
+import { EXPENSE_EMOJIS } from "@pocket/shared";
 import { expect, expectAccessible, test } from "./fixtures";
 
 const SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/web-add";
@@ -362,7 +363,10 @@ test.describe
       const none = picker.getByRole("radio", { name: "Aucun émoji" });
       await expect(none).toBeFocused();
       await expect(none).toHaveAttribute("aria-checked", "true");
-      await expect(picker.getByRole("radio")).toHaveCount(49);
+      // _Aucun émoji_, then the set.
+      await expect(picker.getByRole("radio")).toHaveCount(
+        EXPENSE_EMOJIS.length + 1,
+      );
       await expectAccessible(page, "Add, the emoji picker");
       await shoot(page, "add-emoji-expanded");
       // Arrow keys move without picking; Escape closes, Add stays.
@@ -386,7 +390,10 @@ test.describe
         name: "Changer l’émoji",
       });
       await expect(changeEmoji).toBeFocused();
-      await expect(changeEmoji).toContainText("💊");
+      // 💊 drawn as its Fluent image (quick add § Emoji).
+      await expect(
+        changeEmoji.locator('img[src="/emoji/1f48a.webp"]'),
+      ).toBeVisible();
 
       // Enter in the name field saves.
       await name.fill("Pharmacie");
@@ -414,7 +421,7 @@ test.describe
         name: /^Pharmacie, 7 euros 40, hors plan, /,
       });
       await expect(row).toBeVisible();
-      await expect(row).toContainText("💊");
+      await expect(row.locator('img[src="/emoji/1f48a.webp"]')).toBeVisible();
       await expect(row).toContainText("Hors plan");
       await row.click();
       await expect(page).toHaveURL(new RegExp(`[?&]tx=${saved.id}`));
@@ -465,9 +472,12 @@ test.describe
       expect(withLine).toMatchObject({ name: "Pharmacie", emoji: "💊" });
       expect(withLine?.lineId).not.toBeNull();
       await page.goto("/activity");
-      await expect(
-        list.getByRole("option", { name: /^Courses, 7 euros 40, Pharmacie, / }),
-      ).toBeVisible();
+      // Quick add: titled by its name, the line under it, 💊 on the group's
+      // fill. (W2 rewrites this spec for the two-step Add.)
+      const onLine = list.getByRole("option", {
+        name: /^Pharmacie, 7 euros 40, Courses, /,
+      });
+      await expect(onLine).toBeVisible();
 
       // An expense with only an amount: a plain Hors plan row.
       const plain = await openAdd(page);
@@ -504,8 +514,9 @@ test.describe
       await page.getByRole("button", { name: "Abandonner" }).click();
       await expect(compact).toBeHidden();
       await page.goto(`/activity?tx=${saved.id}`);
+      // Its name titles the detail; the line is its first row.
       await expect(
-        page.getByRole("heading", { name: "Courses", level: 2 }),
+        page.getByRole("heading", { name: "Pharmacie", level: 2 }),
       ).toBeVisible();
       await shoot(page, "activity-named-line-compact");
 
