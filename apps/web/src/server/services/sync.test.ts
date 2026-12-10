@@ -340,6 +340,74 @@ describe("runSync: rejected ops", () => {
   });
 });
 
+describe("runSync: an expense's name and emoji (owner round, Task A2)", () => {
+  const named = { lineId: null, name: "Pharmacie", emoji: "💊" };
+
+  it("tx.upsert with both stores both; an op without either key (an old phone) stores null", async () => {
+    const id = newId();
+    const first = upsert(id, named);
+    const { results } = await sync([first]);
+    expect(results).toEqual([{ opId: first.opId, status: "ok" }]);
+    expect(await getTransaction(t.db, id)).toMatchObject({
+      lineId: null,
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+
+    // Queued before the update: its body has neither key.
+    const { name: _n, emoji: _e, ...oldBody } = body(named);
+    const old = { opId: newId(), kind: "tx.upsert", id, body: oldBody };
+    const second = await runSync(t.db, [old], { today });
+    expect(second.results).toEqual([{ opId: old.opId, status: "ok" }]);
+    expect(await getTransaction(t.db, id)).toMatchObject({
+      name: null,
+      emoji: null,
+    });
+  });
+
+  it("an emoji outside the list, or a name on a transfer, is rejected alone", async () => {
+    const unknownEmoji = {
+      opId: newId(),
+      kind: "tx.upsert",
+      id: newId(),
+      body: { ...body(named), emoji: "🦄" },
+    };
+    const namedTransfer = {
+      opId: newId(),
+      kind: "tx.upsert",
+      id: newId(),
+      body: {
+        ...body({ lineId: null, description: null }),
+        type: "transfer",
+        toAccountId: A.livretA,
+        name: "Épargne",
+      },
+    };
+    // The same transfer with no name goes through.
+    const { name: _n, ...plain } = namedTransfer.body;
+    const transfer = {
+      ...namedTransfer,
+      opId: newId(),
+      id: newId(),
+      body: plain,
+    };
+    const ok = upsert(newId(), named);
+    const { results } = await runSync(
+      t.db,
+      [unknownEmoji, namedTransfer, transfer, ok],
+      { today },
+    );
+    expect(results.map((r) => [r.opId, r.status])).toEqual([
+      [unknownEmoji.opId, "rejected"],
+      [namedTransfer.opId, "rejected"],
+      [transfer.opId, "ok"],
+      [ok.opId, "ok"],
+    ]);
+    expect(await getTransaction(t.db, unknownEmoji.id)).toBeNull();
+    expect(await getTransaction(t.db, namedTransfer.id)).toBeNull();
+  });
+});
+
 /** Two automatic entries for one line and month, the first soft-deleted. */
 async function automaticPair(): Promise<{ deleted: Id; live: Id }> {
   const deleted = newId();

@@ -15,7 +15,10 @@ import { createGroup } from "./groups";
 import {
   archiveLine,
   countLineTransactions,
+  createInstalment,
   createLine,
+  createLineOnce,
+  createSetAside,
   deleteLine,
   deleteOverride,
   listLines,
@@ -287,6 +290,128 @@ describe("switching to or from weekly", () => {
     await patchLine(t.db, bill.id, { amount: 81000 });
     await patchLine(t.db, bill.id, { frequency: "every2" });
     expect((await listLines(t.db, {})).overrides).toHaveLength(1);
+  });
+});
+
+describe("a weekly line's day (owner round, Task A1)", () => {
+  const DAY_MESSAGE = "Seule une ligne prévue par semaine peut avoir un jour";
+
+  it("a weekly spending line with weekDay 3: created (201) and stored", async () => {
+    const { row, created } = await createLineOnce(t.db, {
+      ...courses(),
+      weekDay: 3,
+    });
+    expect(created).toBe(true);
+    expect(row).toMatchObject({ ...courses(), weekDay: 3 });
+    const { lines } = await listLines(t.db, {});
+    expect(lines).toMatchObject([{ id: row.id, weekDay: 3 }]);
+  });
+
+  it("a line created without a day stores weekDay null", async () => {
+    const line = await createLine(t.db, courses());
+    expect(line.weekDay).toBeNull();
+  });
+
+  it("a monthly line with weekDay 3: 400 with the message on weekDay", async () => {
+    await expect(
+      createLine(t.db, { ...loyer(), weekDay: 3 }),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "invalid",
+      message: DAY_MESSAGE,
+    });
+    expect((await listLines(t.db, {})).lines).toEqual([]);
+  });
+
+  it("patching only the day keeps the line's overrides (an extra is still an extra)", async () => {
+    const line = await createLine(t.db, { ...courses(), weekDay: 3 });
+    const extra = await putOverride(t.db, line.id, JAN, 2000);
+    const patched = await patchLine(t.db, line.id, { weekDay: 5 });
+    expect(patched.weekDay).toBe(5);
+    expect((await listLines(t.db, {})).overrides).toEqual([extra]);
+    const cleared = await patchLine(t.db, line.id, { weekDay: null });
+    expect(cleared.weekDay).toBeNull();
+    expect((await listLines(t.db, {})).overrides).toEqual([extra]);
+  });
+
+  it("moving a weekly line with a day to monthly: 200, the day cleared, overrides dropped", async () => {
+    const line = await createLine(t.db, { ...courses(), weekDay: 3 });
+    await putOverride(t.db, line.id, JAN, 2000);
+    const patched = await patchLine(t.db, line.id, {
+      frequency: "monthly",
+      amount: 60000,
+    });
+    expect(patched).toMatchObject({
+      frequency: "monthly",
+      amount: 60000,
+      weekDay: null,
+    });
+    expect((await listLines(t.db, {})).lines).toMatchObject([
+      { id: line.id, weekDay: null },
+    ]);
+    expect((await listLines(t.db, {})).overrides).toEqual([]);
+  });
+
+  it("moving to monthly and naming a day: 400 on weekDay, nothing changed", async () => {
+    const line = await createLine(t.db, { ...courses(), weekDay: 3 });
+    const extra = await putOverride(t.db, line.id, JAN, 2000);
+    await expect(
+      patchLine(t.db, line.id, { frequency: "monthly", weekDay: 3 }),
+    ).rejects.toMatchObject({
+      status: 400,
+      message: DAY_MESSAGE,
+    });
+    expect((await listLines(t.db, {})).lines).toMatchObject([
+      { id: line.id, frequency: "weekly", weekDay: 3 },
+    ]);
+    expect((await listLines(t.db, {})).overrides).toEqual([extra]);
+  });
+
+  it("giving a day to a monthly line: 400 on weekDay", async () => {
+    const line = await createLine(t.db, loyer());
+    await expect(
+      patchLine(t.db, line.id, { weekDay: 2 }),
+    ).rejects.toMatchObject({ status: 400, message: DAY_MESSAGE });
+  });
+
+  it("a day out of 1…7: 400", async () => {
+    await expect(
+      createLine(t.db, { ...courses(), weekDay: 0 }),
+    ).rejects.toMatchObject({ status: 400 });
+    const line = await createLine(t.db, courses());
+    await expect(
+      patchLine(t.db, line.id, { weekDay: 8 }),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("an instalment's bill line and a set-aside's two lines have no day", async () => {
+    const res = await createInstalment(t.db, {
+      name: "Canapé",
+      groupId: logement.id,
+      total: 89999,
+      count: 4,
+      firstMonth: "2027-01" as MonthKey,
+      dueDay: 8,
+      accountId: courant.id,
+    });
+    expect(res.line.weekDay).toBeNull();
+
+    const aside = await createSetAside(t.db, {
+      billName: "Assurance habitation",
+      billAmount: 35000,
+      frequency: "yearly",
+      billMonth: "2027-07" as MonthKey,
+      billDueDay: 30,
+      billGroupId: logement.id,
+      savingsGroupId: quotidien.id,
+      accountId: courant.id,
+      pot: { potId: vacances.id },
+      monthlyAmount: 2917,
+      fromMonth: "2026-08" as MonthKey,
+      savingsDueDay: 28,
+    });
+    expect(aside.bill.weekDay).toBeNull();
+    expect(aside.savings.weekDay).toBeNull();
   });
 });
 

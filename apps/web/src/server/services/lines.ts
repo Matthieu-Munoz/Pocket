@@ -500,9 +500,20 @@ export async function patchLine(
     db.transaction(async (tx) => {
       const stored = await findLine(tx, id);
       if (Object.keys(patch).length === 0) return stored;
-      validate(lineSchema, { ...stored, ...patch });
-      await checkLoanAccount(tx, patch.loanAccountId);
+      // Only a weekly line has a day: one moved away from weekly loses it,
+      // as it loses its overrides below, unless the patch names a day (then
+      // the merged check refuses it).
       const set = { ...patch };
+      const frequency = patch.frequency ?? stored.frequency;
+      if (
+        frequency !== "weekly" &&
+        patch.weekDay === undefined &&
+        stored.weekDay !== null
+      ) {
+        set.weekDay = null;
+      }
+      validate(lineSchema, { ...stored, ...set });
+      await checkLoanAccount(tx, patch.loanAccountId);
       if (
         patch.groupId !== undefined &&
         patch.groupId !== stored.groupId &&

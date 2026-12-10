@@ -294,6 +294,11 @@ describe("getMonthSummary", () => {
     );
   });
 
+  // Owner round, Task A1: turned on once weeklyBase (Task S1) is merged.
+  it.todo(
+    "summary 2026-12 with Courses on Wednesdays plans 14000 (planned expenses 201265, margin 56735, leftToSpend 78565)",
+  );
+
   it("a closed month carries its close and late change", async () => {
     const summary = await getMonthSummary(t.db, "2026-11" as MonthKey, today);
     expect(summary.status).toBe("closed");

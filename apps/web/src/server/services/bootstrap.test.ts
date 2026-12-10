@@ -359,4 +359,32 @@ describe("getBootstrap", () => {
       [L.sorties, "2026-12", 9000],
     ]);
   });
+
+  it("carries an expense's name and emoji and a weekly line's day (owner round)", async () => {
+    const id = newId();
+    await upsertTransaction(
+      t.db,
+      id,
+      body({ lineId: null, name: "Pharmacie", emoji: "💊" }),
+      { today },
+    );
+    await t.db
+      .update(schema.lines)
+      .set({ weekDay: 3 })
+      .where(sql`${schema.lines.id} = ${L.courses}`);
+
+    const b = await bootstrap();
+    expect(bootstrapResponseSchema.parse(b)).toEqual(b);
+    expect(b.transactions.find((r) => r.id === id)).toMatchObject({
+      lineId: null,
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+    expect(b.transactions.find((r) => r.id === T.loyer)).toMatchObject({
+      name: null,
+      emoji: null,
+    });
+    expect(b.lines.find((l) => l.id === L.courses)?.weekDay).toBe(3);
+    expect(b.lines.find((l) => l.id === L.loyer)?.weekDay).toBeNull();
+  });
 });
