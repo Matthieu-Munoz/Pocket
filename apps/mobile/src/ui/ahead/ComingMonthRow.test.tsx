@@ -5,6 +5,7 @@
 // TalkBack; projection chips as labels; the negative and short sentences
 // under the bar.
 import type { MonthKey } from "@pocket/shared";
+import { motion } from "@pocket/tokens";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { device, type HostNode, render, type Tree } from "@/test/native-host";
 import type { ComingMonthRowView } from "./ahead-model";
@@ -34,7 +35,7 @@ vi.mock("../theme", async () => {
 });
 
 const { ComingMonthRow } = await import("./ComingMonthRow");
-const { themeFor } = await import("../theme-map");
+const { themeFor, withOpacity } = await import("../theme-map");
 const theme = themeFor("light");
 
 const JAN: ComingMonthRowView = {
@@ -75,6 +76,14 @@ describe("Coming month row", () => {
     expect(button.props.accessibilityLabel).toBe(JAN.spoken);
     (button.props.onPress as () => void)();
     expect(onOpen).toHaveBeenCalledWith("2027-01");
+  });
+
+  it("draws the pressed state layer like the other tappable rows", () => {
+    const button = show(JAN).nodes[0];
+    if (!button) throw new Error("nothing rendered");
+    expect(button.props.android_ripple).toEqual({
+      color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
+    });
   });
 
   it("puts the month and Marge prévue on one line that wraps, the margin end-aligned in pencil", () => {

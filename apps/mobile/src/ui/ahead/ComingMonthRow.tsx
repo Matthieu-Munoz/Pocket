@@ -6,14 +6,16 @@
 // from TalkBack; _Revenus_ and _Dépenses prévues_ `bodySmall` with pencil
 // amounts; the projection chips (labels: they do nothing on tap); the
 // negative and short sentences under the bar. The row is one focus stop with
-// button role; a tap opens the month on Home.
+// button role and the pressed state layer of the app's other tappable rows;
+// a tap opens the month on Home.
 import { formatMoney, type MonthKey } from "@pocket/shared";
-import { corner, space } from "@pocket/tokens";
+import { corner, motion, space } from "@pocket/tokens";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
 import { amountTextStyle, textStyle } from "../fonts";
 import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
 import {
   AHEAD_COPY,
   type BarGeometry,
@@ -39,6 +41,9 @@ export function ComingMonthRow({
       accessibilityRole="button"
       accessibilityLabel={row.spoken}
       onPress={() => onOpen(row.month)}
+      android_ripple={{
+        color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
+      }}
       style={styles.row}
     >
       <View style={styles.head}>
