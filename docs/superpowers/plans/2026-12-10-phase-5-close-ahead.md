@@ -95,16 +95,20 @@ Each has a recommendation; the plan is written with it.
 
 ### Where the carried items go
 
-| Carried                                                            | Goes to                                                                                                                     |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| The owner's loans in production (Phase 4 gate)                     | Phase 5's gate: checked once the owner adds them (Comptes and the loan detail, web and phone), or says there are none       |
-| 2 medium Dependabot alerts (`minimatch`)                           | orchestrator, Task K3: bump through the lockfile if a patched version fits, else record why not                             |
-| Reopen after the 30-day purge                                      | api-close, Task A3 (Decisions, Automatic lines and closes)                                                                  |
-| Font-size change right after a display-size change (emulator only) | Phase 7 polish (no lane here touches the config plugin)                                                                     |
-| Owner round: its Android screens never ran on the emulator         | mobile-close's emulator task (MC4) runs them first, while the emulator is up                                                |
-| Owner round: three questions for the owner                         | coordinator (they belong to the owner round); _Corriger le solde_ at 200 % goes to Phase 7 polish if not answered before    |
-| Owner round: wave B without reviewers, wave A's nits               | orchestrator, between 5b and 5c: one `pocket-reviewer` pass over wave B's four commits, findings into 5c's lanes or Phase 7 |
-| Six Expo patch updates                                             | orchestrator, Task K3, only on the owner's word (a native change needs a new dev build and APK)                             |
+| Carried                                                            | Goes to                                                                                                                                                                                                        |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The owner's loans in production (Phase 4 gate)                     | Phase 5's gate: checked once the owner adds them (Comptes and the loan detail, web and phone), or says there are none                                                                                          |
+| 2 medium Dependabot alerts (`minimatch`)                           | orchestrator, Task K3: bump through the lockfile if a patched version fits, else record why not                                                                                                                |
+| Reopen after the 30-day purge                                      | api-close, Task A3 (Decisions, Automatic lines and closes)                                                                                                                                                     |
+| Font-size change right after a display-size change (emulator only) | Phase 7 polish (no lane here touches the config plugin)                                                                                                                                                        |
+| Owner round: its Android screens never ran on the emulator         | mobile-close's emulator task (MC4) checks the _Jour_ select; Add's name row, emoji sheet, the offline Pharmacie 💊 run and TalkBack on the emoji grid moved to the quick-add redesign (see below)              |
+| Owner round: three questions for the owner                         | coordinator (they belong to the owner round); _Corriger le solde_ at 200 % goes to Phase 7 polish if not answered before                                                                                       |
+| Owner round: wave B without reviewers, wave A's nits               | orchestrator, between 5b and 5c: one `pocket-reviewer` pass over wave B's web-plan-week and mobile-plan-week commits (the Add name parts moved to the quick-add redesign), findings into 5c's lanes or Phase 7 |
+| Six Expo patch updates                                             | orchestrator, Task K3, only on the owner's word (a native change needs a new dev build and APK)                                                                                                                |
+
+**Moved out of Phase 5 (10 December, the owner's decision, relayed by the quick-add session):** the emulator checks of Add's name row and emoji sheet (360 dp, 100 % and 200 %), the offline Pharmacie 💊 run, TalkBack on the emoji grid, and the wave B reviewers' pass over web-add-name and mobile-add-name. They belong to the quick-add redesign (branch `feat/quick-add`, cut from `main`, design `docs/superpowers/specs/2026-12-10-quick-add-design.md` on that branch), which rewrites Add, merges after Phase 5 and ships on its own. Phase 5 keeps the six Expo patch updates, the _Jour_ check, the three owner-round questions and wave A's nits.
+
+**Shared emulator:** the quick-add session uses `emulator-5554` and Metro on port 8081. Phase 5's mobile lanes ask it to stop Metro before taking the emulator lock (wave 5c).
 
 ### What this phase hands on
 
@@ -261,7 +265,7 @@ The owner asked to start wave K the same day ("Start wave K now"), still in budg
 
 ## Orchestrator, between waves
 
-After 5b merges: run the owner round's wave B review (one `pocket-reviewer` over `a6cdf01..76fa007`), route its findings into 5c's lanes or Phase 7; check the phone's late change against the server on the seed (one subagent, a verdict only); write _Outcome of waves 5a and 5b_.
+After 5b merges: run the owner round's wave B review of the plan-week lanes only (one `pocket-reviewer` over `7e4ef40` and `c4aa240`; the Add name lanes moved to the quick-add redesign), route its findings into 5c's lanes or Phase 7; check the phone's late change against the server on the seed (one subagent, a verdict only); write _Outcome of waves 5a and 5b_.
 
 ## Lane web-close (wave 5c)
 
@@ -293,7 +297,7 @@ After 5b merges: run the owner round's wave B review (one `pocket-reviewer` over
 - [ ] **Task MC1:** the three steps (shared axis X between steps, back to the previous step), the summary with _Rouvrir_ in the overflow, the reopen dialog, offline states.
 - [ ] **Task MC2:** Home's banner and hero buttons; Plan on a closed month from its snapshot.
 - [ ] **Task MC3:** component tests for each state.
-- [ ] **Task MC4 (emulator, lock):** first the owner round's unchecked screens (_Jour_, Add's name row and emoji sheet at 360 dp, 100 % and 200 %, the offline Pharmacie 💊 run); then close novembre on the seed (equal to the web), airplane mode (_Disponible en ligne_), an expense queued into the closed month and synced. Screenshots.
+- [ ] **Task MC4 (emulator, lock):** first the owner round's _Jour_ select at 360 dp, 100 % and 200 % (Add's name row and emoji sheet moved to the quick-add redesign); then close novembre on the seed (equal to the web), airplane mode (_Disponible en ligne_), an expense queued into the closed month and synced. Screenshots.
 
 ## Lane mobile-ahead (wave 5c)
 
@@ -316,7 +320,7 @@ Budget mode on 10 December (the owner's instruction, until the quota resets): th
 
 1. **Reads skipped at kick-off** (the lanes read them anyway; the orchestrator should before wave K): patterns.md § Month close; home.md § Banners and the hero on past, closed and future months; plan.md on closed months; accounts.md _Voir la projection_; 03-features § Looking ahead and § Reports; 08-data-viz; the full Decisions and Outcomes of Phases 0–3 (only grepped for Phase 5 items here). Check that nothing there contradicts this plan's Decisions.
 2. **The fixture's novembre** against month-close.md's example before Task K2: that the seed's transactions really give 156,40 € on 4 déc. and Cadeaux 90 of 120 (assumed here from the design, not computed).
-3. **The owner round's emulator checks** (carried): _Jour_, Add's name row and emoji sheet at 360 dp, 100 % and 200 %, the offline Pharmacie 💊 run; TalkBack on the emoji grid (or Phase 7).
-4. **The owner round's wave B review** (carried), planned between 5b and 5c above.
+3. **The owner round's emulator check** (carried): the _Jour_ select at 360 dp, 100 % and 200 % (in MC4).
+4. **The owner round's wave B review** of the plan-week lanes (carried), planned between 5b and 5c above.
 5. **Wave K ran only typecheck, lint and the shared and db tests.** Before wave 5a: `pnpm verify` on `phase-5` (web 1227 and mobile 1342 unit tests, both Playwright runs, the Android bundle), since `monthCloseSchema` gained `effects` and the seed's juillet–octobre snapshots changed shape (any web or mobile test that reads those closes' `spending` or `lines`).
 6. **Before the ship:** `pnpm verify --docker` (migration `0006` on a throwaway Postgres with production-like data: the column default fills existing closes).
