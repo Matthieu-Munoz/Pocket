@@ -6,13 +6,13 @@ Spec: `docs/design/screens/add.md`, budget "under five seconds from opening to s
 
 ## The paths, counted
 
-| Path | Taps (besides digits) | Keyboard switches | Notes |
-| --- | --- | --- | --- |
-| Planned line in the chips (Courses) | + → chip → ✓ = **3** | 0 | Fine. The one good path. |
-| Planned line not in the chips | + → Autre… → scroll or search → row → ✓ = **5+** | 0 or 2 | Sheet lists lines by group, no recents. |
-| Unplanned, no name | + → ✓ = **2** | 0 | Fast, but saves a row titled "Hors plan" with a dashed `⋯`: useless later. |
-| Unplanned, named, with emoji | + → emoji button → emoji → name field → type → IME ✓ → wait for keypad → ✓ = **7 + typing** | 2 (keypad → keyboard → keypad) | The path you called awful. It is. |
-| Same unplanned thing again tomorrow | same 7 + typing | 2 | Nothing remembers "Boulangerie 🥐". |
+| Path                                | Taps (besides digits)                                                                       | Keyboard switches              | Notes                                                                      |
+| ----------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------- |
+| Planned line in the chips (Courses) | + → chip → ✓ = **3**                                                                        | 0                              | Fine. The one good path.                                                   |
+| Planned line not in the chips       | + → Autre… → scroll or search → row → ✓ = **5+**                                            | 0 or 2                         | Sheet lists lines by group, no recents.                                    |
+| Unplanned, no name                  | + → ✓ = **2**                                                                               | 0                              | Fast, but saves a row titled "Hors plan" with a dashed `⋯`: useless later. |
+| Unplanned, named, with emoji        | + → emoji button → emoji → name field → type → IME ✓ → wait for keypad → ✓ = **7 + typing** | 2 (keypad → keyboard → keypad) | The path you called awful. It is.                                          |
+| Same unplanned thing again tomorrow | same 7 + typing                                                                             | 2                              | Nothing remembers "Boulangerie 🥐".                                        |
 
 ## Findings, worst first
 
@@ -40,10 +40,10 @@ Spec: `docs/design/screens/add.md`, budget "under five seconds from opening to s
 
 The saved value stays the Unicode emoji (the API and old rows don't change); only rendering swaps to bundled images, the same on Android and web.
 
-| Set | Look | License | Fit |
-| --- | --- | --- | --- |
-| **Microsoft Fluent Emoji, 3D** | soft 3D, rich, very legible at 24–40dp | MIT (check the repo's LICENSE file) | Best match for Pocket's warm, tactile look. PNG; ship only our curated set, resized to WebP. |
-| Fluent Emoji, Flat / Color | flat, same family | MIT | Lighter fallback if 3D feels heavy at chip size. |
-| Noto Color Emoji (today, via the system font) | flat, cartoony | Apache 2.0 / OFL | What we have; differs per platform on web. |
-| Twemoji | flat, dated | CC BY 4.0 (graphics) | No gain over Noto. |
-| OpenMoji | outline, hand-drawn | CC BY-SA 4.0 (copyleft) | Distinct but clashes with filled avatars; share-alike. |
+| Set                                           | Look                                   | License                             | Fit                                                                                          |
+| --------------------------------------------- | -------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Microsoft Fluent Emoji, 3D**                | soft 3D, rich, very legible at 24–40dp | MIT (check the repo's LICENSE file) | Best match for Pocket's warm, tactile look. PNG; ship only our curated set, resized to WebP. |
+| Fluent Emoji, Flat / Color                    | flat, same family                      | MIT                                 | Lighter fallback if 3D feels heavy at chip size.                                             |
+| Noto Color Emoji (today, via the system font) | flat, cartoony                         | Apache 2.0 / OFL                    | What we have; differs per platform on web.                                                   |
+| Twemoji                                       | flat, dated                            | CC BY 4.0 (graphics)                | No gain over Noto.                                                                           |
+| OpenMoji                                      | outline, hand-drawn                    | CC BY-SA 4.0 (copyleft)             | Distinct but clashes with filled avatars; share-alike.                                       |
