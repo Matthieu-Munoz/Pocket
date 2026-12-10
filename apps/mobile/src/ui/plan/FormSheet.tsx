@@ -29,8 +29,8 @@ import { textStyle } from "../fonts";
 import { closeAfter } from "../settle";
 import { Button } from "../system/Button";
 import {
-  SHEET_CHROME,
   sheetBottomPadding,
+  sheetChrome,
   sheetMaxHeight,
 } from "../system/keyboard";
 import { PocketHost } from "../system/PocketHost";
@@ -61,6 +61,11 @@ export function FormSheet({
   const [asking, setAsking] = useState(false);
   const sheetKeyboard = useSheetKeyboard();
   const { keyboard } = sheetKeyboard;
+  // The title and the action grow with the font scale: measured, they give
+  // the scroll area all that is left and no more.
+  const [titleHeight, setTitleHeight] = useState(0);
+  const [actionHeight, setActionHeight] = useState(0);
+  const padding = sheetBottomPadding({ bottom: insets.bottom, keyboard });
   const close = () => {
     const sheet = ref.current;
     closeAfter(sheet ? () => sheet.hide() : undefined, onClose);
@@ -82,19 +87,10 @@ export function FormSheet({
             scrimColor={withOpacity(theme.colors.scrim, elevation.scrimOpacity)}
           >
             <RNHostView matchContents={{ vertical: true }}>
-              <View
-                style={[
-                  styles.sheet,
-                  {
-                    paddingBottom: sheetBottomPadding({
-                      bottom: insets.bottom,
-                      keyboard,
-                    }),
-                  },
-                ]}
-              >
+              <View style={[styles.sheet, { paddingBottom: padding }]}>
                 <Text
                   accessibilityRole="header"
+                  onLayout={(e) => setTitleHeight(e.nativeEvent.layout.height)}
                   style={[
                     textStyle("headlineSmall"),
                     styles.title,
@@ -114,7 +110,11 @@ export function FormSheet({
                       window: height,
                       top: insets.top,
                       bottom: insets.bottom,
-                      chrome: SHEET_CHROME,
+                      chrome: sheetChrome({
+                        title: titleHeight,
+                        action: actionHeight,
+                        padding,
+                      }),
                       keyboard,
                     }),
                   }}
@@ -122,7 +122,12 @@ export function FormSheet({
                 >
                   {children}
                 </ScrollView>
-                <View style={styles.action}>{action(close)}</View>
+                <View
+                  onLayout={(e) => setActionHeight(e.nativeEvent.layout.height)}
+                  style={styles.action}
+                >
+                  {action(close)}
+                </View>
               </View>
             </RNHostView>
           </ModalBottomSheet>

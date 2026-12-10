@@ -33,6 +33,22 @@ export function keyboardExtraSpace({ bar, bottom }: Bar): number {
  */
 export const SHEET_CHROME = space[20] * 4;
 
+/** Material 3's drag handle: 4 high, 22 above and below. */
+export const SHEET_HANDLE = 48;
+
+/**
+ * A sheet's chrome once its title and action (the button and anything with
+ * it) are measured: they grow with the font scale. The estimate until then.
+ */
+export function sheetChrome(p: {
+  title: number;
+  action: number;
+  padding: number;
+}): number {
+  if (p.title === 0 || p.action === 0) return SHEET_CHROME;
+  return SHEET_HANDLE + p.title + p.action + p.padding;
+}
+
 /**
  * Space under a sheet's button. Compose lifts the sheet onto the keyboard,
  * which covers the navigation bar: its room is needed only with the

@@ -8,7 +8,10 @@ import {
   fieldClearance,
   keyboardExtraSpace,
   revealOffset,
+  SHEET_CHROME,
+  SHEET_HANDLE,
   sheetBottomPadding,
+  sheetChrome,
   sheetExpandsFor,
   sheetMaxHeight,
 } from "./keyboard";
@@ -111,6 +114,27 @@ describe("sheetMaxHeight", () => {
   it("never goes below 0", () => {
     expect(sheetMaxHeight({ ...base, keyboard: 600 })).toBe(0);
     expect(sheetMaxHeight({ ...base, chrome: 900, keyboard: 0 })).toBe(0);
+  });
+});
+
+// At 200 % a sheet's title and what sits with its button (help text, a
+// _Supprimer_ link) outgrew the fixed estimate, and the button went under
+// the keyboard: the chrome is the drag handle plus what was measured, and
+// the estimate stands in only until then.
+describe("sheetChrome", () => {
+  it("is the drag handle, the measured title and action, and the padding", () => {
+    expect(sheetChrome({ title: 64, action: 220, padding: 16 })).toBe(
+      SHEET_HANDLE + 64 + 220 + 16,
+    );
+  });
+
+  it("is the estimate before the title or action is measured", () => {
+    expect(sheetChrome({ title: 0, action: 220, padding: 16 })).toBe(
+      SHEET_CHROME,
+    );
+    expect(sheetChrome({ title: 64, action: 0, padding: 16 })).toBe(
+      SHEET_CHROME,
+    );
   });
 });
 
