@@ -608,6 +608,13 @@ describe("weeklyBase", () => {
     expect(weeklyBase({ amount: 3500, weekDay: 1 }, décembre)).toBe(17500);
   });
 
+  it("a line built without the key has no day (15500), not a crash", () => {
+    const { weekDay: _, ...noKey } = mercredis;
+    expect(weeklyBase(noKey as unknown as typeof mercredis, décembre)).toBe(
+      15500,
+    );
+  });
+
   it("no day: 35 € → 15500 and 40 € → 17714 in a 31-day month (days ÷ 7)", () => {
     expect(weeklyBase({ amount: 3500, weekDay: null }, décembre)).toBe(15500);
     expect(weeklyBase({ amount: 4000, weekDay: null }, décembre)).toBe(17714);

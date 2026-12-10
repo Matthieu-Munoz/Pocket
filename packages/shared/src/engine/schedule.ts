@@ -55,7 +55,8 @@ export function weeklyBase(
   line: Pick<Line, "amount" | "weekDay">,
   range: BudgetMonthRange,
 ): Cents {
-  if (line.weekDay === null) return Math.round((line.amount * range.days) / 7);
+  // `== null`: a line built without the key (an `as` cast) has no day either.
+  if (line.weekDay == null) return Math.round((line.amount * range.days) / 7);
   return line.amount * occurrencesOfWeekday(range, line.weekDay);
 }
 

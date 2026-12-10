@@ -30,6 +30,7 @@ import { emptyQueue } from "../../../../mobile/src/data/storage";
 import { applyQueue } from "../../../../mobile/src/data/view";
 import { insertBaselineWorld } from "./baseline.fixture";
 import { getBootstrap } from "./bootstrap";
+import { patchLine } from "./lines";
 import { getMonthSummary } from "./months";
 import { runSync } from "./sync";
 
@@ -261,5 +262,57 @@ describe("offline equals online, December at 2026-12-10", () => {
       owedBack: 11668,
     });
     expect(phone.pending.map((p) => p.amount).sort()).toEqual([11668, 18000]);
+  });
+  // Owner round, between the waves: a weekly line's day and a named expense
+  // with no line, offline then synced.
+  it("Courses on Wednesdays and a queued Pharmacie 💊 of 7,40 €: Courses plans 14000, the same figures and the same row on both sides", async () => {
+    await patchLine(t.db, L.courses, { weekDay: 3 });
+    const id = "00000000-0000-4000-8000-0000000b0009" as Id;
+    const bootstrap = await getBootstrap(t.db, { today, now });
+    const q = enqueueUpsert(
+      emptyQueue(),
+      id,
+      {
+        type: "expense",
+        amount: 740,
+        date: today,
+        countsFor: null,
+        accountId: A.compteCourant,
+        potId: null,
+        toAccountId: null,
+        toPotId: null,
+        lineId: null,
+        description: null,
+        name: "Pharmacie",
+        emoji: "💊",
+        paidFromPotId: null,
+        tags: [],
+      },
+      context(bootstrap.transactions.map((tx) => tx.id)),
+    );
+    const local = applyQueue(bootstrap, q);
+    const input = monthInputFor(local, DEC, today);
+    if (!input) throw new Error("the phone can't build December");
+    const phoneLines = lineProgress(input, today);
+    const phoneFiguresNow = leftToSpend(input, today);
+    expect(phoneLines.find((l) => l.lineId === L.courses)?.planned).toBe(14000);
+    const queued = local.transactions.find((tx) => tx.id === id);
+    expect([queued?.name, queued?.emoji]).toEqual(["Pharmacie", "💊"]);
+
+    const results = await runSync(t.db, sendable(q), { today });
+    expect(results.results.map((r) => r.status)).toEqual(["ok"]);
+    const server = await serverFigures();
+    expect(phoneFiguresNow).toEqual(server.figures);
+    expect(phoneLines).toEqual(server.lines);
+    // Hors plan is in leftToSpend: 78565 − 740.
+    expect(server.figures.leftToSpend).toBe(77825);
+    const after = await getBootstrap(t.db, { today, now });
+    const stored = after.transactions.find((tx) => tx.id === id);
+    expect([stored?.name, stored?.emoji, stored?.lineId]).toEqual([
+      "Pharmacie",
+      "💊",
+      null,
+    ]);
+    expect(after.lines.find((l) => l.id === L.courses)?.weekDay).toBe(3);
   });
 });

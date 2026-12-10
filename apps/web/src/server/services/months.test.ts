@@ -17,6 +17,8 @@ import {
   monthSummarySchema,
   monthsListResponseSchema,
   newId,
+  planFor,
+  planSummary,
   type Transaction,
 } from "@pocket/shared";
 import {
@@ -26,6 +28,7 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ServiceError } from "@/server/api";
 import { insertBaselineWorld } from "./baseline.fixture";
+import { patchLine } from "./lines";
 import { getMonthSummary, listMonths, loadMonthInput } from "./months";
 import { deleteTransaction, upsertTransaction } from "./transactions";
 
@@ -294,10 +297,25 @@ describe("getMonthSummary", () => {
     );
   });
 
-  // Owner round, Task A1: turned on once weeklyBase (Task S1) is merged.
-  it.todo(
-    "summary 2026-12 with Courses on Wednesdays plans 14000 (planned expenses 201265, margin 56735, leftToSpend 78565)",
-  );
+  // Owner round, Task A1, turned on between the waves (weeklyBase merged).
+  it("summary 2026-12 with Courses on Wednesdays plans 14000 (planned expenses 201265, margin 56735, leftToSpend 78565)", async () => {
+    await patchLine(t.db, L.courses, { weekDay: 3 });
+    const summary = await getMonthSummary(t.db, DEC, today);
+    expect(summary.lines.find((l) => l.lineId === L.courses)?.planned).toBe(
+      14000,
+    );
+    // A spending line's plan isn't in leftToSpend: every golden figure holds.
+    expect(summary.figures).toEqual(golden);
+    expect(summary.plannedMargin).toBe(56735);
+    const plan = planSummary(
+      planFor(DEC, await loadMonthInput(t.db, DEC, today)),
+    );
+    expect(plan.expenses).toBe(201265);
+    expect(plan.margin).toBe(56735);
+    // Janvier has five Wednesdays.
+    const jan = await getMonthSummary(t.db, "2027-01" as MonthKey, today);
+    expect(jan.lines.find((l) => l.lineId === L.courses)?.planned).toBe(17500);
+  });
 
   it("a closed month carries its close and late change", async () => {
     const summary = await getMonthSummary(t.db, "2026-11" as MonthKey, today);

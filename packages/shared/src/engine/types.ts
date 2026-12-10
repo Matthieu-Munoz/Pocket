@@ -87,8 +87,9 @@ export type PlannedLine = {
   month: MonthKey;
   /**
    * `plannedAmount()`: the schedule's amount after the month's override.
-   * Weekly: round(weekly × days ÷ 7) + the override as an extra. Rollover
-   * carry not included.
+   * Weekly: the month base (`weeklyBase`: weekly × that day's occurrences,
+   * or round(weekly × days ÷ 7) with no day) + the override as an extra.
+   * Rollover carry not included.
    */
   planned: Cents;
   /** The month's override amount, if any (a replacement; an extra on a weekly line). */
