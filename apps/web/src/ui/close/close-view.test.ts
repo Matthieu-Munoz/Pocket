@@ -3,7 +3,9 @@ import {
   closePreview,
   closeSnapshot,
   type Id,
+  type IsoDate,
   type MonthClose,
+  type MonthInfo,
   type MonthKey,
 } from "@pocket/shared";
 import {
@@ -19,11 +21,14 @@ import {
   worldWithNovembre,
 } from "../../../../../packages/shared/src/engine/close.testkit";
 import {
+  bannerTarget,
   type ClosePot,
+  closedPlanAmounts,
   closeHeroLink,
   closeTable,
   differenceText,
   heroBreakdownHref,
+  homeMonthToClose,
   keptOrSentText,
   leftoverChoiceView,
   potsLastUsedFirst,
@@ -296,5 +301,70 @@ describe("Home's links to the close (home.md § States)", () => {
   });
   it("the breakdown's close rows open the close", () => {
     expect(heroBreakdownHref(nov)).toBe("/close/2026-11");
+  });
+});
+
+describe("Home's banner, Novembre est terminé (home.md § Banners)", () => {
+  const info = (month: string, status: "open" | "closed") =>
+    ({
+      month: month as MonthKey,
+      range: { start: "2026-01-01", end: "2026-01-31", days: 31 },
+      status,
+      current: false,
+      lateChange: null,
+    }) as MonthInfo;
+  const rules = exampleWorld.rules;
+  const today = "2026-12-10" as IsoDate;
+
+  it("the earliest past month not closed, from the months list", () => {
+    const months = ["2026-07", "2026-08", "2026-09", "2026-10"].map((m) =>
+      info(m, "closed"),
+    );
+    expect(
+      homeMonthToClose(
+        [...months, info("2026-11", "open"), info("2026-12", "open")],
+        rules,
+        today,
+      ),
+    ).toBe("2026-11");
+    expect(
+      homeMonthToClose(
+        [...months, info("2026-11", "closed"), info("2026-12", "open")],
+        rules,
+        today,
+      ),
+    ).toBeNull();
+  });
+
+  it("_Clôturer_ opens that month's close; ✕ hides it for the session, per month", () => {
+    expect(bannerTarget("monthToClose", NOV)).toEqual({
+      href: "/close/2026-11",
+      key: "close:2026-11",
+      storage: "session",
+    });
+    expect(bannerTarget("pendingTransfers", null, "t1|t2")).toEqual({
+      href: "/accounts#virements",
+      key: "t1|t2",
+      storage: "local",
+    });
+  });
+});
+
+describe("Plan on a closed month (plan.md § States)", () => {
+  const close = exampleWorld.closes.find((c) => c.month === NOV) as MonthClose;
+  it("a line's amount is the snapshot's planned; a line the snapshot lacks doesn't show", () => {
+    const planned = closedPlanAmounts(close);
+    expect(planned?.get(L.cadeaux as Id)).toBe(12000);
+    expect(planned?.has("01939a00-0000-7000-8000-0bffffffffff" as Id)).toBe(
+      false,
+    );
+  });
+  it("a totals-only snapshot: null, Plan keeps today's plan", () => {
+    expect(
+      closedPlanAmounts({
+        ...close,
+        snapshot: { ...close.snapshot, lines: [] },
+      }),
+    ).toBeNull();
   });
 });

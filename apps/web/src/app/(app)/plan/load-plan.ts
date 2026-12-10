@@ -5,6 +5,8 @@ import {
   addMonths,
   budgetMonthOf,
   type IsoDate,
+  liveClose,
+  type MonthClose,
   type MonthKey,
   type MonthStartRule,
   monthOf,
@@ -14,13 +16,26 @@ import { getDb } from "@/server/db";
 import { listAccounts } from "@/server/services/accounts";
 import { listGroups } from "@/server/services/groups";
 import { listLines } from "@/server/services/lines";
-import { listMonths } from "@/server/services/months";
+import { listMonths, loadMonthInput } from "@/server/services/months";
 import { listPots } from "@/server/services/pots";
 import { getSettingsResponse } from "@/server/services/settings";
 import { transactionsOnInstalmentLines } from "@/server/services/transactions";
 import { serverToday } from "@/server/today";
 
 export type PlanData = Awaited<ReturnType<typeof loadPlanData>>;
+
+/**
+ * A closed month's live close, whose snapshot Plan reads its planned
+ * amounts from (plan.md § States); null for an open month.
+ */
+export async function loadPlanClose(
+  data: Pick<PlanData, "closedMonths" | "today">,
+  month: MonthKey,
+): Promise<MonthClose | null> {
+  if (!data.closedMonths.includes(month)) return null;
+  const input = await loadMonthInput(getDb(), month, data.today);
+  return liveClose(input.closes, month);
+}
 
 /**
  * The stored world for Plan and setup: settings and rules, groups and lines

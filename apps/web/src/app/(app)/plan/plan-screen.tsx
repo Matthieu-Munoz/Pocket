@@ -9,6 +9,7 @@ import {
   type LineOverride,
   type MonthKey,
   type MonthStartRule,
+  monthClosedMessage,
   monthWords,
   newId,
   type PotWithBalance,
@@ -849,6 +850,12 @@ export function PlanScreen(props: PlanScreenProps) {
           else closeDetail(line.id);
         }}
       >
+        {props.closedMonths.includes(month) ? (
+          // plan.md § States: editing still changes the months to come.
+          <p className="mt-4 text-body-medium text-on-surface-variant">
+            {monthClosedMessage(month)}
+          </p>
+        ) : null}
         {progress && lineGroup ? (
           <InstalmentProgress
             view={progress.full}

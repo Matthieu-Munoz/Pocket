@@ -7,20 +7,27 @@ import {
   addMonths,
   type Cents,
   formatMoney,
+  type HomeBanner,
   type HomeMonthKind,
   type Id,
+  type IsoDate,
   type Line,
   type LineKind,
   leftoverExplanation,
   leftoverTitle,
   type MonthClose,
+  type MonthInfo,
   type MonthKey,
   type MonthSnapshot,
+  type MonthStartRule,
+  monthToClose,
   NBSP,
   partialCoverText,
   rolloverCarryText,
   type SnapshotLine,
+  snapshotPlanned,
 } from "@pocket/shared";
+import { PENDING_HREF } from "@/ui/activity/detail";
 import { lineActivityHref, unplannedActivityHref } from "@/ui/home/home-view";
 import {
   CLOSE_TEXT,
@@ -352,4 +359,61 @@ export function closeHeroLink(
 /** The breakdown's rows that point at the close (Phase 3 left them off). */
 export function heroBreakdownHref(month: MonthKey): string {
   return closeHref(month);
+}
+
+/**
+ * `bannerFor`'s `monthToClose` from the months list Home already has (a
+ * month is closed when its close is live): the earliest past month, from
+ * the first one, not closed.
+ */
+export function homeMonthToClose(
+  months: readonly Pick<MonthInfo, "month" | "status">[],
+  rules: MonthStartRule[],
+  today: IsoDate,
+): MonthKey | null {
+  return monthToClose(
+    months
+      .filter((m) => m.status === "closed")
+      .map((m) => ({ month: m.month, reopenedAt: null })),
+    rules,
+    today,
+  );
+}
+
+/**
+ * Where the banner's action goes and what ✕ remembers (home.md § Banners):
+ * the close banner opens that month's close and stays hidden until the next
+ * app start (the session), per month; the pending transfers' one opens
+ * Comptes and stays hidden until the set of transfers changes.
+ */
+export function bannerTarget(
+  kind: HomeBanner["kind"],
+  month: MonthKey | null,
+  pendingKey = "",
+): { href: string; key: string; storage: "session" | "local" } {
+  if (kind === "monthToClose" && month !== null) {
+    return {
+      href: closeHref(month),
+      key: `close:${month}`,
+      storage: "session",
+    };
+  }
+  return { href: PENDING_HREF, key: pendingKey, storage: "local" };
+}
+
+// ---- Plan ----
+
+/**
+ * A closed month in Plan reads its planned amounts from the snapshot
+ * (`snapshotPlanned`), by line; a line the snapshot doesn't have doesn't
+ * show. A totals-only snapshot has no lines: null (Plan keeps the plan's).
+ */
+export function closedPlanAmounts(close: MonthClose): Map<Id, Cents> | null {
+  if (close.snapshot.lines.length === 0) return null;
+  const amounts = new Map<Id, Cents>();
+  for (const row of close.snapshot.lines) {
+    const planned = snapshotPlanned(close, row.lineId as Id);
+    if (planned !== null) amounts.set(row.lineId as Id, planned);
+  }
+  return amounts;
 }

@@ -5,8 +5,10 @@
 import {
   type Cents,
   type Group,
+  type Id,
   type Line,
   type LineOverride,
+  type MonthClose,
   type MonthKey,
   type MonthStartRule,
   type PlanContext,
@@ -14,6 +16,7 @@ import {
   planFor,
   planSummary,
 } from "@pocket/shared";
+import { closedPlanAmounts } from "@/ui/close/close-view";
 
 /**
  * A PlanContext from what Phase 1 stores. Nothing is carried yet and there
@@ -69,6 +72,7 @@ export function buildPlanView({
   ctx,
   showNotStarted = false,
   showOffMonth = false,
+  close = null,
 }: {
   month: MonthKey;
   current: MonthKey;
@@ -76,7 +80,15 @@ export function buildPlanView({
   showNotStarted?: boolean;
   /** Also list lines the month doesn't plan (yearly, every N months), at 0: setup's step 5 shows every line entered. */
   showOffMonth?: boolean;
+  /**
+   * The month's live close: a closed month shows its snapshot's planned
+   * amounts and only the lines the snapshot has (plan.md § States). A
+   * totals-only snapshot keeps today's plan for the lines.
+   */
+  close?: MonthClose | null;
 }): PlanView {
+  const snapshot = close ? closedPlanAmounts(close) : null;
+  if (close && snapshot) return closedPlanView(close, snapshot, ctx, month);
   const planned = planFor(month, ctx);
   const byLine = new Map(planned.map((p) => [p.line.id, p]));
   const summary = planSummary(planned);
@@ -149,5 +161,49 @@ export function buildPlanView({
       notStartedCount > 0 && firstStart !== null
         ? { count: notStartedCount, month: firstStart }
         : null,
+  };
+}
+
+/**
+ * A closed month from its snapshot: each line it has, at its planned amount
+ * (carry in included), in its group's order; the summary from the
+ * snapshot's planned totals. Nothing starts later in a closed month.
+ */
+function closedPlanView(
+  close: MonthClose,
+  amounts: Map<Id, Cents>,
+  ctx: PlanContext,
+  month: MonthKey,
+): PlanView {
+  const carriedIn = new Map<string, Cents>();
+  for (const c of ctx.carried) {
+    if (c.intoMonth === month && c.reason === "rollover" && c.lineId) {
+      carriedIn.set(c.lineId, (carriedIn.get(c.lineId) ?? 0) + c.amount);
+    }
+  }
+  const groups = [...ctx.groups]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((group): PlanGroupView => {
+      const rows: PlanRow[] = ctx.lines
+        .filter((l) => l.groupId === group.id && amounts.has(l.id as Id))
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((line) => ({
+          line,
+          amount: amounts.get(line.id as Id) ?? 0,
+          override: null,
+          carried: carriedIn.get(line.id) ?? 0,
+          occurs: true,
+          archived: line.archivedAt !== null,
+        }));
+      const total = rows.reduce((sum, r) => sum + r.amount, 0);
+      return { group, total, rows };
+    })
+    .filter((g) => g.rows.length > 0);
+  const p = close.snapshot.planned;
+  const expenses = p.bills + p.savings + p.spending;
+  return {
+    summary: { income: p.income, expenses, margin: p.income - expenses },
+    groups,
+    notStarted: null,
   };
 }
