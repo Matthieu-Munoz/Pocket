@@ -371,6 +371,14 @@ describe("owner round contracts (Task K1)", () => {
     return body;
   };
 
+  const storedRow = () => {
+    const t = W.transactions.find(
+      (x) => x.lineId === null && x.type === "expense",
+    );
+    if (!t) throw new Error("no hors plan expense");
+    return { ...t };
+  };
+
   it("a weekly spending line can fall on a weekday", () => {
     const r = lineSchema.safeParse({ ...courses(), weekDay: 3 });
     expect(r.success).toBe(true);
@@ -433,7 +441,7 @@ describe("owner round contracts (Task K1)", () => {
         paths(transactionUpsertSchema.safeParse({ ...pharmacie(), emoji })),
       ).toEqual([["emoji"]]);
     }
-    const stored = W.transactions[0];
+    const stored = storedRow();
     expect(
       transactionSchema.safeParse({ ...stored, emoji: "🦄" }).success,
     ).toBe(true);
@@ -460,7 +468,7 @@ describe("owner round contracts (Task K1)", () => {
   });
 
   it("rows and bodies from before the round read neither", () => {
-    const { name: _n, emoji: _e, ...old } = W.transactions[0];
+    const { name: _n, emoji: _e, ...old } = storedRow();
     const row = transactionSchema.parse(old);
     expect([row.name, row.emoji]).toEqual([null, null]);
     const { name: _bn, emoji: _be, ...oldBody } = pharmacie();
