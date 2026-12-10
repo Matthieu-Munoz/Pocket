@@ -1,34 +1,336 @@
 // Month close (docs/spec/02-concepts.md#month-close,
 // docs/design/screens/month-close.md). Implemented in Phase 5 (engine-close).
-import type { Cents } from "../domain/primitives";
-import { notImplemented } from "./stub";
+import type { Line } from "../domain/lines";
+import type { MonthClose, SnapshotLine } from "../domain/months";
+import type { Cents, Id, MonthKey } from "../domain/primitives";
+import type { Transaction } from "../domain/transactions";
+import type { PendingTransfer } from "../domain/transfers";
+import { budgetMonthOf } from "./calendar";
+import { dueItems } from "./month";
+import { potAvailable, potCovered } from "./pots";
+import { planFor } from "./schedule";
 import type {
   ClosePreview,
+  DueItem,
   DueResolution,
   MonthInput,
   MonthSnapshot,
+  PlanContext,
 } from "./types";
+
+/** The month's live close (closed and not reopened), if any. */
+export function liveClose(
+  closes: MonthClose[],
+  month: MonthKey,
+): MonthClose | null {
+  return closes.find((c) => c.month === month && c.reopenedAt === null) ?? null;
+}
 
 /**
  * Per-line planned vs actual, rollover carries and the leftover, with each
  * due item counted as resolved (one left unresolved counts as skipped).
+ *
+ * - Due items are the month's dated occurrences not settled by its last day
+ *   (`dueItems` on `range.end`), planned above 0. `validated` counts its
+ *   amount (the planned one when null) as the line's actual, a bill paid from
+ *   a pot drawing on the pot's available amount in plan order (as
+ *   `leftToSpend` does); `skipped`, or no resolution, counts planned 0 and
+ *   actual 0, as the override 0 the close writes for it. Those with no
+ *   resolution are `unresolved` (step 1). A resolution for a line that isn't
+ *   a due item is ignored.
+ * - Per line (`lines`, plan order): `planned` is the month's planned amount
+ *   (rollover carry in included), `actual` the real total: dated lines the
+ *   net of their rows (what was paid, a pot's part included); spending lines
+ *   expenses − refunds, less what a pot pays. A line with rows in the month
+ *   but not planned in it gets a row at planned 0.
+ * - Totals: `income` income lines plus income with no line; `bills` less the
+ *   part a pot paid; `spending` the spending lines; `unplanned` hors plan
+ *   (expenses − refunds, less what a pot pays) and `unplannedCount` its
+ *   expenses a pot didn't cover whole (Home's _Hors plan_); `carriedIn` every
+ *   carried entry into the month. `planned.bills` leaves out bills paid from
+ *   a pot (as `planSummary`).
+ * - leftToSpend = income + carriedIn − bills − savings − spending − unplanned
+ *   (`leftToSpend` on the last day once every due item is resolved);
+ *   rollover carry = planned − actual per rollover line planned in the month;
+ *   leftover = leftToSpend − Σ carries.
+ * - `closeFirst` is null (the server knows the first month). `alreadySent`:
+ *   with no live close, the done `leftoverToPot` (+) and `coverFromPot` (−)
+ *   transfers of the month, netted, the pot the latest one's; else null.
+ *   `lateChange`: with a live close, `lateChange(its snapshot, this)`; else 0.
  */
 export function closePreview(
   input: MonthInput,
   resolutions: DueResolution[],
 ): ClosePreview {
-  return notImplemented("close.closePreview", input, resolutions);
+  const lines = new Map(input.lines.map((l) => [l.id, l]));
+  const pending = input.pendingTransfers;
+  const live = input.transactions.filter(
+    (tx) =>
+      tx.deletedAt === null &&
+      (tx.countsFor ?? budgetMonthOf(tx.date, input.rules)) === input.month,
+  );
+
+  // Step 1: due items and how each is counted.
+  const resolutionOf = new Map(resolutions.map((r) => [r.lineId, r]));
+  const open = dueItems(input, input.range.end).filter(
+    (d) => d.status === "due" || d.status === "upcoming",
+  );
+  const validated = new Map<string, Cents>();
+  const unresolved: DueItem[] = [];
+  for (const item of open) {
+    const r = resolutionOf.get(item.lineId);
+    if (r?.resolution === "validated") {
+      validated.set(item.lineId, r.amount ?? item.planned);
+    } else if (!r) {
+      unresolved.push(item);
+    }
+  }
+
+  // Rows: real per line, hors plan apart.
+  const actual = new Map<Id, Cents>();
+  const covered = new Map<Id, Cents>();
+  const addTo = (map: Map<Id, Cents>, id: Id, amount: Cents) =>
+    map.set(id, (map.get(id) ?? 0) + amount);
+  let noLineIncome = 0;
+  let unplanned = 0;
+  let unplannedCount = 0;
+  for (const tx of live) {
+    const line = tx.lineId === null ? undefined : lines.get(tx.lineId);
+    if (!line) {
+      if (tx.type === "income") noLineIncome += tx.amount;
+      const spending = spendingOf(tx, pending);
+      unplanned += spending;
+      if (tx.type === "expense" && spending > 0) unplannedCount += 1;
+      continue;
+    }
+    if (line.kind === "spending") {
+      addTo(actual, line.id, spendingOf(tx, pending));
+      continue;
+    }
+    addTo(actual, line.id, actualOf(tx));
+    if (tx.type === "expense") addTo(covered, line.id, potCovered(tx, pending));
+  }
+
+  const rows: (SnapshotLine & { covered: Cents; potPaid: boolean })[] = [];
+  const listed = new Set<string>();
+  let available: Map<string, Cents> | null = null;
+  for (const p of planFor(input.month, input)) {
+    listed.add(p.line.id);
+    const potPaid = isPotPaid(p.line);
+    if (p.line.kind === "spending") {
+      const planned = p.planned + p.carried;
+      const spent = actual.get(p.line.id) ?? 0;
+      rows.push({
+        lineId: p.line.id,
+        kind: p.line.kind,
+        planned,
+        actual: spent,
+        rolloverCarry: p.line.rollover ? planned - spent : 0,
+        covered: 0,
+        potPaid,
+      });
+      continue;
+    }
+    const settled = actual.get(p.line.id);
+    const real = settled ?? validated.get(p.line.id);
+    if (real === undefined) {
+      // Skipped (_Pas ce mois-ci_, resolved or not), or planned at 0.
+      rows.push(row(p.line, 0, 0, 0, potPaid));
+      continue;
+    }
+    let part = covered.get(p.line.id) ?? 0;
+    if (
+      settled === undefined &&
+      p.line.kind === "bill" &&
+      p.line.paidFromPotId
+    ) {
+      available ??= new Map(
+        input.pots.map((pot) => [pot.id, potAvailable(pot)]),
+      );
+      const left = available.get(p.line.paidFromPotId) ?? 0;
+      part = Math.min(Math.max(left, 0), Math.max(real, 0));
+      available.set(p.line.paidFromPotId, left - part);
+    }
+    rows.push(row(p.line, p.planned, real, part, potPaid));
+  }
+  for (const [lineId, real] of actual) {
+    const line = lines.get(lineId);
+    if (!line || listed.has(lineId)) continue;
+    rows.push(row(line, 0, real, covered.get(lineId) ?? 0, isPotPaid(line)));
+  }
+  rows.sort(planOrder(input));
+
+  const sum = (pick: (r: (typeof rows)[number]) => Cents, kind?: string) =>
+    rows
+      .filter((r) => kind === undefined || r.kind === kind)
+      .reduce((a, r) => a + pick(r), 0);
+  const income = sum((r) => r.actual, "income") + noLineIncome;
+  const bills = sum((r) => r.actual - r.covered, "bill");
+  const savings = sum((r) => r.actual, "savings");
+  const spending = sum((r) => r.actual, "spending");
+  const carriedIn = input.carried
+    .filter((c) => c.intoMonth === input.month)
+    .reduce((a, c) => a + c.amount, 0);
+  const leftToSpend =
+    income + carriedIn - bills - savings - spending - unplanned;
+  const rolloverCarried = sum((r) => r.rolloverCarry);
+
+  const snapshot: MonthSnapshot = {
+    month: input.month,
+    range: input.range,
+    income,
+    carriedIn,
+    bills,
+    savings,
+    spending,
+    unplanned,
+    unplannedCount,
+    leftToSpend,
+    rolloverCarried,
+    leftover: leftToSpend - rolloverCarried,
+    planned: {
+      income: sum((r) => r.planned, "income"),
+      bills: sum((r) => (r.potPaid ? 0 : r.planned), "bill"),
+      savings: sum((r) => r.planned, "savings"),
+      spending: sum((r) => r.planned, "spending"),
+    },
+    lines: rows.map(({ lineId, kind, planned, actual, rolloverCarry }) => ({
+      lineId,
+      kind,
+      planned,
+      actual,
+      rolloverCarry,
+    })),
+  };
+
+  const close = liveClose(input.closes, input.month);
+  return {
+    ...snapshot,
+    unresolved,
+    closeFirst: null,
+    alreadySent: close ? null : alreadySent(pending, input.month),
+    lateChange: close ? lateChange(close.snapshot, snapshot) : 0,
+  };
 }
 
 /** The snapshot stored at close: the preview without its step-1 fields. */
 export function closeSnapshot(preview: ClosePreview): MonthSnapshot {
-  return notImplemented("close.closeSnapshot", preview);
+  const {
+    unresolved: _unresolved,
+    closeFirst: _closeFirst,
+    alreadySent: _alreadySent,
+    lateChange: _lateChange,
+    ...snapshot
+  } = preview;
+  return snapshot;
 }
 
-/** The net change to a closed month's left to spend since its close (_Modifié après clôture : −12 €_). */
+/**
+ * The net change to a closed month's left to spend since its close
+ * (_Modifié après clôture : −12 €_): `recomputed.leftToSpend −
+ * snapshot.leftToSpend`, signed. Left to spend, not the leftover: a change on
+ * a rollover line after close moves the month's left to spend, and the carry
+ * already made is not redone.
+ */
 export function lateChange(
   snapshot: MonthSnapshot,
   recomputed: MonthSnapshot,
 ): Cents {
-  return notImplemented("close.lateChange", snapshot, recomputed);
+  return recomputed.leftToSpend - snapshot.leftToSpend;
+}
+
+// ---- helpers ----
+
+/** Expenses less what a pot pays, refunds back out; nothing for the other types. */
+function spendingOf(tx: Transaction, pending: PendingTransfer[]): Cents {
+  if (tx.type === "expense") return tx.amount - potCovered(tx, pending);
+  if (tx.type === "refund") return -tx.amount;
+  return 0;
+}
+
+/** A dated line's row: expenses, income and transfers in, refunds out, adjustments 0. */
+function actualOf(tx: Transaction): Cents {
+  switch (tx.type) {
+    case "expense":
+    case "income":
+    case "transfer":
+      return tx.amount;
+    case "refund":
+      return -tx.amount;
+    case "adjustment":
+      return 0;
+  }
+}
+
+function isPotPaid(line: Line): boolean {
+  return line.kind === "bill" && line.paidFromPotId !== null;
+}
+
+function row(
+  line: Line,
+  planned: Cents,
+  actual: Cents,
+  covered: Cents,
+  potPaid: boolean,
+): SnapshotLine & { covered: Cents; potPaid: boolean } {
+  return {
+    lineId: line.id,
+    kind: line.kind,
+    planned,
+    actual,
+    rolloverCarry: 0,
+    covered,
+    potPaid,
+  };
+}
+
+/** `planFor`'s order: group order, then line order; unknown groups last. Stable. */
+function planOrder(
+  ctx: PlanContext,
+): (a: { lineId: Id }, b: { lineId: Id }) => number {
+  const groupRank = new Map(
+    [...ctx.groups]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((g, i) => [g.id, i]),
+  );
+  const lines = new Map(ctx.lines.map((l) => [l.id, l]));
+  const key = (id: Id): [number, number] => {
+    const line = lines.get(id);
+    if (!line) return [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
+    return [
+      groupRank.get(line.groupId) ?? Number.MAX_SAFE_INTEGER,
+      line.sortOrder,
+    ];
+  };
+  return (a, b) => {
+    const [ga, sa] = key(a.lineId);
+    const [gb, sb] = key(b.lineId);
+    return ga - gb || sa - sb;
+  };
+}
+
+/**
+ * What the month's earlier closes already moved, done: `leftoverToPot` (+)
+ * and `coverFromPot` (−), live only, netted; the pot of the latest. Null when
+ * there is none.
+ */
+function alreadySent(
+  pending: PendingTransfer[],
+  month: MonthKey,
+): ClosePreview["alreadySent"] {
+  let amount = 0;
+  let latest: PendingTransfer | null = null;
+  for (const p of pending) {
+    if (p.sourceMonth !== month || p.doneAt === null || p.deletedAt !== null) {
+      continue;
+    }
+    if (p.kind === "leftoverToPot") amount += p.amount;
+    else if (p.kind === "coverFromPot") amount -= p.amount;
+    else continue;
+    if (latest === null || p.doneAt > (latest.doneAt ?? "")) latest = p;
+  }
+  if (latest === null) return null;
+  const potId =
+    latest.kind === "leftoverToPot" ? latest.toPotId : latest.fromPotId;
+  return potId === null ? null : { potId, amount };
 }
