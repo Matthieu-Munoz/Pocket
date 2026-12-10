@@ -40,6 +40,23 @@ const MONTHS_SHORT = [
   "déc.",
 ] as const;
 
+const WEEK_DAYS = [
+  "lundi",
+  "mardi",
+  "mercredi",
+  "jeudi",
+  "vendredi",
+  "samedi",
+  "dimanche",
+] as const;
+
+/** `lundi` … `dimanche` for an ISO weekday 1 (Monday) … 7 (Sunday). */
+export function weekDayName(weekDay: number): string {
+  const name = WEEK_DAYS[weekDay - 1];
+  if (!name) throw new RangeError(`No week day ${weekDay}`);
+  return name;
+}
+
 /** `janvier` … `décembre` for a calendar month number 1–12. */
 export function monthName(month: number, style: "long" | "short"): string {
   const names = style === "long" ? MONTHS_LONG : MONTHS_SHORT;

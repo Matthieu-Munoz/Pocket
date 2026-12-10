@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { IsoDate, MonthKey } from "../domain/primitives";
 import {
   addMonths,
+  type BudgetMonthRange,
   budgetMonthOf,
   budgetMonthRange,
   changeStartDay,
   daysLeft,
   type MonthStartRule,
   monthsBetween,
+  occurrencesOfWeekday,
   weekOf,
 } from "./calendar";
 
@@ -177,16 +179,63 @@ describe("weeks and months", () => {
   });
 });
 
-// Owner round, Task S1 (lane shared-round turns these on).
+// Owner round, Task S1.
 describe("occurrencesOfWeekday", () => {
-  it.todo(
-    "décembre 2026 (5 Dec → 4 Jan): Monday … Sunday fall [5, 4, 4, 4, 4, 5, 5] times",
-  );
-  it.todo("janvier 2027 (5 Jan → 4 Feb): Wednesday falls 5 times");
-  it.todo(
-    "a Monday → Sunday range: each day once; Friday → Sunday: no Wednesday",
-  );
-  it.todo(
-    "24 months and a start-day change's transition months: the seven counts add up to the days",
-  );
+  const R = [rule("2026-01", 5)];
+  const WEEK = [1, 2, 3, 4, 5, 6, 7];
+  const counts = (range: { start: IsoDate; end: IsoDate }) =>
+    WEEK.map((day) => occurrencesOfWeekday(range, day));
+
+  it("décembre 2026 (5 Dec → 4 Jan): Monday … Sunday fall [5, 4, 4, 4, 4, 5, 5] times", () => {
+    // Saturday 5 December (the first date) and Monday 4 January (the last) both count.
+    expect(counts(budgetMonthRange(m("2026-12"), R))).toEqual([
+      5, 4, 4, 4, 4, 5, 5,
+    ]);
+  });
+
+  it("janvier 2027 (5 Jan → 4 Feb): Wednesday falls 5 times", () => {
+    // 6, 13, 20, 27 January and 3 February; Wednesday 6 January isn't décembre's.
+    expect(occurrencesOfWeekday(budgetMonthRange(m("2027-01"), R), 3)).toBe(5);
+  });
+
+  it("a Monday → Sunday range: each day once; Friday → Sunday: no Wednesday", () => {
+    expect(counts({ start: d("2026-12-07"), end: d("2026-12-13") })).toEqual([
+      1, 1, 1, 1, 1, 1, 1,
+    ]);
+    const weekend = { start: d("2026-12-11"), end: d("2026-12-13") };
+    expect(occurrencesOfWeekday(weekend, 3)).toBe(0);
+    expect(counts(weekend)).toEqual([0, 0, 0, 0, 1, 1, 1]);
+    // A one-day range counts only its own weekday.
+    expect(counts({ start: d("2026-12-09"), end: d("2026-12-09") })).toEqual([
+      0, 0, 1, 0, 0, 0, 0,
+    ]);
+  });
+
+  it("24 months and a start-day change's transition months: the seven counts add up to the days", () => {
+    const sum = (range: BudgetMonthRange) =>
+      counts(range).reduce((a, b) => a + b, 0);
+    for (let i = 0; i < 24; i += 1) {
+      const range = budgetMonthRange(addMonths(m("2026-01"), i), R);
+      expect(sum(range)).toBe(range.days);
+    }
+    // 5 → 1: a 27-day transition month; 1 → 5: a 35-day one.
+    const short = budgetMonthRange(
+      m("2027-01"),
+      changeStartDay(R5, d("2026-12-10"), 1),
+    );
+    expect(short.days).toBe(27);
+    expect(sum(short)).toBe(27);
+    const long = budgetMonthRange(
+      m("2027-01"),
+      changeStartDay([rule("2025-01", 1)], d("2026-12-10"), 5),
+    );
+    expect(long.days).toBe(35);
+    expect(counts(long)).toEqual([5, 5, 5, 5, 5, 5, 5]);
+    // Start day 31 in February: 31 Jan → 27 Feb, 28 real dates.
+    const feb = budgetMonthRange(m("2027-01"), [rule("2025-01", 31)]);
+    expect(feb.days).toBe(28);
+    expect(counts(feb)).toEqual([4, 4, 4, 4, 4, 4, 4]);
+    const leap = budgetMonthRange(m("2028-01"), [rule("2025-01", 31)]);
+    expect(sum(leap)).toBe(leap.days);
+  });
 });

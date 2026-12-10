@@ -9,6 +9,7 @@ import {
   parseMoney,
   spokenMoney,
   spokenRange,
+  weekDayName,
 } from "./index";
 
 // French typography (03-typography § Money): U+202F groups thousands, U+00A0
@@ -210,6 +211,21 @@ describe("dates", () => {
     expect(formatRange({ start: d("2027-01-01"), end: d("2027-01-31") })).toBe(
       "1er janv. → 31 janv.",
     );
+  });
+
+  it("names an ISO weekday in lowercase, lundi … dimanche (owner round)", () => {
+    expect(weekDayName(3)).toBe("mercredi");
+    expect([1, 2, 3, 4, 5, 6, 7].map(weekDayName)).toEqual([
+      "lundi",
+      "mardi",
+      "mercredi",
+      "jeudi",
+      "vendredi",
+      "samedi",
+      "dimanche",
+    ]);
+    expect(() => weekDayName(0)).toThrow(RangeError);
+    expect(() => weekDayName(8)).toThrow(RangeError);
   });
 
   it("speaks a range in full words (09-content glossary: budget month)", () => {

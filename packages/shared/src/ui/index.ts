@@ -19,6 +19,7 @@ export {
   type RangeSyncState,
   rangeSyncText,
 } from "./month-switcher";
+export { type RowName, rowName } from "./row-name";
 export {
   dayLabel,
   editorSummary,
@@ -40,6 +41,7 @@ export {
   scheduleSummary,
   spokenLineLabel,
   usualMeta,
+  WEEK_DAY_OPTIONS,
   weeklyMeta,
   withDe,
 } from "./schedule";

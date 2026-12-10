@@ -20,7 +20,13 @@ import {
   weekOf,
 } from "./calendar";
 import { potAvailable, potCovered } from "./pots";
-import { occursIn, planFor, plannedAmount, plannedIn } from "./schedule";
+import {
+  occursIn,
+  planFor,
+  plannedAmount,
+  plannedIn,
+  weeklyBase,
+} from "./schedule";
 import type {
   AutomaticEntry,
   DueItem,
@@ -497,7 +503,7 @@ export function subscriptionTotals(
  * _Prendre sur une autre ligne_: the overrides to write for the input's
  * month, the source first. A monthly line gets its new planned amount (the
  * month's override, else its amount, ∓ the amount); a weekly line an extra on
- * top of weekly × days ÷ 7 (the existing extra ∓ the amount), its weekly
+ * top of its month base, `weeklyBase` (the existing extra ∓ the amount), its weekly
  * amount untouched. `to` is null for the move from a negative hero: only the
  * source's override is written.
  *
@@ -541,10 +547,10 @@ function shifted(
   let plannedAfter: Cents;
   if (line.frequency === "weekly") {
     amount = (existing ?? 0) + delta;
-    const weekly = plannedIn(line, month, input.rules)
-      ? Math.round((line.amount * input.range.days) / 7)
+    const base = plannedIn(line, month, input.rules)
+      ? weeklyBase(line, input.range)
       : 0;
-    plannedAfter = weekly + amount;
+    plannedAfter = base + amount;
   } else {
     amount = plannedAmount(line, month, input) + delta;
     plannedAfter = amount;

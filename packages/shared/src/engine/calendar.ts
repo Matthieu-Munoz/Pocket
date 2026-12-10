@@ -12,7 +12,6 @@ import {
   parseIsoDate,
   parseMonthKey,
 } from "../domain/primitives";
-import { NotImplementedError } from "./types";
 
 /** From `fromMonth` on, budget months start on `startDay` (1–31). */
 export type MonthStartRule = { fromMonth: MonthKey; startDay: number };
@@ -105,13 +104,21 @@ export function changeStartDay(
 
 /**
  * How many dates of the range (start and end included) fall on `weekDay`
- * (ISO, 1 Monday … 7 Sunday). Owner round, Task S1.
+ * (ISO, 1 Monday … 7 Sunday); 0 for an empty range. Day arithmetic, no walk:
+ * the first such date on or after the start, then one every 7 days.
  */
 export function occurrencesOfWeekday(
-  _range: DateRange,
-  _weekDay: number,
+  range: DateRange,
+  weekDay: number,
 ): number {
-  throw new NotImplementedError("occurrencesOfWeekday");
+  if (!Number.isInteger(weekDay) || weekDay < 1 || weekDay > 7) {
+    throw new RangeError(`Week day must be 1–7, got ${weekDay}`);
+  }
+  const days = diffDays(range.start, range.end) + 1;
+  if (days <= 0) return 0;
+  const toFirst = (((weekDay - isoWeekday(range.start)) % 7) + 7) % 7;
+  if (toFirst >= days) return 0;
+  return Math.floor((days - 1 - toFirst) / 7) + 1;
 }
 
 /** Monday to Sunday. */
