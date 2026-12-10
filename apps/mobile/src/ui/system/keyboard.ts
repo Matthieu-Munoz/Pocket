@@ -50,17 +50,18 @@ type Span = { y: number; height: number };
 /**
  * The scroll offset that shows a sheet's focused field whole, `space.4`
  * clear of the scroll area's edges (both measured in the window), or null
- * when it shows already.
+ * when it shows so already.
  */
 export function revealOffset(p: {
   field: Span;
   view: Span;
   offset: number;
 }): number | null {
-  const below = p.field.y + p.field.height - (p.view.y + p.view.height);
-  if (below > 0) return p.offset + below + space[4];
-  const above = p.view.y - p.field.y;
-  if (above > 0) return Math.max(0, p.offset - above - space[4]);
+  const below =
+    p.field.y + p.field.height + space[4] - (p.view.y + p.view.height);
+  if (below > 0) return p.offset + below;
+  const above = p.view.y - (p.field.y - space[4]);
+  if (above > 0) return Math.max(0, p.offset - above);
   return null;
 }
 
@@ -80,4 +81,16 @@ export function sheetMaxHeight(p: {
     0,
     p.window - p.top - p.chrome - Math.max(p.keyboard, p.bottom),
   );
+}
+
+/**
+ * Whether a sheet that may rest half open expands for the keyboard: Compose
+ * pads a half-open sheet's content for the keyboard without lifting the
+ * sheet, which hid its field.
+ */
+export function sheetExpandsFor(p: {
+  partial: boolean;
+  keyboard: number;
+}): boolean {
+  return p.partial && p.keyboard > 0;
 }

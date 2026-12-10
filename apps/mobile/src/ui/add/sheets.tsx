@@ -20,7 +20,7 @@ import {
   spokenMoney,
 } from "@pocket/shared";
 import { elevation, motion, size, space } from "@pocket/tokens";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -42,6 +42,7 @@ import { Icon } from "../system/Icon";
 import {
   SHEET_CHROME,
   sheetBottomPadding,
+  sheetExpandsFor,
   sheetMaxHeight,
 } from "../system/keyboard";
 import { NotesField } from "../system/NotesField";
@@ -104,6 +105,11 @@ export function AddSheet({
   const insets = useSafeAreaInsets();
   const ref = useRef<ModalBottomSheetRef>(null);
   const sheet = useSheetKeyboard({ reveal });
+  // A long sheet resting half open expands for the keyboard.
+  const expand = sheetExpandsFor({ partial: long, keyboard: sheet.keyboard });
+  useEffect(() => {
+    if (expand) ref.current?.expand().catch(() => {});
+  }, [expand]);
   // Close even if the slide out fails.
   const close = () => {
     const sheet = ref.current;

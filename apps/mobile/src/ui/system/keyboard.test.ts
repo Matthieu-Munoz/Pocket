@@ -9,6 +9,7 @@ import {
   keyboardExtraSpace,
   revealOffset,
   sheetBottomPadding,
+  sheetExpandsFor,
   sheetMaxHeight,
 } from "./keyboard";
 
@@ -62,6 +63,13 @@ describe("revealOffset", () => {
     ).toBe(40 + 60 + space[4]);
   });
 
+  it("scrolls a field that touches the area's bottom edge clear of it", () => {
+    // Field ends at 498, 2 short of the edge: 14 more.
+    expect(
+      revealOffset({ field: { y: 442, height: 56 }, view, offset: 0 }),
+    ).toBe(14);
+  });
+
   it("scrolls a field above the area down to start space.4 below its top", () => {
     expect(
       revealOffset({ field: { y: 150, height: 56 }, view, offset: 120 }),
@@ -103,5 +111,22 @@ describe("sheetMaxHeight", () => {
   it("never goes below 0", () => {
     expect(sheetMaxHeight({ ...base, keyboard: 600 })).toBe(0);
     expect(sheetMaxHeight({ ...base, chrome: 900, keyboard: 0 })).toBe(0);
+  });
+});
+
+// A sheet that opens half way (a long list) stays half way when the keyboard
+// comes up: Compose pads its content for the keyboard without lifting it, so
+// the search field went under the keyboard at 200 %. It expands instead.
+describe("sheetExpandsFor", () => {
+  it("expands a half-open sheet once the keyboard is up", () => {
+    expect(sheetExpandsFor({ partial: true, keyboard: 300 })).toBe(true);
+  });
+
+  it("leaves it with the keyboard down", () => {
+    expect(sheetExpandsFor({ partial: true, keyboard: 0 })).toBe(false);
+  });
+
+  it("leaves a sheet that always opens in full", () => {
+    expect(sheetExpandsFor({ partial: false, keyboard: 300 })).toBe(false);
   });
 });
