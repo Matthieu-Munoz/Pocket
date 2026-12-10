@@ -356,20 +356,7 @@ export function namedOf(
   line: Line | undefined,
 ): RowName | null {
   if (tx.type === "transfer" || tx.type === "adjustment") return null;
-  const lineName = line?.name ?? null;
-  const named = rowName(tx, lineName);
-  // Shared's `rowName` takes this meaning in the same wave (quick add, Task
-  // S2), never setting `nameAsSecondary` again; until it lands, a named row
-  // on a line is read that way here. Once it has, this branch never runs.
-  if (lineName !== null && tx.name && named.nameAsSecondary !== null) {
-    return {
-      primary: tx.name,
-      emoji: tx.emoji ?? null,
-      lead: lineName,
-      nameAsSecondary: null,
-    };
-  }
-  return named;
+  return rowName(tx, line?.name ?? null);
 }
 
 function primaryText(tx: Transaction, named: RowName | null, ctx: RowContext) {
