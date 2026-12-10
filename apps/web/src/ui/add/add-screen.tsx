@@ -5,6 +5,7 @@ import {
   budgetMonthOf,
   capitalize,
   createApiClient,
+  EXPENSE_NAME_MAX,
   type Id,
   type IsoDate,
   type MonthKey,
@@ -84,6 +85,7 @@ import {
   fromSide,
   lineFits,
   modeOf,
+  nameShown,
   newDraft,
   pickAccount,
   potChoices,
@@ -94,7 +96,9 @@ import {
   setCountsFor,
   setDate,
   setDescription,
+  setEmoji,
   setFrom,
+  setName,
   setPaidFromPot,
   setRefund,
   setTags,
@@ -104,6 +108,7 @@ import {
   usableAccounts,
   validateDraft,
 } from "./draft";
+import { EmojiPicker } from "./emoji-picker";
 import { Keypad } from "./keypad";
 import { LineChips, LinePickerDialog } from "./line-picker";
 import { PotOption } from "./pot-option";
@@ -136,6 +141,7 @@ const saveApi = createApiClient({
 /** The fields in the form's order, for focus after an invalid save. */
 const FIELD_ORDER: readonly AddField[] = [
   "amount",
+  "name",
   "date",
   "to",
   "description",
@@ -620,6 +626,53 @@ function AddForm({
 
         {amountOnly ? null : (
           <div className="flex flex-col gap-2">
+            {nameShown(draft) ? (
+              // An expense with no line: its emoji and its name, both
+              // optional (add.md § Web layout, the row _Nom (facultatif)_).
+              <div className="flex items-start gap-3">
+                {/* Centred on the field's box: a blank line the label's
+                    height above it, at any text size. */}
+                <span className="flex flex-col">
+                  <span
+                    aria-hidden
+                    className="invisible mb-2 text-label-large font-medium"
+                  >
+                    Nom
+                  </span>
+                  <span className="flex min-h-text-field items-center">
+                    <EmojiPicker
+                      value={draft.emoji}
+                      disabled={saving}
+                      onChange={(emoji) => update(setEmoji(draft, emoji))}
+                    />
+                  </span>
+                </span>
+                <TextField
+                  id={fieldId("name")}
+                  label="Nom (facultatif)"
+                  hint="Ajouter un nom"
+                  value={draft.name}
+                  maxLength={EXPENSE_NAME_MAX}
+                  autoComplete="off"
+                  autoCapitalize="sentences"
+                  enterKeyHint="done"
+                  readOnly={saving}
+                  errorText={errors.name}
+                  className="min-w-0 flex-1"
+                  onChange={(event) =>
+                    update(setName(draft, event.target.value))
+                  }
+                  onKeyDown={(event) => {
+                    // Enter saves here too (add.md § Web keyboard), with or
+                    // without the keypad's own save key.
+                    if (event.key !== "Enter" || event.nativeEvent.isComposing)
+                      return;
+                    event.preventDefault();
+                    void save();
+                  }}
+                />
+              </div>
+            ) : null}
             {draft.type !== "transfer" ? (
               <Select
                 label="Compte"

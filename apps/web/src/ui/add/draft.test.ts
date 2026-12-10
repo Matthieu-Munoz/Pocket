@@ -22,6 +22,7 @@ import {
   draftChanged,
   draftFromTransaction,
   editLimits,
+  nameShown,
   newDraft,
   pickAccount,
   potChoices,
@@ -32,7 +33,9 @@ import {
   setCountsFor,
   setDate,
   setDescription,
+  setEmoji,
   setFrom,
+  setName,
   setPaidFromPot,
   setRefund,
   setTo,
@@ -368,6 +371,94 @@ describe("validateDraft", () => {
     });
   });
 
+  it("a name and an emoji: trimmed, each on its own, none by default", () => {
+    const d = setAmountText(newDraft(ctx), "7,4");
+    expect(d).toMatchObject({ name: "", emoji: null });
+    const plain = validateDraft(d, ctx);
+    expect(plain.ok && plain.body).toMatchObject({ name: null, emoji: null });
+    const named = validateDraft(
+      setEmoji(setName(d, "  Pharmacie  "), "💊"),
+      ctx,
+    );
+    expect(named.ok && named.body).toMatchObject({
+      type: "expense",
+      lineId: null,
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+    const nameOnly = validateDraft(setName(d, "Boulangerie"), ctx);
+    expect(nameOnly.ok && nameOnly.body).toMatchObject({
+      name: "Boulangerie",
+      emoji: null,
+    });
+    const emojiOnly = validateDraft(setEmoji(d, "🥖"), ctx);
+    expect(emojiOnly.ok && emojiOnly.body).toMatchObject({
+      name: null,
+      emoji: "🥖",
+    });
+    // A name of spaces is no name.
+    const spaces = validateDraft(setName(d, "   "), ctx);
+    expect(spaces.ok && spaces.body.name).toBeNull();
+  });
+
+  it("a refund keeps them; income and transfers save neither", () => {
+    const d = setEmoji(
+      setName(setAmountText(newDraft(ctx), "5"), "Pharmacie"),
+      "💊",
+    );
+    const refund = validateDraft(setRefund(d, true, ctx), ctx);
+    expect(refund.ok && refund.body).toMatchObject({
+      type: "refund",
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+    const income = validateDraft(setType(d, "income", ctx), ctx);
+    expect(income.ok && income.body).toMatchObject({ name: null, emoji: null });
+    const transfer = setTo(
+      setType(d, "transfer", ctx),
+      { account: A.especes },
+      ctx,
+    );
+    const t = validateDraft(transfer, ctx);
+    expect(t.ok && t.body).toMatchObject({ name: null, emoji: null });
+  });
+
+  it("the name row shows in Dépense mode (refund too) with no line", () => {
+    const d = newDraft(ctx);
+    expect(nameShown(d)).toBe(true);
+    expect(nameShown(setRefund(d, true, ctx))).toBe(true);
+    expect(nameShown(selectLine(d, L.courses, ctx))).toBe(false);
+    expect(nameShown(setType(d, "income", ctx))).toBe(false);
+    expect(nameShown(setType(d, "transfer", ctx))).toBe(false);
+  });
+
+  it("choosing a line keeps what was typed, and saves it", () => {
+    let d = setEmoji(
+      setName(setAmountText(newDraft(ctx), "7,4"), "Pharmacie"),
+      "💊",
+    );
+    d = selectLine(d, L.courses, ctx);
+    expect(d).toMatchObject({ name: "Pharmacie", emoji: "💊" });
+    const r = validateDraft(d, ctx);
+    expect(r.ok && r.body).toMatchObject({
+      lineId: L.courses,
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+    d = selectLine(d, null, ctx);
+    expect(d).toMatchObject({ name: "Pharmacie", emoji: "💊" });
+  });
+
+  it("a name of 61 characters: _60 caractères au maximum_ on _Nom_", () => {
+    const d = setName(setAmountText(newDraft(ctx), "7,4"), "a".repeat(61));
+    expect(validateDraft(d, ctx)).toEqual({
+      ok: false,
+      errors: { name: "60 caractères au maximum" },
+    });
+    const sixty = validateDraft(setName(d, ` ${"a".repeat(60)} `), ctx);
+    expect(sixty.ok).toBe(true);
+  });
+
   it("a transfer needs a destination, and two different sides", () => {
     const d = setAmountText(newDraft(ctx, { type: "transfer" }), "50");
     expect(validateDraft(d, ctx)).toMatchObject({
@@ -427,6 +518,26 @@ describe("edit mode (add.md § Edit mode)", () => {
     expect(
       draftChanged(start, setAmountText(setAmountText(start, "13"), "12,9")),
     ).toBe(false);
+  });
+
+  it("pre-fills the name and the emoji; a change of either is a change", () => {
+    const named = tx({ lineId: null, name: "Pharmacie", emoji: "💊" });
+    const start = draftFromTransaction(named, ctx);
+    expect(start).toMatchObject({ name: "Pharmacie", emoji: "💊" });
+    expect(draftChanged(start, start)).toBe(false);
+    expect(draftChanged(start, setName(start, "Pharmacie de garde"))).toBe(
+      true,
+    );
+    expect(draftChanged(start, setEmoji(start, "🩺"))).toBe(true);
+    expect(draftChanged(start, setEmoji(start, null))).toBe(true);
+    // Spaces around the name are no change (they are trimmed on save).
+    expect(draftChanged(start, setName(start, "Pharmacie "))).toBe(false);
+    const plain = draftFromTransaction(tx({}), ctx);
+    expect(plain).toMatchObject({ name: "", emoji: null });
+    const r = validateDraft(setAmountText(start, "8"), ctx, {
+      original: named,
+    });
+    expect(r.ok && r.body).toMatchObject({ name: "Pharmacie", emoji: "💊" });
   });
 
   it("a refund opens as an expense with the switch on", () => {
@@ -547,6 +658,28 @@ describe("edit mode (add.md § Edit mode)", () => {
       accountId: A.compteCourant,
       date: "2026-12-10",
       countsFor: "2026-12",
+    });
+  });
+
+  it("before-Pocket: the original's name and emoji are kept", () => {
+    const entry = tx({
+      beforePocket: true,
+      date: "2026-12-10" as IsoDate,
+      lineId: null,
+      accountId: A.compteCourant,
+      description: null,
+      name: "Pharmacie",
+      emoji: "💊",
+      tags: [],
+      amount: 740,
+    });
+    let d = draftFromTransaction(entry, ctx);
+    d = setName(setEmoji(setAmountText(d, "8"), null), "");
+    const r = validateDraft(d, ctx, { original: entry });
+    expect(r.ok && r.body).toMatchObject({
+      amount: 800,
+      name: "Pharmacie",
+      emoji: "💊",
     });
   });
 });

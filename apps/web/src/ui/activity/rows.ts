@@ -44,7 +44,8 @@ export type Segment = {
 
 export type RowAvatar =
   | { kind: "group"; color: GroupColor; icon: string }
-  | { kind: "unplanned" }
+  /** With no line; `emoji`: the expense's own, drawn in the dashed circle. */
+  | { kind: "unplanned"; emoji?: string | null }
   | { kind: "transfer" }
   | { kind: "adjustment" }
   | { kind: "beforePocket" };

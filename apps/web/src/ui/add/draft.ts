@@ -12,6 +12,7 @@ import {
   checkTransactionRules,
   countsForMonth,
   DESCRIPTION_MAX,
+  EXPENSE_NAME_MAX,
   formatMoney,
   type Id,
   type IsoDate,
@@ -79,6 +80,13 @@ export type AddDraft = {
   toAccountId: Id | null;
   toPotId: Id | null;
   description: string;
+  /**
+   * An expense's own name, as typed (_Nom_; empty: none). Shown only while
+   * no line is chosen, kept while one is (owner round, Settled point 1).
+   */
+  name: string;
+  /** Its emoji, one of `EXPENSE_EMOJIS`; null: none. */
+  emoji: string | null;
   tags: string[];
   /** A counts-for month chosen by hand; null follows the rule. */
   countsFor: MonthKey | null;
@@ -171,6 +179,8 @@ export function newDraft(ctx: AddContext, params: AddParams = {}): AddDraft {
     toAccountId: null,
     toPotId: null,
     description: "",
+    name: "",
+    emoji: null,
     tags: [],
     countsFor: null,
     paidFromPotId:
@@ -389,6 +399,24 @@ export function setDescription(draft: AddDraft, description: string): AddDraft {
   return { ...draft, description };
 }
 
+/** _Nom_: what was typed, kept as is until saved (trimmed then). */
+export function setName(draft: AddDraft, name: string): AddDraft {
+  return { ...draft, name };
+}
+
+/** The emoji picker: one of `EXPENSE_EMOJIS`, or null for _Aucun émoji_. */
+export function setEmoji(draft: AddDraft, emoji: string | null): AddDraft {
+  return { ...draft, emoji };
+}
+
+/**
+ * The name row (_Nom (facultatif)_) shows in _Dépense_ mode, a refund
+ * included, while no line is chosen (add.md § Name and emoji).
+ */
+export function nameShown(draft: Pick<AddDraft, "type" | "lineId">): boolean {
+  return draft.type === "expense" && draft.lineId === null;
+}
+
 export function setTags(draft: AddDraft, tags: string[]): AddDraft {
   return { ...draft, tags };
 }
@@ -503,7 +531,13 @@ export function toSide(draft: AddDraft): Side | null {
 }
 
 /** The fields Add can show an error on, in the form's order. */
-export type AddField = "amount" | "date" | "to" | "description" | "tags";
+export type AddField =
+  | "amount"
+  | "name"
+  | "date"
+  | "to"
+  | "description"
+  | "tags";
 export type AddErrors = Partial<Record<AddField, string>>;
 
 type Issue = { path?: PropertyKey[]; message?: string };
@@ -556,6 +590,8 @@ export function validateDraft(
   if (description.length > DESCRIPTION_MAX) {
     errors.description = tooLong(DESCRIPTION_MAX);
   }
+  const name = draft.name.trim();
+  if (name.length > EXPENSE_NAME_MAX) errors.name = tooLong(EXPENSE_NAME_MAX);
   if (draft.tags.some((t) => t.trim().length > TAG_MAX)) {
     errors.tags = tooLong(TAG_MAX);
   }
@@ -568,6 +604,9 @@ export function validateDraft(
       : draft.refund
         ? "refund"
         : "expense";
+  // A name and an emoji belong to an expense or a refund only; kept with a
+  // line chosen, so it shows again if the line goes.
+  const named = type === "expense" || type === "refund";
   const body = {
     type,
     amount: "cents" in amount ? amount.cents : 0,
@@ -579,8 +618,8 @@ export function validateDraft(
     toPotId: transfer ? draft.toPotId : null,
     lineId: draft.lineId,
     description: description === "" ? null : description,
-    name: null,
-    emoji: null,
+    name: named && name !== "" ? name : null,
+    emoji: named ? draft.emoji : null,
     // A pot pays an expense on any account (Phase 4 Decisions).
     paidFromPotId: type === "expense" ? draft.paidFromPotId : null,
     tags: draft.tags.map((t) => t.trim()).filter((t) => t !== ""),
@@ -677,6 +716,8 @@ export function draftFromTransaction(
     toAccountId: tx.toAccountId,
     toPotId: tx.toPotId,
     description: tx.description ?? "",
+    name: tx.name ?? "",
+    emoji: tx.emoji,
     tags: [...tx.tags],
     countsFor:
       tx.countsFor !== null && tx.countsFor !== suggested ? tx.countsFor : null,
@@ -693,6 +734,7 @@ export function draftChanged(start: AddDraft, draft: AddDraft): boolean {
       amountText: rawCents(d.amountText),
       accountByHand: undefined,
       description: d.description.trim(),
+      name: d.name.trim(),
     });
   return norm(start) !== norm(draft);
 }
