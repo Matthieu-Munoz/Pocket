@@ -1,4 +1,12 @@
-import type { IsoDate, Line } from "@pocket/shared";
+import {
+  buildMonthInput,
+  type IsoDate,
+  type Line,
+  type LineProgress,
+  lineProgress,
+  type MonthKey,
+  NBSP,
+} from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
@@ -7,10 +15,9 @@ import { describe, expect, it } from "vitest";
 import {
   type AddData,
   addTitle,
-  chipLabel,
   leaveBy,
+  leftAfterSave,
   likelyByMode,
-  lineChips,
   parseSide,
   pickerGroups,
   plannedByLine,
@@ -34,6 +41,10 @@ const data: AddData = {
   defaultAccountId: exampleIds.accounts.compteCourant,
   tags: exampleWorld.tags,
   transactions: exampleWorld.transactions,
+  progress: lineProgress(
+    buildMonthInput(exampleWorld, "2026-12" as MonthKey),
+    "2026-12-10" as IsoDate,
+  ),
 };
 const ctx = {
   today: data.today,
@@ -64,7 +75,7 @@ describe("titles and confirmations (09-content)", () => {
     );
   });
 
-  it("says what was saved", () => {
+  it("says what was saved: the type when nothing more is known", () => {
     const d = newDraft(ctx);
     expect(savedMessage(d)).toBe("Dépense enregistrée");
     expect(savedMessage({ ...d, refund: true })).toBe(
@@ -75,82 +86,103 @@ describe("titles and confirmations (09-content)", () => {
       "Virement enregistré",
     );
   });
-});
 
-describe("line chips (pocket-components § Line picker)", () => {
-  const likely = likelyByMode(data);
-  const planned = plannedByLine(data);
-
-  it("expense: Électricité due first with its plan, five chips", () => {
-    const chips = lineChips({
-      likely: likely.expense,
-      selected: null,
-      offerUnplanned: false,
-      planned,
-    });
-    expect(chips).toHaveLength(5);
-    expect(chips[0]).toMatchObject({
-      kind: "line",
-      due: true,
-      planned: 6800,
-    });
-    const first = chips[0];
-    if (first?.kind !== "line") throw new Error("no line chip");
-    expect(first.line.name).toBe("Électricité");
-    expect(chipLabel(first, "2026-12-10" as IsoDate, data.today)).toBe(
-      "Électricité, à valider aujourd’hui, 68 euros prévus",
+  it("says where it went (quick add § Screen 2): a line's rest, over its plan, a name", () => {
+    const d = newDraft(ctx);
+    const courses = line(L.courses);
+    expect(savedMessage(d, { line: courses, left: 880 })).toBe(
+      `Courses${NBSP}: reste 8,80${NBSP}€`,
+    );
+    expect(savedMessage(d, { line: line(L.sorties), left: -240 })).toBe(
+      `Sorties${NBSP}: 2,40${NBSP}€ de dépassement`,
+    );
+    // A name on no line: _Boulangerie enregistrée_; an income agrees.
+    expect(savedMessage({ ...d, name: " Boulangerie " })).toBe(
+      "Boulangerie enregistrée",
+    );
+    expect(savedMessage({ ...d, type: "income", name: "Vinted" })).toBe(
+      "Vinted enregistré",
+    );
+    // A name on a line with a rest: the line says where it went.
+    expect(
+      savedMessage({ ...d, name: "Carrefour" }, { line: courses, left: 880 }),
+    ).toBe(`Courses${NBSP}: reste 8,80${NBSP}€`);
+    // A line with no rest (a bill): the name, else the type.
+    expect(
+      savedMessage(
+        { ...d, name: "EDF" },
+        { line: line(L.electricite), left: null },
+      ),
+    ).toBe("EDF enregistrée");
+    expect(savedMessage(d, { line: line(L.electricite), left: null })).toBe(
+      "Dépense enregistrée",
+    );
+    // Transfers keep theirs.
+    expect(savedMessage({ ...d, type: "transfer", name: "x" })).toBe(
+      "Virement enregistré",
     );
   });
+});
 
-  it("a line chosen in the picker takes the fifth place", () => {
-    const cadeaux = line(L.cadeaux);
-    const top = likely.expense.slice(0, 5).map((l) => l.line.id);
-    const pick = top.includes(L.cadeaux) ? line(L.coiffeur) : cadeaux;
-    const chips = lineChips({
-      likely: likely.expense,
-      selected: pick,
-      offerUnplanned: false,
-      planned,
-    });
-    expect(chips).toHaveLength(5);
-    const fifth = chips[4];
-    expect(fifth?.kind === "line" && fifth.line.id).toBe(pick.id);
+describe("leftAfterSave (the snackbar's figure)", () => {
+  const courses = data.progress.find(
+    (p) => p.lineId === L.courses,
+  ) as LineProgress;
+  const sorties = data.progress.find(
+    (p) => p.lineId === L.sorties,
+  ) as LineProgress;
+  const DEC = "2026-12" as MonthKey;
+  const saved = {
+    type: "expense" as const,
+    amount: 420,
+    date: "2026-12-10" as IsoDate,
+    countsFor: DEC,
+  };
+
+  it("4,20 € on Courses today: this week's 13 € become 8,80 €", () => {
+    expect(leftAfterSave(courses, saved, DEC)).toBe(880);
   });
 
-  it("edit mode with a line: _Hors plan_ first", () => {
-    const chips = lineChips({
-      likely: likely.expense,
-      selected: line(L.courses),
-      offerUnplanned: true,
-      planned,
-    });
-    expect(chips[0]).toEqual({ kind: "unplanned" });
+  it("a refund gives back; what a pot covers doesn't count", () => {
+    expect(leftAfterSave(courses, { ...saved, type: "refund" }, DEC)).toBe(
+      1720,
+    );
+    expect(leftAfterSave(courses, saved, DEC, 400)).toBe(1280);
   });
 
-  it("income mode: income lines only", () => {
-    for (const l of likely.income) expect(l.line.kind).toBe("income");
+  it("a monthly line counts the month: Sorties, 2,40 € more over", () => {
+    expect(leftAfterSave(sorties, { ...saved, amount: 240 }, DEC)).toBe(-2240);
+  });
+
+  it("outside the period shown, the figure doesn't move", () => {
+    expect(
+      leftAfterSave(courses, { ...saved, date: "2026-12-01" as IsoDate }, DEC),
+    ).toBe(1300);
+    expect(
+      leftAfterSave(
+        courses,
+        { ...saved, countsFor: "2027-01" as MonthKey },
+        DEC,
+      ),
+    ).toBe(1300);
   });
 });
 
 describe("prefill (pocket-components § Amount entry)", () => {
   const likely = likelyByMode(data);
   const planned = plannedByLine(data);
-  const chips = lineChips({
-    likely: likely.expense,
-    selected: null,
-    offerUnplanned: false,
-    planned,
-  });
 
   it("a due line with no amount waits in pencil; typing replaces it", () => {
     const d = selectLine(newDraft(ctx), L.electricite, ctx);
-    expect(prefillFor(d, chips, planned)).toBe(6800);
-    expect(prefillFor(setAmountText(d, "7"), chips, planned)).toBeNull();
+    expect(prefillFor(d, likely.expense, planned)).toBe(6800);
+    expect(
+      prefillFor(setAmountText(d, "7"), likely.expense, planned),
+    ).toBeNull();
   });
 
   it("a spending line has no prefill", () => {
     const d = selectLine(newDraft(ctx), L.courses, ctx);
-    expect(prefillFor(d, chips, planned)).toBeNull();
+    expect(prefillFor(d, likely.expense, planned)).toBeNull();
   });
 });
 

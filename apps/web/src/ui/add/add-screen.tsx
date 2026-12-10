@@ -3,17 +3,20 @@
 import {
   addDays,
   budgetMonthOf,
+  type Cents,
   capitalize,
   createApiClient,
-  EXPENSE_NAME_MAX,
+  formatMoney,
   type Id,
   type IsoDate,
+  type LikelyLine,
   type MonthKey,
   monthName,
   newId,
   parseMonthKey,
-  planFor,
+  spendFromPot,
   type Transaction,
+  type TransactionUpsert,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import {
@@ -33,6 +36,7 @@ import { FormError } from "@/ui/plan/form-feedback";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
+import { Chip } from "@/ui/system/chip";
 import { cx } from "@/ui/system/cx";
 import { DateField } from "@/ui/system/date-field";
 import { Icon } from "@/ui/system/icon";
@@ -50,10 +54,9 @@ import {
   addContext,
   addTitle,
   leaveBy,
+  leftAfterSave,
   likelyByMode,
-  lineChips,
   parseSide,
-  planContextOf,
   plannedByLine,
   prefillFor,
   savedMessage,
@@ -67,7 +70,9 @@ import {
   type Key,
   MAX_HELPER,
   pressKey,
+  rawCents,
   rawFromCents,
+  readAddAmount,
   typeAmount,
 } from "./amount";
 import {
@@ -76,6 +81,7 @@ import {
   type AddField,
   type AddParams,
   type AddType,
+  applyWhat,
   countsForChoices,
   countsForOf,
   countsForShown,
@@ -85,7 +91,6 @@ import {
   fromSide,
   lineFits,
   modeOf,
-  nameShown,
   newDraft,
   pickAccount,
   potChoices,
@@ -98,7 +103,6 @@ import {
   setDescription,
   setEmoji,
   setFrom,
-  setName,
   setPaidFromPot,
   setRefund,
   setTags,
@@ -107,12 +111,20 @@ import {
   toSide,
   usableAccounts,
   validateDraft,
+  type WhatPick,
 } from "./draft";
-import { EmojiPicker } from "./emoji-picker";
 import { Keypad } from "./keypad";
-import { LineChips, LinePickerDialog } from "./line-picker";
+import { LinePickerDialog } from "./line-picker";
 import { PotOption } from "./pot-option";
 import { TagsField } from "./tags-field";
+import { oneAtATime, WhatList } from "./what-list";
+import {
+  editRowFor,
+  keyOf,
+  type WhatRow,
+  whatRows,
+  whatSuggestionsFor,
+} from "./what-rows";
 
 const TYPE_OPTIONS = {
   expense: { value: "expense", label: "Dépense" },
@@ -141,14 +153,17 @@ const saveApi = createApiClient({
 /** The fields in the form's order, for focus after an invalid save. */
 const FIELD_ORDER: readonly AddField[] = [
   "amount",
-  "name",
   "date",
   "to",
   "description",
   "tags",
 ];
 
-/** The keypad shows at compact width and with a coarse pointer (patterns § Web differences). */
+/**
+ * The keypad shows at compact width and with a coarse pointer (patterns §
+ * Web differences); Add is then in two steps, the amount then _C’était
+ * quoi ?_, like the phone (quick add § Web).
+ */
 const KEYPAD_QUERY = "(max-width: 599.98px), (pointer: coarse)";
 
 function useMedia(query: string): boolean {
@@ -169,6 +184,8 @@ const COMPACT_QUERY = "(max-width: 599.98px)";
 /** The cap's helper shows once per session (pocket-components § Keypad). */
 let maxHelperShown = false;
 
+type Step = "amount" | "what";
+
 export type AddScreenProps = {
   data: AddData;
   params: AddParams;
@@ -178,10 +195,13 @@ export type AddScreenProps = {
 
 /**
  * Add (add.md): new expense, income, refund or transfer, and edit mode
- * (`?edit=<id>`). Medium and up: a 560px dialog over the page, the amount a
- * real input focused on open; compact: a full-screen dialog with the
- * keypad. Saving closes Add; a new operation shows its snackbar with
- * _Annuler_ (which deletes it), an edit shows nothing (R3).
+ * (`?edit=<id>`). Medium and up with a fine pointer: one 560px dialog, the
+ * amount a real input focused on open, then _C’était quoi ?_ under it.
+ * With the keypad (compact, or a coarse pointer): two steps, the amount
+ * then _C’était quoi ?_. A row of _C’était quoi ?_ saves (new operations)
+ * or selects (edit mode, or a line or pot known on opening). Saving closes
+ * Add; a new operation shows its snackbar with _Annuler_ (which deletes
+ * it), saying where it went; an edit shows nothing (R3).
  */
 export function AddScreen(props: AddScreenProps) {
   // Add once it has left stays mounted, hidden in its route's <Activity>
@@ -207,6 +227,7 @@ function AddForm({
   const uid = useId();
   const fieldId = (field: AddField) => `${uid}-${field}`;
   const amountRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<HTMLInputElement | null>(null);
 
   const edit: Transaction | null = data.edit ?? null;
   const limits = edit ? editLimits(edit) : null;
@@ -215,7 +236,6 @@ function AddForm({
   const [frozen] = useState(() => ({
     likely: likelyByMode(data),
     planned: plannedByLine(data),
-    dueDates: dueDatesOf(data),
   }));
   const [start] = useState<AddDraft>(() =>
     edit ? draftFromTransaction(edit, ctx) : newDraft(ctx, params),
@@ -230,7 +250,6 @@ function AddForm({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [helper, setHelper] = useState<string | null>(null);
-  const [picker, setPicker] = useState(false);
   const [moreOptions, setMoreOptions] = useState(false);
   // A pot set when Add opens (`?pot=`, an edit) shows among the set extras,
   // after the date; otherwise the option waits in _Plus d’options_.
@@ -243,14 +262,72 @@ function AddForm({
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [closing, setClosing] = useState<null | (() => void)>(null);
 
+  // ---- C’était quoi ? (quick add § Screen 2) ----
+  /** A line or a pot known on opening: the tall key saves from screen 1. */
+  const known =
+    edit === null && (start.lineId !== null || start.paidFromPotId !== null);
+  /** Rows select rather than save: an edit, or a known line or pot. */
+  const selecting = edit !== null || known;
+  const twoStep = keypad;
+  const [step, setStep] = useState<Step>(edit ? "what" : "amount");
+  const [stepDir, setStepDir] = useState<"forward" | "back">("forward");
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  // An emoji changed on a named row before saving, by row key.
+  const [emojis, setEmojis] = useState<ReadonlyMap<string, string | null>>(
+    () => new Map(),
+  );
+  // Selecting: the draft's own choice first, then lines picked in the sheet.
+  const [firstPicks, setFirstPicks] = useState<WhatPick[]>(() =>
+    selecting ? [editRowFor(start)] : [],
+  );
+  const [selectedKey, setSelectedKey] = useState<string | null>(() =>
+    selecting ? keyOf(editRowFor(start)) : null,
+  );
+  /** The line sheet: _Toutes les lignes_, or _Ligne…_ for a new name. */
+  const [picker, setPicker] = useState<
+    null | { kind: "all" } | { kind: "create"; row: WhatRow }
+  >(null);
+
   const amountOnly = limits?.fields === "amountAndLine";
-  const dirty = draftChanged(start, draft) && closing === null;
+  const dirty =
+    closing === null &&
+    (edit
+      ? draftChanged(start, draft)
+      : // A new operation asks only once something was typed (quick add §
+        // Screen 1): an amount, a note, tags.
+        draft.amountText !== "" ||
+        draft.description.trim() !== "" ||
+        draft.tags.length > 0);
   useLeaveGuard(dirty);
+
+  const goTo = (next: Step) => {
+    setStepDir(next === "what" ? "forward" : "back");
+    setStep(next);
+  };
+  // Focus follows the step (not on opening: the dialog focuses its own):
+  // the amount on screen 1, the back button on screen 2 (its search is not
+  // focused on arrival, quick add § Screen 2).
+  const stepped = useRef(false);
+  useEffect(() => {
+    if (!stepped.current) {
+      stepped.current = true;
+      return;
+    }
+    if (!twoStep) return;
+    const target =
+      step === "amount"
+        ? amountRef.current
+        : document.getElementById(`${uid}-back`);
+    target?.focus();
+  }, [step, twoStep, uid]);
+
   // Escape, or Android's back gesture (CloseWatcher), fires `cancel` on
-  // Add's dialog: with changes it asks first (patterns § Leaving unsaved
-  // changes). A prop on the <dialog> rather than useDialogGuard: on a compact
-  // direct load the dialog only mounts after hydration (useMedia's server
-  // snapshot is not compact), after a mount-time effect has looked for it.
+  // Add's dialog: on screen 2 it goes back to the amount; with changes it
+  // asks first (patterns § Leaving unsaved changes). A prop on the <dialog>
+  // rather than useDialogGuard: on a compact direct load the dialog only
+  // mounts after hydration (useMedia's server snapshot is not compact),
+  // after a mount-time effect has looked for it.
   const onCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
     // React bubbles `cancel` up the component tree: Escape on a dialog
     // inside Add (the discard dialog, the line picker) is theirs.
@@ -261,35 +338,50 @@ function AddForm({
       event.preventDefault();
       return;
     }
+    if (twoStep && step === "what" && !edit) {
+      event.preventDefault();
+      goTo("amount");
+      return;
+    }
     if (!dirty) return;
     event.preventDefault();
     setConfirmLeave(true);
   };
 
   const mode = modeOf(draft);
-  const selectedLine = data.lines.find((l) => l.id === draft.lineId) ?? null;
+  const likely: readonly LikelyLine[] =
+    mode === "transfer" ? [] : frozen.likely[mode];
   const transferLine =
     draft.type === "transfer" && draft.toPotId
       ? savingsLineFor(data, draft.toPotId)
       : null;
-  const chips =
-    mode === "transfer"
-      ? transferLine
-        ? lineChips({
-            likely: [transferLine],
-            selected: null,
-            offerUnplanned: false,
-            planned: frozen.planned,
-          })
-        : []
-      : lineChips({
-          likely: frozen.likely[mode],
-          selected: selectedLine,
-          offerUnplanned: Boolean(edit?.lineId),
-          planned: frozen.planned,
-        });
-  const prefill = prefillFor(draft, chips, frozen.planned);
+  const prefill = prefillFor(draft, likely, frozen.planned);
   const title = addTitle(draft, edit !== null);
+
+  const suggestions = useMemo(
+    () => (mode === "transfer" ? [] : whatSuggestionsFor(data, mode, query)),
+    [data, mode, query],
+  );
+  // Rows are drawn against the draft as it stands before a pick (the
+  // account the options show); a pick that would save on another account
+  // says so in its subtitle.
+  const rows: WhatRow[] =
+    mode === "transfer"
+      ? []
+      : whatRows({
+          data,
+          draft,
+          mode,
+          query,
+          suggestions,
+          action: selecting ? "select" : "save",
+          first: firstPicks.filter((p) => pickFits(p, mode, data)),
+          emojis,
+        }).filter(
+          // A before-Pocket entry changes its amount and line only.
+          (r) =>
+            !amountOnly || r.pick.kind === "line" || r.pick.kind === "none",
+        );
 
   // Leaving: after the guard has seen `dirty` go false (effects run in order),
   // once: effects run again when <Activity> shows Add again.
@@ -318,12 +410,17 @@ function AddForm({
     setDraft(next);
     if (submitted) {
       const result = validateDraft(next, ctx, {
-        prefill: prefillFor(next, chips, frozen.planned),
+        prefill: prefillFor(next, likelyOf(next), frozen.planned),
         original: edit ?? undefined,
         pendingTransferId,
       });
       setErrors(result.ok ? {} : result.errors);
     }
+  };
+
+  const likelyOf = (d: AddDraft): readonly LikelyLine[] => {
+    const m = modeOf(d);
+    return m === "transfer" ? [] : frozen.likely[m];
   };
 
   const onAmountText = (text: string) => {
@@ -348,21 +445,48 @@ function AddForm({
     setTimeout(() => setHelper(null), 3000);
   };
 
-  const save = async () => {
-    if (saving) return;
+  /** What the snackbar says once `body` is saved (quick add § Screen 2). */
+  const messageFor = (next: AddDraft, body: TransactionUpsert): string => {
+    const line = data.lines.find((l) => l.id === body.lineId) ?? null;
+    const progress = line
+      ? data.progress.find((p) => p.lineId === line.id)
+      : undefined;
+    let fromPot: Cents = 0;
+    if (body.paidFromPotId) {
+      const choice = potChoices(ctx).find(
+        (c) => c.pot.id === body.paidFromPotId,
+      );
+      if (choice) fromPot = spendFromPot(choice.available, body.amount).fromPot;
+    }
+    const left = progress
+      ? leftAfterSave(
+          progress,
+          body,
+          budgetMonthOf(data.today, data.rules),
+          fromPot,
+        )
+      : null;
+    return savedMessage(next, { line, left });
+  };
+
+  // Set once a save went through: Add is leaving, nothing saves again.
+  const saved = useRef(false);
+  const commit = async (next: AddDraft) => {
+    if (saved.current) return;
     setFormError(null);
     setSubmitted(true);
     if (dateRefused) {
       document.getElementById(fieldId("date"))?.focus();
       return;
     }
-    const result = validateDraft(draft, ctx, {
-      prefill,
+    const result = validateDraft(next, ctx, {
+      prefill: prefillFor(next, likelyOf(next), frozen.planned),
       original: edit ?? undefined,
       pendingTransferId,
     });
     if (!result.ok) {
       setErrors(result.errors);
+      if (result.errors.amount && twoStep) goTo("amount");
       const first = FIELD_ORDER.find((f) => result.errors[f]);
       if (first) {
         requestAnimationFrame(() =>
@@ -373,17 +497,19 @@ function AddForm({
     }
     setErrors({});
     // An edit with no changes just closes (patterns § The save button).
-    if (edit && !draftChanged(start, draft)) {
+    if (edit && !draftChanged(start, next)) {
+      saved.current = true;
       leave();
       return;
     }
     setSaving(true);
     try {
       await saveApi.transactionsUpsert({ params: { id }, body: result.body });
+      saved.current = true;
       if (edit) {
         leave();
       } else {
-        const message = savedMessage(draft);
+        const message = messageFor(next, result.body);
         leave(() =>
           snackbar.show(message, {
             label: "Annuler",
@@ -401,6 +527,61 @@ function AddForm({
     } finally {
       setSaving(false);
     }
+  };
+  // One save at a time: a double tap, or a tap while Enter fires, saves once.
+  const commitRef = useRef(commit);
+  commitRef.current = commit;
+  const [saveOnce] = useState(() =>
+    oneAtATime((next: AddDraft) => commitRef.current(next)),
+  );
+  const save = () => void saveOnce(draft);
+
+  /** A row (or the line sheet) answered _C’était quoi ?_: save, or select. */
+  const choose = (pick: WhatPick, key: string) => {
+    if (saving) return;
+    const next = applyWhat(draft, pick, ctx);
+    if (selecting) {
+      update(next);
+      setSelectedKey(key);
+      // A pick the list doesn't show as such (a line from the sheet, a new
+      // name with its line) joins the rows at the top, selected.
+      if (pick.kind === "create") {
+        setFirstPicks((picks) => [
+          ...picks.filter((p) => p.kind !== "create"),
+          pick,
+        ]);
+      } else if (!rows.some((r) => r.key === key)) {
+        setFirstPicks((picks) => [...picks, pick]);
+      }
+      return;
+    }
+    if (!online) return;
+    setDraft(next);
+    void saveOnce(next);
+  };
+
+  const onEmoji = (row: WhatRow, emoji: string | null) => {
+    setEmojis((map) => new Map(map).set(row.key, emoji));
+    if (selecting && row.key === selectedKey) update(setEmoji(draft, emoji));
+  };
+
+  /** _Suivant_ (or _Enregistrer_ with the line known): on to screen 2, or save. */
+  const onNext = () => {
+    if (known) {
+      save();
+      return;
+    }
+    const amount =
+      draft.amountText === "" && prefill !== null
+        ? { cents: prefill }
+        : readAddAmount(draft.amountText);
+    if ("error" in amount) {
+      setErrors((e) => ({ ...e, amount: amount.error }));
+      return;
+    }
+    setErrors(({ amount: _, ...rest }) => rest);
+    if (twoStep) goTo("what");
+    else searchRef.current?.focus();
   };
 
   const askToLeave = () => {
@@ -452,6 +633,7 @@ function AddForm({
   const anyLine = data.lines.some(
     (l) => l.archivedAt === null && lineFits(l, mode),
   );
+  const saveLabel = edit ? "Enregistrer les modifications" : "Enregistrer";
 
   const amountError = errors.amount;
   const amountBlock = (
@@ -466,6 +648,7 @@ function AddForm({
           type="text"
           inputMode={keypad ? "none" : "decimal"}
           autoComplete="off"
+          enterKeyHint={known || edit || mode === "transfer" ? "done" : "next"}
           // biome-ignore lint/a11y/noAutofocus: Add opens on the amount (add.md § Accessibility)
           autoFocus
           // A modal dialog focuses its first control on open: AddDialog
@@ -481,6 +664,14 @@ function AddForm({
             amountError ? `${fieldId("amount")}-error` : undefined
           }
           onChange={(event) => onAmountText(event.target.value)}
+          onKeyDown={(event) => {
+            // Enter: on to _C’était quoi ?_; it saves where there is
+            // nothing to answer there (a transfer, an edit, a known line).
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            if (selecting || mode === "transfer") save();
+            else onNext();
+          }}
           size={Math.max(
             1,
             displayAmount(
@@ -535,258 +726,390 @@ function AddForm({
     </div>
   );
 
-  const body = (
-    <form
-      noValidate
-      className="flex min-h-0 flex-1 flex-col"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
-      <div className="flex items-center gap-2 pb-2">
-        <h1
-          id={`${uid}-title`}
-          className="min-w-0 flex-1 text-headline-small text-on-surface"
-        >
-          {title}
-        </h1>
-        <IconButton icon="close" label="Fermer" onClick={askToLeave} />
-      </div>
+  const typeSwitch =
+    typeOptions.length > 1 && !amountOnly ? (
+      <SegmentedButtons
+        label="Type"
+        options={typeOptions as unknown as SegmentedOptions<AddType>}
+        value={draft.type}
+        onChange={(type) => update(setType(draft, type, ctx))}
+        className="self-start"
+      />
+    ) : null;
 
-      <div
-        className={cx(
-          "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4",
-          keypad ? "-mx-4 px-4" : "-mx-6 px-6",
-        )}
-      >
-        {typeOptions.length > 1 && !amountOnly ? (
-          <SegmentedButtons
-            label="Type"
-            options={typeOptions as unknown as SegmentedOptions<AddType>}
-            value={draft.type}
-            onChange={(type) => update(setType(draft, type, ctx))}
-            className="self-start"
-          />
-        ) : null}
-
-        <FormError message={formError} onRetry={() => void save()} />
-
-        {amountBlock}
-
-        {draft.type === "transfer" && !amountOnly ? (
-          <div className="flex flex-col gap-2">
-            <Select
-              label="De"
-              options={sides}
-              value={sideValue(fromSide(draft))}
-              readOnly={saving}
-              onChange={(event) => {
-                const side = parseSide(event.target.value);
-                if (side) update(setFrom(draft, side, ctx));
-              }}
-            />
-            <Select
-              id={fieldId("to")}
-              label="Vers"
-              options={[{ value: "", label: "", disabled: true }, ...sides]}
-              value={sideValue(toSide(draft))}
-              errorText={errors.to}
-              readOnly={saving}
-              onChange={(event) => {
-                const side = parseSide(event.target.value);
-                if (side)
-                  update(
-                    setTo(
-                      draft,
-                      side,
-                      ctx,
-                      (potId) => savingsLineFor(data, potId)?.line.id ?? null,
-                    ),
-                  );
-              }}
-            />
-          </div>
-        ) : null}
-
-        {draft.type !== "transfer" || chips.length > 0 ? (
-          <LineChips
-            chips={chips}
-            selectedId={draft.lineId}
-            groups={data.groups}
-            dueDates={frozen.dueDates}
-            today={data.today}
-            showCaption={draft.type !== "transfer" && draft.lineId === null}
-            empty={draft.type !== "transfer" && !anyLine}
+  const transferFields =
+    draft.type === "transfer" && !amountOnly ? (
+      <div className="flex flex-col gap-2">
+        <Select
+          label="De"
+          options={sides}
+          value={sideValue(fromSide(draft))}
+          readOnly={saving}
+          onChange={(event) => {
+            const side = parseSide(event.target.value);
+            if (side) update(setFrom(draft, side, ctx));
+          }}
+        />
+        <Select
+          id={fieldId("to")}
+          label="Vers"
+          options={[{ value: "", label: "", disabled: true }, ...sides]}
+          value={sideValue(toSide(draft))}
+          errorText={errors.to}
+          readOnly={saving}
+          onChange={(event) => {
+            const side = parseSide(event.target.value);
+            if (side)
+              update(
+                setTo(
+                  draft,
+                  side,
+                  ctx,
+                  (potId) => savingsLineFor(data, potId)?.line.id ?? null,
+                ),
+              );
+          }}
+        />
+        {transferLine ? (
+          // The pot's savings line, pre-selected: the transfer settles it
+          // (add.md § Virement).
+          <Chip
+            selected={draft.lineId === transferLine.line.id}
             disabled={saving}
-            onSelect={(lineId) => update(selectLine(draft, lineId, ctx))}
-            onMore={() => setPicker(true)}
+            className="self-start"
+            onClick={() =>
+              update(
+                selectLine(
+                  draft,
+                  draft.lineId === transferLine.line.id
+                    ? null
+                    : transferLine.line.id,
+                  ctx,
+                ),
+              )
+            }
+          >
+            {transferLine.line.name}
+          </Chip>
+        ) : null}
+      </div>
+    ) : null;
+
+  const whatList =
+    mode !== "transfer" ? (
+      <WhatList
+        id={`${uid}-what`}
+        rows={rows}
+        query={query}
+        onQuery={(q) => {
+          setQuery(q);
+          setActive(0);
+        }}
+        active={active}
+        onActive={setActive}
+        selectedKey={selecting ? selectedKey : null}
+        onPick={(row) => choose(row.pick, row.key)}
+        onEmoji={onEmoji}
+        onLine={(row) => setPicker({ kind: "create", row })}
+        onAllLines={() => setPicker({ kind: "all" })}
+        showAllLines={anyLine}
+        disabled={saving || (!online && !selecting)}
+        inputRef={searchRef}
+      />
+    ) : null;
+
+  const options = amountOnly ? null : (
+    <div className="flex flex-col gap-2">
+      {draft.type !== "transfer" ? (
+        <Select
+          label="Compte"
+          options={accountOptions}
+          value={draft.accountId ?? ""}
+          readOnly={saving}
+          onChange={(event) =>
+            update(pickAccount(draft, event.target.value as Id))
+          }
+        />
+      ) : null}
+      {customDate ? (
+        <DateField
+          id={fieldId("date")}
+          label="Date"
+          value={draft.date}
+          max={data.today}
+          readOnly={saving}
+          errorText={errors.date}
+          onChange={(date) => update(setDate(draft, date, ctx))}
+          onInvalidChange={(error) => setDateRefused(error !== null)}
+        />
+      ) : (
+        <Select
+          id={fieldId("date")}
+          label="Date"
+          options={[
+            { value: data.today, label: "Aujourd’hui" },
+            { value: addDays(data.today, -1), label: "Hier" },
+            { value: "other", label: "Autre date…" },
+          ]}
+          value={draft.date}
+          errorText={errors.date}
+          readOnly={saving}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (value === "other") {
+              setCustomDate(true);
+              requestAnimationFrame(() =>
+                document.getElementById(fieldId("date"))?.focus(),
+              );
+            } else update(setDate(draft, value as IsoDate, ctx));
+          }}
+        />
+      )}
+      {countsForShown(draft, ctx) ? countsForSelect : null}
+      {potInline ? potSelect : null}
+      <TextField
+        id={fieldId("description")}
+        label="Note (facultatif)"
+        hint="Ajouter une note"
+        value={draft.description}
+        autoComplete="off"
+        readOnly={saving}
+        errorText={errors.description}
+        onChange={(event) => update(setDescription(draft, event.target.value))}
+      />
+      <TagsField
+        id={fieldId("tags")}
+        tags={draft.tags}
+        recent={data.tags}
+        readOnly={saving}
+        errorText={errors.tags}
+        onChange={(tags) => update(setTags(draft, tags))}
+      />
+      <Button
+        variant="text"
+        icon={moreOptions ? "expand_less" : "expand_more"}
+        aria-expanded={moreOptions}
+        aria-controls={`${uid}-more`}
+        className="-ms-3 self-start"
+        onClick={() => setMoreOptions((open) => !open)}
+      >
+        Plus d’options
+      </Button>
+      <div
+        id={`${uid}-more`}
+        className={cx("flex flex-col gap-2", !moreOptions && "hidden")}
+      >
+        {draft.type === "expense" ? (
+          <Switch
+            label="Remboursement"
+            checked={draft.refund}
+            onChange={(on) => update(setRefund(draft, on, ctx))}
           />
         ) : null}
-
-        {amountOnly ? null : (
-          <div className="flex flex-col gap-2">
-            {nameShown(draft) ? (
-              // An expense with no line: its emoji and its name, both
-              // optional (add.md § Web layout, the row _Nom (facultatif)_).
-              <div className="flex items-start gap-3">
-                {/* Centred on the field's box: a blank line the label's
-                    height above it, at any text size. */}
-                <span className="flex flex-col">
-                  <span
-                    aria-hidden
-                    className="invisible mb-2 text-label-large font-medium"
-                  >
-                    Nom
-                  </span>
-                  <span className="flex min-h-text-field items-center">
-                    <EmojiPicker
-                      value={draft.emoji}
-                      disabled={saving}
-                      onChange={(emoji) => update(setEmoji(draft, emoji))}
-                    />
-                  </span>
-                </span>
-                <TextField
-                  id={fieldId("name")}
-                  label="Nom (facultatif)"
-                  hint="Ajouter un nom"
-                  value={draft.name}
-                  maxLength={EXPENSE_NAME_MAX}
-                  autoComplete="off"
-                  autoCapitalize="sentences"
-                  enterKeyHint="done"
-                  readOnly={saving}
-                  errorText={errors.name}
-                  className="min-w-0 flex-1"
-                  onChange={(event) =>
-                    update(setName(draft, event.target.value))
-                  }
-                  onKeyDown={(event) => {
-                    // Enter saves here too (add.md § Web keyboard), with or
-                    // without the keypad's own save key.
-                    if (event.key !== "Enter" || event.nativeEvent.isComposing)
-                      return;
-                    event.preventDefault();
-                    void save();
-                  }}
-                />
-              </div>
-            ) : null}
-            {draft.type !== "transfer" ? (
-              <Select
-                label="Compte"
-                options={accountOptions}
-                value={draft.accountId ?? ""}
-                readOnly={saving}
-                onChange={(event) =>
-                  update(pickAccount(draft, event.target.value as Id))
-                }
-              />
-            ) : null}
-            {customDate ? (
-              <DateField
-                id={fieldId("date")}
-                label="Date"
-                value={draft.date}
-                max={data.today}
-                readOnly={saving}
-                errorText={errors.date}
-                onChange={(date) => update(setDate(draft, date, ctx))}
-                onInvalidChange={(error) => setDateRefused(error !== null)}
-              />
-            ) : (
-              <Select
-                id={fieldId("date")}
-                label="Date"
-                options={[
-                  { value: data.today, label: "Aujourd’hui" },
-                  { value: addDays(data.today, -1), label: "Hier" },
-                  { value: "other", label: "Autre date…" },
-                ]}
-                value={draft.date}
-                errorText={errors.date}
-                readOnly={saving}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  if (value === "other") {
-                    setCustomDate(true);
-                    requestAnimationFrame(() =>
-                      document.getElementById(fieldId("date"))?.focus(),
-                    );
-                  } else update(setDate(draft, value as IsoDate, ctx));
-                }}
-              />
-            )}
-            {countsForShown(draft, ctx) ? countsForSelect : null}
-            {potInline ? potSelect : null}
-            <TextField
-              id={fieldId("description")}
-              label="Description (facultatif)"
-              hint="Ajouter une description"
-              value={draft.description}
-              autoComplete="off"
-              readOnly={saving}
-              errorText={errors.description}
-              onChange={(event) =>
-                update(setDescription(draft, event.target.value))
-              }
-            />
-            <TagsField
-              id={fieldId("tags")}
-              tags={draft.tags}
-              recent={data.tags}
-              readOnly={saving}
-              errorText={errors.tags}
-              onChange={(tags) => update(setTags(draft, tags))}
-            />
-            <Button
-              variant="text"
-              icon={moreOptions ? "expand_less" : "expand_more"}
-              aria-expanded={moreOptions}
-              aria-controls={`${uid}-more`}
-              className="-ms-3 self-start"
-              onClick={() => setMoreOptions((open) => !open)}
-            >
-              Plus d’options
-            </Button>
-            <div
-              id={`${uid}-more`}
-              className={cx("flex flex-col gap-2", !moreOptions && "hidden")}
-            >
-              {draft.type === "expense" ? (
-                <Switch
-                  label="Remboursement"
-                  checked={draft.refund}
-                  onChange={(on) => update(setRefund(draft, on, ctx))}
-                />
-              ) : null}
-              {potInline ? null : potSelect}
-              {countsForShown(draft, ctx) ? null : countsForSelect}
-            </div>
-          </div>
-        )}
+        {potInline ? null : potSelect}
+        {countsForShown(draft, ctx) ? null : countsForSelect}
       </div>
-
-      {online ? null : (
-        <p className="flex items-center gap-2 py-2 text-body-medium text-on-surface">
-          <Icon name="cloud_off" className="text-on-surface-variant" />
-          {OFFLINE_NOTE}
-        </p>
-      )}
-
-      {keypad ? null : (
-        <div className="flex flex-wrap justify-end gap-2 pt-4">
-          <Button variant="text" onClick={askToLeave}>
-            Annuler
-          </Button>
-          <Button type="submit" writes loading={saving}>
-            Enregistrer
-          </Button>
-        </div>
-      )}
-    </form>
+    </div>
   );
+
+  const offlineNote = online ? null : (
+    <p className="flex items-center gap-2 py-2 text-body-medium text-on-surface">
+      <Icon name="cloud_off" className="text-on-surface-variant" />
+      {OFFLINE_NOTE}
+    </p>
+  );
+
+  const closeButton = (
+    <IconButton icon="close" label="Fermer" onClick={askToLeave} />
+  );
+  const titleRow = (
+    <div className="flex items-center gap-2 pb-2">
+      <h1
+        id={`${uid}-title`}
+        className="min-w-0 flex-1 text-headline-small text-on-surface"
+      >
+        {title}
+      </h1>
+      {closeButton}
+    </div>
+  );
+  // Screen 2's top (add.md § Screen 2): ← and the amount, both back to
+  // screen 1; an edit closes from here (it opens here).
+  const whatTop = (
+    <div className="flex items-center gap-2 pb-2">
+      {edit ? null : (
+        <IconButton
+          id={`${uid}-back`}
+          icon="arrow_back"
+          label="Retour"
+          data-autofocus
+          onClick={() => goTo("amount")}
+        />
+      )}
+      <h1 id={`${uid}-title`} className="sr-only">
+        {title}
+      </h1>
+      <button
+        id={edit ? `${uid}-back` : undefined}
+        type="button"
+        data-autofocus={edit ? true : undefined}
+        onClick={() => goTo("amount")}
+        className="state-layer min-h-touch-target min-w-0 flex-1 rounded-medium px-2 text-start text-headline-small text-on-surface tabular"
+      >
+        {/* Seen as the figure, said as the amount field's label. */}
+        <span aria-hidden>
+          {formatMoney(rawCents(draft.amountText) ?? prefill ?? 0, {
+            centsMode: "always",
+          })}
+        </span>
+        <span className="sr-only">
+          {amountLabel(draft.amountText, prefill)}
+        </span>
+      </button>
+      {edit ? closeButton : null}
+    </div>
+  );
+
+  const scroll = (children: ReactNode) => (
+    <div
+      className={cx(
+        "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4",
+        keypad ? "-mx-4 px-4" : "-mx-6 px-6",
+      )}
+    >
+      {children}
+    </div>
+  );
+
+  const formProps = {
+    noValidate: true,
+    className: "flex min-h-0 flex-1 flex-col",
+    onSubmit: (event: SyntheticEvent) => {
+      event.preventDefault();
+      save();
+    },
+  };
+
+  let body: ReactNode;
+  if (!twoStep) {
+    // One dialog, two zones (add.md § Web layout): the amount, then Tab to
+    // _C’était quoi ?_; option rows under the list.
+    body = (
+      <form {...formProps}>
+        {titleRow}
+        {scroll(
+          <>
+            {typeSwitch}
+            <FormError message={formError} onRetry={save} />
+            {amountBlock}
+            {transferFields}
+            {whatList}
+            {options}
+          </>,
+        )}
+        {offlineNote}
+        {selecting || mode === "transfer" ? (
+          <div className="flex flex-wrap justify-end gap-2 pt-4">
+            <Button variant="text" onClick={askToLeave}>
+              Annuler
+            </Button>
+            <Button type="submit" writes loading={saving}>
+              {saveLabel}
+            </Button>
+          </div>
+        ) : null}
+      </form>
+    );
+  } else if (step === "amount") {
+    body = (
+      <form
+        key="amount"
+        {...formProps}
+        data-dir={stepDir}
+        className={cx(formProps.className, "pocket-step")}
+      >
+        {titleRow}
+        {scroll(
+          <>
+            {typeSwitch}
+            <FormError message={formError} onRetry={save} />
+            <div className="flex flex-1 flex-col justify-center">
+              {amountBlock}
+            </div>
+          </>,
+        )}
+        {known ? offlineNote : null}
+      </form>
+    );
+  } else {
+    body = (
+      <form
+        key="what"
+        {...formProps}
+        data-dir={stepDir}
+        className={cx(formProps.className, "pocket-step")}
+      >
+        {whatTop}
+        {scroll(
+          <>
+            <FormError message={formError} onRetry={save} />
+            {pencilLine ? (
+              <p className="text-body-medium text-on-surface-variant">
+                {pencilLine.text}
+              </p>
+            ) : null}
+            {transferFields}
+            {whatList}
+            {options}
+          </>,
+        )}
+        {offlineNote}
+        {selecting || mode === "transfer" ? (
+          <div className="pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <Button
+              type="submit"
+              writes
+              loading={saving}
+              fullWidth
+              size="medium"
+            >
+              {saveLabel}
+            </Button>
+          </div>
+        ) : null}
+      </form>
+    );
+  }
+
+  const lineSheet = picker ? (
+    <LinePickerDialog
+      open
+      data={data}
+      mode={mode}
+      planned={frozen.planned}
+      offerUnplanned={picker.kind === "all"}
+      onClose={() => setPicker(null)}
+      onPick={(lineId) => {
+        const from = picker;
+        setPicker(null);
+        if (from.kind === "create" && from.row.pick.kind === "create") {
+          const pick: WhatPick = { ...from.row.pick, lineId };
+          choose(pick, "create");
+          return;
+        }
+        const pick: WhatPick =
+          lineId === null
+            ? { kind: "none" }
+            : {
+                kind: "line",
+                lineId,
+                due: likely.some((l) => l.line.id === lineId && l.due),
+                planned: frozen.planned.get(lineId) ?? 0,
+              };
+        choose(pick, keyOf(pick));
+      }}
+    />
+  ) : null;
 
   const content = (
     <>
@@ -798,26 +1121,17 @@ function AddForm({
       >
         {body}
       </div>
-      {keypad ? (
+      {twoStep && step === "amount" ? (
         <Keypad
           onKey={onKey}
-          onSave={() => void save()}
-          saveLabel={edit ? "Enregistrer les modifications" : "Enregistrer"}
-          saveDisabled={!online}
+          onSave={onNext}
+          saveLabel={known ? "Enregistrer" : "Suivant"}
+          saveIcon={known || edit ? "check" : "arrow_forward"}
+          saveDisabled={known && !online}
           saving={saving}
         />
       ) : null}
-      <LinePickerDialog
-        open={picker}
-        data={data}
-        mode={mode}
-        planned={frozen.planned}
-        onClose={() => setPicker(false)}
-        onPick={(lineId) => {
-          setPicker(false);
-          update(selectLine(draft, lineId, ctx));
-        }}
-      />
+      {lineSheet}
       <DiscardDialog
         open={confirmLeave}
         onContinue={() => setConfirmLeave(false)}
@@ -851,6 +1165,25 @@ function AddForm({
       {content}
     </AddDialog>
   );
+}
+
+/** Whether a first row still fits the mode after a type switch. */
+function pickFits(
+  pick: WhatPick,
+  mode: ReturnType<typeof modeOf>,
+  data: AddData,
+): boolean {
+  const lineId =
+    pick.kind === "line"
+      ? pick.lineId
+      : pick.kind === "name"
+        ? pick.memory.lineId
+        : pick.kind === "create"
+          ? pick.lineId
+          : null;
+  if (lineId === null) return true;
+  const line = data.lines.find((l) => l.id === lineId);
+  return line !== undefined && lineFits(line, mode);
 }
 
 /** Add's container over the page: a native modal dialog, full screen below 600px. */
@@ -959,12 +1292,4 @@ function withCurrent(
   return account
     ? [...options, { value: account.id, label: account.name }]
     : options;
-}
-
-/** Each line's due date this month (the chips' spoken state). */
-function dueDatesOf(data: AddData): Map<Id, IsoDate | null> {
-  const month = budgetMonthOf(data.today, data.rules);
-  return new Map(
-    planFor(month, planContextOf(data)).map((p) => [p.line.id, p.dueDate]),
-  );
 }
