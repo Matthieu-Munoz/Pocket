@@ -446,3 +446,19 @@ Merge, fix what the reviewers left (one worktree each, test first), `pnpm verify
 - Green: local CI with Docker on `76fa007`; web E2E with axe for the three web gate items (_soit 140 €_ and Plan's totals; a line from a group opens on it; a named expense in Activity, its detail and search, a plain one unchanged); offline equals online for Courses on Wednesdays and a queued Pharmacie 💊.
 - Not run: the emulator checks of the gate (Courses on _Mercredi_ on Plan and Accueil, the forms at 360 dp, airplane mode). Mobile-keyboard's MK4 pass covered every form in wave A; the round's new Android screens (_Jour_, the name row, the emoji sheet) have unit tests only.
 - Waiting on the owner: the go for push, merge, deploy and APK, and the three questions in _Outcome of wave A_.
+
+### Shipped (10 December, on the owner's word: "Ship without it")
+
+**Merged:** `phase-45` pushed and `main` fast-forwarded to `42a1144` (the gate's CI ran on `76fa007`; only this plan changed since).
+
+**Deployed** (10 December, 13:35 Paris):
+
+- **Before:** a standalone backup first (`/opt/pocket-backups/pocket-20261210-123348.sql.gz`): 13 transactions, 10 lines, 3 accounts, 1 pot, 0 pending transfers, 16 `sync_ops`, 5 migrations.
+- **Deploy of `42a1144`** from a clean worktree: `deploy/deploy.sh` tagged the running images `:previous`, built, backed up, migrated (`0005_week_day_and_expense_names`: nullable columns and one check) and recreated the web container healthy; `/api/health` reports `{"status":"ok","db":"ok","version":"42a1144"}`.
+- **After:** 6 migrations, every row count unchanged; `week_day`, `name` and `emoji` exist and are null on every row; `lines_week_day_check` is in place. `/`, `/plan`, `/activity`, `/add`, `/accounts`, `/api/bootstrap` and `/api/months/2026-12/summary` answer 200, the bootstrap carries `weekDay`, `name` and `emoji`, and the web logs show no errors. Rollback: retag `pocket-web:previous` and `pocket-migrate:previous` (deploy/README.md).
+
+**APK:** built from `42a1144` by `deploy/publish-apk.sh` in the clean worktree (45 MB; the first try failed because the fresh worktree had no `node_modules`), published at `https://pocket.matthieu-mnz.fr/pocket.apk`; the served file's SHA-256 matches the build (`36535c7a4aeb5701…`) and its bundle's API host is `https://pocket.matthieu-mnz.fr`.
+
+**Not checked, at the owner's word:** the emulator checks of the gate. They are on the roadmap under Phase 5, _Carried from the owner test round_, with the three questions for the owner, the wave nits and the Expo patch updates.
+
+**Cleaned up:** the eight lane worktrees with `lane.sh rm` (databases dropped, branches kept) and the ten workflow worktrees of waves A and B (all merged).
