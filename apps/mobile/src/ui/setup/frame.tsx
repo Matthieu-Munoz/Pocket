@@ -22,13 +22,13 @@ import {
   useState,
 } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/data/api";
 import type { LocalData } from "@/data/local";
 import { refresh } from "@/data/sync";
 import { textStyle } from "../fonts";
 import { FormError } from "../plan/FormError";
 import { writeErrorMessage } from "../plan/useOnline";
+import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { ScreenScrollView } from "../system/Screen";
@@ -144,7 +144,6 @@ export function StepLayout({
   children: ReactNode;
 }) {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
   const { step, steps, help, skipped, online } = useSetup();
   const index = steps.indexOf(step) + 1;
   const progress = stepLabel(step, steps);
@@ -180,18 +179,9 @@ export function StepLayout({
         {errorBox}
         <View style={styles.body}>{children}</View>
       </ScreenScrollView>
-      <View
-        style={[
-          styles.bottom,
-          {
-            paddingBottom: space[4] + insets.bottom,
-            backgroundColor: colors.surface,
-            borderTopColor: colors.outlineVariant,
-          },
-        ]}
-      >
+      <BottomBar divider gap={space[3]}>
         {bottom}
-      </View>
+      </BottomBar>
     </>
   );
 }
@@ -242,12 +232,6 @@ const styles = StyleSheet.create({
   },
   title: { marginTop: space[6] },
   body: { marginTop: space[4], gap: space[4] },
-  bottom: {
-    paddingHorizontal: space[4],
-    paddingTop: space[3],
-    gap: space[3],
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
   buttons: { flexDirection: "row", alignItems: "center" },
   spacer: { flex: 1 },
 });

@@ -29,6 +29,10 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import {
+  KeyboardAwareScrollView,
+  type KeyboardAwareScrollViewRef,
+} from "react-native-keyboard-controller";
 import Animated, {
   interpolateColor,
   ReduceMotion,
@@ -47,6 +51,7 @@ import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { IconButton } from "./IconButton";
+import { fieldClearance, keyboardExtraSpace } from "./keyboard";
 import { PocketHost } from "./PocketHost";
 import {
   BAR_SPRING,
@@ -94,6 +99,9 @@ type ScreenScroll = {
   bottomPadding: number | null;
   /** The main scroll view, for the dock's reselect. */
   scroller: { current: ScrollViewInstance | null };
+  /** The pinned bar's height (`BottomBar`), 0 when the screen has none. */
+  bar: number;
+  setBar: (height: number) => void;
 };
 
 const ScreenScrollContext = createContext<ScreenScroll | null>(null);
@@ -101,6 +109,14 @@ const ScreenScrollContext = createContext<ScreenScroll | null>(null);
 /** The screen's scroll offset (headers collapse on it). */
 export function useScreenScrollY(): SharedValue<number> | null {
   return useContext(ScreenScrollContext)?.scrollY ?? null;
+}
+
+/**
+ * Where `BottomBar` reports its height, so the screen's scroll view keeps
+ * the focused field above it; null outside a `Screen`.
+ */
+export function useBottomBarReport(): ((height: number) => void) | null {
+  return useContext(ScreenScrollContext)?.setBar ?? null;
 }
 
 export function Screen({
@@ -121,6 +137,7 @@ export function Screen({
   const scrolled = useSharedValue(0);
   const scroller = useRef<ScrollViewInstance | null>(null);
   const padding = useContentPadding(tab ?? "accounts");
+  const [bar, setBar] = useState(0);
 
   useReselect(tab ?? null, () => {
     if (!tab) return;
@@ -152,8 +169,14 @@ export function Screen({
   }));
 
   const scroll = useMemo<ScreenScroll>(
-    () => ({ scrollY, bottomPadding: tab ? padding : null, scroller }),
-    [scrollY, tab, padding],
+    () => ({
+      scrollY,
+      bottomPadding: tab ? padding : null,
+      scroller,
+      bar,
+      setBar,
+    }),
+    [scrollY, tab, padding, bar],
   );
 
   const titleStyle = textStyle("titleLarge");
@@ -244,7 +267,11 @@ export type ScreenScrollViewProps = Omit<
 /**
  * The screen's main scroll view: it drives the top bar (colour, and the
  * tabs' headers), and on a tab it ends with the dock's padding
- * (`contentBottomPadding`) and answers the dock's reselect.
+ * (`contentBottomPadding`) and answers the dock's reselect. It is keyboard
+ * aware (patterns § Keyboard and IME): a focused field scrolls to end
+ * `space.4` above the keyboard, or above the screen's `BottomBar` riding on
+ * it, and while the keyboard is up the content scrolls past it, so the last
+ * rows (Activity's search results) can be reached. Callers pass nothing.
  */
 export function ScreenScrollView({
   children,
@@ -258,6 +285,7 @@ export function ScreenScrollView({
   onScrollY?: (y: number, contentHeight: number, viewport: number) => void;
 }) {
   const screen = useContext(ScreenScrollContext);
+  const insets = useSafeAreaInsets();
   const focused = useIsFocused();
   const [dragged, setDragged] = useState(false);
   useEffect(() => {
@@ -299,32 +327,34 @@ export function ScreenScrollView({
     screen?.bottomPadding != null
       ? { paddingBottom: screen.bottomPadding }
       : null;
+  const clearance = { bar: screen?.bar ?? 0, bottom: insets.bottom };
+  const scroll = {
+    ...rest,
+    ...indicator,
+    ref: setRef as Ref<KeyboardAwareScrollViewRef>,
+    bottomOffset: fieldClearance(clearance),
+    extraKeyboardSpace: keyboardExtraSpace(clearance),
+    // Reanimated's worklet handler: its ScrollView (the one the keyboard
+    // aware view renders) takes it as onScroll.
+    onScroll: onScroll as unknown as ScrollViewProps["onScroll"],
+    scrollEventThrottle: 16,
+  };
   if (stickyHeaderIndices) {
     // Sticky rows must be the scroll view's direct children: no wrapper.
     return (
-      <Animated.ScrollView
-        {...rest}
-        {...indicator}
-        ref={setRef}
+      <KeyboardAwareScrollView
+        {...scroll}
         contentContainerStyle={[contentContainerStyle, padding]}
         stickyHeaderIndices={stickyHeaderIndices}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
       >
         {children}
-      </Animated.ScrollView>
+      </KeyboardAwareScrollView>
     );
   }
   return (
-    <Animated.ScrollView
-      {...rest}
-      {...indicator}
-      ref={setRef}
-      onScroll={onScroll}
-      scrollEventThrottle={16}
-    >
+    <KeyboardAwareScrollView {...scroll}>
       <View style={[contentContainerStyle, padding]}>{children}</View>
-    </Animated.ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 

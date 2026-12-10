@@ -1,0 +1,59 @@
+// The pinned bar of a full-screen form (pocket-controls § Buttons: the
+// primary button full width, pinned at the bottom above the IME inset;
+// patterns § Keyboard and IME). It sits under the screen's scroll view and
+// rides on the keyboard while it is up; its bottom inset padding then goes
+// behind the keyboard, which covers the navigation bar edge to edge. It
+// tells the screen its height, so the scroll view keeps the focused field
+// above it (`ScreenScrollView`).
+import { space } from "@pocket/tokens";
+import { type ReactNode, useEffect } from "react";
+import { StyleSheet, View } from "react-native";
+import { KeyboardStickyView } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "../theme";
+import { useBottomBarReport } from "./Screen";
+
+export function BottomBar({
+  divider = false,
+  gap = space[2],
+  children,
+}: {
+  /** A hairline `outlineVariant` above the bar (setup's steps). */
+  divider?: boolean;
+  /** Between the bar's rows (a button and a note under it). */
+  gap?: number;
+  children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const report = useBottomBarReport();
+  // Gone with the bar: the scroll view no longer keeps room for it.
+  useEffect(() => () => report?.(0), [report]);
+  return (
+    <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }}>
+      <View
+        onLayout={(e) => report?.(e.nativeEvent.layout.height)}
+        style={[
+          styles.bar,
+          {
+            gap,
+            paddingBottom: space[4] + insets.bottom,
+            backgroundColor: colors.surface,
+          },
+          divider
+            ? {
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderTopColor: colors.outlineVariant,
+              }
+            : null,
+        ]}
+      >
+        {children}
+      </View>
+    </KeyboardStickyView>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { paddingHorizontal: space[4], paddingTop: space[3] },
+});
