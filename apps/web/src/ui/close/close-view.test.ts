@@ -1,0 +1,300 @@
+import {
+  type Cents,
+  closePreview,
+  closeSnapshot,
+  type Id,
+  type MonthClose,
+  type MonthKey,
+} from "@pocket/shared";
+import {
+  exampleIds,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
+import { describe, expect, it } from "vitest";
+// The engine's test kit isn't exported from @pocket/shared; its novembre rows
+// are month-close.md's example (as the close service's tests read them).
+import {
+  inputOf,
+  NOV,
+  worldWithNovembre,
+} from "../../../../../packages/shared/src/engine/close.testkit";
+import {
+  type ClosePot,
+  closeHeroLink,
+  closeTable,
+  differenceText,
+  heroBreakdownHref,
+  keptOrSentText,
+  leftoverChoiceView,
+  potsLastUsedFirst,
+  stepsOf,
+} from "./close-view";
+
+const L = exampleIds.lines;
+const P = exampleIds.pots;
+const lines = exampleWorld.lines;
+/** Compares text with plain spaces (the views use no-break ones). */
+const s = (v: unknown): unknown =>
+  JSON.parse(JSON.stringify(v ?? null).replace(/[\u00a0\u202f]/g, " "));
+
+/** Novembre as on 5 December, Électricité validated at 71,20 € (the example). */
+const preview = closePreview(
+  inputOf(worldWithNovembre({ reopened: true }), NOV),
+  [{ lineId: L.electricite, resolution: "validated", amount: 7120 as Cents }],
+);
+
+const voyage: ClosePot = {
+  id: P.voyage as Id,
+  name: "Voyage",
+  available: 167360 as Cents,
+  targetAmount: 300000 as Cents,
+};
+const provision: ClosePot = {
+  id: P.provision as Id,
+  name: "Provision assurance auto",
+  available: 11668 as Cents,
+  targetAmount: null,
+};
+
+describe("the close table (month-close.md § Web layout, Close line row)", () => {
+  const table = closeTable(closeSnapshot(preview), lines, NOV);
+
+  it("kinds in plan order, real (ink) and planned (pencil), then Hors plan", () => {
+    expect(
+      s(
+        s(table.kinds.map((k) => [k.label, k.real, k.planned, k.headingLevel])),
+      ),
+    ).toEqual([
+      ["Revenus", "2 580,00 €", "2 580 €", 3],
+      ["Charges", "1 191,68 €", "1 188,48 €", 3],
+      ["Dépenses courantes", "390,70 €", "475 €", 3],
+      ["Épargne", "329,17 €", "329,17 €", 3],
+    ]);
+    expect(s(table.unplanned)).toEqual({
+      label: "Hors plan",
+      real: "512,05 €",
+      meta: "6 dépenses",
+    });
+  });
+
+  it("shows lines that differ, every spending line and rollover lines; the rest waits under Toutes les lignes", () => {
+    const charges = table.kinds.find((k) => k.label === "Charges");
+    expect(charges?.shown.map((r) => r.name)).toEqual(["Électricité"]);
+    expect(charges?.hidden.length).toBeGreaterThan(0);
+    const spending = table.kinds.find((k) => k.label === "Dépenses courantes");
+    expect(spending?.hidden).toEqual([]);
+    expect(
+      s(
+        s(
+          spending?.shown.map((r) => [r.name, r.real, r.planned, r.difference]),
+        ),
+      ),
+    ).toEqual([
+      ["Courses", "141,30 €", "150 €", "8,70 € de moins que prévu"],
+      ["Carburant", "72,00 €", "80 €", "8 € de moins que prévu"],
+      ["Sorties", "48,50 €", "60 €", "11,50 € de moins que prévu"],
+      ["Coiffeur", "–", "25 €", "Rien dépensé"],
+      ["Animaux", "38,90 €", "40 €", "1,10 € de moins que prévu"],
+      ["Cadeaux", "90,00 €", "120 €", "30 € reportés sur décembre"],
+    ]);
+    expect(spending?.shown.find((r) => r.name === "Cadeaux")?.icon).toBe(
+      "redo",
+    );
+    expect(table.hiddenCount).toBeGreaterThan(0);
+  });
+
+  it("each row links to Activity for its line and month", () => {
+    const courses = table.kinds
+      .flatMap((k) => k.shown)
+      .find((r) => r.name === "Courses");
+    expect(courses?.href).toBe(
+      `/activity?month=2026-11&from=2026-11-05&to=2026-12-04&line=${L.courses}`,
+    );
+    expect(table.unplannedHref).toBe(
+      "/activity?month=2026-11&from=2026-11-05&to=2026-12-04&unplanned=1",
+    );
+  });
+
+  it("a totals-only snapshot shows the kinds without lines", () => {
+    const octobre = exampleWorld.closes.find((c) => c.month === "2026-10");
+    if (!octobre) throw new Error("no octobre close");
+    const t = closeTable(
+      { ...octobre.snapshot, lines: [] },
+      lines,
+      "2026-10" as MonthKey,
+    );
+    expect(t.kinds.every((k) => k.shown.length === 0)).toBe(true);
+    expect(t.hiddenCount).toBe(0);
+  });
+});
+
+describe("differences in words (pocket-components § Close line row)", () => {
+  const row = (
+    kind: "spending" | "bill",
+    planned: number,
+    actual: number,
+    rolloverCarry = 0,
+  ) => ({
+    lineId: L.courses as Id,
+    kind,
+    planned: planned as Cents,
+    actual: actual as Cents,
+    rolloverCarry: rolloverCarry as Cents,
+  });
+  it("more, less, as planned, nothing spent, rollover both ways", () => {
+    expect(s(differenceText(row("bill", 6800, 7120), NOV).text)).toBe(
+      "3,20 € de plus que prévu",
+    );
+    expect(s(differenceText(row("bill", 6800, 6800), NOV).text)).toBe(
+      "Comme prévu",
+    );
+    expect(s(differenceText(row("spending", 2500, 0), NOV).text)).toBe(
+      "Rien dépensé",
+    );
+    expect(
+      s(s(differenceText(row("spending", 12000, 13000, -1000), NOV))),
+    ).toEqual({
+      text: "10 € en moins sur décembre",
+      icon: "redo",
+    });
+  });
+});
+
+describe("the leftover choice (pocket-components § Leftover choice)", () => {
+  it("positive: Mettre dans une poche, then Garder pour décembre; nothing pre-selected", () => {
+    const view = leftoverChoiceView({
+      leftover: 12640 as Cents,
+      alreadySent: null,
+      month: NOV,
+      pots: [voyage],
+    });
+    expect(s(view.title)).toBe("Que faire des 126,40 € ?");
+    expect(
+      s(s(view.options.map((o) => [o.value, o.label, o.consequence]))),
+    ).toEqual([
+      [
+        "pot",
+        "Mettre dans une poche",
+        "Un virement à faire du compte courant vers la poche.",
+      ],
+      [
+        "carry",
+        "Garder pour décembre",
+        "126,40 € de plus à dépenser en décembre.",
+      ],
+    ]);
+    expect(s(view.potLine(voyage))).toBe("Voyage : 1 800,00 € sur 3 000 €");
+  });
+
+  it("negative: Garder first, then Couvrir avec une poche; a short pot covers what it has", () => {
+    const view = leftoverChoiceView({
+      leftover: -15000 as Cents,
+      alreadySent: null,
+      month: NOV,
+      pots: [voyage, provision],
+    });
+    expect(s(view.title)).toBe("Comment couvrir ces 150 € ?");
+    expect(s(view.options.map((o) => o.label))).toEqual([
+      "Garder pour décembre",
+      "Couvrir avec une poche",
+    ]);
+    expect(s(view.options[0]?.consequence)).toBe(
+      "150 € de moins à dépenser en décembre.",
+    );
+    expect(s(view.potLine(provision))).toBe(
+      "La poche Provision assurance auto couvre 116,68 €, les 33,32 € restants sont gardés pour décembre.",
+    );
+    expect(s(view.potLine(voyage))).toBeNull();
+  });
+
+  it("zero: Rien à reporter, no choice", () => {
+    const view = leftoverChoiceView({
+      leftover: 0 as Cents,
+      alreadySent: null,
+      month: NOV,
+      pots: [voyage],
+    });
+    expect(s(view.title)).toBe("Rien à reporter.");
+    expect(view.options).toEqual([]);
+  });
+
+  it("no pots: the pot option is disabled with Crée d’abord une poche", () => {
+    const view = leftoverChoiceView({
+      leftover: 12640 as Cents,
+      alreadySent: null,
+      month: NOV,
+      pots: [],
+    });
+    expect(view.options[0]).toMatchObject({
+      value: "pot",
+      disabled: true,
+      note: "Crée d’abord une poche",
+    });
+  });
+
+  it("a reclose after a done transfer chooses only the difference", () => {
+    const view = leftoverChoiceView({
+      leftover: 13640 as Cents,
+      alreadySent: { potId: P.voyage as Id, amount: 12640 as Cents },
+      month: NOV,
+      pots: [voyage],
+    });
+    expect(s(view.alreadySent)).toBe(
+      "Déjà mis dans la poche Voyage : 126,40 €",
+    );
+    expect(view.amount).toBe(1000);
+    expect(s(view.title)).toBe("Que faire des 10 € ?");
+  });
+});
+
+describe("the closed summary's leftover line", () => {
+  const close = exampleWorld.closes.find((c) => c.month === NOV) as MonthClose;
+  it("Mis dans la poche Voyage / Gardé pour décembre : 126,40 €", () => {
+    expect(s(keptOrSentText(close, [voyage]))).toBe("Mis dans la poche Voyage");
+    expect(
+      s(s(keptOrSentText({ ...close, leftoverChoice: { kind: "carry" } }, []))),
+    ).toBe("Gardé pour décembre : 126,40 €");
+    expect(keptOrSentText({ ...close, leftoverChoice: null }, [])).toBeNull();
+  });
+});
+
+describe("pots for the select", () => {
+  it("the pot the last close used first", () => {
+    expect(
+      potsLastUsedFirst([provision, voyage], P.voyage as Id).map((p) => p.id),
+    ).toEqual([P.voyage, P.provision]);
+    expect(
+      potsLastUsedFirst([provision, voyage], null).map((p) => p.id),
+    ).toEqual([P.provision, P.voyage]);
+  });
+});
+
+describe("steps", () => {
+  it("three with due items, two without", () => {
+    expect(stepsOf(1)).toEqual([
+      "Toujours à valider",
+      "Lignes",
+      "Reste du mois",
+    ]);
+    expect(stepsOf(0)).toEqual(["Lignes", "Reste du mois"]);
+  });
+});
+
+describe("Home's links to the close (home.md § States)", () => {
+  const nov = "2026-11" as MonthKey;
+  it("a past open month: Clôturer novembre; a closed one: Voir la clôture", () => {
+    expect(closeHeroLink("pastOpen", nov)).toEqual({
+      label: "Clôturer novembre",
+      href: "/close/2026-11",
+    });
+    expect(closeHeroLink("closed", nov)).toEqual({
+      label: "Voir la clôture",
+      href: "/close/2026-11",
+    });
+    expect(closeHeroLink("current", nov)).toBeNull();
+    expect(closeHeroLink("future", nov)).toBeNull();
+  });
+  it("the breakdown's close rows open the close", () => {
+    expect(heroBreakdownHref(nov)).toBe("/close/2026-11");
+  });
+});
