@@ -45,6 +45,7 @@ import {
   type Transaction,
   type TransactionUpsert,
 } from "@pocket/shared";
+import { withLateChanges } from "./close";
 import { type QueuedOp, type QueueState, txIdOf } from "./queue";
 
 export type Delivery = "sent" | "queued" | "failed";
@@ -391,10 +392,15 @@ function skipped(b: BootstrapResponse, queue: QueueState): LineOverride[] {
   return overrides;
 }
 
+/**
+ * `today` (the phone's) gives the open month a queued op's late change is
+ * carried into (close.ts, `withLateChanges`).
+ */
 export function applyQueue(
   bootstrap: BootstrapResponse,
   queue: QueueState,
   engine: BalanceEngine = ENGINE,
+  today: IsoDate = bootstrap.today,
 ): LocalData {
   const w: Working = {
     txs: new Map(bootstrap.transactions.map((t) => [t.id, t])),
@@ -507,7 +513,7 @@ export function applyQueue(
     moved(pot, transactions, pendingTransfers),
   );
 
-  return {
+  const local: LocalData = {
     ...bootstrap,
     accounts,
     pots: potsNow,
@@ -517,4 +523,5 @@ export function applyQueue(
     delivery,
     failures,
   };
+  return { ...local, carried: withLateChanges(bootstrap, local, today) };
 }

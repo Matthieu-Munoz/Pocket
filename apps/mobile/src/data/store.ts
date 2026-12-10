@@ -31,6 +31,9 @@ import {
   accountCorrectRequestSchema,
   type BootstrapResponse,
   type Cents,
+  type CloseRequest,
+  type CloseResponse,
+  closeRequestSchema,
   DEVICE_MESSAGES,
   type DueSkipRequest,
   type DueValidateRequest,
@@ -50,12 +53,14 @@ import {
   pendingTransferDoneSchema,
   pendingTransferPatchSchema,
   planMoveRequestSchema,
+  type ReopenResponse,
   SYNC_BATCH_MAX,
   type SyncResult,
   syncOpSchema,
   type TransactionUpsert,
   transactionUpsertSchema,
 } from "@pocket/shared";
+import { reopenedTransfers, withClose, withReopen } from "./close";
 import {
   applyResults,
   discardFailed,
@@ -80,6 +85,7 @@ import {
   unfailOps,
 } from "./queue";
 import { emptyQueue, type Storage } from "./storage";
+import { deviceToday } from "./today";
 import { applyQueue, type BalanceEngine, ENGINE, type LocalData } from "./view";
 
 const RETRY_DELAYS = [5_000, 30_000, 120_000];
@@ -163,6 +169,8 @@ export type StoreApi = Pick<
   | "transfersDelete"
   | "transfersRestore"
   | "accountsCorrect"
+  | "closeMonth"
+  | "reopenMonth"
 >;
 
 export type DataStoreDeps = {
@@ -243,6 +251,14 @@ export type DataStore = {
     today: IsoDate;
   }): Promise<{ transactionId: Id | null; queuedOffline: boolean }>;
   /** Connected, and the last sync reached the server. */
+  /**
+   * Closes the month (online only: throws the network `ApiError` offline,
+   * _Disponible en ligne_). What is queued is sent first; the answer (the
+   * close, its carries, its pending transfer) is in the cache at once.
+   */
+  closeMonth(month: MonthKey, body: CloseRequest): Promise<CloseResponse>;
+  /** Reopens the month (online only, the queue sent first); its close's effects leave the cache at once. */
+  reopenMonth(month: MonthKey): Promise<ReopenResponse>;
   isOnline(): boolean;
   /** _Réessayer_ on a failed row: its failed ops go again (storage is read and saved first, offline too). */
   retryFailed(id: Id): Promise<void>;
@@ -468,7 +484,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     if (loaded && cache) {
       if (memo?.cache === cache && memo.queue === queue) data = memo.data;
       else {
-        data = applyQueue(cache, queue, engine);
+        data = applyQueue(cache, queue, engine, deviceToday(now()));
         memo = { cache, queue, data };
       }
     }
@@ -846,7 +862,12 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       delivery: _delivery,
       failures: _failures,
       ...folded
-    } = applyQueue(cache, { pending: [], sent: ops, parked: null }, engine);
+    } = applyQueue(
+      cache,
+      { pending: [], sent: ops, parked: null },
+      engine,
+      deviceToday(now()),
+    );
     cache = folded;
     const saved = await storage.saveCache(folded).then(
       () => true,
@@ -876,6 +897,26 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     await foldSent(landed);
     await patchCache((c) => withPending(c, pendingTransfer, engine ?? ENGINE));
     return pendingTransfer;
+  }
+
+  /**
+   * A close or a reopen: online only; what is queued lands first (so the
+   * close counts it), the ops acknowledged before the route ran are folded
+   * into the cache, then the answer patches it.
+   */
+  async function writeClose<T>(
+    call: () => Promise<T>,
+    patch: (cached: BootstrapResponse, answer: T) => BootstrapResponse,
+  ): Promise<T> {
+    await start();
+    if (!isOnline()) throw offlineError();
+    await syncNow();
+    if (!isOnline()) throw offlineError();
+    const landed = new Set(queue.sent.map((o) => o.op.opId));
+    const answer = await call();
+    await foldSent(landed);
+    await patchCache((c) => patch(c, answer));
+    return answer;
   }
 
   /**
@@ -1134,6 +1175,32 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       );
       await mutate((q, ctx) => enqueueUpsert(q, transactionId, upsert, ctx));
       return { transactionId, queuedOffline: true };
+    },
+
+    closeMonth(month, body) {
+      const request = checked(closeRequestSchema.safeParse(body));
+      const balances = engine ?? ENGINE;
+      return writeClose(
+        () => api.closeMonth({ params: { month }, body: request }),
+        (c, answer) => {
+          const closed = withClose(c, answer);
+          return answer.pendingTransfer
+            ? withPending(closed, answer.pendingTransfer, balances)
+            : closed;
+        },
+      );
+    },
+
+    reopenMonth(month) {
+      const balances = engine ?? ENGINE;
+      return writeClose(
+        () => api.reopenMonth({ params: { month } }),
+        (c, { close }) =>
+          reopenedTransfers(c, close).reduce(
+            (next, row) => withPending(next, row, balances),
+            withReopen(c, close),
+          ),
+      );
     },
 
     isOnline,

@@ -202,6 +202,8 @@ function fakeServer() {
     transfersUpdate: vi.fn(),
     transfersDelete: vi.fn(),
     transfersRestore: vi.fn(),
+    closeMonth: vi.fn(),
+    reopenMonth: vi.fn(),
     accountsCorrect: vi.fn(),
   };
 
