@@ -205,24 +205,47 @@ describe("a named expense's detail (activity.md § Transaction detail)", () => {
     expect(emojiOnly.kind).toBe("Dépense, mardi 8 décembre");
   });
 
-  it("with a line: the line's title, a read-only row Nom under Description", () => {
+  it("with a line: its name as the title, its emoji in the group's circle, a read-only row Ligne (quick add)", () => {
     const detail = transactionDetail(
-      named({ lineId: ids.lines.animaux, description: "Vermifuge" }),
+      named({
+        lineId: ids.lines.courses,
+        description: "Pour Léa",
+        name: "Carrefour",
+        emoji: "🛒",
+      }),
       ctx,
     );
-    expect(detail.title).toBe("Animaux");
+    expect(detail.title).toBe("Carrefour");
+    expect(detail.avatar).toMatchObject({ kind: "group", emoji: "🛒" });
     expect(detail.kind).toBe("Dépense, mardi 8 décembre");
     expect(detail.rows.map((r) => r.key)).toEqual([
+      "line",
       "account",
       "description",
-      "name",
     ]);
-    expect(detail.rows[2]).toEqual({
-      key: "name",
+    expect(detail.rows[0]).toEqual({
+      key: "line",
       icon: "label",
-      label: "Nom",
-      value: "Pharmacie",
+      label: "Ligne",
+      value: "Courses",
     });
+  });
+
+  it("an old row with a line and no name: the line's title, no Ligne row", () => {
+    const detail = transactionDetail(byId(T.croquettes), ctx);
+    expect(detail.title).toBe("Animaux");
+    expect(detail.rows.map((r) => r.key)).not.toContain("line");
+    expect(detail.avatar).toMatchObject({ kind: "group", emoji: null });
+  });
+
+  it("a named income with no line keeps Revenu (names on income, K1)", () => {
+    const detail = transactionDetail(
+      named({ type: "income", name: "Vinted", emoji: "👕" }),
+      ctx,
+    );
+    expect(detail.title).toBe("Vinted");
+    expect(detail.avatar).toEqual({ kind: "unplanned", emoji: "👕" });
+    expect(detail.kind).toBe("Revenu, mardi 8 décembre");
   });
 });
 
