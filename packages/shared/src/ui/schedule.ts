@@ -18,8 +18,15 @@ import {
   addMonths,
   budgetMonthRange,
   type MonthStartRule,
+  occurrencesOfWeekday,
 } from "../engine/calendar";
-import { capitalize, formatMonth, monthName } from "../format/dates";
+import { weeklyBase } from "../engine/schedule";
+import {
+  capitalize,
+  formatMonth,
+  monthName,
+  weekDayName,
+} from "../format/dates";
 import { formatMoney, spokenMoney } from "../format/money";
 import type { Cents } from "../money";
 
@@ -29,6 +36,7 @@ export type ScheduleLine = Pick<
   | "kind"
   | "amount"
   | "frequency"
+  | "weekDay"
   | "anchorMonth"
   | "dueDay"
   | "startMonth"
@@ -55,6 +63,37 @@ export const FREQUENCY_LABELS: Record<Frequency, string> = {
   yearly: "Tous les ans",
   once: "Une seule fois",
 };
+
+/** 09-content § Screen copy, the line editor's _Jour_ select (weekly lines). */
+export const WEEK_DAY_OPTIONS: readonly {
+  value: number | null;
+  label: string;
+}[] = [
+  { value: null, label: "Pas de jour fixe" },
+  ...[1, 2, 3, 4, 5, 6, 7].map((value) => ({
+    value,
+    label: capitalize(weekDayName(value)),
+  })),
+];
+
+/**
+ * A weekly line's day, or null: no day, or not a weekly line (an editor draft
+ * can keep a day while its frequency changes; the API clears it on save). A
+ * draft built from a form without the field reads as no day.
+ */
+function weeklyDay(
+  line: Pick<ScheduleLine, "frequency" | "weekDay">,
+): number | null {
+  return line.frequency === "weekly" ? (line.weekDay ?? null) : null;
+}
+
+/** _Chaque mercredi_ for a weekly line with a day, else the glossary option. */
+function frequencyLabel(line: ScheduleLine): string {
+  const day = weeklyDay(line);
+  return day === null
+    ? FREQUENCY_LABELS[line.frequency]
+    : `Chaque ${weekDayName(day)}`;
+}
 
 const EVERY: Partial<Record<Frequency, number>> = {
   every2: 2,
@@ -160,7 +199,7 @@ export function scheduleSegments(
   opts: { alwaysStart?: boolean } = {},
 ): ScheduleSegment[] {
   const segments: ScheduleSegment[] = [
-    { kind: "frequency", text: FREQUENCY_LABELS[line.frequency] },
+    { kind: "frequency", text: frequencyLabel(line) },
   ];
   const months = monthsSegment(line, ctx.current);
   if (months) segments.push({ kind: "months", text: months });
@@ -213,7 +252,9 @@ export function scheduleSummary(
 /**
  * The editor's live sentence: _780 € tous les mois, prélevé le 5,
  * automatique, à partir de janvier_; weekly lines convert to the month shown
- * (_35 € chaque semaine, soit 155 € en décembre_); a set-aside bill says
+ * through `weeklyBase`, as the plan does (_35 € chaque semaine, soit 155 € en
+ * décembre_), and count their day when they have one (_35 € chaque mercredi,
+ * soit 140 € en décembre (4 mercredis)_); a set-aside bill says
  * _350 € tous les ans en juillet, payé par la provision_.
  */
 export function editorSummary(
@@ -221,11 +262,17 @@ export function editorSummary(
   ctx: ScheduleContext & { rules: MonthStartRule[] },
 ): string {
   const amount = formatMoney(line.amount);
-  const frequency = FREQUENCY_LABELS[line.frequency].toLowerCase();
+  const frequency = frequencyLabel(line).toLowerCase();
   if (line.frequency === "weekly") {
-    const { days } = budgetMonthRange(ctx.month, ctx.rules);
-    const monthly = Math.round((line.amount * days) / 7);
-    return `${amount} ${frequency}, soit ${formatMoney(monthly)} en ${monthWords(ctx.month, ctx.current)}`;
+    const weekDay = weeklyDay(line);
+    const range = budgetMonthRange(ctx.month, ctx.rules);
+    const monthly = weeklyBase({ amount: line.amount, weekDay }, range);
+    const sentence = `${amount} ${frequency}, soit ${formatMoney(monthly)} en ${monthWords(ctx.month, ctx.current)}`;
+    if (weekDay === null) return sentence;
+    const count = occurrencesOfWeekday(range, weekDay);
+    // French: 0 and 1 take the singular (_1 dimanche_, _4 mercredis_).
+    const days = `${weekDayName(weekDay)}${count > 1 ? "s" : ""}`;
+    return `${sentence} (${count} ${days})`;
   }
   if (line.kind === "bill" && line.paidFromPotId !== null) {
     const months = monthsSegment(line, ctx.current);
@@ -238,8 +285,13 @@ export function editorSummary(
 }
 
 /** _35 € par semaine_: a weekly line's meta in Plan. */
-export function weeklyMeta(amount: Cents): string {
-  return `${formatMoney(amount)} par semaine`;
+export function weeklyMeta(amount: Cents, weekDay: number | null): string {
+  return `${formatMoney(amount)} ${weeklyWords(weekDay)}`;
+}
+
+/** _par semaine_, with a day _chaque mercredi_: after a weekly amount, shown or spoken. */
+function weeklyWords(weekDay: number | null): string {
+  return weekDay === null ? "par semaine" : `chaque ${weekDayName(weekDay)}`;
 }
 
 /** _780 € d’habitude_: an overridden month's meta. */
@@ -294,7 +346,7 @@ export function lineMeta(row: PlanLineText, ctx: ScheduleContext): LineMeta {
     const icons: LineMetaIcon[] = ["view_week"];
     if (row.override !== null) icons.push("edit_calendar");
     return {
-      text: weeklyMeta(line.amount),
+      text: weeklyMeta(line.amount, weeklyDay(line)),
       segments: null,
       icons: [...icons, ...flags],
     };
@@ -339,7 +391,8 @@ export function maxDrop(meta: LineMeta): number {
 /**
  * The row's one spoken sentence (plan.md § Accessibility, R27):
  * _Loyer, 780 euros prévus, tous les mois, prélevé le 5, automatique._
- * Weekly: _Courses, 155 euros prévus, 35 euros par semaine._
+ * Weekly: _Courses, 155 euros prévus, 35 euros par semaine._ With a day:
+ * _Courses, 140 euros prévus, 35 euros chaque mercredi._
  * Rollover: _Cadeaux, 150 euros prévus en décembre, dont 30 reportés de novembre._
  * Override: _Loyer, 0 euro prévu en janvier 2027, 780 euros d’habitude._
  * Archived: _Loyer, 780 euros prévus, archivée._
@@ -358,7 +411,7 @@ export function spokenLineLabel(
     return `${line.name}, ${inMonth}, dont ${carried} reportés ${withDe(from)}.`;
   }
   if (line.frequency === "weekly") {
-    return `${line.name}, ${amount}, ${spokenMoney(line.amount)} par semaine.`;
+    return `${line.name}, ${amount}, ${spokenMoney(line.amount)} ${weeklyWords(weeklyDay(line))}.`;
   }
   if (row.override !== null) {
     return `${line.name}, ${inMonth}, ${spokenMoney(line.amount)} d’habitude.`;

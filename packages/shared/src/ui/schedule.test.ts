@@ -18,6 +18,7 @@ import {
   scheduleSummary,
   spokenLineLabel,
   usualMeta,
+  WEEK_DAY_OPTIONS,
   weeklyMeta,
 } from "./schedule";
 
@@ -290,8 +291,104 @@ describe("editorSummary (plan.md § Fields by kind)", () => {
 
 describe("weeklyMeta, usualMeta (plan.md § Copy)", () => {
   it("says the weekly amount and the usual amount", () => {
-    expect(weeklyMeta(3500)).toBe("35 € par semaine");
+    expect(weeklyMeta(3500, null)).toBe("35 € par semaine");
     expect(usualMeta(78000)).toBe("780 € d’habitude");
+  });
+});
+
+// Owner round, Task S2: Courses at 35 € on Wednesdays, budget month décembre
+// 2026 (5 December → 4 January).
+describe("a weekly line with a day (plan.md § Fields by kind, 09-content)", () => {
+  const courses = byId(X.lines.courses);
+  const on = (weekDay: number | null): Line => ({ ...courses, weekDay });
+  const editor = { month: DEC, current: DEC, rules: RULES };
+
+  it("offers Pas de jour fixe, then Lundi … Dimanche", () => {
+    expect(WEEK_DAY_OPTIONS).toEqual([
+      { value: null, label: "Pas de jour fixe" },
+      { value: 1, label: "Lundi" },
+      { value: 2, label: "Mardi" },
+      { value: 3, label: "Mercredi" },
+      { value: 4, label: "Jeudi" },
+      { value: 5, label: "Vendredi" },
+      { value: 6, label: "Samedi" },
+      { value: 7, label: "Dimanche" },
+    ]);
+  });
+
+  it("the editor's sentence counts the day in the month shown", () => {
+    expect(plain(editorSummary(on(3), editor))).toBe(
+      "35 € chaque mercredi, soit 140 € en décembre (4 mercredis)",
+    );
+    expect(plain(editorSummary(on(1), editor))).toBe(
+      "35 € chaque lundi, soit 175 € en décembre (5 lundis)",
+    );
+    expect(plain(editorSummary(on(7), editor))).toMatch(/\(5 dimanches\)$/);
+    expect(
+      plain(editorSummary(on(3), { ...editor, month: m("2027-01") })),
+    ).toBe("35 € chaque mercredi, soit 175 € en janvier 2027 (5 mercredis)");
+  });
+
+  it("with no day, the editor's sentence is today's, unchanged", () => {
+    expect(plain(editorSummary(on(null), editor))).toBe(
+      "35 € chaque semaine, soit 155 € en décembre",
+    );
+  });
+
+  it("writes the editor's sentence with a no-break space before €", () => {
+    expect(editorSummary(on(3), editor)).toBe(
+      "35 € chaque mercredi, soit 140 € en décembre (4 mercredis)",
+    );
+  });
+
+  it("names one occurrence in the singular (a one-day transition month)", () => {
+    // Start day 31, then 1 from février 2027: janvier is 31 Jan → 31 Jan, a Sunday.
+    const rules = [
+      { fromMonth: m("2025-01"), startDay: 31 },
+      { fromMonth: m("2027-02"), startDay: 1 },
+    ];
+    const janvier = { month: m("2027-01"), current: DEC, rules };
+    expect(plain(editorSummary(on(7), janvier))).toBe(
+      "35 € chaque dimanche, soit 35 € en janvier 2027 (1 dimanche)",
+    );
+    expect(plain(editorSummary(on(3), janvier))).toBe(
+      "35 € chaque mercredi, soit 0 € en janvier 2027 (0 mercredi)",
+    );
+  });
+
+  it("the Plan row's meta names the day", () => {
+    expect(plain(weeklyMeta(3500, 3))).toBe("35 € chaque mercredi");
+    expect(plain(weeklyMeta(3500, null))).toBe("35 € par semaine");
+    expect(lineMeta(row(on(3), { planned: 14000 }), at)).toEqual({
+      text: weeklyMeta(3500, 3),
+      segments: null,
+      icons: ["view_week"],
+    });
+  });
+
+  it("the schedule summary's frequency is Chaque mercredi", () => {
+    expect(scheduleSegments(on(3), at)[0]).toEqual({
+      kind: "frequency",
+      text: "Chaque mercredi",
+    });
+    expect(scheduleSummary(on(7), at)).toBe("Chaque dimanche");
+    expect(scheduleSummary(on(null), at)).toBe("Chaque semaine");
+  });
+
+  it("the Plan row speaks the day", () => {
+    expect(spokenLineLabel(row(on(3), { planned: 14000 }), at)).toBe(
+      "Courses, 140 euros prévus, 35 euros chaque mercredi.",
+    );
+    expect(spokenLineLabel(row(on(null), { planned: 15500 }), at)).toBe(
+      "Courses, 155 euros prévus, 35 euros par semaine.",
+    );
+  });
+
+  it("a day left on a line that isn't weekly (an editor draft) is ignored", () => {
+    const loyer = { ...byId(X.lines.loyer), weekDay: 3 };
+    expect(scheduleSummary(loyer, at)).toBe(
+      "Tous les mois, prélevé le 5, automatique",
+    );
   });
 });
 

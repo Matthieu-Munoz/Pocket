@@ -5,6 +5,7 @@ export {
   formatRange,
   monthName,
   spokenRange,
+  weekDayName,
 } from "./dates";
 export {
   type CentsMode,

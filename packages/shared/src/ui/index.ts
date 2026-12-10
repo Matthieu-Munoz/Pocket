@@ -40,6 +40,7 @@ export {
   scheduleSummary,
   spokenLineLabel,
   usualMeta,
+  WEEK_DAY_OPTIONS,
   weeklyMeta,
   withDe,
 } from "./schedule";
