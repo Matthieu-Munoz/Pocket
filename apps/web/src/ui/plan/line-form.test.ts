@@ -8,6 +8,7 @@ import {
   emptyLineForm,
   formChanged,
   type LineForm,
+  lineBody,
   lineFormFromLine,
   loanEndMonthOptions,
   monthOptions,
@@ -178,6 +179,66 @@ describe("lineFormFromLine", () => {
     const start = lineFormFromLine(byName("Loyer"));
     expect(formChanged(start, { ...start })).toBe(false);
     expect(formChanged(start, { ...start, name: "Loyer " })).toBe(true);
+  });
+});
+
+describe("a weekly line's day (owner round, Task WW1)", () => {
+  const courses = byName("Courses");
+  const weekly = (patch: Partial<LineForm>): LineForm =>
+    draft({
+      name: "Courses",
+      kind: "spending",
+      amount: 3500,
+      frequency: "weekly",
+      dueDay: "",
+      ...patch,
+    });
+
+  it("a new line has no day", () => {
+    expect(
+      emptyLineForm({ groupId: G.courses, kind: "spending", startMonth: DEC })
+        .weekDay,
+    ).toBeNull();
+  });
+
+  it("lineFormFromLine copies the stored day, and no day as null", () => {
+    expect(lineFormFromLine({ ...courses, weekDay: 3 }).weekDay).toBe(3);
+    expect(lineFormFromLine(courses).weekDay).toBeNull();
+  });
+
+  it("lineBody sends the day for a weekly line", () => {
+    expect(lineBody(weekly({ weekDay: 3 })).weekDay).toBe(3);
+    expect(lineBody(weekly({ weekDay: null })).weekDay).toBeNull();
+    const result = validateLineForm(weekly({ weekDay: 3 }));
+    expect(result.ok && result.body.weekDay).toBe(3);
+  });
+
+  it("lineBody sends null for any other frequency", () => {
+    for (const frequency of [
+      "monthly",
+      "every2",
+      "every3",
+      "every6",
+      "yearly",
+      "once",
+    ] as const) {
+      expect(lineBody(weekly({ frequency, weekDay: 3 })).weekDay).toBeNull();
+    }
+  });
+
+  it("a form switched from weekly with a day to monthly sends null and is valid", () => {
+    const start = lineFormFromLine({ ...courses, weekDay: 3 });
+    const now: LineForm = { ...start, frequency: "monthly" };
+    const result = validateLineForm(now);
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.body.weekDay).toBeNull();
+  });
+
+  it("formChanged sees a change of day, not a day kept behind another frequency", () => {
+    const start = lineFormFromLine(courses);
+    expect(formChanged(start, { ...start, weekDay: 3 })).toBe(true);
+    const monthly = { ...start, frequency: "monthly" as const };
+    expect(formChanged(monthly, { ...monthly, weekDay: 3 })).toBe(false);
   });
 });
 

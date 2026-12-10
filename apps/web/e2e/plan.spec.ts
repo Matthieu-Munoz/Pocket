@@ -129,7 +129,11 @@ const rowOf = (page: Page, name: string) =>
 const setupRowOf = (page: Page, name: string) =>
   page.getByRole("button", { name: new RegExp(`^${name},`) });
 
-async function shoot(page: Page, name: string) {
+async function shoot(
+  page: Page,
+  name: string,
+  widths: readonly number[] = [390, 1000, 1440],
+) {
   mkdirSync(SHOTS, { recursive: true });
   // Next's dev badge is not part of the app; arrival motion at its end state.
   await page.addStyleTag({
@@ -138,7 +142,7 @@ async function shoot(page: Page, name: string) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const size = page.viewportSize();
   // Compact and expanded (and large, where Plan is list-detail).
-  for (const width of [390, 1000, 1440]) {
+  for (const width of widths) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
@@ -592,6 +596,67 @@ test.describe
         }),
       ).toHaveValue("Loyer");
       await shoot(page, "plan-detail");
+    });
+
+    // A weekly line on a day plans one occurrence per time that day falls in
+    // the budget month (owner round, Task WW1): Wednesdays fall 4 times from
+    // 5 December to 4 January, so 140 € instead of 155 €.
+    test("Courses on Wednesdays: 140 € in décembre, then no fixed day again", async ({
+      app: page,
+    }) => {
+      const figures = page.getByRole("region", { name: /^Plan de décembre/ });
+      const editor = page.getByRole("region", { name: "Détail" });
+      const courses = rowOf(page, "Courses");
+      const setDay = async (label: string, sentence: string) => {
+        await page.goto(`/plan?month=${MONTH}`);
+        await courses.click();
+        const day = editor.getByLabel("Jour", { exact: true });
+        await day.selectOption({ label });
+        await expect(editor).toContainText(sentence);
+      };
+      const save = async (name: string) => {
+        await editor.getByRole("button", { name: "Enregistrer" }).click();
+        await expect(courses).toHaveAccessibleName(name);
+      };
+
+      await page.goto(`/plan?month=${MONTH}`);
+      await expect(figures).toContainText("Dépenses prévues1 997,65 €");
+      await expect(figures).toContainText("Marge prévue582,35 €");
+
+      // _Jour_ shows under _Fréquence_, on _Pas de jour fixe_.
+      await courses.click();
+      await expect(editor.getByLabel("Jour", { exact: true })).toHaveValue("");
+
+      await setDay(
+        "Mercredi",
+        "35 € chaque mercredi, soit 140 € en décembre (4 mercredis)",
+      );
+      await expectAccessible(page, "the line editor, Courses on Wednesdays");
+      await shoot(page, "line-editor-wednesdays", [390, 1280]);
+      await save("Courses, 140 euros prévus, 35 euros chaque mercredi.");
+
+      await page.goto(`/plan?month=${MONTH}`);
+      await expect(courses).toContainText("140 €");
+      await expect(courses).toContainText("35 € chaque mercredi");
+      // 15,00 € less planned, 15,00 € more margin.
+      await expect(figures).toContainText("Dépenses prévues1 982,65 €");
+      await expect(figures).toContainText("Marge prévue597,35 €");
+      await expectAccessible(page, "Plan, Courses on Wednesdays");
+      await shoot(page, "plan-wednesdays", [390, 1280]);
+
+      // The editor shows the stored day; back to no fixed day: 155 € again.
+      await courses.click();
+      await expect(editor.getByLabel("Jour", { exact: true })).toHaveValue("3");
+      await setDay(
+        "Pas de jour fixe",
+        "35 € chaque semaine, soit 155 € en décembre",
+      );
+      await save("Courses, 155 euros prévus, 35 euros par semaine.");
+      await page.goto(`/plan?month=${MONTH}`);
+      await expect(courses).toContainText("155 €");
+      await expect(courses).toContainText("35 € par semaine");
+      await expect(figures).toContainText("Dépenses prévues1 997,65 €");
+      await expect(figures).toContainText("Marge prévue582,35 €");
     });
 
     test("a weekly bill can't be saved", async ({ app: page }) => {
