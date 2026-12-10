@@ -9,6 +9,7 @@ import {
   type Cents,
   countsForMonth,
   ERROR_MESSAGES,
+  EXPENSE_NAME_MAX,
   formatDayMonth,
   type Id,
   type IsoDate,
@@ -20,6 +21,7 @@ import {
   SCHEMA_MESSAGES,
   type Transaction,
   type TransactionUpsert,
+  tooLong,
   VALIDATION_MESSAGES,
 } from "@pocket/shared";
 import { ADD_COPY } from "./copy";
@@ -60,6 +62,13 @@ export type Draft = {
   countsFor: MonthKey | null;
   description: string;
   tags: string[];
+  /**
+   * An expense's name (add.md § Name and emoji), as typed; empty for none.
+   * Kept while a line is chosen; saved trimmed, null for income and transfers.
+   */
+  name: string;
+  /** An expense's emoji, one of `EXPENSE_EMOJIS`; null for none. */
+  emoji: string | null;
 };
 
 export type DraftContext = {
@@ -152,6 +161,8 @@ export function newDraft(i: {
     countsFor: null,
     description: "",
     tags: [],
+    name: "",
+    emoji: null,
   };
   if (type === "transfer" && i.from) base.accountId = i.from;
   const line = lineById(i.ctx, i.lineId ?? null);
@@ -313,6 +324,21 @@ export function setTags(draft: Draft, tags: string[]): Draft {
   return { ...draft, tags };
 }
 
+/** The name row's field (an expense's name, any mode: only expenses save it). */
+export function setName(draft: Draft, name: string): Draft {
+  return { ...draft, name };
+}
+
+/** The emoji sheet's pick; null is _Aucun émoji_. */
+export function setEmoji(draft: Draft, emoji: string | null): Draft {
+  return { ...draft, emoji };
+}
+
+/** Whether this draft saves a name and an emoji: an expense or a refund. */
+function carriesName(draft: Draft): boolean {
+  return draft.type === "expense";
+}
+
 /** A keypad key on the draft: the first key replaces a pencil prefill. */
 export function keyPress(
   draft: Draft,
@@ -428,7 +454,7 @@ export type SaveResult =
   | { ok: true; body: TransactionUpsert }
   | {
       ok: false;
-      field: "amount" | "to" | "account" | "type";
+      field: "amount" | "to" | "account" | "type" | "name";
       message: string;
     };
 
@@ -507,6 +533,9 @@ export function buildSave(
         message: SCHEMA_MESSAGES.transferSameAccount,
       };
   }
+  const name = carriesName(draft) ? draft.name.trim() : "";
+  if (name.length > EXPENSE_NAME_MAX)
+    return { ok: false, field: "name", message: tooLong(EXPENSE_NAME_MAX) };
   const description = draft.description.trim();
   return {
     ok: true,
@@ -521,8 +550,8 @@ export function buildSave(
       toPotId: transfer ? draft.toPotId : null,
       lineId: draft.lineId,
       description: description === "" ? null : description,
-      name: null,
-      emoji: null,
+      name: name === "" ? null : name,
+      emoji: carriesName(draft) ? draft.emoji : null,
       paidFromPotId:
         draft.type === "expense" && !draft.refund ? draft.paidFromPotId : null,
       tags: draft.tags,
@@ -545,7 +574,9 @@ export function isDirty(draft: Draft, start: Draft): boolean {
     draft.date !== start.date ||
     draft.countsFor !== start.countsFor ||
     draft.description.trim() !== start.description.trim() ||
-    draft.tags.join("\n") !== start.tags.join("\n")
+    draft.tags.join("\n") !== start.tags.join("\n") ||
+    draft.name.trim() !== start.name.trim() ||
+    draft.emoji !== start.emoji
   );
 }
 
@@ -592,6 +623,8 @@ export function draftFromTransaction(
       tx.countsFor !== null && tx.countsFor !== automatic ? tx.countsFor : null,
     description: tx.description ?? "",
     tags: tx.tags,
+    name: tx.name ?? "",
+    emoji: tx.emoji,
   };
 }
 

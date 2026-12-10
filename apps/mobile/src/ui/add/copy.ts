@@ -46,6 +46,13 @@ export const ADD_COPY = {
   lineCount: (n: number) => `${n} ligne${n > 1 ? "s" : ""}`,
   selected: "sélectionnée",
   dueToday: "à valider aujourd’hui",
+  // Name and emoji of an expense with no line (§ Screen copy: Add)
+  name: "Nom",
+  namePlaceholder: "Ajouter un nom",
+  chooseEmoji: "Choisir un émoji",
+  changeEmoji: "Changer l’émoji",
+  emojiTitle: "Émoji",
+  noEmoji: "Aucun émoji",
   // Entry options
   account: "Compte",
   date: "Date",

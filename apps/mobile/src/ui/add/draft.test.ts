@@ -1,8 +1,10 @@
 import {
+  EXPENSE_NAME_MAX,
   type IsoDate,
   type MonthKey,
   SCHEMA_MESSAGES,
   type Transaction,
+  tooLong,
   VALIDATION_MESSAGES,
 } from "@pocket/shared";
 import {
@@ -32,6 +34,8 @@ import {
   setCountsFor,
   setDate,
   setDescription,
+  setEmoji,
+  setName,
   setPot,
   setRefund,
   setTransferEnd,
@@ -504,6 +508,146 @@ describe("edit mode (add.md § Edit mode, R29)", () => {
       description: "Avant",
       countsFor: t.countsFor,
     });
+  });
+});
+
+describe("an expense's name and emoji (add.md § Name and emoji)", () => {
+  const tx = (over: Partial<Transaction>): Transaction => {
+    const base = W.transactions.find(
+      (t) => t.id === X.transactions.coursesMardi,
+    );
+    if (!base) throw new Error("fixture");
+    return { ...base, ...over };
+  };
+  const named = (draft: Draft) =>
+    setEmoji(setName(draft, "  Pharmacie  "), "💊");
+
+  it("a fresh draft has neither", () => {
+    const draft = fresh();
+    expect(draft.name).toBe("");
+    expect(draft.emoji).toBeNull();
+  });
+
+  it("an expense with no line saves the trimmed name and the emoji", () => {
+    const r = buildSave(named(typeAmount(fresh(), "7", ",", "4")), ctx);
+    expect(r.ok && r.body).toMatchObject({
+      type: "expense",
+      amount: 740,
+      lineId: null,
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+  });
+
+  it("each on its own; a name of spaces is no name", () => {
+    const amount = typeAmount(fresh(), "9");
+    const onlyName = buildSave(setName(amount, "Boulangerie"), ctx);
+    expect(onlyName.ok && onlyName.body).toMatchObject({
+      name: "Boulangerie",
+      emoji: null,
+    });
+    const onlyEmoji = buildSave(setEmoji(amount, "🥖"), ctx);
+    expect(onlyEmoji.ok && onlyEmoji.body).toMatchObject({
+      name: null,
+      emoji: "🥖",
+    });
+    const spaces = buildSave(setName(amount, "   "), ctx);
+    expect(spaces.ok && spaces.body).toMatchObject({ name: null, emoji: null });
+  });
+
+  it("a refund carries them too", () => {
+    const r = buildSave(setRefund(named(typeAmount(fresh(), "5")), true), ctx);
+    expect(r.ok && r.body).toMatchObject({
+      type: "refund",
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+  });
+
+  it("income and transfer save neither", () => {
+    const income = setType(named(typeAmount(fresh(), "5")), "income", ctx);
+    const r = buildSave(income, ctx);
+    expect(r.ok && r.body).toMatchObject({ name: null, emoji: null });
+    let transfer = setType(named(typeAmount(fresh(), "5")), "transfer", ctx);
+    transfer = setTransferEnd(transfer, "to", {
+      accountId: A.livretA,
+      potId: null,
+    });
+    const t = buildSave(transfer, ctx);
+    expect(t.ok && t.body).toMatchObject({ name: null, emoji: null });
+  });
+
+  it("a 61-character name is an error on the name: 60 caractères au maximum", () => {
+    const draft = setName(typeAmount(fresh(), "5"), "a".repeat(61));
+    expect(buildSave(draft, ctx)).toEqual({
+      ok: false,
+      field: "name",
+      message: tooLong(EXPENSE_NAME_MAX),
+    });
+    expect(tooLong(EXPENSE_NAME_MAX)).toBe("60 caractères au maximum");
+    const sixty = setName(typeAmount(fresh(), "5"), ` ${"a".repeat(60)} `);
+    expect(buildSave(sixty, ctx).ok).toBe(true);
+  });
+
+  it("selecting a line keeps what was typed, and saves it with the line", () => {
+    const draft = named(typeAmount(fresh(), "5"));
+    const withLine = selectLine(draft, L.courses, ctx, {
+      due: false,
+      planned: 3500,
+    });
+    expect(withLine.name).toBe("  Pharmacie  ");
+    expect(withLine.emoji).toBe("💊");
+    const back = selectLine(withLine, null, ctx, { due: false, planned: 0 });
+    expect(back.name).toBe("  Pharmacie  ");
+    expect(back.emoji).toBe("💊");
+    const r = buildSave(withLine, ctx);
+    expect(r.ok && r.body).toMatchObject({
+      lineId: L.courses,
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+  });
+
+  it("isDirty sees a change of either; spaces around the name are no change", () => {
+    const start = fresh();
+    expect(isDirty(setName(start, "Pharmacie"), start)).toBe(true);
+    expect(isDirty(setEmoji(start, "💊"), start)).toBe(true);
+    expect(isDirty(setName(start, "   "), start)).toBe(false);
+    const both = named(start);
+    expect(isDirty(setEmoji(both, "💊"), both)).toBe(false);
+    expect(isDirty(setEmoji(both, null), both)).toBe(true);
+  });
+
+  it("an edit pre-fills both; a change of either counts", () => {
+    const t = tx({ lineId: null, name: "Pharmacie", emoji: "💊" });
+    const draft = draftFromTransaction(t, ctx);
+    expect(draft.name).toBe("Pharmacie");
+    expect(draft.emoji).toBe("💊");
+    expect(isDirty(draft, draft)).toBe(false);
+    expect(isDirty(setName(draft, "Pharmacie de garde"), draft)).toBe(true);
+    const bare = draftFromTransaction(tx({ name: null, emoji: null }), ctx);
+    expect(bare.name).toBe("");
+    expect(bare.emoji).toBeNull();
+  });
+
+  it("an expense with a line keeps its name and emoji on save", () => {
+    const t = tx({ name: "Pharmacie", emoji: "💊" });
+    const r = buildSave(draftFromTransaction(t, ctx), ctx, t);
+    expect(r.ok && r.body).toMatchObject({
+      lineId: t.lineId,
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+  });
+
+  it("a before-Pocket edit keeps the original's", () => {
+    const t = tx({ beforePocket: true, name: "Avant", emoji: "🛒" });
+    const draft = setEmoji(
+      setName(draftFromTransaction(t, ctx), "Autre"),
+      null,
+    );
+    const r = buildSave(draft, ctx, t);
+    expect(r.ok && r.body).toMatchObject({ name: "Avant", emoji: "🛒" });
   });
 });
 
