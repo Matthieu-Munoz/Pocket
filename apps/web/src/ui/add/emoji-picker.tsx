@@ -383,8 +383,11 @@ export function EmojiPickerDialog({
       className={cx(
         "pocket-picker",
         // From medium: room for 8 columns of 48px cells and the search
-        // (the picker's own size is a menu's).
-        "medium:w-[25rem]! medium:max-h-[min(32rem,80vh)]!",
+        // (the picker's own size is a menu's). Under a trigger low in the
+        // window it is too tall for either side: open on the side with more
+        // room (the container flips) and no taller than that side (100% is
+        // the anchored area, less the gap to the trigger).
+        "medium:w-[25rem]! medium:max-h-[min(32rem,80vh,calc(100%_-_0.25rem))]! medium:[position-try-order:most-block-size]",
       )}
       style={anchor ? ({ positionAnchor: anchor } as CSSProperties) : undefined}
     >

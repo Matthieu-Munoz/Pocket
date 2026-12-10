@@ -273,6 +273,10 @@ describe("EmojiPickerDialog", () => {
     expect(html).toContain('aria-label="Fermer"');
     // From medium a popover wide enough for 8 columns of 48px cells.
     expect(html).toContain("medium:grid-cols-[repeat(8,3rem)]");
+    // The popover opens where there is more room (above a trigger low in
+    // the window) and never taller than that room.
+    expect(html).toContain("medium:[position-try-order:most-block-size]");
+    expect(html).toContain("calc(100%_-_0.25rem)");
     expect(html).toContain("grid-cols-6");
   });
 });
