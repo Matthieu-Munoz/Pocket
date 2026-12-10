@@ -71,6 +71,7 @@ import { monthDirection, SKELETON_AFTER_MS } from "./choreography";
 import { addLineIn, notStartedYet, PLAN_COPY } from "./copy";
 import { EmptyGroup, GroupHeader } from "./GroupHeader";
 import { instalmentViewOf } from "./instalments";
+import { groupInView, headerTop } from "./new-line-group";
 import { BAR_MENU_ANCHOR, type MenuItem, OverflowMenu } from "./OverflowMenu";
 import { PlanLineRow } from "./PlanLineRow";
 import { PlanSkeleton } from "./PlanSkeleton";
@@ -108,6 +109,27 @@ const newLine = (group?: string) =>
 const openGroup = (id: string) =>
   router.push({ pathname: "/plan/group/[id]", params: { id } });
 
+/**
+ * Where Plan's group sections sit (in the month's view, which starts `top`
+ * down the scroll content), how far the list is scrolled and how tall it is,
+ * so _Nouvelle ligne_ opens on the group in view (owner round, Settled
+ * point 4). A section's y is its top, `GROUP_HEADER_GAP` above its header row
+ * (`headerTop`).
+ */
+type PlanLayout = {
+  month: MonthKey | null;
+  top: number;
+  headers: Map<string, { month: MonthKey; y: number }>;
+  scrollY: number;
+  viewport: number;
+};
+type PlanLayoutEvents = {
+  scrolled: (y: number, contentHeight: number, viewport: number) => void;
+  viewport: (height: number) => void;
+  top: (month: MonthKey, y: number) => void;
+  header: (month: MonthKey, groupId: string, y: number) => void;
+};
+
 export function PlanScreen() {
   const { state, retry } = usePlan();
   const insets = useSafeAreaInsets();
@@ -115,6 +137,49 @@ export function PlanScreen() {
   const { data } = useLocalData();
   const [menuOpen, setMenuOpen] = useState(false);
   const ready = state.status === "ready" ? state : null;
+  const layout = useRef<PlanLayout>({
+    month: null,
+    top: 0,
+    headers: new Map(),
+    scrollY: 0,
+    viewport: Number.POSITIVE_INFINITY,
+  });
+  const layoutEvents = useMemo<PlanLayoutEvents>(
+    () => ({
+      scrolled: (y, _contentHeight, viewport) => {
+        layout.current.scrollY = y;
+        layout.current.viewport = viewport;
+      },
+      viewport: (height) => {
+        layout.current.viewport = height;
+      },
+      top: (m, y) => {
+        layout.current.month = m;
+        layout.current.top = y;
+      },
+      header: (m, groupId, y) => {
+        layout.current.headers.set(groupId, { month: m, y });
+      },
+    }),
+    [],
+  );
+  // The first active group whose header is on screen; else none, and the
+  // editor takes the first group.
+  const inView = () => {
+    const { month: shown, top, headers, scrollY, viewport } = layout.current;
+    const active = new Set(
+      (data?.groups ?? [])
+        .filter((g) => g.archivedAt === null)
+        .map((g) => g.id as string),
+    );
+    return groupInView(
+      [...headers]
+        .filter(([id, h]) => h.month === shown && active.has(id))
+        .map(([groupId, h]) => ({ groupId, y: headerTop(top, h.y) })),
+      scrollY,
+      viewport,
+    );
+  };
   const rules = useMemo(
     () => (ready ? rulesOrDefault(ready.source.rules, ready.today) : null),
     [ready],
@@ -190,6 +255,7 @@ export function PlanScreen() {
             today={state.today}
             bounds={bounds}
             month={month}
+            layout={layoutEvents}
           />
         ) : null}
       </Screen>
@@ -199,7 +265,10 @@ export function PlanScreen() {
         anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarCompact }]}
         groups={[
           [
-            { label: PLAN_COPY.newLine, onPress: guard(() => newLine()) },
+            {
+              label: PLAN_COPY.newLine,
+              onPress: guard(() => newLine(inView())),
+            },
             {
               label: PLAN_COPY.instalment,
               onPress: guard(() => router.push("/plan/instalment/new")),
@@ -327,11 +396,13 @@ function PlanContent({
   today,
   bounds,
   month,
+  layout,
 }: {
   source: PlanSource;
   today: IsoDate;
   bounds: MonthBounds;
   month: MonthKey;
+  layout: PlanLayoutEvents;
 }) {
   const reduced = useReducedMotion();
   const { data } = useLocalData();
@@ -503,7 +574,10 @@ function PlanContent({
     for (const p of section.lines) order.set(p.line.id, order.size + 2);
   }
   return (
-    <ScreenScrollView>
+    <ScreenScrollView
+      onScrollY={layout.scrolled}
+      onLayout={(e) => layout.viewport(e.nativeEvent.layout.height)}
+    >
       {archiveAsk ? (
         <ConfirmDialog
           title={archiveGroupTitle(archiveAsk.group.name, archiveAsk.lines)}
@@ -522,6 +596,7 @@ function PlanContent({
           key={month}
           entering={slides.current ? slide.entering : undefined}
           exiting={slide.exiting}
+          onLayout={(e) => layout.top(month, e.nativeEvent.layout.y)}
         >
           {resume ? (
             <View style={styles.resume}>
@@ -553,6 +628,9 @@ function PlanContent({
               <Animated.View
                 key={section.group.id}
                 layout={reduced ? undefined : GROUPS_MOVE}
+                onLayout={(e) =>
+                  layout.header(month, section.group.id, e.nativeEvent.layout.y)
+                }
               >
                 <Arrive index={order.get(section.group.id) ?? 0}>
                   <GroupHeader

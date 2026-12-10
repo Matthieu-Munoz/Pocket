@@ -614,6 +614,47 @@ test.describe
       await expect(page).toHaveURL(/line=new/);
     });
 
+    // A line added from a group starts in that group (owner round, plan-group):
+    // the row under the group, then the group's ⋮. Logement is the first
+    // group, so Sorties proves the group isn't just the default.
+    test("a line added from a group opens on that group", async ({
+      app: page,
+    }) => {
+      const editor = page.getByRole("region", { name: "Détail" });
+      const opensOn = async (group: string, kind: string) => {
+        const select = editor.getByLabel("Groupe");
+        const value = await select
+          .getByRole("option", { name: group, exact: true })
+          .getAttribute("value");
+        await expect(select).toHaveValue(value ?? "");
+        await expect(
+          editor.getByRole("radio", { name: kind, exact: true }),
+        ).toBeChecked();
+      };
+      for (const group of ["Logement", "Sorties"]) {
+        await page.goto(`/plan?month=${MONTH}`);
+        await page
+          .getByRole("button", { name: `Ajouter une ligne dans ${group}` })
+          .click();
+        // plan.md § Fields by kind: _Genre_ is Dépense courante but in
+        // Revenus and Épargne.
+        await opensOn(group, "Dépense courante");
+
+        await page.goto(`/plan?month=${MONTH}`);
+        await page
+          .getByRole("button", { name: `Plus d’actions pour ${group}` })
+          .click();
+        await page.getByRole("menuitem", { name: "Ajouter une ligne" }).click();
+        await opensOn(group, "Dépense courante");
+      }
+      await page.goto(`/plan?month=${MONTH}`);
+      await page
+        .getByRole("button", { name: "Ajouter une ligne dans Revenus" })
+        .click();
+      await opensOn("Revenus", "Revenu");
+      await expectAccessible(page, "a new line in Revenus");
+    });
+
     test("Changer pour un mois: Loyer at 0 in janvier 2027", async ({
       app: page,
     }) => {
