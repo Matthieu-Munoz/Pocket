@@ -363,7 +363,9 @@ describe("rowText", () => {
       );
       expect(
         named({ accountId: ids.accounts.carteTitresRestaurant }).spoken,
-      ).toBe("Pharmacie, 7 euros 40, hors plan, carte titres-restaurant, hier.");
+      ).toBe(
+        "Pharmacie, 7 euros 40, hors plan, carte titres-restaurant, hier.",
+      );
       expect(named({ lineId: ids.lines.animaux }).spoken).toBe(
         "Animaux, 7 euros 40, Pharmacie, compte courant, hier.",
       );
