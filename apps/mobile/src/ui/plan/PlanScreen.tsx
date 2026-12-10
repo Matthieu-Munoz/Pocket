@@ -71,7 +71,7 @@ import { monthDirection, SKELETON_AFTER_MS } from "./choreography";
 import { addLineIn, notStartedYet, PLAN_COPY } from "./copy";
 import { EmptyGroup, GroupHeader } from "./GroupHeader";
 import { instalmentViewOf } from "./instalments";
-import { groupInView } from "./new-line-group";
+import { groupInView, headerTop } from "./new-line-group";
 import { BAR_MENU_ANCHOR, type MenuItem, OverflowMenu } from "./OverflowMenu";
 import { PlanLineRow } from "./PlanLineRow";
 import { PlanSkeleton } from "./PlanSkeleton";
@@ -110,18 +110,22 @@ const openGroup = (id: string) =>
   router.push({ pathname: "/plan/group/[id]", params: { id } });
 
 /**
- * Where Plan's group headers sit (in the month's view, which starts `top` down
- * the scroll content) and how far the list is scrolled, so _Nouvelle ligne_
- * opens on the group in view (owner round, Settled point 4).
+ * Where Plan's group sections sit (in the month's view, which starts `top`
+ * down the scroll content), how far the list is scrolled and how tall it is,
+ * so _Nouvelle ligne_ opens on the group in view (owner round, Settled
+ * point 4). A section's y is its top, `GROUP_HEADER_GAP` above its header row
+ * (`headerTop`).
  */
 type PlanLayout = {
   month: MonthKey | null;
   top: number;
   headers: Map<string, { month: MonthKey; y: number }>;
   scrollY: number;
+  viewport: number;
 };
 type PlanLayoutEvents = {
-  scrolled: (y: number) => void;
+  scrolled: (y: number, contentHeight: number, viewport: number) => void;
+  viewport: (height: number) => void;
   top: (month: MonthKey, y: number) => void;
   header: (month: MonthKey, groupId: string, y: number) => void;
 };
@@ -138,11 +142,16 @@ export function PlanScreen() {
     top: 0,
     headers: new Map(),
     scrollY: 0,
+    viewport: Number.POSITIVE_INFINITY,
   });
   const layoutEvents = useMemo<PlanLayoutEvents>(
     () => ({
-      scrolled: (y) => {
+      scrolled: (y, _contentHeight, viewport) => {
         layout.current.scrollY = y;
+        layout.current.viewport = viewport;
+      },
+      viewport: (height) => {
+        layout.current.viewport = height;
       },
       top: (m, y) => {
         layout.current.month = m;
@@ -157,7 +166,7 @@ export function PlanScreen() {
   // The first active group whose header is on screen; else none, and the
   // editor takes the first group.
   const inView = () => {
-    const { month: shown, top, headers, scrollY } = layout.current;
+    const { month: shown, top, headers, scrollY, viewport } = layout.current;
     const active = new Set(
       (data?.groups ?? [])
         .filter((g) => g.archivedAt === null)
@@ -166,8 +175,9 @@ export function PlanScreen() {
     return groupInView(
       [...headers]
         .filter(([id, h]) => h.month === shown && active.has(id))
-        .map(([groupId, h]) => ({ groupId, y: top + h.y })),
+        .map(([groupId, h]) => ({ groupId, y: headerTop(top, h.y) })),
       scrollY,
+      viewport,
     );
   };
   const rules = useMemo(
@@ -564,7 +574,10 @@ function PlanContent({
     for (const p of section.lines) order.set(p.line.id, order.size + 2);
   }
   return (
-    <ScreenScrollView onScrollY={layout.scrolled}>
+    <ScreenScrollView
+      onScrollY={layout.scrolled}
+      onLayout={(e) => layout.viewport(e.nativeEvent.layout.height)}
+    >
       {archiveAsk ? (
         <ConfirmDialog
           title={archiveGroupTitle(archiveAsk.group.name, archiveAsk.lines)}
