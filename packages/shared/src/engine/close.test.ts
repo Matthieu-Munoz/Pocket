@@ -25,7 +25,14 @@ describe("close (Phase 5)", () => {
   it("is a stub until Phase 5", () => {
     const calls = [
       () => closePreview(input, []),
-      () => closeSnapshot({ ...novembre, unresolved: [], closeFirst: null }),
+      () =>
+        closeSnapshot({
+          ...novembre,
+          unresolved: [],
+          closeFirst: null,
+          alreadySent: null,
+          lateChange: 0,
+        }),
       () => lateChange(novembre, novembre),
     ];
     for (const call of calls) expect(call).toThrow(NotImplementedError);

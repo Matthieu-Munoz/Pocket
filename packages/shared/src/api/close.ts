@@ -27,8 +27,18 @@ export type DueResolution = z.infer<typeof dueResolutionSchema>;
  */
 export const closePreviewSchema = monthSnapshotSchema.extend({
   unresolved: z.array(dueItemSchema),
-  /** _Clôture d’abord [mois]._ */
+  /** _Clôture d’abord [mois]._ Filled by the server; the engine returns null. */
   closeFirst: monthKeySchema.nullable(),
+  /**
+   * A month closed before and reopened: its leftover transfer already done
+   * (_Déjà mis dans la poche [poche] : [montant]_), subtracted before the choice.
+   */
+  alreadySent: z
+    .object({ potId: idSchema, amount: centsSchema })
+    .nullable()
+    .default(null),
+  /** Net change since the stored close (_Modifié après clôture_); 0 if never closed. */
+  lateChange: centsSchema.default(0),
 });
 export type ClosePreview = z.infer<typeof closePreviewSchema>;
 
