@@ -72,6 +72,13 @@ function nextMonthName(closedMonth: MonthKey): string {
  * décembre._; several lines: _… reportés sur 2 lignes._ A totals-only
  * snapshot doesn't know its lines: the carry names the next month instead
  * (_… reportés sur décembre._). `lines` names the snapshot's lines.
+ *
+ * leftover = leftToSpend − rolloverCarried, so an overspent carry (negative)
+ * adds back, worded with 09-content's overspent rollover _[montant] en moins
+ * sur [x]_ and unsigned: _…, plus 12,50 € en moins sur Cadeaux._ Unspent and
+ * overspent carries are told apart, never netted, so an overspend stays
+ * visible: _…, moins 30 € reportés sur Cadeaux, plus 10 € en moins sur
+ * Courses._
  */
 export function leftoverExplanation(
   snapshot: MonthSnapshot,
@@ -80,16 +87,41 @@ export function leftoverExplanation(
   const head = `${formatMoney(snapshot.leftToSpend)} restaient le ${longDate(snapshot.range.end)}`;
   if (snapshot.rolloverCarried === 0) return `${head}.`;
   const carried = snapshot.lines.filter((l) => l.rolloverCarry !== 0);
-  const first = carried[0];
-  const name =
-    carried.length === 1 && first
-      ? lines.find((l) => l.id === first.lineId)?.name
-      : undefined;
-  const target =
-    carried.length > 1
-      ? `${carried.length} lignes`
-      : (name ?? nextMonthName(snapshot.month));
-  return `${head}, moins ${formatMoney(snapshot.rolloverCarried)} reportés sur ${target}.`;
+  // A totals-only snapshot: one part, named by the next month.
+  const groups =
+    carried.length === 0
+      ? [
+          {
+            total: snapshot.rolloverCarried,
+            target: nextMonthName(snapshot.month),
+          },
+        ]
+      : [
+          carried.filter((l) => l.rolloverCarry > 0),
+          carried.filter((l) => l.rolloverCarry < 0),
+        ]
+          .filter((g) => g.length > 0)
+          .map((g) => {
+            const first = g[0];
+            const name =
+              g.length === 1 && first
+                ? lines.find((l) => l.id === first.lineId)?.name
+                : undefined;
+            return {
+              total: g.reduce((s, l) => s + l.rolloverCarry, 0),
+              target:
+                g.length > 1
+                  ? `${g.length} lignes`
+                  : (name ?? nextMonthName(snapshot.month)),
+            };
+          });
+  const parts = groups.map(({ total, target }) => {
+    const amount = formatMoney(Math.abs(total));
+    return total > 0
+      ? `moins ${amount} reportés sur ${target}`
+      : `plus ${amount} en moins sur ${target}`;
+  });
+  return `${head}, ${parts.join(", ")}.`;
 }
 
 /**

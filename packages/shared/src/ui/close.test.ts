@@ -81,6 +81,40 @@ describe("leftoverExplanation", () => {
       `156,40${NB}€ restaient le 4 décembre, moins 30${NB}€ reportés sur décembre.`,
     );
   });
+
+  it("adds an overspent carry back, unsigned (no double negative)", () => {
+    const snap = withLines(novembre.snapshot, [[X.lines.cadeaux, -1250]]);
+    expect(leftoverExplanation(snap, lines)).toBe(
+      `156,40${NB}€ restaient le 4 décembre, plus 12,50${NB}€ en moins sur Cadeaux.`,
+    );
+  });
+
+  it("keeps an overspent carry visible beside an unspent one", () => {
+    const snap = withLines(novembre.snapshot, [
+      [X.lines.cadeaux, 3000],
+      [X.lines.courses, -1000],
+    ]);
+    expect(leftoverExplanation(snap, lines)).toBe(
+      `156,40${NB}€ restaient le 4 décembre, moins 30${NB}€ reportés sur Cadeaux, plus 10${NB}€ en moins sur Courses.`,
+    );
+  });
+
+  it("counts several overspent lines", () => {
+    const snap = withLines(novembre.snapshot, [
+      [X.lines.cadeaux, -1000],
+      [X.lines.courses, -500],
+    ]);
+    expect(leftoverExplanation(snap, lines)).toBe(
+      `156,40${NB}€ restaient le 4 décembre, plus 15${NB}€ en moins sur 2 lignes.`,
+    );
+  });
+
+  it("names the next month for a totals-only overspent carry", () => {
+    const snap = { ...novembre.snapshot, rolloverCarried: -1250, lines: [] };
+    expect(leftoverExplanation(snap, lines)).toBe(
+      `156,40${NB}€ restaient le 4 décembre, plus 12,50${NB}€ en moins sur décembre.`,
+    );
+  });
 });
 
 describe("rolloverCarryText", () => {
