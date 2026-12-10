@@ -163,7 +163,7 @@ describe("applyQueue: transactions", () => {
     const q = enqueueUpsert(
       emptyQueue(),
       NEW,
-      old(upsertBody()) as ReturnType<typeof upsertBody>,
+      old(upsertBody()) as unknown as ReturnType<typeof upsertBody>,
       context(cached),
     );
     const tx = byId(view(cached, q).transactions, NEW);
