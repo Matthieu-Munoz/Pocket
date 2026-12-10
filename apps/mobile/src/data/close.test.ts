@@ -89,6 +89,7 @@ const CLOSE_ANSWER = (): CloseResponse => {
     leftoverChoice: { kind: "pot", potId: ids.pots.voyage },
     effects: {
       skippedLineIds: [ids.lines.electricite],
+      replacedOverrides: [],
       archivedLineIds: [],
       archivedAccountIds: [],
     },
