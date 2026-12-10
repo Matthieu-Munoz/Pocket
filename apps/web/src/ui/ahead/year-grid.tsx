@@ -1,0 +1,288 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { GroupAvatar } from "@/ui/plan/group-avatar";
+import { HIGHLIGHTED } from "@/ui/pocket/month-parts";
+import { cx } from "@/ui/system/cx";
+import { Icon } from "@/ui/system/icon";
+import { PlainTooltip, TOOLTIP_TRIGGER } from "@/ui/system/tooltip";
+import { AHEAD_COPY } from "./ahead-view";
+import {
+  GRID_COPY,
+  type GridCell,
+  type GridPos,
+  type GridRow,
+  gridKey,
+  type YearGridView,
+} from "./year-grid-view";
+
+/** Multi-line tooltips (_Courses, novembre_ / _Réel 141,30 €_ / _Prévu 150 €_). */
+const TIP_LINES = "[&_.pocket-tooltip]:whitespace-pre-line";
+
+/** The sticky first column (`pocket.object`). */
+const STICKY = "sticky start-0 z-10 bg-object";
+
+/**
+ * Vue année (pocket-components § Year grid): a real `<table>` as an ARIA
+ * grid. One tab stop (roving tabindex); arrows, Home / End, Ctrl+Home /
+ * Ctrl+End move; Enter or a click opens the cell (Activity, or the line
+ * editor at a future month); Escape hides the focused cell's tooltip. The
+ * grid scrolls in its own box, opened with the current month the fourth
+ * visible column.
+ */
+export function YearGrid({ view }: { view: YearGridView }) {
+  const router = useRouter();
+  const scroller = useRef<HTMLDivElement>(null);
+  const cells = useRef(new Map<string, HTMLTableCellElement>());
+  const [pos, setPos] = useState<GridPos>({ row: 0, column: view.current });
+  const [tipHidden, setTipHidden] = useState(false);
+  const size = { rows: view.rows.length, columns: view.columns.length };
+
+  useEffect(() => {
+    const box = scroller.current;
+    const label = box?.querySelector<HTMLElement>("[data-label-column]");
+    const header = box?.querySelector<HTMLElement>(
+      `[data-month-index="${view.current}"]`,
+    );
+    if (!box || !label || !header) return;
+    const left = header.offsetLeft - label.offsetWidth - 3 * header.offsetWidth;
+    box.scrollLeft = Math.max(0, left);
+  }, [view.current]);
+
+  const focus = (next: GridPos) => {
+    setPos(next);
+    setTipHidden(false);
+    cells.current.get(`${next.row}:${next.column}`)?.focus();
+  };
+
+  const open = (cell: GridCell) => {
+    if (cell.href) router.push(cell.href);
+  };
+
+  const onKeyDown = (
+    event: KeyboardEvent<HTMLTableCellElement>,
+    cell: GridCell,
+  ) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      open(cell);
+      return;
+    }
+    if (event.key === "Escape") {
+      setTipHidden(true);
+      return;
+    }
+    const next = gridKey(pos, event.key, event.ctrlKey || event.metaKey, size);
+    if (!next) return;
+    event.preventDefault();
+    focus(next);
+  };
+
+  const body = view.rows.filter((r) => r.kind !== "total");
+  const total = view.rows.find((r) => r.kind === "total");
+
+  const renderRow = (row: GridRow, r: number) => (
+    <tr key={row.key} className="h-year-grid-row">
+      <th
+        scope={row.kind === "group" ? "rowgroup" : "row"}
+        className={cx(
+          STICKY,
+          "w-year-grid-label-column max-w-year-grid-label-column border-e border-outline-variant px-2 text-start font-normal",
+          row.kind === "group" || row.kind === "total"
+            ? "text-title-small font-medium text-on-surface"
+            : "text-body-medium text-on-surface",
+          row.kind === "total" && "sticky bottom-0 z-20",
+        )}
+      >
+        <span
+          className={cx(
+            "relative flex items-center gap-2",
+            row.kind === "line" && "ps-4",
+            TOOLTIP_TRIGGER,
+          )}
+        >
+          {row.avatar ? (
+            <GroupAvatar
+              color={row.avatar.color}
+              icon={row.avatar.icon}
+              size="dense"
+            />
+          ) : null}
+          <span className="min-w-0 truncate">{row.label}</span>
+          <PlainTooltip label={row.label} />
+        </span>
+      </th>
+      {row.cells.map((cell, c) => {
+        const active = pos.row === r && pos.column === c;
+        return (
+          <td
+            key={cell.month}
+            ref={(el) => {
+              const key = `${r}:${c}`;
+              if (el) cells.current.set(key, el);
+              else cells.current.delete(key);
+            }}
+            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a gridcell of the ARIA grid table (pocket-components § Year grid)
+            role="gridcell"
+            tabIndex={active ? 0 : -1}
+            aria-label={cell.label}
+            onClick={() => {
+              setPos({ row: r, column: c });
+              open(cell);
+            }}
+            onFocus={() => setPos({ row: r, column: c })}
+            onKeyDown={(e) => onKeyDown(e, cell)}
+            className={cx(
+              "relative min-w-year-grid-column border-e border-outline-variant px-2 py-1 text-end whitespace-nowrap",
+              "state-layer focus-inset",
+              cell.href && "cursor-pointer",
+              view.columns[c]?.status === "current" &&
+                "bg-surface-container-low",
+              row.kind === "total" && "sticky bottom-0 bg-surface",
+              TOOLTIP_TRIGGER,
+              TIP_LINES,
+              active && tipHidden && "[&_.pocket-tooltip]:hidden",
+            )}
+          >
+            <CellFigures cell={cell} />
+            <PlainTooltip label={cell.tooltip.join("\n")} />
+          </td>
+        );
+      })}
+    </tr>
+  );
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-body-small text-on-surface-variant">
+        {AHEAD_COPY.rounded}
+      </p>
+      <p className="text-body-medium text-on-surface-variant medium:hidden">
+        {AHEAD_COPY.narrow}
+      </p>
+      <div
+        ref={scroller}
+        className="max-h-[calc(100dvh-12rem)] overflow-auto rounded-medium border border-outline-variant"
+      >
+        <table
+          // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the year grid is a real table with ARIA grid keys (pocket-components § Year grid)
+          role="grid"
+          className="border-separate border-spacing-0 text-body-medium"
+        >
+          <caption className="sr-only">{GRID_COPY.caption}</caption>
+          <thead className="sticky top-0 z-30 bg-surface">
+            <tr>
+              <td className={cx(STICKY, "z-20")} />
+              {view.years.map((y) => (
+                <th
+                  key={y.year}
+                  scope="colgroup"
+                  colSpan={y.span}
+                  className="border-s border-outline-variant px-2 pt-2 text-start text-label-large font-medium text-on-surface-variant"
+                >
+                  {y.year}
+                </th>
+              ))}
+            </tr>
+            <tr>
+              <th
+                scope="col"
+                data-label-column=""
+                className={cx(
+                  STICKY,
+                  "z-20 w-year-grid-label-column border-e border-b border-outline-variant px-2 py-2 text-start text-label-large font-medium text-on-surface-variant",
+                )}
+              >
+                {GRID_COPY.line}
+              </th>
+              {view.columns.map((col, i) => (
+                <th
+                  key={col.month}
+                  scope="col"
+                  data-month-index={i}
+                  aria-label={col.spoken}
+                  className="min-w-year-grid-column border-e border-b border-outline-variant px-2 py-2 text-end text-label-large font-medium text-on-surface"
+                >
+                  <span className="inline-flex items-center gap-1">
+                    <span
+                      aria-hidden
+                      className={cx(
+                        "size-2 rounded-full",
+                        col.status === "closed"
+                          ? "bg-ink"
+                          : "border border-pencil-line",
+                      )}
+                    />
+                    <span
+                      className={
+                        col.status === "current" ? HIGHLIGHTED : undefined
+                      }
+                    >
+                      {col.label}
+                    </span>
+                    {col.lateChange ? (
+                      <span
+                        className={cx(
+                          "relative inline-flex text-on-surface-variant",
+                          TOOLTIP_TRIGGER,
+                        )}
+                      >
+                        <Icon name="edit_calendar" size={18} />
+                        <PlainTooltip label={col.lateChange} />
+                      </span>
+                    ) : null}
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>{body.map((row, r) => renderRow(row, r))}</tbody>
+          {total ? (
+            <tfoot>{renderRow(total, view.rows.length - 1)}</tfoot>
+          ) : null}
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** Real (ink, amount.small) above planned (pencil, amount.caption); a future month one pencil figure. */
+function CellFigures({ cell }: { cell: GridCell }) {
+  if (cell.toClose) {
+    return (
+      <span aria-hidden className="text-body-small text-on-surface-variant">
+        {GRID_COPY.toClose}
+      </span>
+    );
+  }
+  if (cell.future) {
+    return cell.planned === null ? null : (
+      <span
+        aria-hidden
+        className="text-amount-small font-(--pencil-amount-small-font-weight) num-pencil text-pencil"
+      >
+        {cell.planned}
+      </span>
+    );
+  }
+  return (
+    <span aria-hidden className="flex flex-col items-end">
+      <span className="inline-flex items-center gap-1 text-amount-small num-ink text-ink">
+        {cell.actual ?? ""}
+        {cell.changed ? (
+          <Icon
+            name="edit_calendar"
+            size={18}
+            className="text-on-surface-variant"
+          />
+        ) : null}
+      </span>
+      {cell.planned !== null ? (
+        <span className="text-amount-caption font-(--pencil-amount-caption-font-weight) num-pencil text-pencil">
+          {cell.planned}
+        </span>
+      ) : null}
+    </span>
+  );
+}
