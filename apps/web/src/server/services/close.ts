@@ -369,6 +369,22 @@ export async function closeMonth(
     const skippedLineIds = [
       ...new Set(preview.unresolved.map((d) => d.lineId)),
     ].sort();
+    // The user's own overrides a skip replaces, so the reopen gives them back.
+    const replacedOverrides =
+      skippedLineIds.length === 0
+        ? []
+        : (
+            await tx
+              .select({
+                lineId: lineOverrides.lineId,
+                amount: lineOverrides.amount,
+              })
+              .from(lineOverrides)
+              .where(
+                sql`${lineOverrides.month} = ${month} and ${lineOverrides.lineId} in ${list(skippedLineIds)}`,
+              )
+              .orderBy(lineOverrides.lineId)
+          ).filter((o) => o.amount !== 0);
     for (const lineId of skippedLineIds) {
       await tx
         .insert(lineOverrides)
@@ -412,6 +428,7 @@ export async function closeMonth(
     }
     const effects: CloseEffects = {
       skippedLineIds,
+      replacedOverrides,
       archivedLineIds: ended.lineIds,
       archivedAccountIds: ended.accountIds,
     };
@@ -474,6 +491,16 @@ export async function reopenMonth(
         sql`${pendingTransfers.sourceMonth} = ${month} and ${pendingTransfers.kind} in ('leftoverToPot', 'coverFromPot') and ${pendingTransfers.doneAt} is null and ${pendingTransfers.deletedAt} is null`,
       );
     const effects = row.effects;
+    // The overrides the close replaced get their amount back; the ones it
+    // created go.
+    for (const o of effects.replacedOverrides ?? []) {
+      await tx
+        .update(lineOverrides)
+        .set({ amount: o.amount, updatedAt: at })
+        .where(
+          sql`${lineOverrides.month} = ${month} and ${lineOverrides.lineId} = ${o.lineId} and ${lineOverrides.amount} = 0`,
+        );
+    }
     if (effects.skippedLineIds.length > 0) {
       await tx
         .delete(lineOverrides)

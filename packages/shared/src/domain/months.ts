@@ -91,9 +91,18 @@ export type MonthSnapshot = z.infer<typeof monthSnapshotSchema>;
  * What a close wrote besides its snapshot and carries, so a reopen can undo it
  * (Phase 5 plan, Decisions): the lines whose unresolved due item it skipped
  * (an override 0 for the month), and the lines and loan accounts it archived.
+ * `replacedOverrides`: the user's own overrides for the month that a skip
+ * replaced with 0, so the reopen puts their amount back instead of deleting.
  */
+export const replacedOverrideSchema = z.object({
+  lineId: idSchema,
+  amount: centsSchema,
+});
+export type ReplacedOverride = z.infer<typeof replacedOverrideSchema>;
+
 export const closeEffectsSchema = z.object({
   skippedLineIds: z.array(idSchema).default([]),
+  replacedOverrides: z.array(replacedOverrideSchema).default([]),
   archivedLineIds: z.array(idSchema).default([]),
   archivedAccountIds: z.array(idSchema).default([]),
 });
@@ -101,6 +110,7 @@ export type CloseEffects = z.infer<typeof closeEffectsSchema>;
 
 export const EMPTY_CLOSE_EFFECTS: CloseEffects = {
   skippedLineIds: [],
+  replacedOverrides: [],
   archivedLineIds: [],
   archivedAccountIds: [],
 };

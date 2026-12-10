@@ -426,6 +426,7 @@ describe("Task A1: novembre before its close", () => {
     );
     expect(response.close.effects).toEqual({
       skippedLineIds: [L.ordinateur],
+      replacedOverrides: [],
       archivedLineIds: [L.ordinateur, L.pretEtudiant].sort(),
       archivedAccountIds: [A.pretEtudiant],
     });
@@ -474,6 +475,35 @@ describe("Task A3: reopen", () => {
     expect(await overrideOf(L.electricite, NOV)).toBeUndefined();
     // A retry answers the reopened close.
     expect((await reopenMonth(t.db, NOV, today)).close).toEqual(close);
+  });
+
+  it("Électricité's own 80 € for novembre, left unresolved: the close skips it, the reopen gives the 80 € back", async () => {
+    await insertWorldWithNovembre(t.db, "beforeClose");
+    const at = new Date().toISOString();
+    await t.db.insert(lineOverrides).values({
+      id: newId(),
+      lineId: L.electricite,
+      month: NOV,
+      amount: 8000,
+      createdAt: at,
+      updatedAt: at,
+    });
+    const response = await closeMonth(
+      t.db,
+      NOV,
+      { leftoverChoice: { kind: "carry" } },
+      today,
+    );
+    expect(response.close.effects.skippedLineIds).toEqual([L.electricite]);
+    expect(response.close.effects.replacedOverrides).toEqual([
+      { lineId: L.electricite, amount: 8000 },
+    ]);
+    expect(await overrideOf(L.electricite, NOV)).toMatchObject({ amount: 0 });
+
+    await reopenMonth(t.db, NOV, today);
+    expect(await overrideOf(L.electricite, NOV)).toMatchObject({
+      amount: 8000,
+    });
   });
 
   describe("novembre closed, its leftover moved to Voyage on 7 December", () => {
