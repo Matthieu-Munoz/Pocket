@@ -22,10 +22,13 @@ import {
 import { elevation, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -70,6 +73,11 @@ type SheetProps = {
    * the field sits above the scroll area (the line search).
    */
   reveal?: boolean;
+  /**
+   * A field in it focuses itself as it opens (`autoFocus`): its keyboard
+   * comes up once the sheet is open.
+   */
+  autoFocused?: boolean;
   /** Its second argument: the keyboard's height, the scroll view's ref and handler. */
   children: (close: () => void, sheet: SheetKeyboard) => ReactNode;
 };
@@ -93,18 +101,87 @@ function scrollCap(p: {
   return Math.min(usual, sheetMaxHeight({ ...p, chrome: SHEET_CHROME }));
 }
 
+/**
+ * Brings the keyboard up for the field that has focus, if one has: it
+ * focuses again, and the fields, which that scrolls while the sheet opens,
+ * go back to where they were.
+ */
+export function refocusInPlace(p: {
+  field: { blur: () => void; focus: () => void } | null | undefined;
+  offset: number;
+  scrollTo: (y: number) => void;
+}): void {
+  if (!p.field) return;
+  p.field.blur();
+  p.field.focus();
+  p.scrollTo(p.offset);
+}
+
+/**
+ * Calls `raise` every `every` ms until `up()` (the keyboard is up), at most
+ * `tries` times. Returns the cancel.
+ */
+export function raiseUntilUp(p: {
+  raise: () => void;
+  up: () => boolean;
+  every: number;
+  tries: number;
+}): () => void {
+  let left = p.tries;
+  const id = setInterval(() => {
+    if (p.up() || left <= 0) {
+      clearInterval(id);
+      return;
+    }
+    left -= 1;
+    p.raise();
+  }, p.every);
+  return () => clearInterval(id);
+}
+
 /** A modal bottom sheet titled by its trigger, with Pocket content. */
 export function AddSheet({
   title,
   onClose,
   long = false,
   reveal = true,
+  autoFocused = false,
   children,
 }: SheetProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const ref = useRef<ModalBottomSheetRef>(null);
   const sheet = useSheetKeyboard({ reveal });
+  // A field focused as the sheet mounts is focused before the sheet's own
+  // window has focus, and Android drops its keyboard request: the field
+  // asks again until the keyboard is up (about a second at most).
+  const keyboardUp = useRef(false);
+  useEffect(() => {
+    keyboardUp.current = sheet.keyboard > 0;
+  }, [sheet.keyboard]);
+  const offset = useRef(0);
+  const scroller = sheet.ref;
+  useEffect(() => {
+    if (!autoFocused) return;
+    return raiseUntilUp({
+      raise: () =>
+        refocusInPlace({
+          field: TextInput.State.currentlyFocusedInput(),
+          offset: offset.current,
+          scrollTo: (y) => scroller.current?.scrollTo({ y, animated: false }),
+        }),
+      up: () => keyboardUp.current,
+      every: 150,
+      tries: 8,
+    });
+  }, [autoFocused, scroller]);
+  const fields = {
+    ...sheet,
+    onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      offset.current = e.nativeEvent.contentOffset.y;
+      sheet.onScroll(e);
+    },
+  };
   // A long sheet resting half open expands for the keyboard.
   const expand = sheetExpandsFor({ partial: long, keyboard: sheet.keyboard });
   useEffect(() => {
@@ -148,7 +225,7 @@ export function AddSheet({
             >
               {title}
             </Text>
-            {children(close, sheet)}
+            {children(close, fields)}
           </View>
         </RNHostView>
       </ModalBottomSheet>
@@ -616,7 +693,11 @@ export function OptionsSheet({
     )
     .slice(0, 6);
   return (
-    <AddSheet title={ADD_COPY.moreOptions} onClose={finish}>
+    <AddSheet
+      title={ADD_COPY.moreOptions}
+      onClose={finish}
+      autoFocused={focus !== null}
+    >
       {(close, sheet) => (
         <View>
           {/* At large font sizes the fields outgrow the screen: they scroll,
