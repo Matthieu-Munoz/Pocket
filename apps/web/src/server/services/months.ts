@@ -164,7 +164,7 @@ function activeClose(
   return closes.find((c) => c.month === month && c.reopenedAt === null);
 }
 
-/** Whether `month` has a close that wasn't reopened (validate, skip and move refuse it). */
+/** Whether `month` has a close that wasn't reopened (skip and move refuse it). */
 export async function isMonthClosed(
   db: DbOrTx,
   month: MonthKey,
@@ -181,7 +181,7 @@ export async function isMonthClosed(
 
 /**
  * 409 _Novembre est clôturé : ses montants ne changeront pas._ when `month`
- * is closed: validate, skip and move money can't change a closed month.
+ * is closed: skip and move money can't change a closed month's plan.
  */
 export async function refuseClosedMonth(
   db: DbOrTx,

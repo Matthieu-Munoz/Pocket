@@ -172,9 +172,9 @@ describe("ensureAutomaticLogged", () => {
   });
 
   it("unopened since 20 October with octobre and novembre not closed: both months get their entries", async () => {
+    // Never closed (a reopened month is never filled in: see below).
     await t.db
-      .update(monthCloses)
-      .set({ reopenedAt: "2026-10-20T08:00:00.000Z" })
+      .delete(monthCloses)
       .where(sql`${monthCloses.month} in ('2026-10', '2026-11')`);
     // The last time the app was opened: octobre's entries due by then.
     await ensureAutomaticLogged(t.db, "2026-10-20" as IsoDate);
@@ -210,6 +210,17 @@ describe("ensureAutomaticLogged", () => {
     );
     expect(await automaticRows(L.loyer, DEC)).toHaveLength(1);
     expect(await automaticRows(L.telephone, DEC)).toHaveLength(0);
+  });
+
+  it("a reopened month is never filled in: its missing entry stays to validate", async () => {
+    await t.db
+      .update(monthCloses)
+      .set({ reopenedAt: "2026-12-06T08:00:00.000Z" })
+      .where(sql`${monthCloses.month} = '2026-11'`);
+    await ensureAutomaticLogged(t.db, "2026-12-10" as IsoDate);
+    expect(
+      await automaticRows(L.telephone, "2026-11" as MonthKey),
+    ).toHaveLength(0);
   });
 
   it("a closed month is never filled in", async () => {

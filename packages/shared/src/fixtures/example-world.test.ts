@@ -415,6 +415,7 @@ describe("example world: closed months", () => {
       ).toBe(s.rolloverCarried);
       expect(effects, month).toEqual({
         skippedLineIds: [],
+        replacedOverrides: [],
         archivedLineIds: [],
         archivedAccountIds: [],
       });
