@@ -5,7 +5,10 @@
 // before it answers (a skip or a manual row queued offline lands first).
 //
 // - Months covered: from the later of the first budget month and the month
-//   after the latest close that wasn't reopened, through today's.
+//   after the latest month with a close, reopened or not, through today's
+//   (Phase 5): a month that was ever closed is never filled in, so a reopened
+//   month's unlogged entry shows _À valider_, even once its deleted row is
+//   purged (months close in order, so those months come first).
 // - Each `automaticToLog` entry is written `source: "automatic"`, dated on
 //   its due date, at the planned amount, counting for its occurrence month,
 //   on the line's default account or else the settings' one (none: not
@@ -41,12 +44,11 @@ import { lockPots, planBillFromPot } from "./transactions";
 
 const { monthCloses, transactions } = schema;
 
-/** The first month whose automatic entries may still be missing. */
+/** The first month whose automatic entries may still be missing: after every month ever closed. */
 async function firstOpenMonth(db: DbOrTx, first: MonthKey): Promise<MonthKey> {
   const [row] = await db
     .select({ month: monthCloses.month })
     .from(monthCloses)
-    .where(sql`${monthCloses.reopenedAt} is null`)
     .orderBy(sql`${monthCloses.month} desc`)
     .limit(1);
   const afterClose = row ? addMonths(row.month, 1) : first;
