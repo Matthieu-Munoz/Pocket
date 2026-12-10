@@ -200,14 +200,18 @@ export function potAvatar(
   };
 }
 
-/** What an expense is called in a pending transfer's detail: its description, else its line. */
+/**
+ * What an expense is called in a pending transfer's detail: its description,
+ * else its line, else its own name (owner round, item 4), else none.
+ */
 export function expenseName(
   tx: Transaction | undefined,
   lines: Map<Id, Line>,
 ): string | null {
   if (!tx) return null;
   if (tx.description) return tx.description;
-  return tx.lineId === null ? null : (lines.get(tx.lineId)?.name ?? null);
+  const line = tx.lineId === null ? undefined : lines.get(tx.lineId);
+  return line?.name ?? tx.name ?? null;
 }
 
 /** A pending transfer as a row: the pot on either side, the account on the other. */

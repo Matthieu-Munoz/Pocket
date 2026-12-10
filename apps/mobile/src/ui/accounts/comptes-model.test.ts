@@ -6,7 +6,12 @@ import { emptyQueue } from "@/data/storage";
 import { bootstrapFixture, date, ids } from "@/data/test-fixtures";
 import { applyQueue, type LocalData } from "@/data/view";
 import { themeFor } from "../theme-map";
-import { comptesModel, POT_TILE_TONES, toneColor } from "./comptes-model";
+import {
+  comptesModel,
+  expenseName,
+  POT_TILE_TONES,
+  toneColor,
+} from "./comptes-model";
 
 // Comptes on the seed (Phase 4 plan, seed figures; accounts.md § Android
 // layout), Thursday 10 December 2026.
@@ -206,4 +211,37 @@ describe("pot tile tones", () => {
       );
     },
   );
+});
+
+describe("expenseName (owner round, item 4)", () => {
+  const b = bootstrapFixture();
+  const base = b.transactions.find((t) => t.type === "expense");
+  const line = b.lines[0];
+  if (!base || !line) throw new Error("fixture");
+  const lines = new Map([[line.id, line]]);
+  const tx = (over: Partial<typeof base>) => ({ ...base, ...over });
+
+  it("its description, else its line, else its own name, else none", () => {
+    expect(
+      expenseName(
+        tx({ description: "De garde", lineId: line.id, name: "Pharmacie" }),
+        lines,
+      ),
+    ).toBe("De garde");
+    expect(
+      expenseName(
+        tx({ description: null, lineId: line.id, name: "Pharmacie" }),
+        lines,
+      ),
+    ).toBe(line.name);
+    expect(
+      expenseName(
+        tx({ description: null, lineId: null, name: "Pharmacie" }),
+        lines,
+      ),
+    ).toBe("Pharmacie");
+    expect(
+      expenseName(tx({ description: null, lineId: null, name: null }), lines),
+    ).toBeNull();
+  });
 });

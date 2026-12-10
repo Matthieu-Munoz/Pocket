@@ -1,10 +1,11 @@
-import type {
-  Account,
-  BootstrapResponse,
-  Id,
-  PendingTransfer,
-  Pot,
-  Transaction,
+import {
+  type Account,
+  type BootstrapResponse,
+  bootstrapResponseSchema,
+  type Id,
+  type PendingTransfer,
+  type Pot,
+  type Transaction,
 } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -129,6 +130,45 @@ describe("applyQueue: transactions", () => {
     });
     expect(data.delivery[NEW]).toBe("queued");
     expect(data.transactions).toHaveLength(b.transactions.length + 1);
+  });
+
+  it("a queued create carries its name and emoji (owner round, item 4)", () => {
+    const b = bootstrapFixture();
+    const body = upsertBody({
+      lineId: null,
+      description: null,
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+    const q = enqueueUpsert(emptyQueue(), NEW, body, context(b));
+    expect(byId(view(b, q).transactions, NEW)).toMatchObject({
+      name: "Pharmacie",
+      emoji: "💊",
+    });
+  });
+
+  it("a cached transaction or a queued body from before has neither: both read null", () => {
+    const b = bootstrapFixture();
+    const old = (t: object) => {
+      const { name: _n, emoji: _e, ...rest } = t as Transaction;
+      return rest;
+    };
+    const cached = bootstrapResponseSchema.parse({
+      ...b,
+      transactions: b.transactions.map(old),
+    });
+    const first = cached.transactions[0];
+    expect(first?.name).toBeNull();
+    expect(first?.emoji).toBeNull();
+    const q = enqueueUpsert(
+      emptyQueue(),
+      NEW,
+      old(upsertBody()) as ReturnType<typeof upsertBody>,
+      context(cached),
+    );
+    const tx = byId(view(cached, q).transactions, NEW);
+    expect(tx.name).toBeNull();
+    expect(tx.emoji).toBeNull();
   });
 
   it("a manual counts-for choice is kept", () => {

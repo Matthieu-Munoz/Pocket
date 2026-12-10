@@ -111,6 +111,9 @@ function upserted(
     updatedAt: queued.queuedAt,
     ...fields,
     countsFor: fields.countsFor ?? countsForOf(fields.date, b),
+    // A body queued before the owner round has neither key (no zod parse here).
+    name: fields.name ?? null,
+    emoji: fields.emoji ?? null,
     beforePocket: existing?.beforePocket ?? false,
     source: existing?.source ?? "manual",
     occurrenceMonth: existing?.occurrenceMonth ?? null,
