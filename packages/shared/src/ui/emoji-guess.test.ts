@@ -1,29 +1,16 @@
 // Quick add, Task S2: the emoji guessed for a new name, and the emoji sheet's
 // search (docs/superpowers/specs/2026-12-10-quick-add-design.md § Emoji).
 import { describe, expect, it } from "vitest";
-import {
-  EXPENSE_EMOJI_SET,
-  EXPENSE_EMOJIS,
-  type ExpenseEmoji,
-} from "../domain/expense-emoji";
+import { EXPENSE_EMOJIS } from "../domain/expense-emoji";
 import * as shared from "../index";
 import { guessEmoji, searchEmojis } from "./emoji-guess";
-
-/** The set with the pressing's shirt, which the plan's example expects. */
-const WITH_SHIRT: readonly ExpenseEmoji[] = [
-  ...EXPENSE_EMOJI_SET,
-  { emoji: "👔", keywords: ["pressing", "chemise", "costume"] },
-];
 
 describe("guessEmoji", () => {
   it("the first emoji whose keyword is a word of the name", () => {
     expect(guessEmoji("essence")).toBe("⛽");
     expect(guessEmoji("Pharmacie")).toBe("💊");
-    expect(guessEmoji("Pressing", WITH_SHIRT)).toBe("👔");
+    expect(guessEmoji("Pressing")).toBe("👔");
   });
-
-  // Contract change request: 👔 (pressing) isn't in EXPENSE_EMOJI_SET yet.
-  it.todo("Pressing → 👔 with the shipped set");
 
   it("a word among others, case and accents ignored", () => {
     expect(guessEmoji("Boulangerie Paul")).toBe("🥖");
