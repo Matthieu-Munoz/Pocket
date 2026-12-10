@@ -112,6 +112,8 @@ function haystack(tx: Transaction, ctx: SearchContext): string {
   const group = line ? ctx.groups.get(line.groupId) : undefined;
   const names = [
     tx.description,
+    // An expense's own name (owner round, item 4); a cache from before has none.
+    tx.name ?? null,
     line?.name,
     group?.name,
     ...tx.tags,
@@ -222,13 +224,20 @@ export function highlightRanges(
 ): [number, number][] {
   const terms = words(query);
   if (terms.length === 0) return [];
-  // The folded text and, for each folded character, its original index.
+  // The folded text and, for each folded unit, where its original character
+  // starts and ends: by code point, so an emoji (two units) is never cut.
   let folded = "";
-  const origin: number[] = [];
-  for (let i = 0; i < text.length; i++) {
-    const f = searchKey(text.charAt(i));
+  const starts: number[] = [];
+  const ends: number[] = [];
+  let i = 0;
+  for (const char of text) {
+    const f = searchKey(char);
     folded += f;
-    for (let k = 0; k < f.length; k++) origin.push(i);
+    for (let k = 0; k < f.length; k++) {
+      starts.push(i);
+      ends.push(i + char.length);
+    }
+    i += char.length;
   }
   const ranges: [number, number][] = [];
   for (const term of terms) {
@@ -236,8 +245,8 @@ export function highlightRanges(
     for (;;) {
       const at = folded.indexOf(term, from);
       if (at < 0) break;
-      const start = origin[at] ?? 0;
-      const end = (origin[at + term.length - 1] ?? start) + 1;
+      const start = starts[at] ?? 0;
+      const end = ends[at + term.length - 1] ?? start + 1;
       ranges.push([start, end]);
       from = at + term.length;
     }

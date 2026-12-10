@@ -1,9 +1,10 @@
 // A transaction row's 40dp avatar (pocket-components § Avatars): the line's
 // group circle, the dashed unplanned circle (1.5dp `pocket.pencilLine`, dash 4, gap
-// 3), or a neutral circle for a transfer, an adjustment or the before-Pocket
-// total. Decorative: the row's label says what it is.
+// 3) holding `more_horiz` or the expense's own emoji (text sized like the
+// icon), or a neutral circle for a transfer, an adjustment or the
+// before-Pocket total. Decorative: the row's label says what it is.
 import { corner, size } from "@pocket/tokens";
-import { View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { Icon, type SymbolName } from "../system/Icon";
@@ -57,7 +58,13 @@ export function ActivityAvatar({ avatar }: { avatar: RowAvatar }) {
             fill="none"
           />
         </Svg>
-        <Icon name="more_horiz" color={colors.onSurfaceVariant} />
+        {avatar.emoji ? (
+          <Text allowFontScaling={false} style={styles.emoji}>
+            {avatar.emoji}
+          </Text>
+        ) : (
+          <Icon name="more_horiz" color={colors.onSurfaceVariant} />
+        )}
       </View>
     );
   }
@@ -71,3 +78,14 @@ export function ActivityAvatar({ avatar }: { avatar: RowAvatar }) {
     </View>
   );
 }
+
+// The emoji fills the icon's 24dp box at any font scale: the avatar doesn't
+// grow with the text.
+const styles = StyleSheet.create({
+  emoji: {
+    fontSize: size.icon - 4,
+    lineHeight: size.icon,
+    textAlign: "center",
+    includeFontPadding: false,
+  },
+});

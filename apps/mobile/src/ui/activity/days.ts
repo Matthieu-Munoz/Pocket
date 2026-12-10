@@ -35,6 +35,8 @@ import {
   type Pot,
   parseIsoDate,
   potCovered,
+  type RowName,
+  rowName,
   type SignMode,
   spokenMoney,
   type Transaction,
@@ -303,7 +305,8 @@ export type MetaPart = {
 
 export type RowAvatar =
   | { kind: "group"; group: Group }
-  | { kind: "unplanned" }
+  /** The dashed circle; `emoji`: an expense's own, in place of `more_horiz`. */
+  | { kind: "unplanned"; emoji: string | null }
   | { kind: "transfer" }
   | { kind: "adjustment" }
   | { kind: "beforePocket" };
@@ -341,24 +344,38 @@ function potName(ctx: RowContext, id: Id | null): string | null {
   return id === null ? null : (ctx.pots.get(id)?.name ?? null);
 }
 
-function primaryText(tx: Transaction, line: Line | undefined, ctx: RowContext) {
+/**
+ * An expense, a refund or an income by its line, else by its own name
+ * (`rowName`, shared with the web); null for a transfer or an adjustment.
+ */
+function namedOf(tx: Transaction, line: Line | undefined): RowName | null {
+  if (tx.type === "transfer" || tx.type === "adjustment") return null;
+  return rowName(tx, line?.name ?? null);
+}
+
+function primaryText(tx: Transaction, named: RowName | null, ctx: RowContext) {
   if (tx.type === "transfer") {
     const to =
       potName(ctx, tx.toPotId) ?? accountName(ctx, tx.toAccountId) ?? "";
     return `${C.transferTo} ${to}`;
   }
   if (tx.type === "adjustment") return C.adjustment;
-  return line?.name ?? C.unplanned;
+  return named?.primary ?? C.unplanned;
 }
 
-function avatarOf(tx: Transaction, line: Line | undefined, ctx: RowContext) {
-  if (tx.type === "transfer") return { kind: "transfer" } as const;
-  if (tx.type === "adjustment") return { kind: "adjustment" } as const;
+function avatarOf(
+  tx: Transaction,
+  line: Line | undefined,
+  named: RowName | null,
+  ctx: RowContext,
+): RowAvatar {
+  if (tx.type === "transfer") return { kind: "transfer" };
+  if (tx.type === "adjustment") return { kind: "adjustment" };
   const group = line ? ctx.groups.get(line.groupId) : undefined;
-  if (group) return { kind: "group", group } as const;
+  if (group) return { kind: "group", group };
   return tx.beforePocket
-    ? ({ kind: "beforePocket" } as const)
-    : ({ kind: "unplanned" } as const);
+    ? { kind: "beforePocket" }
+    : { kind: "unplanned", emoji: named?.emoji ?? null };
 }
 
 function amountOf(tx: Transaction): RowText["amount"] {
@@ -433,10 +450,17 @@ export function rowText(
   delivery?: Delivery,
 ): RowText {
   const line = tx.lineId === null ? undefined : ctx.lines.get(tx.lineId);
-  const primary = primaryText(tx, line, ctx);
+  const named = namedOf(tx, line);
+  const primary = primaryText(tx, named, ctx);
   const account = accountName(ctx, tx.accountId);
   const usual = line?.defaultAccountId ?? ctx.defaultAccountId;
   const meta = metaOf(tx, ctx, delivery);
+  // What the second line says before the account: a named expense with no
+  // line leads with _Hors plan_; a line's row takes the expense's name where
+  // a description would be.
+  const lead = named?.lead ?? null;
+  const words = tx.description ?? named?.nameAsSecondary ?? null;
+  const said = lead !== null || words !== null;
 
   // The second line: what it was, then the account unless it's elsewhere.
   const first: MetaPart[] = [];
@@ -446,17 +470,18 @@ export function rowText(
     const to = accountName(ctx, tx.toAccountId) ?? "";
     first.push(part(`${from} → ${to}`));
   } else {
-    if (tx.type === "refund") first.push(part(C.refund));
-    if (tx.description) first.push(part(tx.description));
+    if (lead) first.push(part(lead));
+    if (tx.type === "refund")
+      first.push(part(lead ? lowerFirst(C.refund) : C.refund));
+    if (words) first.push(part(words));
     const [tag] = tx.tags;
     if (tag) first.push(part(tag, "sell", { iconFirst: true }));
     // Before-Pocket entries have no account for the person.
-    if (!tx.description && !tx.beforePocket && account)
-      first.push(part(account));
+    if (!said && !tx.beforePocket && account) first.push(part(account));
   }
   const third =
     tx.type !== "transfer" &&
-    tx.description &&
+    said &&
     !tx.beforePocket &&
     account &&
     tx.accountId !== usual
@@ -474,13 +499,20 @@ export function rowText(
     primary,
     spokenMoney(amount.cents, { sign: amount.sign }),
   ];
+  // A named expense with no line: its name, the amount, then _hors plan_;
+  // its account only where the row shows it (pocket-components § Transaction row).
+  if (lead) spokenParts.push(lowerFirst(lead));
   if (tx.type === "refund") spokenParts.push(lowerFirst(C.refund));
-  if (tx.description) spokenParts.push(tx.description);
+  if (words) spokenParts.push(words);
   if (tx.type === "transfer") {
     const from = potName(ctx, tx.potId) ?? account ?? "";
     const to = accountName(ctx, tx.toAccountId) ?? "";
     spokenParts.push(`${lowerFirst(from)} ${C.towards} ${lowerFirst(to)}`);
-  } else if (!tx.beforePocket && account) {
+  } else if (
+    !tx.beforePocket &&
+    account &&
+    (lead === null || tx.accountId !== usual)
+  ) {
     spokenParts.push(lowerFirst(account));
   }
   spokenParts.push(spokenDay(tx.date, ctx.today));
@@ -493,7 +525,7 @@ export function rowText(
     primary,
     lines,
     amount,
-    avatar: avatarOf(tx, line, ctx),
+    avatar: avatarOf(tx, line, named, ctx),
     spoken: `${spokenParts.join(", ")}.`,
   };
 }

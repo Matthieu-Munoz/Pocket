@@ -171,6 +171,61 @@ describe("transactionDetail", () => {
   });
 });
 
+describe("a named expense's detail (activity.md § Transaction detail)", () => {
+  const named = (changes: Partial<Transaction>) =>
+    like("80", {
+      lineId: null,
+      description: null,
+      tags: [],
+      date: "2026-12-08" as IsoDate,
+      name: "Pharmacie",
+      emoji: "💊",
+      ...changes,
+    });
+
+  it("no line: its name as the title, its emoji in the avatar, Dépense hors plan", () => {
+    const detail = transactionDetail(named({}), ctx);
+    expect(detail.title).toBe("Pharmacie");
+    expect(detail.avatar).toEqual({ kind: "unplanned", emoji: "💊" });
+    expect(detail.kind).toBe("Dépense hors plan, mardi 8 décembre");
+    expect(detail.rows.map((r) => r.key)).toEqual(["account"]);
+  });
+
+  it("a refund: Remboursement hors plan", () => {
+    const detail = transactionDetail(named({ type: "refund" }), ctx);
+    expect(detail.kind).toBe("Remboursement hors plan, mardi 8 décembre");
+  });
+
+  it("an unnamed one is unchanged: Hors plan, Dépense", () => {
+    const detail = transactionDetail(named({ name: null, emoji: null }), ctx);
+    expect(detail.title).toBe("Hors plan");
+    expect(detail.kind).toBe("Dépense, mardi 8 décembre");
+    const emojiOnly = transactionDetail(named({ name: null }), ctx);
+    expect(emojiOnly.avatar).toEqual({ kind: "unplanned", emoji: "💊" });
+    expect(emojiOnly.kind).toBe("Dépense, mardi 8 décembre");
+  });
+
+  it("with a line: the line's title, a read-only row Nom under Description", () => {
+    const detail = transactionDetail(
+      named({ lineId: ids.lines.animaux, description: "Vermifuge" }),
+      ctx,
+    );
+    expect(detail.title).toBe("Animaux");
+    expect(detail.kind).toBe("Dépense, mardi 8 décembre");
+    expect(detail.rows.map((r) => r.key)).toEqual([
+      "account",
+      "description",
+      "name",
+    ]);
+    expect(detail.rows[2]).toEqual({
+      key: "name",
+      icon: "label",
+      label: "Nom",
+      value: "Pharmacie",
+    });
+  });
+});
+
 describe("edit only what Add can edit (U2)", () => {
   it("an adjustment has no Modifier and no tap-to-edit (Correct balance, Phase 4)", () => {
     const adjustment = like("adj", { type: "adjustment", lineId: null });

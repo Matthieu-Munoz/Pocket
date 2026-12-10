@@ -15,7 +15,7 @@ import {
   newId,
   type Transaction,
 } from "@pocket/shared";
-import { size, space } from "@pocket/tokens";
+import { motion, size, space } from "@pocket/tokens";
 import {
   router,
   useFocusEffect,
@@ -32,6 +32,7 @@ import {
   Text,
   View,
 } from "react-native";
+import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccounts } from "@/data/accounts";
 import { useLocalData } from "@/data/local";
@@ -40,10 +41,12 @@ import { useSyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
+import { springFor } from "../motion";
 import { settle } from "../settle";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
+import { useSheetKeyboard } from "../system/Screen";
 import {
   SegmentedButtons,
   type SegmentOptions,
@@ -76,6 +79,8 @@ import {
   setAccount,
   setCountsFor,
   setDescription,
+  setEmoji,
+  setName,
   setPot,
   setRefund,
   setTags,
@@ -84,6 +89,7 @@ import {
   showCountsForChip,
   withSaveDay,
 } from "./draft";
+import { EmojiSheet } from "./EmojiSheet";
 import { Keypad } from "./Keypad";
 import { type KeypadKey, MAX_HELPER_MS, maxHelperOnce } from "./keypad-input";
 import { LineChips } from "./LineChips";
@@ -98,6 +104,7 @@ import {
   withPicked,
   withSelected,
 } from "./lines";
+import { NameRow } from "./NameRow";
 import { type OptionChip, OptionsRow, spokenOption } from "./OptionsRow";
 import { createOfflineNotice } from "./offline-notice";
 import { addExit, addOrigin, type NavState } from "./origin";
@@ -119,6 +126,15 @@ import {
   type PotRowItem,
   PotSheet,
 } from "./sheets";
+
+/** The keypad slides away for the system keyboard and back (spatial.default). */
+const KEYPAD_SPRING = springFor(motion.standard.spatialDefault);
+const KEYPAD_IN = SlideInDown.springify()
+  .damping(KEYPAD_SPRING.damping)
+  .stiffness(KEYPAD_SPRING.stiffness);
+const KEYPAD_OUT = SlideOutDown.springify()
+  .damping(KEYPAD_SPRING.damping)
+  .stiffness(KEYPAD_SPRING.stiffness);
 
 /** The max helper shows once per app session. */
 const SESSION = { shown: false };
@@ -144,6 +160,7 @@ type Sheet =
   | "options-description"
   | "options-tags"
   | "options"
+  | "emoji"
   | null;
 
 function contextOf(data: LocalData | null, today: IsoDate): DraftContext {
@@ -273,8 +290,18 @@ export function AddScreen({ params }: { params: AddParams }) {
 
   const [amountError, setAmountError] = useState<string | null>(null);
   const [toError, setToError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [helper, setHelper] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
+  // The name field's keyboard (add.md § Name and emoji): while the system
+  // keyboard is up the keypad slides away, the middle ends above the
+  // keyboard and the focused field scrolls into view. A sheet's own field
+  // (description, tags, line search) is the sheet's to reveal.
+  const keyboard = useSheetKeyboard({ reveal: sheet === null });
+  const keyboardUp = keyboard.keyboard > 0;
+  // Add opens with its keypad in place: it slides in only coming back.
+  const keypadLeft = useRef(false);
+  if (keyboardUp) keypadLeft.current = true;
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [discard, setDiscard] = useState<null | (() => void)>(null);
@@ -408,6 +435,7 @@ export function AddScreen({ params }: { params: AddParams }) {
     if (!r.ok) {
       haptic("reject");
       if (r.field === "to") setToError(r.message);
+      else if (r.field === "name") setNameError(r.message);
       else setAmountError(r.message);
       return;
     }
@@ -478,6 +506,10 @@ export function AddScreen({ params }: { params: AddParams }) {
     : (["expense", "income", "transfer"] as AddType[]);
   const typeOptions = TYPE_OPTIONS.filter((o) => allowed.includes(o.value));
   const beforePocket = original?.beforePocket === true;
+  // An expense with no line may carry a name and an emoji; a line hides the
+  // row and keeps them (the draft does), as does another type.
+  const showsName =
+    draft.type === "expense" && draft.lineId === null && !beforePocket;
 
   const accounts = accountOptions(data?.accounts ?? []);
   // An edit on an archived account still names it.
@@ -583,7 +615,11 @@ export function AddScreen({ params }: { params: AddParams }) {
     <View
       style={[
         styles.screen,
-        { backgroundColor: theme.colors.surface, paddingTop: insets.top },
+        {
+          backgroundColor: theme.colors.surface,
+          paddingTop: insets.top,
+          paddingBottom: keyboard.keyboard,
+        },
       ]}
       accessibilityLabel={title}
     >
@@ -615,6 +651,9 @@ export function AddScreen({ params }: { params: AddParams }) {
           outgrows the space above the keypad: it scrolls, still centered
           when it fits. */}
       <ScrollView
+        ref={keyboard.ref}
+        onScroll={keyboard.onScroll}
+        scrollEventThrottle={16}
         style={styles.middle}
         contentContainerStyle={styles.middleContent}
         keyboardShouldPersistTaps="handled"
@@ -724,18 +763,39 @@ export function AddScreen({ params }: { params: AddParams }) {
             setSheet("line");
           }}
         />
+        {showsName ? (
+          <View style={styles.name}>
+            <NameRow
+              name={draft.name}
+              emoji={draft.emoji}
+              onName={(t) => {
+                setNameError(null);
+                setDraft((d) => setName(d, t));
+              }}
+              onEmoji={() => setSheet("emoji")}
+              errorText={nameError}
+            />
+          </View>
+        ) : null}
         <View style={styles.options}>
           <OptionsRow chips={optionChips} />
         </View>
       </ScrollView>
 
-      <Keypad
-        onKey={onKey}
-        onSave={() => void onSave()}
-        saveLabel={editing ? ADD_COPY.saveEdit : ADD_COPY.save}
-        saving={saving}
-        bottomInset={insets.bottom}
-      />
+      {keyboardUp ? null : (
+        <Animated.View
+          entering={keypadLeft.current ? KEYPAD_IN : undefined}
+          exiting={KEYPAD_OUT}
+        >
+          <Keypad
+            onKey={onKey}
+            onSave={() => void onSave()}
+            saveLabel={editing ? ADD_COPY.saveEdit : ADD_COPY.save}
+            saving={saving}
+            bottomInset={insets.bottom}
+          />
+        </Animated.View>
+      )}
 
       {sheet === "line" ? (
         <LinePickerSheet
@@ -744,6 +804,13 @@ export function AddScreen({ params }: { params: AddParams }) {
           onQuery={setQuery}
           selectedId={draft.lineId}
           onPick={pickChip}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {sheet === "emoji" ? (
+        <EmojiSheet
+          selected={draft.emoji}
+          onPick={(e) => setDraft((d) => setEmoji(d, e))}
           onClose={() => setSheet(null)}
         />
       ) : null}
@@ -835,6 +902,7 @@ const styles = StyleSheet.create({
   middle: { flex: 1 },
   middleContent: { flexGrow: 1, justifyContent: "center" },
   ends: { paddingHorizontal: space[4], gap: space[2] },
+  name: { marginTop: space[2] },
   options: { marginTop: space[2], marginBottom: space[3] },
   potLine: {
     flexDirection: "row",
