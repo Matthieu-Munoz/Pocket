@@ -44,9 +44,11 @@ import type {
  *   listed until the month it reaches 0, not after.
  *
  * The walk starts at the current month, whose occurrences already settled
- * (`isSettled`) are in today's balances and so are skipped. The current month
- * is `ctx.month` when `ctx` is a `MonthInput` (the server's and the phone's
- * input of today's month), else the month before `from`.
+ * (`isSettled`) are in today's balances and so are skipped, and walks every
+ * month up to `from` before reporting. `ctx` must be a `MonthInput` of today's
+ * month (the server's `loadMonthInput`, the phone's input of today's month):
+ * its `month` is the current month. A `ctx` without `month`, or a `from`
+ * before it, throws a `RangeError` (callers reject such a `from` with a 400).
  *
  * Input: `ctx.pots` with their balance over every row, `ctx.transactions`
  * holding every row of the loans' payment lines (for `loanRemaining`) and the
@@ -224,10 +226,24 @@ type PotEvent = {
   amount: Cents;
 };
 
+/**
+ * Today's budget month: `ctx.month`. Pots and loans are today's balances, so
+ * the walk has to start at today's month whatever `from` is; a context without
+ * it, or a `from` before it, would give wrong figures, so both throw.
+ */
 function currentOf(ctx: PlanContext, from: MonthKey): MonthKey {
-  return "month" in ctx && typeof ctx.month === "string"
-    ? (ctx.month as MonthKey)
-    : addMonths(from, -1);
+  if (!("month" in ctx) || typeof ctx.month !== "string") {
+    throw new RangeError(
+      "comingMonths needs a MonthInput of today's month (ctx.month)",
+    );
+  }
+  const current = ctx.month as MonthKey;
+  if (from < current) {
+    throw new RangeError(
+      `comingMonths: from ${from} is before today's month ${current}`,
+    );
+  }
+  return current;
 }
 
 function walk(
@@ -264,9 +280,8 @@ function walk(
     if (remaining > 0) loans.set(account.id, remaining);
   }
 
-  const start = current < from ? current : from;
   const last = addMonths(from, count - 1);
-  for (let month = start; month <= last; month = addMonths(month, 1)) {
+  for (let month = current; month <= last; month = addMonths(month, 1)) {
     const reported = month >= from;
     const range = budgetMonthRange(month, ctx.rules);
     const planned = planFor(month, ctx);

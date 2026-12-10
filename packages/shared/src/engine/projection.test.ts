@@ -162,6 +162,29 @@ describe("comingMonths", () => {
     expect(jan && potAt(jan, P.epargneGenerale)).toBe(418000 + 5000);
   });
 
+  it("from any month: pots and loans start from today, the months in between walked", () => {
+    const [june] = comingMonths(ctx, "2027-06" as MonthKey, 2);
+    expect(june && potAt(june, P.voyage)).toBe(282000);
+    expect(june && loanAt(june, A.pretAuto)).toBe(194400);
+    expect(june && loanAt(june, A.pretEtudiant)).toBe(57000);
+    const [dec] = comingMonths(ctx, DEC, 2);
+    expect(dec?.month).toBe(DEC);
+    expect(dec && potAt(dec, P.voyage)).toBe(162000);
+  });
+
+  it("refuses a context without today's month, and a month before it", () => {
+    const { month: _m, range: _r, ...plain } = ctx;
+    const noMonth: PlanContext = plain;
+    expect(() => comingMonths(noMonth, "2027-06" as MonthKey, 2)).toThrow(
+      RangeError,
+    );
+    expect(() => comingMonths(noMonth, DEC, 2)).toThrow(RangeError);
+    expect(() => milestones(noMonth, JAN, 13)).toThrow(RangeError);
+    expect(() => comingMonths(ctx, "2026-11" as MonthKey, 2)).toThrow(
+      RangeError,
+    );
+  });
+
   it("a pot-paid bill before the month's saving: the pot stops at 0 and the 29,13 € shortfall counts in the margin", () => {
     const short = withLine(L.assuranceAuto, { dueDay: 12 });
     const july = comingMonths(short, JAN, 8)[6];
