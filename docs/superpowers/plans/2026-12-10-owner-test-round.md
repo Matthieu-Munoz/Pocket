@@ -431,3 +431,18 @@ Merge wave A into `phase-45` (shared-round first, then api-round, mobile-keyboar
 ## Orchestrator, after wave B
 
 Merge, fix what the reviewers left (one worktree each, test first), `pnpm verify --docker` in a clean worktree, the gate checks above (emulator and web screenshots by a subagent that returns a verdict), _Outcome of wave B_ and _Gate_ sections. Show the screenshots to the owner and ask before pushing `phase-45`, merging into `main`, deploying (a backup first, although migration `0005` only adds nullable columns and a check) and publishing the APK. After the ship: check production (health, the routes, row counts unchanged, `week_day`, `name` and `emoji` present and null everywhere), write _Shipped_, add the roadmap section's **Shipped** line and move any follow-up to the Phase 5 card. Then `lane.sh rm` each lane.
+
+### Outcome of wave B (10 December)
+
+- **Run.** `pocket-wave` run `wf_86fa717d-3dc` stopped at 11:51 on the owner's usage limit, with no lane finished. The owner raised the limit and asked to keep token use low, so the workflow was stopped and wave B finished without its review and fix rounds; the merged result was checked by the full local CI instead.
+- **web-plan-week** (`7e4ef40`, merged `daf328c`) and **mobile-plan-week** (`c4aa240`, merged `ceb77dd`): the select _Jour_ under _Fréquence_ from `WEEK_DAY_OPTIONS`, sent only for a weekly line, cleared when the line leaves weekly; the sentence through `editorSummary`. Web E2E: Courses on Wednesdays reads 140 € in décembre and Plan's totals move by 15 €.
+- **web-add-name** (`a6cdf01`, `53d126f`, E2E `47f01ad`) and **mobile-add-name** (`9f96756`, `43b87ec`, `bd2cc30`): Add's name and emoji (the dashed avatar opens a grid of 48 with _Aucun émoji_ first: a popover on the web, an `AddSheet` of 6 columns on Android); rows, detail, search and pot payments through `rowName`; search highlights cut neither an emoji nor a decomposed accent. A queued body from before the round reads null for both (`applyQueue`).
+- **Recovery.** The lanes' second agents couldn't write into the workflow's worktrees (the app keeps a session out of another's worktree), so their commits were merged into `phase-45` and their uncommitted work applied here. Fixed here: the `upserted()` default above; the E2E's two test races (wait for the picker's focus before the arrow keys; an edit loaded directly is the full `/add` page, not the dialog); a formatting slip and a test cast.
+- **Not done, for budget:** the reviewers' pass on wave B; the emulator pass of mobile-plan-week and mobile-add-name (360×640 at 100 % and 200 %, the offline Pharmacie 💊 run, TalkBack on the grid). The offline-online test covers the data path; the screens on Android are unchecked.
+- **CI.** `pnpm verify --docker` green on `76fa007` (run in the main checkout, clean tree): tokens 44, shared 815 (+19 todo), db 24, mobile 1342, web 1227, Playwright 47 first-run + 46 seeded, the Android bundle, both production images built, migrations on a throwaway Postgres, the web image started.
+
+### Gate (10 December)
+
+- Green: local CI with Docker on `76fa007`; web E2E with axe for the three web gate items (_soit 140 €_ and Plan's totals; a line from a group opens on it; a named expense in Activity, its detail and search, a plain one unchanged); offline equals online for Courses on Wednesdays and a queued Pharmacie 💊.
+- Not run: the emulator checks of the gate (Courses on _Mercredi_ on Plan and Accueil, the forms at 360 dp, airplane mode). Mobile-keyboard's MK4 pass covered every form in wave A; the round's new Android screens (_Jour_, the name row, the emoji sheet) have unit tests only.
+- Waiting on the owner: the go for push, merge, deploy and APK, and the three questions in _Outcome of wave A_.
