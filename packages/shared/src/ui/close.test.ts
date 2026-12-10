@@ -1,0 +1,348 @@
+// The wording of a month close and of the months ahead, once for both apps
+// (Phase 5, lane close-shared, Task S1). Values from the plan's seed figures
+// (example world, Thursday 10 December 2026), month-close.md, ahead.md,
+// home.md § Banners and 09-content § Month close.
+import { describe, expect, it } from "vitest";
+import type { Milestone, YearGridColumn } from "../api/ahead";
+import type { MonthClose, MonthSnapshot } from "../domain/months";
+import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
+import {
+  CLOSE_COPY,
+  closedMonthStatus,
+  closedOnText,
+  closeFirstText,
+  closeSnackbar,
+  lateChangeNote,
+  leftoverExplanation,
+  leftoverTitle,
+  milestoneText,
+  monthToClose,
+  partialCoverText,
+  reopenFirstText,
+  rolloverCarryText,
+  snapshotPlanned,
+  yearColumnLabel,
+} from "./close";
+
+const NB = " "; // no-break space: before : and €
+const NNB = " "; // narrow no-break space: before ? and in thousands
+const M = (m: string) => m as MonthKey;
+const id = (n: string) =>
+  `00000000-0000-4000-8000-${n.padStart(12, "0")}` as Id;
+
+const novembre = W.closes.find((c) => c.month === "2026-11") as MonthClose;
+const lines = W.lines.map((l) => ({ id: l.id, name: l.name }));
+const pots = W.pots.map((p) => ({ id: p.id, name: p.name }));
+
+function withLines(
+  snapshot: MonthSnapshot,
+  carries: [Id, number][],
+): MonthSnapshot {
+  return {
+    ...snapshot,
+    rolloverCarried: carries.reduce((s, [, c]) => s + c, 0),
+    lines: snapshot.lines
+      .map((l) => ({ ...l, rolloverCarry: 0 }))
+      .map((l) => {
+        const c = carries.find(([lineId]) => lineId === l.lineId);
+        return c ? { ...l, rolloverCarry: c[1] } : l;
+      }),
+  };
+}
+
+describe("leftoverExplanation", () => {
+  it("names the one line that carried (novembre)", () => {
+    expect(leftoverExplanation(novembre.snapshot, lines)).toBe(
+      `156,40${NB}€ restaient le 4 décembre, moins 30${NB}€ reportés sur Cadeaux.`,
+    );
+  });
+
+  it("has no carry part when nothing carried", () => {
+    const snap = withLines(novembre.snapshot, []);
+    expect(leftoverExplanation(snap, lines)).toBe(
+      `156,40${NB}€ restaient le 4 décembre.`,
+    );
+  });
+
+  it("counts the lines when several carried", () => {
+    const snap = withLines(novembre.snapshot, [
+      [X.lines.cadeaux, 3000],
+      [X.lines.courses, 2000],
+    ]);
+    expect(leftoverExplanation(snap, lines)).toBe(
+      `156,40${NB}€ restaient le 4 décembre, moins 50${NB}€ reportés sur 2 lignes.`,
+    );
+  });
+
+  it("names the next month when a totals-only snapshot carried", () => {
+    const snap = { ...novembre.snapshot, lines: [] };
+    expect(leftoverExplanation(snap, lines)).toBe(
+      `156,40${NB}€ restaient le 4 décembre, moins 30${NB}€ reportés sur décembre.`,
+    );
+  });
+});
+
+describe("rolloverCarryText", () => {
+  it("says where an unspent rollover goes", () => {
+    expect(rolloverCarryText(3000, M("2026-11"))).toBe(
+      `30${NB}€ reportés sur décembre`,
+    );
+  });
+  it("says an overspent rollover is taken from the next month", () => {
+    expect(rolloverCarryText(-1250, M("2026-12"))).toBe(
+      `12,50${NB}€ en moins sur janvier`,
+    );
+  });
+  it("says nothing for no carry", () => {
+    expect(rolloverCarryText(0, M("2026-11"))).toBeNull();
+  });
+});
+
+describe("leftoverTitle", () => {
+  it("asks what to do with a positive leftover", () => {
+    expect(leftoverTitle(12640)).toBe(`Que faire des 126,40${NB}€${NNB}?`);
+  });
+  it("asks how to cover a negative one", () => {
+    expect(leftoverTitle(-15000)).toBe(`Comment couvrir ces 150${NB}€${NNB}?`);
+  });
+  it("says there is nothing to carry at zero", () => {
+    expect(leftoverTitle(0)).toBe("Rien à reporter.");
+  });
+});
+
+describe("closeSnackbar", () => {
+  it("names the transfer to make", () => {
+    expect(closeSnackbar(M("2026-11"), 12640)).toBe(
+      `Novembre clôturé. Virement à faire${NB}: 126,40${NB}€.`,
+    );
+  });
+  it("is the month alone without a transfer", () => {
+    expect(closeSnackbar(M("2026-07"), null)).toBe("Juillet clôturé");
+    expect(closeSnackbar(M("2026-07"), 0)).toBe("Juillet clôturé");
+  });
+  it("shows a transfer from a pot unsigned", () => {
+    expect(closeSnackbar(M("2026-11"), -15000)).toBe(
+      `Novembre clôturé. Virement à faire${NB}: 150,00${NB}€.`,
+    );
+  });
+});
+
+describe("lateChangeNote", () => {
+  it("shows the signed net change", () => {
+    expect(lateChangeNote(-1200)).toBe(`Modifié après clôture${NB}: −12${NB}€`);
+    expect(lateChangeNote(850)).toBe(`Modifié après clôture${NB}: +8,50${NB}€`);
+  });
+  it("shows nothing without a change", () => {
+    expect(lateChangeNote(0)).toBeNull();
+    expect(lateChangeNote(null)).toBeNull();
+  });
+});
+
+describe("closedMonthStatus and closedOnText", () => {
+  it("names the pot the leftover went to", () => {
+    expect(closedMonthStatus(novembre, pots)).toBe(
+      "Clôturé, envoyé à la poche Voyage",
+    );
+  });
+  it("names the month a kept leftover goes to", () => {
+    const kept = { ...novembre, leftoverChoice: { kind: "carry" as const } };
+    expect(closedMonthStatus(kept, pots)).toBe("Clôturé, gardé pour décembre");
+  });
+  it("names the pot that covered a negative leftover", () => {
+    const covered = {
+      ...novembre,
+      snapshot: { ...novembre.snapshot, leftover: -15000 },
+    };
+    expect(closedMonthStatus(covered, pots)).toBe(
+      "Clôturé, couvert par la poche Voyage",
+    );
+  });
+  it("falls back to the close date when there was no choice", () => {
+    const none = { ...novembre, leftoverChoice: null };
+    expect(closedMonthStatus(none, pots)).toBe("Clôturé le 5 déc.");
+  });
+  it("dates the close in Paris time", () => {
+    expect(closedOnText(novembre)).toBe("Clôturé le 5 déc.");
+    // 23:30 UTC on 30 November is 1 December in Paris.
+    expect(
+      closedOnText({ ...novembre, closedAt: "2026-11-30T23:30:00.000Z" }),
+    ).toBe("Clôturé le 1er déc.");
+  });
+});
+
+describe("milestoneText", () => {
+  const names = {
+    pots,
+    accounts: W.accounts.map((a) => ({ id: a.id, name: a.name })),
+    lines: lines.map((l) =>
+      l.id === X.lines.assuranceAuto ? { ...l, planned: 35000 } : l,
+    ),
+  };
+  const base: Milestone = {
+    month: M("2027-07"),
+    kind: "potTarget",
+    potId: null,
+    accountId: null,
+    lineId: null,
+    amount: null,
+  };
+
+  it("potTarget: the pot and its target", () => {
+    expect(
+      milestoneText(
+        { ...base, kind: "potTarget", potId: X.pots.voyage, amount: 300000 },
+        names,
+      ),
+    ).toBe(`Voyage atteint 3${NNB}000${NB}€`);
+  });
+  it("loanEnd: the loan's name", () => {
+    expect(
+      milestoneText(
+        { ...base, kind: "loanEnd", accountId: X.accounts.pretEtudiant },
+        names,
+      ),
+    ).toBe("Prêt étudiant terminé");
+  });
+  it("loanEnd: an instalment line's name", () => {
+    expect(
+      milestoneText(
+        { ...base, kind: "loanEnd", lineId: X.lines.cadeaux },
+        names,
+      ),
+    ).toBe("Cadeaux terminé");
+  });
+  it("potPaysBill: the bill paid by the provision", () => {
+    expect(
+      milestoneText(
+        { ...base, kind: "potPaysBill", lineId: X.lines.assuranceAuto },
+        names,
+      ),
+    ).toBe("Assurance auto payée par la provision");
+  });
+  it("potShort: what the provision covers and what the margin takes", () => {
+    expect(
+      milestoneText(
+        {
+          ...base,
+          kind: "potShort",
+          lineId: X.lines.assuranceAuto,
+          amount: 2913,
+        },
+        names,
+      ),
+    ).toBe(
+      `La provision ne couvre que 320,87${NB}€ d’Assurance auto. Les 29,13${NB}€ restants comptent dans juillet.`,
+    );
+  });
+  it("overPlanned: by how much", () => {
+    expect(
+      milestoneText({ ...base, kind: "overPlanned", amount: 12000 }, names),
+    ).toBe(`Le plan dépasse les revenus de 120${NB}€.`);
+    expect(
+      milestoneText({ ...base, kind: "overPlanned", amount: -12000 }, names),
+    ).toBe(`Le plan dépasse les revenus de 120${NB}€.`);
+  });
+  it("is null when the named thing is unknown", () => {
+    expect(
+      milestoneText({ ...base, kind: "loanEnd", accountId: id("999") }, names),
+    ).toBeNull();
+  });
+});
+
+describe("yearColumnLabel", () => {
+  const col = (month: string, status: YearGridColumn["status"]) =>
+    ({
+      month: M(month),
+      status,
+      lateChange: null,
+      endOfMonthActual: null,
+      endOfMonthPlanned: 0,
+    }) satisfies YearGridColumn;
+
+  it("names the month and its state", () => {
+    expect(yearColumnLabel(col("2026-11", "closed"))).toEqual({
+      label: "Novembre, clôturé",
+      state: "clôturé",
+    });
+    expect(yearColumnLabel(col("2026-10", "toClose"))).toEqual({
+      label: "Octobre, à clôturer",
+      state: "à clôturer",
+    });
+    expect(yearColumnLabel(col("2026-12", "current"))).toEqual({
+      label: "Décembre, en cours",
+      state: "en cours",
+    });
+    expect(yearColumnLabel(col("2027-01", "future"))).toEqual({
+      label: "Janvier",
+      state: null,
+    });
+  });
+});
+
+describe("snapshotPlanned", () => {
+  it("reads a line's planned amount from the snapshot", () => {
+    expect(snapshotPlanned(novembre, X.lines.cadeaux)).toBe(12000);
+  });
+  it("is null for a line the snapshot doesn't have", () => {
+    expect(snapshotPlanned(novembre, id("999"))).toBeNull();
+  });
+});
+
+describe("monthToClose", () => {
+  const today = "2026-12-10" as IsoDate;
+  const live = W.closes;
+
+  it("is null when every past month is closed (the seed)", () => {
+    expect(monthToClose(live, W.rules, today)).toBeNull();
+  });
+  it("is the reopened month", () => {
+    const closes = live.map((c) =>
+      c.month === "2026-11"
+        ? { ...c, reopenedAt: "2026-12-09T10:00:00.000Z" }
+        : c,
+    );
+    expect(monthToClose(closes, W.rules, today)).toBe("2026-11");
+  });
+  it("is the earliest unclosed past month from the first month", () => {
+    const closes = live.filter(
+      (c) => c.month !== "2026-08" && c.month !== "2026-10",
+    );
+    expect(monthToClose(closes, W.rules, today)).toBe("2026-08");
+    expect(monthToClose([], W.rules, today)).toBe("2026-07");
+  });
+  it("never offers the current month", () => {
+    // 4 December is still novembre's last day.
+    expect(
+      monthToClose(
+        live.filter((c) => c.month !== "2026-11"),
+        W.rules,
+        "2026-12-04" as IsoDate,
+      ),
+    ).toBeNull();
+  });
+  it("is null without month rules", () => {
+    expect(monthToClose([], [], today)).toBeNull();
+  });
+});
+
+describe("refusals and the short pot (owner-approved 10 December)", () => {
+  it("closes in order", () => {
+    expect(closeFirstText(M("2026-10"))).toBe("Clôture d’abord octobre.");
+  });
+  it("reopens in order", () => {
+    expect(reopenFirstText(M("2026-11"))).toBe("Rouvre d’abord novembre.");
+  });
+  it("says what a short pot covers and what is kept", () => {
+    expect(partialCoverText("Voyage", 10000, 5000, M("2026-11"))).toBe(
+      `La poche Voyage couvre 100${NB}€, les 50${NB}€ restants sont gardés pour décembre.`,
+    );
+  });
+});
+
+describe("CLOSE_COPY", () => {
+  it("has the fixed strings", () => {
+    expect(CLOSE_COPY.nothingToCarry).toBe("Rien à reporter.");
+    expect(CLOSE_COPY.toClose).toBe("à clôturer");
+  });
+});
