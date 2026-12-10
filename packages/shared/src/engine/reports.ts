@@ -1,19 +1,167 @@
 // Reports (docs/design/screens/reports.md). Implemented in Phase 5
 // (engine-close).
-import type { MonthKey } from "../domain/primitives";
-import { notImplemented } from "./stub";
+import type { Cents, Id, MonthKey } from "../domain/primitives";
+import { addMonths, budgetMonthOf, budgetMonthRange } from "./calendar";
+import { closePreview, liveClose } from "./close";
+import { potCovered } from "./pots";
+import { planFor } from "./schedule";
 import type { GroupTotal, MonthInput, MonthTotals, PlanContext } from "./types";
 
-/** Entrées, Dépenses, Épargné per budget month, `from` to `to` included. */
+/**
+ * Entrées, Dépenses, Épargné per budget month, `from` to `to` included
+ * (reports.md § Data):
+ *
+ * - a month with a live close (closed, not reopened) reads its snapshot:
+ *   income; bills + spending + hors plan, minus Σ its `lateChange` carried
+ *   entries (a −12 € late change is 12 € more spent); savings lines, plus
+ *   the leftover when it went to a pot (a negative one covered from a pot:
+ *   minus what the pot gave, its live `coverFromPot`, else the leftover);
+ * - any other month (current, reopened, not closed) is real so far, from
+ *   `ctx.transactions` (`closePreview` with every due item unresolved, so
+ *   nothing planned counts): settled income and income with no line; bills
+ *   less what a pot paid, spending lines and hors plan; settled savings.
+ */
 export function monthlyTotals(
   ctx: PlanContext,
   from: MonthKey,
   to: MonthKey,
 ): MonthTotals[] {
-  return notImplemented("reports.monthlyTotals", ctx, from, to);
+  const totals: MonthTotals[] = [];
+  for (let month = from; month <= to; month = addMonths(month, 1)) {
+    const close = liveClose(ctx.closes, month);
+    if (close) {
+      const s = close.snapshot;
+      const late = ctx.carried
+        .filter((c) => c.reason === "lateChange" && c.fromMonth === month)
+        .reduce((a, c) => a + c.amount, 0);
+      totals.push({
+        month,
+        income: s.income,
+        spending: s.bills + s.spending + s.unplanned - late,
+        saved: s.savings + sentToPot(ctx, month, close.leftoverChoice, s),
+      });
+      continue;
+    }
+    const s = closePreview(monthInputOf(ctx, month), []);
+    totals.push({
+      month,
+      income: s.income,
+      spending: s.bills + s.spending + s.unplanned,
+      saved: s.savings,
+    });
+  }
+  return totals;
 }
 
-/** Spending per group this month (expenses − refunds on its spending lines), in plan order. */
+/**
+ * Spending per group this month (reports.md § Data, Group real): expenses −
+ * refunds on the group's bill and spending lines, less what a pot pays
+ * (`potCovered`), from the month's rows, so a closed month's late changes
+ * show on the group they changed. Hors plan is not a group (the snapshot's or
+ * `closePreview`'s `unplanned`).
+ *
+ * The groups, in plan order: those with a bill or spending line planned in
+ * the month (a closed month: in its snapshot) or with a row on one. Income
+ * and savings lines don't count; a group with none of the above isn't
+ * listed. `plannedByGroup` lists the same groups in the same order.
+ */
 export function spendingByGroup(input: MonthInput): GroupTotal[] {
-  return notImplemented("reports.spendingByGroup", input);
+  return byGroup(input).map(({ groupId, amount }) => ({ groupId, amount }));
+}
+
+/**
+ * Planned per group, the groups of `spendingByGroup` (reports.md § Data,
+ * Group planned): Σ the planned amounts of the group's spending lines (with
+ * rollover carry in) and bills, except bills paid from a pot. A month with a
+ * live close reads them from its snapshot's lines; others from the plan.
+ */
+export function plannedByGroup(input: MonthInput): GroupTotal[] {
+  return byGroup(input).map(({ groupId, planned }) => ({
+    groupId,
+    amount: planned,
+  }));
+}
+
+// ---- helpers ----
+
+function monthInputOf(ctx: PlanContext, month: MonthKey): MonthInput {
+  return { ...ctx, month, range: budgetMonthRange(month, ctx.rules) };
+}
+
+/** What a live close sent to a pot (+) or took from one (−). */
+function sentToPot(
+  ctx: PlanContext,
+  month: MonthKey,
+  choice: { kind: string } | null,
+  snapshot: { leftover: Cents },
+): Cents {
+  if (choice?.kind !== "pot") return 0;
+  if (snapshot.leftover >= 0) return snapshot.leftover;
+  const cover = ctx.pendingTransfers.find(
+    (p) =>
+      p.kind === "coverFromPot" &&
+      p.sourceMonth === month &&
+      p.deletedAt === null,
+  );
+  return cover ? -cover.amount : snapshot.leftover;
+}
+
+type GroupFigures = { groupId: Id; amount: Cents; planned: Cents };
+
+function byGroup(input: MonthInput): GroupFigures[] {
+  const lines = new Map(input.lines.map((l) => [l.id, l]));
+  const figures = new Map<Id, GroupFigures>();
+  const at = (groupId: Id) => {
+    let f = figures.get(groupId);
+    if (!f) {
+      f = { groupId, amount: 0, planned: 0 };
+      figures.set(groupId, f);
+    }
+    return f;
+  };
+
+  // Planned: the snapshot of a live close, else the plan.
+  const close = liveClose(input.closes, input.month);
+  const plannedRows = close
+    ? close.snapshot.lines.map((r) => ({
+        line: lines.get(r.lineId),
+        planned: r.planned,
+      }))
+    : planFor(input.month, input).map((p) => ({
+        line: p.line,
+        planned: p.planned + p.carried,
+      }));
+  for (const { line, planned } of plannedRows) {
+    if (!line || (line.kind !== "bill" && line.kind !== "spending")) continue;
+    const f = at(line.groupId);
+    if (!(line.kind === "bill" && line.paidFromPotId !== null)) {
+      f.planned += planned;
+    }
+  }
+
+  // Real: the month's rows.
+  for (const tx of input.transactions) {
+    if (tx.deletedAt !== null || tx.lineId === null) continue;
+    if ((tx.countsFor ?? budgetMonthOf(tx.date, input.rules)) !== input.month) {
+      continue;
+    }
+    const line = lines.get(tx.lineId);
+    if (!line || (line.kind !== "bill" && line.kind !== "spending")) continue;
+    let amount = 0;
+    if (tx.type === "expense") {
+      amount = tx.amount - potCovered(tx, input.pendingTransfers);
+    } else if (tx.type === "refund") amount = -tx.amount;
+    else continue;
+    at(line.groupId).amount += amount;
+  }
+
+  const rank = new Map(
+    [...input.groups]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((g, i) => [g.id, i]),
+  );
+  const order = (id: Id) => rank.get(id) ?? Number.MAX_SAFE_INTEGER;
+  return [...figures.values()].sort(
+    (a, b) => order(a.groupId) - order(b.groupId),
+  );
 }
