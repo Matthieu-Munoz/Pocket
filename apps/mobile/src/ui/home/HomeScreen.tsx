@@ -78,8 +78,10 @@ import { BreakdownSheet, MoveSheet, ValidateSheet } from "./HomeSheets";
 import {
   type BannersDismissed,
   dismissBanner,
+  type HeroAction,
   type HomeModel,
   type HomeUpcomingRow,
+  heroAction,
   homeBanner,
   homeContext,
   homeModel,
@@ -193,6 +195,16 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
       pathname: "/line/[id]",
       params: { id: lineId, month },
     });
+  const openClose = (closeMonth: MonthKey) =>
+    router.push({ pathname: "/close/[month]", params: { month: closeMonth } });
+  const onHeroAction = (target: HeroAction["target"]) => {
+    if (target.kind === "close") openClose(target.month);
+    else {
+      // Plan's À venir (lane mobile-ahead's segment) from that month.
+      sharedMonth.set(target.month);
+      router.navigate({ pathname: "/plan", params: { view: "ahead" } });
+    }
+  };
   const openEditor = (lineId: Id) =>
     router.push({ pathname: "/plan/line/[id]", params: { id: lineId } });
   const startMove = (target: MoveTarget) => {
@@ -311,7 +323,9 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
                 onAction={() =>
                   banner.kind === "pendingTransfers"
                     ? openPendingTransfers()
-                    : settle(retrySync())
+                    : banner.kind === "monthToClose" && shown?.month
+                      ? openClose(shown.month)
+                      : settle(retrySync())
                 }
                 onClose={() => {
                   if (shown) setBannerDismissed((d) => dismissBanner(d, shown));
@@ -327,6 +341,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
                 onMoveHero={() =>
                   startMove({ lineId: null, amount: model.hero.shortfall })
                 }
+                onHeroAction={onHeroAction}
                 onLine={(id) => openLine(id)}
                 onMoveLine={(id, over) =>
                   startMove({ lineId: id, amount: over })
@@ -415,6 +430,7 @@ function MonthContent({
   writeKey,
   onDetails,
   onMoveHero,
+  onHeroAction,
   onLine,
   onMoveLine,
   onUpcoming,
@@ -426,6 +442,7 @@ function MonthContent({
   writeKey: string;
   onDetails: () => void;
   onMoveHero: () => void;
+  onHeroAction: (target: HeroAction["target"]) => void;
   onLine: (id: Id) => void;
   onMoveLine: (id: Id, over: number) => void;
   onUpcoming: (row: HomeUpcomingRow) => void;
@@ -509,6 +526,7 @@ function MonthContent({
       />,
     );
   }
+  const heroButton = heroAction(model.kind, model.month);
   return (
     <Animated.View entering={FADE}>
       <View style={styles.heroGap} />
@@ -518,6 +536,8 @@ function MonthContent({
         writeKey={writeKey}
         onDetails={onDetails}
         onMove={onMoveHero}
+        action={heroButton?.label ?? null}
+        onAction={() => heroButton && onHeroAction(heroButton.target)}
         splashTarget={model.kind === "current"}
       />
       {items}

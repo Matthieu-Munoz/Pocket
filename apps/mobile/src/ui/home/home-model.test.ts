@@ -24,6 +24,7 @@ import { applyQueue, type LocalData } from "@/data/view";
 import {
   countsForText,
   dismissBanner,
+  heroAction,
   homeBanner,
   homeContext,
   homeModel,
@@ -267,6 +268,7 @@ describe("pots on Home (Phase 4: pot-paid bills, the banner, the pot rule)", () 
     expect(shown?.banner.action).toBe("Voir");
     expect(shown && dismissBanner(NONE_DISMISSED, shown)).toEqual({
       syncFailed: null,
+      monthToClose: null,
       pending: pendingTransfersKey(data.pendingTransfers),
     });
     const failed = homeBanner(data, ctx, {
@@ -441,5 +443,80 @@ describe("setupPrompt (home.md § States: Empty, before setup)", () => {
       label: "Reprendre les premiers pas",
       target: "/setup/groups",
     });
+  });
+});
+
+describe("the month to close (Phase 5, Task MC2)", () => {
+  /** The seed with novembre reopened. */
+  const reopened = (): LocalData => {
+    const data = local();
+    return {
+      ...data,
+      closes: data.closes.map((c) =>
+        c.month === NOV ? { ...c, reopenedAt: "2026-12-09T09:00:00.000Z" } : c,
+      ),
+    };
+  };
+
+  it("_Novembre est terminé_ beats the pending transfers; a sync failure beats it", () => {
+    const data = reopened();
+    const ctx = homeContext(data, TODAY);
+    const shown = homeBanner(data, ctx, {
+      failed: 0,
+      dismissed: NONE_DISMISSED,
+    });
+    expect(shown?.banner).toMatchObject({
+      kind: "monthToClose",
+      headline: "Novembre est terminé",
+      supporting: "Clôture-le en 10 secondes.",
+      action: "Clôturer",
+      actionLabel: "Clôturer novembre",
+    });
+    expect(shown?.month).toBe(NOV);
+    expect(
+      homeBanner(data, ctx, { failed: 1, dismissed: NONE_DISMISSED })?.banner
+        .kind,
+    ).toBe("syncFailed");
+  });
+
+  it("✕ hides it for that month (until the app starts again); the pending banner then shows", () => {
+    const data = reopened();
+    const ctx = homeContext(data, TODAY);
+    const shown = homeBanner(data, ctx, {
+      failed: 0,
+      dismissed: NONE_DISMISSED,
+    });
+    if (!shown) throw new Error("no banner");
+    const dismissed = dismissBanner(NONE_DISMISSED, shown);
+    expect(dismissed.monthToClose).toBe(NOV);
+    expect(homeBanner(data, ctx, { failed: 0, dismissed })?.banner.kind).toBe(
+      "pendingTransfers",
+    );
+  });
+
+  it("all closed (the seed): no close banner", () => {
+    const data = local();
+    expect(
+      homeBanner(data, homeContext(data, TODAY), {
+        failed: 0,
+        dismissed: NONE_DISMISSED,
+      })?.banner.kind,
+    ).toBe("pendingTransfers");
+  });
+
+  it("the hero's button: _Clôturer novembre_, _Voir la clôture_, _Voir les mois à venir_, none on the current month", () => {
+    expect(heroAction("pastOpen", NOV)).toEqual({
+      label: "Clôturer novembre",
+      target: { kind: "close", month: NOV },
+    });
+    expect(heroAction("closed", NOV)).toEqual({
+      label: "Voir la clôture",
+      target: { kind: "close", month: NOV },
+    });
+    expect(heroAction("future", JAN)).toEqual({
+      label: "Voir les mois à venir",
+      target: { kind: "ahead", month: JAN },
+    });
+    expect(heroAction("current", DEC)).toBeNull();
   });
 });
