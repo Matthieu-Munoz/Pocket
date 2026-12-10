@@ -5,7 +5,10 @@
 // dismiss it. With changes (patterns § Leaving unsaved changes) drag and the
 // scrim do nothing, and back asks _Abandonner les modifications ?_: the
 // values live with the caller, so _Continuer l’édition_ brings the sheet
-// back as it was.
+// back as it was. With the keyboard up (patterns § Keyboard and IME) Compose
+// lifts the sheet onto it; the fields' scroll area shrinks to what is left,
+// so the title and the button stay in view, and the focused field scrolls
+// into view.
 import {
   ModalBottomSheet,
   type ModalBottomSheetRef,
@@ -25,15 +28,15 @@ import { DiscardDialog } from "../add/sheets";
 import { textStyle } from "../fonts";
 import { closeAfter } from "../settle";
 import { Button } from "../system/Button";
+import {
+  SHEET_CHROME,
+  sheetBottomPadding,
+  sheetMaxHeight,
+} from "../system/keyboard";
 import { PocketHost } from "../system/PocketHost";
+import { useSheetKeyboard } from "../system/Screen";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-
-/**
- * What the sheet keeps around its fields (drag handle, title, button and
- * their spacing): the fields scroll in the rest, under the status bar.
- */
-const SHEET_CHROME = space[20] * 4;
 
 export function FormSheet({
   title,
@@ -56,6 +59,8 @@ export function FormSheet({
   const { height } = useWindowDimensions();
   const ref = useRef<ModalBottomSheetRef>(null);
   const [asking, setAsking] = useState(false);
+  const sheetKeyboard = useSheetKeyboard();
+  const { keyboard } = sheetKeyboard;
   const close = () => {
     const sheet = ref.current;
     closeAfter(sheet ? () => sheet.hide() : undefined, onClose);
@@ -80,7 +85,12 @@ export function FormSheet({
               <View
                 style={[
                   styles.sheet,
-                  { paddingBottom: space[4] + insets.bottom },
+                  {
+                    paddingBottom: sheetBottomPadding({
+                      bottom: insets.bottom,
+                      keyboard,
+                    }),
+                  },
                 ]}
               >
                 <Text
@@ -94,11 +104,19 @@ export function FormSheet({
                   {title}
                 </Text>
                 <ScrollView
+                  ref={sheetKeyboard.ref}
                   nestedScrollEnabled
                   keyboardShouldPersistTaps="handled"
+                  onScroll={sheetKeyboard.onScroll}
+                  scrollEventThrottle={16}
                   style={{
-                    maxHeight:
-                      height - insets.top - insets.bottom - SHEET_CHROME,
+                    maxHeight: sheetMaxHeight({
+                      window: height,
+                      top: insets.top,
+                      bottom: insets.bottom,
+                      chrome: SHEET_CHROME,
+                      keyboard,
+                    }),
                   }}
                   contentContainerStyle={styles.fields}
                 >

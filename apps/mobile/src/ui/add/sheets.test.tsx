@@ -45,6 +45,14 @@ vi.mock("../system/PocketHost", async () => {
     ),
   };
 });
+// The keyboard is down.
+vi.mock("../system/Screen", () => ({
+  useSheetKeyboard: () => ({
+    keyboard: 0,
+    ref: { current: null },
+    onScroll: () => {},
+  }),
+}));
 const nothing = () => null;
 vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: nothing }));
 vi.mock("../pocket/MoneyText", async () => {

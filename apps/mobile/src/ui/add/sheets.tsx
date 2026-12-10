@@ -39,9 +39,15 @@ import { Button } from "../system/Button";
 import { Chip } from "../system/Chip";
 import { DateField } from "../system/DateField";
 import { Icon } from "../system/Icon";
+import {
+  SHEET_CHROME,
+  sheetBottomPadding,
+  sheetMaxHeight,
+} from "../system/keyboard";
 import { NotesField } from "../system/NotesField";
 import { PocketHost } from "../system/PocketHost";
 import type { PocketTone } from "../system/pocket-shape";
+import { useSheetKeyboard } from "../system/Screen";
 import { SearchField } from "../system/SearchField";
 import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
@@ -58,19 +64,46 @@ type SheetProps = {
   onClose: () => void;
   /** Long lists open at half height; short pickers and forms skip it. */
   long?: boolean;
-  children: (close: () => void) => ReactNode;
+  /**
+   * Scroll the focused field into view once the keyboard is up: off where
+   * the field sits above the scroll area (the line search).
+   */
+  reveal?: boolean;
+  /** Its second argument: the keyboard's height, the scroll view's ref and handler. */
+  children: (close: () => void, sheet: SheetKeyboard) => ReactNode;
 };
+
+type SheetKeyboard = ReturnType<typeof useSheetKeyboard>;
+
+/**
+ * A sheet's scroll area with the keyboard up (patterns § Keyboard and IME):
+ * its share of the window as before, and never more than is left above the
+ * keyboard once Compose has lifted the sheet onto it.
+ */
+function scrollCap(p: {
+  window: number;
+  share: number;
+  top: number;
+  bottom: number;
+  keyboard: number;
+}): number {
+  const usual = p.window * p.share;
+  if (p.keyboard === 0) return usual;
+  return Math.min(usual, sheetMaxHeight({ ...p, chrome: SHEET_CHROME }));
+}
 
 /** A modal bottom sheet titled by its trigger, with Pocket content. */
 export function AddSheet({
   title,
   onClose,
   long = false,
+  reveal = true,
   children,
 }: SheetProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const ref = useRef<ModalBottomSheetRef>(null);
+  const sheet = useSheetKeyboard({ reveal });
   // Close even if the slide out fails.
   const close = () => {
     const sheet = ref.current;
@@ -89,7 +122,15 @@ export function AddSheet({
             matching both axes sized the content to its widest child. */}
         <RNHostView matchContents={{ vertical: true }}>
           <View
-            style={[styles.sheet, { paddingBottom: space[4] + insets.bottom }]}
+            style={[
+              styles.sheet,
+              {
+                paddingBottom: sheetBottomPadding({
+                  bottom: insets.bottom,
+                  keyboard: sheet.keyboard,
+                }),
+              },
+            ]}
           >
             <Text
               accessibilityRole="header"
@@ -101,7 +142,7 @@ export function AddSheet({
             >
               {title}
             </Text>
-            {children(close)}
+            {children(close, sheet)}
           </View>
         </RNHostView>
       </ModalBottomSheet>
@@ -402,11 +443,12 @@ export function LinePickerSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const count = sections.reduce((n, s) => n + s.rows.length, 0);
   return (
-    <AddSheet title={ADD_COPY.allLines} onClose={onClose} long>
-      {(close) => (
+    <AddSheet title={ADD_COPY.allLines} onClose={onClose} long reveal={false}>
+      {(close, sheet) => (
         <View>
           <View style={styles.field}>
             <SearchField
@@ -419,7 +461,21 @@ export function LinePickerSheet({
           <Text accessibilityLiveRegion="polite" style={styles.hidden}>
             {query ? ADD_COPY.lineCount(count) : ""}
           </Text>
-          <ScrollView nestedScrollEnabled style={{ maxHeight: height * 0.6 }}>
+          {/* With the keyboard up the list ends above it, so every line
+              can be reached. */}
+          <ScrollView
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            style={{
+              maxHeight: scrollCap({
+                window: height,
+                share: 0.6,
+                top: insets.top,
+                bottom: insets.bottom,
+                keyboard: sheet.keyboard,
+              }),
+            }}
+          >
             {query === "" ? (
               <PickRow
                 label={ADD_COPY.unplanned}
@@ -529,6 +585,7 @@ export function OptionsSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [draftTag, setDraftTag] = useState("");
   // The switch on with no pot picked yet shows the pots to pick from.
@@ -554,14 +611,26 @@ export function OptionsSheet({
     .slice(0, 6);
   return (
     <AddSheet title={ADD_COPY.moreOptions} onClose={finish}>
-      {(close) => (
+      {(close, sheet) => (
         <View>
           {/* At large font sizes the fields outgrow the screen: they scroll,
-              _Terminé_ stays under them. */}
+              _Terminé_ stays under them, above the keyboard too. */}
           <ScrollView
+            ref={sheet.ref}
             testID="options-fields"
             nestedScrollEnabled
-            style={{ maxHeight: height * 0.6 }}
+            keyboardShouldPersistTaps="handled"
+            onScroll={sheet.onScroll}
+            scrollEventThrottle={16}
+            style={{
+              maxHeight: scrollCap({
+                window: height,
+                share: 0.6,
+                top: insets.top,
+                bottom: insets.bottom,
+                keyboard: sheet.keyboard,
+              }),
+            }}
             contentContainerStyle={styles.form}
           >
             {/* The notes field (pocket-controls § Text field family): the

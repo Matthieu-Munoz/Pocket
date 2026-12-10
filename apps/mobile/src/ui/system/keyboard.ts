@@ -28,6 +28,43 @@ export function keyboardExtraSpace({ bar, bottom }: Bar): number {
 }
 
 /**
+ * What a sheet keeps around its scroll area (drag handle, title, button and
+ * their spacing): the scroll area takes the rest.
+ */
+export const SHEET_CHROME = space[20] * 4;
+
+/**
+ * Space under a sheet's button. Compose lifts the sheet onto the keyboard,
+ * which covers the navigation bar: its room is needed only with the
+ * keyboard down.
+ */
+export function sheetBottomPadding(p: {
+  bottom: number;
+  keyboard: number;
+}): number {
+  return space[4] + (p.keyboard > 0 ? 0 : p.bottom);
+}
+
+type Span = { y: number; height: number };
+
+/**
+ * The scroll offset that shows a sheet's focused field whole, `space.4`
+ * clear of the scroll area's edges (both measured in the window), or null
+ * when it shows already.
+ */
+export function revealOffset(p: {
+  field: Span;
+  view: Span;
+  offset: number;
+}): number | null {
+  const below = p.field.y + p.field.height - (p.view.y + p.view.height);
+  if (below > 0) return p.offset + below + space[4];
+  const above = p.view.y - p.field.y;
+  if (above > 0) return Math.max(0, p.offset - above - space[4]);
+  return null;
+}
+
+/**
  * The most a sheet's scroll area may take: the window, less the status bar,
  * the sheet's own chrome (handle, title, button) and whichever is taller at
  * the bottom, the navigation bar or the keyboard.

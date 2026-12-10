@@ -4,7 +4,13 @@
 // inset rather than adding to it.
 import { space } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
-import { fieldClearance, keyboardExtraSpace, sheetMaxHeight } from "./keyboard";
+import {
+  fieldClearance,
+  keyboardExtraSpace,
+  revealOffset,
+  sheetBottomPadding,
+  sheetMaxHeight,
+} from "./keyboard";
 
 // A screen's scroll view: the focused field ends space.4 above the keyboard,
 // or above the pinned bar riding on it. The bar's own bottom inset (its
@@ -34,6 +40,50 @@ describe("keyboardExtraSpace", () => {
 
   it("takes the bottom inset off with a pinned bar", () => {
     expect(keyboardExtraSpace({ bar: 120, bottom: 48 })).toBe(-48);
+  });
+});
+
+// A sheet's focused field, once its scroll area has shrunk above the
+// keyboard: scrolled just enough to show it whole, space.4 clear of the
+// area's edge; left alone when it shows already.
+describe("revealOffset", () => {
+  const view = { y: 200, height: 300 };
+
+  it("leaves a field that shows whole alone", () => {
+    expect(
+      revealOffset({ field: { y: 250, height: 56 }, view, offset: 0 }),
+    ).toBeNull();
+  });
+
+  it("scrolls a field below the area up to end space.4 above its bottom", () => {
+    // Field ends at 560, the area at 500: 60 + 16 more.
+    expect(
+      revealOffset({ field: { y: 504, height: 56 }, view, offset: 40 }),
+    ).toBe(40 + 60 + space[4]);
+  });
+
+  it("scrolls a field above the area down to start space.4 below its top", () => {
+    expect(
+      revealOffset({ field: { y: 150, height: 56 }, view, offset: 120 }),
+    ).toBe(120 - 50 - space[4]);
+  });
+
+  it("never scrolls above the top", () => {
+    expect(
+      revealOffset({ field: { y: 190, height: 56 }, view, offset: 5 }),
+    ).toBe(0);
+  });
+});
+
+// The sheet rides on the keyboard (Compose lifts it): its button needs the
+// navigation bar's room only while the keyboard is down.
+describe("sheetBottomPadding", () => {
+  it("is space.4 above the navigation bar with no keyboard", () => {
+    expect(sheetBottomPadding({ bottom: 48, keyboard: 0 })).toBe(space[4] + 48);
+  });
+
+  it("is space.4 above the keyboard", () => {
+    expect(sheetBottomPadding({ bottom: 48, keyboard: 300 })).toBe(space[4]);
   });
 });
 

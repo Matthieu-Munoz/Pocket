@@ -24,14 +24,18 @@ import {
   useState,
 } from "react";
 import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   type ScrollViewInstance,
   type ScrollViewProps,
   StyleSheet,
+  TextInput,
   View,
 } from "react-native";
 import {
   KeyboardAwareScrollView,
   type KeyboardAwareScrollViewRef,
+  useKeyboardHandler,
 } from "react-native-keyboard-controller";
 import Animated, {
   interpolateColor,
@@ -51,7 +55,7 @@ import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { IconButton } from "./IconButton";
-import { fieldClearance, keyboardExtraSpace } from "./keyboard";
+import { fieldClearance, keyboardExtraSpace, revealOffset } from "./keyboard";
 import { PocketHost } from "./PocketHost";
 import {
   BAR_SPRING,
@@ -109,6 +113,59 @@ const ScreenScrollContext = createContext<ScreenScroll | null>(null);
 /** The screen's scroll offset (headers collapse on it). */
 export function useScreenScrollY(): SharedValue<number> | null {
   return useContext(ScreenScrollContext)?.scrollY ?? null;
+}
+
+/**
+ * A sheet and the keyboard (patterns § Keyboard and IME). Compose lifts a
+ * modal bottom sheet onto the keyboard but never shrinks it, so a tall
+ * sheet rose to the status bar and left its button under the keyboard. The
+ * sheet sizes its scroll area from the keyboard's height (the height it is
+ * going to, set as it starts moving, so the sheet moves once), and unless
+ * told not to reveal, the focused field scrolls into view once it is up.
+ * Pass `ref` and `onScroll` to the sheet's scroll view.
+ */
+export function useSheetKeyboard({ reveal = true }: { reveal?: boolean } = {}) {
+  const [keyboard, setKeyboard] = useState(0);
+  const ref = useRef<ScrollViewInstance | null>(null);
+  const offset = useRef(0);
+  const show = useCallback(() => {
+    const view = ref.current;
+    const field = TextInput.State.currentlyFocusedInput();
+    if (!view || !field) return;
+    // After the frame the shrunk scroll area is laid out in.
+    requestAnimationFrame(() =>
+      view.measureInWindow((_vx, vy, _vw, vh) =>
+        field.measureInWindow((_fx, fy, _fw, fh) => {
+          const y = revealOffset({
+            field: { y: fy, height: fh },
+            view: { y: vy, height: vh },
+            offset: offset.current,
+          });
+          if (y !== null) view.scrollTo({ y, animated: true });
+        }),
+      ),
+    );
+  }, []);
+  useKeyboardHandler(
+    {
+      onStart: (e) => {
+        "worklet";
+        scheduleOnRN(setKeyboard, e.height);
+      },
+      onEnd: (e) => {
+        "worklet";
+        if (reveal && e.height > 0) scheduleOnRN(show);
+      },
+    },
+    [reveal, show],
+  );
+  return {
+    keyboard,
+    ref,
+    onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      offset.current = e.nativeEvent.contentOffset.y;
+    },
+  };
 }
 
 /**
