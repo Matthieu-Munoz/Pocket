@@ -431,3 +431,23 @@ The owner gave the word to ship once the phase is done (through the coordinator:
 - **Known issue, carried:** after the _Installer des applis inconnues_ detour, cancelling Android's installer leaves _Installer_ doing nothing until Pocket restarts (`05j`). Likely `expo-intent-launcher`'s single pending promise left set by the settings page's trampoline, with the error swallowed by `handOver`'s catch (`apps/mobile/src/update/updater.ts`); not confirmed with logs. The fix (don't chain the installer onto the settings page's result, re-check the allowance when Pocket comes back to the front, and show a failure, which needs a string in 09-content) goes to the audit round. The workaround is to restart Pocket; installing without cancelling works.
 - **Not checked:** an install completing over the running build and Pocket relaunching on it (6a's U3 did, on its own branch).
 - **The owner's gate:** every item of the definition of done ticked by the owner ([04-v1-scope](../../spec/04-v1-scope.md#definition-of-done-for-v1)). Open, as in earlier phases: item 4 (closing a real month on the phone) waits for décembre to end on 4 janvier 2027.
+
+## Shipped (11 December, on the owner's word: "Aim for full deployment once done", then "You do it, make sure everything is shipped")
+
+**Merged:** `phase-6` pushed to origin; `main` fast-forwarded to `b1b8828` and pushed.
+
+**Deployed** (11 December, 18:05 Paris):
+
+- **Before:** production ran `06a1250` (owner round 2). `.env.production` sets neither `POCKET_E2E` nor `POCKET_TODAY`. A standalone backup first (`pocket-20261211-165929.sql.gz`, 15 `DROP TABLE IF EXISTS`): 16 transactions, 10 lines, 3 accounts, 1 pot, 0 month closes, 22 `sync_ops`, 7 migrations.
+- **Deploy of `b1b8828`:** `deploy/deploy.sh` (its own backup `pocket-20261211-170515.sql.gz`), migration `0007_habits`, web container healthy; `/api/health` reports `b1b8828`. The first attempt was refused by the session's permission check; it ran on the owner's "You do it".
+- **After:** 8 migrations; `check_ins` and `closed_month_edits` exist (0 rows); every row count unchanged; no error in the web logs. `/`, `/plan`, `/activity`, `/accounts`, `/ahead`, `/reports`, `/check-in`, `/settings`, `/api/bootstrap` (with `checkIns` and `closedMonthEdits`), `/api/check-in` (the week of 7 December), `/api/settings`, `/api/export.json` (16 transactions, 13 collections), `/api/export.zip`, `/api/months/2026-12/summary` answer 200.
+
+**APK:** built from `b1b8828` by `deploy/publish-apk.sh` in a clean worktree with no `apps/mobile/.env`, signed with Pocket's release key (certificate `759dd0bb…`, as pinned), `versionCode` 1038 (47 MB). Published at `https://pocket.matthieu-mnz.fr/pocket.apk` (200, `application/vnd.android.package-archive`); `GET /api/app/release` answers `{versionCode: 1038, commit: b1b8828, sha256: 1230b2b3…}`, and the served file's SHA-256 matches it. **The owner uninstalls the old Pocket once and installs this one by hand** (the new signing key; sync the phone's queue first). From this build on, updates come from inside the app.
+
+**Still open, on the roadmap:**
+
+- **The owner's gate:** the definition of done ticked by the owner; item 4 (closing a real month on the phone) waits for décembre to end on 4 janvier 2027.
+- **To the audit round (next):** the update's installer that can't reopen after the _Installer des applis inconnues_ detour and a cancel (Gate, known issue).
+- **To Phase 7:** the items listed in _Outcome of wave 6a_ and _Outcome of wave 6b_ (engine-checkin's edge weeks, the sync status's queue count and _Synchronisé à_, the check-in's stale balance on _C’est le même solde_, the export's formula cells, the missing component tests, TalkBack on the download's percent).
+
+**Cleaned up:** every 6b lane and both emulator-gate lanes (`lane.sh rm`, databases dropped), the fix agent's worktree, the verify, gate and APK worktrees. Lane branches stay locally.
