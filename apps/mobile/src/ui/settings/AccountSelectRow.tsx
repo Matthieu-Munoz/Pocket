@@ -15,7 +15,7 @@ import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import type { Id } from "@pocket/shared";
 import { size } from "@pocket/tokens";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { textStyle } from "../fonts";
 import { haptic } from "../system/haptics";
 import { useSymbolSource } from "../system/Icon";
@@ -45,59 +45,59 @@ export function AccountSelectRow({
   const item = textStyle("labelLarge");
   const check = useSymbolSource("check", size.iconDense);
   return (
-    <View>
-      <SettingsRow
-        testID="settings-default-account"
-        label={C.defaultAccount}
-        value={name}
-        disabled={disabled}
-        disabledNote={C.onlineOnly}
-        onPress={() => setOpen(true)}
-      />
-      <PocketHost style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Box modifiers={[fillMaxSize()]}>
-          <DropdownMenuPopup
-            expanded={open && !disabled}
-            onDismissRequest={() => setOpen(false)}
-          >
-            <DropdownMenuGroup containerColor={theme.colors.surfaceContainer}>
-              {choices.map((choice, index) => (
-                <SelectableDropdownMenuItem
-                  key={choice.value}
-                  selected={choice.value === value}
-                  shapes={{ index, count: choices.length }}
-                  onClick={() => {
-                    setOpen(false);
-                    haptic("segmentTick");
-                    if (choice.value !== value) onChange(choice.value);
-                  }}
-                  colors={menu}
-                >
-                  <SelectableDropdownMenuItem.Text>
-                    <ComposeText
-                      style={{
-                        fontFamily: item.fontFamily,
-                        fontSize: item.fontSize,
-                      }}
-                    >
-                      {choice.label}
-                    </ComposeText>
-                  </SelectableDropdownMenuItem.Text>
-                  {choice.value === value && check ? (
-                    <SelectableDropdownMenuItem.TrailingContent>
-                      <ComposeIcon
-                        source={check}
-                        size={size.iconDense}
-                        tint={menu.selectedTrailingContentColor}
-                      />
-                    </SelectableDropdownMenuItem.TrailingContent>
-                  ) : null}
-                </SelectableDropdownMenuItem>
-              ))}
-            </DropdownMenuGroup>
-          </DropdownMenuPopup>
-        </Box>
-      </PocketHost>
-    </View>
+    <SettingsRow
+      testID="settings-default-account"
+      label={C.defaultAccount}
+      value={name}
+      disabled={disabled}
+      disabledNote={C.onlineOnly}
+      onPress={() => setOpen(true)}
+      anchored={
+        <PocketHost style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Box modifiers={[fillMaxSize()]}>
+            <DropdownMenuPopup
+              expanded={open && !disabled}
+              onDismissRequest={() => setOpen(false)}
+            >
+              <DropdownMenuGroup containerColor={theme.colors.surfaceContainer}>
+                {choices.map((choice, index) => (
+                  <SelectableDropdownMenuItem
+                    key={choice.value}
+                    selected={choice.value === value}
+                    shapes={{ index, count: choices.length }}
+                    onClick={() => {
+                      setOpen(false);
+                      haptic("segmentTick");
+                      if (choice.value !== value) onChange(choice.value);
+                    }}
+                    colors={menu}
+                  >
+                    <SelectableDropdownMenuItem.Text>
+                      <ComposeText
+                        style={{
+                          fontFamily: item.fontFamily,
+                          fontSize: item.fontSize,
+                        }}
+                      >
+                        {choice.label}
+                      </ComposeText>
+                    </SelectableDropdownMenuItem.Text>
+                    {choice.value === value && check ? (
+                      <SelectableDropdownMenuItem.TrailingContent>
+                        <ComposeIcon
+                          source={check}
+                          size={size.iconDense}
+                          tint={menu.selectedTrailingContentColor}
+                        />
+                      </SelectableDropdownMenuItem.TrailingContent>
+                    ) : null}
+                  </SelectableDropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            </DropdownMenuPopup>
+          </Box>
+        </PocketHost>
+      }
+    />
   );
 }

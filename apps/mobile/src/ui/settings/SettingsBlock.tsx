@@ -90,6 +90,8 @@ export type SettingsRowProps = {
   disabledNote?: string;
   onPress?: () => void;
   testID?: string;
+  /** A native menu anchored to the row (inside it, as the select field does: touches still reach the row). */
+  anchored?: ReactNode;
 };
 
 export function SettingsRow({
@@ -103,6 +105,7 @@ export function SettingsRow({
   disabledNote,
   onPress,
   testID,
+  anchored,
 }: SettingsRowProps) {
   const theme = useTheme();
   const { colors } = theme;
@@ -161,6 +164,7 @@ export function SettingsRow({
           </Text>
         ))}
       </View>
+      {anchored}
     </Pressable>
   );
 }
