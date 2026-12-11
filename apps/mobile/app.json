@@ -56,7 +56,8 @@
       "expo-sqlite",
       "./plugins/french-locale",
       "./plugins/quick-add-shortcut",
-      "./plugins/font-scale"
+      "./plugins/font-scale",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,

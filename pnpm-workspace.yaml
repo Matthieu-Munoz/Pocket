@@ -8,3 +8,9 @@ allowBuilds:
 
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.25.12
+  # Dependabot GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, GHSA-4x64-245j-54h4:
+  # react-native-svg's css-select@5 still asks for css-what@6.
+  "css-what@<8.1.0": ^8.1.0
+  # Dependabot GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4: @expo/fingerprint
+  # still asks for minimatch@10.
+  "minimatch@>=7.0.0 <11.0.8": ^11.0.8
