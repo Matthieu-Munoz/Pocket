@@ -26,7 +26,8 @@ import Animated, {
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import { haptic } from "./haptics";
+import type { Haptic } from "./haptic-kinds";
+import { haptic as playHaptic } from "./haptics";
 import { hasBase, pressBaseColor, pressedLook, pressHaptic } from "./press";
 import { useReducedMotion } from "./useReducedMotion";
 
@@ -39,6 +40,11 @@ export type PressBaseProps = {
   held?: boolean;
   /** Fires on release, never on press-in. */
   onPress: () => void;
+  /**
+   * The press-in haptic. Default: the variant's (`pressHaptic`); null for
+   * none, when the action plays its own (the month keys' `SEGMENT_TICK`).
+   */
+  haptic?: Haptic | null;
   onLongPress?: () => void;
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole;
@@ -68,6 +74,7 @@ export function PressBase({
   disabled = false,
   held = false,
   onPress,
+  haptic,
   onLongPress,
   accessibilityLabel,
   accessibilityRole = "button",
@@ -111,8 +118,8 @@ export function PressBase({
       onLongPress={onLongPress}
       onPressIn={() => {
         setPressed(true);
-        const kind = pressHaptic(variant);
-        if (kind && !disabled) haptic(kind);
+        const kind = haptic === undefined ? pressHaptic(variant) : haptic;
+        if (kind && !disabled) playHaptic(kind);
       }}
       onPressOut={() => setPressed(false)}
       disabled={disabled}

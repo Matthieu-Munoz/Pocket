@@ -108,6 +108,53 @@ export function segmentedHitBoxes({
 }
 
 /**
+ * A month key (round 2 § Item 8): 44 × 38dp on its 3dp press base, so 41dp
+ * tall, the two keys `space.1half` apart.
+ */
+export const MONTH_KEY = {
+  width: size.monthCapsuleButtonWidth,
+  height: size.monthCapsuleButtonHeight + size.pressDepth,
+  gap: space["1half"],
+};
+
+/**
+ * Each key's pressable is its 48 × 48dp target, the key centred in it and
+ * pulled back to the key's own box by negative margins: the row stays
+ * 94 × 41dp and the slop is layout, which Android honours (hitSlop past a
+ * parent's box is dropped).
+ */
+export const MONTH_KEY_TARGET = {
+  width: Math.max(size.touchTarget, MONTH_KEY.width),
+  height: Math.max(size.touchTarget, MONTH_KEY.height),
+  marginHorizontal:
+    -(Math.max(size.touchTarget, MONTH_KEY.width) - MONTH_KEY.width) / 2,
+  marginVertical:
+    -(Math.max(size.touchTarget, MONTH_KEY.height) - MONTH_KEY.height) / 2,
+};
+
+/** The two month keys as laid out: a row that doesn't clip. */
+export function monthKeysHitBoxes(): TargetLayout {
+  const { width, height, marginHorizontal, marginVertical } = MONTH_KEY_TARGET;
+  const key = (id: string, i: number): HitBox => ({
+    id,
+    x: i * (MONTH_KEY.width + MONTH_KEY.gap) + marginHorizontal,
+    y: marginVertical,
+    width,
+    height,
+  });
+  return {
+    box: {
+      x: 0,
+      y: 0,
+      width: 2 * MONTH_KEY.width + MONTH_KEY.gap,
+      height: MONTH_KEY.height,
+      children: [key("previous", 0), key("next", 1)],
+    },
+    visual: { top: 0, height: MONTH_KEY.height },
+  };
+}
+
+/**
  * The button's pressable: at least 48dp tall and wide (`size.touchTarget`),
  * the 40dp pill (plus its 3dp base on primary and secondary) centered in it.
  * The target is layout, not hitSlop, so a wrapper that hugs the button (an

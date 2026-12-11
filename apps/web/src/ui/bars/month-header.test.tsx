@@ -1,7 +1,6 @@
 import type { IsoDate, MonthKey, MonthStartRule } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MonthCapsule } from "./month-capsule";
 import {
   HomeHeader,
   type MonthNav,
@@ -217,31 +216,5 @@ describe("TitleHeader (bars spec § Header, Comptes)", () => {
         <TitleHeader title="Comptes" subtitle="Soldes au 10 déc." />,
       ),
     ).toContain(">Soldes au 10 déc. · hors ligne<");
-  });
-});
-
-describe("MonthCapsule (bars spec § Month capsule)", () => {
-  const html = renderToStaticMarkup(
-    <MonthCapsule prev={m("2026-11")} next={null} onChange={() => {}} />,
-  );
-
-  it("is a 40px pill on pocket.object with an outlineVariant border", () => {
-    expect(html).toMatch(
-      /class="[^"]*h-month-capsule[^"]*rounded-full[^"]*border[^"]*border-outline-variant[^"]*bg-object/,
-    );
-  });
-
-  it("holds two 44×38 targets, extended to 48 by the hit slop, around a 1×20 divider", () => {
-    expect(
-      html.match(/w-month-capsule-button-width h-month-capsule-button-height/g),
-    ).toHaveLength(2);
-    expect(html.match(/touch-target/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(html).toContain("h-5 w-px bg-outline-variant");
-  });
-
-  it("disables the chevron at the end of the range", () => {
-    expect(html).toMatch(
-      /<button[^>]*disabled=""[^>]*aria-label="Mois suivant"/,
-    );
   });
 });
