@@ -1,5 +1,6 @@
 // local-first crypto (design §6): one provider, records, slots, the phrase,
 // envelopes, pairing and backup files.
+export * from "./bytes";
 export * from "./envelope";
 export * from "./file";
 export * from "./keys";
