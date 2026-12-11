@@ -29,6 +29,7 @@ import {
 } from "@pocket/shared";
 import { aheadFor, comingMonthsInput } from "@/data/close";
 import type { LocalData } from "@/data/view";
+import { arrivalDelay } from "../plan/choreography";
 import type { SymbolName } from "../system/Icon";
 
 export const AHEAD_COPY = {
@@ -111,6 +112,39 @@ export function barGeometry(
     width,
     zero: neg > 0 ? zero : null,
   };
+}
+
+/**
+ * A bar as it grows (ahead.md § Motion): from its anchor, the zero line (or
+ * the start, with no negative month), by a signed extent: leftwards for a
+ * negative month. Growing from zero is the extent from 0.
+ */
+export function barTarget(bar: BarGeometry): {
+  anchor: number;
+  extent: number;
+} {
+  const negative = bar.zero !== null && bar.start < bar.zero;
+  return negative
+    ? { anchor: bar.start + bar.width, extent: -bar.width }
+    : { anchor: bar.start, extent: bar.width };
+}
+
+/** The fill's left and width, in percent of the row, for an anchor and extent. */
+export function barFillStyle(
+  anchor: number,
+  extent: number,
+): { left: string; width: string } {
+  "worklet";
+  const left = extent < 0 ? anchor + extent : anchor;
+  return {
+    left: `${Number((left * 100).toFixed(4))}%`,
+    width: `${Number((Math.abs(extent) * 100).toFixed(4))}%`,
+  };
+}
+
+/** Bars grow `stagger-list` apart, rows after the eighth with the eighth. */
+export function barGrowDelay(index: number): number {
+  return arrivalDelay(index);
 }
 
 function chipIcon(m: Milestone, names: AheadNames): SymbolName {

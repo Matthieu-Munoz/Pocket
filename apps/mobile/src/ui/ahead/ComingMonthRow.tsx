@@ -10,17 +10,38 @@
 // a tap opens the month on Home.
 import { formatMoney, type MonthKey } from "@pocket/shared";
 import { corner, motion, space } from "@pocket/tokens";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ViewStyle,
+} from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from "react-native-reanimated";
 import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
 import { amountTextStyle, textStyle } from "../fonts";
+import { springFor } from "../motion";
 import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import {
   AHEAD_COPY,
   type BarGeometry,
+  barFillStyle,
+  barGrowDelay,
+  barTarget,
   type ComingMonthRowView,
 } from "./ahead-model";
+
+/** Bars grow and morph on the standard spatial spring (no overshoot). */
+const GROW = springFor(motion.standard.spatialDefault);
 
 const BAR = 6;
 const OUTLINE = 1.5;
@@ -28,9 +49,12 @@ const CHIP_ICON = 18;
 
 export function ComingMonthRow({
   row,
+  index = 0,
   onOpen,
 }: {
   row: ComingMonthRowView;
+  /** The row's place in the list: its bar grows `stagger-list` after the one above. */
+  index?: number;
   onOpen: (month: MonthKey) => void;
 }) {
   const theme = useTheme();
@@ -61,7 +85,7 @@ export function ComingMonthRow({
           </Text>
         </View>
       </View>
-      <PencilBar bar={row.bar} month={row.month} />
+      <PencilBar bar={row.bar} month={row.month} index={index} />
       {row.notes.map((note) => (
         <Text key={note} style={[textStyle("bodyMedium"), { color: muted }]}>
           {note}
@@ -120,11 +144,44 @@ export function ComingMonthRow({
 /**
  * The pencil bar: 1.5dp `pencilLine` outline, `pencilHatch` 45° hatch, no
  * fill, no track; with a negative month somewhere, a 1px `outline` zero line.
+ * It grows from zero on first display (`standard.spatial.default`, rows
+ * `stagger-list` apart) and morphs to a changed plan; reduced motion: at its
+ * value at once (ahead.md § Motion).
  */
-function PencilBar({ bar, month }: { bar: BarGeometry; month: MonthKey }) {
+function PencilBar({
+  bar,
+  month,
+  index,
+}: {
+  bar: BarGeometry;
+  month: MonthKey;
+  index: number;
+}) {
   const theme = useTheme();
+  const reduced = useReducedMotion();
   const id = `hatch-${month}`;
   const pct = (n: number) => `${(n * 100).toFixed(4)}%`;
+  const target = barTarget(bar);
+  const anchor = useSharedValue(target.anchor);
+  const extent = useSharedValue(reduced ? target.extent : 0);
+  const grown = useRef(reduced);
+  useEffect(() => {
+    if (reduced) {
+      anchor.value = target.anchor;
+      extent.value = target.extent;
+    } else if (!grown.current) {
+      grown.current = true;
+      anchor.value = target.anchor;
+      extent.value = withDelay(
+        barGrowDelay(index),
+        withSpring(target.extent, GROW),
+      );
+    } else {
+      anchor.value = withSpring(target.anchor, GROW);
+      extent.value = withSpring(target.extent, GROW);
+    }
+  }, [target.anchor, target.extent, reduced, index, anchor, extent]);
+  const fill = useAnimatedStyle(() => barFillStyle(anchor.value, extent.value));
   return (
     <View
       testID="coming-bar"
@@ -133,36 +190,41 @@ function PencilBar({ bar, month }: { bar: BarGeometry; month: MonthKey }) {
       style={styles.bar}
     >
       {bar.width > 0 ? (
-        <Svg width="100%" height={BAR}>
-          <Defs>
-            <Pattern
-              id={id}
-              patternUnits="userSpaceOnUse"
-              width={4}
-              height={4}
-              patternTransform="rotate(45)"
-            >
-              <Line
-                x1={0}
-                y1={0}
-                x2={0}
-                y2={4}
-                stroke={theme.pocket.pencilHatch}
-                strokeWidth={OUTLINE}
-              />
-            </Pattern>
-          </Defs>
-          <Rect
-            x={pct(bar.start)}
-            y={OUTLINE / 2}
-            width={pct(bar.width)}
-            height={BAR - OUTLINE}
-            rx={(BAR - OUTLINE) / 2}
-            fill={`url(#${id})`}
-            stroke={theme.pocket.pencilLine}
-            strokeWidth={OUTLINE}
-          />
-        </Svg>
+        <Animated.View
+          testID="coming-bar-fill"
+          style={[styles.fill, fill as ViewStyle]}
+        >
+          <Svg width="100%" height={BAR}>
+            <Defs>
+              <Pattern
+                id={id}
+                patternUnits="userSpaceOnUse"
+                width={4}
+                height={4}
+                patternTransform="rotate(45)"
+              >
+                <Line
+                  x1={0}
+                  y1={0}
+                  x2={0}
+                  y2={4}
+                  stroke={theme.pocket.pencilHatch}
+                  strokeWidth={OUTLINE}
+                />
+              </Pattern>
+            </Defs>
+            <Rect
+              x={0}
+              y={OUTLINE / 2}
+              width="100%"
+              height={BAR - OUTLINE}
+              rx={(BAR - OUTLINE) / 2}
+              fill={`url(#${id})`}
+              stroke={theme.pocket.pencilLine}
+              strokeWidth={OUTLINE}
+            />
+          </Svg>
+        </Animated.View>
       ) : null}
       {bar.zero !== null ? (
         <View
@@ -199,6 +261,7 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   bar: { height: BAR, justifyContent: "center" },
+  fill: { position: "absolute", top: 0, height: BAR },
   zero: {
     position: "absolute",
     top: -space[1],

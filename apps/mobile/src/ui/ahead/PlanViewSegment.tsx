@@ -8,6 +8,7 @@ import { StyleSheet, View } from "react-native";
 import { COPY } from "../copy";
 import { SegmentedButtons } from "../system/SegmentedButtons";
 import { AHEAD_COPY } from "./ahead-model";
+import { noteViewSwitch } from "./view-switch";
 
 export type PlanViewName = "lines" | "ahead";
 
@@ -26,7 +27,10 @@ export function PlanViewSegment({ value }: { value: PlanViewName }) {
           { value: "ahead", label: AHEAD_COPY.ahead },
         ]}
         value={value}
-        onChange={(next) => router.setParams({ view: next })}
+        onChange={(next) => {
+          noteViewSwitch(value, next);
+          router.setParams({ view: next });
+        }}
         testID="plan-view"
       />
     </View>

@@ -20,6 +20,17 @@ vi.mock("react-native", () =>
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+vi.mock("react-native-reanimated", async () => {
+  const { View } = await import("@/test/native-host");
+  return { default: { View } };
+});
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => false,
+}));
+vi.mock("./view-switch", () => ({
+  takeViewSwitch: () => 0,
+  viewEntering: () => undefined,
+}));
 vi.mock("expo-router", () => ({
   router: { push: vi.fn(), setParams: vi.fn() },
 }));
