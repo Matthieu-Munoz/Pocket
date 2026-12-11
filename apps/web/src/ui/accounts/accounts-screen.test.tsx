@@ -280,6 +280,19 @@ describe("the details", () => {
     expect(html).toContain(`href="/add?pot=${exampleIds.pots.voyage}"`);
   });
 
+  it("a pot's target and projection lines widen the separator too (MoneyInText, X3)", () => {
+    const html = render({ kind: "pot", id: exampleIds.pots.voyage });
+    const pane = html.slice(html.indexOf("<article"));
+    // _sur 3 000 € (objectif juin)_: the separator in its .money-sep span,
+    // still U+202F.
+    expect(pane).toMatch(
+      /sur 3<span class="money-sep">\u202f<\/span>000\u00a0€/,
+    );
+    // _à ce rythme 2 820 €_: a pencil amount, slanted, whose tabular
+    // figures already draw it wide.
+    expect(pane).toMatch(/<span class="num-pencil">2\u202f820\u00a0€<\/span>/);
+  });
+
   it("a pot with a transfer to make shows it once, as accounts.md draws it (A2)", () => {
     const html = render({ kind: "pot", id: exampleIds.pots.voyage });
     const pane = html.slice(html.indexOf("<article"));

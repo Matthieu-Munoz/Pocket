@@ -6,7 +6,7 @@ import { type ReactNode, useId } from "react";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import type { ActivityWorld } from "@/ui/activity/rows";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
-import { MoneyText } from "@/ui/pocket/money-text";
+import { MoneyInText, MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -275,7 +275,7 @@ export function AccountDetailPane({
                     </span>
                     {pot.view.owedNote ? (
                       <span className="text-body-medium text-pencil">
-                        {pot.view.owedNote}
+                        <MoneyInText text={pot.view.owedNote} />
                       </span>
                     ) : null}
                   </span>
@@ -341,7 +341,7 @@ export function PotDetailPane({
           <MoneyText cents={pot.balance} size="display" />
           {v.targetDetail ? (
             <span className="text-body-medium text-pencil">
-              {v.targetDetail}
+              <MoneyInText text={v.targetDetail} />
             </span>
           ) : null}
         </div>
@@ -354,10 +354,17 @@ export function PotDetailPane({
               v.projection.tone === "pencil" ? "text-pencil" : "text-ink"
             }
           >
-            {v.projection.text}
+            <MoneyInText
+              text={v.projection.text}
+              pencil={v.projection.tone === "pencil"}
+            />
           </p>
         ) : null}
-        {v.fact ? <p className="text-on-surface">{v.fact.text}</p> : null}
+        {v.fact ? (
+          <p className="text-on-surface">
+            <MoneyInText text={v.fact.text} />
+          </p>
+        ) : null}
         <Button
           variant="text"
           className="-ms-3 self-start"
