@@ -39,7 +39,14 @@ import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { CorrectSheet, PendingSheet } from "./AccountSheets";
-import { ACCOUNT_ICONS, type PendingItem } from "./comptes-model";
+import { ArchivedPotRow } from "./ArchivedPots";
+import {
+  type ArchivedAccountEntry,
+  archivedAccountEntries,
+  archivedPotView,
+  unarchivePotSteps,
+} from "./archived-model";
+import { ACCOUNT_ICONS, type PendingItem, potAvatar } from "./comptes-model";
 import { accountDetail, loanDetail, potDetail } from "./detail-model";
 import {
   AccountRowItem,
@@ -678,14 +685,26 @@ export function LoanDetailScreen({ id }: { id: Id }) {
 
 // ---- archived ----
 
-/** `/accounts/archived`: archived accounts, muted, each with _Désarchiver_. */
+/**
+ * `/accounts/archived`: archived accounts, muted, each with _Désarchiver_,
+ * and archived pots nested under their account (an active account holding
+ * one shows as its plain row, without action). A pot of an archived account
+ * brings the account back first.
+ */
 export function ArchivedScreen() {
   const { data } = useLocalData();
   const online = useOnline();
   const snackbar = useSnackbar();
   const [busy, setBusy] = useState<Id | null>(null);
-  const archived = (data?.accounts ?? []).filter((a) => a.archivedAt !== null);
-  const unarchive = (id: Id) => {
+  const entries = archivedAccountEntries(
+    data?.accounts ?? [],
+    data?.pots ?? [],
+  );
+  const groups = useMemo(
+    () => new Map((data?.groups ?? []).map((g) => [g.id, g])),
+    [data?.groups],
+  );
+  const run = (id: Id, writes: () => Promise<void>) => {
     if (!online) {
       snackbar.show({ message: ACCOUNTS_COPY.onlineOnly });
       return;
@@ -693,7 +712,7 @@ export function ArchivedScreen() {
     setBusy(id);
     settle(
       (async () => {
-        await api.accountsUnarchive({ params: { id } });
+        await writes();
         await refresh().catch(() => {});
       })(),
       {
@@ -702,27 +721,62 @@ export function ArchivedScreen() {
       },
     );
   };
+  const unarchive = (id: Id) =>
+    run(id, async () => {
+      await api.accountsUnarchive({ params: { id } });
+    });
+  const unarchivePot = (entry: ArchivedAccountEntry, potId: Id) =>
+    run(potId, async () => {
+      for (const step of unarchivePotSteps(entry.account)) {
+        if (step === "account")
+          await api.accountsUnarchive({ params: { id: entry.account.id } });
+        else await api.potsUnarchive({ params: { id: potId } });
+      }
+    });
   return (
     <Screen title={ACCOUNTS_COPY.sections.archived} onBack={goBack}>
       <ScreenScrollView contentContainerStyle={styles.content}>
-        {archived.map((a) => (
-          <AccountRowItem
-            key={a.id}
-            muted
-            item={{
-              icon: ACCOUNT_ICONS[a.kind],
-              view: accountRowView(a, { isDefault: false, potCount: 0 }),
-            }}
-            trailing={
-              <Button
-                variant="text"
-                label={ACCOUNTS_COPY.unarchive}
-                loading={busy === a.id}
-                onPress={() => unarchive(a.id)}
+        {entries.map((entry) => {
+          const a = entry.account;
+          return (
+            <View key={a.id}>
+              <AccountRowItem
+                muted={entry.archived}
+                item={{
+                  icon: ACCOUNT_ICONS[a.kind],
+                  view: accountRowView(a, { isDefault: false, potCount: 0 }),
+                }}
+                trailing={
+                  entry.archived ? (
+                    <Button
+                      variant="text"
+                      label={ACCOUNTS_COPY.unarchive}
+                      accessibilityLabel={`${ACCOUNTS_COPY.unarchive} ${a.name}`}
+                      loading={busy === a.id}
+                      onPress={() => unarchive(a.id)}
+                    />
+                  ) : undefined
+                }
               />
-            }
-          />
-        ))}
+              {entry.pots.map((pot) => (
+                <ArchivedPotRow
+                  key={pot.id}
+                  pot={pot}
+                  look={potAvatar(pot, data?.lines ?? [], groups)}
+                  trailing={
+                    <Button
+                      variant="text"
+                      label={ACCOUNTS_COPY.unarchive}
+                      accessibilityLabel={archivedPotView(pot).unarchiveLabel}
+                      loading={busy === pot.id}
+                      onPress={() => unarchivePot(entry, pot.id)}
+                    />
+                  }
+                />
+              ))}
+            </View>
+          );
+        })}
       </ScreenScrollView>
     </Screen>
   );

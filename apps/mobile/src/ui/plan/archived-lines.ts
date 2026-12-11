@@ -1,0 +1,51 @@
+// _Lignes archivées_ (plan.md § Archive and delete; patterns § Archive
+// versus delete): the archived lines in Plan's group order, each with its
+// group's avatar, the meta _Archivée_ and _Désarchiver_. A line of an
+// archived group brings its group back first, as the web does.
+import type { Group, Line } from "@pocket/shared";
+
+export const ARCHIVED_LINES_COPY = {
+  title: "Lignes archivées",
+  empty: "Aucune ligne archivée.",
+  meta: "Archivée",
+  unarchive: "Désarchiver",
+} as const;
+
+export type ArchivedLineItem = {
+  line: Line;
+  group: Group | null;
+  meta: string;
+  spoken: string;
+  /** _Désarchiver Box_: the button's label for the screen reader. */
+  unarchiveLabel: string;
+};
+
+export function archivedLineItems(
+  lines: readonly Line[],
+  groups: readonly Group[],
+): ArchivedLineItem[] {
+  const order = new Map(groups.map((g, i) => [g.id as string, i]));
+  const byId = new Map(groups.map((g) => [g.id as string, g]));
+  return lines
+    .map((line, i) => ({ line, i }))
+    .filter(({ line }) => line.archivedAt !== null)
+    .sort(
+      (a, b) =>
+        (order.get(a.line.groupId) ?? Number.MAX_SAFE_INTEGER) -
+          (order.get(b.line.groupId) ?? Number.MAX_SAFE_INTEGER) || a.i - b.i,
+    )
+    .map(({ line }) => ({
+      line,
+      group: byId.get(line.groupId) ?? null,
+      meta: ARCHIVED_LINES_COPY.meta,
+      spoken: `${line.name}, ${ARCHIVED_LINES_COPY.meta.toLocaleLowerCase("fr-FR")}.`,
+      unarchiveLabel: `${ARCHIVED_LINES_COPY.unarchive} ${line.name}`,
+    }));
+}
+
+/** The writes _Désarchiver_ makes, in order. */
+export function unarchiveLineSteps(
+  group: Pick<Group, "archivedAt"> | null,
+): ("group" | "line")[] {
+  return group?.archivedAt ? ["group", "line"] : ["line"];
+}
