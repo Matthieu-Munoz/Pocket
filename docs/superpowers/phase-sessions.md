@@ -26,7 +26,7 @@ Before it plans anything, the phase session reads:
 All of the phase, in order, in the same session:
 
 1. **Kick-off.** Cuts `phase-N` from `main`. Writes `docs/superpowers/plans/<date>-phase-N-<name>.md` from the phase card (superpowers:writing-plans), with its waves and lanes. Its Decisions say what this phase takes from earlier ones and what it hands on. Then it waits for the owner's review.
-2. **Waves.** For each wave: creates the lanes (`scripts/swarm/lane.sh new N <lane>`) and runs the `pocket-wave` workflow. Merges into `phase-N` the branch each lane last reported (its agents work in isolated worktrees, not in `.claude/worktrees/<lane>`), fixes what the reviewers left, and runs the CI for what changed. Then removes the lanes and writes an _Outcome of wave Nx_ section: what was built, what was decided and why, and the follow-ups.
+2. **Waves.** For each wave: creates the lanes (`scripts/swarm/lane.sh new N <lane>`) and runs the `pocket-wave` workflow. Merges into `phase-N` the branch each lane last reported (its agents work in isolated worktrees, not in `.claude/worktrees/<lane>`), fixes what the reviewers left, and runs the CI for what changed. Then removes the lanes and writes an _Outcome of wave Nx_ section: what was built, what was decided and why, the follow-ups, and the wave's cost (the `total:` line of `scripts/swarm/wave-cost.py`, run right after the wave).
 3. **Gate.** Runs the full `pnpm verify --docker` in a clean worktree and the phase's end-to-end check from the roadmap. Shows the screenshots to the owner and writes a _Gate_ section.
 4. **Ship**, only on the owner's word: push, merge into `main`, back up production, deploy, publish the APK, check production. Then writes a _Shipped_ line, and moves to the roadmap any follow-ups a later phase must pick up.
 
@@ -39,6 +39,8 @@ Read the docs above fully. Keep raw output out of the conversation:
 - Send long command output to a file in the scratchpad (`pnpm verify … > "$SCRATCH/ci.log" 2>&1`) and read only the summary or the failures (`tail`, `grep -n "FAIL\|error"`).
 - Hand the emulator checks, screenshot passes and broad code searches to a subagent that returns a short verdict, not the logs.
 - Let the `pocket-wave` workflow do the lane work. Read each lane's report, and read its diff only when a fix or a decision needs it.
+- If a wave stops (usage limit, a kill), relaunch it with `resumeFromRunId` and the same args: finished agents come back from the cache instead of running again. A changed script or changed args re-run everything from the first changed agent call.
+- Run checks with `scripts/swarm/check.sh` (one line per check, failing lines only) rather than raw `pnpm lint`/`typecheck`/`test`.
 - If the context still runs long, the plan file is the record. Keep its _Outcome_ sections current, so a summary of the conversation loses nothing that matters.
 
 ## Reports to the owner

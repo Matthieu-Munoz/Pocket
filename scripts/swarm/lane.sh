@@ -2,8 +2,8 @@
 # Lane worktrees for the swarm (docs/superpowers/plans/2026-12-08-v1-roadmap.md §3).
 # Each lane gets its own git worktree, branch, dev database and web port.
 # The pocket-wave workflow's agents don't write here: each runs in an isolated
-# worktree of its own, starts from p<phase>/<lane> and copies this worktree's
-# .env, apps/web/.env.local and apps/mobile/.env (.claude/agents/pocket-lane.md).
+# worktree of its own, and scripts/swarm/enter.sh starts it from p<phase>/<lane>
+# with this worktree's .env, apps/web/.env.local and apps/mobile/.env.
 #
 #   scripts/swarm/lane.sh new <phase> <lane>   worktree .claude/worktrees/<lane> on p<phase>/<lane>
 #   scripts/swarm/lane.sh rm <lane>            drop its database and remove the worktree (branch kept)

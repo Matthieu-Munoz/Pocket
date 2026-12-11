@@ -1,7 +1,7 @@
 export const meta = {
   name: 'pocket-wave',
   description: 'Run one wave of a Pocket phase plan: each lane implemented in its own worktree, reviewed, fixed, then reported',
-  whenToUse: 'Executing a wave of lanes from docs/superpowers/plans/ once the phase plan is written and lane.sh exists. Args: {phase, plan, repo, lanes:[{name, tasks, note?}], fixRounds?}',
+  whenToUse: 'Executing a wave of lanes from docs/superpowers/plans/ once the phase plan is written and lane.sh exists. Args: {phase, plan, repo, lanes:[{name, tasks, note?, from?}], fixRounds?, models?, efforts?}',
   phases: [
     { title: 'Implement', detail: 'one pocket-lane agent per lane, in an isolated worktree with the env of .claude/worktrees/<lane>' },
     { title: 'Review', detail: 'a fresh pocket-reviewer per lane' },
@@ -13,9 +13,22 @@ export const meta = {
 //   phase: 1,
 //   plan: 'docs/superpowers/plans/2026-12-08-phase-1-foundations.md',
 //   repo: '/Volumes/SSD/Matthieu Perso/Pocket',
-//   lanes: [{ name: 'engine-schedule', tasks: 'Task 1', note: 'optional extra context' }],
+//   lanes: [{ name: 'engine-schedule', tasks: 'Task 1', note: 'optional extra context',
+//             from: 'optional branch to continue from, in place of pN/<lane> (e.g. a stopped wave's)' }],
 //   fixRounds: 1,
+//   models: { implement, review, fix, rereview },   // optional model per role; omitted = the session's model
+//   efforts: { implement, review, fix, rereview },  // optional effort per role; omitted = the session's effort
 // }
+//
+// Token economy (measured with scripts/swarm/wave-cost.py): every agent turn re-sends the agent's whole
+// context, so a wave costs roughly (base context + what was read) x turns. Hence:
+// - agents run as their typed definitions (agentType pocket-lane / pocket-reviewer): the definition is the
+//   system prompt and its `tools:` list bounds what loads. The generic workflow subagent started every
+//   agent at ~61k tokens of tool schemas, skill and MCP listings; a typed agent starts at ~8k.
+// - set-up is one call (scripts/swarm/enter.sh) and checks print one line each (scripts/swarm/check.sh).
+// - no review is spent on a lane that produced nothing (no report, or blocked).
+// - a re-review gets the previous findings and the commit they were made on, and still reviews the whole lane.
+// - the result drops the checks' raw output: the orchestrator reads it once per wave and carries it after.
 //
 // Every lane agent runs with isolation: 'worktree', in a fresh worktree of its own: the desktop app
 // refuses writes into another session's worktree, so an agent started at the repo root can't work in
@@ -31,6 +44,13 @@ if (!A.plan || !A.repo || !Array.isArray(A.lanes) || A.lanes.length === 0) {
 }
 const FIX_ROUNDS = typeof A.fixRounds === 'number' ? A.fixRounds : 1
 const base = `phase-${A.phase}`
+const MODELS = A.models || {}
+const EFFORTS = A.efforts || {}
+// Optional per-role model and effort; nothing set means the agent inherits the session's.
+const tune = (role) => ({
+  ...(MODELS[role] ? { model: MODELS[role] } : {}),
+  ...(EFFORTS[role] ? { effort: EFFORTS[role] } : {}),
+})
 
 const LANE_REPORT = {
   type: 'object',
@@ -87,26 +107,31 @@ const REVIEW = {
 const laneDir = (lane) => `${A.repo}/.claude/worktrees/${lane.name}`
 const laneBranch = (lane) => `p${A.phase}/${lane.name}`
 
-// The set-up of step 4 in pocket-lane.md, with this lane's paths and the branch to continue from.
-const setup = (lane, startRef) => `Where you work (pocket-lane.md, step 4): your working directory is a fresh git worktree made for you. It is yours; work only there. Set it up first:
-1. WT="$(pwd)"; git -C "$WT" reset --keep ${base} && git -C "$WT" merge --no-edit ${startRef}   (isolated worktrees are cut from main, so move onto ${base} first)
-2. L="${laneDir(lane)}"; cp "$L/.env" "$WT/.env"; cp "$L/apps/web/.env.local" "$WT/apps/web/.env.local"; cp "$L/apps/mobile/.env" "$WT/apps/mobile/.env"   (the lane's database and web port; reading from $L is fine)
-3. [ -e "$WT/graphify-out" ] || ln -s "${A.repo}/graphify-out" "$WT/graphify-out"
-4. cd "$WT" && pnpm install --frozen-lockfile
-If "${laneDir(lane)}" does not exist, report blocked: the orchestrator creates it with scripts/swarm/lane.sh new ${A.phase} ${lane.name}. Never write into it or into the main checkout "${A.repo}": the desktop app refuses writes into another session's worktree, and that refusal is not to be worked around. Commit on the branch your worktree is on (git branch --show-current); report that branch as branch and "$WT" as worktree.`
+// Set-up (pocket-lane.md, step 4), one call. Run by the main checkout's path: the agent's worktree
+// starts on main and may not have the script yet.
+const setup = (lane, startRef) => `Set-up, as your first command, from your working directory (a fresh git worktree made for you; work only there):
+bash "${A.repo}/scripts/swarm/enter.sh" ${A.phase} ${lane.name} ${startRef}
+Commit on the branch it prints, and report that branch as branch and your working directory as worktree. Checks: bash "${A.repo}/scripts/swarm/check.sh" [packages], from your worktree.`
 
-const implementPrompt = (lane) => `You are the lane agent for lane "${lane.name}" of Pocket phase ${A.phase}.
+const implementPrompt = (lane) => `Lane "${lane.name}" of Pocket phase ${A.phase}.
 Repo: "${A.repo}" (quote it: the path has a space).
 Plan: ${A.plan}. Your lane is: ${lane.tasks}.
-${setup(lane, laneBranch(lane))}
-${lane.note ? `Orchestrator note: ${lane.note}\n` : ''}Read "${A.repo}/.claude/agents/pocket-lane.md" (skip its front matter) and follow it as your instructions. Implement every step of your tasks test first, commit on your branch, then return your report.`
+${setup(lane, lane.from || laneBranch(lane))}
+${lane.from ? `You continue a lane that an earlier run started: its commits are on ${lane.from}, which set-up merges. Check what is done before you build (git log ${base}..HEAD, and any wip: commit), then do what is left of your tasks.\n` : ''}${lane.note ? `Orchestrator note: ${lane.note}\n` : ''}Implement every step of your tasks test first, commit on your branch, then return your report.`
 
-const reviewPrompt = (lane, report) => `Review lane "${lane.name}" of Pocket phase ${A.phase}.
-Worktree: "${report && report.worktree ? report.worktree : laneDir(lane)}", branch ${report && report.branch ? report.branch : laneBranch(lane)}, base branch ${base}.
+const reviewPrompt = (lane, report, previous) => `Review lane "${lane.name}" of Pocket phase ${A.phase}.
+Repo: "${A.repo}" (quote it). Worktree: "${report.worktree || laneDir(lane)}", branch ${report.branch || laneBranch(lane)}, base branch ${base}, head ${report.commit}.
 Plan: ${A.plan}, tasks: ${lane.tasks}.
-The lane reported: ${report ? report.summary : '(no report: the lane agent failed)'}
-Contract change requests it raised: ${report && report.contractRequests.length ? report.contractRequests.join(' | ') : 'none'}.
-${lane.note ? `Orchestrator note given to the lane (its decisions win over the plan sections they name): ${lane.note}\n` : ''}Read "${A.repo}/.claude/agents/pocket-reviewer.md" (skip its front matter) and follow it as your instructions: you do not edit files. Return the findings.`
+Checks: cd "${report.worktree || laneDir(lane)}" && bash "${A.repo}/scripts/swarm/check.sh" [packages].
+The lane reported (${report.status}): ${report.summary}
+Contract change requests it raised: ${report.contractRequests && report.contractRequests.length ? report.contractRequests.join(' | ') : 'none'}.
+${lane.note ? `Orchestrator note given to the lane (its decisions win over the plan sections they name): ${lane.note}\n` : ''}${
+  previous
+    ? `This is a re-review (pocket-reviewer.md § Re-review). The previous review saw commit ${previous.commit}${previous.checksPassed ? '' : ' and its checks failed'}. Its findings:
+${previous.findings.length ? previous.findings.map((f, i) => `${i + 1}. [${f.severity}] ${f.file}${f.line ? `:${f.line}` : ''}: ${f.problem}`).join('\n') : '(none)'}
+`
+    : ''
+}You do not edit files. Return the findings.`
 
 const fixPrompt = (lane, review, last) => {
   const important = review.findings.filter((f) => f.severity === 'important')
@@ -115,8 +140,9 @@ const fixPrompt = (lane, review, last) => {
     : review.failedChecks && review.failedChecks.length
       ? review.failedChecks
       : [`the reviewer reported failing checks without details: ${review.summary}`]
-  return `You are the lane agent for lane "${lane.name}" of Pocket phase ${A.phase}, back for a fix round. Your instructions are in "${A.repo}/.claude/agents/pocket-lane.md".
-Plan: ${A.plan}, tasks: ${lane.tasks}.
+  return `Lane "${lane.name}" of Pocket phase ${A.phase}, back for a fix round.
+Repo: "${A.repo}" (quote it: the path has a space).
+Plan: ${A.plan}, tasks: ${lane.tasks}. The lane was built in an earlier run (its commits are on the branch set-up merges). Read only what the findings below need (the files they name, the plan and spec sections behind them), not the whole orientation of "Before writing code".
 ${setup(lane, last && last.branch ? last.branch : laneBranch(lane))}
 ${lane.note ? `Orchestrator note: ${lane.note}\n` : ''}${
   important.length
@@ -132,8 +158,11 @@ ${failed.map((c, i) => `${i + 1}. ${c}`).join('\n')}
 Make each pass (run it yourself and read the real output).`
     : ''
 }
-Commit, re-run lint, typecheck and your tests, and return your report.`
+Commit, run check.sh, and return your report.`
 }
+
+// What the orchestrator needs from a report: the checks' pass/fail, not their raw output.
+const compact = (r) => (r ? { ...r, checks: (r.checks || []).map((c) => ({ command: c.command, passed: c.passed })) } : r)
 
 const results = await pipeline(
   A.lanes,
@@ -143,12 +172,21 @@ const results = await pipeline(
       phase: 'Implement',
       schema: LANE_REPORT,
       isolation: 'worktree',
+      agentType: 'pocket-lane',
+      ...tune('implement'),
     }),
   async (report, lane) => {
-    let review = await agent(reviewPrompt(lane, report), {
+    // Nothing to review: the agent died, or set-up said the lane can't start. The orchestrator handles it.
+    if (!report || report.status === 'blocked') {
+      log(`${lane.name}: ${report ? `blocked: ${report.summary.slice(0, 200)}` : 'the lane agent returned no report'}; no review`)
+      return { lane: lane.name, branch: report ? report.branch : null, report: compact(report), review: null, fixRounds: 0, readyToMerge: false }
+    }
+    let review = await agent(reviewPrompt(lane, report, null), {
       label: `review:${lane.name}`,
       phase: 'Review',
       schema: REVIEW,
+      agentType: 'pocket-reviewer',
+      ...tune('review'),
     })
     let last = report
     let rounds = 0
@@ -163,12 +201,17 @@ const results = await pipeline(
         phase: 'Fix',
         schema: LANE_REPORT,
         isolation: 'worktree',
+        agentType: 'pocket-lane',
+        ...tune('fix'),
       })
+      const previous = { ...review, commit: last.commit }
       if (fixed) last = fixed
-      review = await agent(reviewPrompt(lane, last), {
+      review = await agent(reviewPrompt(lane, last, previous), {
         label: `re-review:${lane.name}#${rounds}`,
         phase: 'Fix',
         schema: REVIEW,
+        agentType: 'pocket-reviewer',
+        ...tune('rereview'),
       })
     }
     const openImportant = review ? review.findings.filter((f) => f.severity === 'important') : []
@@ -177,7 +220,7 @@ const results = await pipeline(
       lane: lane.name,
       // The branch to merge into phase-N: the last one the lane reported (not pN/<lane>).
       branch: last ? last.branch : null,
-      report: last,
+      report: compact(last),
       review,
       fixRounds: rounds,
       readyToMerge: Boolean(last && last.status === 'done' && review && review.checksPassed && openImportant.length === 0),
