@@ -11,11 +11,11 @@ import {
   type MonthStartRule,
   monthWords,
   OVERRIDE_EXTRA_PLACEHOLDER,
-  occursIn,
   overrideAmountLabel,
   overrideMonths,
   overrideResult,
   plannedAmount,
+  plannedIn,
   SCHEMA_MESSAGES,
   withDe,
 } from "@pocket/shared";
@@ -57,28 +57,41 @@ export function overrideMonthChoices(
 }
 
 /**
- * Keeps the months the line falls in (`occursIn`): elsewhere the engine plans
- * 0 before it looks at an override, so one there would change nothing. The
- * sheet opens on `selected` when the line falls in it, else on its next due
- * month among them (Assurance auto from décembre: juillet 2027), else its
- * last one. A line due in none of them keeps `selected` alone.
+ * The month rules, or calendar months for a caller that has none (Activity's
+ * line header): the engine's archived-month check needs them.
+ */
+function knownRules(
+  rules: MonthStartRule[],
+  month: MonthKey,
+): MonthStartRule[] {
+  return rules.length > 0 ? rules : [{ fromMonth: month, startDay: 1 }];
+}
+
+/**
+ * Keeps the months the line is planned in (`plannedIn`: it occurs there and
+ * wasn't archived before): elsewhere the engine plans 0 before it looks at an
+ * override, so one there would change nothing. The sheet opens on `selected`
+ * when the line is planned in it, else on its next due month among them
+ * (Assurance auto from décembre: juillet 2027), else its last one. Null when
+ * the line is planned in none of them: there is no sheet to open.
  */
 export function dueMonths(
   line: Line,
   months: readonly MonthKey[],
   selected: MonthKey,
-): { months: MonthKey[]; opensOn: MonthKey } {
-  const due = months.filter((m) => occursIn(line, m));
+  rules: MonthStartRule[] = [],
+): { months: MonthKey[]; opensOn: MonthKey } | null {
+  const known = knownRules(rules, selected);
+  const due = months.filter((m) => plannedIn(line, m, known));
   if (due.includes(selected)) return { months: due, opensOn: selected };
   const opensOn = due.find((m) => m > selected) ?? due.at(-1);
-  return opensOn
-    ? { months: due, opensOn }
-    : { months: [selected], opensOn: selected };
+  return opensOn ? { months: due, opensOn } : null;
 }
 
 /**
  * _Changer pour un mois_'s months for a line: the open months
- * (`overrideMonthChoices`, P16) it falls in, and the one it opens on.
+ * (`overrideMonthChoices`, P16) it is planned in, and the one it opens on;
+ * null when it is planned in none (the action isn't offered).
  */
 export function overrideSheetMonths(
   line: Line,
@@ -86,11 +99,12 @@ export function overrideSheetMonths(
   rules: MonthStartRule[],
   closedMonths: readonly MonthKey[],
   selected: MonthKey,
-): { months: MonthKey[]; opensOn: MonthKey } {
+): { months: MonthKey[]; opensOn: MonthKey } | null {
   return dueMonths(
     line,
     overrideMonthChoices(today, rules, closedMonths, selected),
     selected,
+    rules,
   );
 }
 
@@ -103,11 +117,15 @@ function usualAmount(
   month: MonthKey,
   rules: MonthStartRule[],
 ): Cents {
-  const known = rules.length > 0 ? rules : [{ fromMonth: month, startDay: 1 }];
   return plannedAmount(
     line,
     month,
-    planContext({ rules: known, groups: [], lines: [line], overrides: [] }),
+    planContext({
+      rules: knownRules(rules, month),
+      groups: [],
+      lines: [line],
+      overrides: [],
+    }),
   );
 }
 
@@ -150,6 +168,16 @@ export function OverridesSection({
   const mine = overrides
     .filter((o) => o.lineId === line.id)
     .sort((a, b) => (a.month < b.month ? -1 : 1));
+  // The months the sheet offers (P16), those the line is planned in; none,
+  // and _Changer pour un mois_ isn't offered (it would change nothing).
+  const sheet =
+    today && rules
+      ? overrideSheetMonths(line, today, rules, closedMonths, opensOn)
+      : dueMonths(
+          line,
+          overrideMonthOptions(current, opensOn).map((o) => o.value),
+          opensOn,
+        );
 
   const put = async (m: MonthKey, amount: Cents) => {
     await api.lineOverridesPut({
@@ -212,35 +240,34 @@ export function OverridesSection({
           ))}
         </ul>
       ) : null}
-      <Button
-        variant="text"
-        icon="edit_calendar"
-        className="self-start"
-        writes
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-      >
-        Changer pour un mois
-      </Button>
-      <OverrideDialog
-        open={open}
-        line={line}
-        month={opensOn}
-        current={current}
-        rules={rules}
-        months={
-          today && rules
-            ? overrideSheetMonths(line, today, rules, closedMonths, opensOn)
-                .months
-            : undefined
-        }
-        onClose={() => setOpen(false)}
-        onSave={async (m, amount) => {
-          await put(m, amount);
-          setOpen(false);
-          refresh();
-        }}
-      />
+      {sheet ? (
+        <>
+          <Button
+            variant="text"
+            icon="edit_calendar"
+            className="self-start"
+            writes
+            aria-haspopup="dialog"
+            onClick={() => setOpen(true)}
+          >
+            Changer pour un mois
+          </Button>
+          <OverrideDialog
+            open={open}
+            line={line}
+            month={opensOn}
+            current={current}
+            rules={rules}
+            months={today && rules ? sheet.months : undefined}
+            onClose={() => setOpen(false)}
+            onSave={async (m, amount) => {
+              await put(m, amount);
+              setOpen(false);
+              refresh();
+            }}
+          />
+        </>
+      ) : null}
     </section>
   );
 }
@@ -303,13 +330,15 @@ function OverrideSheet({
     : overrideMonthOptions(current, month);
   // From Plan, only the months the line falls in, opening on the next one
   // (an override elsewhere changes nothing); fixed, the month as given.
+  // A line planned in none of them gets no sheet from Plan; kept to `month`.
   const offered = fixed
     ? { months: pool.map((o) => o.value), opensOn: month }
-    : dueMonths(
+    : (dueMonths(
         line,
         pool.map((o) => o.value),
         month,
-      );
+        rules,
+      ) ?? { months: [month], opensOn: month });
   const start = offered.opensOn;
   const [m, setM] = useState<MonthKey>(start);
   const [amount, setAmount] = useState<Cents | null>(null);
