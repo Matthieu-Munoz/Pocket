@@ -44,111 +44,111 @@ The inventory has seven sections:
 
 ### Health, settings and setup
 
-| Route | Calls | R/W | Server computes | Invariants checked server-side |
-|---|---|---|---|---|
-| GET `/api/health` | `getDb().execute(select 1)` (`health/route.ts:11`) | none | none | none (no user data) |
-| GET `/api/settings` | `getSettingsResponse` (`services/settings.ts:76`) | R settings + rules; creates the settings row on first read (`ensureSettings`, `:39-57`) | none | singleton row (`settings_singleton`) |
-| PATCH `/api/settings` | `patchSettings` (`settings.ts:81`) | W settings (defaultAccountId, reminders, …) | none | default account must exist and not be a loan (`:98-100`); FK → 404 (`:117`) |
-| POST `/api/settings/start-day` | `setStartDay` (`settings.ts:130-174`) | W month_start_rules (delete + upsert) under `FOR UPDATE` on settings | `changeStartDay`, `budgetMonthOf` | rules unique per `from_month`; first-rule and closed-month guards (see §2.11) |
-| GET `/api/setup` | `getSetupState` (`setup.ts:20`) | R settings | none | none |
-| PATCH `/api/setup` | `patchSetup` (`setup.ts:29`) | W settings.setupStep / setupDoneAt | none | none |
-| POST `/api/setup/before-pocket` | `setBeforePocket` (`before-pocket.ts:35`) | deletes, then inserts, the month's `beforePocket` transactions; advisory lock `hashtext` (`:44`) | `budgetMonthOf`, `budgetMonthRange` | default account must exist (`:48`); lines exist, locked `key share` (`:69-71`) |
+| Route                           | Calls                                              | R/W                                                                                              | Server computes                     | Invariants checked server-side                                                 |
+| ------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------ |
+| GET `/api/health`               | `getDb().execute(select 1)` (`health/route.ts:11`) | none                                                                                             | none                                | none (no user data)                                                            |
+| GET `/api/settings`             | `getSettingsResponse` (`services/settings.ts:76`)  | R settings + rules; creates the settings row on first read (`ensureSettings`, `:39-57`)          | none                                | singleton row (`settings_singleton`)                                           |
+| PATCH `/api/settings`           | `patchSettings` (`settings.ts:81`)                 | W settings (defaultAccountId, reminders, …)                                                      | none                                | default account must exist and not be a loan (`:98-100`); FK → 404 (`:117`)    |
+| POST `/api/settings/start-day`  | `setStartDay` (`settings.ts:130-174`)              | W month_start_rules (delete + upsert) under `FOR UPDATE` on settings                             | `changeStartDay`, `budgetMonthOf`   | rules unique per `from_month`; first-rule and closed-month guards (see §2.11)  |
+| GET `/api/setup`                | `getSetupState` (`setup.ts:20`)                    | R settings                                                                                       | none                                | none                                                                           |
+| PATCH `/api/setup`              | `patchSetup` (`setup.ts:29`)                       | W settings.setupStep / setupDoneAt                                                               | none                                | none                                                                           |
+| POST `/api/setup/before-pocket` | `setBeforePocket` (`before-pocket.ts:35`)          | deletes, then inserts, the month's `beforePocket` transactions; advisory lock `hashtext` (`:44`) | `budgetMonthOf`, `budgetMonthRange` | default account must exist (`:48`); lines exist, locked `key share` (`:69-71`) |
 
 ### Accounts, pots and groups
 
-| Route | Calls | R/W | Server computes | Invariants checked server-side |
-|---|---|---|---|---|
-| GET `/api/accounts` | `listAccounts` (`accounts.ts:29`) | R accounts + every transaction and pending transfer for balances | `accountBalance`, `loanRemaining` (`balances.ts:40-109`) | none |
-| POST `/api/accounts` | `createAccountOnce` → `createOnce` (`accounts.ts:53`) | W accounts; may claim `settings.defaultAccountId` (`settings.ts:176`) | `nextSortOrder` | idempotent on PK (§2.10) |
-| PATCH `/api/accounts/:id` | `patchAccount` (`accounts.ts:92`) | W account, `FOR UPDATE` | none | kind locked once used (`:130`); a pot needs a savings account (`:113`); the default account can't become a loan (`:119`) |
-| POST `/api/accounts/:id/archive`, `/unarchive` | `archiveAccount` / `unarchiveAccount` (`:143`, `:155`) | W `archived_at` | none | exists |
-| POST `/api/accounts/:id/correct` | `correctBalance` (`correct.ts:43`) | R balances; W an `adjustment` transaction via `upsertTransaction`/`deleteTransaction`; W `accounts.checkedOn` | `balanceOfAccount`, `balanceOfPot` (balance over full history) | account and pot exist, locked `no key update` (`:59-82`); plus every transaction-upsert invariant (§2.3) |
-| GET `/api/pots` | `listPots` (`pots.ts:29`) | R pots + balances | `potBalance` | none |
-| POST `/api/pots` | `createPotOnce` (`pots.ts:42`) | W pots | none | account exists and is savings (`:59-61`); FK → 404 (`:78`); idempotent on PK |
-| PATCH `/api/pots/:id` | `patchPot` (`pots.ts:93`) | W pot | none | exists |
-| POST `/api/pots/:id/archive` | `archivePot` (`pots.ts:115`) | W `archived_at` | none | exists |
-| GET `/api/groups` | `listGroups` (`groups.ts:31`) | R | none | none |
-| POST `/api/groups` | `createGroupOnce` (`groups.ts:42`) | W | none | idempotent on PK |
-| PATCH `/api/groups/:id` | `patchGroup` (`groups.ts:74`) | W | none | exists |
-| DELETE `/api/groups/:id` | `deleteGroup` (`groups.ts:97`) | hard delete | none | refused if it has lines (`:107`), backed by FK `lines.group_id` RESTRICT (`:112-113`) |
-| POST `/api/groups/:id/archive`, `/unarchive` | `archiveGroup` / `unarchiveGroup` (`:125`, `:145`) | W | none | exists |
+| Route                                          | Calls                                                  | R/W                                                                                                           | Server computes                                                | Invariants checked server-side                                                                                           |
+| ---------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| GET `/api/accounts`                            | `listAccounts` (`accounts.ts:29`)                      | R accounts + every transaction and pending transfer for balances                                              | `accountBalance`, `loanRemaining` (`balances.ts:40-109`)       | none                                                                                                                     |
+| POST `/api/accounts`                           | `createAccountOnce` → `createOnce` (`accounts.ts:53`)  | W accounts; may claim `settings.defaultAccountId` (`settings.ts:176`)                                         | `nextSortOrder`                                                | idempotent on PK (§2.10)                                                                                                 |
+| PATCH `/api/accounts/:id`                      | `patchAccount` (`accounts.ts:92`)                      | W account, `FOR UPDATE`                                                                                       | none                                                           | kind locked once used (`:130`); a pot needs a savings account (`:113`); the default account can't become a loan (`:119`) |
+| POST `/api/accounts/:id/archive`, `/unarchive` | `archiveAccount` / `unarchiveAccount` (`:143`, `:155`) | W `archived_at`                                                                                               | none                                                           | exists                                                                                                                   |
+| POST `/api/accounts/:id/correct`               | `correctBalance` (`correct.ts:43`)                     | R balances; W an `adjustment` transaction via `upsertTransaction`/`deleteTransaction`; W `accounts.checkedOn` | `balanceOfAccount`, `balanceOfPot` (balance over full history) | account and pot exist, locked `no key update` (`:59-82`); plus every transaction-upsert invariant (§2.3)                 |
+| GET `/api/pots`                                | `listPots` (`pots.ts:29`)                              | R pots + balances                                                                                             | `potBalance`                                                   | none                                                                                                                     |
+| POST `/api/pots`                               | `createPotOnce` (`pots.ts:42`)                         | W pots                                                                                                        | none                                                           | account exists and is savings (`:59-61`); FK → 404 (`:78`); idempotent on PK                                             |
+| PATCH `/api/pots/:id`                          | `patchPot` (`pots.ts:93`)                              | W pot                                                                                                         | none                                                           | exists                                                                                                                   |
+| POST `/api/pots/:id/archive`                   | `archivePot` (`pots.ts:115`)                           | W `archived_at`                                                                                               | none                                                           | exists                                                                                                                   |
+| GET `/api/groups`                              | `listGroups` (`groups.ts:31`)                          | R                                                                                                             | none                                                           | none                                                                                                                     |
+| POST `/api/groups`                             | `createGroupOnce` (`groups.ts:42`)                     | W                                                                                                             | none                                                           | idempotent on PK                                                                                                         |
+| PATCH `/api/groups/:id`                        | `patchGroup` (`groups.ts:74`)                          | W                                                                                                             | none                                                           | exists                                                                                                                   |
+| DELETE `/api/groups/:id`                       | `deleteGroup` (`groups.ts:97`)                         | hard delete                                                                                                   | none                                                           | refused if it has lines (`:107`), backed by FK `lines.group_id` RESTRICT (`:112-113`)                                    |
+| POST `/api/groups/:id/archive`, `/unarchive`   | `archiveGroup` / `unarchiveGroup` (`:125`, `:145`)     | W                                                                                                             | none                                                           | exists                                                                                                                   |
 
 ### Lines and overrides
 
-| Route | Calls | R/W | Server computes | Invariants checked server-side |
-|---|---|---|---|---|
-| GET `/api/lines` | `listLines` (`lines.ts:134`) | R lines + overrides | none | none |
-| POST `/api/lines` | `createLineOnce` → `insertLine` (`lines.ts:161`, `:178`) | W lines | `defaultPlace` sort order (`:110`) | group exists (`:183`); loan account is a loan (`:69-79`); FK → 404 (`:59`); idempotent on PK; CHECKs on amount, due day and week day |
-| PATCH `/api/lines/:id` | `patchLine` (`lines.ts:493`) | W line; deletes its overrides when the frequency switches to or from weekly (`:528-531`) | none | exists; merged-line schema check |
-| DELETE `/api/lines/:id` | `deleteLine` (`lines.ts:551`) | hard delete. FK effects: overrides CASCADE, transactions `line_id` SET NULL, carried `line_id` SET NULL | none | exists |
-| POST `/api/lines/:id/archive`, `/unarchive` | `archiveLine` / `unarchiveLine` (`:560`, `:572`) | W | none | exists |
-| PUT `/api/lines/:id/overrides/:month` | `putOverride` (`lines.ts:588-612`) | upsert on `line_overrides_line_month_key` | none | negative only on weekly lines (`:599`); line exists. **No closed-month refusal** |
-| DELETE `/api/lines/:id/overrides/:month` | `deleteOverride` (`lines.ts:615`) | delete | none | line exists |
-| POST `/api/lines/instalment` | `createInstalmentOnce` (`lines.ts:254`) | W line + overrides | `instalmentSchedule`, `addMonths` (`:205-240`) | idempotent on PK (two tables) |
-| POST `/api/lines/set-aside` | `createSetAsideOnce` (`lines.ts:354-470`) | W line, maybe a pot, maybe pot→account | none | pot and account exist and are savings (`:375-395`); idempotent |
+| Route                                       | Calls                                                    | R/W                                                                                                     | Server computes                                | Invariants checked server-side                                                                                                       |
+| ------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| GET `/api/lines`                            | `listLines` (`lines.ts:134`)                             | R lines + overrides                                                                                     | none                                           | none                                                                                                                                 |
+| POST `/api/lines`                           | `createLineOnce` → `insertLine` (`lines.ts:161`, `:178`) | W lines                                                                                                 | `defaultPlace` sort order (`:110`)             | group exists (`:183`); loan account is a loan (`:69-79`); FK → 404 (`:59`); idempotent on PK; CHECKs on amount, due day and week day |
+| PATCH `/api/lines/:id`                      | `patchLine` (`lines.ts:493`)                             | W line; deletes its overrides when the frequency switches to or from weekly (`:528-531`)                | none                                           | exists; merged-line schema check                                                                                                     |
+| DELETE `/api/lines/:id`                     | `deleteLine` (`lines.ts:551`)                            | hard delete. FK effects: overrides CASCADE, transactions `line_id` SET NULL, carried `line_id` SET NULL | none                                           | exists                                                                                                                               |
+| POST `/api/lines/:id/archive`, `/unarchive` | `archiveLine` / `unarchiveLine` (`:560`, `:572`)         | W                                                                                                       | none                                           | exists                                                                                                                               |
+| PUT `/api/lines/:id/overrides/:month`       | `putOverride` (`lines.ts:588-612`)                       | upsert on `line_overrides_line_month_key`                                                               | none                                           | negative only on weekly lines (`:599`); line exists. **No closed-month refusal**                                                     |
+| DELETE `/api/lines/:id/overrides/:month`    | `deleteOverride` (`lines.ts:615`)                        | delete                                                                                                  | none                                           | line exists                                                                                                                          |
+| POST `/api/lines/instalment`                | `createInstalmentOnce` (`lines.ts:254`)                  | W line + overrides                                                                                      | `instalmentSchedule`, `addMonths` (`:205-240`) | idempotent on PK (two tables)                                                                                                        |
+| POST `/api/lines/set-aside`                 | `createSetAsideOnce` (`lines.ts:354-470`)                | W line, maybe a pot, maybe pot→account                                                                  | none                                           | pot and account exist and are savings (`:375-395`); idempotent                                                                       |
 
 ### Transactions and tags
 
-| Route | Calls | R/W | Server computes | Invariants checked server-side |
-|---|---|---|---|---|
-| GET `/api/transactions` | `listTransactions` (`transactions.ts:333`) + `listRules` | R; **full-text search in SQL** over description, name, line/group/tag/account/pot names and amount ranges (`matchesQuery`, `:303-330`, accent folding `:284-299`); cursor paging | `budgetMonthOf` (counted month) | none |
-| PUT `/api/transactions/:id` | `putTransaction` (`transactions.ts:913-1051`) | W transaction, tags, potRepay pending transfers, `carried_entries` (late change) | `countsFor = budgetMonthOf(date)`; `spendFromPot` / `potAvailable` over the pot's full history (`availableIn`, `:634-665`); `closePreview().lateChange` via `carryLateChanges` | see §2.3: pots in accounts, line gone → `lineGone`, no future dates, closed-month note + carry, automatic unique key → 409, tag names unique case-insensitively, FK → 404 |
-| DELETE `/api/transactions/:id` | `deleteTransaction` (`:1150`) → `setDeletedIn` | soft delete, plus its undone repays; reopens the pending transfer that _C’est fait_ wrote | `carryLateChanges` | exists |
-| POST `/api/transactions/:id/restore` | `restoreTransaction` (`:1159`) | un-delete; repays re-checked against what the pot holds now (`restoreRepays`, `:868`) | `potAvailable`, `carryLateChanges` | exists; pot coverage |
-| GET `/api/tags` | `listTags` (`tags.ts:15`) | R | none | none |
+| Route                                | Calls                                                    | R/W                                                                                                                                                                              | Server computes                                                                                                                                                                | Invariants checked server-side                                                                                                                                            |
+| ------------------------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET `/api/transactions`              | `listTransactions` (`transactions.ts:333`) + `listRules` | R; **full-text search in SQL** over description, name, line/group/tag/account/pot names and amount ranges (`matchesQuery`, `:303-330`, accent folding `:284-299`); cursor paging | `budgetMonthOf` (counted month)                                                                                                                                                | none                                                                                                                                                                      |
+| PUT `/api/transactions/:id`          | `putTransaction` (`transactions.ts:913-1051`)            | W transaction, tags, potRepay pending transfers, `carried_entries` (late change)                                                                                                 | `countsFor = budgetMonthOf(date)`; `spendFromPot` / `potAvailable` over the pot's full history (`availableIn`, `:634-665`); `closePreview().lateChange` via `carryLateChanges` | see §2.3: pots in accounts, line gone → `lineGone`, no future dates, closed-month note + carry, automatic unique key → 409, tag names unique case-insensitively, FK → 404 |
+| DELETE `/api/transactions/:id`       | `deleteTransaction` (`:1150`) → `setDeletedIn`           | soft delete, plus its undone repays; reopens the pending transfer that _C’est fait_ wrote                                                                                        | `carryLateChanges`                                                                                                                                                             | exists                                                                                                                                                                    |
+| POST `/api/transactions/:id/restore` | `restoreTransaction` (`:1159`)                           | un-delete; repays re-checked against what the pot holds now (`restoreRepays`, `:868`)                                                                                            | `potAvailable`, `carryLateChanges`                                                                                                                                             | exists; pot coverage                                                                                                                                                      |
+| GET `/api/tags`                      | `listTags` (`tags.ts:15`)                                | R                                                                                                                                                                                | none                                                                                                                                                                           | none                                                                                                                                                                      |
 
 ### Bootstrap, sync, months and plan
 
-| Route | Calls | R/W | Server computes | Invariants checked server-side |
-|---|---|---|---|---|
-| GET `/api/bootstrap` | `getBootstrap` (`bootstrap.ts:58-179`) | **W**: `ensureAutomaticLogged`, 30-day purge, `sync_ops` prune, creates settings. R: 13-month bundle | `automaticToLog`; balances (`withAccountBalances` / `withPotBalances`) | §2.7 |
-| POST `/api/sync` | `runSync` (`sync.ts:208-224`) | W through the transactions, due and transfers services; `sync_ops` ledger; then `ensureAutomaticLogged` | everything those services compute | §2.6; every per-kind invariant |
-| GET `/api/months` | `listMonths` (`months.ts:214-235`) | R rules, closes, carried | `budgetMonthRange`, status, `lateChange` | none |
-| GET `/api/months/:month/summary` | `getMonthSummary` (`months.ts:266-296`) | **W** `ensureAutomaticLogged` first; R `loadWithRules` (repeatable read) | `leftToSpend`, `planSummary(planFor())`, `lineProgress`, `dueItems`, `unplannedOf` (`potCovered`) | 404 before the first month; 409 before setup |
-| GET `/api/months/:month/close` | `getClosePreview` (`close.ts:146-163`) | **W** `ensureAutomaticLogged`; R | `closePreview`, `closeFirstOf` | none |
-| POST `/api/months/:month/close` | `closeMonth` (`close.ts:335-459`) | W overrides (skips), `month_closes` snapshot + effects, rollover / leftover carries, leftover pending transfer, archives lines and accounts | `closePreview`, `closeSnapshot`, `endedBy` (`loanRemaining`, instalment end) | §2.4: in order, not current/future, leftover choice required, advisory lock, `month_closes.month` unique |
-| POST `/api/months/:month/reopen` | `reopenMonth` (`close.ts:461-537`) | W: deletes carries, soft-deletes the undone leftover transfer, restores overrides, unarchives | none | latest live close only (409) |
-| POST `/api/due/validate` | `putDueValidation` (`due.ts:99-176`) | W transaction `source:"due"` (+ pot payment) | `planBillFromPot`, `carryLateChanges`, `budgetMonthOf` | line exists, not spending (`:62-65`); savings needs a pot (`:82-90`); no future date (`:122`); PK idempotent (`:157`); FK → 404 (`:172`) |
-| POST `/api/due/skip` | `skipDue` (`due.ts:187-215`) | upsert override 0 | none | **refuses a closed month** (`:196`); line locked `FOR UPDATE` |
-| POST `/api/plan/move` | `moveMoneyService` (`move.ts:38-108`) | upsert overrides | `moveSources`, `moveMoney` over `loadWithRules` | lines exist, locked (`:63-64`); **refuses a closed month** (`:67`); amount within the source's room |
-| GET `/api/subscriptions` | `listSubscriptions` (`subscriptions.ts:21`) | R | `subscriptionTotals` | none |
+| Route                            | Calls                                       | R/W                                                                                                                                         | Server computes                                                                                   | Invariants checked server-side                                                                                                           |
+| -------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| GET `/api/bootstrap`             | `getBootstrap` (`bootstrap.ts:58-179`)      | **W**: `ensureAutomaticLogged`, 30-day purge, `sync_ops` prune, creates settings. R: 13-month bundle                                        | `automaticToLog`; balances (`withAccountBalances` / `withPotBalances`)                            | §2.7                                                                                                                                     |
+| POST `/api/sync`                 | `runSync` (`sync.ts:208-224`)               | W through the transactions, due and transfers services; `sync_ops` ledger; then `ensureAutomaticLogged`                                     | everything those services compute                                                                 | §2.6; every per-kind invariant                                                                                                           |
+| GET `/api/months`                | `listMonths` (`months.ts:214-235`)          | R rules, closes, carried                                                                                                                    | `budgetMonthRange`, status, `lateChange`                                                          | none                                                                                                                                     |
+| GET `/api/months/:month/summary` | `getMonthSummary` (`months.ts:266-296`)     | **W** `ensureAutomaticLogged` first; R `loadWithRules` (repeatable read)                                                                    | `leftToSpend`, `planSummary(planFor())`, `lineProgress`, `dueItems`, `unplannedOf` (`potCovered`) | 404 before the first month; 409 before setup                                                                                             |
+| GET `/api/months/:month/close`   | `getClosePreview` (`close.ts:146-163`)      | **W** `ensureAutomaticLogged`; R                                                                                                            | `closePreview`, `closeFirstOf`                                                                    | none                                                                                                                                     |
+| POST `/api/months/:month/close`  | `closeMonth` (`close.ts:335-459`)           | W overrides (skips), `month_closes` snapshot + effects, rollover / leftover carries, leftover pending transfer, archives lines and accounts | `closePreview`, `closeSnapshot`, `endedBy` (`loanRemaining`, instalment end)                      | §2.4: in order, not current/future, leftover choice required, advisory lock, `month_closes.month` unique                                 |
+| POST `/api/months/:month/reopen` | `reopenMonth` (`close.ts:461-537`)          | W: deletes carries, soft-deletes the undone leftover transfer, restores overrides, unarchives                                               | none                                                                                              | latest live close only (409)                                                                                                             |
+| POST `/api/due/validate`         | `putDueValidation` (`due.ts:99-176`)        | W transaction `source:"due"` (+ pot payment)                                                                                                | `planBillFromPot`, `carryLateChanges`, `budgetMonthOf`                                            | line exists, not spending (`:62-65`); savings needs a pot (`:82-90`); no future date (`:122`); PK idempotent (`:157`); FK → 404 (`:172`) |
+| POST `/api/due/skip`             | `skipDue` (`due.ts:187-215`)                | upsert override 0                                                                                                                           | none                                                                                              | **refuses a closed month** (`:196`); line locked `FOR UPDATE`                                                                            |
+| POST `/api/plan/move`            | `moveMoneyService` (`move.ts:38-108`)       | upsert overrides                                                                                                                            | `moveSources`, `moveMoney` over `loadWithRules`                                                   | lines exist, locked (`:63-64`); **refuses a closed month** (`:67`); amount within the source's room                                      |
+| GET `/api/subscriptions`         | `listSubscriptions` (`subscriptions.ts:21`) | R                                                                                                                                           | `subscriptionTotals`                                                                              | none                                                                                                                                     |
 
 ### Pending transfers
 
-| Route | Calls | R/W | Server computes | Invariants checked server-side |
-|---|---|---|---|---|
-| GET `/api/transfers/pending` | `listPendingTransfers` (`transfers.ts:138`) | R | none | none |
-| POST `/api/transfers/pending/:id/done` | `putTransferDone` (`transfers.ts:170-238`) | W transfer transaction + `doneAt` | `carryLateChanges` (`:130`) | exists and not deleted (`:182-196`); no future date (`:202`); conflict (`:208`) |
-| PATCH `/api/transfers/pending/:id` | `updatePendingTransfer` (`:268-302`) | W amount | `potAvailable` (ceiling, `:254`) | not done (`:281`); pot can't be overdrawn (`:291`) |
-| DELETE `/api/transfers/pending/:id` | `deletePendingTransfer` (`:304`) | soft delete | none | not done (`:318`) |
-| POST `/api/transfers/pending/:id/restore` | `restorePendingTransfer` (`:338-383`) | un-delete | `potAvailable` | expense still live (`:355`); no other repay (`:362`); pot can't be overdrawn (`:368`) |
+| Route                                     | Calls                                       | R/W                               | Server computes                  | Invariants checked server-side                                                        |
+| ----------------------------------------- | ------------------------------------------- | --------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------- |
+| GET `/api/transfers/pending`              | `listPendingTransfers` (`transfers.ts:138`) | R                                 | none                             | none                                                                                  |
+| POST `/api/transfers/pending/:id/done`    | `putTransferDone` (`transfers.ts:170-238`)  | W transfer transaction + `doneAt` | `carryLateChanges` (`:130`)      | exists and not deleted (`:182-196`); no future date (`:202`); conflict (`:208`)       |
+| PATCH `/api/transfers/pending/:id`        | `updatePendingTransfer` (`:268-302`)        | W amount                          | `potAvailable` (ceiling, `:254`) | not done (`:281`); pot can't be overdrawn (`:291`)                                    |
+| DELETE `/api/transfers/pending/:id`       | `deletePendingTransfer` (`:304`)            | soft delete                       | none                             | not done (`:318`)                                                                     |
+| POST `/api/transfers/pending/:id/restore` | `restorePendingTransfer` (`:338-383`)       | un-delete                         | `potAvailable`                   | expense still live (`:355`); no other repay (`:362`); pot can't be overdrawn (`:368`) |
 
 ### Ahead and reports
 
-| Route | Calls | R/W | Server computes | Invariants checked server-side |
-|---|---|---|---|---|
-| GET `/api/ahead` | `getAhead` (`ahead.ts:96-119`) | **W** `ensureAutomaticLogged` (`:106`); R | `comingMonths`, `milestones` (projection) | none |
-| GET `/api/ahead/year` | `getAheadYear` (`ahead.ts:135`) | **W** `ensureAutomaticLogged` (`:140`); R | `yearGrid`, `yearGridColumns` | none |
-| GET `/api/reports/monthly` | `getMonthlyReport` (`reports.ts:71-111`) | **W** `ensureAutomaticLogged` (`:76`); R every month since the first | `monthlyTotals`, `liveClose`, `closePreview`, `lateChangeRows` | none |
-| GET `/api/reports/groups` | `getGroupsReport` (`reports.ts:113-166`) | **W** `ensureAutomaticLogged` (`:118`); R | `spendingByGroup`, `plannedByGroup`, `closedGroups` | none |
+| Route                      | Calls                                    | R/W                                                                  | Server computes                                                | Invariants checked server-side |
+| -------------------------- | ---------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------ |
+| GET `/api/ahead`           | `getAhead` (`ahead.ts:96-119`)           | **W** `ensureAutomaticLogged` (`:106`); R                            | `comingMonths`, `milestones` (projection)                      | none                           |
+| GET `/api/ahead/year`      | `getAheadYear` (`ahead.ts:135`)          | **W** `ensureAutomaticLogged` (`:140`); R                            | `yearGrid`, `yearGridColumns`                                  | none                           |
+| GET `/api/reports/monthly` | `getMonthlyReport` (`reports.ts:71-111`) | **W** `ensureAutomaticLogged` (`:76`); R every month since the first | `monthlyTotals`, `liveClose`, `closePreview`, `lateChangeRows` | none                           |
+| GET `/api/reports/groups`  | `getGroupsReport` (`reports.ts:113-166`) | **W** `ensureAutomaticLogged` (`:118`); R                            | `spendingByGroup`, `plannedByGroup`, `closedGroups`            | none                           |
 
 ### Outside `/api`
 
-| Route | Calls | R/W | Server computes | Invariants checked server-side |
-|---|---|---|---|---|
-| GET `/pocket.apk` (not under `/api`) | `apps/web/src/app/pocket.apk/route.ts`, `server/apk.ts:11-29` | R file | none | none (no user data) |
-| `proxy.ts` on `/add?edit=` | `apps/web/src/proxy.ts:14-38` | R `transactions.type` to 404 a non-editable row | none | needs plaintext (type) |
+| Route                                | Calls                                                         | R/W                                             | Server computes | Invariants checked server-side |
+| ------------------------------------ | ------------------------------------------------------------- | ----------------------------------------------- | --------------- | ------------------------------ |
+| GET `/pocket.apk` (not under `/api`) | `apps/web/src/app/pocket.apk/route.ts`, `server/apk.ts:11-29` | R file                                          | none            | none (no user data)            |
+| `proxy.ts` on `/add?edit=`           | `apps/web/src/proxy.ts:14-38`                                 | R `transactions.type` to 404 a non-editable row | none            | needs plaintext (type)         |
 
 ### Declared in `apiRoutes` but not implemented (main and phase-6)
 
-| Route | Contract | Planned behaviour (phase-6 plan) |
-|---|---|---|
-| POST `/api/pots/:id/unarchive` | `routes.ts:227-228` | 404; 409 if the account is archived; idempotent (lane api-habits A3) |
-| GET `/api/check-in?week=` | `routes.ts:475-476`, `checkin.ts` `weekReviewSchema` | server computes `weekReview(input, week, today, next?)` with Paris time |
-| POST `/api/check-in/done` | `routes.ts:481-482` | idempotent upsert into `check_ins` (unique `week`; the first `done_at` is kept) |
-| GET `/api/export.json` | `routes.ts:487-488`, `export.ts` | every table in one repeatable-read transaction (soft-deleted rows included, `sync_ops` excluded) |
-| GET `/api/export.zip` | `routes.ts:492-493` | 12 French CSVs built server-side with `fflate` (BOM, `;`, decimal comma, dd/mm/yyyy) |
-| GET `/api/app/release` | `routes.ts:500-501`, `app.ts` | reads `pocket.apk.json` beside the APK; no user data |
+| Route                          | Contract                                             | Planned behaviour (phase-6 plan)                                                                 |
+| ------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| POST `/api/pots/:id/unarchive` | `routes.ts:227-228`                                  | 404; 409 if the account is archived; idempotent (lane api-habits A3)                             |
+| GET `/api/check-in?week=`      | `routes.ts:475-476`, `checkin.ts` `weekReviewSchema` | server computes `weekReview(input, week, today, next?)` with Paris time                          |
+| POST `/api/check-in/done`      | `routes.ts:481-482`                                  | idempotent upsert into `check_ins` (unique `week`; the first `done_at` is kept)                  |
+| GET `/api/export.json`         | `routes.ts:487-488`, `export.ts`                     | every table in one repeatable-read transaction (soft-deleted rows included, `sync_ops` excluded) |
+| GET `/api/export.zip`          | `routes.ts:492-493`                                  | 12 French CSVs built server-side with `fflate` (BOM, `;`, decimal comma, dd/mm/yyyy)             |
+| GET `/api/app/release`         | `routes.ts:500-501`, `app.ts`                        | reads `pocket.apk.json` beside the APK; no user data                                             |
 
 **Sync kinds added by Phase 6:** `checkIn.done` and `settings.reminders` (`packages/shared/src/api/sync.ts:56-103`). The server answers them `unsupported` today because they are not in `SUPPORTED_KINDS` (`services/sync.ts:70-77`).
 
@@ -267,12 +267,12 @@ The inventory has seven sections:
 
 **Failure mapping (`failure`, `:135-165`):**
 
-| Error | Answer | Recorded in `sync_ops`? |
-|---|---|---|
-| `ServiceError` | rejected with its code and French reason | yes, except `setupNotStarted` |
-| Postgres 23505 / 23503 | rejected `conflict` | yes |
-| Postgres classes 22 / 23 (other) | rejected `invalid` | yes |
-| anything else | rejected `invalid` | no |
+| Error                            | Answer                                   | Recorded in `sync_ops`?       |
+| -------------------------------- | ---------------------------------------- | ----------------------------- |
+| `ServiceError`                   | rejected with its code and French reason | yes, except `setupNotStarted` |
+| Postgres 23505 / 23503           | rejected `conflict`                      | yes                           |
+| Postgres classes 22 / 23 (other) | rejected `invalid`                       | yes                           |
+| anything else                    | rejected `invalid`                       | no                            |
 
 **Conflict model.** There is **no base version or vector clock**:
 
@@ -344,14 +344,14 @@ Today nothing writes this table.
 
 **Other idempotent writes:**
 
-| Write | Mechanism | Where |
-|---|---|---|
-| Transaction upserts | `onConflictDoNothing` on id | `transactions.ts:1000` |
-| Due validate | `onConflictDoNothing` on id | `due.ts:157` |
-| Overrides | `onConflictDoUpdate` on `(line_id, month)` | `lines.ts:604`, `due.ts:207`, `move.ts:98` |
-| Late-change carries | upsert on the partial unique index | `close.ts:589` |
-| Start-day rules | upsert on `from_month` | `settings.ts:166` |
-| Settings | `onConflictDoNothing` on the singleton | `settings.ts:49` |
+| Write               | Mechanism                                  | Where                                      |
+| ------------------- | ------------------------------------------ | ------------------------------------------ |
+| Transaction upserts | `onConflictDoNothing` on id                | `transactions.ts:1000`                     |
+| Due validate        | `onConflictDoNothing` on id                | `due.ts:157`                               |
+| Overrides           | `onConflictDoUpdate` on `(line_id, month)` | `lines.ts:604`, `due.ts:207`, `move.ts:98` |
+| Late-change carries | upsert on the partial unique index         | `close.ts:589`                             |
+| Start-day rules     | upsert on `from_month`                     | `settings.ts:166`                          |
+| Settings            | `onConflictDoNothing` on the singleton     | `settings.ts:49`                           |
 
 **Under E2EE this becomes** client-chosen ids everywhere (most already are), with uniqueness on `(line, month)` and similar keys enforced by a merge rule.
 
@@ -391,13 +391,13 @@ The Phase 6 lane A3 adds tests: `rules[0]` is never moved, `closeFirst` and `mon
 
 These are all read paths, and they read plaintext:
 
-| Computation | Where | Engine functions |
-|---|---|---|
-| Reports | `reports.ts` | `monthlyTotals`, `spendingByGroup`, `plannedByGroup`, `lateChangeRows`, `liveClose` / `closePreview` over every month |
-| Ahead | `ahead.ts` | `comingMonths`, `milestones`, `yearGrid` |
-| Transaction search | `transactions.ts:284-330` | none; SQL `LIKE` with accent folding over names and amounts |
-| Line operation count | `lines.ts:630` | none |
-| Balances over full history | `balances.ts:40-109` | n/a |
+| Computation                | Where                     | Engine functions                                                                                                      |
+| -------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Reports                    | `reports.ts`              | `monthlyTotals`, `spendingByGroup`, `plannedByGroup`, `lateChangeRows`, `liveClose` / `closePreview` over every month |
+| Ahead                      | `ahead.ts`                | `comingMonths`, `milestones`, `yearGrid`                                                                              |
+| Transaction search         | `transactions.ts:284-330` | none; SQL `LIKE` with accent folding over names and amounts                                                           |
+| Line operation count       | `lines.ts:630`            | none                                                                                                                  |
+| Balances over full history | `balances.ts:40-109`      | n/a                                                                                                                   |
 
 `weekReview` (check-in) is still a stub (`engine/checkin.ts:15-22`).
 
@@ -409,52 +409,52 @@ Sources: `packages/db/src/schema.ts` and `packages/db/drizzle/0000…0007`. Unde
 
 ### Unique and partial unique indexes
 
-| Constraint | Where | What it guards |
-|---|---|---|
-| `settings_singleton` UNIQUE on `(true)` | `schema.ts:160` | one settings row |
-| `month_start_rules.from_month` UNIQUE | `:167`; `0002:107` | one start-day rule per month |
-| `line_overrides_line_month_key` UNIQUE `(line_id, month)` | `:270` | one override per line and month; the upsert target for skip, move, putOverride and close |
-| **`transactions_automatic_occurrence_key`** partial UNIQUE `(line_id, occurrence_month) WHERE source='automatic' AND deleted_at IS NULL` | `:314-316` | one live automatic entry per occurrence; materialization races |
-| `tags_name_lower_key` UNIQUE `lower(name)` | `:333` | case-insensitive tag names |
-| `transaction_tags` PK `(transaction_id, tag_id)` | `:352` | no duplicate tag links |
-| **`carried_entries_late_change_key`** partial UNIQUE `(from_month, into_month) WHERE reason='lateChange'` | `:411-413`; `0006:2` | one late-change carry per pair; the upsert target |
-| `month_closes.month` UNIQUE | `:419`; `0002:98` | one close row per month (reopened rows are reused) |
-| `check_ins.week` UNIQUE (Phase 6) | `:458`; `0007:8` | one check-in per week |
-| `sync_ops.op_id` UNIQUE | `:467`; `0002:170` | op idempotency ledger |
-| `<table>_pkey` on client-chosen UUIDv7 ids | every table | `createOnce` relies on it |
+| Constraint                                                                                                                               | Where                | What it guards                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------- |
+| `settings_singleton` UNIQUE on `(true)`                                                                                                  | `schema.ts:160`      | one settings row                                                                         |
+| `month_start_rules.from_month` UNIQUE                                                                                                    | `:167`; `0002:107`   | one start-day rule per month                                                             |
+| `line_overrides_line_month_key` UNIQUE `(line_id, month)`                                                                                | `:270`               | one override per line and month; the upsert target for skip, move, putOverride and close |
+| **`transactions_automatic_occurrence_key`** partial UNIQUE `(line_id, occurrence_month) WHERE source='automatic' AND deleted_at IS NULL` | `:314-316`           | one live automatic entry per occurrence; materialization races                           |
+| `tags_name_lower_key` UNIQUE `lower(name)`                                                                                               | `:333`               | case-insensitive tag names                                                               |
+| `transaction_tags` PK `(transaction_id, tag_id)`                                                                                         | `:352`               | no duplicate tag links                                                                   |
+| **`carried_entries_late_change_key`** partial UNIQUE `(from_month, into_month) WHERE reason='lateChange'`                                | `:411-413`; `0006:2` | one late-change carry per pair; the upsert target                                        |
+| `month_closes.month` UNIQUE                                                                                                              | `:419`; `0002:98`    | one close row per month (reopened rows are reused)                                       |
+| `check_ins.week` UNIQUE (Phase 6)                                                                                                        | `:458`; `0007:8`     | one check-in per week                                                                    |
+| `sync_ops.op_id` UNIQUE                                                                                                                  | `:467`; `0002:170`   | op idempotency ledger                                                                    |
+| `<table>_pkey` on client-chosen UUIDv7 ids                                                                                               | every table          | `createOnce` relies on it                                                                |
 
 ### CHECK constraints
 
-| Constraint | Where |
-|---|---|
-| `month_start_rules_start_day_check` (1-31) | `:171-174` |
-| `lines_amount_check` (> 0) | `:250` |
-| `lines_due_day_check` (1-31) | `:251` |
-| `lines_week_day_check` (1-7) | `:252` |
+| Constraint                                                 | Where      |
+| ---------------------------------------------------------- | ---------- |
+| `month_start_rules_start_day_check` (1-31)                 | `:171-174` |
+| `lines_amount_check` (> 0)                                 | `:250`     |
+| `lines_due_day_check` (1-31)                               | `:251`     |
+| `lines_week_day_check` (1-7)                               | `:252`     |
 | `transactions_amount_check`: adjustment ≠ 0, otherwise > 0 | `:320-323` |
-| `pending_transfers_amount_check` (> 0) | `:389` |
+| `pending_transfers_amount_check` (> 0)                     | `:389`     |
 
 Enums (Postgres types): `account_kind`, `group_color`, `line_kind`, `frequency`, `transaction_type`, `transaction_source` (`manual` / `automatic` / `due`), `pending_transfer_kind` (`potRepay` / `leftoverToPot` / `coverFromPot`), `carried_reason` (`rollover` / `leftover` / `lateChange`), `closed_month_edit_kind`.
 
 ### Foreign keys and their on-delete behaviour
 
-| Child column → parent | On delete | Effect relied on |
-|---|---|---|
-| `settings.default_account_id` → accounts | RESTRICT | `:149` |
-| `pots.account_id` → accounts | RESTRICT | `:185` |
-| `lines.group_id` → groups | RESTRICT | `deleteGroup` → 409 _groupHasLines_ (`:213`) |
-| `lines.default_account_id`, `lines.loan_account_id` → accounts | RESTRICT | `:230`, `:240` |
-| `lines.pot_id`, `lines.paid_from_pot_id` → pots | RESTRICT | `:234`, `:236` |
-| `line_overrides.line_id` → lines | CASCADE | `:266` |
-| `transactions.account_id`, `to_account_id` → accounts | RESTRICT | `:286`, `:288` |
-| `transactions.pot_id`, `to_pot_id`, `paid_from_pot_id` → pots | SET NULL | `:287`, `:291`, `:299` |
-| `transactions.line_id` → lines | SET NULL | deleting a line makes its rows _hors plan_ (`:294`) |
-| `transaction_tags` → transactions, tags | CASCADE | `:341`, `:344` |
-| `pending_transfers.from_account_id`, `to_account_id` → accounts | RESTRICT | `:365`, `:371` |
-| `pending_transfers.from_pot_id`, `to_pot_id` → pots | SET NULL | `:366`, `:372` |
-| `pending_transfers.source_transaction_id`, `transfer_transaction_id` → transactions | SET NULL | `:376`, `:382` |
-| `carried_entries.line_id` → lines | SET NULL | `:405` |
-| `closed_month_edits.transaction_id` → transactions | SET NULL | survives the purge (`:445`) |
+| Child column → parent                                                               | On delete | Effect relied on                                    |
+| ----------------------------------------------------------------------------------- | --------- | --------------------------------------------------- |
+| `settings.default_account_id` → accounts                                            | RESTRICT  | `:149`                                              |
+| `pots.account_id` → accounts                                                        | RESTRICT  | `:185`                                              |
+| `lines.group_id` → groups                                                           | RESTRICT  | `deleteGroup` → 409 _groupHasLines_ (`:213`)        |
+| `lines.default_account_id`, `lines.loan_account_id` → accounts                      | RESTRICT  | `:230`, `:240`                                      |
+| `lines.pot_id`, `lines.paid_from_pot_id` → pots                                     | RESTRICT  | `:234`, `:236`                                      |
+| `line_overrides.line_id` → lines                                                    | CASCADE   | `:266`                                              |
+| `transactions.account_id`, `to_account_id` → accounts                               | RESTRICT  | `:286`, `:288`                                      |
+| `transactions.pot_id`, `to_pot_id`, `paid_from_pot_id` → pots                       | SET NULL  | `:287`, `:291`, `:299`                              |
+| `transactions.line_id` → lines                                                      | SET NULL  | deleting a line makes its rows _hors plan_ (`:294`) |
+| `transaction_tags` → transactions, tags                                             | CASCADE   | `:341`, `:344`                                      |
+| `pending_transfers.from_account_id`, `to_account_id` → accounts                     | RESTRICT  | `:365`, `:371`                                      |
+| `pending_transfers.from_pot_id`, `to_pot_id` → pots                                 | SET NULL  | `:366`, `:372`                                      |
+| `pending_transfers.source_transaction_id`, `transfer_transaction_id` → transactions | SET NULL  | `:376`, `:382`                                      |
+| `carried_entries.line_id` → lines                                                   | SET NULL  | `:405`                                              |
+| `closed_month_edits.transaction_id` → transactions                                  | SET NULL  | survives the purge (`:445`)                         |
 
 **How the services use them:**
 
@@ -479,11 +479,11 @@ This section comes from a delegated read of the code; its line numbers were spot
 
 **Tables** (`sqlite-storage.ts:56-73`):
 
-| Table | Columns | Holds |
-|---|---|---|
-| `cache` | `key PK`, `value TEXT` | key `'bootstrap'`: **the whole bootstrap as one JSON blob**, `{version: CACHE_VERSION=1, bootstrap}` (`:197`); key `'parked'` |
-| `ops` | `position PK`, `list` (`pending` \| `sent`), `op_id`, `value` (JSON `QueuedOp`) | the op queue |
-| `ops_unreadable` | | rows that don't parse, set aside and never deleted (`:230-260`) |
+| Table            | Columns                                                                         | Holds                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `cache`          | `key PK`, `value TEXT`                                                          | key `'bootstrap'`: **the whole bootstrap as one JSON blob**, `{version: CACHE_VERSION=1, bootstrap}` (`:197`); key `'parked'` |
+| `ops`            | `position PK`, `list` (`pending` \| `sent`), `op_id`, `value` (JSON `QueuedOp`) | the op queue                                                                                                                  |
+| `ops_unreadable` |                                                                                 | rows that don't parse, set aside and never deleted (`:230-260`)                                                               |
 
 `saveQueue` rewrites every `ops` row in one transaction (`:280-296`). Apart from `position`, `list` and `op_id`, there are no columns: everything is JSON.
 
@@ -530,15 +530,15 @@ Online writes patch the cache meanwhile (`patchCache`, `patchOverrides`, `foldSe
 
 **Reducer rules:**
 
-| Op | Rule | Where |
-|---|---|---|
-| upsert | replaces the last queued upsert of the same transaction, keeping its opId if never attempted | `queue.ts:153-176` |
-| `due.validate` | is the create of `transactionId` | `:182-195` |
-| `transfer.done` | replaces an unsent one for the same row | `:203-232` |
-| `due.skip` | replaces a skip for the same line and month; undo drops an unsent skip | `:245-291` |
-| delete of a never-sent transaction | removes all its ops into `parked` | `:301-323` |
-| any other delete | appends `tx.delete` | `:301-323` |
-| undo delete | splices the parked ops back, or queues `tx.restore` | `:333-353` |
+| Op                                 | Rule                                                                                         | Where              |
+| ---------------------------------- | -------------------------------------------------------------------------------------------- | ------------------ |
+| upsert                             | replaces the last queued upsert of the same transaction, keeping its opId if never attempted | `queue.ts:153-176` |
+| `due.validate`                     | is the create of `transactionId`                                                             | `:182-195`         |
+| `transfer.done`                    | replaces an unsent one for the same row                                                      | `:203-232`         |
+| `due.skip`                         | replaces a skip for the same line and month; undo drops an unsent skip                       | `:245-291`         |
+| delete of a never-sent transaction | removes all its ops into `parked`                                                            | `:301-323`         |
+| any other delete                   | appends `tx.delete`                                                                          | `:301-323`         |
+| undo delete                        | splices the parked ops back, or queues `tx.restore`                                          | `:333-353`         |
 
 **Op ids:**
 
@@ -569,13 +569,13 @@ There is no interval timer.
 
 **Backoff and errors:**
 
-| Situation | Behaviour | Where |
-|---|---|---|
-| network failure | retries at 5 s, 30 s, 2 min | `store.ts:98`, `:634-643` |
-| 401/403/404/429 | treated as offline | `:709-715` |
-| 5xx three times in a row | the batch's ops are failed | `:101`, `:717-727` |
-| 400 / `invalid` | each op is re-validated locally and the bad ones are failed | `:688-707` |
-| request timeout | 30 s | `device.ts:21` |
+| Situation                | Behaviour                                                   | Where                     |
+| ------------------------ | ----------------------------------------------------------- | ------------------------- |
+| network failure          | retries at 5 s, 30 s, 2 min                                 | `store.ts:98`, `:634-643` |
+| 401/403/404/429          | treated as offline                                          | `:709-715`                |
+| 5xx three times in a row | the batch's ops are failed                                  | `:101`, `:717-727`        |
+| 400 / `invalid`          | each op is re-validated locally and the bad ones are failed | `:688-707`                |
+| request timeout          | 30 s                                                        | `device.ts:21`            |
 
 **Answer handling:** results are applied per op, and the answer carries no data and does not trigger a re-bootstrap.
 
@@ -593,18 +593,18 @@ There is no interval timer.
 
 **Engine functions the phone calls:**
 
-| File | Functions |
-|---|---|
-| `view.ts` | `accountBalance`, `potBalance`, `loanRemaining`, `spendFromPot`, `potAvailable`, `budgetMonthOf` |
-| `month-input.ts` | `budgetMonthRange` |
-| `close.ts` | `liveClose`, `closePreview`, `lateChange`, `comingMonths`, `milestones` |
+| File                    | Functions                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `view.ts`               | `accountBalance`, `potBalance`, `loanRemaining`, `spendFromPot`, `potAvailable`, `budgetMonthOf` |
+| `month-input.ts`        | `budgetMonthRange`                                                                               |
+| `close.ts`              | `liveClose`, `closePreview`, `lateChange`, `comingMonths`, `milestones`                          |
 | `ui/home/home-model.ts` | `leftToSpend`, `planFor`, `planSummary`, `dueItems`, `lineProgress`, `moveSources`, `potCovered` |
-| add screen | `whatSuggestions`, `likelyLines`, `lineLeft`, `countsForMonth` |
-| ahead | `plannedAmount` |
-| subscriptions | `subscriptionTotals` |
-| activity | `activitySummary` |
-| accounts | `loanProgress`, `instalmentProgress`, `potTargetPace` |
-| plan forms | `setAsideProposal`, `instalmentSchedule`, `monthsBetween` |
+| add screen              | `whatSuggestions`, `likelyLines`, `lineLeft`, `countsForMonth`                                   |
+| ahead                   | `plannedAmount`                                                                                  |
+| subscriptions           | `subscriptionTotals`                                                                             |
+| activity                | `activitySummary`                                                                                |
+| accounts                | `loanProgress`, `instalmentProgress`, `potTargetPace`                                            |
+| plan forms              | `setAsideProposal`, `instalmentSchedule`, `monthsBetween`                                        |
 
 **Not called on the phone:** `automaticToLog` (automatic entries are not materialized locally), `weekReview`, `closeSnapshot`, `moveMoney`, `monthlyTotals`, `spendingByGroup`, `plannedByGroup`, `lateChangeRows`, `yearGrid`, `yearGridColumns`.
 
@@ -612,25 +612,25 @@ There is no interval timer.
 
 **Through the store** (each throws `offlineError` when offline):
 
-| Write | Where |
-|---|---|
-| move money and its undo | `store.ts:1087-1100` |
-| undo of a sent skip | `store.ts:1069-1085` |
-| pending-transfer edit, delete, restore | `store.ts:1119-1126` |
+| Write                                                              | Where                |
+| ------------------------------------------------------------------ | -------------------- |
+| move money and its undo                                            | `store.ts:1087-1100` |
+| undo of a sent skip                                                | `store.ts:1069-1085` |
+| pending-transfer edit, delete, restore                             | `store.ts:1119-1126` |
 | correct balance (offline, a gap is queued as an adjustment upsert) | `store.ts:1135-1189` |
-| close month | `store.ts:1192-1205` |
-| reopen month | `store.ts:1207-1218` |
+| close month                                                        | `store.ts:1192-1205` |
+| reopen month                                                       | `store.ts:1207-1218` |
 
 **From screens, through the plain `api` client** (`data/api.ts:11`):
 
-| Area | Calls | Where |
-|---|---|---|
-| lines | CRUD, overrides | `ui/plan/LineEditorScreen.tsx:328-436`, `ui/activity/line-actions.ts:54` |
-| set-aside, instalment | create | `SetAsideScreen.tsx:141`, `InstalmentScreen.tsx:112` |
-| groups | CRUD | `PlanScreen.tsx:493,501`, `GroupSheetRoute.tsx:44-55` |
-| accounts, pots | CRUD | `AccountDetails.tsx`, `AccountForms.tsx:261-476` |
-| settings | patch | `AccountForms.tsx:261-476` |
-| setup | every step | `ui/setup/**`, `StartDayStep.tsx:49`, `AlreadyStep.tsx:83` |
+| Area                  | Calls           | Where                                                                    |
+| --------------------- | --------------- | ------------------------------------------------------------------------ |
+| lines                 | CRUD, overrides | `ui/plan/LineEditorScreen.tsx:328-436`, `ui/activity/line-actions.ts:54` |
+| set-aside, instalment | create          | `SetAsideScreen.tsx:141`, `InstalmentScreen.tsx:112`                     |
+| groups                | CRUD            | `PlanScreen.tsx:493,501`, `GroupSheetRoute.tsx:44-55`                    |
+| accounts, pots        | CRUD            | `AccountDetails.tsx`, `AccountForms.tsx:261-476`                         |
+| settings              | patch           | `AccountForms.tsx:261-476`                                               |
+| setup                 | every step      | `ui/setup/**`, `StartDayStep.tsx:49`, `AlreadyStep.tsx:83`               |
 
 In short, **every plan, account, pot, group, setup and settings write is online-only**. Only transactions, due items and _C’est fait_ are queued.
 
@@ -642,13 +642,13 @@ In short, **every plan, account, pot, group, setup and settings write is online-
 
 ### Data that bootstrap and the cache don't cover
 
-| Data | How the phone gets it | Where |
-|---|---|---|
-| months before the 13-month window: summary | live `monthSummary` | `data/month.ts:50` |
-| months before the window: transactions | live `transactionsList` (500 per page), kept in session memory only | `ui/activity/useOlderMonth.ts:34-46` |
-| line operation count | live paginated `transactionsList` | `ui/plan/plan-actions.ts:20-38` |
-| reports, year grid, weekly review | not on the phone at all | |
-| search | the server's SQL | |
+| Data                                       | How the phone gets it                                               | Where                                |
+| ------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------ |
+| months before the 13-month window: summary | live `monthSummary`                                                 | `data/month.ts:50`                   |
+| months before the window: transactions     | live `transactionsList` (500 per page), kept in session memory only | `ui/activity/useOlderMonth.ts:34-46` |
+| line operation count                       | live paginated `transactionsList`                                   | `ui/plan/plan-actions.ts:20-38`      |
+| reports, year grid, weekly review          | not on the phone at all                                             |                                      |
+| search                                     | the server's SQL                                                    |                                      |
 
 ### Android backup and telemetry
 
@@ -675,19 +675,19 @@ This section comes from a delegated read of the code; its line numbers were spot
 
 **Every page is a Server Component reading Postgres** through `getDb()` and the services, via `load-*.ts` loaders:
 
-| Page | Loader |
-|---|---|
-| `/` | `ui/home/load-home.ts:18-31` |
-| `/accounts/**` | `load-accounts.ts:21-37` |
-| `/activity` | `load-activity.ts:18-33` |
-| `/add` | `load-add.ts:16-30` |
-| `/ahead`, `/ahead/year` | `load-ahead.ts:16-20` |
-| `/close/[month]` | `load-close.ts:20-29` |
-| `/plan` | `load-plan.ts:17-29`, plus `countLineTransactions` per line |
-| `/reports` | services called directly in the page (`page.tsx:61-93`) |
-| `/subscriptions` | `load-subscriptions.ts:11-16` |
-| `/setup/*` | `setup-step.tsx` → `loadPlanData` |
-| `(app)/layout.tsx` | `getSetupState` |
+| Page                    | Loader                                                      |
+| ----------------------- | ----------------------------------------------------------- |
+| `/`                     | `ui/home/load-home.ts:18-31`                                |
+| `/accounts/**`          | `load-accounts.ts:21-37`                                    |
+| `/activity`             | `load-activity.ts:18-33`                                    |
+| `/add`                  | `load-add.ts:16-30`                                         |
+| `/ahead`, `/ahead/year` | `load-ahead.ts:16-20`                                       |
+| `/close/[month]`        | `load-close.ts:20-29`                                       |
+| `/plan`                 | `load-plan.ts:17-29`, plus `countLineTransactions` per line |
+| `/reports`              | services called directly in the page (`page.tsx:61-93`)     |
+| `/subscriptions`        | `load-subscriptions.ts:11-16`                               |
+| `/setup/*`              | `setup-step.tsx` → `loadPlanData`                           |
+| `(app)/layout.tsx`      | `getSetupState`                                             |
 
 No page reads through the API client. There are no Server Actions.
 
@@ -729,15 +729,15 @@ This section comes from a delegated read of the code; its line numbers were spot
 
 ### `deploy/backup.sh`
 
-| Aspect | Fact | Where |
-|---|---|---|
-| Command | `pg_dump -U pocket -d pocket --clean --if-exists` inside the db container, piped to gzip | `:18-19` |
-| Destination | `/opt/pocket-backups/pocket-YYYYMMDD-HHMMSS.sql.gz`, written as `.partial` then renamed | `:8-20` |
-| Retention | `find -mtime +14 -delete` | `:21` |
-| Encryption | **none** (plaintext SQL plus gzip) | |
-| Offsite copy | **none**; the dumps stay on the shared VPS | |
-| Permissions | no umask is set | |
-| Schedule | cron `15 3 * * *` | `deploy/setup-vps.sh:33-34` |
+| Aspect       | Fact                                                                                     | Where                       |
+| ------------ | ---------------------------------------------------------------------------------------- | --------------------------- |
+| Command      | `pg_dump -U pocket -d pocket --clean --if-exists` inside the db container, piped to gzip | `:18-19`                    |
+| Destination  | `/opt/pocket-backups/pocket-YYYYMMDD-HHMMSS.sql.gz`, written as `.partial` then renamed  | `:8-20`                     |
+| Retention    | `find -mtime +14 -delete`                                                                | `:21`                       |
+| Encryption   | **none** (plaintext SQL plus gzip)                                                       |                             |
+| Offsite copy | **none**; the dumps stay on the shared VPS                                               |                             |
+| Permissions  | no umask is set                                                                          |                             |
+| Schedule     | cron `15 3 * * *`                                                                        | `deploy/setup-vps.sh:33-34` |
 
 `deploy.sh` runs `backup.sh` before every migration (`:70-82`).
 
@@ -798,21 +798,21 @@ Cloudflare Tunnel terminates TLS, so Cloudflare sees every request and response 
 
 The engine has 13 modules in `packages/shared/src/engine` (about 3,600 lines of non-test code):
 
-| Module | Lines |
-|---|---|
-| `balances` | 172 |
-| `calendar` | 135 |
-| `checkin` (stub) | 22 |
-| `close` | 336 |
-| `logging` | 248 |
-| `month` | 619 |
-| `pots` | 427 |
-| `projection` | 620 |
-| `reports` | 262 |
-| `schedule` | 271 |
-| `what` | 254 |
-| `types` | 247 |
-| `stub` | 7 |
+| Module           | Lines |
+| ---------------- | ----- |
+| `balances`       | 172   |
+| `calendar`       | 135   |
+| `checkin` (stub) | 22    |
+| `close`          | 336   |
+| `logging`        | 248   |
+| `month`          | 619   |
+| `pots`           | 427   |
+| `projection`     | 620   |
+| `reports`        | 262   |
+| `schedule`       | 271   |
+| `what`           | 254   |
+| `types`          | 247   |
+| `stub`           | 7     |
 
 **Purity:**
 
