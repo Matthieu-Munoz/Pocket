@@ -17,9 +17,10 @@ export type ButtonVariant = "primary" | "secondary" | "tonal" | "text";
 /**
  * `onBrand`: a text button on a brand surface (the Home hero card,
  * pocket-controls § On a brand surface): label, icon and state layer in
- * `pocket.onBrand`. Only the text variant takes it.
+ * `pocket.onBrand`. `muted`: a secondary text button in `onSurfaceVariant`
+ * (a pending row's _Ignorer_). Only the text variant takes either.
  */
-export type ButtonTone = "default" | "onBrand";
+export type ButtonTone = "default" | "onBrand" | "muted";
 
 export type ButtonLook = {
   container: string | null;
@@ -87,12 +88,9 @@ export function buttonLook(
         border: null,
         stateLayer: c.onPrimaryContainer,
       };
-    case "text":
-      return {
-        container: null,
-        content: c.primary,
-        border: null,
-        stateLayer: c.primary,
-      };
+    case "text": {
+      const content = tone === "muted" ? c.onSurfaceVariant : c.primary;
+      return { container: null, content, border: null, stateLayer: content };
+    }
   }
 }

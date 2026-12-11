@@ -30,6 +30,7 @@ import {
   type PendingTransfer,
   type PotPace,
   type PotTileView,
+  pendingExpenseName,
   pendingRowView,
   potTargetPace,
   potTileView,
@@ -59,7 +60,10 @@ export type PendingItem = {
   id: Id;
   pending: PendingTransfer;
   view: PendingRowView;
+  /** The source's avatar. */
   avatar: AvatarLook;
+  /** The destination's avatar, after the arrow (round 2, item 9). */
+  target: AvatarLook;
   /** The pot the row draws on or feeds (its detail's amount cap). */
   potId: Id | null;
 };
@@ -233,24 +237,29 @@ export function pendingItem(
   const accountId = outOfPot ? p.toAccountId : p.fromAccountId;
   const account = accounts.get(accountId);
   const source = data.transactions.find((t) => t.id === p.sourceTransactionId);
+  const line = source?.lineId == null ? undefined : lines.get(source.lineId);
   const view = pendingRowView(
     p,
     {
       pot: pot?.name ?? "",
       account: account?.name ?? "",
       expense: expenseName(source, lines),
+      // The why's name: the expense's name, description or line (round 2, item 9).
+      forExpense: pendingExpenseName(source, line?.name ?? null),
     },
     current,
   );
-  // The source's avatar (pocket-components § Pending transfer row).
+  // Source → destination (pocket-components § Pending transfer row).
+  const accountAvatar = (id: Id): AvatarLook => ({
+    kind: "account",
+    icon: ACCOUNT_ICONS[accounts.get(id)?.kind ?? "current"],
+  });
+  const potLook = pot ? potAvatar(pot, data.lines, groups) : null;
   const avatar: AvatarLook =
-    outOfPot && pot
-      ? potAvatar(pot, data.lines, groups)
-      : {
-          kind: "account",
-          icon: ACCOUNT_ICONS[accounts.get(p.fromAccountId)?.kind ?? "current"],
-        };
-  return { id: p.id, pending: p, view, avatar, potId: potId ?? null };
+    outOfPot && potLook ? potLook : accountAvatar(p.fromAccountId);
+  const target: AvatarLook =
+    !outOfPot && potLook ? potLook : accountAvatar(p.toAccountId);
+  return { id: p.id, pending: p, view, avatar, target, potId: potId ?? null };
 }
 
 /** Comptes' sections from the phone's data. */

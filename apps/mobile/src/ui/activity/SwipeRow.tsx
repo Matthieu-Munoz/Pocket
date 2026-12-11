@@ -8,11 +8,15 @@
 // the same without the gesture (R30). Under _Remove animations_ the row
 // simply goes.
 //
+// `SwipeAction` is that gesture for any row: a pending transfer's _Ignorer_
+// (owner round 2, item 9) uses it with a neutral panel, `do_not_disturb_on`
+// and its label in `onSurface` on `surfaceContainerHigh`, never red.
+//
 // Haptics: expo-haptics has no `GESTURE_THRESHOLD_ACTIVATE` / `_DEACTIVATE`,
 // so the crossing uses `toggleOn` / `toggleOff`, the nearest semantic pair.
 import { motion, space } from "@pocket/tokens";
-import { useCallback, useRef, useState } from "react";
-import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
+import { type ReactNode, useCallback, useRef, useState } from "react";
+import { type LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, {
   Easing,
@@ -25,9 +29,10 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { haptic } from "../system/haptics";
-import { Icon } from "../system/Icon";
+import { Icon, type SymbolName } from "../system/Icon";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { cubicBezier, SWIPE_THRESHOLD, swipeCrossing } from "./detail";
@@ -42,10 +47,33 @@ function crossed(kind: "activate" | "deactivate") {
   haptic(kind === "activate" ? "toggleOn" : "toggleOff");
 }
 
-export function SwipeRow({
-  onDelete,
-  ...row
-}: Omit<TransactionRowProps, "onDelete"> & { onDelete: () => void }) {
+/**
+ * What the swipe uncovers. `delete` (Activity): `delete` in
+ * `onSurfaceVariant` on `surfaceContainerHighest`. `neutral`: the icon and
+ * its label in `onSurface` on `surfaceContainerHigh`.
+ */
+export type SwipePanel =
+  | { tone: "delete" }
+  | { tone: "neutral"; icon: SymbolName; label: string };
+
+const DELETE_PANEL: SwipePanel = { tone: "delete" };
+
+/**
+ * A row swiped end to start past the threshold runs `onAction` after its
+ * exit. `children` gets `remove`, the same exit then `onAction`, for the
+ * row's custom action. `enabled: false` turns the gesture off (offline).
+ */
+export function SwipeAction({
+  onAction,
+  panel = DELETE_PANEL,
+  enabled = true,
+  children,
+}: {
+  onAction: () => void;
+  panel?: SwipePanel;
+  enabled?: boolean;
+  children: (remove: () => void) => ReactNode;
+}) {
   const reducedMotion = useReducedMotion();
   const [width, setWidth] = useState(0);
   const [removing, setRemoving] = useState(false);
@@ -62,7 +90,7 @@ export function SwipeRow({
     if (removing) return;
     setRemoving(true);
     if (reducedMotion) {
-      onDelete();
+      onAction();
       return;
     }
     height.value = rowHeight.current;
@@ -74,11 +102,11 @@ export function SwipeRow({
       withTiming(rowHeight.current, { duration: EXIT_HALF }),
       withTiming(0, { duration: EXIT_HALF, easing: EXIT_EASING }),
     );
-    // The delete runs from a JS timer at the end of the exit, not from the
+    // The action runs from a JS timer at the end of the exit, not from the
     // animation's completion callback: on the emulator that callback never
     // reached JS, so the row collapsed and nothing was deleted.
-    setTimeout(onDelete, EXIT_HALF * 2);
-  }, [removing, reducedMotion, onDelete, opacity, height]);
+    setTimeout(onAction, EXIT_HALF * 2);
+  }, [removing, reducedMotion, onAction, opacity, height]);
 
   const exit = useAnimatedStyle(() =>
     removing
@@ -92,31 +120,45 @@ export function SwipeRow({
         friction={1}
         overshootRight={false}
         rightThreshold={width > 0 ? width * SWIPE_THRESHOLD : undefined}
-        enabled={width > 0 && !removing}
+        enabled={enabled && width > 0 && !removing}
         renderRightActions={(_progress, translation) => (
-          <DeletePanel
+          <ActionPanel
             translation={translation}
             width={width}
             reducedMotion={reducedMotion}
+            panel={panel}
           />
         )}
         onSwipeableWillOpen={remove}
       >
-        <TransactionRow {...row} onDelete={remove} />
+        {children(remove)}
       </ReanimatedSwipeable>
     </Animated.View>
   );
 }
 
-/** The panel the swipe uncovers: full width, `delete` at the trailing edge. */
-function DeletePanel({
+export function SwipeRow({
+  onDelete,
+  ...row
+}: Omit<TransactionRowProps, "onDelete"> & { onDelete: () => void }) {
+  return (
+    <SwipeAction onAction={onDelete}>
+      {(remove) => <TransactionRow {...row} onDelete={remove} />}
+    </SwipeAction>
+  );
+}
+
+/** The panel the swipe uncovers: full width, its icon (and label) at the trailing edge. */
+export function ActionPanel({
   translation,
   width,
   reducedMotion,
+  panel,
 }: {
   translation: SharedValue<number>;
   width: number;
   reducedMotion: boolean;
+  panel: SwipePanel;
 }) {
   const { colors } = useTheme();
   const armed = useSharedValue(0);
@@ -139,16 +181,30 @@ function DeletePanel({
       ],
     };
   });
+  const neutral = panel.tone === "neutral";
+  const content = neutral ? colors.onSurface : colors.onSurfaceVariant;
   return (
     <View
       style={[
         styles.panel,
-        { width, backgroundColor: colors.surfaceContainerHighest },
+        {
+          width,
+          backgroundColor: neutral
+            ? colors.surfaceContainerHigh
+            : colors.surfaceContainerHighest,
+        },
       ]}
     >
-      <Animated.View style={icon}>
-        <Icon name="delete" color={colors.onSurfaceVariant} />
-      </Animated.View>
+      <View style={styles.content}>
+        <Animated.View style={icon}>
+          <Icon name={neutral ? panel.icon : "delete"} color={content} />
+        </Animated.View>
+        {neutral ? (
+          <Text style={[textStyle("labelLarge"), { color: content }]}>
+            {panel.label}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -159,4 +215,5 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     paddingRight: space[6],
   },
+  content: { flexDirection: "row", alignItems: "center", gap: space[2] },
 });
