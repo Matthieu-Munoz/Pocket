@@ -164,12 +164,12 @@ function MonthlyChart({ view }: { view: MonthlyReportView }) {
 /**
  * Compact only (the chart is hidden there): a small inline bar per row,
  * the three series as thin horizontal bars on the chart's scale, the
- * current month's plan as the dashed, hatched outline. The row's cells
- * carry the figures, so it is hidden from screen readers.
+ * current month's plan as the dashed, hatched outline. The row's figures
+ * are written out beside it, so it is hidden from screen readers.
  */
 function InlineBars({ bars }: { bars: ReportBar[] }) {
   return (
-    <span aria-hidden className="mt-1 flex w-24 flex-col gap-0.5 medium:hidden">
+    <span aria-hidden className="flex w-24 shrink-0 flex-col gap-0.5">
       {bars.map((b) => (
         <span key={b.series} className="relative block h-1">
           {b.planned !== null ? (
@@ -191,15 +191,85 @@ function InlineBars({ bars }: { bars: ReportBar[] }) {
   );
 }
 
-/** Report 1's table: always shown, the accessible source (compact: the report itself). */
+/** _Modifié après clôture : −12 €_: the icon, its tooltip and the spoken note. */
+function LateChange({ note }: { note: string }) {
+  return (
+    <span
+      className={cx(
+        "relative inline-flex text-on-surface-variant",
+        TOOLTIP_TRIGGER,
+      )}
+    >
+      <Icon name="edit_calendar" size={18} />
+      <span className="sr-only">{note}</span>
+      <PlainTooltip label={note} placement="aboveEnd" />
+    </span>
+  );
+}
+
+/**
+ * Compact: report 1 is one row per month (reports.md, Compact), the month
+ * and its small inline bars, then the four figures two by two under their
+ * labels, so a row fits 375px without scrolling sideways.
+ */
+function MonthlyRows({ view }: { view: MonthlyReportView }) {
+  const bars = new Map(view.months.map((m) => [m.month, m.bars]));
+  const label = "text-label-medium text-on-surface-variant";
+  const amount =
+    "inline-flex items-center gap-1 text-amount-small num-ink text-ink whitespace-nowrap";
+  return (
+    <ul className="flex flex-col medium:hidden">
+      {view.rows.map((r) => {
+        const figures = [
+          [REPORTS_COPY.income, r.income, null],
+          [REPORTS_COPY.spending, r.spending, null],
+          [REPORTS_COPY.saved, r.saved, null],
+          [REPORTS_COPY.leftover, r.leftover, r.lateChange],
+        ] as const;
+        return (
+          <li
+            key={r.monthKey}
+            className="flex flex-col gap-2 border-b border-outline-variant/60 py-3"
+          >
+            <span className="flex items-center justify-between gap-4">
+              <span className="text-body-large text-on-surface">
+                {r.month}
+                {r.current ? (
+                  <span className="ms-2 text-body-small text-on-surface-variant">
+                    {REPORTS_COPY.current}
+                  </span>
+                ) : null}
+              </span>
+              <InlineBars bars={bars.get(r.monthKey) ?? []} />
+            </span>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+              {figures.map(([name, value, note]) =>
+                value === null ? null : (
+                  <div key={name} className="flex flex-col">
+                    <dt className={label}>{name}</dt>
+                    <dd className={amount}>
+                      {value}
+                      {note ? <LateChange note={note} /> : null}
+                    </dd>
+                  </div>
+                ),
+              )}
+            </dl>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Report 1's table: medium and up, under the chart, the accessible source. */
 function MonthlyTable({ view }: { view: MonthlyReportView }) {
   const head =
     "px-2 py-2 text-end text-label-large font-medium text-on-surface-variant";
   const cellCls =
     "px-2 py-2 text-end text-amount-small num-ink text-ink whitespace-nowrap";
-  const bars = new Map(view.months.map((m) => [m.month, m.bars]));
   return (
-    <div className="overflow-x-auto">
+    <div className="hidden medium:block">
       <table className="w-full border-collapse text-body-medium">
         <caption className="sr-only">{REPORTS_COPY.monthly}</caption>
         <thead>
@@ -237,7 +307,6 @@ function MonthlyTable({ view }: { view: MonthlyReportView }) {
                     {REPORTS_COPY.current}
                   </span>
                 ) : null}
-                <InlineBars bars={bars.get(r.monthKey) ?? []} />
               </th>
               <td className={cellCls}>{r.income}</td>
               <td className={cellCls}>{r.spending}</td>
@@ -245,18 +314,7 @@ function MonthlyTable({ view }: { view: MonthlyReportView }) {
               <td className={cellCls}>
                 <span className="inline-flex items-center gap-1">
                   {r.leftover ?? ""}
-                  {r.lateChange ? (
-                    <span
-                      className={cx(
-                        "relative inline-flex text-on-surface-variant",
-                        TOOLTIP_TRIGGER,
-                      )}
-                    >
-                      <Icon name="edit_calendar" size={18} />
-                      <span className="sr-only">{r.lateChange}</span>
-                      <PlainTooltip label={r.lateChange} placement="aboveEnd" />
-                    </span>
-                  ) : null}
+                  {r.lateChange ? <LateChange note={r.lateChange} /> : null}
                 </span>
               </td>
             </tr>
@@ -293,6 +351,7 @@ export function MonthlyReport({
             {range}
           </div>
           <MonthlyChart view={view} />
+          <MonthlyRows view={view} />
           <MonthlyTable view={view} />
         </>
       )}
