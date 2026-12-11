@@ -866,26 +866,7 @@ function PendingCard({
       // The page's background, so the swipe's panel shows only beside it.
       style={[styles.pending, { backgroundColor: theme.colors.surface }]}
     >
-      {box ? (
-        <Svg
-          width={box.width}
-          height={box.height}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        >
-          <Rect
-            x={DASH.width / 2}
-            y={DASH.width / 2}
-            width={box.width - DASH.width}
-            height={box.height - DASH.width}
-            rx={corner.medium}
-            fill="none"
-            stroke={theme.pocket.pencilLine}
-            strokeWidth={DASH.width}
-            strokeDasharray={confirming ? undefined : DASH.array}
-          />
-        </Svg>
-      ) : null}
+      <PendingOutline box={box} radius={corner.medium} solid={confirming} />
       <View style={[styles.split, styles.pendingHead]}>
         <View style={styles.pendingPath}>
           <SourceAvatar look={item.avatar} box={size.avatarDense} />
@@ -926,7 +907,47 @@ function PendingCard({
   );
 }
 
-function useBox(): [
+/**
+ * A pending transfer's outline, drawn over its container once measured
+ * (`useBox`): 1.5dp dashed `pocket.pencilLine`, solid once _C’est fait_ is
+ * pressed. The row's (`corner.medium`) and Home's banner's (`corner.large`;
+ * owner round 2, item 9).
+ */
+export function PendingOutline({
+  box,
+  radius,
+  solid,
+}: {
+  box: { width: number; height: number } | null;
+  radius: number;
+  solid: boolean;
+}) {
+  const theme = useTheme();
+  if (!box) return null;
+  return (
+    <Svg
+      width={box.width}
+      height={box.height}
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+    >
+      <Rect
+        x={DASH.width / 2}
+        y={DASH.width / 2}
+        width={box.width - DASH.width}
+        height={box.height - DASH.width}
+        rx={radius}
+        fill="none"
+        stroke={theme.pocket.pencilLine}
+        strokeWidth={DASH.width}
+        strokeDasharray={solid ? undefined : DASH.array}
+      />
+    </Svg>
+  );
+}
+
+/** The container's measured size, for an outline drawn over it. */
+export function useBox(): [
   { width: number; height: number } | null,
   (e: LayoutChangeEvent) => void,
 ] {
