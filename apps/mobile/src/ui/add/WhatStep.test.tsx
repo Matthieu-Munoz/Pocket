@@ -4,8 +4,14 @@
 // _Ligne…_ on _Créer « … »_, ← and the amount back to screen 1.
 import type { Group, Id } from "@pocket/shared";
 import { size } from "@pocket/tokens";
-import { describe, expect, it, vi } from "vitest";
-import { type HostNode, render, type Tree, View } from "@/test/native-host";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  device,
+  type HostNode,
+  render,
+  type Tree,
+  View,
+} from "@/test/native-host";
 import type { WhatRow } from "./what-rows";
 
 vi.mock("react-native", () =>
@@ -229,6 +235,46 @@ describe("WhatStep (add.md § Screen 2)", () => {
     expect(tree.text("−20 €").style.color).not.toBe(
       themeFor("light").colors.error,
     );
+  });
+
+  describe("at 200 % font (font-scale.ts: from 130 %, nothing is cut)", () => {
+    afterEach(() => {
+      device.fontScale = 1;
+    });
+    // Carrefour's own "reste 13 €": the one in the same pressable as its title.
+    const leftOf = (tree: Tree, title: HostNode) => {
+      const row = tree.nodes.find(
+        (n) => n.props.testID === "what-row-name:carrefour",
+      );
+      if (!row) throw new Error("no Carrefour row");
+      const inRow = (n: HostNode): boolean =>
+        n.parent === row.id || (n.parent !== null && inRow(tree.parentOf(n)));
+      const left = tree.nodes.find(
+        (n) => n.type === "Text" && n.text === "reste 13 €" && inRow(n),
+      );
+      if (!left || !inRow(title)) throw new Error("no reste 13 € by Carrefour");
+      return left;
+    };
+
+    it("what's left goes under the texts; title and subtitle wrap", () => {
+      device.fontScale = 2;
+      const { tree } = screen();
+      const title = tree.text("Carrefour");
+      expect(title.props.numberOfLines).toBeUndefined();
+      expect(tree.text("Courses").props.numberOfLines).toBeUndefined();
+      expect(tree.parentOf(leftOf(tree, title)).id).toBe(
+        tree.parentOf(title).id,
+      );
+    });
+
+    it("at 100 %, the title keeps one line and what's left sits beside it", () => {
+      const { tree } = screen();
+      const title = tree.text("Carrefour");
+      expect(title.props.numberOfLines).toBe(1);
+      expect(tree.parentOf(leftOf(tree, title)).id).not.toBe(
+        tree.parentOf(title).id,
+      );
+    });
   });
 
   it("Créer « … » carries Ligne…, which opens the line sheet", () => {

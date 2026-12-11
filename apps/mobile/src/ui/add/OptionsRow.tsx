@@ -24,6 +24,8 @@ export type OptionChip = {
   spoken: string;
   /** A toggle (_Remboursement_): on or off. Omit for a chip that opens a sheet. */
   selected?: boolean;
+  /** Its icon alone, while unset (_Note_, _Étiquettes_: pocket-components § Entry options). */
+  iconOnly?: boolean;
   disabled?: boolean;
   onPress: () => void;
 };
@@ -78,6 +80,7 @@ export function OptionsRow({ chips }: { chips: OptionChip[] }) {
             label={c.label}
             selected={c.selected}
             disabled={c.disabled}
+            iconOnly={c.iconOnly ?? false}
             leading={
               <Icon
                 name={c.icon}
@@ -189,6 +192,7 @@ export function entryOptions(i: {
     key: "description",
     icon: "notes",
     label: description || ADD_COPY.description,
+    iconOnly: description === "",
     spoken: description
       ? spokenOption(ADD_COPY.description, description)
       : ADD_COPY.description,
@@ -199,6 +203,7 @@ export function entryOptions(i: {
     key: "tags",
     icon: "sell",
     label: tags ?? ADD_COPY.tags,
+    iconOnly: tags === null,
     spoken: tags
       ? spokenOption(ADD_COPY.tags, draft.tags.join(", "))
       : ADD_COPY.tags,

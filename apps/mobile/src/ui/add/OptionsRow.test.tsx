@@ -32,6 +32,7 @@ vi.mock("../system/Chip", async () => {
         onPress={p.onPress}
         selected={p.selected}
         disabled={p.disabled}
+        iconOnly={p.iconOnly}
         label={p.label}
       />
     ),
@@ -159,6 +160,38 @@ describe("entryOptions: the options row (add.md § Screen 2)", () => {
   });
 });
 
+describe("entryOptions: Note and Étiquettes (add.md § Screen 2, the options row)", () => {
+  it("unset, each is its icon alone, spoken by its name", () => {
+    const { chips } = optionsFor(fresh());
+    const note = chips.find((c) => c.key === "description");
+    const tags = chips.find((c) => c.key === "tags");
+    expect(note).toMatchObject({ iconOnly: true, spoken: "Note" });
+    expect(tags).toMatchObject({ iconOnly: true, spoken: "Étiquettes" });
+  });
+
+  it("set, each shows its value", () => {
+    const { chips } = optionsFor({
+      ...fresh(),
+      description: "Pain et croissants",
+      tags: ["vacances"],
+    });
+    const note = chips.find((c) => c.key === "description");
+    const tags = chips.find((c) => c.key === "tags");
+    expect(note?.iconOnly).toBe(false);
+    expect(note?.label).toBe("Pain et croissants");
+    expect(tags?.iconOnly).toBe(false);
+  });
+
+  it("the other chips keep their labels", () => {
+    const { chips } = optionsFor(fresh());
+    for (const c of chips.filter(
+      (c) => c.key !== "description" && c.key !== "tags",
+    )) {
+      expect(c.iconOnly ?? false).toBe(false);
+    }
+  });
+});
+
 describe("OptionsRow", () => {
   it("a toggle chip shows and says its state", () => {
     const { chips } = optionsFor(setRefund(fresh(), true));
@@ -170,5 +203,16 @@ describe("OptionsRow", () => {
     expect(node.props.accessibilityState).toEqual({ selected: true });
     const account = tree.nodes.find((n) => n.props.testID === "option-account");
     expect(account?.props.selected).toBeUndefined();
+  });
+
+  it("an icon-only chip is drawn without its label", () => {
+    const { chips } = optionsFor(fresh());
+    const tree = render(<OptionsRow chips={chips} />);
+    const note = tree.nodes.find(
+      (n) => n.props.testID === "option-description",
+    );
+    expect(note?.props.iconOnly).toBe(true);
+    const account = tree.nodes.find((n) => n.props.testID === "option-account");
+    expect(account?.props.iconOnly).toBe(false);
   });
 });

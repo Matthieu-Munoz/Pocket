@@ -9,8 +9,16 @@
 // _Enregistrer_; an edit ends with _Enregistrer les modifications_.
 import { motion, size, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { ActivityAvatar } from "../activity/ActivityAvatar";
+import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
@@ -162,6 +170,20 @@ function Row({
   const theme = useTheme();
   const { colors, pocket } = theme;
   const pencil = row.trailing?.over === true || row.trailing?.planned === true;
+  // From 130 % font, what's left goes under the texts and nothing is cut
+  // (font-scale.ts, as Plan's rows do).
+  const stacked = stacksAt(useWindowDimensions().fontScale);
+  const trailing = row.trailing ? (
+    <Text
+      style={[
+        textStyle("bodyMedium"),
+        stacked ? null : styles.trailing,
+        { color: pencil ? pocket.pencil : colors.onSurfaceVariant },
+      ]}
+    >
+      {row.trailing.text}
+    </Text>
+  ) : null;
   return (
     <View
       style={[
@@ -198,7 +220,7 @@ function Row({
         <ActivityAvatar avatar={row.avatar} />
         <View style={styles.texts}>
           <Text
-            numberOfLines={1}
+            numberOfLines={stacked ? undefined : 1}
             style={[
               textStyle("bodyLarge"),
               {
@@ -212,7 +234,7 @@ function Row({
           </Text>
           {row.subtitle ? (
             <Text
-              numberOfLines={2}
+              numberOfLines={stacked ? undefined : 2}
               style={[
                 textStyle("bodyMedium"),
                 { color: colors.onSurfaceVariant },
@@ -221,18 +243,9 @@ function Row({
               {row.subtitle}
             </Text>
           ) : null}
+          {stacked ? trailing : null}
         </View>
-        {row.trailing ? (
-          <Text
-            style={[
-              textStyle("bodyMedium"),
-              styles.trailing,
-              { color: pencil ? pocket.pencil : colors.onSurfaceVariant },
-            ]}
-          >
-            {row.trailing.text}
-          </Text>
-        ) : null}
+        {stacked ? null : trailing}
         {row.selected ? (
           <Icon
             name="check"
