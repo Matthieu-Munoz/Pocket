@@ -222,6 +222,8 @@ Four lanes, one review and one fix round each, all four ready; merged into `audi
 - Every wave B lane: running text with an amount goes through `MoneyInText` (web) or `MoneyText`/`widenSeparators` (Android); `ComingMonthRow` still calls `formatMoney` directly (mobile-months).
 - Not taken: the web strip's cross-fade (a fade-in instead, never rolls, meets the spec's intent), the menu's keyboard-opened position (Chromium never sends 0,0), an archived group's band in its archive month (an edge the seed never reaches; backlog).
 
+**Cost.** `wave-cost.py wf_694514e6-cdd`: weighted 10,57 M tokens (cache read 59,54 M, cache write 1,74 M, output 0,49 M), 14 agents, 48 minutes. Lanes removed.
+
 **Tooling.** The workflow ran from a stale copy (base `phase-audit`, lane start ref `paudit/<lane>`); the lanes found `audit/<lane>` themselves. Wave B runs it by `scriptPath` from `.claude/workflows/pocket-wave.js`.
 
 ---
