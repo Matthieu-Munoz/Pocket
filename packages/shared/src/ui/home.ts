@@ -42,6 +42,7 @@ import { addMonths } from "../engine/calendar";
 import type { MoveSources } from "../engine/types";
 import { capitalize, monthName } from "../format/dates";
 import { formatMoney, NBSP, spokenMoney } from "../format/money";
+import { overTag } from "./overspend";
 import { withDe } from "./schedule";
 
 // ---- copy ----
@@ -138,7 +139,12 @@ export function homeMonthKind(
 
 // ---- the hero ----
 
-export type HeroLook = "swipe" | "ink" | "pencil";
+/**
+ * swipe: ink on the yellow swipe; ink: `pocket.onBrand` on the card; over:
+ * `pocket.onBrand` on a hatched swipe (a negative current month, or a past
+ * month not closed; round 2, item 7); pencil: planned.
+ */
+export type HeroLook = "swipe" | "ink" | "over" | "pencil";
 
 export type HeroInput = Pick<
   MonthSummary,
@@ -164,7 +170,7 @@ export type HeroView = {
   amount: Cents;
   /** The figure: _785,65 €_, _−48,00 €_, _582,35 €_. */
   text: string;
-  /** swipe: on the yellow swipe; ink: `pocket.onBrand` on the card; pencil: planned. */
+  /** swipe: on the yellow swipe; ink: `pocket.onBrand` on the card; over: on the hatched swipe; pencil: planned. */
   look: HeroLook;
   /** Per day and this week; null when hidden (negative, another month). */
   summary: SummaryFiguresView | null;
@@ -267,7 +273,7 @@ export function heroView(input: HeroInput): HeroView {
       label: HOME_COPY.heroLabel,
       amount,
       text,
-      look: "ink",
+      look: amount < 0 ? "over" : "ink",
       sentence,
       spoken: `${HOME_COPY.heroLabel} en ${name}${NBSP}: ${spokenMoney(amount)}.${spokenSentence}`,
     };
@@ -282,7 +288,7 @@ export function heroView(input: HeroInput): HeroView {
       label: HOME_COPY.heroLabel,
       amount,
       text,
-      look: "ink",
+      look: "over",
       sentence: `${formatMoney(over)} de plus que le plan ce mois-ci.`,
       button: "move",
       shortfall: over,
@@ -464,8 +470,13 @@ export type LineProgressView = {
   monthLine: { spent: string; planned: string; text: string } | null;
   /** _dont 30 € reportés de novembre_, _30 € en moins, reportés de novembre_. */
   carriedNote: string | null;
-  /** over: `pocket.over`; calm: `onSurfaceVariant`. */
+  /** over: `pocket.over` weight 600, led by the hatch swatch; calm: `onSurfaceVariant`. */
   sentence: { text: string; tone: "over" | "calm" } | null;
+  /**
+   * `+20 €` before _sur 60 €_ (`overTag`): what the figures beside it are
+   * over (a weekly line: its week); null when they aren't. Not spoken.
+   */
+  overTag: string | null;
   /** The bar's values (the week's for a weekly line in the current month); null in a future month. */
   bar: { spent: Cents; planned: Cents; carried: Cents } | null;
   /** _Prendre sur une autre ligne_ shows: the amount to prefill; null when it doesn't. */
@@ -487,6 +498,7 @@ export function lineProgressView(
     monthLine: null,
     carriedNote: null,
     sentence: null,
+    overTag: null,
     bar: null,
     move: null,
   };
@@ -595,6 +607,7 @@ export function lineProgressView(
       : null,
     carriedNote,
     sentence,
+    overTag: overTag(lead.spent - lead.planned),
     bar: week
       ? { spent: week.spent, planned: week.planned, carried: 0 }
       : {

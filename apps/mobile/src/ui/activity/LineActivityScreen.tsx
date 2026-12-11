@@ -30,6 +30,7 @@ import { amountTextStyle, textStyle } from "../fonts";
 import { MoveSheet } from "../home/HomeSheets";
 import { homeContext } from "../home/home-model";
 import { LineBar } from "../home/LineBar";
+import { OverSentence } from "../home/Overspend";
 import { PLAN_COPY } from "../plan/copy";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { OverflowMenu } from "../plan/OverflowMenu";
@@ -196,6 +197,7 @@ function LineActivity({
             group ? theme.group(group.color).accent : theme.colors.primary
           }
         />
+        {header.over ? <OverSentence text={header.over} /> : null}
         <View style={styles.editRow}>
           <Button variant="text" label={HOME_COPY.editLine} onPress={edit} />
           <Button variant="text" label={C.add} onPress={openAdd} />

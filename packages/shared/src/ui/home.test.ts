@@ -155,7 +155,7 @@ describe("heroView (home.md § States, pocket-components § Hero amount)", () =>
     expect(v).toMatchObject({
       amount: -4800,
       text: `${MINUS}48,00${NB}€`,
-      look: "ink",
+      look: "over",
       summary: null,
       sentence: `48${NB}€ de plus que le plan ce mois-ci.`,
       button: "move",
@@ -225,6 +225,8 @@ describe("heroView (home.md § States, pocket-components § Hero amount)", () =>
       "Clôturé, couvert par la poche Provision assurance auto",
     );
     expect(v.text).toBe(`${MINUS}33,32${NB}€`);
+    // A closed month is settled: no overspend swipe.
+    expect(v.look).toBe("ink");
     expect(v.lateChange).toBeNull();
   });
 
@@ -258,6 +260,8 @@ describe("heroView (home.md § States, pocket-components § Hero amount)", () =>
 
   it("past month not closed, negative: the sentence names the month", () => {
     const v = hero({ kind: "pastOpen", month: NOV }, { leftToSpend: -4800 });
+    // The same hatched swipe as the current month's (round 2, item 7).
+    expect(v.look).toBe("over");
     expect(v.sentence).toBe(`48${NB}€ de plus que le plan en novembre.`);
     expect(v.button).toBeNull();
     expect(v.spoken).toBe(
@@ -401,6 +405,7 @@ describe("lineProgressView (Line row, Line progress)", () => {
       weekLabel: null,
       monthLine: null,
       sentence: { text: `20${NB}€ de plus que prévu`, tone: "over" },
+      overTag: `+20${NB}€`,
       move: 2000,
       bar: { spent: 8000, planned: 6000, carried: 0 },
     });
@@ -412,6 +417,7 @@ describe("lineProgressView (Line row, Line progress)", () => {
   it("under plan: no sentence, the room spoken", () => {
     const v = lineProgressView(progressOf(L.carburant), line(L.carburant), ctx);
     expect(v.sentence).toBeNull();
+    expect(v.overTag).toBeNull();
     expect(v.move).toBeNull();
     expect(v.spoken).toBe(
       "Carburant, 50 euros dépensés sur 80 prévus, reste 30 euros.",
@@ -460,6 +466,7 @@ describe("lineProgressView (Line row, Line progress)", () => {
     const p: LineProgress = { ...progressOf(L.sorties), spent: 6000, over: 0 };
     const v = lineProgressView(p, line(L.sorties), ctx);
     expect(v.sentence).toEqual({ text: "Tout est dépensé", tone: "calm" });
+    expect(v.overTag).toBeNull();
     expect(v.move).toBeNull();
     expect(v.spoken).toBe(
       "Sorties, 60 euros dépensés sur 60 prévus, tout est dépensé.",
@@ -478,6 +485,9 @@ describe("lineProgressView (Line row, Line progress)", () => {
       text: `8${NB}€ de plus cette semaine`,
       tone: "over",
     });
+    // The tag says the week's overspend, before the week's _sur 35 €_.
+    expect(v.overTag).toBe(`+8${NB}€`);
+    expect(v.plan).toBe(`sur 35${NB}€`);
     expect(v.move).toBe(800);
     expect(v.spoken).toBe(
       "Courses, cette semaine 43 euros dépensés sur 35 prévus, 8 euros de plus cette semaine. Ce mois-ci 85 euros 30 sur 155 prévus.",
@@ -495,12 +505,15 @@ describe("lineProgressView (Line row, Line progress)", () => {
       tone: "calm",
     });
     expect(empty.spoken).toBe("Coiffeur, rien de prévu ce mois-ci.");
+    expect(empty.overTag).toBeNull();
     const spent = lineProgressView(
       { ...p, spent: 3800, over: 3800 },
       line(L.coiffeur),
       ctx,
     );
     expect(spent.sentence?.text).toBe(`38${NB}€ de plus que prévu`);
+    expect(spent.overTag).toBe(`+38${NB}€`);
+    expect(spent.plan).toBe(`sur 0${NB}€`);
     expect(spent.move).toBe(3800);
   });
 

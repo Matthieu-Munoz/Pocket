@@ -35,6 +35,12 @@ describe("lineHeaderModel", () => {
     expect(h?.move).toBe(2000);
   });
 
+  it("repeats Home's overspend sentence under the summary (round 2, item 7)", () => {
+    const h = lineHeaderModel(input(), ids.lines.sorties, TODAY);
+    expect(h?.over).toBe("20\u00a0€ de plus que prévu");
+    expect(lineHeaderModel(input(), ids.lines.courses, TODAY)?.over).toBeNull();
+  });
+
   it("is null for a line that isn't a spending line", () => {
     expect(lineHeaderModel(input(), ids.lines.electricite, TODAY)).toBeNull();
   });

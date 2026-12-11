@@ -33,6 +33,23 @@ vi.mock("react-native-reanimated", async () => {
     withSpring: (value: unknown) => value,
   };
 });
+// The SVG parts as host views carrying their props, named by `svg`.
+vi.mock("react-native-svg", async () => {
+  const { View } = await import("@/test/native-host");
+  const part =
+    (svg: string) =>
+    ({ children, ...props }: { children?: ReactNode }) => (
+      <View {...props} svg={svg}>
+        {children}
+      </View>
+    );
+  return {
+    default: part("Svg"),
+    Defs: part("Defs"),
+    Pattern: part("Pattern"),
+    Rect: part("Rect"),
+  };
+});
 vi.mock("expo-router", () => ({ useIsFocused: () => true }));
 vi.mock("../splash/target", () => ({ useSplashTarget: () => {} }));
 vi.mock("../system/useReducedMotion", () => ({
@@ -53,6 +70,7 @@ vi.mock("../theme", async () => {
 });
 
 const { HomeHero } = await import("./HomeHero");
+const { themeFor, withOpacity } = await import("../theme-map");
 
 const hero = {
   label: "Reste à dépenser",
@@ -107,3 +125,96 @@ describe.each([1, 2])(
     });
   },
 );
+
+// The hero past zero (round 2, item 7, option a): the yellow swipe gives way
+// to a hatched swipe of the same shape (`pocket.onBrand` stripes at 38 %,
+// 2.5dp every 7dp, a 2dp outline at 55 %), the figure on it in
+// `pocket.onBrand`, and the sentence in `pocket.onBrand` weight 600.
+describe("the hero, negative", () => {
+  const light = themeFor("light");
+  const negative = {
+    ...hero,
+    amount: -4800,
+    text: "−48,00 €",
+    look: "over",
+    summary: null,
+    sentence: "48 € de plus que le plan ce mois-ci.",
+    button: "move",
+    shortfall: 4800,
+  } as HeroView;
+  const draw = (view: HeroView) =>
+    render(
+      <HomeHero
+        hero={view}
+        month={"2026-12" as MonthKey}
+        writeKey="k"
+        onDetails={() => {}}
+        onMove={() => {}}
+        splashTarget={false}
+      />,
+    );
+
+  it("draws the hatched swipe: onBrand stripes at 38 %, 2.5dp every 7dp, a 2dp outline at 55 %", () => {
+    const tree = draw(negative);
+    const pattern = tree.nodes.find((n) => n.props.svg === "Pattern");
+    expect(pattern?.props).toMatchObject({ width: 7, height: 7 });
+    const stripe = tree.nodes.find(
+      (n) => n.props.svg === "Rect" && n.parent === pattern?.id,
+    );
+    expect(stripe?.props).toMatchObject({
+      width: 2.5,
+      fill: light.pocket.onBrand,
+      fillOpacity: 0.38,
+    });
+    // No ground: the blue shows between the stripes.
+    expect(
+      tree.nodes.filter(
+        (n) => n.props.svg === "Rect" && n.parent === pattern?.id,
+      ),
+    ).toHaveLength(1);
+    const svg = tree.nodes.find((n) => n.props.svg === "Svg");
+    if (!svg) throw new Error("no hatch");
+    expect(tree.parentOf(svg).style).toMatchObject({
+      borderWidth: 2,
+      borderColor: withOpacity(light.pocket.onBrand, 0.55),
+      transform: [{ rotate: "-2deg" }],
+      overflow: "hidden",
+    });
+  });
+
+  it("says the sentence in onBrand, weight 600", () => {
+    const tree = draw(negative);
+    expect(
+      tree.text("48 € de plus que le plan ce mois-ci.").style,
+    ).toMatchObject({
+      color: light.pocket.onBrand,
+      fontFamily: "PocketText-SemiBold",
+    });
+  });
+
+  it("a past month not closed, negative, gets the same swipe", () => {
+    const tree = draw({
+      ...negative,
+      sentence: "48 € de plus que le plan en novembre.",
+      button: null,
+    });
+    expect(tree.nodes.some((n) => n.props.svg === "Pattern")).toBe(true);
+  });
+
+  it("zero keeps its sentence in brandPencil and draws no hatch", () => {
+    const tree = draw({
+      ...hero,
+      amount: 0,
+      text: "0,00 €",
+      look: "ink",
+      sentence: "Plus rien à dépenser jusqu’au 4 janvier.",
+    } as HeroView);
+    expect(tree.nodes.some((n) => n.props.svg === "Pattern")).toBe(false);
+    expect(
+      tree.text("Plus rien à dépenser jusqu’au 4 janvier.").style,
+    ).toMatchObject({
+      color: light.pocket.brandPencil,
+      fontFamily: "PocketText-Regular",
+    });
+  });
+});

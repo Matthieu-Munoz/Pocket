@@ -5,6 +5,7 @@ import {
   type HeroView,
   HOME_COPY,
   type MonthKey,
+  OVER_HERO_HATCH,
 } from "@pocket/shared";
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useId } from "react";
@@ -33,7 +34,25 @@ const CENTS_SIZE: CSSProperties = {
   lineHeight: 1.05,
 };
 
-/** The hero's figure: on its swipe (current month, positive), on the card, or in pencil. */
+/** The swipe's shape: tilted −2°, hand-drawn corners, around the whole number. */
+const SWIPE_SHAPE =
+  "absolute -inset-x-3 -inset-y-2 -z-10 -rotate-2 [border-radius:0.5rem_0.9rem_0.6rem_1rem/0.8rem_0.5rem_0.9rem_0.6rem]";
+
+/** `pocket.onBrand` at `alpha` (0 to 1). */
+const onBrand = (alpha: number) =>
+  `color-mix(in srgb, var(--color-on-brand) ${Math.round(alpha * 100)}%, transparent)`;
+
+/**
+ * The negative swipe (round 2, item 7): the yellow swipe's shape and tilt,
+ * hatched with `pocket.onBrand` stripes at 38 % (2.5px every 7px) on the
+ * blue, with a 2px `pocket.onBrand` outline at 55 % (`OVER_HERO_HATCH`).
+ */
+const OVER_SWIPE: CSSProperties = {
+  backgroundImage: `repeating-linear-gradient(${OVER_HERO_HATCH.angle}deg, ${onBrand(OVER_HERO_HATCH.alpha)} 0 ${OVER_HERO_HATCH.line}px, transparent ${OVER_HERO_HATCH.line}px ${OVER_HERO_HATCH.period}px)`,
+  border: `${OVER_HERO_HATCH.outline}px solid ${onBrand(OVER_HERO_HATCH.outlineAlpha)}`,
+};
+
+/** The hero's figure: on its swipe (current month, positive), on the hatched swipe (negative), on the card, or in pencil. */
 function Figure({ view }: { view: HeroView }) {
   const { euros, cents } = heroParts(view.text);
   const pencil = view.look === "pencil";
@@ -42,18 +61,33 @@ function Figure({ view }: { view: HeroView }) {
       aria-hidden
       className={cx(
         "relative isolate inline-block whitespace-nowrap",
-        view.look === "swipe" && "mx-3 my-2",
+        (view.look === "swipe" || view.look === "over") && "mx-3 my-2",
       )}
     >
       {view.look === "swipe" ? (
-        // The highlighter: tilted −2°, hand-drawn corners, drawn in from its
-        // start edge on arrival (a clip, never a scale); reduced motion: there.
-        <span className="absolute -inset-x-3 -inset-y-2 -z-10 -rotate-2 bg-hero-swipe [border-radius:0.5rem_0.9rem_0.6rem_1rem/0.8rem_0.5rem_0.9rem_0.6rem] [clip-path:inset(0)] motion-safe:transition-[clip-path] motion-safe:duration-(--duration-spatial-slow) motion-safe:ease-spatial-slow motion-safe:starting:[clip-path:inset(0_100%_0_0)]" />
+        // The highlighter, drawn in from its start edge on arrival (a clip,
+        // never a scale); reduced motion: there.
+        <span
+          className={cx(
+            SWIPE_SHAPE,
+            "bg-hero-swipe [clip-path:inset(0)] motion-safe:transition-[clip-path] motion-safe:duration-(--duration-spatial-slow) motion-safe:ease-spatial-slow motion-safe:starting:[clip-path:inset(0_100%_0_0)]",
+          )}
+        />
+      ) : null}
+      {view.look === "over" ? (
+        // Fades in where the yellow one was; reduced motion: there.
+        <span
+          className={cx(
+            SWIPE_SHAPE,
+            "motion-safe:transition-opacity motion-safe:duration-(--duration-effects-slow) motion-safe:ease-effects-slow motion-safe:starting:opacity-0",
+          )}
+          style={OVER_SWIPE}
+        />
       ) : null}
       <span
         className={cx(
           view.look === "swipe" && "text-on-hero-swipe",
-          view.look === "ink" && "text-on-brand",
+          (view.look === "ink" || view.look === "over") && "text-on-brand",
           // Planned: slanted, brandPencil, the hero's pencil weight.
           pencil && "text-brand-pencil",
         )}
@@ -170,7 +204,15 @@ export function HeroCard({
       </div>
       {/* The state's sentence, then the figures under it (Hero amount, zero). */}
       {view.sentence ? (
-        <p className="mt-5 text-body-large text-brand-pencil">
+        <p
+          className={cx(
+            "mt-5 text-body-large",
+            // Overspent: `pocket.onBrand` weight 600 (round 2, item 7).
+            view.look === "over"
+              ? "font-semibold text-on-brand"
+              : "text-brand-pencil",
+          )}
+        >
           {view.sentence}
         </p>
       ) : null}

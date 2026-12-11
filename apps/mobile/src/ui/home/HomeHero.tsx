@@ -14,12 +14,20 @@
 //   A polite announcement gives the new value once.
 // - The swipe draws in once on arrival (a clip from its start edge) and
 //   follows the figure's width; it fades when the hero turns zero or
-//   negative.
+//   negative. Negative (and a past month not closed, negative): a hatched
+//   swipe of the same shape fades in, `pocket.onBrand` stripes at 38 % with
+//   a 55 % outline, and the sentence turns `pocket.onBrand` 600 (round 2,
+//   item 7).
 // - The label and figure are one button (_Voir le détail_) for the
 //   breakdown; per day and this week a second one, read after it. The only
 //   button on the card is a text button in `pocket.onBrand`.
 // - The card registers itself as the splash's exit target.
-import { type HeroView, HOME_COPY, type MonthKey } from "@pocket/shared";
+import {
+  type HeroView,
+  HOME_COPY,
+  type MonthKey,
+  OVER_HERO_HATCH,
+} from "@pocket/shared";
 import { corner, motion, space, type } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -48,7 +56,9 @@ import { Button } from "../system/Button";
 import { PocketShape } from "../system/PocketShape";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
 import { fitSize, heroPartsOf } from "./hero-parts";
+import { Hatch } from "./Overspend";
 import { type HeroState, heroChange, rollColumns } from "./visuals";
 
 const HERO = type.amount.hero;
@@ -169,6 +179,14 @@ export function HomeHero({
     opacity: swipeOpacity.value,
     width: swipeReveal(reveal.value, figureWidth),
   }));
+  // The hatched swipe: fades in as the yellow one fades out (an opacity
+  // cross-fade, so it plays under reduced motion too).
+  const hatched = hero.look === "over";
+  const hatchOpacity = useSharedValue(hatched ? 1 : 0);
+  useEffect(() => {
+    hatchOpacity.value = withSpring(hatched ? 1 : 0, SLOW);
+  }, [hatched, hatchOpacity]);
+  const hatchStyle = useAnimatedStyle(() => ({ opacity: hatchOpacity.value }));
 
   const figureColor =
     hero.look === "swipe"
@@ -287,11 +305,40 @@ export function HomeHero({
                 swipeStyle,
               ]}
             />
+            {hatched ? (
+              <Animated.View
+                style={[
+                  styles.swipe,
+                  styles.overSwipe,
+                  {
+                    borderColor: withOpacity(
+                      pocket.onBrand,
+                      OVER_HERO_HATCH.outlineAlpha,
+                    ),
+                  },
+                  hatchStyle,
+                ]}
+              >
+                <Hatch
+                  color={pocket.onBrand}
+                  opacity={OVER_HERO_HATCH.alpha}
+                  geometry={OVER_HERO_HATCH}
+                />
+              </Animated.View>
+            ) : null}
             {figure}
           </Animated.View>
         </Pressable>
         {hero.sentence ? (
-          <Text style={brandText("bodyLarge")}>{hero.sentence}</Text>
+          <Text
+            style={[
+              brandText("bodyLarge"),
+              // Overspent: `pocket.onBrand` weight 600 (round 2, item 7).
+              hatched && [styles.semiBold, { color: pocket.onBrand }],
+            ]}
+          >
+            {hero.sentence}
+          </Text>
         ) : null}
         {hero.status ? (
           <Text style={brandText("bodyLarge")}>{hero.status}</Text>
@@ -492,6 +539,13 @@ const styles = StyleSheet.create({
     borderTopRightRadius: corner.medium,
     borderBottomRightRadius: corner.medium,
   },
+  // The hatched swipe: the swipe's shape across the whole figure, outlined.
+  overSwipe: {
+    right: 0,
+    borderWidth: OVER_HERO_HATCH.outline,
+    overflow: "hidden",
+  },
+  semiBold: { fontFamily: "PocketText-SemiBold" },
   wrapped: { alignSelf: "flex-end" },
   measure: { position: "absolute", opacity: 0, left: -9999 },
   centered: { textAlign: "center" },
