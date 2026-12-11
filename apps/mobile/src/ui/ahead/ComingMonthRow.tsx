@@ -10,7 +10,7 @@
 // a tap opens the month on Home.
 import { formatMoney, type MonthKey } from "@pocket/shared";
 import { corner, motion, space } from "@pocket/tokens";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -38,6 +38,7 @@ import {
   barEdges,
   barFirstEdges,
   barLayers,
+  barWidthEstimate,
   type ComingMonthRowView,
 } from "./ahead-model";
 
@@ -165,42 +166,77 @@ function PencilBar({
   const pct = (n: number) => `${(n * 100).toFixed(4)}%`;
   // The edges animate, never a width (barLayers): from nothing at the anchor
   // on first display, then from wherever they are to a changed plan.
-  const [rowWidth, setRowWidth] = useState(0);
+  // The row's width lives on the UI thread, from the window's estimate
+  // (barWidthEstimate) until the layout event corrects it: the bar shows and
+  // grows with the row. Waiting for the layout event let the grow run late
+  // or unseen: the bars popped in nearly grown (gate 5c).
+  const [estimate] = useState(() => barWidthEstimate(window.width));
+  const rowWidth = useSharedValue(estimate);
+  const measured = useRef(estimate > 0);
   const first = barFirstEdges(bar, reduced);
   const left = useSharedValue(first.left);
   const right = useSharedValue(first.right);
   const shown = useRef(false);
   const { left: toLeft, right: toRight } = barEdges(bar);
+  const target = useRef({ toLeft, toRight, reduced, index });
+  target.current = { toLeft, toRight, reduced, index };
   // The grow and its stagger start once the row is measured (barAnimation).
-  const measured = rowWidth > 0;
-  useEffect(() => {
-    const how = barAnimation(!shown.current, reduced, index, measured);
+  const [move] = useState(() => () => {
+    const t = target.current;
+    const how = barAnimation(
+      !shown.current,
+      t.reduced,
+      t.index,
+      measured.current,
+    );
     if (how === "wait") return;
     shown.current = true;
     if (how === null) {
-      left.value = toLeft;
-      right.value = toRight;
+      left.value = t.toLeft;
+      right.value = t.toRight;
       return;
     }
-    left.value = withDelay(how.delay, withSpring(toLeft, GROW));
-    right.value = withDelay(how.delay, withSpring(toRight, GROW));
-  }, [toLeft, toRight, reduced, index, measured, left, right]);
+    left.value = withDelay(how.delay, withSpring(t.toLeft, GROW));
+    right.value = withDelay(how.delay, withSpring(t.toRight, GROW));
+  });
+  // The first grow starts two frames after the row's commit, once the bar is
+  // mounted and drawn: started with the commit, its spring ran on while the
+  // device was still mounting the list (up to 0.6 s) and the bars appeared
+  // already grown (gate 5c). A changed plan morphs at once.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the inputs are what move it
+  useLayoutEffect(() => {
+    if (shown.current) {
+      move();
+      return;
+    }
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(move);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [toLeft, toRight, reduced, index, move]);
   const clip = useAnimatedStyle(
-    () => barLayers(left.value, right.value, rowWidth).clip,
+    () => barLayers(left.value, right.value, rowWidth.value).clip,
   );
   const slide = useAnimatedStyle(
-    () => barLayers(left.value, right.value, rowWidth).slide,
+    () => barLayers(left.value, right.value, rowWidth.value).slide,
   );
   const cap = useAnimatedStyle(
-    () => barLayers(left.value, right.value, rowWidth).cap,
+    () => barLayers(left.value, right.value, rowWidth.value).cap,
   );
+  const onLayout = (width: number) => {
+    rowWidth.value = width;
+    if (width > 0 && !measured.current) {
+      measured.current = true;
+      move();
+    }
+  };
   const outline = [styles.outline, { borderColor: theme.pocket.pencilLine }];
   return (
     <View
       testID="coming-bar"
       accessible={false}
       importantForAccessibility="no-hide-descendants"
-      onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}
+      onLayout={(e) => onLayout(e.nativeEvent.layout.width)}
       style={styles.bar}
     >
       <Animated.View

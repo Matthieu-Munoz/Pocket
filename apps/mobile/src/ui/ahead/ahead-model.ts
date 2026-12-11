@@ -27,6 +27,7 @@ import {
   plannedAmount,
   spokenMoney,
 } from "@pocket/shared";
+import { space } from "@pocket/tokens";
 import { aheadFor, comingMonthsInput } from "@/data/close";
 import type { LocalData } from "@/data/view";
 import { arrivalDelay } from "../plan/choreography";
@@ -198,6 +199,16 @@ export function barLayers(
     slide: { transform: [{ translateX: px(slide) }] },
     cap: { transform: [{ translateX: px(-slide) }] },
   };
+}
+
+/**
+ * The bar's width before its row's layout event: the list spans the window
+ * and the row has `space.4` each side. The grow starts on it with the row;
+ * the layout event only corrects it (and was answered late by a busy JS
+ * thread, so a grow waiting for it ran seconds late, gate 5c).
+ */
+export function barWidthEstimate(windowWidth: number): number {
+  return Math.max(0, windowWidth - 2 * space[4]);
 }
 
 /** Bars grow `stagger-list` apart, rows after the eighth with the eighth. */

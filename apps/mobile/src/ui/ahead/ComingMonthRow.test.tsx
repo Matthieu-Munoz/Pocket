@@ -65,6 +65,7 @@ const {
   barGrowDelay,
   barLayers,
   barTarget,
+  barWidthEstimate,
 } = await import("./ahead-model");
 const { themeFor, withOpacity } = await import("../theme-map");
 const theme = themeFor("light");
@@ -145,16 +146,21 @@ describe("Coming month row", () => {
     expect(bar?.style.backgroundColor).toBeUndefined();
   });
 
-  it("the bar is drawn by transforms in a clip, hidden until measured (ahead.md § Motion)", () => {
+  it("the bar is drawn by transforms in a clip, from the first frame at the row's estimated width (ahead.md § Motion)", () => {
     anim.reduced = false;
     const tree = show(JAN, vi.fn(), 3);
     const clip = byTestId(tree, "coming-bar-clip");
     expect(clip?.style.overflow).toBe("hidden");
-    expect(clip?.style.opacity).toBe(0);
+    // Shown at once, as nothing: the grow starts with the row, not after a
+    // layout event the JS thread may answer late (gate 5c: bars appeared
+    // seconds later, already grown).
+    expect(clip?.style.opacity).toBe(1);
     expect(byTestId(tree, "coming-bar-grow")?.style.overflow).toBe("hidden");
-    // First display: the bar starts as nothing at its anchor (0 → 0).
+    // First display: the bar starts as nothing at its anchor (0 → 0): the
+    // clip from 0, the row-wide bar slid to end there (360 − 2 × 16 = 328).
+    expect(clip?.style.transform).toEqual([{ translateX: 0 }]);
     expect(byTestId(tree, "coming-bar-grow")?.style.transform).toEqual([
-      { translateX: 0 },
+      { translateX: -328 },
     ]);
   });
 
@@ -183,6 +189,11 @@ describe("Coming month row", () => {
     expect(barAnimation(false, false, 3, true)).toEqual({ delay: 0 });
     expect(barAnimation(true, true, 3, true)).toBeNull();
     expect(barAnimation(false, true, 3, true)).toBeNull();
+  });
+
+  it("the row's width before its layout: the window less the row's 16 dp margins", () => {
+    expect(barWidthEstimate(360)).toBe(328);
+    expect(barWidthEstimate(0)).toBe(0);
   });
 
   it("waits for the row's measure before growing: a grow run while the bar is clipped to nothing is never seen (gate 5c)", () => {
