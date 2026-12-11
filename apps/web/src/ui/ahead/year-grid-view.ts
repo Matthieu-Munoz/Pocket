@@ -76,6 +76,11 @@ export type GridCell = {
 export type GridRow = {
   key: string;
   kind: "group" | "line" | "unplanned" | "total";
+  /**
+   * A line under its group's subtotal row (indented). False for the rest,
+   * and for the line of a group shown as that line alone (_Sorties_).
+   */
+  nested: boolean;
   label: string;
   avatar: { color: GroupColor; icon: string } | null;
   cells: GridCell[];
@@ -243,6 +248,8 @@ export function yearGridView(
   };
 
   const rows: GridRow[] = [];
+  // Groups shown as their one line: that line is a row of its own.
+  const shownAsLine = new Set<Id>();
   for (const row of merged) {
     const group = row.groupId ? groups.get(row.groupId) : undefined;
     const line = row.lineId ? lines.get(row.lineId) : undefined;
@@ -250,7 +257,10 @@ export function yearGridView(
       // A group with one line of the same name shows only the line.
       const own = linesOfGroup(row.groupId);
       const only = own.length === 1 ? lines.get(own[0]?.lineId as Id) : null;
-      if (only && group && only.name === group.name) continue;
+      if (only && group && only.name === group.name) {
+        shownAsLine.add(group.id);
+        continue;
+      }
     }
     const label =
       row.kind === "unplanned"
@@ -327,6 +337,11 @@ export function yearGridView(
     rows.push({
       key: rowKey(row),
       kind: row.kind,
+      nested:
+        row.kind === "line" &&
+        row.groupId !== null &&
+        groups.has(row.groupId) &&
+        !shownAsLine.has(row.groupId),
       label,
       avatar:
         row.kind !== "unplanned" && group
@@ -339,6 +354,7 @@ export function yearGridView(
   rows.push({
     key: "total",
     kind: "total",
+    nested: false,
     label: GRID_COPY.total,
     avatar: null,
     cells: cols.map((c) => totalCell(c, currentYear)),

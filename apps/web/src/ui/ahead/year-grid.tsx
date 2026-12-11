@@ -105,7 +105,7 @@ export function YearGrid({ view }: { view: YearGridView }) {
         <span
           className={cx(
             "relative flex items-center gap-2",
-            row.kind === "line" && "ps-4",
+            row.nested && "ps-4",
             TOOLTIP_TRIGGER,
           )}
         >
