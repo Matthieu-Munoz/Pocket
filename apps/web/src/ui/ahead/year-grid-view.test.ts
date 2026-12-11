@@ -206,3 +206,35 @@ describe("gridKey", () => {
     expect(gridKey({ row: 0, column: 0 }, "a", false, size)).toBeNull();
   });
 });
+
+describe("yearGridView: the timeline stops 12 months ahead", () => {
+  // Today 15 janvier 2027: janvier 2027 is current, so the grid runs to
+  // janvier 2028 although GET ahead/year 2028 returns all of 2028.
+  const today = "2027-01-15" as IsoDate;
+  const jan = buildMonthInput(W, "2027-01" as MonthKey);
+  const later: AheadYearResponse[] = [2026, 2027, 2028].map((year) => ({
+    year,
+    columns: yearGridColumns(jan, year, today),
+    rows: yearGrid(jan, year, today),
+  }));
+  const grid = yearGridView(later, {
+    groups: jan.groups,
+    lines: jan.lines,
+    closes: jan.closes,
+  });
+
+  it("columns from juillet 2026 to janvier 2028, 12 after the current one", () => {
+    expect(grid.columns[grid.current]?.month).toBe("2027-01");
+    expect(grid.columns[0]?.month).toBe("2026-07");
+    expect(grid.columns.at(-1)?.month).toBe("2028-01");
+    expect(grid.columns.length - 1 - grid.current).toBe(12);
+    expect(grid.years.at(-1)).toEqual({ year: 2028, span: 1 });
+  });
+
+  it("every row has one cell per column, in the same months", () => {
+    const months = grid.columns.map((c) => c.month);
+    for (const row of grid.rows) {
+      expect(row.cells.map((c) => c.month)).toEqual(months);
+    }
+  });
+});

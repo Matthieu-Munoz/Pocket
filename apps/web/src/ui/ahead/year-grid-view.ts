@@ -5,6 +5,7 @@
 // opens. Pure: the page passes the groups, lines and closes it read.
 import {
   type AheadYearResponse,
+  addMonths,
   type Cents,
   capitalize,
   formatMoney,
@@ -96,14 +97,20 @@ const rowKey = (r: Pick<YearGridRow, "kind" | "groupId" | "lineId">) =>
       : "unplanned";
 
 /**
- * The years' responses as one timeline: columns in order; each row once, a
- * row first seen in a later year placed after the row before it there.
+ * The years' responses as one timeline: columns in order, up to 12 months
+ * after the current one (GET ahead/year returns the whole last year); each
+ * row once, a row first seen in a later year placed after the row before it
+ * there, with one cell per column (empty where its year had no such row). A
+ * row whose figures all fall after the horizon is left out.
  */
 export function mergeYears(years: AheadYearResponse[]): {
   columns: YearGridColumn[];
   rows: YearGridRow[];
 } {
-  const columns = years.flatMap((y) => y.columns);
+  const all = years.flatMap((y) => y.columns);
+  const current = all.find((c) => c.status === "current");
+  const horizon = current ? addMonths(current.month, 12) : null;
+  const columns = horizon ? all.filter((c) => c.month <= horizon) : all;
   const order: string[] = [];
   const byKey = new Map<string, YearGridRow>();
   for (const y of years) {
@@ -121,7 +128,27 @@ export function mergeYears(years: AheadYearResponse[]): {
       }
     }
   }
-  return { columns, rows: order.map((k) => byKey.get(k) as YearGridRow) };
+  const rows = order.map((k) => byKey.get(k) as YearGridRow);
+  if (!horizon) return { columns, rows };
+  const hasFigure = (c: YearGridRow["cells"][number]) =>
+    c.planned !== null || c.actual !== null;
+  const aligned: YearGridRow[] = [];
+  for (const row of rows) {
+    const byMonth = new Map(row.cells.map((c) => [c.month, c]));
+    const cells = columns.map(
+      (col) =>
+        byMonth.get(col.month) ?? {
+          month: col.month,
+          planned: null,
+          actual: null,
+        },
+    );
+    const onlyBeyond =
+      !cells.some(hasFigure) &&
+      row.cells.some((c) => c.month > horizon && hasFigure(c));
+    if (!onlyBeyond) aligned.push({ ...row, cells });
+  }
+  return { columns, rows: aligned };
 }
 
 const euro = (cents: Cents | null) =>
