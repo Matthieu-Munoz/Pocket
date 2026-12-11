@@ -700,11 +700,11 @@ Principle 8: overspending is information, not an alarm. Uses [Line progress](com
 
 | Situation                           | Visual                                                                                                                | Copy                                                                   |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Line over its monthly plan          | Progress bar full in the group accent up to the plan mark, then `pocket.over` stripes on `pocket.overTrack` beyond it | _20 € de plus que prévu_ (replaces the _sur 60 €_ text)                |
-| Weekly line over this week's amount | Same, on the weekly bar                                                                                               | _8 € de plus cette semaine_                                            |
-| Line exactly on plan                | Full bar, no stripes                                                                                                  | _Tout est dépensé_                                                     |
+| Line over its monthly plan          | Progress bar full in the group accent up to a taller plan mark, then the overspend segment beyond it: the ink hatch (`pocket.over` on `pocket.overTrack`), taller than the bar; the tag `+20 €` before _sur 60 €_ | _20 € de plus que prévu_ under the bar, in ink at weight 600 after a hatch swatch |
+| Weekly line over this week's amount | Same, on the weekly bar; the tag `+8 €` before _sur 35 €_                                                             | _8 € de plus cette semaine_                                            |
+| Line exactly on plan                | Full bar, no hatch, no tag                                                                                            | _Tout est dépensé_                                                     |
 | _Reste à dépenser_ at zero          | The highlighter fades out; figure in ink                                                                              | _Plus rien à dépenser jusqu’au 4 janvier._                             |
-| _Reste à dépenser_ negative         | No highlighter; figure in ink with `−`                                                                                | _48 € de plus que le plan ce mois-ci._ + _Prendre sur une autre ligne_ |
+| _Reste à dépenser_ negative         | A hatched swipe (`pocket.onBrand` stripes and outline) replaces the yellow one; figure in `pocket.onBrand` with `−`   | _48 € de plus que le plan ce mois-ci._ (weight 600) + _Prendre sur une autre ligne_ |
 
 Never: red, the `warning` icon, a dialog, a notification, a badge, a shake, the group color changing. The line's position in the list doesn't change either.
 
@@ -742,7 +742,7 @@ Edge cases:
 
 ### Accessibility
 
-Overspend is stated in the line's description (_Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu._), never conveyed by the stripes alone. Each source's spoken label says what it does (_ne change pas le reste à dépenser_ / _augmente le reste à dépenser_), and the button label carries the full action.
+Overspend is stated in the line's description (_Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu._), never conveyed by the hatch alone. Each source's spoken label says what it does (_ne change pas le reste à dépenser_ / _augmente le reste à dépenser_), and the button label carries the full action.
 
 ---
 

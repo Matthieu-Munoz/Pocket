@@ -202,17 +202,17 @@ On a wrapped hero (see shrink-to-fit) the swipe covers both lines as one block.
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Positive               | `785,65 €` in `pocket.onHeroSwipe`                                                                                      | yes   | [Summary figures](#summary-figures)                                                                                                                                                                                                                            |
 | Zero                   | `0,00 €` in `pocket.onBrand`, on the card                                                                               | none  | _Plus rien à dépenser jusqu’au 4 janvier._ then summary figures at `0,00 €`                                                                                                                                                                                    |
-| Negative               | `−48,00 €` (real minus) in `pocket.onBrand`, on the card                                                                | none  | _48 € de plus que le plan ce mois-ci._ and the text button _Prendre sur une autre ligne_ (`pocket.onBrand` label) ([Move money sheet](#move-money-sheet)); summary figures hidden                                                                              |
+| Negative               | `−48,00 €` (real minus) in `pocket.onBrand`, on the hatched swipe                                                       | hatched | _48 € de plus que le plan ce mois-ci._ (`pocket.onBrand`, weight 600) and the text button _Prendre sur une autre ligne_ (`pocket.onBrand` label) ([Move money sheet](#move-money-sheet)); summary figures hidden                                               |
 | Closed past month      | label _Reste du mois_, the snapshot leftover in `pocket.onBrand`                                                        | none  | status line _Clôturé, envoyé à la poche Voyage_, then the text button _Voir la clôture_ (`pocket.onBrand` label)                                                                                                                                               |
-| Past month, not closed | label _Reste à dépenser_, the figure as of the month's last day in `pocket.onBrand`                                     | none  | the text button _Clôturer novembre_ (`pocket.onBrand` label) in place of the summary figures. Negative: the state sentence _48 € de plus que le plan en novembre._ above it, and no _Prendre sur une autre ligne_ (closing the month is where it gets covered) |
+| Past month, not closed | label _Reste à dépenser_, the figure as of the month's last day in `pocket.onBrand`                                     | none; hatched when negative | the text button _Clôturer novembre_ (`pocket.onBrand` label) in place of the summary figures. Negative: the figure on the hatched swipe, the state sentence _48 € de plus que le plan en novembre._ (`pocket.onBrand`, weight 600) above the button, and no _Prendre sur une autre ligne_ (closing the month is where it gets covered) |
 | Future month           | label _Marge prévue_, figure in **pencil** on the card (slanted, `pocket.brandPencil`, weight −50 on the hero instance) | none  | the text button _Voir les mois à venir_ (`pocket.onBrand` label)                                                                                                                                                                                               |
 | Loading, no cache      | the card, with a skeleton block the size of the figure in `pocket.onBrand` at 12%, `corner.small`                       | none  | skeleton                                                                                                                                                                                                                                                       |
 
-Removing the swipe is the whole overspend signal on the hero: the figure then sits in `pocket.onBrand` directly on the blue card. No stripes, no red, no icon ([../02-color.md](../02-color.md#the-highlighter-where-its-allowed)).
+**The hatched swipe (negative).** Below zero the yellow swipe is replaced by a hatched swipe of the same shape, extent, corners and −2° tilt, measured from the digits the same way: `pocket.onBrand` stripes at 38% opacity, 2.5dp wide every 7dp, 45° (bottom-left to top-right), straight on the blue card, inside a 2dp `pocket.onBrand` outline at 55%. The figure `−48,00 €` sits on it in `pocket.onBrand`. It is the overspend hatch of [Line progress](#line-progress) redrawn for the brand surface, so a negative hero reads as over at arm's length and in greyscale, and the yellow keeps meaning money left. No red, no warm accent, no icon ([../02-color.md](../02-color.md#the-highlighter-where-its-allowed)). Zero keeps no swipe at all: nothing is over. A past month that isn't closed and is negative gets the same hatched swipe; positive, it has none (the yellow marks the current month only). High contrast: the hatch and outline use the high-contrast `onPrimary` at the same opacities.
 
 **Buttons on the card.** The card is a brand surface, so the only button it holds is a text button with its label, icon and state layer in `pocket.onBrand` (6.5:1 light, 7.2:1 dark), the web focus ring in `pocket.onBrand` too ([pocket-controls.md](pocket-controls.md#on-a-brand-surface)): _Prendre sur une autre ligne_, _Voir la clôture_, _Clôturer novembre_, _Voir les mois à venir_. Never a primary, secondary or tonal button: an _Encre_ pill on the _Encre_ card is 1:1 and invisible, and a pill on the brand surface is the "blue everywhere" the rebrand rules out (D24). At most one button on the card, under the figure or the state sentence, aligned like them (centered on Android, start on web).
 
-**Tokens.** Card `pocket.brand`. Label `labelLarge`, `pocket.onBrand`. Figure `amount.hero` (Android 64/68, web 88/92, wght 600, `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5%), cents `amount.heroCents` (50%, wght 500). Space: `space.10` above the card (measured from the [Home banner](#home-banner)'s bottom when one shows), `space.2` label to swipe, `space.5` swipe to summary figures or to the state sentence. State sentences (zero, negative) and the closed-month status line: `bodyLarge`, `pocket.brandPencil`, centered on Android, left aligned on web. Android uses `PocketHero-SemiBold` and `PocketHero-Medium`.
+**Tokens.** Card `pocket.brand`. Label `labelLarge`, `pocket.onBrand`. Figure `amount.hero` (Android 64/68, web 88/92, wght 600, `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5%), cents `amount.heroCents` (50%, wght 500). Space: `space.10` above the card (measured from the [Home banner](#home-banner)'s bottom when one shows), `space.2` label to swipe, `space.5` swipe to summary figures or to the state sentence. The zero sentence and the closed-month status line: `bodyLarge`, `pocket.brandPencil`; the negative sentences (_48 € de plus que le plan ce mois-ci._, _… en novembre._): `bodyLarge` at weight 600 in `pocket.onBrand`. All centered on Android, left aligned on web. Android uses `PocketHero-SemiBold` and `PocketHero-Medium`.
 
 **Shrink-to-fit.** Measure at full size. If the figure plus the swipe's overhang is wider than the card's content width, step the size down 2sp at a time to the floor (44sp Android, 56px web). If it still doesn't fit, the `,cents €` part moves to a second line, right-aligned under the euros, keeping its half size. Never truncate, never ellipsize. Font scaling applies first (nonlinear, the hero is already large), then shrink-to-fit; the card grows taller rather than letting a digit leave the swipe.
 
@@ -221,7 +221,7 @@ Removing the swipe is the whole overspend signal on the hero: the figure then si
 **Behavior and motion.**
 
 - **The number settles** after you log, edit, delete or validate something: digit columns roll like an odometer inside the swipe, rightmost first, `stagger-digit` apart, on `spring.spatial.default` (the one number allowed a small overshoot); the swipe follows the number's width with `spring.standard.spatial.fast` (no overshoot) and is never redrawn. A sync that changes the figure cross-fades it instead. Full choreography in [06-motion-haptics.md](../06-motion-haptics.md#the-signature-moment-the-number-settles).
-- Crossing to zero or below: the swipe fades out (`spring.effects.slow`) and the digits turn `pocket.onBrand`; the sentence fades in. Crossing back above zero: the swipe draws in left to right.
+- Crossing to zero: the swipe fades out (`spring.effects.slow`) and the digits turn `pocket.onBrand`; the sentence fades in. Crossing below zero: the yellow swipe cross-fades into the hatched one (`spring.effects.slow`), same shape, nothing redrawn. Crossing back above zero: the yellow swipe draws in left to right.
 - Changing month: the figure cross-fades, it does not roll. The swipe appears only on the current month.
 - Arrival (opening Home): the swipe draws in left to right once, as a clip growing from its start edge, never a horizontal scale ([Screen arrival](../06-motion-haptics.md#screen-arrival)); the digits don't roll; values refreshed afterwards cross-fade in place.
 - Tap: opens the breakdown sheet _D’où vient ce chiffre_ (web: a popover anchored to the figure). The label and figure are a button for that reason, with a 48dp minimum target. The card itself doesn't press down: it is a surface, not a button.
@@ -234,12 +234,12 @@ Removing the swipe is the whole overspend signal on the hero: the figure then si
 - One focusable element with role _button_ and the heading level from the screen spec. Label: _Reste à dépenser : 785 euros 65, jusqu’au 4 janvier._ Hint: _Voir le détail_.
 - Negative: _Reste à dépenser : moins 48 euros. 48 euros de plus que le plan ce mois-ci._ Zero: _Reste à dépenser : 0 euro. Plus rien à dépenser jusqu’au 4 janvier._ Future: _Marge prévue pour janvier : 582 euros 35, prévu._
 - A polite live region announces the new value once after a change, not each digit of the roll.
-- The card and the swipe are decorative: hidden from accessibility services. The swipe's meaning (positive) is also in the number and the absence of the overspend sentence.
+- The card and the swipe, yellow or hatched, are decorative: hidden from accessibility services. The swipe's meaning (positive or over) is also in the number, its minus sign and the overspend sentence.
 - Contrast: digits on the swipe 13.3:1 in light and dark; `pocket.onBrand` on the card 6.5:1 / 7.2:1; `pocket.brandPencil` 5.0:1 / 5.5:1 ([../10-accessibility.md](../10-accessibility.md#color-and-contrast)).
 
 **Do.** Keep exactly one hero in the app, and the card the screen's only brand surface. Keep the cents visible even at `,00` so the width doesn't jump as you spend.
 
-**Don't.** Add a ring, chart, or trend arrow around the hero ([08-data-viz.md](../08-data-viz.md#inventory) rules out a ring). Let a digit touch the blue. Use the dark olive highlighter for the swipe. Put the card on a base or give it a shadow. Animate the hero when nothing changed.
+**Don't.** Add a ring, chart, or trend arrow around the hero ([08-data-viz.md](../08-data-viz.md#inventory) rules out a ring). Let a digit touch the blue (the hatched swipe follows the same rule). Tint the hatched swipe red or warm. Use the dark olive highlighter for the swipe. Put the card on a base or give it a shadow. Animate the hero when nothing changed.
 
 ---
 
@@ -280,16 +280,18 @@ Android (centered, two columns, space.6 between)     Web (left aligned, one line
 
 **Purpose.** The bar under a spending line: how much of the plan is used, and by how much it went over.
 
-**Why custom.** M3's linear progress indicator is a loading control (and the Expressive one is wavy); Pocket's bar is data with a plan mark, overspend stripes, a rollover marker and a changing scale.
+**Why custom.** M3's linear progress indicator is a loading control (and the Expressive one is wavy); Pocket's bar is data with a plan mark, an overspend hatch, a rollover marker and a changing scale.
 
 **Anatomy.**
 
 ```
 Under plan        ████████████████░░░░░░░░░░░░░░░░     fill = spent / planned
 At plan           ████████████████████████████████
-Over plan         ███████████████████████│╱╱╱╱╱╱╱╱     scale = spent; tick at the plan
+Over plan         ███████████████████████┃▐╱╱╱╱╱╱╱▌    scale = spent; the plan mark (14dp) at the
+                                                       plan, then the hatched segment, 10dp tall
+                                                       on the 6dp bar (2dp past it above and below)
 Rollover          ██████████░░░░░░░░░░░░░╎░░░░░░░░     ╎ = where the carried amount starts
-Zero plan, spent  │╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱     everything is over
+Zero plan, spent  ┃▐╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱▌     everything is over: all segment
 Zero plan, none   ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     empty track, sentence says why
 ```
 
@@ -300,8 +302,8 @@ Zero plan, none   ░░░░░░░░░░░░░░░░░░░░�
 | Height               | 6dp (`size.progressBar`), `corner.full`                                                                                                               |
 | Track                | `surfaceContainerHigh`                                                                                                                                |
 | Fill                 | the line's group `accent`                                                                                                                             |
-| Plan mark            | 2dp wide, 10dp tall (2dp above and below the bar), `onSurface`, `corner.full`                                                                         |
-| Overspend segment    | `pocket.over` stripes on `pocket.overTrack`: 45° (bottom-left to top-right), 1.5dp lines, 4dp spacing                                                 |
+| Plan mark            | `size.planMark`: 2dp wide, 14dp tall (4dp above and below the bar), `onSurface`, `corner.full`, with a 1.5dp halo in the page colour (`surface`) so it stays visible against the hatch |
+| Overspend segment    | `size.progressOver`: 10dp tall (2dp above and below the bar), centred on the bar; square on its plan-mark side, round (`corner.full`) at its end. The ink hatch: `pocket.over` stripes on `pocket.overTrack`, 45° (bottom-left to top-right; `135deg` as a CSS gradient), 2dp lines every 5dp |
 | Rollover marker      | 1dp gap in the track at the carried-amount boundary (planned before carry ÷ track), with a 2dp × 10dp tick in `pocket.pencilLine` centered on the gap |
 | Minimum visible fill | 6dp (a 1 € expense on a 500 € line still shows a dot)                                                                                                 |
 
@@ -314,22 +316,22 @@ Zero plan, none   ░░░░░░░░░░░░░░░░░░░░�
 **Rules.**
 
 - **Under or at plan**: the track is the plan; the fill is spent ÷ planned.
-- **Over plan (scale rule)**: when spent > planned, the full track becomes the _spent_ amount. The plan mark sits at planned ÷ spent; the fill runs to the mark; stripes run from the mark to the end. So the further over, the further left the mark moves, and the bar never grows past its row. The mark never sits closer than 8dp to the start, so a line 10 times over still shows its mark (this minimum applies only when there is a plan; see zero plan below).
+- **Over plan (scale rule)**: when spent > planned, the full track becomes the _spent_ amount. The plan mark sits at planned ÷ spent; the fill runs to the mark; the overspend segment runs from the mark to the end, taller than the bar. So the further over, the further left the mark moves, and the bar never grows past its row. The mark never sits closer than 8dp to the start, so a line 10 times over still shows its mark (this minimum applies only when there is a plan; see zero plan below).
 - **Rollover**: when a carry raised this month's plan (Cadeaux 120 € + 30 € = 150 €), the track is the whole 150 € and the marker (gap and tick) sits at 120 ÷ 150. A negative carry (overspend carried in) lowers the plan and shows no marker; the row's text says it (_30 € en moins, reportés de novembre_).
-- **Zero plan** (an override to 0, or a once line not in this month): spent > 0 draws the whole bar as stripes with the plan mark at the very start (0dp: there is no plan, so the 8dp minimum doesn't apply), and the row says _38 € de plus que prévu_; nothing spent draws the empty track, and the row says _Rien de prévu ce mois-ci_.
+- **Zero plan** (an override to 0, or a once line not in this month): spent > 0 draws the whole bar as the overspend segment, round at both ends, with the plan mark at the very start (0dp: there is no plan, so the 8dp minimum doesn't apply), and the row shows the tag `+38 €` before _sur 0 €_ and says _38 € de plus que prévu_; nothing spent draws the empty track, and the row says _Rien de prévu ce mois-ci_.
 - Group colors identify, they never rate: the fill color doesn't change when the line is over.
 
-**States.** Default; over (stripes); loading (track only, no fill, no animation); future month (no bar at all: a future month has nothing spent, rows show _155 € prévus_); closed month (final values, no animation).
+**States.** Default; over (the hatched segment); loading (track only, no fill, no animation); future month (no bar at all: a future month has nothing spent, rows show _155 € prévus_); closed month (final values, no animation).
 
-**Motion.** Length changes use the **standard** spring (`MotionScheme.standard()`, spatial default): a bar must never visibly pass its true value. Going over: the fill reaches the plan, the mark appears, then the stripes slide in from the mark. Bars grow from zero with [screen arrival](../06-motion-haptics.md#screen-arrival) (Home included, `stagger-list` per row), never on a sync or a refresh, where they cross-fade to their new length. Reduced motion: instant.
+**Motion.** Length changes use the **standard** spring (`MotionScheme.standard()`, spatial default): a bar must never visibly pass its true value. Going over: the fill reaches the plan, the mark appears, then the hatched segment slides in from the mark. Bars grow from zero with [screen arrival](../06-motion-haptics.md#screen-arrival) (Home included, `stagger-list` per row), never on a sync or a refresh, where they cross-fade to their new length. Reduced motion: instant.
 
-**Platform notes.** Android: `View` track and fill; stripes and hatch as a `react-native-svg` pattern. Web: one element with the fill as a child and the stripes as a repeating linear gradient, or inline SVG. High contrast: stripes use `outline`; forced colors: stripes become `CanvasText`.
+**Platform notes.** Android: `View` track and fill; the overspend hatch as a `react-native-svg` pattern. Web: one element with the fill as a child and the hatch as a repeating linear gradient, or inline SVG. The segment and the mark reach past the 6dp bar; nothing may clip them. High contrast: `pocket.over` is already the high-contrast `onSurface` (black or white); forced colors: the hatch becomes `CanvasText`.
 
-**Accessibility.** The bar is not its own focus stop: the row's label carries the values ([10-accessibility.md](../10-accessibility.md#structure)). It still exposes progress semantics to the row (value and range in euros, never a bare percentage), so TalkBack's progress reading matches the sentence. Overspend never relies on the stripes alone: the plan mark, the sentence _20 € de plus que prévu_ and the spoken label all say it.
+**Accessibility.** The bar is not its own focus stop: the row's label carries the values ([10-accessibility.md](../10-accessibility.md#structure)). It still exposes progress semantics to the row (value and range in euros, never a bare percentage), so TalkBack's progress reading matches the sentence. Overspend never relies on the hatch alone: the taller segment and plan mark, the row's `+20 €` tag, the sentence _20 € de plus que prévu_ and the spoken label all say it.
 
 **Do.** Keep every bar in a list on the same left edge and width so they compare.
 
-**Don't.** Turn the fill red, orange or grey when over. Show a percentage instead of euros. Put a bar on an income line or an unplanned row.
+**Don't.** Turn the fill red, orange or grey when over, or draw the hatch in a warm color. Show a percentage instead of euros. Put a bar on an income line or an unplanned row. Clip the segment or the mark to the bar's 6dp.
 
 ---
 
@@ -337,17 +339,18 @@ Zero plan, none   ░░░░░░░░░░░░░░░░░░░░�
 
 **Purpose.** One budget line in a list: what it is, how much is spent or due against the plan, and what to do about it.
 
-**Why custom.** M3 list items have no slot for a paired real/planned amount, a progress bar, an overspend sentence with an action and a weekly reading; composing them in a native list item would fight its fixed layout.
+**Why custom.** M3 list items have no slot for a paired real/planned amount with an overspend tag, a progress bar, an overspend sentence with an action and a weekly reading; composing them in a native list item would fight its fixed layout.
 
 **Anatomy (Android, Home, monthly line).**
 
 ```
 ┌──────────────────────────────────────────────┐
 │ (◎)  Sorties                        80,00 €  │  name bodyLarge; real amount amount.body ink
-│                                     sur 60 €  │  plan: amount.small, pencil
-│      ████████████████████│╱╱╱╱╱╱╱            │  Line progress
-│      20 € de plus que prévu                   │  bodyMedium, pocket.over
-│      Prendre sur une autre ligne              │  text button, primary
+│                            [+20 €] sur 60 €  │  tag: amount.small 600, pocket.over on
+│                                              │  surfaceContainerHigh; plan: amount.small, pencil
+│      ███████████████████┃▐╱╱╱╱╱╱▌            │  Line progress, with its overspend segment
+│      ▨ 20 € de plus que prévu                │  hatch swatch; bodyMedium 600, pocket.over
+│      Prendre sur une autre ligne             │  text button, primary
 └──────────────────────────────────────────────┘
 ```
 
@@ -373,8 +376,8 @@ Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligne
 
 | Variant                       | Where                    | Trailing                                                                                                     | Below the name                                                                                                                                                                                                        |
 | ----------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spending, monthly             | Home, check-in           | real `amount.body` ink + _sur 60 €_ `amount.small` pencil                                                    | bar, state sentence                                                                                                                                                                                                   |
-| Spending, weekly              | Home, check-in           | this week's real + _sur 35 €_                                                                                | _Cette semaine_, weekly bar, month line                                                                                                                                                                               |
+| Spending, monthly             | Home, check-in           | real `amount.body` ink + _sur 60 €_ `amount.small` pencil; over, the `+20 €` tag before _sur 60 €_           | bar, state sentence                                                                                                                                                                                                   |
+| Spending, weekly              | Home, check-in           | this week's real + _sur 35 €_; over its week, the `+8 €` tag before _sur 35 €_                               | _Cette semaine_, weekly bar, month line                                                                                                                                                                               |
 | Dated (bill, income, savings) | Plan, line detail        | planned, pencil, until settled; then real, ink                                                               | [Schedule summary](#schedule-summary) or settled date                                                                                                                                                                 |
 | Plan                          | Plan list                | planned for the month shown, pencil: a weekly line shows its monthly total (_155 €_ for Courses in December) | [Schedule summary](#schedule-summary); a weekly line shows _35 € par semaine_ with `view_week` instead, which carries the frequency; one with a day shows _35 € chaque mercredi_ (and its total, _140 €_ in December) |
 | Plan, web                     | Plan list on web (dense) | as Plan: planned for the month shown, pencil                                                                 | nothing: one 56px line, 32px avatar, the name then the [Schedule summary](#schedule-summary) inline in `bodyMedium` pencil, the amount trailing; the whole row is the target (at least 48px)                          |
@@ -387,7 +390,7 @@ Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligne
 | Under plan                                       | default                                                                                                                                                                                              |
 | Exactly at plan                                  | sentence _Tout est dépensé_ in `bodyMedium`, `onSurfaceVariant`                                                                                                                                      |
 | Nothing spent                                    | trailing _Rien dépensé_ in `bodyMedium` pencil color (not slanted: it's words), plan under it; empty track                                                                                           |
-| Over                                             | stripes, sentence _20 € de plus que prévu_ (`pocket.over`), action _Prendre sur une autre ligne_. Weekly line over its week: _8 € de plus cette semaine_                                             |
+| Over                                             | the overspend segment ([Line progress](#line-progress)); the **tag** `+20 €` before _sur 60 €_; the **sentence** _20 € de plus que prévu_ led by its hatch swatch; the action _Prendre sur une autre ligne_. Weekly line over its week: tag `+8 €` before _sur 35 €_, sentence _8 € de plus cette semaine_. Zero plan: `+38 €` before _sur 0 €_. No color change on the avatar, the fill or the real amount |
 | Rollover                                         | `redo` icon 18dp after the planned amount (_sur 150 €_ ⟲); meta _dont 30 € reportés de novembre_                                                                                                     |
 | Due (dated, automatic off, due today or overdue) | trailing pencil amount, meta _À valider_ then `schedule`; on Home such lines appear as [Upcoming rows](#upcoming-row) instead                                                                        |
 | Settled (dated)                                  | trailing real in ink; meta _Prélevé le 5 déc._ (bill), _Reçu le 5 déc._ (income), _Versé le 5 déc._ (savings)                                                                                        |
@@ -396,7 +399,7 @@ Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligne
 | Selected (web list-detail)                       | `secondaryContainer` row background, `onSecondaryContainer` text; its inset focus ring is `onSecondaryContainer`                                                                                     |
 | Loading                                          | skeleton: 40dp circle and two `surfaceContainerHigh` bars, `corner.small`, static                                                                                                                    |
 
-**Tokens.** Row padding `space.4` horizontal, `space.3` vertical; avatar 40dp, `space.4` to the text; bar starts at the text's left edge; `space.2` between text and bar, `space.2` bar to sentence. Min height 72dp (two-line), 88dp with a bar or an over-plan action (the _Plan, web_ variant is a one-line 56px row with a 32px avatar); these are minimums and the row grows to fit its sentence, action and font scale. Hairline dividers: none on Home (whitespace between rows is `space.2`); 1dp `pocket.divider` inset 72dp in Plan's long lists.
+**Tokens.** Row padding `space.4` horizontal, `space.3` vertical; avatar 40dp, `space.4` to the text; bar starts at the text's left edge; `space.2` between text and bar, `space.2` bar to sentence. Over plan: the tag is `amount.small` at weight 600 in `pocket.over` on `surfaceContainerHigh`, `corner.small`, padding 1dp × 6dp, `space.1half` before _sur 60 €_ on the trailing column's second line; the sentence is `bodyMedium` at weight 600 in `pocket.over`, led by a 12dp hatch swatch (the bar's hatch, 3dp corners) `space.2` before the words, which ties it to the bar. Min height 72dp (two-line), 88dp with a bar or an over-plan action (the _Plan, web_ variant is a one-line 56px row with a 32px avatar); these are minimums and the row grows to fit its sentence, action and font scale. Hairline dividers: none on Home (whitespace between rows is `space.2`); 1dp `pocket.divider` inset 72dp in Plan's long lists.
 
 **Behavior.** Tap: Activity filtered to the line for the month (Home), or the line editor (Plan). The action button is its own target. Plan rows on web support drag to reorder with _Monter_ / _Descendre_ menu equivalents ([10-accessibility.md](../10-accessibility.md#touch-and-pointer)). Order is plan order, never by how full a line is, so the eye finds _Courses_ in the same place every time.
 
@@ -404,7 +407,7 @@ Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligne
 
 **Accessibility.** One focus stop, one sentence:
 
-- _Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu._ Custom action: _Prendre sur une autre ligne_.
+- _Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu._ Custom action: _Prendre sur une autre ligne_. The `+20 €` tag and the swatch are not spoken separately: the label already says it.
 - _Courses, cette semaine 22 euros dépensés sur 35 prévus, reste 13 euros. Ce mois-ci 64 euros 30 sur 155 prévus._
 - _Carburant, 50 euros dépensés sur 80 prévus, reste 30 euros._
 - _Coiffeur, rien dépensé sur 25 euros prévus._
@@ -413,7 +416,7 @@ Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligne
 
 **Do.** Keep the action in the row only when the line is over. Keep real before planned.
 
-**Don't.** Reorder rows by usage. Collapse the overspend sentence into an icon. Use a card per line.
+**Don't.** Reorder rows by usage. Collapse the overspend sentence into an icon, or drop it because the tag is there. Use a card per line.
 
 ---
 
@@ -1241,7 +1244,7 @@ Montants en €, arrondis à l’euro
 | Before Pocket's first month | not shown (the timeline starts there)                                                                                     |
 | Line not active that month  | empty                                                                                                                     |
 
-All figures use the `euro` cents mode (rounded, no `€`); the caption above the grid says _Montants en €, arrondis à l’euro_. Exact values are in the tooltip. A real figure above its planned one makes the comparison without any color: the eye reads `141` over `150`.
+All figures use the `euro` cents mode (rounded, no `€`); the caption above the grid says _Montants en €, arrondis à l’euro_. Exact values are in the tooltip. A real figure above its planned one makes the comparison without any color: the eye reads `141` over `150`. A cell whose real is over its plan adds the overspend mark (Markers, below).
 
 **Markers.**
 
@@ -1252,6 +1255,7 @@ All figures use the `euro` cents mode (rounded, no `€`); the caption above the
 | `edit_calendar` 18px after a cell's real figure | `onSurfaceVariant`                                                                                                                                                                 | that cell's figure changed after close (its tooltip adds _Modifié après clôture_) |
 | Current month header                            | the month label with the highlighter behind it: the [Hero amount](#hero-amount) geometry scaled to `labelLarge` (4px overhang, `corner.extraSmall` start, full end, −1°)           | today's month; the grid's one highlight                                           |
 | Override                                        | 6px right triangle in the cell's top-right corner, `pocket.pencilLine`                                                                                                             | _Montant différent pour février_                                                  |
+| Over plan                                       | a 4px band of the overspend hatch (`pocket.over` on `pocket.overTrack`, 2px lines every 5px) under the cell's figures, and the real figure at weight 600. Built after Phase 5 lands | real over planned (the tooltip and the accessible name say _… de plus que prévu_) |
 
 **Tokens.** Rows 48px (`size.yearGridRow`: two-line cells, `amount.small` over `amount.caption` plus padding don't fit 40px), cell padding `space.1` vertical and `space.2` horizontal. 1px `outlineVariant` between month columns, none between rows; rows alternate `surfaceContainerLowest` / `surface` only above 20 rows ([05-shape-elevation.md](../05-shape-elevation.md#borders-and-dividers)). Sticky first column `pocket.object` (light `surfaceContainerLowest`, dark `surfaceContainer`); header and totals rows `surface`, turning `surfaceContainer` when content scrolls under them. Page width: the wide page (max 1440px); the grid scrolls horizontally inside its own container, never the page.
 
@@ -1267,7 +1271,7 @@ All figures use the `euro` cents mode (rounded, no `€`); the caption above the
 
 **Do.** Keep real above planned in every cell that has both.
 
-**Don't.** Put a planned and a real figure in the same style, ever. Color cells by over/under. Make cells editable inline in v1.
+**Don't.** Put a planned and a real figure in the same style, ever. Color cells by over/under (the over mark is the ink hatch and the weight, never a color). Make cells editable inline in v1.
 
 ---
 
@@ -1285,6 +1289,8 @@ Android
      prévu 150 €          8,70 € de moins que prévu
 (◎)  Cadeaux                               90,00 €
      prévu 120 €          ⟲ 30 € reportés sur décembre
+(◎)  Électricité                           71,20 €
+     prévu 68 € [+3,20 €]  3,20 € de plus que prévu
 
 Web (columns)
  Ligne        Réel        Prévu       Différence
@@ -1300,7 +1306,7 @@ Web (columns)
 
 | Case                             | Words                                                          |
 | -------------------------------- | -------------------------------------------------------------- |
-| Real > planned                   | _2,30 € de plus que prévu_                                     |
+| Real > planned                   | _2,30 € de plus que prévu_, and the `+2,30 €` tag after _prévu_ |
 | Real < planned                   | _8,70 € de moins que prévu_                                    |
 | Equal                            | _Comme prévu_                                                  |
 | Nothing spent on a spending line | _Rien dépensé_                                                 |
@@ -1310,15 +1316,15 @@ Web (columns)
 
 Income uses the same words (_12 € de plus que prévu_ on a salary is good news, said the same calm way). The difference is computed exactly and shown with cents when it has them.
 
-**Tokens.** Real `amount.body` ink; _prévu 150 €_ `bodyMedium` with the amount in pencil; difference `bodyMedium`, `onSurfaceVariant` (overspend wording in `pocket.over`, which is the same tone: no emphasis by color). Rows grouped under [Group headers](#group-header) (progress variant, real and planned group totals). Row min 72dp.
+**Tokens.** Real `amount.body` ink; _prévu 150 €_ `bodyMedium` with the amount in pencil; difference `bodyMedium`, `onSurfaceVariant`, and overspend wording in `pocket.over` (ink: a tone step, never a color). A line over its plan adds the [Line row](#line-row)'s `+3,20 €` tag (same tokens) `space.1half` after the planned amount (web: in the _Prévu_ column, after the figure). The tag is built after Phase 5 lands. Rows grouped under [Group headers](#group-header) (progress variant, real and planned group totals). Row min 72dp.
 
 **States.** Default; changed after close (a line whose real figure moved after closing shows `edit_calendar` and the old figure in the tooltip/detail); pressed / focused.
 
 **Behavior.** Tap: Activity filtered to that line and month. Rows slide in with the step (shared axis X); no bar animation.
 
-**Accessibility.** _Courses, 141 euros 30 dépensés, 150 prévus, 8 euros 70 de moins que prévu._ _Cadeaux, 90 euros dépensés, 120 prévus, 30 euros reportés sur décembre._
+**Accessibility.** _Courses, 141 euros 30 dépensés, 150 prévus, 8 euros 70 de moins que prévu._ _Cadeaux, 90 euros dépensés, 120 prévus, 30 euros reportés sur décembre._ The tag is not spoken on its own: the difference already says it.
 
-**Don't.** Show a percentage. Use stripes or bars here. Sort by the size of the difference (plan order keeps the review predictable).
+**Don't.** Show a percentage. Use a hatch or bars here (the tag is the one overspend mark). Sort by the size of the difference (plan order keeps the review predictable).
 
 ---
 
