@@ -533,11 +533,11 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 
 #### App update (Android)
 
-Approved 11 December 2026 (Phase 6 plan, Open questions 2).
+Approved 11 December 2026 (Phase 6 plan, Open questions 2). The dialog's second line was reworded the same day to stay true once the data lives on the phone (local-first): _Tes données sont conservées._
 
 | Where                      | French                                                                                                                                                      |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Launch dialog              | _Nouvelle version de Pocket_ / _Elle s’installe par-dessus l’actuelle. Tes données restent sur le serveur._ / _Installer_, _Plus tard_                      |
+| Launch dialog              | _Nouvelle version de Pocket_ / _Elle s’installe par-dessus l’actuelle. Tes données sont conservées._ / _Installer_, _Plus tard_                             |
 | Version row (_Réglages_)   | _Pocket [version] ([build])_; under it _À jour_ or _Nouvelle version disponible_; action _Rechercher une mise à jour_, or _Installer_ when one is available |
 | Manual check, nothing new  | snackbar _Pocket est à jour._                                                                                                                               |
 | Downloading                | _Téléchargement… [n] %_                                                                                                                                     |

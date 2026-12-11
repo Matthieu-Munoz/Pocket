@@ -1129,11 +1129,11 @@ Pocket is installed from its own APK (`/pocket.apk`), so it updates itself: no s
 
 ### Flow
 
-1. A newer build at launch: the dialog _Nouvelle version de Pocket_ / _Elle s’installe par-dessus l’actuelle. Tes données restent sur le serveur._ with _Installer_ and _Plus tard_. _Plus tard_ is remembered for that build: the dialog comes back for the next one, and the version row keeps _Nouvelle version disponible_ with _Installer_.
+1. A newer build at launch: the dialog _Nouvelle version de Pocket_ / _Elle s’installe par-dessus l’actuelle. Tes données sont conservées._ with _Installer_ and _Plus tard_. _Plus tard_ is remembered for that build: the dialog comes back for the next one, and the version row keeps _Nouvelle version disponible_ with _Installer_.
 2. _Installer_ downloads the APK into the app's cache, with _Téléchargement… [n] %_ under the version row (the dialog closes; the rest of the app stays usable).
 3. Pocket checks the file's SHA-256 against the record. A mismatch deletes the file and shows _Le fichier reçu ne correspond pas à la version publiée. Rien n’a été installé._ with _Réessayer_.
 4. Android may need Pocket to be allowed to install apps: _Autorise Pocket à installer des applis pour finir la mise à jour._ with _Ouvrir les réglages_; back from the system page, the install goes on.
-5. Pocket hands the file to Android's installer, which asks the owner to confirm. The new version replaces the old one; the queue and the cache survive, and the server keeps the data.
+5. Pocket hands the file to Android's installer, which asks the owner to confirm. The new version replaces the old one and keeps the app's data (the queue and the cache).
 
 Other outcomes: a failed download shows _Le téléchargement n’a pas abouti._ with _Réessayer_; a manual check with nothing new shows the snackbar _Pocket est à jour._; offline, the version row's action is disabled with _Disponible en ligne_. Queued operations are not lost by an update, but Pocket tries to send them before the download starts.
 

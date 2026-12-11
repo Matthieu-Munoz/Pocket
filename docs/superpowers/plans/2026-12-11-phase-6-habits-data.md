@@ -97,15 +97,15 @@ Each had a recommendation; the plan is written with it.
 1. **Archived pots.** A pot can be archived (`POST pots/[id]/archive`), but no list shows archived pots and there is no way back. Recommended: _Comptes archivés_ lists archived pots under their account (or under the archived account), each with _Désarchiver_; a new `POST pots/[id]/unarchive` (Task K1), built by api-habits, web-settings and mobile-settings. Alternative: leave archived pots unreachable in v1.
 2. **The update's strings** (new in 09-content, Task K2), as recommended:
 
-   | Where                      | French                                                                                                                                 |
-   | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-   | Launch dialog              | _Nouvelle version de Pocket_ / _Elle s’installe par-dessus l’actuelle. Tes données restent sur le serveur._ / _Installer_, _Plus tard_ |
-   | _Réglages_' version row    | _Pocket [version] ([build])_; under it _À jour_ or _Nouvelle version disponible_; action _Rechercher une mise à jour_ / _Installer_    |
-   | Manual check, nothing new  | snackbar _Pocket est à jour._                                                                                                          |
-   | Downloading                | _Téléchargement… [n] %_                                                                                                                |
-   | Download failed            | _Le téléchargement n’a pas abouti._ / _Réessayer_                                                                                      |
-   | Check failed               | _Le fichier reçu ne correspond pas à la version publiée. Rien n’a été installé._ / _Réessayer_                                         |
-   | Install permission missing | _Autorise Pocket à installer des applis pour finir la mise à jour._ / _Ouvrir les réglages_                                            |
+   | Where                      | French                                                                                                                              |
+   | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+   | Launch dialog              | _Nouvelle version de Pocket_ / _Elle s’installe par-dessus l’actuelle. Tes données sont conservées._ / _Installer_, _Plus tard_     |
+   | _Réglages_' version row    | _Pocket [version] ([build])_; under it _À jour_ or _Nouvelle version disponible_; action _Rechercher une mise à jour_ / _Installer_ |
+   | Manual check, nothing new  | snackbar _Pocket est à jour._                                                                                                       |
+   | Downloading                | _Téléchargement… [n] %_                                                                                                             |
+   | Download failed            | _Le téléchargement n’a pas abouti._ / _Réessayer_                                                                                   |
+   | Check failed               | _Le fichier reçu ne correspond pas à la version publiée. Rien n’a été installé._ / _Réessayer_                                      |
+   | Install permission missing | _Autorise Pocket à installer des applis pour finir la mise à jour._ / _Ouvrir les réglages_                                         |
 
    _Plus tard_ means: not asked again at launch for that build; _Réglages_ still offers it.
 
@@ -265,7 +265,19 @@ The owner answered the six open questions with every recommendation and said "St
 
 ## Orchestrator, between waves
 
-After 6a merges (api-export before apk-update for `publish-apk.sh`): check the phone's check-in figures against the server on the seed (one subagent, a verdict only); confirm the stubs' interfaces the 6b lanes code against (`RemindersSection`, `VersionRow` now real); write _Outcome of wave 6a_.
+### Local-first changes (11 December, coordinator, owner-approved)
+
+The owner plans local-first storage with end-to-end encryption and an optional Cloud Sync after Phase 6 and before Phase 7 (`docs/superpowers/specs/2026-12-11-local-first-e2ee-design.md` on branch `claude/plan-local-first-e2ee-34a45d`, not merged). The server will then stop reading budget data, so Phase 6 keeps its logic where the clients can reuse it. Wave 6a was already running when the request came, so the orchestrator applies 1, 2 and the bug at the merge:
+
+1. **Export builders are pure functions in `packages/shared`** (the data in, the JSON and the CSV zip's files out); the routes only load the data and call them. At api-export's merge, the builders move out of `services/export.ts` with their tests.
+2. **The closed-month edit log's rule is a pure function in `packages/shared`** (which rows a write into a closed month logs), called by the transactions service. At api-habits' merge.
+3. **The update dialog no longer says the data is on the server:** _Elle s’installe par-dessus l’actuelle. Tes données sont conservées._ (09-content, settings.md, patterns.md changed on `phase-6`; apk-update's `ui/update.ts` follows at its merge).
+4. `weekReview`, `checkInWeek` and `checkInBanner` stay in `packages/shared` (already planned).
+5. The Phase 6 APK is the last one installed by hand: apk-update ships in 6a, so the build the owner installs at the ship (once, because of the new signing key) carries the in-app update.
+
+- **Bug (before this phase):** `apps/mobile/src/data/device.ts` drops `unreadableCount`, so unreadable queue rows never reach the sync status. mobile-habits-data owns the file; fixed at its merge, with a test.
+
+After 6a merges (api-export before apk-update for `publish-apk.sh`), with the local-first changes above applied at each merge: check the phone's check-in figures against the server on the seed (one subagent, a verdict only); confirm the stubs' interfaces the 6b lanes code against (`RemindersSection`, `VersionRow` now real); write _Outcome of wave 6a_.
 
 ## Lane web-checkin (wave 6b)
 
