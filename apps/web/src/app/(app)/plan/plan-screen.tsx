@@ -48,7 +48,11 @@ import { InstalmentProgress } from "@/ui/plan/instalment-progress";
 import { LineEditor } from "@/ui/plan/line-editor";
 import { emptyLineForm, lineFormFromLine } from "@/ui/plan/line-form";
 import { LineRow } from "@/ui/plan/line-row";
-import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
+import {
+  focusableRowIds,
+  neighbourAfterRemoval,
+  nextRowId,
+} from "@/ui/plan/list-nav";
 import { OverridesSection } from "@/ui/plan/overrides-section";
 import { BandHeading, NoLineSelected } from "@/ui/plan/plan-band";
 import {
@@ -274,12 +278,10 @@ export function PlanScreen(props: PlanScreenProps) {
     go(href({ line: made.bill.id }));
   };
 
-  // ---- the list's rows, in reading order (expanded groups only) ----
+  // ---- the list's rows, in reading order (expanded and one-row groups) ----
 
   const selectedId = selection?.kind === "line" ? selection.line.id : null;
-  const rowIds = view.groups.flatMap(({ group, rows }) =>
-    collapsed.has(group.id) ? [] : rows.map((r) => r.line.id),
-  );
+  const rowIds = focusableRowIds(view.groups, collapsed) as Id[];
   const activeId =
     (active && rowIds.includes(active) ? active : null) ??
     (selectedId && rowIds.includes(selectedId) ? selectedId : null) ??

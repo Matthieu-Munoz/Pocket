@@ -11,6 +11,7 @@ import {
   type MonthStartRule,
   monthWords,
   OVERRIDE_EXTRA_PLACEHOLDER,
+  occursIn,
   overrideAmountLabel,
   overrideMonths,
   overrideResult,
@@ -53,6 +54,44 @@ export function overrideMonthChoices(
     closedMonths.map((month) => ({ month, reopenedAt: null })),
   );
   return months.includes(selected) ? months : [...months, selected].sort();
+}
+
+/**
+ * Keeps the months the line falls in (`occursIn`): elsewhere the engine plans
+ * 0 before it looks at an override, so one there would change nothing. The
+ * sheet opens on `selected` when the line falls in it, else on its next due
+ * month among them (Assurance auto from décembre: juillet 2027), else its
+ * last one. A line due in none of them keeps `selected` alone.
+ */
+export function dueMonths(
+  line: Line,
+  months: readonly MonthKey[],
+  selected: MonthKey,
+): { months: MonthKey[]; opensOn: MonthKey } {
+  const due = months.filter((m) => occursIn(line, m));
+  if (due.includes(selected)) return { months: due, opensOn: selected };
+  const opensOn = due.find((m) => m > selected) ?? due.at(-1);
+  return opensOn
+    ? { months: due, opensOn }
+    : { months: [selected], opensOn: selected };
+}
+
+/**
+ * _Changer pour un mois_'s months for a line: the open months
+ * (`overrideMonthChoices`, P16) it falls in, and the one it opens on.
+ */
+export function overrideSheetMonths(
+  line: Line,
+  today: IsoDate,
+  rules: MonthStartRule[],
+  closedMonths: readonly MonthKey[],
+  selected: MonthKey,
+): { months: MonthKey[]; opensOn: MonthKey } {
+  return dueMonths(
+    line,
+    overrideMonthChoices(today, rules, closedMonths, selected),
+    selected,
+  );
 }
 
 /**
@@ -191,7 +230,8 @@ export function OverridesSection({
         rules={rules}
         months={
           today && rules
-            ? overrideMonthChoices(today, rules, closedMonths, opensOn)
+            ? overrideSheetMonths(line, today, rules, closedMonths, opensOn)
+                .months
             : undefined
         }
         onClose={() => setOpen(false)}
@@ -255,20 +295,31 @@ function OverrideSheet({
   const formId = `${uid}-form`;
   const formRef = useRef<HTMLFormElement>(null);
   const invalid = useInvalidSubmit();
-  const [m, setM] = useState<MonthKey>(month);
+  const pool = months
+    ? months.map((value) => ({
+        value,
+        label: capitalize(formatMonth(value, "long")),
+      }))
+    : overrideMonthOptions(current, month);
+  // From Plan, only the months the line falls in, opening on the next one
+  // (an override elsewhere changes nothing); fixed, the month as given.
+  const offered = fixed
+    ? { months: pool.map((o) => o.value), opensOn: month }
+    : dueMonths(
+        line,
+        pool.map((o) => o.value),
+        month,
+      );
+  const start = offered.opensOn;
+  const [m, setM] = useState<MonthKey>(start);
   const [amount, setAmount] = useState<Cents | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
-  const options = months
-    ? months.map((value) => ({
-        value,
-        label: capitalize(formatMonth(value, "long")),
-      }))
-    : overrideMonthOptions(current, month);
-  const dirty = m !== month || amount !== null;
+  const options = pool.filter((o) => offered.months.includes(o.value));
+  const dirty = m !== start || amount !== null;
   const close = () => (dirty ? setConfirmLeave(true) : onClose());
   useDialogGuard(formRef, open && dirty && !saving, () =>
     setConfirmLeave(true),

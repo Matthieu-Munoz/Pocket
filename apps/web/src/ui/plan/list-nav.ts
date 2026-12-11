@@ -33,3 +33,22 @@ export function neighbourAfterRemoval(
   if (i < 0) return null;
   return ids[i + 1] ?? ids[i - 1] ?? null;
 }
+
+/**
+ * The rows the list keys reach, in reading order: a collapsed group's rows
+ * leave it, but a one-row group always shows its row (no header, no
+ * chevron: audit P4), so it stays even when its id is in the collapsed set.
+ */
+export function focusableRowIds(
+  groups: readonly {
+    group: { id: string };
+    rows: readonly { line: { id: string } }[];
+  }[],
+  collapsed: ReadonlySet<string>,
+): string[] {
+  return groups.flatMap(({ group, rows }) =>
+    collapsed.has(group.id) && rows.length !== 1
+      ? []
+      : rows.map((r) => r.line.id),
+  );
+}

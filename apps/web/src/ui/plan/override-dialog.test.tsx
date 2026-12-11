@@ -2,7 +2,11 @@ import type { IsoDate, Line, MonthKey } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { OverrideDialog, overrideMonthChoices } from "./overrides-section";
+import {
+  OverrideDialog,
+  overrideMonthChoices,
+  overrideSheetMonths,
+} from "./overrides-section";
 
 const DEC = "2026-12" as MonthKey;
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
@@ -108,5 +112,65 @@ describe("overrideMonthChoices (audit P16)", () => {
     expect(choices[0]).toBe("2026-12");
     expect(choices).toHaveLength(12);
     expect(choices).not.toContain("2026-11");
+  });
+});
+
+// A month the line doesn't fall in: the engine ignores an override there
+// (plannedAmount is 0 before it looks), so the sheet neither opens on one
+// nor offers one.
+describe("the sheet's months: only those the line falls in", () => {
+  const assurance = exampleWorld.lines.find(
+    (l) => l.name === "Assurance auto",
+  ) as Line;
+  const today = "2026-12-10" as IsoDate;
+  const closed = exampleWorld.closes.map((c) => c.month);
+
+  it("Assurance auto from décembre: opens on juillet 2027, its only month", () => {
+    const { months, opensOn } = overrideSheetMonths(
+      assurance,
+      today,
+      exampleWorld.rules,
+      closed,
+      DEC,
+    );
+    expect(opensOn).toBe("2027-07");
+    expect(months).toEqual(["2027-07"]);
+  });
+
+  // Plan's Section hands the sheet décembre and the open months (P16): the
+  // sheet itself opens on juillet 2027 and offers no other month.
+  it("its strip reads juillet 2027's 350 €, never 0 € in décembre", () => {
+    const html = render(false, assurance, {
+      months: overrideMonthChoices(today, exampleWorld.rules, closed, DEC),
+    });
+    const text = footer(html);
+    expect(text).toContain("Assurance auto : 350 € en juillet 2027");
+    expect(text).not.toContain("décembre");
+    expect(
+      [...monthSelect(html).matchAll(/<option value="([^"]+)"/g)].map(
+        (m) => m[1],
+      ),
+    ).toEqual(["2027-07"]);
+  });
+
+  it("a monthly line opens on the month shown, all twelve months offered", () => {
+    const { months, opensOn } = overrideSheetMonths(
+      loyer,
+      today,
+      exampleWorld.rules,
+      closed,
+      DEC,
+    );
+    expect(opensOn).toBe(DEC);
+    expect(months).toHaveLength(12);
+  });
+
+  it("without a month list (no rules), the sheet offers due months only", () => {
+    const html = render(false, assurance, { rules: undefined });
+    const values = [
+      ...monthSelect(html).matchAll(/<option value="([^"]+)"/g),
+    ].map((m) => m[1]);
+    expect(values.every((v) => v?.endsWith("-07"))).toBe(true);
+    expect(footer(html)).not.toMatch(/: 0 € en/);
   });
 });

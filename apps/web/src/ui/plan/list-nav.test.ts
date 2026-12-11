@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { neighbourAfterRemoval, nextRowId } from "./list-nav";
+import { focusableRowIds, neighbourAfterRemoval, nextRowId } from "./list-nav";
 
 const ids = ["a", "b", "c"];
 
@@ -32,5 +32,42 @@ describe("neighbourAfterRemoval (patterns § List-detail, Rules)", () => {
     expect(neighbourAfterRemoval(ids, "c")).toBe("b");
     expect(neighbourAfterRemoval(["a"], "a")).toBeNull();
     expect(neighbourAfterRemoval(ids, "z")).toBeNull();
+  });
+});
+
+describe("focusableRowIds (R32 roving focus, audit P4)", () => {
+  const group = (id: string, ...rows: string[]) => ({
+    group: { id },
+    rows: rows.map((r) => ({ line: { id: r } })),
+  });
+  const groups = [
+    group("courses", "courses-1"),
+    group("sorties", "sorties-1"),
+    group("transport", "carburant", "navigo"),
+  ];
+
+  it("every row in reading order, none collapsed", () => {
+    expect(focusableRowIds(groups, new Set())).toEqual([
+      "courses-1",
+      "sorties-1",
+      "carburant",
+      "navigo",
+    ]);
+  });
+
+  it("a collapsed group's rows leave the order", () => {
+    expect(focusableRowIds(groups, new Set(["transport"]))).toEqual([
+      "courses-1",
+      "sorties-1",
+    ]);
+  });
+
+  // A one-row group has no chevron and always shows its row: an id left in
+  // pocket.plan.collapsed (from before P4, or a month with more rows) must
+  // not take it out of ↑/↓.
+  it("a one-row group stays in the order even when its id is collapsed", () => {
+    const ids = focusableRowIds(groups, new Set(["sorties"]));
+    expect(ids).toEqual(["courses-1", "sorties-1", "carburant", "navigo"]);
+    expect(nextRowId(ids, "courses-1", "ArrowDown")).toBe("sorties-1");
   });
 });
