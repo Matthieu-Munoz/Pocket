@@ -126,6 +126,18 @@ describe("SegmentedButtons", () => {
       expect(s).toContain("focus-inset");
   });
 
+  it("in dark the selected segment is tonal, secondaryContainer, its ring too; high contrast keeps primaryContainer (P13)", () => {
+    const dark = "dark:not-contrast-more:";
+    expect(segment(true)).toContain(`${dark}bg-secondary-container`);
+    expect(segment(true)).toContain(`${dark}text-on-secondary-container`);
+    expect(segment(true)).toContain(
+      `${dark}focus-visible:outline-on-secondary-container`,
+    );
+    // Light (and high contrast) unchanged.
+    expect(segment(true)).toMatch(/(?:^|\s|")bg-primary-container\b/);
+    expect(segment(false)).not.toContain("secondary-container");
+  });
+
   it("keeps each segment at least 96px wide (intrinsic on web)", () => {
     for (const s of [segment(true), segment(false)]) {
       expect(s).toContain("min-w-24");

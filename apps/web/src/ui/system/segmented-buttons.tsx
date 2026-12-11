@@ -32,11 +32,12 @@ export type SegmentedButtonsProps<V extends string> = {
 /**
  * One choice among two or three short options, side by side
  * (pocket-controls § Segmented buttons): a white pill split in segments, the
- * selected one `primaryContainer` with a check. Radio-group semantics: one
- * tab stop, arrow keys move the selection. No base. Segments are as wide as
- * their content (96px minimum); the fill fades with effects-fast and the
- * check enters by widening its segment (spatial-fast); reduced motion: the
- * check cross-fades, no width change (06-motion § Selected segment).
+ * selected one `primaryContainer` (in dark `secondaryContainer`, P13) with a
+ * check. Radio-group semantics: one tab stop, arrow keys move the
+ * selection. No base. Segments are as wide as their content (96px minimum);
+ * the fill fades with effects-fast and the check enters by widening its
+ * segment (spatial-fast); reduced motion: the check cross-fades, no width
+ * change (06-motion § Selected segment).
  */
 export function SegmentedButtons<V extends string>({
   label,
@@ -92,6 +93,11 @@ export function SegmentedButtons<V extends string>({
               checked
                 ? "bg-primary-container text-on-primary-container focus-visible:outline-on-primary-container"
                 : "text-on-surface",
+              // P13: dark's primaryContainer is a saturated brand blue, the
+              // loudest thing on Plan; dark draws the selection tonal, as
+              // Android does (selection-look). High contrast keeps it.
+              checked &&
+                "dark:not-contrast-more:bg-secondary-container dark:not-contrast-more:text-on-secondary-container dark:not-contrast-more:focus-visible:outline-on-secondary-container",
             )}
           >
             {option.icon ? (
