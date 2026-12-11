@@ -90,6 +90,21 @@ serves at `/pocket.apk`. The folder is created by `setup-vps.sh` and by the
 script; it must exist before the web container starts, or Docker creates it
 owned by root and uploads fail. Until an APK is published, `/pocket.apk` is a 404.
 
+The app updates itself from that file (patterns.md § App update (Android)): it
+reads the release record served at `/api/app/release`, offers a build whose
+version code is higher than its own, downloads `/pocket.apk`, checks its
+SHA-256 against the record and hands it to Android's installer. So:
+
+- the script sets the version code to the number of commits on the built
+  commit (`POCKET_VERSION_CODE=$(git rev-list --count HEAD)`, read by
+  `apps/mobile/app.config.ts`), and refuses any APK, built or given, whose
+  version code is lower than the published record's (`POCKET_RELEASE_URL`,
+  default `https://pocket.matthieu-mnz.fr/api/app/release`; no record yet is
+  fine). Publish from `main` only: a side branch can have fewer commits;
+- every APK is signed with Pocket's release key (`POCKET_KEYSTORE`, above in
+  the script): Android installs an update only over an app signed with the same
+  key, so the key never changes.
+
 Each deploy, on the VPS:
 
 1. tags the images it is about to replace `pocket-web:previous` and
