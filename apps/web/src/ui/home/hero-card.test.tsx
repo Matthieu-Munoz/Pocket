@@ -1,4 +1,4 @@
-import type { HeroView } from "@pocket/shared";
+import type { HeroView, MonthKey } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { afterCloseHref } from "@/ui/activity/query";
@@ -19,6 +19,8 @@ const closed: HeroView = {
   hint: "",
 };
 
+const NOVEMBER = "2026-11" as MonthKey;
+
 const classesOf = (tag: string) =>
   (/class="([^"]*)"/.exec(tag)?.[1] ?? "").split(/\s+/);
 
@@ -27,13 +29,13 @@ describe("HeroCard's Modifié après clôture link (pocket-controls § On a bran
     <HeroCard
       view={closed}
       breakdown={null}
-      month="2026-11"
+      month={NOVEMBER}
       announcement=""
       onMove={() => {}}
       link={{ label: "Voir la clôture", href: "/close/2026-11" }}
     />,
   );
-  const href = afterCloseHref("2026-11").replaceAll("&", "&amp;");
+  const href = afterCloseHref(NOVEMBER).replaceAll("&", "&amp;");
   const tag =
     html.match(/<a [^>]*>/g)?.find((a) => a.includes(`href="${href}"`)) ?? "";
 
