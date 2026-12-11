@@ -7,6 +7,7 @@ import {
   type MonthClose,
   type MonthInfo,
   type MonthKey,
+  type PendingTransfer,
 } from "@pocket/shared";
 import {
   exampleIds,
@@ -260,6 +261,45 @@ describe("the closed summary's leftover line", () => {
       s(s(keptOrSentText({ ...close, leftoverChoice: { kind: "carry" } }, []))),
     ).toBe("Gardé pour décembre : 126,40 €");
     expect(keptOrSentText({ ...close, leftoverChoice: null }, [])).toBeNull();
+  });
+
+  it("closed again after a done transfer: Gardé pour décembre says only the difference", () => {
+    const sent = {
+      id: "01939a00-0000-7000-8000-0000000009f1" as Id,
+      createdAt: "2026-12-05T09:00:00.000Z",
+      updatedAt: "2026-12-07T09:00:00.000Z",
+      kind: "leftoverToPot" as const,
+      fromAccountId: null,
+      fromPotId: null,
+      toAccountId: null,
+      toPotId: P.voyage as Id,
+      amount: 10000 as Cents,
+      sourceTransactionId: null,
+      sourceMonth: NOV,
+      doneAt: "2026-12-07T09:00:00.000Z",
+      transferTransactionId: null,
+      deletedAt: null,
+    } as unknown as PendingTransfer;
+    const again = {
+      ...close,
+      closedAt: "2026-12-09T09:00:00.000Z",
+      leftoverChoice: { kind: "carry" as const },
+    };
+    // 126,40 − 100 already in Voyage.
+    expect(s(keptOrSentText(again, [], [sent]))).toBe(
+      "Gardé pour décembre : 26,40 €",
+    );
+    // Not done, deleted, another month's, or this close's own: not counted.
+    for (const other of [
+      { ...sent, doneAt: null },
+      { ...sent, deletedAt: "2026-12-08T09:00:00.000Z" },
+      { ...sent, sourceMonth: "2026-10" },
+      { ...sent, createdAt: "2026-12-09T09:00:00.000Z" },
+    ] as PendingTransfer[]) {
+      expect(s(keptOrSentText(again, [], [other]))).toBe(
+        "Gardé pour décembre : 126,40 €",
+      );
+    }
   });
 });
 

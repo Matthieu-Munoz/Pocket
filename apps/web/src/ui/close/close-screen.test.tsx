@@ -111,6 +111,34 @@ describe("closing novembre on the web (month-close.md § Web layout)", () => {
     expect(html).toContain("Clôturer novembre");
   });
 
+  it("compact uses the Android steps: one at a time, Continuer, the step in the header", () => {
+    const html = render(<CloseScreen data={openData(false)} />);
+    // Step 1 shows; the two others wait below medium, and show from medium.
+    const sections = [...html.matchAll(/<section[^>]*class="([^"]*)"/g)].map(
+      (m) => m[1] ?? "",
+    );
+    expect(sections).toHaveLength(3);
+    expect(sections[0]).toMatch(/(^| )flex( |$)/);
+    for (const later of sections.slice(1)) {
+      expect(later).toMatch(/(^| )hidden( |$)/);
+      expect(later).toContain("medium:flex");
+    }
+    // Continuer ends every step but the last, compact only.
+    const next = [
+      ...html.matchAll(
+        /<button[^>]*class="([^"]*)"[^>]*>(?:<[^>]*>)*Continuer/g,
+      ),
+    ];
+    expect(next).toHaveLength(2);
+    for (const button of next) expect(button[1]).toContain("medium:hidden");
+    // The step indicator under the title, compact only (spoken in each h2).
+    expect(html).toMatch(
+      /<p[^>]*aria-hidden="true"[^>]*class="[^"]*medium:hidden[^"]*"[^>]*>Étape 1 sur 3<\/p>/,
+    );
+    // No back arrow on the first step.
+    expect(html).not.toContain('aria-label="Retour"');
+  });
+
   it("no pots: Mettre dans une poche disabled, Crée d’abord une poche, Créer une poche", () => {
     const html = render(<CloseScreen data={openData(true, [])} />);
     expect(html).toMatch(/<input[^>]*disabled=""[^>]*value="pot"/);
@@ -144,6 +172,7 @@ describe("a closed month's summary (month-close.md § Closed month summary)", ()
     pots: [voyage],
     close,
     lateChange: -1200,
+    transfers: [],
     latestClosed,
   });
 
@@ -156,5 +185,19 @@ describe("a closed month's summary (month-close.md § Closed month summary)", ()
     expect(html).toContain("126,40 €");
     expect(html).toContain(">Différence</th>");
     expect(html).toContain('aria-label="Plus d’options"');
+  });
+
+  it("compact: the difference under the line's name, no Différence column (Close line row)", () => {
+    const html = render(<ClosedSummary data={data(NOV)} />);
+    expect(html).toMatch(
+      /<th scope="col" class="[^"]*max-medium:hidden[^"]*">Différence<\/th>/,
+    );
+    // Under Électricité's name, compact only; its own column from medium.
+    expect(html).toMatch(
+      /Électricité<\/a><span class="[^"]*medium:hidden[^"]*">(<[^>]*>)*3,20 € de plus que prévu/,
+    );
+    expect(html).toMatch(
+      /<td class="[^"]*max-medium:hidden[^"]*">(<[^>]*>)*3,20 € de plus que prévu/,
+    );
   });
 });

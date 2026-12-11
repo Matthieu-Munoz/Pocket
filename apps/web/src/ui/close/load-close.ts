@@ -13,6 +13,7 @@ import {
   type MonthKey,
   type MonthStartRule,
   monthKeySchema,
+  type PendingTransfer,
   potAvailable,
 } from "@pocket/shared";
 import { io } from "next/cache";
@@ -24,6 +25,7 @@ import { listLines } from "@/server/services/lines";
 import { getMonthSummary, listMonths } from "@/server/services/months";
 import { listPots } from "@/server/services/pots";
 import { getSettingsResponse } from "@/server/services/settings";
+import { allPendingTransfers } from "@/server/services/transfers";
 import { serverToday } from "@/server/today";
 import { type ClosePot, potsLastUsedFirst } from "./close-view";
 
@@ -54,6 +56,8 @@ export type CloseData =
       kind: "closed";
       close: MonthClose;
       lateChange: number | null;
+      /** The month's leftover transfers, done ones too: what was kept. */
+      transfers: PendingTransfer[];
       /** The latest closed month: only it can be reopened. */
       latestClosed: MonthKey;
     });
@@ -99,7 +103,10 @@ export async function loadClose(param: string): Promise<CloseData> {
     const summary = await getMonthSummary(db, month, today);
     if (!summary.close) return { kind: "notFound" };
     // Names of pots archived since still read in the summary's status.
-    const archivedPots = await listPots(db, { archived: true });
+    const [archivedPots, transfers] = await Promise.all([
+      listPots(db, { archived: true }),
+      allPendingTransfers(db),
+    ]);
     return {
       kind: "closed",
       month,
@@ -116,6 +123,7 @@ export async function loadClose(param: string): Promise<CloseData> {
       ],
       close: summary.close,
       lateChange: summary.lateChange,
+      transfers: transfers.filter((t) => t.sourceMonth === month),
       latestClosed: closed.sort().at(-1) ?? month,
     };
   }

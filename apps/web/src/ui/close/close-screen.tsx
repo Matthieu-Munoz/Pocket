@@ -33,10 +33,13 @@ import {
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
+import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import {
   CLOSE_TEXT,
   closeAction,
@@ -102,14 +105,65 @@ export function closeFirstProps(month: OpenData["month"], first: string) {
   };
 }
 
-function Header({ title, sub }: { title: React.ReactNode; sub: string }) {
+function Header({
+  title,
+  sub,
+  step = null,
+  onBack = null,
+}: {
+  title: React.ReactNode;
+  sub: string;
+  /** Compact: _Étape 2 sur 3_ under the title (each h2 speaks its own). */
+  step?: string | null;
+  /** Compact, past the first step: back to the previous one. */
+  onBack?: (() => void) | null;
+}) {
   return (
-    <header className="flex flex-col gap-1">
-      <h1 className="flex items-center gap-2 text-headline-large text-on-surface">
-        {title}
-      </h1>
-      <p className="text-body-medium text-on-surface-variant">{sub}</p>
+    <header className="flex items-start gap-1">
+      {onBack ? (
+        <span className="-ms-3 medium:hidden">
+          <IconButton icon="arrow_back" label="Retour" onClick={onBack} />
+        </span>
+      ) : null}
+      <span className="flex min-w-0 flex-col gap-1">
+        <h1 className="flex items-center gap-2 text-headline-large text-on-surface">
+          {title}
+        </h1>
+        {step ? (
+          <p
+            aria-hidden
+            className="text-label-medium text-on-surface-variant medium:hidden"
+          >
+            {step}
+          </p>
+        ) : null}
+        <p className="text-body-medium text-on-surface-variant">{sub}</p>
+      </span>
     </header>
+  );
+}
+
+/**
+ * Compact uses the Android steps (month-close.md § Web layout): one section
+ * at a time, the others hidden below medium; from medium every section
+ * shows, one scrolling page.
+ */
+function stepClass(shown: boolean, gap: string) {
+  return cx("flex-col", gap, shown ? "flex" : "hidden", "medium:flex");
+}
+
+/** _Continuer_: the next step, compact only (primary, Medium, full width). */
+function NextStep({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      variant="primary"
+      size="medium"
+      fullWidth
+      className="mt-2 medium:hidden"
+      onClick={onClick}
+    >
+      {CLOSE_TEXT.next}
+    </Button>
   );
 }
 
@@ -154,6 +208,24 @@ export function CloseScreen({ data }: { data: OpenData }) {
   };
   const stepLabel = (name: string) =>
     `Étape ${steps.indexOf(name) + 1} sur ${steps.length}`;
+  // Compact: the step on screen (a resolved step 1 drops out: stay in range).
+  const [stepAt, setStepAt] = useState(0);
+  const current = Math.min(stepAt, steps.length - 1);
+  const showStep = (index: number) => {
+    setStepAt(index);
+    const name = steps[index];
+    const id =
+      name === CLOSE_TEXT.steps.due
+        ? headingIds.due
+        : name === CLOSE_TEXT.steps.lines
+          ? headingIds.lines
+          : headingIds.leftover;
+    requestAnimationFrame(() => {
+      document.getElementById(id)?.focus();
+      window.scrollTo({ top: 0 });
+    });
+  };
+  const shown = (name: string) => steps.indexOf(name) === current;
 
   const close = async () => {
     let leftoverChoice: LeftoverChoiceValue | null = null;
@@ -190,7 +262,12 @@ export function CloseScreen({ data }: { data: OpenData }) {
 
   return (
     <ClosePage>
-      <Header title={closeTitle(month)} sub={formatRange(preview.range)} />
+      <Header
+        title={closeTitle(month)}
+        sub={formatRange(preview.range)}
+        step={`Étape ${current + 1} sur ${steps.length}`}
+        onBack={current > 0 ? () => showStep(current - 1) : null}
+      />
 
       {preview.unresolved.length > 0 ? (
         <DueSection
@@ -198,12 +275,14 @@ export function CloseScreen({ data }: { data: OpenData }) {
           id={headingIds.due}
           step={stepLabel(CLOSE_TEXT.steps.due)}
           onChanged={refresh}
+          className={stepClass(shown(CLOSE_TEXT.steps.due), "gap-3")}
+          next={<NextStep onClick={() => showStep(current + 1)} />}
         />
       ) : null}
 
       <section
         aria-labelledby={headingIds.lines}
-        className="flex flex-col gap-3"
+        className={stepClass(shown(CLOSE_TEXT.steps.lines), "gap-3")}
       >
         <StepTitle
           id={headingIds.lines}
@@ -216,11 +295,12 @@ export function CloseScreen({ data }: { data: OpenData }) {
             {CLOSE_TEXT.firstMonth}
           </p>
         ) : null}
+        <NextStep onClick={() => showStep(current + 1)} />
       </section>
 
       <section
         aria-labelledby={headingIds.leftover}
-        className="flex flex-col gap-4"
+        className={stepClass(shown(CLOSE_TEXT.steps.leftover), "gap-4")}
       >
         <StepTitle
           id={headingIds.leftover}
@@ -261,6 +341,7 @@ export function CloseScreen({ data }: { data: OpenData }) {
             writes
             loading={closing}
             disabled={!online}
+            className="max-medium:w-full"
             onClick={() => void close()}
           >
             {closeAction(month)}
@@ -282,7 +363,11 @@ function StepTitle({
   name: string;
 }) {
   return (
-    <h2 id={id} className="text-title-large text-on-surface">
+    <h2
+      id={id}
+      tabIndex={-1}
+      className="text-title-large text-on-surface focus:outline-none"
+    >
       <span className="sr-only">{`${step} : `}</span>
       {name}
     </h2>
@@ -327,11 +412,16 @@ function DueSection({
   id,
   step,
   onChanged,
+  className,
+  next,
 }: {
   data: OpenData;
   id: string;
   step: string;
   onChanged: () => void;
+  className: string;
+  /** Compact: _Continuer_ to the next step. */
+  next: React.ReactNode;
 }) {
   const snackbar = useSnackbar();
   const online = useOnline();
@@ -391,7 +481,7 @@ function DueSection({
 
   const left = remainingNotCounted(items.length);
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
+    <section aria-labelledby={id} className={className}>
       <StepTitle id={id} step={step} name={CLOSE_TEXT.steps.due} />
       <p className="text-body-medium text-on-surface-variant">
         {CLOSE_TEXT.dueBody}
@@ -471,6 +561,7 @@ function DueSection({
       {left ? (
         <p className="text-body-medium text-on-surface-variant">{left}</p>
       ) : null}
+      {next}
       <ValidateDialog
         target={validating}
         today={data.today}
@@ -504,7 +595,7 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
   const [reopening, setReopening] = useState(false);
   const table = closeTable(close.snapshot, data.lines, month);
   const late = lateChangeNote(data.lateChange);
-  const where = keptOrSentText(close, data.pots);
+  const where = keptOrSentText(close, data.pots, data.transfers);
   const latest = data.latestClosed === month;
 
   const reopen = async () => {
@@ -550,7 +641,10 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
           }
           sub={closedOnText(close)}
         />
-        <Menu items={items} label={CLOSE_TEXT.more} />
+        {/* At the window's end edge: the tooltip opens end-aligned. */}
+        <span className={cx("shrink-0", TOOLTIPS_END)}>
+          <Menu items={items} label={CLOSE_TEXT.more} />
+        </span>
       </div>
       {late ? (
         <p className="-mt-4 flex items-center gap-1 text-label-small text-on-surface-variant">

@@ -28,6 +28,7 @@ export const CLOSE_TEXT = {
     unplanned: "Hors plan",
   },
   allLines: "Toutes les lignes",
+  next: "Continuer",
   asPlanned: "Comme prévu",
   nothingSpent: "Rien dépensé",
   firstMonth: "Inclut ce qui s’est passé avant Pocket.",

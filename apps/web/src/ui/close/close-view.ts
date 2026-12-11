@@ -22,6 +22,7 @@ import {
   type MonthStartRule,
   monthToClose,
   NBSP,
+  type PendingTransfer,
   partialCoverText,
   rolloverCarryText,
   type SnapshotLine,
@@ -317,6 +318,31 @@ export function explanation(
 // ---- the closed summary ----
 
 /**
+ * What earlier closes of the month moved, done and live, before this close:
+ * `leftoverToPot` (+), `coverFromPot` (−). The engine's `alreadySent`, as
+ * the close saw it.
+ */
+function sentBefore(
+  close: MonthClose,
+  transfers: readonly PendingTransfer[],
+): number {
+  let sent = 0;
+  for (const t of transfers) {
+    if (
+      t.sourceMonth !== close.month ||
+      t.doneAt === null ||
+      t.deletedAt !== null ||
+      t.createdAt >= close.closedAt
+    ) {
+      continue;
+    }
+    if (t.kind === "leftoverToPot") sent += t.amount;
+    else if (t.kind === "coverFromPot") sent -= t.amount;
+  }
+  return sent;
+}
+
+/**
  * Under _Reste du mois_ on a closed month: _Mis dans la poche Voyage_ (a
  * negative leftover: _Clôturé, couvert par la poche Voyage_), _Gardé pour
  * décembre : 126,40 €_; null without a choice (leftover 0).
@@ -324,11 +350,15 @@ export function explanation(
 export function keptOrSentText(
   close: MonthClose,
   pots: readonly { id: Id; name: string }[],
+  transfers: readonly PendingTransfer[] = [],
 ): string | null {
   const choice = close.leftoverChoice;
   if (!choice) return null;
   if (choice.kind === "carry") {
-    return `Gardé pour ${monthWord(addMonths(close.month, 1))}${NBSP}: ${formatMoney(close.snapshot.leftover, ALWAYS)}`;
+    // Closed again after an earlier close's transfer was done: only the
+    // difference was kept (_Déjà mis dans la poche Voyage_ when it closed).
+    const kept = close.snapshot.leftover - sentBefore(close, transfers);
+    return `Gardé pour ${monthWord(addMonths(close.month, 1))}${NBSP}: ${formatMoney(kept, ALWAYS)}`;
   }
   const pot = pots.find((p) => p.id === choice.potId);
   if (!pot) return null;
