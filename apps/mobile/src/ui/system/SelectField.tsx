@@ -4,7 +4,8 @@
 // cross-fades to `expand_less` instead). Pressing it opens Expo UI's native
 // dropdown menu (menus stay native and themed), anchored under the field and
 // as wide as it; the selected item sits on `secondaryContainer` with a
-// trailing `check`.
+// trailing `check`. Opening it puts the keyboard away, so it doesn't come
+// back for a text field above once the menu closes.
 import {
   Box,
   Icon as ComposeIcon,
@@ -20,7 +21,7 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { motion, size } from "@pocket/tokens";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -86,7 +87,13 @@ export function SelectField<V extends string>({
   return (
     <Pressable
       ref={focusTarget}
-      onPress={() => setOpen(true)}
+      onPress={() => {
+        // A text field above keeps its focus through the tap (the screens'
+        // keyboardShouldPersistTaps), and Android raises its keyboard again
+        // when the menu closes: put it away first.
+        Keyboard.dismiss();
+        setOpen(true);
+      }}
       disabled={disabled}
       accessibilityRole="combobox"
       accessibilityLabel={label}

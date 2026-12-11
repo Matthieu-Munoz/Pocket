@@ -8,8 +8,13 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { device, type HostNode, render, type Tree } from "@/test/native-host";
 
+/** The keyboard the field puts away before its menu opens. */
+const keyboard = vi.hoisted(() => ({ dismiss: vi.fn() }));
 vi.mock("react-native", () =>
-  import("@/test/native-host").then((m) => m.reactNative),
+  import("@/test/native-host").then((m) => ({
+    ...m.reactNative,
+    Keyboard: keyboard,
+  })),
 );
 vi.mock("react-native-reanimated", async () => {
   const { View, Text } = await import("@/test/native-host");
@@ -101,5 +106,30 @@ describe.each([1, 2])("The select field at font scale %s", (fontScale) => {
     );
     if (!chevron) throw new Error("no chevron");
     expect(tree.itemIn(box, chevron).style.flexShrink).toBe(0);
+  });
+});
+
+// Picking a month on _Mettre de côté_ brought the keyboard back: the scroll
+// view lets taps through to the field (keyboardShouldPersistTaps), so the
+// amount field kept its focus, and when the Compose menu closed Android
+// raised its keyboard again. Opening the menu puts the keyboard away.
+describe("Opening the select field", () => {
+  it("puts the keyboard away first", () => {
+    device.fontScale = 1;
+    keyboard.dismiss.mockClear();
+    const tree = render(
+      <SelectField
+        label="Mois"
+        value="2026-12"
+        options={[{ value: "2026-12", label: "Décembre" }]}
+        onChange={() => {}}
+      />,
+    );
+    const trigger = tree.nodes.find(
+      (n) => n.type === "Pressable" && n.props.accessibilityRole === "combobox",
+    );
+    if (!trigger) throw new Error("no trigger");
+    (trigger.props.onPress as () => void)();
+    expect(keyboard.dismiss).toHaveBeenCalledOnce();
   });
 });
