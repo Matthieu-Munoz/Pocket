@@ -34,8 +34,8 @@ import {
   POCKET_TIME_ZONE,
   parseIsoDate,
   type Reminders,
-  todayIn,
 } from "@pocket/shared";
+import { deviceToday } from "@/data/today";
 
 /** How many evenings ahead _Rappel du soir_ is scheduled (today included). */
 export const REMINDER_HORIZON_DAYS = 14;
@@ -223,7 +223,7 @@ export function wanted(
 ): PlannedNotification[] {
   if (state.permission !== "granted" || !state.setupDone) return [];
   if (state.rules.length === 0) return [];
-  const today = todayIn(POCKET_TIME_ZONE, now);
+  const today = deviceToday(now);
   const t = now.getTime();
   return [
     ...dailies(reminders, state, today, t),
