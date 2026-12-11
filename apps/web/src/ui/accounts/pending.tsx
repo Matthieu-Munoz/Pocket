@@ -1,17 +1,142 @@
 "use client";
 
-import { type Cents, SCHEMA_MESSAGES } from "@pocket/shared";
-import { useId, useState } from "react";
+import {
+  type Cents,
+  type IsoDate,
+  newId,
+  type PendingTransfer,
+  SCHEMA_MESSAGES,
+} from "@pocket/shared";
+import { useRouter } from "next/navigation";
+import { useId, useState, useTransition } from "react";
+import { api, apiErrorMessage } from "@/lib/api";
+import { refreshPendingBadge, showPendingBadge } from "@/ui/bars/pending-badge";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { MoneyField } from "@/ui/system/money-field";
-import type { PendingAvatar, PendingItem } from "./accounts-view";
+import { useSnackbar } from "@/ui/system/snackbar";
+import type { PendingAvatar, PendingItem, PendingLook } from "./accounts-view";
 import { AccountAvatar, PotAvatar } from "./parts";
 
-function RowAvatar({ avatar }: { avatar: PendingAvatar }) {
+/** The row turns ink, then collapses (06-motion-haptics § Other changes). */
+const INK_HOLD_MS = 300;
+
+const reducedMotion = () =>
+  typeof matchMedia === "function" &&
+  matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** `done`: solid and ink for a moment; `gone`: collapsed (settled, or ignored). */
+export type PendingState = "done" | "gone";
+
+const without = <T,>(record: Record<string, T>, key: string) => {
+  const { [key]: _, ...rest } = record;
+  return rest;
+};
+
+/**
+ * Settling a pending transfer, the same on Comptes' rows and on Home's
+ * banner (owner round 2, item 9): _C’est fait_ records it today (snackbar
+ * _Virement noté_, _Annuler_ deletes that transfer); `remove` is the
+ * existing delete, for the detail's _Supprimer_ and _Ignorer_, with the
+ * message given (_Annuler_ is the existing restore). Each refreshes the
+ * page and the Comptes badge; `states` says how each transfer is drawn
+ * while the server catches up.
+ */
+export function usePendingActions({
+  today,
+  pending,
+}: {
+  today: IsoDate;
+  /** Live and undone, for the badge. */
+  pending: readonly PendingTransfer[];
+}): {
+  states: Readonly<Record<string, PendingState>>;
+  done: (item: PendingLook) => Promise<void>;
+  /** Resolves true once deleted. */
+  remove: (item: PendingLook, message: string) => Promise<boolean>;
+} {
+  const router = useRouter();
+  const snackbar = useSnackbar();
+  const [, startTransition] = useTransition();
+  const [states, setStates] = useState<Record<string, PendingState>>({});
+
+  const refresh = () => {
+    startTransition(() => router.refresh());
+    void refreshPendingBadge();
+  };
+  const stillPending = (gone: string): PendingTransfer[] =>
+    pending.filter((p) => p.id !== gone && states[p.id] !== "gone");
+  const restore = (id: string) => setStates((s) => without(s, id));
+
+  const done = async (item: PendingLook) => {
+    const id = item.transfer.id;
+    setStates((s) => ({ ...s, [id]: "done" }));
+    const transactionId = newId();
+    try {
+      await api.transfersDone({
+        params: { id },
+        body: { date: today, transactionId },
+      });
+    } catch (error) {
+      restore(id);
+      snackbar.show(apiErrorMessage(error));
+      return;
+    }
+    showPendingBadge(stillPending(id));
+    setTimeout(
+      () => setStates((s) => ({ ...s, [id]: "gone" })),
+      reducedMotion() ? 0 : INK_HOLD_MS,
+    );
+    snackbar.show(item.view.doneMessage, {
+      label: "Annuler",
+      // Undoing _C’est fait_ deletes its transfer: the row reopens.
+      onAction: async () => {
+        try {
+          await api.transactionsDelete({ params: { id: transactionId } });
+          restore(id);
+          refresh();
+        } catch (error) {
+          snackbar.show(apiErrorMessage(error));
+        }
+      },
+    });
+    refresh();
+  };
+
+  const remove = async (item: PendingLook, message: string) => {
+    const id = item.transfer.id;
+    try {
+      await api.transfersDelete({ params: { id } });
+    } catch (error) {
+      snackbar.show(apiErrorMessage(error));
+      return false;
+    }
+    setStates((s) => ({ ...s, [id]: "gone" }));
+    showPendingBadge(stillPending(id));
+    snackbar.show(message, {
+      label: "Annuler",
+      onAction: async () => {
+        try {
+          await api.transfersRestore({ params: { id } });
+          restore(id);
+          refresh();
+        } catch (error) {
+          snackbar.show(apiErrorMessage(error));
+        }
+      },
+    });
+    refresh();
+    return true;
+  };
+
+  return { states, done, remove };
+}
+
+/** A pending transfer's source or destination, dense (32dp). */
+export function PendingRowAvatar({ avatar }: { avatar: PendingAvatar }) {
   return avatar.kind === "pot" ? (
     <PotAvatar icon={avatar.icon} color={avatar.color} size="dense" />
   ) : (
@@ -62,13 +187,13 @@ export function PendingRow({
         >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span aria-hidden className="flex items-center gap-1">
-              <RowAvatar avatar={item.avatar} />
+              <PendingRowAvatar avatar={item.avatar} />
               <Icon
                 name="arrow_forward"
                 size={18}
                 className="text-on-surface-variant"
               />
-              <RowAvatar avatar={item.target} />
+              <PendingRowAvatar avatar={item.target} />
             </span>
             <MoneyText
               cents={item.transfer.amount}

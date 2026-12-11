@@ -3,12 +3,16 @@
 import {
   bannerFor,
   type Id,
+  type IsoDate,
   type MonthKey,
   type PendingTransfer,
   pendingTransfersKey,
 } from "@pocket/shared";
 import { useId, useState, useSyncExternalStore } from "react";
+import type { PendingLook } from "@/ui/accounts/accounts-view";
+import { PendingRowAvatar, usePendingActions } from "@/ui/accounts/pending";
 import { bannerTarget } from "@/ui/close/close-view";
+import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -66,21 +70,35 @@ const UNKNOWN = "\u0000";
 /**
  * Home's banner (pocket-components § Home banner; home.md § Banners): on the
  * web the month to close (_Novembre est terminé_, _Clôturer_ → its close,
- * ✕ hides it for the session) and the pending transfers' one (_180 € à
- * reprendre de la poche Voyage_, _Voir_ → Comptes' _Virements à faire_, ✕
- * hides it until the set changes); no queue, and the check-in comes in
- * Phase 6. A region named by its headline, before the hero.
+ * ✕ hides it for the session) and the pending transfers' one, ✕ hiding it
+ * until the set changes; no queue, and the check-in comes in Phase 6. A
+ * region named by its headline, before the hero.
+ *
+ * The pending transfers' banner takes the pending row's look, the dashed
+ * `pocket.pencilLine` outline (owner round 2, item 9; home.md § The
+ * pending-transfers banner): one transfer shows its source avatar, _180 € à
+ * reprendre de la poche Voyage_, the row's why and the row's _Ignorer_ and
+ * _C’est fait_ as text buttons (the same delete and restore, the same
+ * _C’est fait_ as Comptes), named by the row's spoken label; several read
+ * _2 virements à faire · 306,40 €_ (the total in pencil), _Voir_ → Comptes'
+ * _Virements à faire_.
  */
 export function HomeBanner({
   pending,
   pots,
   monthToClose = null,
+  one,
+  today,
 }: {
   /** Live and undone. */
   pending: PendingTransfer[];
   pots: { id: Id; name: string }[];
   /** The earliest past month not closed (Phase 5): _Novembre est terminé_. */
   monthToClose?: MonthKey | null;
+  /** The one pending transfer's row (load-home), null unless exactly one. */
+  one: PendingLook | null;
+  /** _C’est fait_ records the transfer today. */
+  today: IsoDate;
 }) {
   const id = useId();
   const banner = bannerFor({
@@ -101,10 +119,16 @@ export function HomeBanner({
     () => UNKNOWN,
   );
   const [closing, setClosing] = useState(false);
+  const actions = usePendingActions({ today, pending });
   const unknown = dismissed === UNKNOWN;
   if (!banner || (!unknown && !bannerShown(target.key, dismissed))) {
     return null;
   }
+  const look =
+    one !== null && banner.pending?.one?.id === one.transfer.id ? one : null;
+  const settled = look ? actions.states[look.transfer.id] : undefined;
+  // Settled on the banner, it collapses as ✕ does; _Annuler_ brings it back.
+  const gone = closing || settled === "gone";
   const close = () => {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     setClosing(true);
@@ -117,53 +141,127 @@ export function HomeBanner({
       reduce ? 0 : 150,
     );
   };
+  const closeButton = (
+    <IconButton
+      icon="close"
+      label="Fermer"
+      className="text-on-surface-variant"
+      onClick={close}
+    />
+  );
+  const total = banner.pending?.total ?? null;
   return (
     <div
       className={cx(
         unknown && "invisible",
         "pocket-arrive grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-150 motion-safe:ease-standard-spatial-default",
-        closing ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
+        gone ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
       )}
     >
       <section
         aria-labelledby={id}
         className="min-h-0 overflow-hidden"
-        inert={closing}
+        inert={gone}
       >
         {/* The hero's spacing counts from the banner's bottom; it collapses with it. */}
         <div className="pb-6">
-          <div className="mt-2 flex min-h-18 items-center gap-4 rounded-large bg-surface-container-low py-3 ps-4 pe-2 medium:mt-0">
-            <Icon
-              name={banner.icon}
-              className="shrink-0 text-on-surface-variant"
-            />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <h2 id={id} className="text-body-large text-on-surface">
-                {banner.headline}
-              </h2>
-              {banner.supporting ? (
-                <p className="text-body-medium text-on-surface-variant">
-                  {banner.supporting}
-                </p>
-              ) : null}
-            </div>
-            <Button
-              variant="text"
-              href={target.href}
-              aria-label={
-                banner.actionLabel === banner.action
-                  ? undefined
-                  : banner.actionLabel
-              }
-            >
-              {banner.action}
-            </Button>
-            <IconButton
-              icon="close"
-              label="Fermer"
-              className="text-on-surface-variant"
-              onClick={close}
-            />
+          <div
+            className={cx(
+              "mt-2 flex min-h-18 gap-4 rounded-large py-3 ps-4 pe-2 medium:mt-0",
+              look ? "items-start" : "items-center",
+              banner.pending
+                ? cx(
+                    // The pending row's look: money still to move, not an alert.
+                    "border-[1.5px] motion-safe:transition-colors motion-safe:duration-(--duration-effects-default)",
+                    settled === "done"
+                      ? "border-solid border-ink"
+                      : "border-dashed border-pencil-line",
+                  )
+                : "bg-surface-container-low",
+            )}
+          >
+            {look ? (
+              <>
+                <span aria-hidden className="shrink-0 pt-1">
+                  <PendingRowAvatar avatar={look.avatar} />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 pt-2">
+                  <div className="flex min-w-[min(100%,16rem)] flex-1 flex-col">
+                    <h2 id={id} className="text-body-large text-on-surface">
+                      <span aria-hidden>{banner.headline}</span>
+                      <span className="sr-only">{look.view.spoken}</span>
+                    </h2>
+                    <p
+                      aria-hidden
+                      className="text-body-small text-on-surface-variant"
+                    >
+                      {look.view.why}
+                    </p>
+                  </div>
+                  <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
+                    <Button
+                      variant="text"
+                      tone="muted"
+                      writes
+                      disabled={settled === "done"}
+                      onClick={() =>
+                        void actions.remove(look, look.view.ignoredMessage)
+                      }
+                    >
+                      {look.view.ignoreLabel}
+                    </Button>
+                    <Button
+                      variant="text"
+                      writes
+                      disabled={settled === "done"}
+                      onClick={() => void actions.done(look)}
+                    >
+                      {look.view.doneLabel}
+                    </Button>
+                  </div>
+                </div>
+                {closeButton}
+              </>
+            ) : (
+              <>
+                <Icon
+                  name={banner.icon}
+                  className="shrink-0 text-on-surface-variant"
+                />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <h2 id={id} className="text-body-large text-on-surface">
+                    {total && banner.pending ? (
+                      <>
+                        <span aria-hidden>
+                          {banner.headline} ·{" "}
+                          <MoneyText cents={total.cents} style="pencil" inRow />
+                        </span>
+                        <span className="sr-only">{banner.pending.spoken}</span>
+                      </>
+                    ) : (
+                      banner.headline
+                    )}
+                  </h2>
+                  {banner.supporting ? (
+                    <p className="text-body-medium text-on-surface-variant">
+                      {banner.supporting}
+                    </p>
+                  ) : null}
+                </div>
+                <Button
+                  variant="text"
+                  href={target.href}
+                  aria-label={
+                    banner.actionLabel === banner.action
+                      ? undefined
+                      : banner.actionLabel
+                  }
+                >
+                  {banner.action}
+                </Button>
+                {closeButton}
+              </>
+            )}
           </div>
         </div>
       </section>

@@ -5,8 +5,6 @@ import {
   type AccountWithBalance,
   type Cents,
   type Id,
-  newId,
-  type PendingTransfer,
   type Transaction,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
@@ -14,7 +12,7 @@ import { type ReactNode, useId, useMemo, useState, useTransition } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import type { ActivityWorld } from "@/ui/activity/rows";
 import { TitleHeader } from "@/ui/bars/month-header";
-import { refreshPendingBadge, showPendingBadge } from "@/ui/bars/pending-badge";
+import { refreshPendingBadge } from "@/ui/bars/pending-badge";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Menu, type MenuItem } from "@/ui/system/menu";
@@ -43,21 +41,7 @@ import {
   PotDialog,
 } from "./dialogs";
 import { AccountRow, InstalmentRow, LoanRow, PotRow, PotTile } from "./parts";
-import { PendingDialog, PendingRow } from "./pending";
-
-/** The row turns ink, then collapses (06-motion-haptics § Other changes). */
-const INK_HOLD_MS = 300;
-
-const reducedMotion = () =>
-  typeof matchMedia === "function" &&
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-type RowState = "done" | "gone";
-
-const without = <T,>(record: Record<string, T>, key: string) => {
-  const { [key]: _, ...rest } = record;
-  return rest;
-};
+import { PendingDialog, PendingRow, usePendingActions } from "./pending";
 
 function SectionHeading({
   id,
@@ -110,53 +94,17 @@ export function AccountsScreen({
   const headingId = `${ids}-detail`;
 
   // ---- pending transfers: C’est fait, edit, delete, each with undo ----
-  const [rowStates, setRowStates] = useState<Record<string, RowState>>({});
   const [opened, setOpened] = useState<PendingItem | null>(null);
   const view = useMemo(() => comptesView(data), [data]);
+  const {
+    states: rowStates,
+    done: markDone,
+    remove,
+  } = usePendingActions({ today: data.today, pending: data.pending });
 
   const refresh = () => {
     startTransition(() => router.refresh());
     void refreshPendingBadge();
-  };
-  const stillPending = (gone: string): PendingTransfer[] =>
-    data.pending.filter((p) => p.id !== gone && rowStates[p.id] !== "gone");
-
-  const restoreRow = (id: string) =>
-    setRowStates((states) => without(states, id));
-
-  const markDone = async (item: PendingItem) => {
-    const id = item.transfer.id;
-    setRowStates((s) => ({ ...s, [id]: "done" }));
-    const transactionId = newId();
-    try {
-      await api.transfersDone({
-        params: { id },
-        body: { date: data.today, transactionId },
-      });
-    } catch (error) {
-      restoreRow(id);
-      snackbar.show(apiErrorMessage(error));
-      return;
-    }
-    showPendingBadge(stillPending(id));
-    setTimeout(
-      () => setRowStates((s) => ({ ...s, [id]: "gone" })),
-      reducedMotion() ? 0 : INK_HOLD_MS,
-    );
-    snackbar.show(item.view.doneMessage, {
-      label: "Annuler",
-      // Undoing _C’est fait_ deletes its transfer: the row reopens.
-      onAction: async () => {
-        try {
-          await api.transactionsDelete({ params: { id: transactionId } });
-          restoreRow(id);
-          refresh();
-        } catch (error) {
-          snackbar.show(apiErrorMessage(error));
-        }
-      },
-    });
-    refresh();
   };
 
   const savePending = async (amount: Cents): Promise<string | null> => {
@@ -179,29 +127,7 @@ export function AccountsScreen({
    * the same delete, each with its snackbar; _Annuler_ restores the row.
    */
   const deletePending = async (item: PendingItem, message: string) => {
-    const id = item.transfer.id;
-    try {
-      await api.transfersDelete({ params: { id } });
-    } catch (error) {
-      snackbar.show(apiErrorMessage(error));
-      return;
-    }
-    setOpened(null);
-    setRowStates((s) => ({ ...s, [id]: "gone" }));
-    showPendingBadge(stillPending(id));
-    snackbar.show(message, {
-      label: "Annuler",
-      onAction: async () => {
-        try {
-          await api.transfersRestore({ params: { id } });
-          restoreRow(id);
-          refresh();
-        } catch (error) {
-          snackbar.show(apiErrorMessage(error));
-        }
-      },
-    });
-    refresh();
+    if (await remove(item, message)) setOpened(null);
   };
 
   const pendingRows = (items: readonly PendingItem[]) => (

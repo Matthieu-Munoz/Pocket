@@ -13,6 +13,7 @@ import type {
   MoveSources,
   PendingTransfer,
 } from "@pocket/shared";
+import type { PendingLook } from "@/ui/accounts/accounts-view";
 import type { HomePot } from "./home-view";
 
 /** The key of the move from a negative hero in `HomeMonth.moves`. */
@@ -43,6 +44,11 @@ export type HomeMonth = {
   pots: HomePot[];
   /** Live and undone (`GET transfers/pending`): the banner. */
   pendingTransfers: PendingTransfer[];
+  /**
+   * When exactly one is pending, how its row reads (avatar, why, spoken
+   * label): the banner settles it on Home (owner round 2, item 9).
+   */
+  pendingOne: PendingLook | null;
   /** The earliest past month not closed: the banner _Novembre est terminé_. */
   monthToClose: MonthKey | null;
   defaultAccountId: Id | null;
