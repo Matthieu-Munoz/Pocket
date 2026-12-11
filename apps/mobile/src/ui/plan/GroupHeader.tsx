@@ -5,15 +5,24 @@
 // control; its expanded state is the control's own, not part of the label.
 // It opens its group's container (P6: `surfaceContainerLow`, `corner.large`),
 // so it has no margin of its own: the containers and the bands space Plan.
+// The name wraps, never cut; from 130 % the total goes under it (as
+// BandHeader's subtotal does), the avatar, chevron and ⋮ staying on the row.
 import { motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { MoneyText } from "../pocket/MoneyText";
@@ -41,6 +50,7 @@ export function GroupHeader({
 }) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
+  const stacked = stacksAt(useWindowDimensions().fontScale);
   const turn = useSharedValue(expanded ? 1 : 0);
   useEffect(() => {
     const to = expanded ? 1 : 0;
@@ -50,6 +60,21 @@ export function GroupHeader({
     transform: [{ rotate: `${turn.value * 180}deg` }],
   }));
 
+  const name = (
+    <Text
+      style={[
+        textStyle("titleSmall"),
+        // In the column the name sizes from its lines, not from flex.
+        stacked ? null : styles.name,
+        { color: colors.onSurface },
+      ]}
+    >
+      {section.group.name}
+    </Text>
+  );
+  const total = (
+    <MoneyText cents={section.total} kind="planned" amountStyle="small" />
+  );
   const header = (
     <Pressable
       onPress={onToggle}
@@ -62,17 +87,17 @@ export function GroupHeader({
       style={[styles.root, trailing ? styles.flush : null]}
     >
       <GroupAvatar group={section.group} size="chip" />
-      <Text
-        numberOfLines={1}
-        style={[
-          textStyle("titleSmall"),
-          styles.name,
-          { color: colors.onSurface },
-        ]}
-      >
-        {section.group.name}
-      </Text>
-      <MoneyText cents={section.total} kind="planned" amountStyle="small" />
+      {stacked ? (
+        <View style={styles.stacked}>
+          {name}
+          {total}
+        </View>
+      ) : (
+        <>
+          {name}
+          {total}
+        </>
+      )}
       <Animated.View style={chevron}>
         <Icon name="expand_more" color={colors.onSurfaceVariant} />
       </Animated.View>
@@ -110,6 +135,14 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   name: { flex: 1 },
+  // From 130 %: the total under the name (stacksAt), space.2 above and below,
+  // its lines clear of the container's edge once they outgrow the row.
+  stacked: {
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "flex-start",
+    paddingVertical: space[2],
+  },
   withTrailing: {
     flexDirection: "row",
     alignItems: "center",
