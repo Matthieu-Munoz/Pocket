@@ -1,15 +1,19 @@
 // The weekly check-in (docs/spec/02-concepts.md#weekly-check-in,
 // docs/design/screens/weekly-check-in.md). Implemented in Phase 6
 // (engine-checkin).
+import type { CheckInBanner } from "../api/months";
+import type { CheckIn } from "../domain/habits";
 import type { Line } from "../domain/lines";
 import type { CarriedEntry } from "../domain/months";
 import {
   addDays,
   type Cents,
   type IsoDate,
+  isoWeekday,
   POCKET_TIME_ZONE,
   todayIn,
 } from "../domain/primitives";
+import type { Reminders } from "../domain/settings";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
 import { accountBalance } from "./balances";
@@ -263,4 +267,91 @@ function straddleOf(
     else parts.push({ month, start: day, end: day });
   }
   return parts.length > 1 ? parts : null;
+}
+
+// ---- which week, and Home's banner ----
+
+/** The weeks marked done, as both apps hold them (`check_ins` rows). */
+type DoneWeeks = readonly Pick<CheckIn, "week">[];
+
+function isDone(week: DateRange, checkIns: DoneWeeks): boolean {
+  return checkIns.some((c) => c.week === week.start);
+}
+
+/**
+ * The week a check-in opened now reviews (weekly-check-in.md, Which week):
+ * the week that ended most recently if it isn't done and ended less than two
+ * days ago, else the current week so far. Weeks end on Sunday, so that is
+ * last week on a Monday (until 23:59 Paris) and the current week otherwise.
+ *
+ * `today` is the Paris day of `now` (`todayIn(POCKET_TIME_ZONE, now)`); the
+ * day alone decides, so `now` is taken only to keep the pair callers pass to
+ * `checkInBanner`.
+ */
+export function checkInWeek(
+  today: IsoDate,
+  _now: Date,
+  checkIns: DoneWeeks,
+): DateRange {
+  if (isoWeekday(today) === 1) {
+    const last = weekOf(addDays(today, -1));
+    if (!isDone(last, checkIns)) return last;
+  }
+  return weekOf(today);
+}
+
+/** _19:05_: the time of day in Paris, 24-hour, as `settings.reminders` holds it. */
+function parisTime(now: Date): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: POCKET_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${get("hour")}:${get("minute")}`;
+}
+
+/**
+ * Home's _Le point de la semaine_ banner (home.md § Banners, priority 3): from
+ * the weekly reminder's day and time (`weeklyDay`, `weeklyTime`, Paris) until
+ * the end of the Monday after, while that week isn't done, whether or not the
+ * weekly reminder is on (the banner follows the day the owner chose; it is
+ * not a notification). A Monday reminder reviews the week before, from its
+ * time to the end of that Monday.
+ *
+ * `review` is the review of `checkInWeek(today, now, checkIns)` (its `week`
+ * and `spent`); pass null before setup is done. `setupDay`, when given, hides
+ * the banner of a week that ended before it (nothing to review yet). Null
+ * when the banner isn't due.
+ */
+export function checkInBanner(
+  reminders: Pick<Reminders, "weeklyDay" | "weeklyTime">,
+  checkIns: DoneWeeks,
+  now: Date,
+  review: { week: DateRange; spent: Cents } | null,
+  setupDay?: IsoDate | null,
+): CheckInBanner | null {
+  if (review === null) return null;
+  const today = todayIn(POCKET_TIME_ZONE, now);
+  const weekDay = isoWeekday(today);
+  const time = parisTime(now);
+  const { weeklyDay, weeklyTime } = reminders;
+
+  let week: DateRange;
+  if (weekDay === 1) {
+    // Last week's window ends tonight; a Monday reminder opens it at its time.
+    if (weeklyDay === 1 && time < weeklyTime) return null;
+    week = weekOf(addDays(today, -1));
+  } else {
+    // This week's window opens on the reminder's day (a Monday reminder's
+    // opens next Monday).
+    if (weeklyDay === 1 || weekDay < weeklyDay) return null;
+    if (weekDay === weeklyDay && time < weeklyTime) return null;
+    week = weekOf(today);
+  }
+  if (isDone(week, checkIns)) return null;
+  if (review.week.start !== week.start) return null;
+  if (setupDay != null && week.end < setupDay) return null;
+  return { week: week.start, spent: review.spent };
 }
