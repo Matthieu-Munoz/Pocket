@@ -56,10 +56,54 @@ export function lateChangeHref(month: MonthKey): string {
 }
 
 /**
+ * A reopen's way back to the steps (wave 5d): the summary replaces its URL
+ * with this one, and that month's steps, on arrival, focus their h1 (the
+ * overflow that opened the dialog is gone) and drop the flag from the URL,
+ * so it is read once and only by that mount.
+ */
+export function reopenedHref(month: MonthKey): string {
+  return `${closeHref(month)}?reopened=1`;
+}
+
+/** Whether the steps arrived from a reopen (`?reopened=1`). */
+export function titleFocusRequested(params: URLSearchParams): boolean {
+  return params.get("reopened") === "1";
+}
+
+/**
+ * Where focus goes when step 1's list changes: the last due item left
+ * (validated or skipped), so its section goes, and nothing holds focus
+ * (the pressed button went with its row): the next step's heading,
+ * _Lignes_. Null otherwise.
+ */
+export function focusAfterDue(
+  before: number,
+  after: number,
+  focusLost: boolean,
+): "close-lines" | null {
+  return before > 0 && after === 0 && focusLost ? "close-lines" : null;
+}
+
+/**
+ * The app's own screens the close may return to (the (app) routes):
+ * Home, Plan, Activity, Comptes, À venir, reports, subscriptions,
+ * settings. Never the sign-in, the setup, a close or a form.
+ */
+const RETURN_SCREENS = [
+  "/plan",
+  "/activity",
+  "/accounts",
+  "/ahead",
+  "/reports",
+  "/subscriptions",
+  "/settings",
+];
+
+/**
  * Where the screen goes after closing (month-close.md § Step 3: "returns
  * to where it was opened"): the previous history entry's path when it is
- * one of the app's pages other than a close, else Home. `previous` is that
- * entry's URL (the Navigation API), null when unknown.
+ * one of the app's own screens (RETURN_SCREENS or Home), else Home.
+ * `previous` is that entry's URL (the Navigation API), null when unknown.
  */
 export function returnAfterClose(
   previous: string | null,
@@ -72,8 +116,12 @@ export function returnAfterClose(
   } catch {
     return "/";
   }
-  if (url.origin !== origin || url.pathname.startsWith("/close")) return "/";
-  return `${url.pathname}${url.search}`;
+  if (url.origin !== origin) return "/";
+  const path = url.pathname;
+  const screen =
+    path === "/" ||
+    RETURN_SCREENS.some((s) => path === s || path.startsWith(`${s}/`));
+  return screen ? `${path}${url.search}` : "/";
 }
 
 // ---- the table ----

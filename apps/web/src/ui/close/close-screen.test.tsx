@@ -28,7 +28,7 @@ import type { ClosePot } from "./close-view";
 import type { CloseData } from "./load-close";
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh() {}, push() {} }),
+  useRouter: () => ({ refresh() {}, push() {}, replace() {} }),
 }));
 
 const today = "2026-12-05" as IsoDate;

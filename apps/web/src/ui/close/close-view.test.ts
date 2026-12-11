@@ -35,8 +35,11 @@ import {
   leftoverChoiceView,
   potsLastUsedFirst,
   remainingNotCounted,
+  focusAfterDue,
+  reopenedHref,
   returnAfterClose,
   stepsOf,
+  titleFocusRequested,
 } from "./close-view";
 
 const L = exampleIds.lines;
@@ -454,6 +457,54 @@ describe("after the close (wave 5d, decision 5)", () => {
     expect(returnAfterClose("about:blank", origin)).toBe("/");
     expect(returnAfterClose("https://example.com/", origin)).toBe("/");
     expect(returnAfterClose(`${origin}/close/2026-10`, origin)).toBe("/");
+  });
+  it("only the app's own screens: Plan, Activity, Comptes, À venir, reports", () => {
+    for (const path of [
+      "/plan?month=2026-11",
+      "/activity?month=2026-11&afterClose=1",
+      "/accounts",
+      "/accounts/abc",
+      "/ahead",
+      "/reports",
+      "/subscriptions",
+      "/settings",
+    ]) {
+      expect(returnAfterClose(`${origin}${path}`, origin)).toBe(path);
+    }
+  });
+  it("never the sign-in, the setup or a close: Home instead", () => {
+    for (const path of [
+      "/login",
+      "/login?next=/plan",
+      "/setup",
+      "/setup/accounts",
+      "/close",
+      "/close/2026-11",
+      "/closed",
+      "/api/months",
+      "/add",
+      "/planner",
+      "/unknown",
+    ]) {
+      expect(returnAfterClose(`${origin}${path}`, origin)).toBe("/");
+    }
+  });
+});
+
+describe("focus on the close's steps (wave 5d)", () => {
+  it("the last due item leaving step 1 puts focus on Lignes' heading", () => {
+    expect(focusAfterDue(3, 0, true)).toBe("close-lines");
+  });
+  it("not while items are left, nor when there were none, nor over a focused control", () => {
+    expect(focusAfterDue(3, 2, true)).toBeNull();
+    expect(focusAfterDue(0, 0, true)).toBeNull();
+    expect(focusAfterDue(1, 0, false)).toBeNull();
+  });
+  it("a reopen asks that month's steps, once, to focus their h1", () => {
+    expect(reopenedHref(NOV)).toBe("/close/2026-11?reopened=1");
+    expect(titleFocusRequested(new URLSearchParams("reopened=1"))).toBe(true);
+    expect(titleFocusRequested(new URLSearchParams(""))).toBe(false);
+    expect(titleFocusRequested(new URLSearchParams("reopened=0"))).toBe(false);
   });
 });
 

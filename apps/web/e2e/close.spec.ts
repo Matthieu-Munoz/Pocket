@@ -154,9 +154,14 @@ async function reopen(page: Page, shot?: string) {
   }
   await dialog.getByRole("button", { name: "Rouvrir" }).click();
   await expect(dialog).toBeHidden();
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Clôture de novembre" }),
-  ).toBeVisible();
+  const title = page.getByRole("heading", {
+    level: 1,
+    name: "Clôture de novembre",
+  });
+  await expect(title).toBeVisible();
+  // The overflow is gone: focus on the steps' h1, the flag read once.
+  await expect(title).toBeFocused();
+  await expect(page).toHaveURL(new RegExp(`${NOV}$`));
 }
 
 test("novembre's summary, as the seed closed it", async ({ page }) => {
@@ -383,6 +388,9 @@ test("close novembre: Électricité at 71,20 €, the lines, Mettre dans une poc
   await expect(
     hero(page, "Reste du mois").getByRole("link", { name: "Voir la clôture" }),
   ).toBeVisible();
+  // The close replaced its own entry: Back never lands on its steps.
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/close\//);
   await page.goto("/");
   // The close banner is gone; the transfers' one takes its place.
   await expect(homeBanner(page)).toContainText(transfersText(pending + 1));
@@ -460,6 +468,22 @@ test("reopen and close again: the undone transfer goes, only the difference is c
   await expectAccessible(page, "Close, compact step 3, Garder pour décembre");
   await shoot(page, "choice-carry", false);
   await page.setViewportSize({ width: 1280, height: 900 });
+
+  // _Pas ce mois-ci_ on every item left (the close skips them anyway): the
+  // last one takes step 1 away, and focus goes to the Lignes heading.
+  const dueItems = page
+    .getByRole("region", { name: /Toujours à valider/ })
+    .getByRole("listitem");
+  for (let n = await dueItems.count(); n > 0; n--) {
+    await dueItems
+      .first()
+      .getByRole("button", { name: /^Pas ce mois-ci/ })
+      .click();
+    await expect(dueItems).toHaveCount(n - 1);
+  }
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Étape 1 sur 2 : Lignes" }),
+  ).toBeFocused();
 
   await page.getByRole("button", { name: "Clôturer novembre" }).click();
   await expect(snackbar(page)).toContainText("Novembre clôturé");
