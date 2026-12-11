@@ -14,6 +14,7 @@ import type {
   PendingTransfer,
   PlanMoveRequest,
   PlanMoveResponse,
+  Reminders,
   ReopenResponse,
   TransactionUpsert,
 } from "@pocket/shared";
@@ -203,4 +204,34 @@ export function closeMonth(
 /** _Rouvrir_: the close's carries, undone transfer, skips and archives leave the cache at once. */
 export function reopenMonth(month: MonthKey): Promise<ReopenResponse> {
   return dataStore().reopenMonth(month);
+}
+
+// Habits (Phase 6 plan, Decisions). Queued: they work offline and show at
+// once. The check-in's chips give a line through `assignLine`.
+
+/** _Terminer_ on the check-in of the week holding `day`. */
+export function markCheckInDone(
+  day: IsoDate,
+): Promise<{ queuedOffline: boolean }> {
+  return dataStore().markCheckInDone(day);
+}
+
+/** A reminders change in _Réglages_ (only the fields that changed). */
+export function setReminders(
+  patch: Partial<Reminders>,
+): Promise<{ queuedOffline: boolean }> {
+  return dataStore().setReminders(patch);
+}
+
+/** A suggestion chip (or _Autre…_'s pick) on a hors plan expense: it gets the line, keeping its name and emoji. */
+export function assignLine(
+  id: Id,
+  lineId: Id,
+): Promise<{ previous: TransactionUpsert; queuedOffline: boolean }> {
+  return dataStore().assignLine(id, lineId);
+}
+
+/** _Annuler_ after `assignLine`. */
+export function undoAssign(id: Id, previous: TransactionUpsert): Promise<void> {
+  return dataStore().undoAssign(id, previous);
 }

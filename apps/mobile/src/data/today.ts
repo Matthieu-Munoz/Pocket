@@ -25,3 +25,8 @@ function pinnedToday(): IsoDate | null {
 export function deviceToday(now: Date = new Date()): IsoDate {
   return pinnedToday() ?? todayIn(POCKET_TIME_ZONE, now);
 }
+
+/** The day a timestamp falls on in Pocket's time zone (never pinned: a row's own time). */
+export function dayOf(timestamp: string): IsoDate {
+  return todayIn(POCKET_TIME_ZONE, new Date(timestamp));
+}
