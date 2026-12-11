@@ -86,9 +86,18 @@ async function heroCents(page: Page): Promise<number> {
   return match[1] ? -cents : cents;
 }
 
-/** At 375 nothing reaches past the window's edge (the page never scrolls sideways). */
+/**
+ * At 375, and at 188 (375 px at 200 % zoom, 10-accessibility § Text size and
+ * zoom), nothing reaches past the window's edge: the page never scrolls
+ * sideways, and the table doesn't scroll in its own box either.
+ */
 async function expectNoSidewaysScroll(page: Page) {
-  await page.setViewportSize({ width: 375, height: 812 });
+  for (const width of [375, 188]) await expectNoSidewaysScrollAt(page, width);
+  await page.setViewportSize({ width: 1280, height: 900 });
+}
+
+async function expectNoSidewaysScrollAt(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 812 });
   const wide = await page.evaluate(() => {
     const width = document.documentElement.clientWidth;
     return [...document.querySelectorAll("body *")]
@@ -99,8 +108,7 @@ async function expectNoSidewaysScroll(page: Page) {
       })
       .map((el) => `${el.tagName}.${String(el.className).slice(0, 60)}`);
   });
-  expect(wide).toEqual([]);
-  await page.setViewportSize({ width: 1280, height: 900 });
+  expect(wide, `at ${width} px`).toEqual([]);
 }
 
 function snackbar(page: Page): Locator {
