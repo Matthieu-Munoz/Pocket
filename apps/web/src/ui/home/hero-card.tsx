@@ -12,7 +12,6 @@ import { afterCloseHref } from "@/ui/activity/query";
 import { heroBreakdownHref } from "@/ui/close/close-view";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
-import { Icon } from "@/ui/system/icon";
 import { PocketShape } from "@/ui/system/pocket-shape";
 
 /** `785` and `,65 €`: the cents take the half-size hero style. */

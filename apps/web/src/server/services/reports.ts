@@ -24,14 +24,13 @@ import {
   type GroupSpending,
   type Id,
   type IsoDate,
-  type Line,
+  lateChangeRows,
   liveClose,
   type MonthClose,
   type MonthInput,
   type MonthKey,
   monthlyTotals,
   plannedByGroup,
-  potCovered,
   type ReportsGroupsResponse,
   type ReportsMonthlyResponse,
   SCHEMA_MESSAGES,
@@ -156,7 +155,8 @@ export async function getGroupsReport(
  * total (Σ bill `actual` − `bills`): it comes off the pot-paid bills first,
  * in plan order, then off the others, so Σ real = `bills` + `spending`.
  *
- * Then the late change, by what it is (`lateRows`): a row of the month
+ * Then the late change, by what it is (`lateChangeRows`, as report 1
+ * reads it, so the two agree): a row of the month
  * added after the close counts as it would have (an expense or refund on a
  * bill or spending line in its group, one with no line in the hors plan; an
  * income or a saving spends nothing), a row deleted since takes its part
@@ -169,7 +169,7 @@ export function closedGroups(
   close: MonthClose,
   input: MonthInput,
 ): { groups: GroupSpending[]; unplanned: Cents } {
-  const { lines, groups, carried } = input;
+  const { lines, groups } = input;
   const s = close.snapshot;
   const byId = new Map(lines.map((l) => [l.id, l]));
   const rows = s.lines.flatMap((r) => {
@@ -194,7 +194,7 @@ export function closedGroups(
     }
   }
 
-  const late = lateRows(close, input);
+  const late = lateChangeRows(close, input);
   const figures = new Map<Id, GroupSpending>();
   for (const r of rows) {
     const g = figures.get(r.line.groupId) ?? {
@@ -227,64 +227,6 @@ export function closedGroups(
     groups: [...figures.values()].sort(
       (a, b) => order(a.groupId) - order(b.groupId),
     ),
-    unplanned:
-      s.unplanned +
-      late.unplanned -
-      ((lateChangeOf(carried, close.month) ?? 0) - late.leftToSpend),
+    unplanned: s.unplanned + late.unplanned - late.rest,
   };
-}
-
-/**
- * The closed month's rows added after its close (live) or deleted since
- * (from before it), each signed by what it changed: `onLines`, the spending
- * on bill and spending lines (expenses less what a pot paid, refunds back
- * out); `unplanned`, the same with no line; `leftToSpend`, their whole
- * effect on the month's left to spend (incomes in, savings out), the part of
- * the late change they explain.
- */
-function lateRows(
-  close: MonthClose,
-  input: MonthInput,
-): { onLines: Map<Id, Cents>; unplanned: Cents; leftToSpend: Cents } {
-  const closedAt = Date.parse(close.closedAt);
-  const after = (at: string | null | undefined) =>
-    at != null && Date.parse(at) > closedAt;
-  const lines = new Map(input.lines.map((l) => [l.id, l]));
-  const onLines = new Map<Id, Cents>();
-  let unplanned = 0;
-  let leftToSpend = 0;
-  for (const tx of input.transactions) {
-    if ((tx.countsFor ?? budgetMonthOf(tx.date, input.rules)) !== close.month) {
-      continue;
-    }
-    const added = after(tx.createdAt);
-    const sign =
-      tx.deletedAt === null
-        ? added
-          ? 1
-          : 0
-        : !added && after(tx.deletedAt)
-          ? -1
-          : 0;
-    if (sign === 0) continue;
-    const spent =
-      tx.type === "expense"
-        ? tx.amount - potCovered(tx, input.pendingTransfers)
-        : tx.type === "refund"
-          ? -tx.amount
-          : 0;
-    const line = tx.lineId === null ? undefined : lines.get(tx.lineId);
-    if (!line) {
-      unplanned += sign * spent;
-      leftToSpend += sign * (tx.type === "income" ? tx.amount : -spent);
-    } else if (line.kind === "bill" || line.kind === "spending") {
-      onLines.set(line.id, (onLines.get(line.id) ?? 0) + sign * spent);
-      leftToSpend -= sign * spent;
-    } else if (tx.type !== "adjustment") {
-      // Income and savings lines: their rows move the left to spend only.
-      const amount = tx.type === "refund" ? -tx.amount : tx.amount;
-      leftToSpend += sign * (line.kind === "income" ? amount : -amount);
-    }
-  }
-  return { onLines, unplanned, leftToSpend };
 }

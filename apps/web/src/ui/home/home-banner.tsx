@@ -55,7 +55,12 @@ function dismiss(kind: BannerStorage, key: string) {
   window.dispatchEvent(new Event(CHANGED));
 }
 
-/** The server can't know what ✕ closed: nothing until the browser says. */
+/**
+ * The server can't know what ✕ closed: until the browser says, the banner
+ * keeps its room, invisible, so nothing under it moves when it shows (a
+ * click aimed at the hero during hydration would land on it); a closed one
+ * then collapses.
+ */
 const UNKNOWN = "\u0000";
 
 /**
@@ -96,7 +101,8 @@ export function HomeBanner({
     () => UNKNOWN,
   );
   const [closing, setClosing] = useState(false);
-  if (!banner || dismissed === UNKNOWN || !bannerShown(target.key, dismissed)) {
+  const unknown = dismissed === UNKNOWN;
+  if (!banner || (!unknown && !bannerShown(target.key, dismissed))) {
     return null;
   }
   const close = () => {
@@ -114,6 +120,7 @@ export function HomeBanner({
   return (
     <div
       className={cx(
+        unknown && "invisible",
         "pocket-arrive grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-150 motion-safe:ease-standard-spatial-default",
         closing ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
       )}

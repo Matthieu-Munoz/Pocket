@@ -1,5 +1,7 @@
 // Reports (docs/design/screens/reports.md). Implemented in Phase 5
 // (engine-close).
+
+import type { MonthClose } from "../domain/months";
 import type { Cents, Id, MonthKey } from "../domain/primitives";
 import { addMonths, budgetMonthOf, budgetMonthRange } from "./calendar";
 import { closePreview, liveClose } from "./close";
@@ -11,12 +13,16 @@ import type { GroupTotal, MonthInput, MonthTotals, PlanContext } from "./types";
  * Entrées, Dépenses, Épargné per budget month, `from` to `to` included
  * (reports.md § Data):
  *
- * - a month with a live close (closed, not reopened) reads its snapshot:
- *   income; bills + spending + hors plan, minus Σ its `lateChange` carried
- *   entries (a −12 € late change is 12 € more spent); savings lines, plus
- *   the month's live `leftoverToPot` minus its live `coverFromPot`, whatever
- *   the choice (a reclose keeps what an earlier close moved); with none, the
- *   leftover when the close sent it to a pot;
+ * - a month with a live close (closed, not reopened) reads its snapshot,
+ *   moved by its late change row by row (`lateChangeRows`): income, plus
+ *   the incomes added after the close; bills + spending + hors plan, plus
+ *   what the rows added after the close spent (a late income spends
+ *   nothing, a late refund lowers it), plus what the `lateChange` entries
+ *   hold beyond those rows (an edit to an earlier row: a −12 € rest is 12 €
+ *   more spent); savings lines plus the late ones, plus the month's live
+ *   `leftoverToPot` minus its live `coverFromPot`, whatever the choice (a
+ *   reclose keeps what an earlier close moved); with none, the leftover
+ *   when the close sent it to a pot;
  * - any other month (current, reopened, not closed) is real so far, from
  *   `ctx.transactions` (`closePreview` with every due item unresolved, so
  *   nothing planned counts): settled income and income with no line; bills
@@ -32,14 +38,17 @@ export function monthlyTotals(
     const close = liveClose(ctx.closes, month);
     if (close) {
       const s = close.snapshot;
-      const late = ctx.carried
-        .filter((c) => c.reason === "lateChange" && c.fromMonth === month)
-        .reduce((a, c) => a + c.amount, 0);
+      const late = lateChangeRows(close, ctx);
+      let lateSpent = late.unplanned - late.rest;
+      for (const amount of late.onLines.values()) lateSpent += amount;
       totals.push({
         month,
-        income: s.income,
-        spending: s.bills + s.spending + s.unplanned - late,
-        saved: s.savings + sentToPot(ctx, month, close.leftoverChoice, s),
+        income: s.income + late.income,
+        spending: s.bills + s.spending + s.unplanned + lateSpent,
+        saved:
+          s.savings +
+          late.saved +
+          sentToPot(ctx, month, close.leftoverChoice, s),
       });
       continue;
     }
@@ -81,6 +90,83 @@ export function plannedByGroup(input: MonthInput): GroupTotal[] {
     groupId,
     amount: planned,
   }));
+}
+
+/** A closed month's late change, row by row (`lateChangeRows`). */
+export type LateChangeRows = {
+  /** Spent on each bill and spending line (expenses less what a pot paid, refunds out). */
+  onLines: Map<Id, Cents>;
+  /** Spent with no line: the hors plan's change. */
+  unplanned: Cents;
+  /** Income added (income lines and incomes with no line). */
+  income: Cents;
+  /** Put on savings lines. */
+  saved: Cents;
+  /**
+   * What Σ the month's `lateChange` entries hold beyond these rows: an edit
+   * to a row from before the close, whose old amount isn't kept. Signed as
+   * the late change (−12 € is 12 € more spent).
+   */
+  rest: Cents;
+};
+
+/**
+ * A closed month's late change by what it is (wave 5d): its rows added
+ * after the close (live) count as they would have, its rows from before the
+ * close deleted since take their part back out. The rows read are
+ * `ctx.transactions` of the month, soft-deleted ones included.
+ */
+export function lateChangeRows(
+  close: MonthClose,
+  ctx: PlanContext,
+): LateChangeRows {
+  const closedAt = Date.parse(close.closedAt);
+  const after = (at: string | null | undefined) =>
+    at != null && Date.parse(at) > closedAt;
+  const lines = new Map(ctx.lines.map((l) => [l.id, l]));
+  const onLines = new Map<Id, Cents>();
+  let unplanned = 0;
+  let income = 0;
+  let saved = 0;
+  for (const tx of ctx.transactions) {
+    if ((tx.countsFor ?? budgetMonthOf(tx.date, ctx.rules)) !== close.month) {
+      continue;
+    }
+    const added = after(tx.createdAt);
+    const sign =
+      tx.deletedAt === null
+        ? added
+          ? 1
+          : 0
+        : !added && after(tx.deletedAt)
+          ? -1
+          : 0;
+    if (sign === 0) continue;
+    const spent =
+      tx.type === "expense"
+        ? tx.amount - potCovered(tx, ctx.pendingTransfers)
+        : tx.type === "refund"
+          ? -tx.amount
+          : 0;
+    const line = tx.lineId === null ? undefined : lines.get(tx.lineId);
+    if (!line) {
+      unplanned += sign * spent;
+      if (tx.type === "income") income += sign * tx.amount;
+    } else if (line.kind === "bill" || line.kind === "spending") {
+      onLines.set(line.id, (onLines.get(line.id) ?? 0) + sign * spent);
+    } else if (tx.type !== "adjustment") {
+      const amount = tx.type === "refund" ? -tx.amount : tx.amount;
+      if (line.kind === "income") income += sign * amount;
+      else saved += sign * amount;
+    }
+  }
+  let spentOnLines = 0;
+  for (const amount of onLines.values()) spentOnLines += amount;
+  const explained = income - saved - spentOnLines - unplanned;
+  const total = ctx.carried
+    .filter((c) => c.reason === "lateChange" && c.fromMonth === close.month)
+    .reduce((a, c) => a + c.amount, 0);
+  return { onLines, unplanned, income, saved, rest: total - explained };
 }
 
 // ---- helpers ----
