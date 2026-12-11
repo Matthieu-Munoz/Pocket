@@ -10,8 +10,6 @@ import {
   TextButton,
 } from "@expo/ui/jetpack-compose";
 import {
-  ApiError,
-  closeSnackbar,
   dueSkippedMessage,
   dueValidatedMessage,
   ERROR_MESSAGES,
@@ -74,6 +72,7 @@ import {
   LinesContent,
   stepEntering,
 } from "./CloseParts";
+import { closedSummaryActions, runCloseRequest } from "./close-actions";
 import {
   type CloseScreenState,
   type CloseStep,
@@ -106,9 +105,6 @@ function openLine(lineId: Id | "unplanned", month: MonthKey) {
 }
 
 type OpenState = Extract<CloseScreenState, { kind: "open" }>;
-
-/** After a close, the header's `task_alt` shows this long before leaving. */
-const CLOSED_PAUSE_MS = 600;
 
 export function CloseScreen({ month }: { month: string }) {
   const { data } = useLocalData();
@@ -336,31 +332,18 @@ function CloseFlow({
       return;
     }
     setClosing(true);
-    onClosing?.(state);
-    settle(closeMonth(month, request), {
-      done: (answer) => {
+    runCloseRequest(month, {
+      send: () => closeMonth(month, request),
+      show: snackbar.show,
+      closed: () => {
         haptic("confirm");
         setDone(true);
-        snackbar.show({
-          message: closeSnackbar(month, answer.pendingTransfer?.amount ?? null),
-        });
-        setTimeout(leave, CLOSED_PAUSE_MS);
       },
-      failed: (e) => {
-        onClosing?.(null);
-        const retryable =
-          !(e instanceof ApiError) ||
-          e.code === "network" ||
-          e.code === "server";
-        snackbar.show({
-          message:
-            e instanceof ApiError && !retryable
-              ? e.message
-              : ERROR_MESSAGES.network,
-          action: retryable ? { label: C.retry, onPress: runClose } : undefined,
-        });
-      },
-      always: () => setClosing(false),
+      leave,
+      later: (run, ms) => setTimeout(run, ms),
+      pin: (on) => onClosing?.(on ? state : null),
+      retry: runClose,
+      settled: () => setClosing(false),
     });
   };
 
@@ -722,32 +705,22 @@ function ClosedSummary({
         groups: data.groups,
         carried: data.carried,
         closes: data.closes,
+        pendingTransfers: data.pendingTransfers,
         firstMonth: state.firstMonth,
       }),
     [close, data, state.firstMonth],
   );
 
-  const reopen = () => {
-    setAsking(false);
-    if (!online) {
-      snackbar.show({ message: C.online });
-      return;
-    }
-    if (reopening.current) return;
-    reopening.current = true;
-    settle(reopenMonth(close.month), {
-      failed: (e) =>
-        snackbar.show({
-          message:
-            e instanceof ApiError && e.code !== "network" && e.code !== "server"
-              ? e.message
-              : ERROR_MESSAGES.network,
-        }),
-      always: () => {
-        reopening.current = false;
-      },
-    });
-  };
+  const actions = closedSummaryActions({
+    month: close.month,
+    reopen: view.reopen,
+    online,
+    show: snackbar.show,
+    setMenu,
+    setAsking,
+    send: reopenMonth,
+    busy: reopening,
+  });
 
   return (
     <View style={styles.root}>
@@ -835,46 +808,58 @@ function ClosedSummary({
         open={menu}
         onClose={() => setMenu(false)}
         anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
-        groups={[
-          [
-            {
-              label: view.reopen.label,
-              onPress: () => {
-                setMenu(false);
-                if (view.reopen.blockedBy)
-                  snackbar.show({ message: view.reopen.label });
-                else setAsking(true);
-              },
-            },
-          ],
-        ]}
+        groups={[[{ label: view.reopen.label, onPress: actions.menuItem }]]}
       />
       {asking ? (
-        <PocketHost style={styles.dialogHost}>
-          <AlertDialog
-            onDismissRequest={() => setAsking(false)}
-            colors={{ containerColor: theme.colors.surfaceContainerHigh }}
-          >
-            <AlertDialog.Title>
-              <ComposeText>{reopenTitle(close.month)}</ComposeText>
-            </AlertDialog.Title>
-            <AlertDialog.Text>
-              <ComposeText>{C.reopenBody}</ComposeText>
-            </AlertDialog.Text>
-            <AlertDialog.ConfirmButton>
-              <TextButton onClick={reopen}>
-                <ComposeText>{C.reopen}</ComposeText>
-              </TextButton>
-            </AlertDialog.ConfirmButton>
-            <AlertDialog.DismissButton>
-              <TextButton onClick={() => setAsking(false)}>
-                <ComposeText>{C.cancel}</ComposeText>
-              </TextButton>
-            </AlertDialog.DismissButton>
-          </AlertDialog>
-        </PocketHost>
+        <ReopenDialog
+          month={close.month}
+          onReopen={actions.confirm}
+          onCancel={actions.cancel}
+        />
       ) : null}
     </View>
+  );
+}
+
+/**
+ * _Rouvrir novembre ?_ / _Tu pourras le clôturer à nouveau. Le reste du mois
+ * sera recalculé._ / _Rouvrir_, _Annuler_ (Compose's AlertDialog, its own
+ * text buttons).
+ */
+export function ReopenDialog({
+  month,
+  onReopen,
+  onCancel,
+}: {
+  month: MonthKey;
+  onReopen: () => void;
+  onCancel: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <PocketHost style={styles.dialogHost}>
+      <AlertDialog
+        onDismissRequest={onCancel}
+        colors={{ containerColor: theme.colors.surfaceContainerHigh }}
+      >
+        <AlertDialog.Title>
+          <ComposeText>{reopenTitle(month)}</ComposeText>
+        </AlertDialog.Title>
+        <AlertDialog.Text>
+          <ComposeText>{C.reopenBody}</ComposeText>
+        </AlertDialog.Text>
+        <AlertDialog.ConfirmButton>
+          <TextButton onClick={onReopen}>
+            <ComposeText>{C.reopen}</ComposeText>
+          </TextButton>
+        </AlertDialog.ConfirmButton>
+        <AlertDialog.DismissButton>
+          <TextButton onClick={onCancel}>
+            <ComposeText>{C.cancel}</ComposeText>
+          </TextButton>
+        </AlertDialog.DismissButton>
+      </AlertDialog>
+    </PocketHost>
   );
 }
 

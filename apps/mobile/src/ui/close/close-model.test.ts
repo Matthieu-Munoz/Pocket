@@ -395,6 +395,7 @@ describe("closedSummaryView", () => {
     groups: seed().groups,
     carried: seed().carried,
     closes: seed().closes,
+    pendingTransfers: seed().pendingTransfers,
     firstMonth: false,
   });
 
@@ -424,5 +425,67 @@ describe("closedSummaryView", () => {
       `Gardé pour novembre : ${plain(v.leftover)?.replace(/,00 €$/, " €")}`,
     );
     expect(v.lateChange).toBeNull();
+  });
+
+  // Review Focus 3: novembre closed into Voyage, the transfer done 7 déc.,
+  // then reopened, a 12 € expense added, and closed again on 12 déc.:
+  // 114,40 € left, 126,40 € already sent, so only −12 € was chosen.
+  const reclosed = (choice: MonthClose["leftoverChoice"]): MonthClose => {
+    const c = novClose();
+    return {
+      ...c,
+      closedAt: "2026-12-12T10:00:00.000Z",
+      leftoverChoice: choice,
+      snapshot: { ...c.snapshot, leftover: 11440 },
+    };
+  };
+  const RECLOSE_AT = "2026-12-12T10:00:00.000Z";
+
+  it("a reclose kept for décembre: _Gardé pour décembre_ with what was carried (−12 €), not the whole leftover", () => {
+    const close = reclosed({ kind: "carry" });
+    const base = ctx();
+    const carried = [
+      ...base.carried.filter((c) => c.fromMonth !== NOV),
+      {
+        id: "0193a000-0000-7000-8000-00000000c0de" as Id,
+        createdAt: RECLOSE_AT,
+        updatedAt: RECLOSE_AT,
+        intoMonth: DEC,
+        amount: -1200,
+        reason: "leftover" as const,
+        fromMonth: NOV,
+        lineId: null,
+      },
+    ];
+    const v = closedSummaryView(close, { ...base, carried });
+    expect(plain(v.leftover)).toBe("114,40 €");
+    expect(plain(v.choice)).toBe("Gardé pour décembre : −12 €");
+  });
+
+  it("a reclose covered from Voyage (−12 € chosen): _Clôturé, couvert par la poche Voyage_, not _Mis dans la poche_", () => {
+    const close = reclosed({ kind: "pot", potId: ids.pots.voyage });
+    const base = ctx();
+    const done = base.pendingTransfers.find((p) => p.sourceMonth === NOV);
+    if (!done) throw new Error("no novembre transfer");
+    const cover = {
+      ...done,
+      id: "0193a000-0000-7000-8000-00000000c0df" as Id,
+      kind: "coverFromPot" as const,
+      fromAccountId: done.toAccountId,
+      fromPotId: ids.pots.voyage,
+      toAccountId: done.fromAccountId,
+      toPotId: null,
+      amount: 1200,
+      doneAt: null,
+      transferTransactionId: null,
+      createdAt: RECLOSE_AT,
+      updatedAt: RECLOSE_AT,
+    };
+    const v = closedSummaryView(close, {
+      ...base,
+      carried: base.carried.filter((c) => c.fromMonth !== NOV),
+      pendingTransfers: [...base.pendingTransfers, cover],
+    });
+    expect(v.choice).toBe("Clôturé, couvert par la poche Voyage");
   });
 });

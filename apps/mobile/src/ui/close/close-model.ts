@@ -13,9 +13,10 @@
 //   line.
 // - The pot select lists the pot the latest close sent to first, then plan
 //   order; covering a deficit offers only pots with money available.
-// - A closed summary whose negative leftover a pot covered says
-//   `closedMonthStatus`'s _Clôturé, couvert par la poche [poche]_ (09-content
-//   has no _Mis dans la poche_ form for a cover).
+// - A closed summary whose chosen amount a pot covered says the hero's
+//   _Clôturé, couvert par la poche [poche]_ (09-content has no _Mis dans la
+//   poche_ form for a cover). On a reclose after a done transfer the chosen
+//   amount is the difference, not the leftover.
 import {
   budgetMonthOf,
   budgetMonthRange,
@@ -23,7 +24,6 @@ import {
   CLOSE_COPY,
   type ClosePreview,
   capitalize,
-  closedMonthStatus,
   closedOnText,
   closeFirstText,
   closePreview,
@@ -46,6 +46,7 @@ import {
   monthKeySchema,
   monthName,
   monthToClose,
+  type PendingTransfer,
   type PotWithBalance,
   parseIsoDate,
   parseMonthKey,
@@ -490,6 +491,62 @@ export type ClosedSummaryView = {
   reopen: { label: string; blockedBy: MonthKey | null };
 };
 
+const LEFTOVER_KINDS: PendingTransfer["kind"][] = [
+  "leftoverToPot",
+  "coverFromPot",
+];
+
+/**
+ * Where the close sent what it chose. A reclose after a done transfer chose
+ * only the difference (the leftover − what was already sent), so the line
+ * follows what this close wrote: its `leftover` carry (_Gardé pour décembre :
+ * −12 €_), or its own transfer (created at or after `closedAt`, as the
+ * server's answer reads it), to the pot (_Mis dans la poche Voyage_) or from
+ * it (_Clôturé, couvert par la poche Voyage_).
+ */
+function closedChoiceText(
+  close: MonthClose,
+  ctx: {
+    pots: PotWithBalance[];
+    carried: CarriedEntry[];
+    pendingTransfers: PendingTransfer[];
+  },
+): string | null {
+  const { month, snapshot } = close;
+  const choice = close.leftoverChoice;
+  if (choice === null) return null;
+  const at = Date.parse(close.closedAt);
+  const transfers = ctx.pendingTransfers.filter(
+    (p) =>
+      p.sourceMonth === month &&
+      LEFTOVER_KINDS.includes(p.kind) &&
+      p.deletedAt === null,
+  );
+  const signed = (p: PendingTransfer) =>
+    p.kind === "leftoverToPot" ? p.amount : -p.amount;
+  const own = transfers.filter((p) => Date.parse(p.createdAt) >= at);
+  const sentBefore = transfers
+    .filter((p) => Date.parse(p.createdAt) < at)
+    .reduce((s, p) => s + signed(p), 0);
+  const chosen = snapshot.leftover - sentBefore;
+  if (choice.kind === "carry") {
+    const kept = ctx.carried.filter(
+      (c) => c.reason === "leftover" && c.fromMonth === month,
+    );
+    const amount =
+      kept.length > 0 ? kept.reduce((s, c) => s + c.amount, 0) : chosen;
+    return `Gardé pour ${monthOnly(nextMonthOf(month))} : ${formatMoney(amount)}`;
+  }
+  const pot = ctx.pots.find((p) => p.id === choice.potId);
+  if (!pot) return closedOnText(close);
+  const covered =
+    own.length > 0 ? own.some((p) => p.kind === "coverFromPot") : chosen < 0;
+  // 09-content has no summary form for a cover: the hero's status.
+  return covered
+    ? `Clôturé, couvert par la poche ${pot.name}`
+    : `Mis dans la poche ${pot.name}`;
+}
+
 export function closedSummaryView(
   close: MonthClose,
   ctx: {
@@ -498,6 +555,7 @@ export function closedSummaryView(
     groups: Group[];
     carried: CarriedEntry[];
     closes: MonthClose[];
+    pendingTransfers: PendingTransfer[];
     firstMonth: boolean;
   },
 ): ClosedSummaryView {
@@ -505,19 +563,7 @@ export function closedSummaryView(
   const late = ctx.carried
     .filter((c) => c.reason === "lateChange" && c.fromMonth === month)
     .reduce((s, c) => s + c.amount, 0);
-  const choice = close.leftoverChoice;
-  const pot =
-    choice?.kind === "pot"
-      ? ctx.pots.find((p) => p.id === choice.potId)
-      : undefined;
-  const choiceText =
-    choice === null
-      ? null
-      : choice.kind === "carry"
-        ? `Gardé pour ${monthOnly(nextMonthOf(month))} : ${formatMoney(snapshot.leftover)}`
-        : pot && snapshot.leftover >= 0
-          ? `Mis dans la poche ${pot.name}`
-          : closedMonthStatus(close, ctx.pots);
+  const choiceText = closedChoiceText(close, ctx);
   const later = ctx.closes
     .filter((c) => c.reopenedAt === null && c.month > month)
     .map((c) => c.month)

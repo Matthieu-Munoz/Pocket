@@ -20,6 +20,7 @@ import { Icon } from "../system/Icon";
 import { RadioGroup } from "../system/RadioGroup";
 import { SelectField } from "../system/SelectField";
 import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
 import type {
   CloseKindSection,
   CloseLinesView,
@@ -128,6 +129,16 @@ function KindHeader({ section }: { section: CloseKindSection }) {
   );
 }
 
+/** The pressed state layer of the app's tappable rows (HomeRows, ComingMonthRow). */
+function useRowPress() {
+  const theme = useTheme();
+  return {
+    android_ripple: {
+      color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
+    },
+  };
+}
+
 /** A Close line row (72dp min): name and real, then _prévu_ and the difference in words. */
 export function CloseLineRow({
   row,
@@ -138,11 +149,13 @@ export function CloseLineRow({
 }) {
   const theme = useTheme();
   const muted = theme.colors.onSurfaceVariant;
+  const rowPress = useRowPress();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={row.spoken}
       onPress={onPress}
+      {...rowPress}
       style={styles.row}
       testID={`close-line-${row.lineId}`}
     >
@@ -217,6 +230,7 @@ export function LinesContent({
 }) {
   const theme = useTheme();
   const muted = theme.colors.onSurfaceVariant;
+  const rowPress = useRowPress();
   return (
     <View style={styles.lines}>
       {view.sections.map((section) => (
@@ -237,6 +251,7 @@ export function LinesContent({
         accessibilityRole="button"
         accessibilityLabel={view.unplanned.spoken}
         onPress={onUnplanned}
+        {...rowPress}
         style={styles.unplanned}
         testID="close-unplanned"
       >
@@ -268,6 +283,7 @@ export function LinesContent({
           accessibilityRole="button"
           accessibilityState={{ expanded: false }}
           onPress={onExpand}
+          {...rowPress}
           style={styles.expand}
           testID="close-all-lines"
         >

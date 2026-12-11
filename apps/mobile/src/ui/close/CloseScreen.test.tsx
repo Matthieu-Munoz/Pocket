@@ -7,6 +7,7 @@
 // (_Continuer_, _Clôturer novembre_, disabled offline with _Disponible en
 // ligne_). On the example world, today 10 December 2026.
 import { closePreview, type Id, type MonthKey } from "@pocket/shared";
+import { motion } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { monthInputFor } from "@/data/month-input";
@@ -14,7 +15,10 @@ import { bootstrapFixture, date, month } from "@/data/test-fixtures";
 import type { LocalData } from "@/data/view";
 import { render, type Tree } from "@/test/native-host";
 
-const local = vi.hoisted(() => ({ online: true }));
+const local = vi.hoisted(() => ({
+  online: true,
+  show: vi.fn<(r: { message: string }) => void>(),
+}));
 
 vi.mock("react-native", async () => {
   const m = await import("@/test/native-host");
@@ -36,11 +40,36 @@ vi.mock("react-native-reanimated", async () => {
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-vi.mock("@expo/ui/jetpack-compose", () => ({
-  AlertDialog: () => null,
-  Text: () => null,
-  TextButton: () => null,
-}));
+// Compose's dialog as host nodes: its slots in order, each text button a
+// Pressable whose `onPress` is the button's `onClick`.
+vi.mock("@expo/ui/jetpack-compose", async () => {
+  const { View, Text, Pressable } = await import("@/test/native-host");
+  const slot =
+    (name: string) =>
+    ({ children }: { children: ReactNode }) => (
+      <View testID={`dialog-${name}`}>{children}</View>
+    );
+  const AlertDialog = Object.assign(
+    (p: { onDismissRequest: () => void; children: ReactNode }) => (
+      <View testID="alert-dialog" onDismissRequest={p.onDismissRequest}>
+        {p.children}
+      </View>
+    ),
+    {
+      Title: slot("title"),
+      Text: slot("text"),
+      ConfirmButton: slot("confirm"),
+      DismissButton: slot("dismiss"),
+    },
+  );
+  return {
+    AlertDialog,
+    Text: ({ children }: { children: ReactNode }) => <Text>{children}</Text>,
+    TextButton: (p: { onClick: () => void; children: ReactNode }) => (
+      <Pressable onPress={p.onClick}>{p.children}</Pressable>
+    ),
+  };
+});
 vi.mock("expo-router", () => ({
   router: {
     push: vi.fn(),
@@ -62,16 +91,39 @@ vi.mock("@/data/mutations", () => ({
 }));
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
 vi.mock("../plan/useOnline", () => ({ useOnline: () => local.online }));
-vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
+vi.mock("../system/snackbar", () => ({
+  useSnackbar: () => ({ show: local.show }),
+}));
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,
 }));
-vi.mock("../plan/OverflowMenu", () => ({
-  BAR_MENU_ANCHOR: {},
-  OverflowMenu: () => null,
-}));
-vi.mock("../system/PocketHost", () => ({ PocketHost: () => null }));
+// The menu's items as Pressables (open or not: the test presses them).
+vi.mock("../plan/OverflowMenu", async () => {
+  const { View, Text, Pressable } = await import("@/test/native-host");
+  return {
+    BAR_MENU_ANCHOR: {},
+    OverflowMenu: (p: {
+      groups: { label: string; onPress: () => void }[][];
+    }) => (
+      <View testID="overflow-menu">
+        {p.groups.flat().map((item) => (
+          <Pressable key={item.label} testID="menu-item" onPress={item.onPress}>
+            <Text>{item.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    ),
+  };
+});
+vi.mock("../system/PocketHost", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    PocketHost: ({ children }: { children: ReactNode }) => (
+      <View testID="pocket-host">{children}</View>
+    ),
+  };
+});
 vi.mock("../home/HomeSheets", () => ({ ValidateSheet: () => null }));
 vi.mock("../system/Icon", async () => {
   const { View } = await import("@/test/native-host");
@@ -204,10 +256,11 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { CloseStateView, CloseStepBar, LeftoverStepContent } = await import(
-  "./CloseScreen"
-);
+const { CloseStateView, CloseStepBar, LeftoverStepContent, ReopenDialog } =
+  await import("./CloseScreen");
+const mutations = await import("@/data/mutations");
 const { closeScreenState, leftoverView } = await import("./close-model");
+const { themeFor, withOpacity } = await import("../theme-map");
 
 const TODAY = date("2026-12-10");
 const NOV = month("2026-11");
@@ -290,6 +343,25 @@ describe("the route's states", () => {
     // Read-only: no step button.
     expect(byId(tree, "close-submit")).toBeUndefined();
     expect(byId(tree, "close-continue")).toBeUndefined();
+  });
+
+  it("the summary's tappable rows draw the pressed state layer like the app's other rows", () => {
+    const tree = screen(seed(), NOV);
+    const ripple = {
+      color: withOpacity(
+        themeFor("light").colors.onSurface,
+        motion.stateLayer.pressed,
+      ),
+    };
+    const rows = tree.nodes.filter((n) =>
+      String(n.props.testID).startsWith("close-line-"),
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row.props.android_ripple).toEqual(ripple);
+    expect(byId(tree, "close-unplanned")?.props.android_ripple).toEqual(ripple);
+    const all = byId(tree, "close-all-lines");
+    expect(all).toBeDefined();
+    expect(all?.props.android_ripple).toEqual(ripple);
   });
 
   it("open: the first step under _Clôture de novembre_, _Étape 1 sur n_, the close icon, _Continuer_", () => {
@@ -534,5 +606,59 @@ describe("the bottom button", () => {
     const tree = bar({ last: true, online: false });
     expect(byId(tree, "close-submit")?.props.disabled).toBe(true);
     expect(byId(tree, "close-online-only")?.text).toBe("Disponible en ligne");
+  });
+});
+
+describe("the summary's reopen", () => {
+  beforeEach(() => {
+    local.online = true;
+    local.show.mockReset();
+    vi.mocked(mutations.reopenMonth).mockReset();
+  });
+
+  /** Presses the Pressable around the Text `label`. */
+  const press = (tree: Tree, label: string) => {
+    const node = tree.parentOf(tree.text(label));
+    expect(node.type).toBe("Pressable");
+    (node.props.onPress as () => void)();
+  };
+
+  it("the overflow holds _Rouvrir_; the dialog doesn't show until asked", () => {
+    const tree = screen(seed(), NOV);
+    const items = tree.nodes.filter((n) => n.props.testID === "menu-item");
+    expect(items).toHaveLength(1);
+    expect(hasText(tree, "Rouvrir")).toBe(true);
+    expect(byId(tree, "alert-dialog")).toBeUndefined();
+    // _Rouvrir_ opens the dialog: no snackbar, nothing sent yet.
+    press(tree, "Rouvrir");
+    expect(local.show).not.toHaveBeenCalled();
+    expect(mutations.reopenMonth).not.toHaveBeenCalled();
+  });
+
+  it("a later month closed: _Rouvre d’abord novembre._ in the overflow, said as a snackbar, nothing sent", () => {
+    const tree = screen(seed(), OCT);
+    press(tree, "Rouvre d’abord novembre.");
+    expect(local.show).toHaveBeenCalledWith({
+      message: "Rouvre d’abord novembre.",
+    });
+    expect(mutations.reopenMonth).not.toHaveBeenCalled();
+  });
+
+  it("the dialog: _Rouvrir novembre ?_, its body, _Rouvrir_ reopens and _Annuler_ doesn't", () => {
+    const onReopen = vi.fn();
+    const onCancel = vi.fn();
+    const tree = render(
+      <ReopenDialog month={NOV} onReopen={onReopen} onCancel={onCancel} />,
+    );
+    expect(texts(tree)).toContain("Rouvrir novembre ?");
+    expect(texts(tree)).toContain(
+      "Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé.",
+    );
+    press(tree, "Rouvrir");
+    expect(onReopen).toHaveBeenCalledOnce();
+    expect(onCancel).not.toHaveBeenCalled();
+    press(tree, "Annuler");
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(byId(tree, "alert-dialog")?.props.onDismissRequest).toBe(onCancel);
   });
 });
