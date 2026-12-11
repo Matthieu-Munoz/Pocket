@@ -186,20 +186,20 @@ Four cues that agree, all neutral, so an over line reads as over at arm's length
 
 ## Item 10. The dock (bug)
 
-- [ ] Measure first on a release build on the emulator (frame monitor on): a switch to each tab, fast repeats; record with `adb shell screenrecord`. The web dock under 600 px with the browser's performance panel.
-- [ ] Find the cause (systematic debugging): the pill's position and width animate on the UI thread, not through JS-driven layout; the label reveals by clip or opacity, not by re-measuring text; the next screen's mount isn't on the animation's frames.
-- [ ] Fix, test what can be tested (the geometry is pure), measure again. Reduced motion respected. Before and after numbers and recordings in _Outcome_.
+- [x] Measure first on a release build on the emulator (frame monitor on): a switch to each tab, fast repeats; record with `adb shell screenrecord`. The web dock under 600 px with the browser's performance panel.
+- [x] Find the cause (systematic debugging): the pill's position and width animate on the UI thread, not through JS-driven layout; the label reveals by clip or opacity, not by re-measuring text; the next screen's mount isn't on the animation's frames.
+- [x] Fix, test what can be tested (the geometry is pure), measure again. Reduced motion respected. Before and after numbers and recordings in _Outcome_.
 
 ## Item 11. The hero flash at launch (bug)
 
-- [ ] Record a cold start with `adb shell screenrecord` on `main` and on `phase-5` (release builds), from the icon and from the Add shortcut. Step through the frames to see what flashes and when.
-- [ ] Find the cause among the suspects (the card paints before the splash hands over; paints empty then fills; the target is measured before layout; the cached figures render, then a refresh remounts the card).
-- [ ] Fix with a test where the cause is testable; record again. The card appears once from the icon tap to a still Home; the Add shortcut doesn't flash either.
+- [x] Record a cold start with `adb shell screenrecord` on `main` and on `phase-5` (release builds), from the icon and from the Add shortcut. Step through the frames to see what flashes and when.
+- [x] Find the cause among the suspects (the card paints before the splash hands over; paints empty then fills; the target is measured before layout; the cached figures render, then a refresh remounts the card).
+- [ ] Fix with a test where the cause is testable; record again (fixed with tests in dda6e39; the _after_ recording waits for the emulator). The card appears once from the icon tap to a still Home; the Add shortcut doesn't flash either.
 
 ## Re-checks (items 4, 5 and 6)
 
-- [ ] On the APK in production (`42a1144`), on the emulator: item 4 with the line editor (and _du mois_ under _Prélevé le_ against the pinned button), item 5 with the control the owner names, item 6 with the line and month the owner names.
-- [ ] A reproduced one gets a failing test, then the fix. One not reproduced is closed here with a note.
+- [x] On the APK in production (`42a1144`), on the emulator: item 4 with the line editor (and _du mois_ under _Prélevé le_ against the pinned button), item 5 with the control the owner names, item 6 with the line and month the owner names.
+- [x] A reproduced one gets a failing test, then the fix. One not reproduced is closed here with a note.
 
 ## Gate
 

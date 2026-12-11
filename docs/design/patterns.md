@@ -51,6 +51,7 @@ Validation is client-side first, using the same zod schemas from `packages/share
 **Android**
 
 - Forms pad themselves by the IME inset (`imePadding`) so the focused field and the primary action stay visible above the keyboard. The primary button of a sheet sits at the sheet's bottom and rides above the keyboard.
+- On a screen with a pinned action bar, the focused field scrolls to `space.4` above the bar **plus the line under it** (supporting text or error: `space.1` and one `bodySmall` line at the font scale), so _du mois_ under _Prélevé le_ is never cut by _Enregistrer_ (`fieldClearance`, `supportingRoom`; round 2, item 4).
 - Each single-line field sets its IME action: _Suivant_ moves to the next field; the last field uses _Terminé_, which closes the keyboard and **does not submit**. Submitting is always an explicit tap, so a stray keyboard tap can't save a half-typed form.
 - Field types set the right keyboard: amounts `decimal-pad`, day of month `number-pad`, names `sentences` capitalization, descriptions `sentences` with autocorrect on, tags `none` capitalization with autocorrect off.
 - The Add screen doesn't use the system keyboard for the amount: it uses the [Keypad](components/pocket-components.md#keypad). The system keyboard appears only when Description, Étiquettes or an expense's name (_Nom_) is focused, and the keypad slides away while it does.
