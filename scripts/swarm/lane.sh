@@ -6,6 +6,7 @@
 # with this worktree's .env, apps/web/.env.local and apps/mobile/.env.
 #
 #   scripts/swarm/lane.sh new <phase> <lane>   worktree .claude/worktrees/<lane> on p<phase>/<lane>
+#   scripts/swarm/lane.sh new <round> <lane>   a named round (audit): <round>/<lane> from <round>-round
 #   scripts/swarm/lane.sh rm <lane>            drop its database and remove the worktree (branch kept)
 #   scripts/swarm/lane.sh ls                   list lane worktrees with their branch, database and port
 set -euo pipefail
@@ -100,9 +101,17 @@ cleanup_new() {
 
 cmd_new() {
   local phase=${1:-} lane=${2:-}
-  [[ "$phase" =~ ^[0-9]+$ ]] || die "usage: lane.sh new <phase> <lane>"
+  local base branch
+  # A phase number (6: phase-6, p6/<lane>) or a named round (audit: audit-round, audit/<lane>).
+  if [[ "$phase" =~ ^[0-9]+$ ]]; then
+    base="phase-$phase" branch="p$phase/$lane"
+  elif [[ "$phase" =~ ^[a-z][a-z-]*$ ]]; then
+    base="$phase-round" branch="$phase/$lane"
+  else
+    die "usage: lane.sh new <phase|round> <lane>"
+  fi
   check_lane "$lane"
-  local base="phase-$phase" branch="p$phase/$lane" dir="$TREES/$lane" db
+  local dir="$TREES/$lane" db
   db="$(db_name "$lane")"
   [[ -e "$dir" ]] && die "$dir already exists"
   git -C "$ROOT" rev-parse --verify -q "$base" >/dev/null || die "base branch $base does not exist"

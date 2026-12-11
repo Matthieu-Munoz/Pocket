@@ -4,7 +4,7 @@
 #
 #   bash "<repo>/scripts/swarm/enter.sh" <phase> <lane> <start-ref>
 #
-# Moves the worktree onto phase-<phase> (isolated worktrees are cut from main), merges
+# Moves the worktree onto phase-<phase>, or <round>-round for a named round (isolated worktrees are cut from main), merges
 # <start-ref> (p<phase>/<lane>, or the branch of the lane's last report in a fix round),
 # copies the lane's env from .claude/worktrees/<lane> (its database and web port, made by
 # lane.sh new), links graphify-out and installs. Prints a few lines; full logs stay on disk.
@@ -14,11 +14,13 @@ set -euo pipefail
 
 main() {
   local phase=${1:-} lane=${2:-} start=${3:-}
-  [[ "$phase" =~ ^[0-9]+$ && -n "$lane" && -n "$start" ]] || {
-    echo "usage: enter.sh <phase> <lane> <start-ref>" >&2
+  [[ ("$phase" =~ ^[0-9]+$ || "$phase" =~ ^[a-z][a-z-]*$) && -n "$lane" && -n "$start" ]] || {
+    echo "usage: enter.sh <phase|round> <lane> <start-ref>" >&2
     exit 2
   }
-  local wt root base="phase-$phase" log
+  # A phase number moves onto phase-N; a named round (audit) onto audit-round.
+  local wt root base log
+  if [[ "$phase" =~ ^[0-9]+$ ]]; then base="phase-$phase"; else base="$phase-round"; fi
   wt="$(git rev-parse --show-toplevel)"
   root="$(cd "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" && pwd)"
   local lanedir="$root/.claude/worktrees/$lane"

@@ -84,6 +84,8 @@ Gate: `pnpm verify --docker` green in a clean worktree. Web E2E with axe and `E2
 
 ### Open questions for the owner
 
+**Settled (11 December):** the owner reviewed the plan and said "Proceed": every recommendation below is taken, and wave K starts.
+
 Each has a recommendation; the plan is written with it.
 
 1. **The undecided findings.** The audit's cross-screen patterns X1 (a total row), X2 (amounts last), X4 (pencil levels), X8 (a trailing action slot), and the polish findings Y1, H2, M2 to M6, V1, V3, V4, A3 to A5, S7 to S10 and the subscriptions row were never put to you and aren't in the docs. Recommended: leave them out of this round. Its job is to build what's decided; each of these needs a design pass first, and Phase 7's polish can't take them either (polish changes no layout), so they go to the roadmap's backlog with that note. Alternative: pick some now; each adds a design pass in wave K before wave B starts. The build-only fixes listed in the Decisions (P9, P13, P14, P16, P17, A2, C4, C7, H1, S11, D2, V2) are in by this recommendation: the spec already says what to do.

@@ -43,7 +43,9 @@ if (!A.plan || !A.repo || !Array.isArray(A.lanes) || A.lanes.length === 0) {
   throw new Error('args needs plan, repo and a non-empty lanes array')
 }
 const FIX_ROUNDS = typeof A.fixRounds === 'number' ? A.fixRounds : 1
-const base = `phase-${A.phase}`
+// A phase number (6: phase-6, p6/<lane>) or a named round ('audit': audit-round, audit/<lane>).
+const NAMED = typeof A.phase === 'string' && /^[a-z][a-z-]*$/.test(A.phase)
+const base = NAMED ? `${A.phase}-round` : `phase-${A.phase}`
 const MODELS = A.models || {}
 const EFFORTS = A.efforts || {}
 // Optional per-role model and effort; nothing set means the agent inherits the session's.
@@ -105,7 +107,7 @@ const REVIEW = {
 }
 
 const laneDir = (lane) => `${A.repo}/.claude/worktrees/${lane.name}`
-const laneBranch = (lane) => `p${A.phase}/${lane.name}`
+const laneBranch = (lane) => (NAMED ? `${A.phase}/${lane.name}` : `p${A.phase}/${lane.name}`)
 
 // Set-up (pocket-lane.md, step 4), one call. Run by the main checkout's path: the agent's worktree
 // starts on main and may not have the script yet.
