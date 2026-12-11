@@ -70,8 +70,9 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { HomeHero } = await import("./HomeHero");
+const { HomeHero, Odometer } = await import("./HomeHero");
 const { themeFor, withOpacity } = await import("../theme-map");
+const { NNBSP, separatorSpacing } = await import("../pocket/separator");
 
 const hero = {
   label: "Reste à dépenser",
@@ -217,5 +218,123 @@ describe("the hero, negative", () => {
       color: light.pocket.brandPencil,
       fontFamily: "PocketText-Regular",
     });
+  });
+});
+
+// Audit round, Task MM2 (home.md § States _Negative_, § Interactions,
+// § Accessibility; audit M1): the sentence names the biggest contributor,
+// and that part is a link of its own to Activity filtered on it.
+describe("the negative hero's biggest contributor (M1)", () => {
+  const light = themeFor("light");
+  const lead = "114,35 € de plus que le plan ce mois-ci, ";
+  const named = {
+    ...hero,
+    amount: -11435,
+    text: "−114,35 €",
+    look: "over",
+    summary: null,
+    sentence: `${lead}dont 942,50 € hors plan.`,
+    button: "move",
+    shortfall: 11435,
+    contributor: {
+      target: "unplanned",
+      lead,
+      text: "dont 942,50 € hors plan",
+      spoken: "dont 942 euros 50 hors plan",
+    },
+  } as HeroView;
+
+  it("the named part is a link in onBrand, underlined, its own focus stop, opening its target", () => {
+    const opened: string[] = [];
+    const tree = render(
+      <HomeHero
+        hero={named}
+        month={"2026-12" as MonthKey}
+        writeKey="k"
+        onDetails={() => {}}
+        onMove={() => {}}
+        onContributor={(target) => opened.push(target)}
+        splashTarget={false}
+      />,
+    );
+    const link = tree.nodes.find((n) => n.props.accessibilityRole === "link");
+    if (!link) throw new Error("no link");
+    expect(link.text).toBe("dont 942,50 € hors plan");
+    expect(link.props.accessibilityLabel).toBe("dont 942 euros 50 hors plan");
+    expect(link.style).toMatchObject({
+      color: light.pocket.onBrand,
+      textDecorationLine: "underline",
+    });
+    // In the sentence, after its lead and before its full stop.
+    expect(tree.parentOf(link).text).toBe(`${lead}.`);
+    (link.props.onPress as () => void)();
+    expect(opened).toEqual(["unplanned"]);
+  });
+
+  it("without a contributor the sentence stays plain", () => {
+    const tree = render(
+      <HomeHero
+        hero={{ ...named, contributor: null, sentence: "48 € de plus." }}
+        month={"2026-12" as MonthKey}
+        writeKey="k"
+        onDetails={() => {}}
+        onMove={() => {}}
+        splashTarget={false}
+      />,
+    );
+    expect(tree.nodes.some((n) => n.props.accessibilityRole === "link")).toBe(
+      false,
+    );
+    expect(tree.text("48 € de plus.")).toBeTruthy();
+  });
+});
+
+// 03-typography § Money (audit X3): the hero's thousands separator is
+// widened on screen, in the still figure and in the odometer's columns.
+describe("the hero's thousands separator", () => {
+  const big = { ...hero, amount: 111435, text: `1${NNBSP}114,35 €` };
+
+  it("is widened in the figure, its string unchanged", () => {
+    const tree = render(
+      <HomeHero
+        hero={big as HeroView}
+        month={"2026-12" as MonthKey}
+        writeKey="k"
+        onDetails={() => {}}
+        onMove={() => {}}
+        splashTarget={false}
+      />,
+    );
+    const seps = tree.nodes.filter((n) => n.text === NNBSP);
+    expect(seps.length).toBeGreaterThan(0);
+    const figure = tree.parentOf(seps[0] as never);
+    expect(seps[0]?.style.letterSpacing).toBeCloseTo(
+      separatorSpacing(
+        Number(figure.style.fontSize),
+        Number(figure.style.letterSpacing ?? 0),
+      ),
+    );
+  });
+
+  it("is widened in the odometer's still column", () => {
+    const style = {
+      fontFamily: "PocketHero-SemiBold",
+      fontSize: 56,
+      lineHeight: 64,
+      letterSpacing: -0.5,
+      color: "#000",
+      fontVariant: ["tabular-nums" as const],
+    };
+    const tree = render(
+      <Odometer
+        from={`1${NNBSP}114,35 €`}
+        to={`1${NNBSP}120,00 €`}
+        euroStyle={style}
+        centsStyle={{ fontFamily: "x", fontSize: 32, lineHeight: 64 }}
+        euroLength={5}
+      />,
+    );
+    const sep = tree.nodes.find((n) => n.text === NNBSP);
+    expect(sep?.style.letterSpacing).toBeCloseTo(separatorSpacing(56, -0.5));
   });
 });

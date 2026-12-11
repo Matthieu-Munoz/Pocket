@@ -25,6 +25,7 @@
 import {
   type HeroView,
   HOME_COPY,
+  type Id,
   type MonthKey,
   OVER_HERO_HATCH,
 } from "@pocket/shared";
@@ -51,6 +52,8 @@ import Animated, {
 import { textStyle } from "../fonts";
 import { springFor, springLayout } from "../motion";
 import { swipeReveal } from "../pocket/highlight";
+import { widenSeparators } from "../pocket/MoneyText";
+import { NNBSP, separatorSpacing } from "../pocket/separator";
 import { useSplashTarget, type ViewInstance } from "../splash/target";
 import { Button } from "../system/Button";
 import { PocketShape } from "../system/PocketShape";
@@ -84,6 +87,7 @@ export function HomeHero({
   onMove,
   action = null,
   onAction,
+  onContributor,
   splashTarget,
 }: {
   hero: HeroView;
@@ -98,6 +102,11 @@ export function HomeHero({
    */
   action?: string | null;
   onAction?: () => void;
+  /**
+   * The negative hero's named part (M1): Activity filtered on that line,
+   * or on hors plan, for the month.
+   */
+  onContributor?: (target: Id | "unplanned") => void;
   /** Register the card as the splash's exit target. */
   splashTarget: boolean;
 }) {
@@ -207,6 +216,7 @@ export function HomeHero({
   const centsFont =
     hero.look === "pencil" ? "PocketNum-PencilLarge" : "PocketHero-Medium";
   const parts = heroPartsOf(hero.text);
+  const contributor = hero.contributor ?? null;
   const euroStyle = {
     fontFamily: euroFont,
     fontSize: HERO.fontSize * scale,
@@ -237,7 +247,7 @@ export function HomeHero({
         entering={motionState.kind === "fade" ? FADE_IN : undefined}
       >
         <Text style={euroStyle}>
-          {parts.euros}
+          {widenSeparators(parts.euros, euroStyle)}
           {wrap ? "" : <Text style={centsStyle}>{parts.rest}</Text>}
         </Text>
         {wrap ? (
@@ -276,7 +286,10 @@ export function HomeHero({
           accessible={false}
           importantForAccessibility="no-hide-descendants"
         >
-          {parts.euros}
+          {widenSeparators(parts.euros, {
+            ...euroStyle,
+            fontSize: HERO.fontSize,
+          })}
           <Text style={{ ...centsStyle, fontSize: CENTS.fontSize }}>
             {parts.rest}
           </Text>
@@ -343,7 +356,23 @@ export function HomeHero({
               hatched && [styles.semiBold, { color: pocket.onBrand }],
             ]}
           >
-            {hero.sentence}
+            {contributor
+              ? [
+                  contributor.lead,
+                  // M1: the named part, a link of its own (TalkBack reaches
+                  // a nested link as its own node) to Activity on it.
+                  <Text
+                    key="contributor"
+                    accessibilityRole="link"
+                    accessibilityLabel={contributor.spoken}
+                    onPress={() => onContributor?.(contributor.target)}
+                    style={[styles.link, { color: pocket.onBrand }]}
+                  >
+                    {contributor.text}
+                  </Text>,
+                  ".",
+                ]
+              : hero.sentence}
           </Text>
         ) : null}
         {hero.status ? (
@@ -442,8 +471,11 @@ type FigureStyle = {
   fontVariant: "tabular-nums"[];
 };
 
-/** The odometer: one column per digit, still characters between them. */
-function Odometer({
+/**
+ * The odometer: one column per digit, still characters between them; the
+ * thousands separator widened as in the still figure (03-typography § Money).
+ */
+export function Odometer({
   from,
   to,
   euroStyle,
@@ -468,8 +500,21 @@ function Odometer({
           i < euroLength ? euroStyle : { ...euroStyle, ...centsStyle };
         if (col.to === null || col.from === null)
           return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: columns are positions
-            <Text key={i} style={style}>
+            <Text
+              // biome-ignore lint/suspicious/noArrayIndexKey: columns are positions
+              key={i}
+              style={
+                col.char === NNBSP
+                  ? {
+                      ...style,
+                      letterSpacing: separatorSpacing(
+                        style.fontSize,
+                        style.letterSpacing,
+                      ),
+                    }
+                  : style
+              }
+            >
               {col.char}
             </Text>
           );
@@ -561,6 +606,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   semiBold: { fontFamily: "PocketText-SemiBold" },
+  link: { textDecorationLine: "underline" },
   wrapped: { alignSelf: "flex-end" },
   measure: { position: "absolute", opacity: 0, left: -9999 },
   centered: { textAlign: "center" },

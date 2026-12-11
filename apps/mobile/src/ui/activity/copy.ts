@@ -125,8 +125,8 @@ export function summaryText(s: {
 }): string {
   const amount =
     s.form === "income"
-      ? formatMoney(s.amount, { sign: "ledger" })
-      : formatMoney(s.amount);
+      ? formatMoney(s.amount, { sign: "ledger", centsMode: "always" })
+      : formatMoney(s.amount, { centsMode: "always" });
   const tail = s.form === "spending" ? "de dépenses" : "au total";
   return `${operationsCount(s.count)}, ${amount} ${tail}`;
 }

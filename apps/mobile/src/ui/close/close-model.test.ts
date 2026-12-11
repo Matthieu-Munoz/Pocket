@@ -702,9 +702,7 @@ describe("closedSummaryView", () => {
       label: "Rouvre d’abord novembre.",
       blockedBy: NOV,
     });
-    expect(plain(v.choice)).toBe(
-      `Gardé pour novembre : ${plain(v.leftover)?.replace(/,00 €$/, " €")}`,
-    );
+    expect(plain(v.choice)).toBe(`Gardé pour novembre : ${plain(v.leftover)}`);
     expect(v.lateChange).toBeNull();
   });
 
@@ -740,7 +738,7 @@ describe("closedSummaryView", () => {
     ];
     const v = closedSummaryView(close, { ...base, carried });
     expect(plain(v.leftover)).toBe("114,40 €");
-    expect(plain(v.choice)).toBe("Gardé pour décembre : −12 €");
+    expect(plain(v.choice)).toBe("Gardé pour décembre : −12,00 €");
     // French typography: a no-break space before the colon.
     expect(v.choice).toContain("décembre :");
   });
