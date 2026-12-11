@@ -6,10 +6,18 @@
 #                          build, E2E, mobile bundle
 #   pnpm verify --docker   ...plus both production Docker images, migrated
 #                          and started once against a throwaway Postgres
+#
+# The quick checks, the typecheck and the web build run first, one after the
+# other. The slow ones then run side by side: E2E (its output shows live),
+# unit tests, the Android bundle and, with --docker, the images. The others
+# write to log files, shown when they fail; the first failure stops them all.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 step() { printf '\n\033[1;34m▶ %s\033[0m\n' "$*"; }
+
+docker_mode=""
+[[ "${1:-}" == "--docker" ]] && docker_mode=1
 
 step "Install (frozen lockfile)"
 pnpm install --frozen-lockfile
@@ -65,32 +73,36 @@ fi
 step "Lint and format check (Biome)"
 pnpm lint
 
+# Not beside E2E: these write apps/web/.next (`next typegen`, `next build`),
+# which the E2E server may be running from.
 step "Typecheck"
 pnpm typecheck
-
-step "Test database (Docker container pocket-test-pg)"
-scripts/swarm/test-db.sh up
-
-step "Unit and integration tests"
-pnpm test
 
 step "Build web"
 pnpm build
 
-step "End-to-end tests (Playwright, a fresh test database)"
-pnpm --filter @pocket/web e2e
+step "Test database (Docker container pocket-test-pg)"
+scripts/swarm/test-db.sh up
 
-step "Bundle Android app (Metro)"
-out="$(mktemp -d)"
-(cd apps/mobile && CI=1 npx expo export --platform android --output-dir "$out" >/dev/null)
-rm -rf "$out"
+# --- The slow checks, side by side -----------------------------------------
 
-if [[ "${1:-}" == "--docker" ]]; then
+android_bundle() {
+  local out
+  out="$(mktemp -d)"
+  (cd apps/mobile && CI=1 npx expo export --platform android --output-dir "$out" >/dev/null)
+  rm -rf "$out"
+}
+
+docker_images() {
   # Build from the committed tree (git archive), like the VPS does, so files
   # that exist only locally (untracked, ignored, empty dirs) can't hide bugs.
   step "Build production Docker images (from HEAD)"
-  git archive HEAD | docker build --target web -t pocket-web:verify -
-  git archive HEAD | docker build --target migrate -t pocket-migrate:verify -
+  local tree
+  tree="$(mktemp)"
+  git archive HEAD >"$tree"
+  docker build --target web -t pocket-web:verify - <"$tree"
+  docker build --target migrate -t pocket-migrate:verify - <"$tree"
+  rm -f "$tree"
 
   step "Migrate a throwaway Postgres and start the web image once"
   # Names carry the PID so concurrent runs (other worktrees) don't collide.
@@ -100,6 +112,7 @@ if [[ "${1:-}" == "--docker" ]]; then
     docker network rm "$smoke" >/dev/null 2>&1 || true
   }
   trap smoke_down EXIT
+  trap 'exit 1' INT TERM
   docker network create "$smoke" >/dev/null
   docker run -d --name "$smoke-db" --network "$smoke" --tmpfs /var/lib/postgresql \
     -e POSTGRES_USER=pocket -e POSTGRES_PASSWORD=pocket -e POSTGRES_DB=pocket \
@@ -115,22 +128,96 @@ if [[ "${1:-}" == "--docker" ]]; then
   docker run -d --name "$smoke-web" --network "$smoke" -e DATABASE_URL="$smoke_url" \
     -p 127.0.0.1::3000 pocket-web:verify >/dev/null
   smoke_port="$(docker port "$smoke-web" 3000/tcp | head -1 | sed 's/.*://')"
-  healthy=""
   for _ in $(seq 1 60); do
     if health="$(curl -fsS "http://127.0.0.1:$smoke_port/api/health" 2>/dev/null)"; then
-      healthy=1
-      break
+      echo "$health"
+      return 0
     fi
     sleep 0.5
   done
-  if [[ -z "$healthy" ]]; then
-    docker logs "$smoke-web" >&2 || true
-    echo "the web image never answered /api/health with 200" >&2
-    exit 1
-  fi
-  echo "$health"
-  smoke_down
-  trap - EXIT
-fi
+  docker logs "$smoke-web" >&2 || true
+  echo "the web image never answered /api/health with 200" >&2
+  return 1
+}
 
-printf '\n\033[1;32m✔ All checks passed\033[0m\n'
+logs="$(mktemp -d)"
+names=() pids=() starts=() codes=()
+
+# Each job gets its own process group (set -m while it starts), so stopping
+# it stops everything it started: next dev, Chromium, Metro, docker build.
+# Job control stays off otherwise, so Ctrl-C reaches this script's trap.
+start_job() {
+  local name="$1" fn="$2"
+  set -m
+  if [[ "$name" == "E2E" ]]; then
+    ("$fn" 2>&1 </dev/null | tee "$logs/$name.log") &
+  else
+    ("$fn" >"$logs/$name.log" 2>&1 </dev/null) &
+  fi
+  set +m
+  names+=("$name")
+  pids+=("$!")
+  starts+=("$SECONDS")
+  codes+=("")
+}
+
+stop_jobs() {
+  local pid
+  for pid in "${pids[@]}"; do kill -TERM -- "-$pid" 2>/dev/null || true; done
+}
+trap 'stop_jobs; exit 130' INT TERM
+
+e2e() { pnpm --filter @pocket/web e2e; }
+unit_tests() { pnpm test; }
+
+step "Side by side: E2E (shown live), unit tests, Android bundle${docker_mode:+, Docker images}"
+start_job "E2E" e2e
+start_job "Unit and integration tests" unit_tests
+start_job "Android bundle (Metro)" android_bundle
+[[ -n "$docker_mode" ]] && start_job "Docker images + smoke test" docker_images
+
+summary=()
+failed=""
+left="${#pids[@]}"
+while ((left > 0)); do
+  for i in "${!pids[@]}"; do
+    [[ -n "${codes[$i]}" ]] && continue
+    kill -0 "${pids[$i]}" 2>/dev/null && continue
+    code=0
+    wait "${pids[$i]}" || code=$?
+    codes[$i]="$code"
+    left=$((left - 1))
+    took=$((SECONDS - starts[i]))
+    if ((code == 0)); then
+      line="$(printf '\033[1;32m✔\033[0m %-30s %4ds' "${names[$i]}" "$took")"
+    elif [[ -n "$failed" ]]; then
+      line="$(printf '\033[2m– %-30s %4ds (stopped)\033[0m' "${names[$i]}" "$took")"
+    else
+      line="$(printf '\033[1;31m✘\033[0m %-30s %4ds (exit %d)' "${names[$i]}" "$took" "$code")"
+    fi
+    summary+=("$line")
+    printf '\n%s\n' "$line"
+    if ((code != 0)) && [[ -z "$failed" ]]; then
+      failed="$i"
+      stop_jobs
+    fi
+  done
+  ((left > 0)) && sleep 1
+done
+trap - INT TERM
+
+printf '\n'
+for line in "${summary[@]}"; do printf '%s\n' "$line"; done
+
+if [[ -n "$failed" ]]; then
+  name="${names[$failed]}"
+  if [[ "$name" != "E2E" ]]; then
+    printf '\n\033[1;31m%s failed; the end of its log:\033[0m\n' "$name"
+    tail -n 200 "$logs/$name.log"
+  fi
+  printf '\nEvery log: %s\n' "$logs" >&2
+  exit 1
+fi
+rm -rf "$logs"
+
+printf '\n\033[1;32m✔ All checks passed\033[0m in %ds\n' "$SECONDS"
