@@ -1,27 +1,31 @@
-// Comptes' rows and tiles (pocket-components § Account row, § Pot tile,
-// § Loan row, § Instalment progress, § Avatars): each one link, one focus
-// stop, its sentence read instead of its parts.
-import type {
-  AccountKind,
-  Cents,
-  GroupColor,
-  InstalmentView,
+// Comptes' rows (pocket-components § Account row and its nested pots,
+// § Pot tile's bar and lines, § Loan row, § Instalment progress,
+// § Avatars): each one link, one focus stop, its sentence read instead of
+// its parts.
+import {
+  ACCOUNTS_COPY,
+  type AccountKind,
+  type Cents,
+  type GroupColor,
+  type Id,
+  type InstalmentView,
 } from "@pocket/shared";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { GROUP_COLOR_CLASSES } from "@/ui/plan/group-style";
-import { MoneyText } from "@/ui/pocket/money-text";
+import { MoneyInText, MoneyText } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
 import { Menu, type MenuItem } from "@/ui/system/menu";
-import { PocketShape, pocketRadius } from "@/ui/system/pocket-shape";
+import { PocketShape } from "@/ui/system/pocket-shape";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import type {
   AccountItem,
   InstalmentItem,
   LoanItem,
   PotItem,
+  Unassigned,
 } from "./accounts-view";
 
 /** Account types' icons (07-iconography § Accounts). */
@@ -294,102 +298,221 @@ export function AccountRow({
   );
 }
 
-const TILE = { topRadius: 16 };
+/**
+ * A row nested under its account (pocket-components § Account row, Nested
+ * pots): indented to the account name's edge (the account row's `ps-4`,
+ * avatar and `gap-4`), ending on the account's amount column: on Comptes
+ * before the account row's menu button (`size-button`), in setup (no menu)
+ * at the row's own `pe-4`.
+ */
+const NESTED = "ps-18 pe-10";
+const NESTED_NO_MENU = "ps-18 pe-4";
 
 /**
- * pocket-components § Pot tile: a white pocket card, one link. Lines wrap,
- * money is never ellipsized; the pending line is plain text.
+ * A savings account as the header of its pots, where the row is no link
+ * (setup step 3): the account row's look, the name a heading, the balance
+ * on the nested rows' amount column.
  */
-export function PotTile({ item }: { item: PotItem }) {
-  const v = item.view;
+export function AccountHeaderRow({
+  item,
+  headingId,
+}: {
+  item: AccountItem;
+  headingId?: string;
+}) {
   return (
-    <Link
-      href={item.href}
-      className="state-layer block w-full text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      style={{ borderRadius: pocketRadius(TILE) }}
-    >
-      <Spoken text={v.spoken}>
-        <PocketShape tone="object" {...TILE} className="p-4 pb-10">
-          <span className="flex items-start gap-3">
-            <PotAvatar icon={item.pot.icon} color={item.color} />
-            <span className="flex min-w-0 flex-1 flex-col gap-2">
-              <span className="flex items-baseline gap-3">
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-title-medium text-on-surface">
-                    {v.name}
-                  </span>
-                  <span className="text-body-small text-on-surface-variant">
-                    {v.account}
-                  </span>
-                </span>
-                <MoneyText cents={item.pot.balance} size="title" inRow />
-              </span>
-              {v.bar ? <PotBar bar={v.bar} color={item.color} /> : null}
-              {v.target ? (
-                <span className="text-body-medium text-on-surface">
-                  {v.target}
-                </span>
-              ) : null}
-              {v.projection ? (
-                <span
-                  className={cx(
-                    "text-body-medium",
-                    v.projection.tone === "pencil" ? "text-pencil" : "text-ink",
-                  )}
-                >
-                  {v.projection.text}
-                </span>
-              ) : null}
-              {v.pending ? (
-                <span className="flex items-center gap-1 text-body-medium text-on-surface-variant">
-                  <Icon name="pending" size={18} />
-                  {v.pending}
-                </span>
-              ) : null}
-            </span>
-          </span>
-        </PocketShape>
-      </Spoken>
-    </Link>
+    <div className="flex min-h-list-two-line items-center gap-4 px-4 py-2">
+      <AccountAvatar kind={item.account.kind} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <h2 id={headingId} className="text-body-large text-on-surface">
+          {item.view.name}
+        </h2>
+        <span className="text-body-medium text-on-surface-variant">
+          {item.view.meta}
+        </span>
+      </span>
+      <MoneyText cents={item.account.balance} />
+    </div>
   );
 }
 
 /**
- * The list-detail pane's pot (pocket-components § Pot tile, Tokens): a 72px
- * two-line row, the pocket avatar, name and balance, the target bar under
- * the name.
+ * A pot nested under its account (accounts.md § Android layout, A1): the
+ * pocket avatar, the name in `bodyLarge` and the balance in `amount.body`
+ * ink like the account's; under the name, one step smaller (`bodySmall`),
+ * the Pot tile's target bar, target line, projection line (pencil) and
+ * _à reprendre_ line, the ones that apply. Lines wrap, money is never cut.
+ * One row style with or without a selection. A link to the pot's detail,
+ * or, with `onOpen` (setup step 3), a button opening the pot sheet.
  */
-export function PotRow({
+export function NestedPotRow({
   item,
   selected = false,
+  onOpen,
 }: {
   item: PotItem;
   selected?: boolean;
+  onOpen?: () => void;
 }) {
   const v = item.view;
+  const className = cx(
+    "state-layer flex w-full items-start gap-3 rounded-medium py-2 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+    onOpen ? NESTED_NO_MENU : NESTED,
+    selected && "bg-secondary-container",
+  );
+  const content = (
+    <Spoken text={item.nestedSpoken}>
+      <PotAvatar icon={item.pot.icon} color={item.color} size="dense" />
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex min-h-avatar-dense items-center gap-3">
+          <span className="min-w-0 flex-1 text-body-large text-on-surface">
+            {v.name}
+          </span>
+          <MoneyText cents={item.pot.balance} inRow />
+        </span>
+        {v.bar ? (
+          <PotBar bar={v.bar} color={item.color} className="my-1" />
+        ) : null}
+        {v.target ? (
+          <span className="text-body-small text-on-surface">
+            <MoneyInText text={v.target} />
+          </span>
+        ) : null}
+        {v.projection ? (
+          <span
+            className={cx(
+              "text-body-small",
+              v.projection.tone === "pencil" ? "text-pencil" : "text-ink",
+            )}
+          >
+            <MoneyInText
+              text={v.projection.text}
+              pencil={v.projection.tone === "pencil"}
+            />
+          </span>
+        ) : null}
+        {v.pending ? (
+          <span className="flex items-center gap-1 text-body-small text-on-surface-variant">
+            <Icon name="pending" size={16} />
+            <span>
+              <MoneyInText text={v.pending} />
+            </span>
+          </span>
+        ) : null}
+      </span>
+    </Spoken>
+  );
+  if (onOpen)
+    return (
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={onOpen}
+        className={className}
+      >
+        {content}
+      </button>
+    );
   return (
     <Link
       href={item.href}
       aria-current={selected ? "page" : undefined}
+      className={className}
+    >
+      {content}
+    </Link>
+  );
+}
+
+/** _Non attribué_, the last nested row: ink, no avatar, read as one sentence. */
+export function UnassignedRow({
+  unassigned,
+  menus = true,
+}: {
+  unassigned: Unassigned;
+  /** The account rows end with a menu (Comptes): keep their amount column. */
+  menus?: boolean;
+}) {
+  return (
+    <div
       className={cx(
-        ROW,
-        "min-h-list-two-line py-2",
-        selected && "bg-secondary-container",
+        "flex min-h-list-one-line items-center gap-3 py-2",
+        menus ? NESTED : NESTED_NO_MENU,
       )}
     >
-      <Spoken text={v.spoken}>
-        <PotAvatar icon={item.pot.icon} color={item.color} />
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="flex items-baseline gap-3">
-            <span className="min-w-0 flex-1 text-body-large text-on-surface">
-              {v.name}
-            </span>
-            <MoneyText cents={item.pot.balance} inRow />
-          </span>
-          {v.bar ? <PotBar bar={v.bar} color={item.color} /> : null}
+      <Spoken text={unassigned.spoken}>
+        <span className="size-avatar-dense shrink-0" />
+        <span className="min-w-0 flex-1 text-body-large text-on-surface">
+          {ACCOUNTS_COPY.unassigned}
         </span>
+        <MoneyText cents={unassigned.amount} inRow />
       </Spoken>
-    </Link>
+    </div>
+  );
+}
+
+/**
+ * An account's pots as a list inside its item, so the nesting is heard
+ * (accounts.md § Accessibility), closed by _Non attribué_ when it holds
+ * money outside them.
+ */
+export function NestedPots({
+  pots,
+  unassigned,
+  selectedId = null,
+  onOpen,
+}: {
+  pots: readonly PotItem[];
+  unassigned: Unassigned | null;
+  selectedId?: Id | null;
+  /** Setup step 3: each row opens the pot sheet instead of the detail. */
+  onOpen?: (item: PotItem) => void;
+}) {
+  return (
+    <ul className="flex flex-col">
+      {pots.map((item) => (
+        <li key={item.pot.id}>
+          <NestedPotRow
+            item={item}
+            selected={item.pot.id === selectedId}
+            onOpen={onOpen ? () => onOpen(item) : undefined}
+          />
+        </li>
+      ))}
+      {unassigned ? (
+        <li>
+          <UnassignedRow unassigned={unassigned} menus={!onOpen} />
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+/** The empty state of pots (accounts.md § States), nested under a savings account. */
+export function NoPots({
+  nested,
+  action,
+}: {
+  /** Under a savings account: indented like its pots. */
+  nested: boolean;
+  /** _Créer une poche_, when a pot can be created. */
+  action: ReactNode;
+}) {
+  return (
+    <div
+      className={cx(
+        "flex flex-col items-start gap-1 py-2",
+        nested ? NESTED : "px-1",
+      )}
+    >
+      <p className="text-body-large text-on-surface">
+        {ACCOUNTS_COPY.noPotsTitle}
+      </p>
+      <p className="text-body-medium text-on-surface-variant">
+        {ACCOUNTS_COPY.noPotsText}
+      </p>
+      {action}
+    </div>
   );
 }
 

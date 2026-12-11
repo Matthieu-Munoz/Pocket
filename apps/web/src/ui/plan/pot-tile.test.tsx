@@ -1,48 +1,81 @@
-import type { Cents, MonthKey, PotWithBalance } from "@pocket/shared";
+// Setup step 3's pots (setup.md § Step 3): shown the way Comptes does, the
+// savings account as the header, its pots nested, _Non attribué_ last.
+import type { AccountWithBalance } from "@pocket/shared";
+import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PotTile, potTargetLine } from "./pot-tile";
+import { seedAccountsData } from "@/ui/accounts/seed-data";
+import { SavingsPots, setupPots } from "./pot-tile";
 
-const DEC = "2026-12" as MonthKey;
-const pot = {
-  id: "p1",
-  name: "Voyage",
-  icon: "flight",
-  accountId: "a1",
-  balance: 180000 as Cents,
-  targetAmount: 300000 as Cents,
-  targetMonth: "2026-06" as MonthKey,
-} as unknown as PotWithBalance;
-const plain = (s: string) => s.replace(/[  ]/g, " ");
+const plain = (s: string | null | undefined) =>
+  (s ?? "").replace(/[\u00a0\u202f]/g, " ");
+const text = (html: string) =>
+  plain(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
 
-describe("potTargetLine (pocket-components § Pot tile)", () => {
-  it("balance sur target, the month in brackets", () => {
-    expect(plain(potTargetLine(pot, DEC) ?? "")).toBe(
+const world = seedAccountsData();
+const livret = world.accounts.find(
+  (a) => a.id === X.accounts.livretA,
+) as AccountWithBalance;
+
+describe("setupPots", () => {
+  const rows = setupPots(livret, world);
+
+  it("the account leads with its balance and its pot count", () => {
+    expect(rows.account.view.name).toBe("Livret A");
+    expect(rows.account.view.meta).toBe("Compte épargne, 3 poches");
+    expect(plain(rows.account.view.balance)).toBe("6 200,00 €");
+  });
+
+  it("its pots in their order, closed by Non attribué 203,32 €", () => {
+    expect(rows.pots.map((p) => p.pot.name)).toEqual([
+      "Voyage",
+      "Épargne générale",
+      "Provision assurance auto",
+    ]);
+    expect(rows.unassigned?.amount).toBe(20332);
+  });
+
+  it("each pot with its target line, from its own fields", () => {
+    expect(plain(rows.pots[0]?.view.target)).toBe(
       "1 800,00 € sur 3 000 € (objectif juin)",
     );
+    expect(rows.pots[1]?.view.bar).toBeNull();
   });
-  it("no month: no brackets; no target: no line", () => {
-    expect(plain(potTargetLine({ ...pot, targetMonth: null }, DEC) ?? "")).toBe(
-      "1 800,00 € sur 3 000 €",
-    );
-    expect(potTargetLine({ ...pot, targetAmount: null }, DEC)).toBeNull();
+
+  it("pots over the balance: no Non attribué (the step's sentence says it)", () => {
+    const over = setupPots({ ...livret, balance: 500000 }, world);
+    expect(over.unassigned).toBeNull();
   });
 });
 
-describe("PotTile", () => {
+describe("SavingsPots", () => {
   const html = renderToStaticMarkup(
-    <PotTile pot={pot} account="Livret A" current={DEC} onOpen={() => {}} />,
+    <SavingsPots account={livret} world={world} onOpen={() => {}} />,
   );
-  it("is one button that opens the pot sheet", () => {
-    expect(html.match(/<button/g)).toHaveLength(1);
-    expect(html).toContain('aria-haspopup="dialog"');
+
+  it("names the account as a heading, its balance beside it", () => {
+    expect(html).toMatch(/<h2[^>]*>Livret A<\/h2>/);
+    expect(text(html)).toContain("Compte épargne, 3 poches");
   });
-  it("names the pot in titleMedium and the account in bodySmall", () => {
-    expect(html).toMatch(/text-title-medium[^"]*">Voyage</);
-    expect(html).toMatch(/text-body-small[^"]*">Livret A</);
+
+  it("each pot is one button that opens the pot sheet", () => {
+    expect(html.match(/<button/g)).toHaveLength(3);
+    expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(3);
   });
-  it("draws a white pocket, no shadow or border", () => {
-    expect(html).toContain("bg-object");
-    expect(html).not.toMatch(/shadow|class="[^"]*\bborder/);
+
+  it("nested in a list, one balance style, no tile", () => {
+    expect(html).toMatch(/<ul[^>]*><li>/);
+    expect(html).not.toContain("text-amount-title");
+    expect(html).not.toContain("bg-object");
+    const amounts = [...html.matchAll(/class="([^"]*text-amount-[^"]*)"/g)];
+    for (const [, cls] of amounts) expect(cls).toContain("text-amount-body");
+  });
+
+  it("ends with Non attribué", () => {
+    const flat = text(html);
+    expect(flat).toContain("Non attribué 203,32 €");
+    expect(flat.lastIndexOf("Non attribué")).toBeGreaterThan(
+      flat.lastIndexOf("Provision assurance auto"),
+    );
   });
 });

@@ -20,7 +20,7 @@ import {
 } from "@/ui/plan/form-feedback";
 import { IconPicker } from "@/ui/plan/icon-picker";
 import { targetMonthOptions } from "@/ui/plan/line-form";
-import { PotTile } from "@/ui/plan/pot-tile";
+import { SavingsPots } from "@/ui/plan/pot-tile";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
@@ -35,8 +35,10 @@ type Sheet = { pot: PotWithBalance | null };
 
 /**
  * Step 3, _Poches_: pots with what they hold today and an optional target,
- * each savings account's unassigned rest under its pots. Optional (_Passer_);
- * without a savings account there is nothing to create yet.
+ * shown the way Comptes does (setup.md § Step 3, A1): each savings account
+ * as the header with its balance, its pots nested under it, _Non attribué_
+ * as the last row. Pots over a balance say so under them. Optional
+ * (_Passer_); without a savings account there is nothing to create yet.
  */
 export function PotsStep(props: StepData) {
   const { accounts, pots } = props;
@@ -72,40 +74,32 @@ export function PotsStep(props: StepData) {
     <>
       {errorBox}
       {savings.map((account, i) => {
-        const inside = pots
-          .filter((p) => p.accountId === account.id)
-          .sort((a, b) => a.sortOrder - b.sortOrder);
         const check = checks[i];
         return (
-          <section key={account.id} className="flex flex-col gap-3">
-            {savings.length > 1 ? (
-              <h2 className="text-title-medium text-on-surface">
-                {account.name}
-              </h2>
-            ) : null}
-            {inside.map((pot) => (
-              <PotTile
-                key={pot.id}
-                pot={pot}
-                account={account.name}
-                current={props.current}
-                onOpen={() => setSheet({ pot })}
-              />
-            ))}
-            {check ? (
-              // No red near money (02-color): the overrun reads in ink.
-              <p
-                id={check.over ? `${overId}-${i}` : undefined}
-                tabIndex={check.over ? -1 : undefined}
-                aria-live="polite"
-                className={cx(
-                  "text-body-medium text-on-surface outline-none",
-                  check.over && "font-medium",
-                )}
-              >
-                {check.text}
-              </p>
-            ) : null}
+          <section
+            key={account.id}
+            aria-labelledby={`${overId}-account-${i}`}
+            className="flex flex-col"
+          >
+            <SavingsPots
+              account={account}
+              world={props}
+              headingId={`${overId}-account-${i}`}
+              onOpen={(pot) => setSheet({ pot })}
+            />
+            {/* The list is the check; only pots over the balance need a
+                sentence. No red near money (02-color): it reads in ink. */}
+            <p
+              id={`${overId}-${i}`}
+              tabIndex={check?.over ? -1 : undefined}
+              aria-live="polite"
+              className={cx(
+                "text-body-medium font-medium text-on-surface outline-none",
+                check?.over && "px-4 pt-2",
+              )}
+            >
+              {check?.over ? check.text : null}
+            </p>
           </section>
         );
       })}

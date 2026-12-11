@@ -41,7 +41,13 @@ import {
   CorrectDialog,
   PotDialog,
 } from "./dialogs";
-import { AccountRow, InstalmentRow, LoanRow, PotRow, PotTile } from "./parts";
+import {
+  AccountRow,
+  InstalmentRow,
+  LoanRow,
+  NestedPots,
+  NoPots,
+} from "./parts";
 import { PendingDialog, PendingRow, usePendingActions } from "./pending";
 
 function SectionHeading({
@@ -74,9 +80,10 @@ function SectionHeading({
 }
 
 /**
- * Comptes (accounts.md): _Virements à faire_ (only when any), _Comptes_,
- * _Poches_, _Prêts_; from large, list-detail with the selected account, pot
- * or loan in the right pane (pots as 72px rows there), below large the
+ * Comptes (accounts.md): _Virements à faire_ (only when any), _Comptes_
+ * with each account's pots nested under it and closed by _Non attribué_
+ * (A1), _Prêts_; from large, list-detail with the selected account, pot or
+ * loan in the right pane (the same rows in both states), below large the
  * detail as a page. Offline, read-only: every write is disabled.
  */
 export function AccountsScreen({
@@ -315,8 +322,20 @@ export function AccountsScreen({
 
   const pendingId = `${ids}-pending`;
   const accountsId = `${ids}-accounts`;
-  const potsId = `${ids}-pots`;
   const loansId = `${ids}-loans`;
+
+  const createPot = (className: string) => (
+    <Button
+      variant="text"
+      icon="add"
+      writes
+      aria-haspopup="dialog"
+      className={className}
+      onClick={() => setPotSheet({ pot: null })}
+    >
+      {ACCOUNTS_COPY.createPot}
+    </Button>
+  );
 
   return (
     <div
@@ -376,90 +395,37 @@ export function AccountsScreen({
                     selected={item.account.id === selectedId}
                     menu={rowMenu(item.account)}
                   />
+                  {item.pots.length > 0 ? (
+                    <NestedPots
+                      pots={item.pots}
+                      unassigned={item.unassigned}
+                      selectedId={selectedId}
+                    />
+                  ) : null}
+                  {view.emptyPotsUnder === item.account.id ? (
+                    // No pots (accounts.md § States): under the savings
+                    // account, where they would be.
+                    <NoPots nested action={createPot("-ms-3 mt-1")} />
+                  ) : null}
                 </li>
               ))}
             </ul>
-            <Button
-              variant="text"
-              icon="add"
-              writes
-              aria-haspopup="dialog"
-              className="mt-1 self-start"
-              onClick={() => setAccountSheet({ mode: "new", loan: false })}
-            >
-              {ACCOUNTS_COPY.addAccount}
-            </Button>
-          </section>
-
-          <section aria-labelledby={potsId}>
-            <SectionHeading id={potsId}>
-              {ACCOUNTS_COPY.sections.pots}
-            </SectionHeading>
-            {view.pots.length === 0 ? (
-              // No pots (accounts.md § States): the two sentences under
-              // _Poches_, then the text button.
-              <div className="flex flex-col items-start gap-1 px-1">
-                <p className="text-body-large text-on-surface">
-                  {ACCOUNTS_COPY.noPotsTitle}
-                </p>
-                <p className="text-body-medium text-on-surface-variant">
-                  {ACCOUNTS_COPY.noPotsText}
-                </p>
-                {view.canCreatePot ? (
-                  <Button
-                    variant="text"
-                    icon="add"
-                    writes
-                    aria-haspopup="dialog"
-                    className="-ms-3 mt-1"
-                    onClick={() => setPotSheet({ pot: null })}
-                  >
-                    {ACCOUNTS_COPY.createPot}
-                  </Button>
-                ) : null}
-              </div>
-            ) : (
-              <>
-                {/* Tiles wherever the list is full width; the list-detail
-                    pane's pots are 72px rows. */}
-                <ul
-                  className={cx(
-                    "flex flex-col gap-3",
-                    hasDetail && "large:hidden",
-                  )}
-                >
-                  {view.pots.map((item) => (
-                    <li key={item.pot.id}>
-                      <PotTile item={item} />
-                    </li>
-                  ))}
-                </ul>
-                {hasDetail ? (
-                  <ul className="hidden flex-col large:flex">
-                    {view.pots.map((item) => (
-                      <li key={item.pot.id}>
-                        <PotRow
-                          item={item}
-                          selected={item.pot.id === selectedId}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {view.canCreatePot ? (
-                  <Button
-                    variant="text"
-                    icon="add"
-                    writes
-                    aria-haspopup="dialog"
-                    className="mt-1 self-start"
-                    onClick={() => setPotSheet({ pot: null })}
-                  >
-                    {ACCOUNTS_COPY.createPot}
-                  </Button>
-                ) : null}
-              </>
-            )}
+            <div className="mt-1 flex flex-col items-start">
+              <Button
+                variant="text"
+                icon="add"
+                writes
+                aria-haspopup="dialog"
+                onClick={() => setAccountSheet({ mode: "new", loan: false })}
+              >
+                {ACCOUNTS_COPY.addAccount}
+              </Button>
+              {view.hasPots && view.canCreatePot ? createPot("") : null}
+            </div>
+            {!view.hasPots && view.emptyPotsUnder === null ? (
+              // No savings account to hold one: the empty state closes the list.
+              <NoPots nested={false} action={null} />
+            ) : null}
           </section>
 
           {view.loans.length > 0 || view.instalments.length > 0 ? (

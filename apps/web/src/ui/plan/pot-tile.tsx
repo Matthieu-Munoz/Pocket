@@ -1,103 +1,77 @@
-"use client";
-
+// Setup step 3's pots (setup.md § Step 3), shown the way Comptes does
+// (visual hierarchy audit, A1 and S6): each savings account as the header
+// with its balance, its pots nested under it in the same balance style,
+// _Non attribué_ last, so the check the step asks for is the list itself.
+import type { AccountWithBalance, PotWithBalance } from "@pocket/shared";
 import {
-  formatMoney,
-  type MonthKey,
-  monthWords,
-  type PotWithBalance,
-} from "@pocket/shared";
-import { MoneyText } from "@/ui/pocket/money-text";
-import { Icon } from "@/ui/system/icon";
-import type { IconName } from "@/ui/system/icon-names";
-import { PocketShape, pocketRadius } from "@/ui/system/pocket-shape";
+  type AccountItem,
+  type AccountsData,
+  accountItem,
+  type PotItem,
+  type PotWorld,
+  potItem,
+  type Unassigned,
+  unassignedOf,
+} from "@/ui/accounts/accounts-view";
+import { AccountHeaderRow, NestedPots } from "@/ui/accounts/parts";
 
-/** Pots carry no colour yet: their avatar sits on the Épargne group's fill. */
-const POT_TONE = "mimosa" as const;
-const TILE = { topRadius: 16, depth: 20 };
+/** What setup knows (its step data): no engine pace before the start day. */
+export type SetupPotsWorld = Omit<PotWorld, "paces"> &
+  Pick<AccountsData, "defaultAccountId"> & {
+    pots: readonly PotWithBalance[];
+  };
 
-/** _1 800,00 € sur 3 000 € (objectif juin)_, or null without a target. */
-export function potTargetLine(
-  pot: Pick<PotWithBalance, "balance" | "targetAmount" | "targetMonth">,
-  current: MonthKey,
-): string | null {
-  if (pot.targetAmount === null) return null;
-  const balance = formatMoney(pot.balance, { centsMode: "always" });
-  const sum = `${balance} sur ${formatMoney(pot.targetAmount)}`;
-  return pot.targetMonth
-    ? `${sum} (objectif ${monthWords(pot.targetMonth, current)})`
-    : sum;
+export type SetupPots = {
+  account: AccountItem;
+  pots: PotItem[];
+  /** Null without a pot, or when the pots go over the balance (the step's sentence says by how much). */
+  unassigned: Unassigned | null;
+};
+
+/** One savings account's rows: the account, its pots in their order, the rest. */
+export function setupPots(
+  account: AccountWithBalance,
+  world: SetupPotsWorld,
+): SetupPots {
+  const inside = world.pots
+    .filter((p) => p.accountId === account.id && p.archivedAt === null)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const potWorld: PotWorld = { ...world, paces: {} };
+  const unassigned = unassignedOf(account, inside);
+  return {
+    account: accountItem(account, world),
+    pots: inside.map((p) => potItem(p, potWorld)),
+    unassigned: unassigned && unassigned.amount > 0 ? unassigned : null,
+  };
 }
 
 /**
- * Pot tile (pocket-components § Pot tile), setup's form: a white pocket card
- * with the pocket avatar, the name in `titleMedium`, the account under it,
- * the balance in `amount.title` and the target bar and line when there is a
- * target. One button: it opens the pot sheet. No shadow, no border.
+ * A savings account and its pots on step 3: the account row as a heading,
+ * then the nested pot rows (Comptes' rows), each a button opening the pot
+ * sheet.
  */
-export function PotTile({
-  pot,
+export function SavingsPots({
   account,
-  current,
+  world,
+  headingId,
   onOpen,
 }: {
-  pot: PotWithBalance;
-  /** The savings account's name. */
-  account: string;
-  current: MonthKey;
-  onOpen: () => void;
+  account: AccountWithBalance;
+  world: SetupPotsWorld;
+  headingId?: string;
+  onOpen: (pot: PotWithBalance) => void;
 }) {
-  const target = potTargetLine(pot, current);
-  const filled =
-    pot.targetAmount !== null && pot.targetAmount > 0
-      ? Math.min(1, Math.max(0, pot.balance / pot.targetAmount))
-      : null;
+  const rows = setupPots(account, world);
   return (
-    <button
-      type="button"
-      aria-haspopup="dialog"
-      onClick={onOpen}
-      className="state-layer block w-full text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      style={{ borderRadius: pocketRadius(TILE) }}
-    >
-      <PocketShape tone="object" {...TILE} className="p-4 pb-9">
-        <span className="flex items-start gap-3">
-          <PocketShape
-            tone={POT_TONE}
-            topRadius={8}
-            depth={10}
-            className="grid size-avatar shrink-0 place-items-center"
-          >
-            <Icon name={pot.icon as IconName} />
-          </PocketShape>
-          <span className="flex min-w-0 flex-1 flex-col gap-2">
-            <span className="flex items-baseline gap-3">
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="line-clamp-2 text-title-medium text-on-surface">
-                  {pot.name}
-                </span>
-                <span className="text-body-small text-on-surface-variant">
-                  {account}
-                </span>
-              </span>
-              <MoneyText cents={pot.balance} size="title" />
-            </span>
-            {filled !== null ? (
-              <span
-                aria-hidden
-                className="block h-1.5 overflow-hidden rounded-full bg-surface-container-high"
-              >
-                <span
-                  className="block h-full rounded-full bg-group-mimosa-accent"
-                  style={{ width: `${filled * 100}%` }}
-                />
-              </span>
-            ) : null}
-            {target ? (
-              <span className="text-body-medium text-on-surface">{target}</span>
-            ) : null}
-          </span>
-        </span>
-      </PocketShape>
-    </button>
+    <>
+      <AccountHeaderRow item={rows.account} headingId={headingId} />
+      {rows.pots.length > 0 ? (
+        <NestedPots
+          pots={rows.pots}
+          unassigned={rows.unassigned}
+          onOpen={(item) => onOpen(item.pot)}
+        />
+      ) : null}
+    </>
   );
 }

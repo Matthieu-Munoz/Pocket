@@ -240,9 +240,11 @@ async function addPot(
   }
   await dialog.getByRole("button", { name: "Enregistrer" }).click();
   await expect(dialog).toBeHidden();
-  // The Pot tile: one button, named from its content.
+  // The nested pot row: one button, named by its sentence.
   await expect(
-    page.getByRole("button", { name: new RegExp(`^${fields.name} `) }),
+    page.getByRole("button", {
+      name: new RegExp(`^Poche ${fields.name}, dans `),
+    }),
   ).toBeVisible();
   return month;
 }
@@ -444,7 +446,8 @@ test.describe
       await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/pots");
 
-      // Step 3: the pots in Livret A, what's left unassigned.
+      // Step 3: the pots nested in Livret A, what's left unassigned as
+      // the last row (setup.md § Step 3, A1).
       const voyageMonth = await addPot(page, {
         name: "Voyage",
         balance: "1800",
@@ -458,9 +461,18 @@ test.describe
         target: "350",
         monthsAhead: 7, // juillet 2027
       });
+      const livret = page.getByRole("region", { name: "Livret A" });
+      await expect(livret).toContainText("Compte épargne, 3 poches");
+      await expect(livret).toContainText("6 200,00 €");
       await expect(
-        page.getByText("Livret A : 6 200,00 €, dont 203,32 € non attribués"),
-      ).toBeVisible();
+        livret.getByRole("listitem").filter({ hasText: "Poche " }),
+      ).toHaveCount(3);
+      await expect(livret.getByRole("listitem").last()).toContainText(
+        "Non attribué",
+      );
+      await expect(livret.getByRole("listitem").last()).toContainText(
+        "203,32 €",
+      );
       await expect(
         page.getByText(
           `1 800,00 € sur 3 000 € (objectif ${(voyageMonth ?? "").split(" ")[0]}`,

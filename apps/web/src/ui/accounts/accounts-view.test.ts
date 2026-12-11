@@ -70,8 +70,63 @@ describe("comptesView (accounts.md § Android layout, § Web layout)", () => {
     expect(plain(view.accounts[1]?.view.balance)).toBe("6 200,00 €");
   });
 
+  it("nests the pots under Livret A, in its order, closed by Non attribué (A1)", () => {
+    const [courant, livret, titres, especes] = view.accounts;
+    expect(livret?.pots.map((p) => p.pot.name)).toEqual([
+      "Voyage",
+      "Épargne générale",
+      "Provision assurance auto",
+    ]);
+    expect(livret?.unassigned?.amount).toBe(20332);
+    // The parts add up to the account: 1 800 + 4 080 + 116,68 + 203,32.
+    const parts =
+      (livret?.pots ?? []).reduce((sum, p) => sum + p.pot.balance, 0) +
+      (livret?.unassigned?.amount ?? 0);
+    expect(parts).toBe(livret?.account.balance);
+    expect(parts).toBe(620000);
+    // No pot: no nested rows, no Non attribué.
+    for (const item of [courant, titres, especes]) {
+      expect(item?.pots).toEqual([]);
+      expect(item?.unassigned).toBeNull();
+    }
+  });
+
+  it("speaks a nested pot with its account, then Non attribué", () => {
+    const livret = view.accounts[1];
+    expect(livret?.pots[0]?.nestedSpoken).toBe(
+      "Poche Voyage, dans Livret A, 1800 euros, objectif 3000 euros en juin, 200 euros par mois prévus, à ce rythme 2820 euros en juin. 180 euros à reprendre.",
+    );
+    expect(livret?.unassigned?.spoken).toBe("Non attribué, 203 euros 32.");
+  });
+
+  it("no Non attribué when the pots hold the whole account", () => {
+    const full = comptesView({
+      ...data,
+      accounts: data.accounts.map((a) =>
+        a.id === X.accounts.livretA ? { ...a, balance: 599668 } : a,
+      ),
+    });
+    expect(full.accounts[1]?.unassigned).toBeNull();
+    expect(full.accounts[1]?.pots).toHaveLength(3);
+  });
+
+  it("no pots: the empty state goes under the first savings account", () => {
+    const none = comptesView({ ...data, pots: [] });
+    expect(none.hasPots).toBe(false);
+    expect(none.emptyPotsUnder).toBe(X.accounts.livretA);
+    expect(view.hasPots).toBe(true);
+    expect(view.emptyPotsUnder).toBeNull();
+    const noSavings = comptesView({
+      ...data,
+      pots: [],
+      accounts: data.accounts.filter((a) => a.kind !== "savings"),
+    });
+    expect(noSavings.emptyPotsUnder).toBeNull();
+    expect(noSavings.canCreatePot).toBe(false);
+  });
+
   it("shows the pots with their target, pace and owed back", () => {
-    const [voyage, epargne, provision] = view.pots;
+    const [voyage, epargne, provision] = view.accounts[1]?.pots ?? [];
     expect(plain(voyage?.view.balance)).toBe("1 800,00 €");
     expect(plain(voyage?.view.target)).toBe(
       "1 800,00 € sur 3 000 € (objectif juin)",
