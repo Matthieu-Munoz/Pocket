@@ -394,8 +394,8 @@ The owner, after the gate's screenshots: "Fix every findings, make decision and 
 2. **A failed op during the close:** step 2's note and the waiting _Clôturer_ stay. When one of the waiting ops has failed, the note adds a _Réessayer_ text button that retries them (the sync sheet's action), so the close never waits on something the user can't see.
 3. **Report 2 on a closed month** reads the close's snapshot (per-line `actual` with the hors-plan total), like report 1, not live rows. Live rows are still read for open months. On the seed, novembre then reads _2 106,43 € sur 1 663,48 € prévus_. This replaces wave 5b's decision "reports/groups reads closed months from live rows".
 4. **Step 3's pot figure** follows month-close.md: the pot's **balance** after the move (Android's figure), on both platforms (gate fix, before wave 5d).
-5. **After closing**, both platforms go back to the open month (the web's behaviour; month-close.md § Flow: "returns to the current month"). Android's stay on the closed month with _Revenir à décembre_ goes.
-6. **Empty amounts:** a line with no spending reads _–_ on both platforms (the web's), and TalkBack says _rien dépensé_. Android's _0,00 €_ goes.
+5. **After closing**, both platforms follow month-close.md § Flow: the screen returns to where it was opened (Home in most cases), with the close banner gone. Each lane checks its platform does exactly that; the gate saw the web land on décembre and Android on novembre, so at least one of them doesn't.
+6. **A line with no spending in the close** reads _0,00 €_ with _Rien dépensé_ under it, as month-close.md draws it (step 2's Coiffeur row), on both platforms; the platform that shows _–_ or misses _Rien dépensé_ changes.
 7. **Close labels move into `@pocket/shared`**: one `CLOSE_COPY` that web and Android both read. 09-content gains the singular _Le dernier élément restant ne sera pas compté._
 
 ### Lane close-web-fix (wave 5d)
