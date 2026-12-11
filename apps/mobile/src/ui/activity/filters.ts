@@ -8,11 +8,17 @@
 // - Filters combine with AND across chips and OR within one. _Hors plan_ is
 //   an expense or refund without a line; _Avant Pocket_ is its own type.
 // - _Période_ scopes by the month an operation counts for; unset is _Tout_.
+// - _Ajoutée après clôture_ (wave 5d, decision 1): a closed month's
+//   operations created or edited after its close (`updatedAt` after
+//   `closedAt`). A deleted one can't be listed; the late change still counts
+//   it. It has no picker: the closed summary's _Modifié après clôture_ sets
+//   it, and its chip's `close` clears it.
 import {
   addMonths,
   amountQuery,
   budgetMonthOf,
   type Id,
+  type MonthClose,
   type MonthKey,
   searchKey,
   type Tag,
@@ -44,6 +50,8 @@ export type ActivityFilters = {
   accounts: Id[];
   pots: Id[];
   types: TypeFilter[];
+  /** _Ajoutée après clôture_: the closed month and when it was closed. */
+  afterClose: { month: MonthKey; since: string } | null;
 };
 
 export const NO_FILTERS: ActivityFilters = {
@@ -54,7 +62,33 @@ export const NO_FILTERS: ActivityFilters = {
   accounts: [],
   pots: [],
   types: [],
+  afterClose: null,
 };
+
+/** The chip's label (09-content § Operation details and meta). */
+export const AFTER_CLOSE_CHIP = C.addedAfterClose;
+
+/** Activity on a closed month's operations added or edited after its close. */
+export function afterCloseFilters(
+  close: Pick<MonthClose, "month" | "closedAt">,
+): ActivityFilters {
+  return {
+    ...NO_FILTERS,
+    afterClose: { month: close.month, since: close.closedAt },
+  };
+}
+
+/**
+ * The _Ajoutée après clôture_ filter for a month, from its standing close;
+ * null when the month has none (never closed, or reopened since).
+ */
+export function afterCloseFiltersFor(
+  closes: readonly Pick<MonthClose, "month" | "closedAt" | "reopenedAt">[],
+  month: MonthKey,
+): ActivityFilters | null {
+  const close = closes.find((c) => c.month === month && c.reopenedAt === null);
+  return close ? afterCloseFilters(close) : null;
+}
 
 export const PERIODS: readonly Period[] = [
   "thisMonth",
@@ -86,6 +120,7 @@ export function setFilterCount(f: ActivityFilters): number {
     f.tags.length > 0,
     f.accounts.length + f.pots.length > 0,
     f.types.length > 0,
+    f.afterClose !== null,
   ].filter(Boolean).length;
 }
 
@@ -94,15 +129,23 @@ export function isSearching(f: ActivityFilters): boolean {
   return f.query.trim() !== "" || setFilterCount(f) > 0;
 }
 
-export type SearchContext = RowContext & { tags: Map<Id, Tag> };
+export type SearchContext = RowContext & {
+  tags: Map<Id, Tag>;
+  /** Rows a queued edit moved to another month: where they counted before (LocalData.countedBefore). */
+  countedBefore: Record<Id, MonthKey>;
+};
 
 export function searchContext(
-  data: Parameters<typeof rowContext>[0] & { tags: Tag[] },
+  data: Parameters<typeof rowContext>[0] & {
+    tags: Tag[];
+    countedBefore?: Record<Id, MonthKey>;
+  },
   today = data.today,
 ): SearchContext {
   return {
     ...rowContext(data, today),
     tags: new Map(data.tags.map((t) => [t.id, t])),
+    countedBefore: data.countedBefore ?? {},
   };
 }
 
@@ -175,6 +218,16 @@ function matchesChips(
   }
   if (f.types.length > 0) {
     if (!f.types.includes(tx.beforePocket ? "beforePocket" : tx.type))
+      return false;
+  }
+  if (f.afterClose) {
+    // Counted for the closed month, or moved out of it after the close (it
+    // still changed that month). The phone knows a move only while the edit
+    // is queued: the server's row keeps no earlier month.
+    const { month } = f.afterClose;
+    const moved = ctx.countedBefore[tx.id] === month;
+    if (countedMonth(tx, ctx.rules) !== month && !moved) return false;
+    if (Date.parse(tx.updatedAt) <= Date.parse(f.afterClose.since))
       return false;
   }
   return inPeriod(tx, f.period, ctx);

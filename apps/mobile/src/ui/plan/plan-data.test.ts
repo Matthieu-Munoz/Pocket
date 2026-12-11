@@ -405,3 +405,86 @@ describe("planView with the server's summary (a month older than the cache)", ()
     });
   });
 });
+
+describe("a closed month in Plan (Phase 5, Task MC2): its planned amounts from the snapshot", () => {
+  const b = bootstrapFixture();
+  const nov = b.closes.find((c) => c.month === m("2026-11"));
+  if (!nov) throw new Error("no novembre close");
+  /** Novembre's snapshot, Courses planned 999 € and Coiffeur left out. */
+  const closes = b.closes.map((c) =>
+    c === nov
+      ? {
+          ...c,
+          snapshot: {
+            ...c.snapshot,
+            lines: c.snapshot.lines
+              .filter((l) => l.lineId !== X.lines.coiffeur)
+              .map((l) =>
+                l.lineId === X.lines.courses ? { ...l, planned: 99900 } : l,
+              ),
+          },
+        }
+      : c,
+  );
+  const ctx = {
+    ...buildPlanContext(planSourceFrom(b), d("2026-12-10")),
+    closes,
+  };
+  const linesOf = (view: ReturnType<typeof planView>) =>
+    view.sections.flatMap((s) => s.lines);
+
+  it("reads each line's planned from the snapshot (carry in included), not today's plan", () => {
+    const lines = linesOf(planView(m("2026-11"), ctx));
+    const courses = lines.find((p) => p.line.id === X.lines.courses);
+    expect(courses?.planned).toBe(99900);
+    expect(courses?.carried).toBe(0);
+    const cadeaux = lines.find((p) => p.line.id === X.lines.cadeaux);
+    const snap = nov.snapshot.lines.find((l) => l.lineId === X.lines.cadeaux);
+    expect((cadeaux?.planned ?? 0) + (cadeaux?.carried ?? 0)).toBe(
+      snap?.planned,
+    );
+  });
+
+  it("a line absent from the snapshot doesn't show", () => {
+    const lines = linesOf(planView(m("2026-11"), ctx));
+    expect(lines.map((p) => p.line.id)).not.toContain(X.lines.coiffeur);
+  });
+
+  it("a reopened month reads today's plan again", () => {
+    const reopened = {
+      ...ctx,
+      closes: closes.map((c) =>
+        c.month === m("2026-11")
+          ? { ...c, reopenedAt: "2026-12-09T09:00:00.000Z" }
+          : c,
+      ),
+    };
+    const lines = linesOf(planView(m("2026-11"), reopened));
+    expect(lines.find((p) => p.line.id === X.lines.courses)?.planned).toBe(
+      planFor(m("2026-11"), reopened).find((p) => p.line.id === X.lines.courses)
+        ?.planned,
+    );
+    expect(lines.map((p) => p.line.id)).toContain(X.lines.coiffeur);
+  });
+
+  it("a closed month older than the cache still shows offline, from its snapshot", () => {
+    const source = { ...planSourceFrom(b), months: [m("2026-12")] };
+    expect(planNeedsOnline(m("2026-11"), source, d("2026-12-10"))).toBe(false);
+    const actuals = source.actuals;
+    if (!actuals) throw new Error("no actuals");
+    const reopenedSource = {
+      ...source,
+      actuals: {
+        ...actuals,
+        closes: actuals.closes.map((c) =>
+          c.month === m("2026-11")
+            ? { ...c, reopenedAt: "2026-12-09T09:00:00.000Z" }
+            : c,
+        ),
+      },
+    };
+    expect(planNeedsOnline(m("2026-11"), reopenedSource, d("2026-12-10"))).toBe(
+      true,
+    );
+  });
+});

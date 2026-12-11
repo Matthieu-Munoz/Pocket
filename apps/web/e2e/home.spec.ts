@@ -1,13 +1,16 @@
 // Home on the example world (home.md), the clock pinned to Thursday
-// 10 December 2026 by scripts/e2e.ts's second pass: the golden figures,
+// 10 December 2026 (the seeded project): the golden figures,
 // validate, skip and move money with their undo, axe on each state, and the
 // screenshots of every Phase 3 state.
-import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { createDb, sql } from "@pocket/db";
-import { expect, expectAccessible, test } from "./fixtures";
-
-const SHOTS = "/private/tmp/pocket-shots/p3-web-home";
+import {
+  expect,
+  expectAccessible,
+  shotsDir,
+  skipShots,
+  test,
+} from "./fixtures";
 
 test.describe.configure({ mode: "serial" });
 
@@ -33,14 +36,15 @@ async function settle(page: Page) {
 }
 
 async function shoot(page: Page, name: string) {
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("p3-web-home");
+  if (!dir) return skipShots(page, { width: 1280, height: 900 });
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
       await page.screenshot({
-        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        path: `${dir}/${name}-${width}-${scheme}.png`,
         fullPage: true,
       });
     }
@@ -82,6 +86,82 @@ test("the golden figures for décembre", async ({ page }) => {
   await expect(row(page, "Hors plan", "Hors plan")).toContainText("42,50 €");
   await expectAccessible(page, "Home, décembre");
   await shoot(page, "current");
+});
+
+/**
+ * Holds `table` behind an exclusive lock, so every read of it waits, until
+ * the returned function lets go (twice is harmless).
+ */
+async function holdTable(table: "settings" | "transactions") {
+  const db = createDb(String(process.env.DATABASE_URL));
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let locked = () => {};
+  const isLocked = new Promise<void>((resolve) => {
+    locked = resolve;
+  });
+  const done = db.transaction(async (tx) => {
+    await tx.execute(sql.raw(`lock table ${table} in access exclusive mode`));
+    locked();
+    await released;
+  });
+  await isLocked;
+  return async () => {
+    release();
+    await done;
+  };
+}
+
+test("nothing shifts at 375 while Home loads (CLS under 0.01)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  // The layout shifts of the whole load; a shift right after an input does
+  // not count (web.dev § CLS).
+  await page.addInitScript(() => {
+    const w = window as unknown as { __cls: number };
+    w.__cls = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as unknown as {
+        value: number;
+        hadRecentInput: boolean;
+      }[]) {
+        if (!entry.hadRecentInput) w.__cls += entry.value;
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  // Every loading state paints, every run: the shell while the first-run
+  // gate reads the settings, then Home's skeleton while it reads the
+  // transactions, then the page.
+  // The APK link waits for the page, never flashing under an empty one.
+  const apk = page.getByRole("link", { name: "Télécharger l’app Android" });
+  const releaseSettings = await holdTable("settings");
+  const releaseTransactions = await holdTable("transactions");
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(
+      page.getByRole("navigation", { name: "Navigation principale" }).first(),
+    ).toBeAttached();
+    await page.waitForTimeout(500);
+    await expect(apk).toBeHidden();
+    await releaseSettings();
+    await expect(page.getByText("Chargement…")).toBeAttached();
+    await page.waitForTimeout(500);
+    await expect(apk).toBeHidden();
+  } finally {
+    await releaseSettings();
+    await releaseTransactions();
+  }
+  await expectHero(page, "785,65 €");
+  await expect(apk).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(1000);
+  const cls = await page.evaluate(
+    () => (window as unknown as { __cls: number }).__cls,
+  );
+  expect(cls).toBeLessThan(0.01);
 });
 
 /** The right edge of `locator`'s box. */

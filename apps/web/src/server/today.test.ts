@@ -49,4 +49,21 @@ describe("serverToday", () => {
       }),
     ).toThrow(/production/);
   });
+
+  it("honours POCKET_TODAY in the E2E suite's production server only", () => {
+    expect(
+      todayOverride({
+        POCKET_TODAY: "2026-12-10",
+        NODE_ENV: "production",
+        POCKET_E2E: "1",
+      }),
+    ).toBe("2026-12-10");
+    expect(() =>
+      todayOverride({
+        POCKET_TODAY: "2026-12-10",
+        NODE_ENV: "production",
+        POCKET_E2E: "true",
+      }),
+    ).toThrow(/production/);
+  });
 });

@@ -8,6 +8,7 @@ Personal budget app. Monorepo: `apps/web` (Next.js 16, also the API), `apps/mobi
 - Schema change → edit `packages/db/src/schema.ts`, run `pnpm db:generate`, commit the SQL in `packages/db/drizzle/`. Never edit an applied migration.
 - Add Expo packages with `npx expo install <pkg>` from `apps/mobile`, not `pnpm add`.
 - CI runs locally only: `pnpm verify` (add `--docker` before a deploy). No GitHub Actions workflows.
+- Web E2E: `pnpm --filter @pocket/web e2e [spec…]` runs on a production build, each spec file on its own database and server, in parallel; a targeted run runs only that spec (plus `plan.spec.ts` for the on-plan specs). `--dev` runs `next dev`. Screenshots only with `E2E_SHOTS=1` (into `/private/tmp/pocket-shots/<folder>`); see `apps/web/e2e/world.ts`.
 - Never commit `.env*` files except `*.example`.
 - **Each phase runs in its own session, from kick-off to ship, never in the session the owner talks to.** That session first reads the roadmap and the earlier phases' outcomes, so it knows what was done, what comes next and why. The owner's session only coordinates. See `docs/superpowers/phase-sessions.md`.
 

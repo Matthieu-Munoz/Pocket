@@ -1,11 +1,10 @@
 // Rebrand gate screenshots (rebrand plan, Task W6): /kit and /plan at
-// 390 and 1440 px, light and dark, and /kit at 200% zoom. Runs after
-// plan.spec.ts, so Plan shows the example world for décembre 2026.
-import { mkdirSync } from "node:fs";
+// 390 and 1440 px, light and dark, and /kit at 200% zoom, taken with
+// E2E_SHOTS set (fixtures.ts, shotsDir); without it, only the checks run.
+// Runs on what plan.spec.ts leaves, so Plan shows the example world for
+// décembre 2026.
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
-
-const SHOTS = "/private/tmp/pocket-shots/rb-web";
+import { expect, shotsDir, skipShots, test } from "./fixtures";
 
 async function settle(page: Page) {
   // Arrival motion shows its end state (the month name's highlighter drawn in full).
@@ -19,14 +18,15 @@ async function settle(page: Page) {
 }
 
 async function shoot(page: Page, name: string) {
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("rb-web");
+  if (!dir) return skipShots(page, { width: 1440, height: 900 });
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
       await page.screenshot({
-        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        path: `${dir}/${name}-${width}-${scheme}.png`,
         fullPage: true,
       });
     }
@@ -54,12 +54,12 @@ test("kit at 200% zoom", async ({ browser, baseURL }) => {
   const page = await zoomed.newPage();
   await page.goto("/kit");
   await expect(page.getByText("Reste à dépenser")).toBeVisible();
-  mkdirSync(SHOTS, { recursive: true });
-  for (const scheme of ["light", "dark"] as const) {
+  const dir = shotsDir("rb-web");
+  for (const scheme of dir ? (["light", "dark"] as const) : []) {
     await page.emulateMedia({ colorScheme: scheme });
     await settle(page);
     await page.screenshot({
-      path: `${SHOTS}/kit-zoom200-${scheme}.png`,
+      path: `${dir}/kit-zoom200-${scheme}.png`,
       fullPage: true,
     });
   }
@@ -67,15 +67,14 @@ test("kit at 200% zoom", async ({ browser, baseURL }) => {
 });
 
 // Phase 2 gate screenshots (hardening plan, Task W6): Add and Activity,
-// compact and expanded, light and dark. E2E_SHOTS picks the folder.
-const P2_SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/p2-web";
-
+// compact and expanded, light and dark.
 async function snap(page: Page, name: string) {
-  mkdirSync(P2_SHOTS, { recursive: true });
+  const dir = shotsDir("p2-web");
+  if (!dir) return skipShots(page);
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await settle(page);
-    await page.screenshot({ path: `${P2_SHOTS}/${name}-${scheme}.png` });
+    await page.screenshot({ path: `${dir}/${name}-${scheme}.png` });
   }
   await page.emulateMedia({ colorScheme: "light" });
 }

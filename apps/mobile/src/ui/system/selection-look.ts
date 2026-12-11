@@ -29,6 +29,51 @@ function faded(theme: Colors) {
   };
 }
 
+export type ChoiceCardLook = {
+  fill: string;
+  /** 1dp; null when selected (the fill carries it). */
+  border: string | null;
+  /** The option's title. */
+  content: string;
+  /** Its consequence line. */
+  muted: string;
+};
+
+/**
+ * A radio option drawn as a card (pocket-components § Leftover choice,
+ * Tokens): `pocket.object` with a 1dp `outlineVariant` border; selected,
+ * `secondaryContainer` with `onSecondaryContainer` text and no border.
+ */
+export function choiceCardLook(
+  selected: boolean,
+  disabled: boolean,
+  theme: Colors,
+): ChoiceCardLook {
+  const c = theme.colors;
+  if (disabled) {
+    const f = faded(theme);
+    return {
+      fill: theme.pocket.object,
+      border: f.line,
+      content: f.content,
+      muted: f.content,
+    };
+  }
+  return selected
+    ? {
+        fill: c.secondaryContainer,
+        border: null,
+        content: c.onSecondaryContainer,
+        muted: c.onSecondaryContainer,
+      }
+    : {
+        fill: theme.pocket.object,
+        border: c.outlineVariant,
+        content: c.onSurface,
+        muted: c.onSurfaceVariant,
+      };
+}
+
 export function chipLook(
   selected: boolean,
   disabled: boolean,

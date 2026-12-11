@@ -1,8 +1,8 @@
 // The top bar and the navigation dock (bars spec, 2026-12-09) on the example
-// world, the clock pinned to Thursday 10 December 2026 (scripts/e2e.ts's
-// second pass): Home, Activité and Plan at 375 and 1280 px, the dock's
+// world, the clock pinned to Thursday 10 December 2026 (the seeded
+// project): Home, Activité and Plan at 375 and 1280 px, the dock's
 // reselect, the back-to-now accessory, the spacing against the lab, axe.
-// Read-only: home.spec.ts runs after it on the same world.
+// Read-only.
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -10,6 +10,10 @@ const COMPACT = { width: 375, height: 812 };
 const WIDE = { width: 1280, height: 900 };
 
 async function settle(page: Page) {
+  // The screens stream: their skeleton (with its "Chargement…" status)
+  // already shows the title, while the content still waits, hidden, to
+  // replace it. Measure and scroll the content, not the skeleton.
+  await expect(page.getByText("Chargement…")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addStyleTag({
     content: "nextjs-portal { display: none !important; }",

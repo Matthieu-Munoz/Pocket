@@ -1,0 +1,401 @@
+// The wording of a month close and of the months ahead, once for both apps
+// (Phase 5, lane close-shared): the close's steps and snackbar, a closed
+// month's close date and late-change note, the projection chips, the year grid's
+// column headers, a closed month's planned amounts, and which month Home's
+// banner asks to close. Every string comes from docs/design/09-content.md
+// (§ Month close, § Months, sync, ahead, grid, § Month close and moving
+// money, § Screen copy), in French typography. Pure: no clock, no React.
+//
+// Rules the book leaves implicit, settled here:
+// - Amounts in these sentences drop `,00` (_30 € reportés_, _−12 €_), as in
+//   every example; the close snackbar keeps its cents (_126,40 €_ is the
+//   transfer to make, a real amount).
+// - A date in running text is long (_le 4 décembre_), as month-close.md's
+//   screen string; the plan's _4 déc._ is the compact row form.
+// - Every "next month" is the month after the closed one: that is where
+//   rollovers, a kept leftover and a short pot's rest go.
+import type { Milestone, YearGridColumn } from "../api/ahead";
+import type { MonthClose, MonthSnapshot } from "../domain/months";
+import {
+  type Cents,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  POCKET_TIME_ZONE,
+  parseIsoDate,
+  parseMonthKey,
+  todayIn,
+} from "../domain/primitives";
+import {
+  addMonths,
+  budgetMonthOf,
+  type MonthStartRule,
+} from "../engine/calendar";
+import { capitalize, formatDayMonth, monthName } from "../format/dates";
+import { formatMoney, NARROW_NBSP, NBSP } from "../format/money";
+import { withDe } from "./schedule";
+
+/**
+ * The close's fixed strings (09-content § Month close, § Screen copy), once
+ * for web and Android (wave 5d, decision 7).
+ */
+export const CLOSE_COPY = {
+  nothingToCarry: "Rien à reporter.",
+  noChoice: "Choisis quoi faire du reste",
+  closed: "clôturé",
+  toClose: "à clôturer",
+  current: "en cours",
+  /** The steps' titles (h2), in order. */
+  steps: {
+    due: "Toujours à valider",
+    lines: "Lignes",
+    leftover: "Reste du mois",
+  },
+  dueBody: "Ces éléments comptent encore au montant prévu.",
+  skip: "Pas ce mois-ci",
+  validate: "Valider",
+  /** The web table's column headers. */
+  columns: {
+    line: "Ligne",
+    real: "Réel",
+    planned: "Prévu",
+    diff: "Différence",
+  },
+  kinds: {
+    income: "Revenus",
+    bill: "Charges",
+    spending: "Dépenses courantes",
+    savings: "Épargne",
+    unplanned: "Hors plan",
+  },
+  allLines: "Toutes les lignes",
+  next: "Continuer",
+  asPlanned: "Comme prévu",
+  nothingSpent: "Rien dépensé",
+  firstMonth: "Inclut ce qui s’est passé avant Pocket.",
+  toPot: "Mettre dans une poche",
+  coverFromPot: "Couvrir avec une poche",
+  toPotConsequence: "Un virement à faire du compte courant vers la poche.",
+  fromPotConsequence: "Un virement à faire de la poche vers le compte courant.",
+  noPots: "Crée d’abord une poche",
+  createPot: "Créer une poche",
+  pot: "Poche",
+  loading: "Calcul du mois…",
+  reopen: "Rouvrir",
+  reopenBody:
+    "Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé.",
+  cancel: "Annuler",
+  serverDown: "Le serveur ne répond pas. Réessaie dans un moment.",
+  retry: "Réessayer",
+  seeClose: "Voir la clôture",
+  /** Activity's filter: the closed month's operations added or edited after its close (wave 5d, decision 1). */
+  afterClose: "Ajoutée après clôture",
+} as const;
+
+/** The closed summary's overflow: _Plus d’actions pour novembre_ (09-content: _Plus d’actions pour {nom}_). */
+export function closeMenuLabel(month: MonthKey): string {
+  return `Plus d’actions pour ${monthOnly(month)}`;
+}
+
+/**
+ * Step 1, continuing with items left: _Les 2 éléments restants ne seront
+ * pas comptés._; one: _Le dernier élément restant ne sera pas compté._;
+ * null with none.
+ */
+export function remainingNotCounted(n: number): string | null {
+  if (n <= 0) return null;
+  return n === 1
+    ? "Le dernier élément restant ne sera pas compté."
+    : `Les ${n} éléments restants ne seront pas comptés.`;
+}
+
+/**
+ * Closing again after an earlier close's transfer was done (netted, signed
+ * cents): _Déjà mis dans la poche Voyage : 126,40 €_; an earlier cover
+ * from the pot (negative): _Déjà couvert par la poche Voyage : 150,00 €_;
+ * null when nothing moved.
+ */
+export function alreadySentText(potName: string, amount: Cents): string | null {
+  if (amount === 0) return null;
+  const money = formatMoney(Math.abs(amount) as Cents, ALWAYS);
+  return amount > 0
+    ? `Déjà mis dans la poche ${potName}${NBSP}: ${money}`
+    : `Déjà couvert par la poche ${potName}${NBSP}: ${money}`;
+}
+
+export type Named = { id: Id; name: string };
+
+const ALWAYS = { centsMode: "always" } as const;
+
+/** _novembre_: a month by name only. */
+function monthOnly(month: MonthKey): string {
+  const [, m] = parseMonthKey(month);
+  return monthName(m, "long");
+}
+
+/** _4 décembre_, _1er décembre_: a date in running text. */
+function longDate(date: IsoDate): string {
+  const [, m, d] = parseIsoDate(date);
+  return `${d === 1 ? "1er" : d} ${monthName(m, "long")}`;
+}
+
+function nextMonthName(closedMonth: MonthKey): string {
+  return monthOnly(addMonths(closedMonth, 1));
+}
+
+// ---- the close's steps ----
+
+/**
+ * Step 3's line under _Reste du mois_: _156,40 € restaient le 4 décembre,
+ * moins 30 € reportés sur Cadeaux._; no carry: _156,40 € restaient le 4
+ * décembre._; several lines: _… reportés sur 2 lignes._ A totals-only
+ * snapshot doesn't know its lines: the carry names the next month instead
+ * (_… reportés sur décembre._). `lines` names the snapshot's lines.
+ *
+ * leftover = leftToSpend − rolloverCarried, so an overspent carry (negative)
+ * adds back, worded with 09-content's overspent rollover _[montant] en moins
+ * sur [x]_ and unsigned: _…, plus 12,50 € en moins sur Cadeaux._ Unspent and
+ * overspent carries are told apart, never netted, so an overspend stays
+ * visible: _…, moins 30 € reportés sur Cadeaux, plus 10 € en moins sur
+ * Courses._
+ */
+export function leftoverExplanation(
+  snapshot: MonthSnapshot,
+  lines: Named[],
+): string {
+  const head = `${formatMoney(snapshot.leftToSpend)} restaient le ${longDate(snapshot.range.end)}`;
+  if (snapshot.rolloverCarried === 0) return `${head}.`;
+  const carried = snapshot.lines.filter((l) => l.rolloverCarry !== 0);
+  // A totals-only snapshot: one part, named by the next month.
+  const groups =
+    carried.length === 0
+      ? [
+          {
+            total: snapshot.rolloverCarried,
+            target: nextMonthName(snapshot.month),
+          },
+        ]
+      : [
+          carried.filter((l) => l.rolloverCarry > 0),
+          carried.filter((l) => l.rolloverCarry < 0),
+        ]
+          .filter((g) => g.length > 0)
+          .map((g) => {
+            const first = g[0];
+            const name =
+              g.length === 1 && first
+                ? lines.find((l) => l.id === first.lineId)?.name
+                : undefined;
+            return {
+              total: g.reduce((s, l) => s + l.rolloverCarry, 0),
+              target:
+                g.length > 1
+                  ? `${g.length} lignes`
+                  : (name ?? nextMonthName(snapshot.month)),
+            };
+          });
+  const parts = groups.map(({ total, target }) => {
+    const amount = formatMoney(Math.abs(total));
+    return total > 0
+      ? `moins ${amount} reportés sur ${target}`
+      : `plus ${amount} en moins sur ${target}`;
+  });
+  return `${head}, ${parts.join(", ")}.`;
+}
+
+/**
+ * A rollover line at close: _30 € reportés sur décembre_; overspent _12,50 €
+ * en moins sur janvier_; null without a carry. `closedMonth` is the month
+ * being closed.
+ */
+export function rolloverCarryText(
+  carry: Cents,
+  closedMonth: MonthKey,
+): string | null {
+  if (carry === 0) return null;
+  const next = nextMonthName(closedMonth);
+  const amount = formatMoney(Math.abs(carry));
+  return carry > 0
+    ? `${amount} reportés sur ${next}`
+    : `${amount} en moins sur ${next}`;
+}
+
+/** Step 3's title: _Que faire des 126,40 € ?_, _Comment couvrir ces 150 € ?_, _Rien à reporter._ */
+export function leftoverTitle(leftover: Cents): string {
+  if (leftover === 0) return CLOSE_COPY.nothingToCarry;
+  const amount = formatMoney(Math.abs(leftover));
+  return leftover > 0
+    ? `Que faire des ${amount}${NARROW_NBSP}?`
+    : `Comment couvrir ces ${amount}${NARROW_NBSP}?`;
+}
+
+/**
+ * Covering a negative leftover with a pot that holds less (owner-approved
+ * 10 December): _La poche Voyage couvre 100 €, les 50 € restants sont gardés
+ * pour décembre._ `covered` and `rest` are positive cents.
+ */
+export function partialCoverText(
+  potName: string,
+  covered: Cents,
+  rest: Cents,
+  closedMonth: MonthKey,
+): string {
+  return `La poche ${potName} couvre ${formatMoney(Math.abs(covered))}, les ${formatMoney(Math.abs(rest))} restants sont gardés pour ${nextMonthName(closedMonth)}.`;
+}
+
+/**
+ * Step 3's pot line, a pot with a target after the leftover moves into it:
+ * _Voyage : 1 800,00 € sur 3 000 €_ (1 673,60 € before, + 126,40 €). Its
+ * balance after the move (month-close.md step 3), as on the pot tile's
+ * target line (accounts.md: pot balance ÷ target), so what it owes back
+ * still counts. Null without a target.
+ */
+export function potAfterMoveText(
+  pot: { name: string; balance: number; targetAmount: number | null },
+  amount: number,
+): string | null {
+  if (pot.targetAmount === null) return null;
+  const after = (pot.balance + amount) as Cents;
+  return `${pot.name}${NBSP}: ${formatMoney(after, { centsMode: "always" })} sur ${formatMoney(pot.targetAmount as Cents)}`;
+}
+
+/** Months close in order: _Clôture d’abord octobre._ */
+export function closeFirstText(month: MonthKey): string {
+  return `Clôture d’abord ${monthOnly(month)}.`;
+}
+
+/** Only the latest closed month reopens (owner-approved 10 December): _Rouvre d’abord novembre._ */
+export function reopenFirstText(month: MonthKey): string {
+  return `Rouvre d’abord ${monthOnly(month)}.`;
+}
+
+/**
+ * After closing: _Novembre clôturé. Virement à faire : 126,40 €._ when the
+ * close created a pending transfer (signed or not, shown unsigned), else
+ * _Novembre clôturé_.
+ */
+export function closeSnackbar(month: MonthKey, transfer: Cents | null): string {
+  const head = `${capitalize(monthOnly(month))} clôturé`;
+  if (!transfer) return head;
+  return `${head}. Virement à faire${NBSP}: ${formatMoney(Math.abs(transfer), ALWAYS)}.`;
+}
+
+// ---- a closed month ----
+
+/** _Modifié après clôture : −12 €_ (icon `edit_calendar`); null without a change. */
+export function lateChangeNote(amount: Cents | null): string | null {
+  if (!amount) return null;
+  return `Modifié après clôture${NBSP}: ${formatMoney(amount, { sign: "ledger" })}`;
+}
+
+/** _Clôturé le 5 déc._: the day of the close, in Paris time. */
+export function closedOnText(close: Pick<MonthClose, "closedAt">): string {
+  const day = todayIn(POCKET_TIME_ZONE, new Date(close.closedAt));
+  return `Clôturé le ${formatDayMonth(day)}`;
+}
+
+/**
+ * A line's planned amount in a closed month, from its snapshot (Plan and
+ * Home read a closed month this way); null when the snapshot doesn't have
+ * the line (it doesn't show). The caller checks the close is live.
+ */
+export function snapshotPlanned(close: MonthClose, lineId: Id): Cents | null {
+  return close.snapshot.lines.find((l) => l.lineId === lineId)?.planned ?? null;
+}
+
+/**
+ * The month Home's banner asks to close (`bannerFor`'s `monthToClose`): the
+ * earliest past budget month, from the first one (the first month rule),
+ * without a live close (none, or reopened). Null when all are closed.
+ */
+export function monthToClose(
+  closes: Pick<MonthClose, "month" | "reopenedAt">[],
+  rules: MonthStartRule[],
+  today: IsoDate,
+): MonthKey | null {
+  const first = rules.map((r) => r.fromMonth).sort()[0];
+  if (first === undefined) return null;
+  const current = budgetMonthOf(today, rules);
+  const closed = new Set(
+    closes.filter((c) => c.reopenedAt === null).map((c) => c.month),
+  );
+  for (let m = first; m < current; m = addMonths(m, 1)) {
+    if (!closed.has(m)) return m;
+  }
+  return null;
+}
+
+// ---- the months ahead ----
+
+export type MilestoneNames = {
+  pots: Named[];
+  accounts: Named[];
+  /** `planned`: a pot-paid bill's amount in that month, for `potShort`. */
+  lines: (Named & { planned?: Cents })[];
+};
+
+/**
+ * A projection chip or note (09-content § Months, sync, ahead, grid;
+ * ahead.md § States): potTarget _Voyage atteint 3 000 €_ (amount = the
+ * target); loanEnd _Prêt étudiant terminé_ (a loan account or an instalment
+ * line); potPaysBill _Assurance auto payée par la provision_; potShort _La
+ * provision ne couvre que 320,87 € d’Assurance auto. Les 29,13 € restants
+ * comptent dans juillet._ (amount = the shortfall, the line's `planned` the
+ * bill); overPlanned _Le plan dépasse les revenus de 120 €._ (amount = the
+ * excess). Null when a name or an amount it needs is missing.
+ */
+export function milestoneText(
+  m: Milestone,
+  names: MilestoneNames,
+): string | null {
+  const find = (list: Named[], id: Id | null) =>
+    id === null ? undefined : list.find((x) => x.id === id);
+  const line = find(names.lines, m.lineId) as
+    | MilestoneNames["lines"][number]
+    | undefined;
+  switch (m.kind) {
+    case "potTarget": {
+      const pot = find(names.pots, m.potId);
+      if (!pot || m.amount === null) return null;
+      return `${pot.name} atteint ${formatMoney(m.amount)}`;
+    }
+    case "loanEnd": {
+      const named = find(names.accounts, m.accountId) ?? line;
+      return named ? `${named.name} terminé` : null;
+    }
+    case "potPaysBill":
+      return line ? `${line.name} payée par la provision` : null;
+    case "potShort": {
+      if (!line || line.planned === undefined || m.amount === null) return null;
+      const short = Math.abs(m.amount);
+      const covered = Math.max(0, line.planned - short);
+      return `La provision ne couvre que ${formatMoney(covered)} ${withDe(line.name)}. Les ${formatMoney(short)} restants comptent dans ${monthOnly(m.month)}.`;
+    }
+    case "overPlanned":
+      if (m.amount === null) return null;
+      return `Le plan dépasse les revenus de ${formatMoney(Math.abs(m.amount))}.`;
+  }
+}
+
+export type YearColumnLabel = {
+  /** The header, spoken too: _Novembre, clôturé_, _Décembre, en cours_, _Janvier_. */
+  label: string;
+  /** The state in words: _clôturé_, _à clôturer_ (also the _Fin du mois_ cell), _en cours_; null for a future month. */
+  state: string | null;
+};
+
+/** The year grid's column header (ahead.md § Web layout: year grid, § Accessibility). */
+export function yearColumnLabel(
+  column: Pick<YearGridColumn, "month" | "status">,
+): YearColumnLabel {
+  const state =
+    column.status === "closed"
+      ? CLOSE_COPY.closed
+      : column.status === "toClose"
+        ? CLOSE_COPY.toClose
+        : column.status === "current"
+          ? CLOSE_COPY.current
+          : null;
+  const name = capitalize(monthOnly(column.month));
+  return { label: state ? `${name}, ${state}` : name, state };
+}

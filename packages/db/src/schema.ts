@@ -19,6 +19,7 @@
 import {
   ACCOUNT_KINDS,
   CARRIED_REASONS,
+  type CloseEffects,
   DEFAULT_REMINDERS,
   FREQUENCIES,
   GROUP_COLORS,
@@ -398,7 +399,14 @@ export const carriedEntries = pgTable(
     /** Set null when the line is deleted: the carried amount stays in the budget. */
     lineId: ref("line_id").references(() => lines.id, { onDelete: "set null" }),
   },
-  (t) => [index("carried_entries_into_month_idx").on(t.intoMonth)],
+  (t) => [
+    index("carried_entries_into_month_idx").on(t.intoMonth),
+    // One late-change carry per closed month and open month, upserted to the
+    // month's net after every write into it (Phase 5 plan, Late changes).
+    uniqueIndex("carried_entries_late_change_key")
+      .on(t.fromMonth, t.intoMonth)
+      .where(sql`${t.reason} = 'lateChange'`),
+  ],
 );
 
 export const monthCloses = pgTable("month_closes", {
@@ -409,6 +417,13 @@ export const monthCloses = pgTable("month_closes", {
   /** Null when the leftover was 0. */
   leftoverChoice: jsonb("leftover_choice").$type<LeftoverChoice>(),
   snapshot: jsonb("snapshot").$type<MonthSnapshot>().notNull(),
+  /** What the close skipped and archived, undone by a reopen. */
+  effects: jsonb("effects")
+    .$type<CloseEffects>()
+    .notNull()
+    .default(
+      sql`'{"skippedLineIds":[],"archivedLineIds":[],"archivedAccountIds":[]}'::jsonb`,
+    ),
 });
 
 // ---- server-only ----

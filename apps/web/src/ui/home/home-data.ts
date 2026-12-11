@@ -43,6 +43,8 @@ export type HomeMonth = {
   pots: HomePot[];
   /** Live and undone (`GET transfers/pending`): the banner. */
   pendingTransfers: PendingTransfer[];
+  /** The earliest past month not closed: the banner _Novembre est terminé_. */
+  monthToClose: MonthKey | null;
   defaultAccountId: Id | null;
   /** Savings lines that fill a provision (_la provision_ in a long button). */
   provisions: Id[];

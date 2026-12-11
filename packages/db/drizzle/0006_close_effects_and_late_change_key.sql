@@ -1,0 +1,2 @@
+ALTER TABLE "month_closes" ADD COLUMN "effects" jsonb DEFAULT '{"skippedLineIds":[],"archivedLineIds":[],"archivedAccountIds":[]}'::jsonb NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "carried_entries_late_change_key" ON "carried_entries" USING btree ("from_month","into_month") WHERE "carried_entries"."reason" = 'lateChange';

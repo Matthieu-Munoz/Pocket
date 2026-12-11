@@ -9,9 +9,10 @@ import {
 } from "@pocket/shared";
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useId } from "react";
+import { afterCloseHref } from "@/ui/activity/query";
+import { heroBreakdownHref } from "@/ui/close/close-view";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
-import { Icon } from "@/ui/system/icon";
 import { PocketShape } from "@/ui/system/pocket-shape";
 
 /** `785` and `,65 €`: the cents take the half-size hero style. */
@@ -129,6 +130,9 @@ function SummaryFigure({ figure, label }: { figure: string; label: string }) {
   );
 }
 
+/** Home on a future month (09-content § Buttons and actions). */
+const AHEAD_LINK = "Voir les mois à venir";
+
 /** A breakdown row's destination (rows tap through to Plan or Activity). */
 function rowHref(
   target: "plan" | "activity" | "close" | null,
@@ -136,7 +140,7 @@ function rowHref(
 ): string | null {
   if (target === "plan") return `/plan?month=${month}`;
   if (target === "activity") return `/activity?month=${month}`;
-  // The close summary arrives with the month close (Phase 5).
+  if (target === "close") return heroBreakdownHref(month);
   return null;
 }
 
@@ -153,14 +157,23 @@ export function HeroCard({
   month,
   announcement,
   onMove,
+  link = null,
+  aheadLink = false,
 }: {
   view: HeroView;
+  /**
+   * The card's text button to another screen (home.md § States): _Clôturer
+   * novembre_ on a past month not closed, _Voir la clôture_ on a closed one.
+   */
+  link?: { label: string; href: string } | null;
   /** Null: the figure isn't a button (a closed or future month). */
   breakdown: BreakdownView | null;
   month: MonthKey;
   /** What the live region says: the new figure after the user's change, else empty. */
   announcement: string;
   onMove: () => void;
+  /** A future month: _Voir les mois à venir_ under the figure (home.md § States). */
+  aheadLink?: boolean;
 }) {
   const id = useId();
   const popoverId = `${id}-detail`;
@@ -251,10 +264,18 @@ export function HeroCard({
         <p className="mt-5 text-body-large text-brand-pencil">{view.status}</p>
       ) : null}
       {view.lateChange ? (
-        <p className="mt-1 flex items-center gap-1 text-body-medium text-brand-pencil">
-          <Icon name="edit_calendar" size={18} />
+        // Opens Activity on what changed (_Ajoutée après clôture_, wave 5d
+        // decision 1): an on-brand text button like the card's other actions
+        // (pocket-controls § On a brand surface).
+        <Button
+          variant="text"
+          tone="onBrand"
+          icon="edit_calendar"
+          href={afterCloseHref(month)}
+          className="-ms-3 mt-1"
+        >
           {view.lateChange}
-        </p>
+        </Button>
       ) : null}
       {view.button === "move" ? (
         <Button
@@ -267,6 +288,27 @@ export function HeroCard({
           onClick={onMove}
         >
           {HOME_COPY.move}
+        </Button>
+      ) : null}
+      {link ? (
+        <Button
+          variant="text"
+          tone="onBrand"
+          href={link.href}
+          className="-ms-3 mt-2"
+        >
+          {link.label}
+        </Button>
+      ) : null}
+      {aheadLink ? (
+        <Button
+          variant="text"
+          tone="onBrand"
+          icon="calendar_view_month"
+          href="/ahead"
+          className="-ms-3 mt-2"
+        >
+          {AHEAD_LINK}
         </Button>
       ) : null}
       <p className="sr-only" role="status" aria-live="polite">

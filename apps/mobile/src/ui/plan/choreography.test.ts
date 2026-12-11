@@ -2,6 +2,7 @@ import type { MonthKey } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   arrivalDelay,
+  firstArrival,
   monthDirection,
   SKELETON_AFTER_MS,
 } from "./choreography";
@@ -13,6 +14,14 @@ describe("arrivalDelay (06 § Screen arrival)", () => {
     expect([0, 1, 2, 7, 8, 30].map(arrivalDelay)).toEqual([
       0, 20, 40, 140, 140, 140,
     ]);
+  });
+});
+
+describe("firstArrival (ahead.md § Motion: a view switch slides, alone)", () => {
+  it("plays the first arrival on a plain mount, not after a Lignes ↔ À venir switch", () => {
+    expect(firstArrival(0)).toBe(true);
+    expect(firstArrival(-1)).toBe(false);
+    expect(firstArrival(1)).toBe(false);
   });
 });
 

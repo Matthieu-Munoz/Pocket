@@ -25,7 +25,9 @@ export default function AppLayout({
   return (
     <SnackbarProvider>
       <NavigationShell banner={<OfflineBanner />} addHref="/add">
-        <Suspense fallback={null}>
+        {/* Nothing shows while the gate waits, but the marker keeps the
+          shell's APK link hidden until the page lands, so it never jumps. */}
+        <Suspense fallback={<div hidden data-skeleton="" />}>
           <FirstRunGate>{children}</FirstRunGate>
         </Suspense>
         {modal}

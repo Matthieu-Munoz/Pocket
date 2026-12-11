@@ -1,7 +1,9 @@
 // Fire-and-forget promises in the UI never leave a rejection unhandled
 // (U6): the handlers run either way and the error is reported.
+
+import { ApiError } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
-import { closeAfter, settle } from "./settle";
+import { closeAfter, isExpectedRefusal, settle } from "./settle";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -56,5 +58,17 @@ describe("closeAfter (sheets: hide, then close)", () => {
     closeAfter(undefined, onClose);
     await flush();
     expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe("isExpectedRefusal", () => {
+  it("a refusal the screen explains is not a fault", () => {
+    expect(isExpectedRefusal(new ApiError(0, "queued", "x"))).toBe(true);
+    expect(isExpectedRefusal(new ApiError(409, "conflict", "x"))).toBe(true);
+  });
+  it("a server error, no answer or another error is", () => {
+    expect(isExpectedRefusal(new ApiError(500, "server", "x"))).toBe(false);
+    expect(isExpectedRefusal(new ApiError(0, "network", "x"))).toBe(false);
+    expect(isExpectedRefusal(new Error("storage"))).toBe(false);
   });
 });

@@ -396,6 +396,32 @@ describe("example world: closed months", () => {
     expect(byKind("income", "actual")).toBe(s?.income);
   });
 
+  it("every snapshot has per-line rows that sum to its totals", () => {
+    for (const { month, snapshot: s, effects } of W.closes) {
+      const sum = (kind: string, key: "planned" | "actual") =>
+        s.lines.filter((l) => l.kind === kind).reduce((a, l) => a + l[key], 0);
+      expect(s.lines.length, month).toBeGreaterThan(0);
+      expect(sum("income", "actual"), month).toBe(s.income);
+      expect(sum("bill", "actual"), month).toBe(s.bills);
+      expect(sum("savings", "actual"), month).toBe(s.savings);
+      expect(sum("spending", "actual"), month).toBe(s.spending);
+      expect(sum("income", "planned"), month).toBe(s.planned.income);
+      expect(sum("bill", "planned"), month).toBe(s.planned.bills);
+      expect(sum("savings", "planned"), month).toBe(s.planned.savings);
+      expect(sum("spending", "planned"), month).toBe(s.planned.spending);
+      expect(
+        s.lines.reduce((a, l) => a + l.rolloverCarry, 0),
+        month,
+      ).toBe(s.rolloverCarried);
+      expect(effects, month).toEqual({
+        skippedLineIds: [],
+        replacedOverrides: [],
+        archivedLineIds: [],
+        archivedAccountIds: [],
+      });
+    }
+  });
+
   it("the 12 € hors plan dated 3 December was added after close, on the 8th", () => {
     const t = W.transactions.find(
       (x) => x.id === X.transactions.horsPlanApresCloture,

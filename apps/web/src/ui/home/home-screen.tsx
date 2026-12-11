@@ -20,6 +20,7 @@ import { useEffect, useReducer, useState, useTransition } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { HomeHeader } from "@/ui/bars/month-header";
+import { closeHeroLink } from "@/ui/close/close-view";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
 import { IconButton } from "@/ui/system/icon-button";
@@ -262,7 +263,11 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         }
       />
 
-      <HomeBanner pending={data.pendingTransfers} pots={data.pots} />
+      <HomeBanner
+        pending={data.pendingTransfers}
+        pots={data.pots}
+        monthToClose={data.monthToClose}
+      />
 
       <div className="mt-2 flex flex-col gap-8 medium:mt-0 min-[68.75rem]:grid min-[68.75rem]:grid-cols-[minmax(0,40rem)_22.5rem] min-[68.75rem]:items-start large:grid-cols-[minmax(0,40rem)_25rem]">
         <div className="@container/main flex min-w-0 flex-col gap-8">
@@ -272,6 +277,8 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
             month={month}
             announcement={voice.said}
             onMove={() => openMove(HERO_MOVE)}
+            link={closeHeroLink(kind, month)}
+            aheadLink={kind === "future"}
           />
 
           <section aria-labelledby={linesId}>

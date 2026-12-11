@@ -1,10 +1,52 @@
-// Shared E2E fixtures. `app` opens the app (no login: it opens straight
+// Shared E2E fixtures. Every spec file runs on its own database, a fresh
+// copy of its project's world (world.ts), and its own server, both made for
+// the file's first test or hook and dropped when the worker moves on to
+// another file or ends. `app` opens the app (no login: it opens straight
 // into its screens), so every test that uses it starts on /plan, or on
 // Premiers pas while the account has no setup yet (setup.md § Entry points).
+import { mkdirSync } from "node:fs";
+import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
+import {
+  type FileServer,
+  fileServer,
+  stopFileServer,
+  type WorldName,
+} from "./world";
 
-export const test = base.extend<{ app: Page }>({
+export type WorldOptions = {
+  /** The world the project's spec files each get a copy of. */
+  world: WorldName;
+  /** POCKET_TODAY for the project's servers, when the clock is pinned. */
+  today: string | undefined;
+};
+
+export const test = base.extend<
+  { app: Page; server: FileServer },
+  WorldOptions & { stopServers: undefined }
+>({
+  world: ["empty", { option: true, scope: "worker" }],
+  today: [undefined, { option: true, scope: "worker" }],
+  // The last file's server and database go when the worker ends.
+  stopServers: [
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads a fixture's dependencies from this pattern.
+    async ({}, use) => {
+      await use(undefined);
+      await stopFileServer();
+    },
+    { scope: "worker", auto: true },
+  ],
+  // `next dev` compiles on its first start: give it time.
+  server: [
+    async ({ world, today }, use, testInfo) => {
+      await use(await fileServer(testInfo.file, world, today));
+    },
+    { timeout: 180_000 },
+  ],
+  baseURL: async ({ server }, use) => {
+    await use(server.url);
+  },
   app: async ({ page }, use) => {
     await page.goto("/plan");
     await expect(page).toHaveURL(/\/(plan|setup\/start-day)$/);
@@ -56,6 +98,36 @@ export async function expectAccessible(page: Page, label: string) {
         .join("\n")}`,
   );
   expect(found, `axe on ${label}`).toEqual([]);
+}
+
+/**
+ * Where a spec puts its screenshots, or null: they are taken only when
+ * E2E_SHOTS is set, since they cost time and nothing checks them.
+ * E2E_SHOTS=1 puts them in /private/tmp/pocket-shots/<folder> (the folders
+ * the phase plans name); a path puts them in <path>/<folder>.
+ */
+export function shotsDir(folder: string): string | null {
+  const root = process.env.E2E_SHOTS;
+  if (!root) return null;
+  const dir = path.join(
+    root === "1" ? "/private/tmp/pocket-shots" : root,
+    folder,
+  );
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+/**
+ * A spec's `shoot` with no screenshots to take: the page left as the shots
+ * leave it (reduced motion, the light scheme, the viewport they end on), so
+ * the tests run the same either way.
+ */
+export async function skipShots(
+  page: Page,
+  viewport?: { width: number; height: number },
+): Promise<void> {
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+  if (viewport) await page.setViewportSize(viewport);
 }
 
 export { expect };

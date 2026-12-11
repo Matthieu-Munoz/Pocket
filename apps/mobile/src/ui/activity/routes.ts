@@ -1,5 +1,5 @@
 // Where Activity and the transaction screen navigate to.
-import type { Id, MonthKey } from "@pocket/shared";
+import type { Id, MonthClose, MonthKey } from "@pocket/shared";
 import { router } from "expo-router";
 import { sharedMonth } from "../shared-month";
 
@@ -35,6 +35,19 @@ export function openPendingTransfers(pendingId?: Id): void {
 
 /** The Comptes section `openPendingTransfers` opens at (web: `/accounts#virements`). */
 export const PENDING_SECTION = "virements";
+
+/**
+ * Activity filtered to _Ajoutée après clôture_ for a closed month (wave 5d,
+ * decision 1): the closed summary's _Modifié après clôture_ line. Pushed
+ * over the summary (`/after-close/[month]`), so Back returns to it as on the
+ * web; the Activity tab's own search is left alone.
+ */
+export function openAfterClose(close: Pick<MonthClose, "month">): void {
+  router.push({
+    pathname: "/after-close/[month]",
+    params: { month: close.month },
+  });
+}
 
 /**
  * Plan on a month, from a future month's _Voir le plan de janvier 2027_: the

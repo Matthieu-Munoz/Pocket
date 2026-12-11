@@ -1,15 +1,18 @@
 // Add (quick add, Task W2), on the example plan plan.spec.ts entered by
-// hand (the config runs it first): the amount, then _C’était quoi ?_ where
-// a row saves. The dialog's keyboard path (amount, Tab, Enter), the compact
-// two steps, a new name with its guessed emoji, a remembered name, a
+// hand (the on-plan project's world): the amount, then _C’était quoi ?_
+// where a row saves. The dialog's keyboard path (amount, Tab, Enter), the
+// compact two steps, a new name with its guessed emoji, a remembered name, a
 // transfer, no future date, and an edit where a row selects. Axe on each
 // state (R38).
-import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { EXPENSE_EMOJIS } from "@pocket/shared";
-import { expect, expectAccessible, test } from "./fixtures";
-
-const SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/web-add";
+import {
+  expect,
+  expectAccessible,
+  shotsDir,
+  skipShots,
+  test,
+} from "./fixtures";
 
 /** Today in Pocket's time zone, as the app reads it. */
 const today = new Intl.DateTimeFormat("en-CA", {
@@ -84,7 +87,8 @@ const row = (scope: Locator | Page, name: RegExp) =>
 const NONE = /^Sans nom, hors plan/;
 
 async function shoot(page: Page, name: string) {
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("web-add");
+  if (!dir) return skipShots(page);
   await page.addStyleTag({
     content: "nextjs-portal { display: none !important; }",
   });
@@ -92,7 +96,7 @@ async function shoot(page: Page, name: string) {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.waitForTimeout(300);
-    await page.screenshot({ path: `${SHOTS}/${name}-${scheme}.png` });
+    await page.screenshot({ path: `${dir}/${name}-${scheme}.png` });
   }
   await page.emulateMedia({ colorScheme: "light" });
 }

@@ -1,10 +1,12 @@
 import type { Id, Transaction } from "@pocket/shared";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
 import { joinParts, rowContext } from "../activity/days";
 import {
   pendingRows,
   rangeSyncView,
+  retryPending,
+  retryRunner,
   sheetNotice,
   sheetRetry,
   sheetRowOpens,
@@ -252,6 +254,74 @@ describe("sheetRetry: Réessayer whenever the status failed", () => {
   it("offline with a queue: nothing to retry", () => {
     const status = { state: "offline", queued: 1, failed: 0 } as const;
     expect(sheetRetry(status, [row("a", "queued")]).shown).toBe(false);
+  });
+});
+
+describe("retryPending: the one Réessayer (sync sheet, close step 2)", () => {
+  const deps = (calls: string[]) => ({
+    retryStorage: async () => {
+      calls.push("storage");
+    },
+    retryFailed: async (id: Id) => {
+      calls.push(`row ${id}`);
+    },
+    retrySync: async () => {
+      calls.push("sync");
+    },
+  });
+  it("the storage first when in trouble, then each failed row, then a sync", async () => {
+    const calls: string[] = [];
+    await retryPending(
+      { storage: true, failedIds: ["a", "b"] as unknown as Id[] },
+      deps(calls),
+    );
+    expect(calls).toEqual(["storage", "row a", "row b", "sync"]);
+  });
+  it("storage fine, a failed op with no row (a skip): the sync alone", async () => {
+    const calls: string[] = [];
+    await retryPending({ storage: false, failedIds: [] }, deps(calls));
+    expect(calls).toEqual(["sync"]);
+  });
+});
+
+describe("retryRunner: busy while retrying, a second tap does nothing", () => {
+  it("runs once until it settles, then can run again", async () => {
+    let finish: () => void = () => {};
+    const run = vi.fn(
+      () =>
+        new Promise<void>((r) => {
+          finish = r;
+        }),
+    );
+    const busy: boolean[] = [];
+    const retry = retryRunner(
+      run,
+      (b) => busy.push(b),
+      () => {},
+    );
+    const action = { storage: false, failedIds: [] };
+    retry(action);
+    retry(action);
+    expect(run).toHaveBeenCalledOnce();
+    expect(busy).toEqual([true]);
+    finish();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(busy).toEqual([true, false]);
+    retry(action);
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+  it("a failure is reported and frees the button", async () => {
+    const report = vi.fn();
+    const busy: boolean[] = [];
+    const retry = retryRunner(
+      () => Promise.reject(new Error("nope")),
+      (b) => busy.push(b),
+      report,
+    );
+    retry({ storage: true, failedIds: [] });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(report).toHaveBeenCalledOnce();
+    expect(busy).toEqual([true, false]);
   });
 });
 

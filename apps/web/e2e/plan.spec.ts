@@ -7,12 +7,22 @@
 // months from today on (a pot's target, a loan's end) are driven by how far
 // ahead of their first month the example's month is (`monthAhead`), which
 // gives the fixture's months when run in décembre 2026 and valid ones later.
-import { mkdirSync } from "node:fs";
+//
+// What it leaves is the `plan` world (e2e/world.ts), which the on-plan
+// project's specs each get a copy of.
 import type { Locator, Page } from "@playwright/test";
-import { expect, expectAccessible, test } from "./fixtures";
+import {
+  expect,
+  expectAccessible,
+  shotsDir,
+  skipShots,
+  test,
+} from "./fixtures";
+import { saveWorld } from "./world";
 
-const SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/web-plan";
 const MONTH = "2026-12";
+
+test.afterAll(() => saveWorld("plan"));
 
 type LineSpec = {
   group: string;
@@ -134,7 +144,8 @@ async function shoot(
   name: string,
   widths: readonly number[] = [390, 1000, 1440],
 ) {
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("web-plan");
+  if (!dir) return skipShots(page);
   // Next's dev badge is not part of the app; arrival motion at its end state.
   await page.addStyleTag({
     content: "nextjs-portal { display: none !important; }",
@@ -148,7 +159,7 @@ async function shoot(
       await page.emulateMedia({ colorScheme: scheme });
       await page.waitForTimeout(300);
       await page.screenshot({
-        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        path: `${dir}/${name}-${width}-${scheme}.png`,
         fullPage: true,
       });
     }
@@ -339,7 +350,7 @@ test.describe
       await expect(page).toHaveURL("/setup/start-day");
 
       // Unbuilt destinations say so in French (R5).
-      await page.goto("/reports");
+      await page.goto("/settings");
       await expect(
         page.getByRole("heading", { name: "Cet écran arrive bientôt." }),
       ).toBeVisible();
@@ -633,7 +644,28 @@ test.describe
       );
       await expectAccessible(page, "the line editor, Courses on Wednesdays");
       await shoot(page, "line-editor-wednesdays", [390, 1280]);
-      await save("Courses, 140 euros prévus, 35 euros chaque mercredi.");
+      // While the save is on its way, _Fréquence_ and _Jour_ are read-only
+      // (patterns § Saving states): the line's write is held until checked.
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/api/lines/**", async (route) => {
+        if (route.request().method() !== "GET") await held;
+        await route.continue();
+      });
+      await editor.getByRole("button", { name: "Enregistrer" }).click();
+      for (const label of ["Fréquence", "Jour"]) {
+        await expect(editor.getByLabel(label, { exact: true })).toHaveAttribute(
+          "aria-readonly",
+          "true",
+        );
+      }
+      release();
+      await expect(courses).toHaveAccessibleName(
+        "Courses, 140 euros prévus, 35 euros chaque mercredi.",
+      );
+      await page.unroute("**/api/lines/**");
 
       await page.goto(`/plan?month=${MONTH}`);
       await expect(courses).toContainText("140 €");

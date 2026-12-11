@@ -18,6 +18,8 @@ import { api } from "@/data/api";
 import { useLocalData } from "@/data/local";
 import { refresh } from "@/data/sync";
 import { deviceToday } from "@/data/today";
+import { AHEAD_COPY } from "../ahead/ahead-model";
+import { openProjection } from "../ahead/open-month";
 import { amountTextStyle, textStyle } from "../fonts";
 import { PLAN_COPY } from "../plan/copy";
 import {
@@ -474,6 +476,13 @@ export function PotDetailScreen({ id }: { id: Id }) {
               />
             </View>
           ) : null}
+          <View style={styles.textButton}>
+            <Button
+              variant="text"
+              label={AHEAD_COPY.seeProjection}
+              onPress={openProjection}
+            />
+          </View>
         </View>
         {detail.pending.length > 0 ? (
           <View style={styles.pendingList}>
@@ -642,6 +651,11 @@ export function LoanDetailScreen({ id }: { id: Id }) {
             variant="tonal"
             label={ACCOUNTS_COPY.correct.loanTitle}
             onPress={() => setCorrecting(true)}
+          />
+          <Button
+            variant="text"
+            label={AHEAD_COPY.seeProjection}
+            onPress={openProjection}
           />
         </View>
         <History

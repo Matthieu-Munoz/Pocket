@@ -204,11 +204,25 @@ describe("validateDue", () => {
     expect(error.message).toBe(VALIDATION_MESSAGES.futureDate);
   });
 
-  it("a closed month: 409 with the month's name", async () => {
+  it("a closed month is taken (Phase 5): the row counts for it, its late change carried", async () => {
+    const { transaction } = await validateDue(
+      t.db,
+      electricite({ month: NOV, date: "2026-12-01" }),
+      { today },
+    );
+    expect(transaction).toMatchObject({ countsFor: NOV, source: "due" });
+    const late = await t.db
+      .select()
+      .from(schema.carriedEntries)
+      .where(
+        sql`${schema.carriedEntries.reason} = 'lateChange' and ${schema.carriedEntries.fromMonth} = ${NOV}`,
+      );
+    expect(late).toHaveLength(1);
+  });
+
+  it("_Pas ce mois-ci_ in a closed month: 409 with the month's name", async () => {
     const error = await rejection(
-      validateDue(t.db, electricite({ month: NOV, date: "2026-12-01" }), {
-        today,
-      }),
+      skipDue(t.db, { lineId: L.electricite, month: NOV }, { today }),
     );
     expect(error.status).toBe(409);
     expect(error.code).toBe("conflict");
@@ -354,17 +368,12 @@ describe("sync: due.validate and due.skip", () => {
     expect(await rowsOf(L.electricite)).toHaveLength(1);
   });
 
-  it("a closed month is rejected with conflict, recorded", async () => {
+  it("a closed month: the validate is taken, the skip rejected with conflict, recorded", async () => {
     const validate = validateOp({ month: NOV, date: "2026-12-01" });
     const skip = skipOp(L.electricite, NOV);
     const { results } = await runSync(t.db, [validate, skip], { today });
     expect(results).toEqual([
-      {
-        opId: validate.opId,
-        status: "rejected",
-        code: "conflict",
-        reason: monthClosedMessage(NOV),
-      },
+      expect.objectContaining({ opId: validate.opId, status: "ok" }),
       {
         opId: skip.opId,
         status: "rejected",
@@ -377,7 +386,7 @@ describe("sync: due.validate and due.skip", () => {
     expect((await runSync(t.db, [validate, skip], { today })).results).toEqual(
       results,
     );
-    expect(await rowsOf(L.electricite)).toHaveLength(0);
+    expect(await rowsOf(L.electricite)).toHaveLength(1);
   });
 
   it("a date after today is rejected with futureDate", async () => {

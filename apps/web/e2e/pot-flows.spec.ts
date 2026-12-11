@@ -1,15 +1,18 @@
 // Paying from a pot on the example world (Phase 4, Tasks W1 and W2), the
-// clock pinned to Thursday 10 December 2026 by scripts/e2e.ts's second
-// pass: Add's _Payé avec la poche…_ with its shortfall, a pot-paid bill on
+// clock pinned to Thursday 10 December 2026 (the seeded project): Add's
+// _Payé avec la poche…_ with its shortfall, a pot-paid bill on
 // Home and its _Valider_, the pending transfers' banner, axe on each state
 // and the screenshots.
-import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { createDb, sql } from "@pocket/db";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
-import { expect, expectAccessible, test } from "./fixtures";
-
-const SHOTS = "/private/tmp/pocket-shots/p4-web-pot-flows";
+import {
+  expect,
+  expectAccessible,
+  shotsDir,
+  skipShots,
+  test,
+} from "./fixtures";
 
 test.describe.configure({ mode: "serial" });
 
@@ -24,14 +27,15 @@ async function settle(page: Page) {
 
 /** The screen as it stands at 375 and 1280, light and dark. */
 async function shoot(page: Page, name: string) {
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("p4-web-pot-flows");
+  if (!dir) return skipShots(page, { width: 1280, height: 900 });
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
       await page.screenshot({
-        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        path: `${dir}/${name}-${width}-${scheme}.png`,
       });
     }
   }

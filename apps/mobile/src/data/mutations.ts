@@ -4,13 +4,17 @@
 // server.
 import type {
   Cents,
+  CloseResponse,
   DueSkipRequest,
   DueValidateRequest,
   Id,
   IsoDate,
+  LeftoverChoice,
+  MonthKey,
   PendingTransfer,
   PlanMoveRequest,
   PlanMoveResponse,
+  ReopenResponse,
   TransactionUpsert,
 } from "@pocket/shared";
 import { dataStore } from "./device";
@@ -181,4 +185,22 @@ export function correctBalance(
     ...(potId === undefined ? {} : { potId }),
     today: deviceToday(),
   });
+}
+
+// Month close (Phase 5 plan, Decisions: Offline). Online only: offline they
+// reject with the network `ApiError` (_Disponible en ligne_, _Pas de
+// connexion. La clôture se fera en ligne._) and send nothing. What is queued
+// is sent first, so the close counts it.
+
+/** _Clôturer [mois]_: the answer (close, carries, pending transfer) is in the cache at once. */
+export function closeMonth(
+  month: MonthKey,
+  leftoverChoice: LeftoverChoice | null,
+): Promise<CloseResponse> {
+  return dataStore().closeMonth(month, { leftoverChoice });
+}
+
+/** _Rouvrir_: the close's carries, undone transfer, skips and archives leave the cache at once. */
+export function reopenMonth(month: MonthKey): Promise<ReopenResponse> {
+  return dataStore().reopenMonth(month);
 }

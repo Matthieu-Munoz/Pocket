@@ -55,6 +55,7 @@ const FIELD_ORDER: readonly LineField[] = [
   "groupId",
   "amount",
   "frequency",
+  "weekDay",
   "anchorMonth",
   "dueDay",
   "potId",

@@ -11,6 +11,7 @@ import {
   chipLeading,
   chipLook,
   chipRemoveLabel,
+  choiceCardLook,
   SWITCH_TRACK_HEIGHT,
   segmentFocusRing,
   segmentLook,
@@ -89,6 +90,41 @@ describe("checkLook (checkbox and radio)", () => {
     expect(checkLook(true, true, light)).toEqual({
       mark: faded,
       onMark: colors.light.surface,
+    });
+  });
+});
+
+describe("choiceCardLook (pocket-components § Leftover choice, Tokens)", () => {
+  const dark = themeFor("dark");
+
+  it("rests on pocket.object with a 1dp outlineVariant border", () => {
+    expect(choiceCardLook(false, false, light)).toEqual({
+      fill: pocket.light.object,
+      border: colors.light.outlineVariant,
+      content: colors.light.onSurface,
+      muted: colors.light.onSurfaceVariant,
+    });
+    expect(choiceCardLook(false, false, dark).fill).toBe(pocket.dark.object);
+  });
+
+  it("selected: secondaryContainer, onSecondaryContainer text, no border; the dark palette in dark mode", () => {
+    expect(choiceCardLook(true, false, light)).toEqual({
+      fill: colors.light.secondaryContainer,
+      border: null,
+      content: colors.light.onSecondaryContainer,
+      muted: colors.light.onSecondaryContainer,
+    });
+    expect(choiceCardLook(true, false, dark).fill).toBe(
+      colors.dark.secondaryContainer,
+    );
+  });
+
+  it("disabled: the faded content and line", () => {
+    expect(choiceCardLook(false, true, light)).toEqual({
+      fill: pocket.light.object,
+      border: fadedLine,
+      content: faded,
+      muted: faded,
     });
   });
 });

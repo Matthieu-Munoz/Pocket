@@ -195,6 +195,17 @@ describe("PageMonthHeader (bars spec § Header, Activité and Plan)", () => {
     expect(away).toMatch(/<a[^>]*data-back-to-now[^>]*href="\/activity"/);
   });
 
+  it("links Modifié après clôture to the operations added after the close (wave 5d)", () => {
+    const html = page({
+      month: m("2026-11"),
+      closed: true,
+      lateChange: -1200 as never,
+    });
+    expect(html).toMatch(
+      /<a[^>]*href="\/activity\?month=2026-11&amp;afterClose=1"[^>]*>(<[^>]*>[^<]*)*?Modifié après clôture/,
+    );
+  });
+
   it("drops the strip when there is no month (Activité while searching)", () => {
     const html = renderToStaticMarkup(<PageMonthHeader title="Activité" />);
     expect(html).toContain(">Activité</h1>");

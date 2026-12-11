@@ -4,8 +4,8 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["DATABASE_URL", "NEXT_PUBLIC_*"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+      "env": ["DATABASE_URL", "NEXT_PUBLIC_*", "POCKET_E2E"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", "dist/**"]
     },
     "typecheck": {
       "dependsOn": ["^build"]

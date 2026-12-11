@@ -4,7 +4,11 @@ import "server-only";
 import {
   addMonths,
   budgetMonthOf,
+  type CarriedEntry,
+  type Cents,
   type IsoDate,
+  liveClose,
+  type MonthClose,
   type MonthKey,
   type MonthStartRule,
   monthOf,
@@ -14,13 +18,32 @@ import { getDb } from "@/server/db";
 import { listAccounts } from "@/server/services/accounts";
 import { listGroups } from "@/server/services/groups";
 import { listLines } from "@/server/services/lines";
-import { listMonths } from "@/server/services/months";
+import { listMonths, loadMonthInput } from "@/server/services/months";
 import { listPots } from "@/server/services/pots";
 import { getSettingsResponse } from "@/server/services/settings";
 import { transactionsOnInstalmentLines } from "@/server/services/transactions";
 import { serverToday } from "@/server/today";
 
 export type PlanData = Awaited<ReturnType<typeof loadPlanData>>;
+
+/**
+ * A closed month's live close, whose snapshot Plan reads its planned
+ * amounts from (plan.md § States), and the entries carried into it (a
+ * rollover row's _dont 30 € reportés de novembre_); null for an open month.
+ */
+export async function loadPlanClose(
+  data: Pick<PlanData, "closedMonths" | "today">,
+  month: MonthKey,
+): Promise<{ close: MonthClose; carried: CarriedEntry[] } | null> {
+  if (!data.closedMonths.includes(month)) return null;
+  const input = await loadMonthInput(getDb(), month, data.today);
+  const close = liveClose(input.closes, month);
+  if (!close) return null;
+  return {
+    close,
+    carried: input.carried.filter((c) => c.intoMonth === month),
+  };
+}
 
 /**
  * The stored world for Plan and setup: settings and rules, groups and lines
@@ -61,17 +84,23 @@ export async function loadPlanData() {
   const current: MonthKey = budgetMonthOf(today, rules);
   // Closed months, for the month heading's `task_alt` and the month list's
   // _Clôturé_ (bars spec § Month states). None before setup's first rule.
-  const closedMonths: MonthKey[] =
-    storedRules.length > 0
-      ? (await listMonths(db, today)).months
-          .filter((m) => m.status === "closed")
-          .map((m) => m.month)
-      : [];
+  const monthInfos =
+    storedRules.length > 0 ? (await listMonths(db, today)).months : [];
+  const closedMonths: MonthKey[] = monthInfos
+    .filter((m) => m.status === "closed")
+    .map((m) => m.month);
+  // _Modifié après clôture_ under the month strip, by closed month.
+  const lateChanges: Partial<Record<MonthKey, Cents>> = {};
+  for (const m of monthInfos) {
+    if (m.status === "closed" && m.lateChange)
+      lateChanges[m.month] = m.lateChange;
+  }
   const first = storedRules[0]?.fromMonth;
   return {
     today,
     settings,
     closedMonths,
+    lateChanges,
     rules,
     hasRules: storedRules.length > 0,
     current,

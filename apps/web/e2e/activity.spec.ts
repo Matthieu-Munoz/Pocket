@@ -1,16 +1,15 @@
 // Activity (phase 2 plan, Task A4): two expenses logged through the API,
 // found by amount, deleted from the row's menu and put back with Annuler.
 //
-// Files run in name order on one database, and plan.spec expects a fresh
-// one (Premiers pas at step 1). This test leaves setup for later so the app
-// opens on its screens, then puts the database back as it found it: the rows
-// it wrote are removed and the settings row gets its setup state back.
+// It runs on its own copy of the plan world (e2e/world.ts). It leaves setup
+// for later so the app opens on its screens, then puts the database back as
+// it found it: the rows it wrote are removed and the settings row gets its
+// setup state back.
 import { randomUUID } from "node:crypto";
-import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { createDb, sql } from "@pocket/db";
 import { POCKET_TIME_ZONE, todayIn } from "@pocket/shared";
-import { expect, expectAccessible, test } from "./fixtures";
+import { expect, expectAccessible, shotsDir, test } from "./fixtures";
 
 const ACCOUNT = randomUUID();
 const CROQUETTES = randomUUID();
@@ -414,12 +413,11 @@ test("Annuler after leaving Activity restores without pulling you back", async (
 });
 
 // Quick add, Task W1: named rows and Fluent emojis in Activity. Screenshots,
-// compact and expanded, light and dark, go to E2E_SHOTS when it is set.
-const SHOTS = process.env.E2E_SHOTS;
-
+// compact and expanded, light and dark, taken when E2E_SHOTS is set
+// (fixtures.ts, shotsDir).
 async function shoot(page: Page, name: string) {
-  if (!SHOTS) return;
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("web-activity-named");
+  if (!dir) return;
   const size = page.viewportSize();
   await page.mouse.move(0, 0);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -433,7 +431,7 @@ async function shoot(page: Page, name: string) {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(300);
       await page.screenshot({
-        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        path: `${dir}/${name}-${width}-${scheme}.png`,
       });
     }
   }

@@ -147,7 +147,7 @@ describe("POST due/validate", () => {
     expect(again).toEqual({ status: 200, json: first.json });
   });
 
-  it("a date after today is a 400; a closed month a 409", async () => {
+  it("a date after today is a 400; a closed month is taken (Phase 5)", async () => {
     const future = await call("dueValidate", {
       body: body({ date: "2026-12-11" }),
     });
@@ -158,14 +158,9 @@ describe("POST due/validate", () => {
       },
     });
     const closed = await call("dueValidate", {
-      body: body({ month: "2026-11" }),
+      body: body({ month: "2026-11", date: "2026-12-01" }),
     });
-    expect(closed).toEqual({
-      status: 409,
-      json: {
-        error: { code: "conflict", message: monthClosedMessage(NOV) },
-      },
-    });
+    expect(closed.status).toBe(201);
   });
 });
 

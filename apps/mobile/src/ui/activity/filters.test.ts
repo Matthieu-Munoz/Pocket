@@ -11,6 +11,8 @@ import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
 import { summaryText } from "./copy";
 import {
   type ActivityFilters,
+  AFTER_CLOSE_CHIP,
+  afterCloseFilters,
   chipLabels,
   filterTransactions,
   highlightRanges,
@@ -204,6 +206,80 @@ describe("the filters", () => {
     expect(
       setFilterCount({ ...NO_FILTERS, period: "all", types: ["income"] }),
     ).toBe(2);
+  });
+});
+
+describe("_Ajoutée après clôture_ (wave 5d, decision 1)", () => {
+  const nov = b.closes.find((c) => c.month === "2026-11");
+  if (!nov) throw new Error("no novembre close");
+  // Edited after the close: an older row whose updatedAt is later.
+  const edited = like("4", {
+    description: "Corrigée",
+    date: d("2026-11-20"),
+    countsFor: null,
+    createdAt: "2026-11-20T10:00:00.000Z",
+    updatedAt: "2026-12-09T10:00:00.000Z",
+  });
+  // After the close too, but counted for décembre: not novembre's.
+  const later = like("5", {
+    description: "Décembre",
+    date: d("2026-12-09"),
+    countsFor: null,
+    createdAt: "2026-12-09T10:00:00.000Z",
+    updatedAt: "2026-12-09T10:00:00.000Z",
+  });
+  const all = [...txs, edited, later];
+
+  it("filters to the closed month's operations created or edited after its close", () => {
+    const f = afterCloseFilters(nov);
+    expect(f).toEqual({
+      ...NO_FILTERS,
+      afterClose: { month: m("2026-11"), since: nov.closedAt },
+    });
+    const found = filterTransactions(all, f, ctx).results.map((t) => t.id);
+    expect(new Set(found)).toEqual(
+      new Set([T.horsPlanApresCloture, edited.id]),
+    );
+  });
+
+  it("an operation moved out of the closed month after its close still changed it: listed while the phone knows where it was", () => {
+    // Edited to décembre after the close, the edit still queued: the cache
+    // says it counted for novembre (LocalData.countedBefore).
+    const moved = like("6", {
+      description: "Déplacée",
+      date: d("2026-12-09"),
+      countsFor: m("2026-12"),
+      createdAt: "2026-11-20T10:00:00.000Z",
+      updatedAt: "2026-12-09T10:00:00.000Z",
+    });
+    const withMove = searchContext({
+      ...b,
+      countedBefore: { [moved.id]: m("2026-11") },
+    });
+    const f = afterCloseFilters(nov);
+    const found = filterTransactions([...all, moved], f, withMove).results.map(
+      (t) => t.id,
+    );
+    expect(found).toContain(moved.id);
+    // Without that knowledge (sent, or moved before the close) it isn't.
+    expect(
+      filterTransactions([...all, moved], f, ctx).results.map((t) => t.id),
+    ).not.toContain(moved.id);
+    expect(
+      filterTransactions(
+        [{ ...moved, updatedAt: "2026-12-01T10:00:00.000Z" }],
+        f,
+        withMove,
+      ).results,
+    ).toEqual([]);
+  });
+
+  it("is a set chip like the others: it searches, counts, and clears", () => {
+    const f = afterCloseFilters(nov);
+    expect(isSearching(f)).toBe(true);
+    expect(setFilterCount(f)).toBe(1);
+    expect(setFilterCount({ ...f, types: ["expense"] })).toBe(2);
+    expect(AFTER_CLOSE_CHIP).toBe("Ajoutée après clôture");
   });
 });
 

@@ -47,6 +47,7 @@ import {
 } from "./filter-sheet";
 import {
   type ActivityFilters,
+  AFTER_CLOSE_CHIP,
   chipLabels,
   type LineChoice,
   NO_FILTERS,
@@ -95,6 +96,15 @@ export function FilterChips({
         style={styles.strip}
         contentContainerStyle={styles.row}
       >
+        {/* _Ajoutée après clôture_: set from a closed month, no picker. */}
+        {filters.afterClose ? (
+          <Chip
+            label={AFTER_CLOSE_CHIP}
+            selected
+            onRemove={() => onChange({ ...filters, afterClose: null })}
+            testID="chip-after-close"
+          />
+        ) : null}
         {chipsShown(withPeriod).map((key) => {
           const set = isSet(filters, key);
           return (

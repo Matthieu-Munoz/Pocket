@@ -82,6 +82,8 @@ export function HomeHero({
   writeKey,
   onDetails,
   onMove,
+  action = null,
+  onAction,
   splashTarget,
 }: {
   hero: HeroView;
@@ -90,6 +92,12 @@ export function HomeHero({
   writeKey: string;
   onDetails: (part: "figure" | "division") => void;
   onMove: () => void;
+  /**
+   * The card's text button on another month (Phase 5): _Clôturer novembre_,
+   * _Voir la clôture_, _Voir les mois à venir_ (`heroAction`).
+   */
+  action?: string | null;
+  onAction?: () => void;
   /** Register the card as the splash's exit target. */
   splashTarget: boolean;
 }) {
@@ -375,6 +383,15 @@ export function HomeHero({
               tone="onBrand"
               label={HOME_COPY.move}
               onPress={onMove}
+            />
+          </View>
+        ) : action ? (
+          <View style={styles.button}>
+            <Button
+              variant="text"
+              tone="onBrand"
+              label={action}
+              onPress={() => onAction?.()}
             />
           </View>
         ) : null}

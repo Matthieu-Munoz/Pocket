@@ -10,7 +10,7 @@ import { getDb } from "@/server/db";
 import { countLineTransactions } from "@/server/services/lines";
 import { PageMonthHeader } from "@/ui/bars/month-header";
 import { buildPlanView, planContext } from "@/ui/plan/plan-view";
-import { loadPlanData } from "./load-plan";
+import { loadPlanClose, loadPlanData } from "./load-plan";
 import { PlanScreen, type PlanSelection } from "./plan-screen";
 
 export const metadata: Metadata = { title: "Plan" };
@@ -44,17 +44,23 @@ async function PlanContent({
   const showNotStarted = one(params.all) === "1";
   const archivedView = one(params.archived) === "1";
 
-  const ctx = planContext({
-    rules: data.rules,
-    groups: [...data.groups, ...data.archivedGroups],
-    lines: [...data.lines, ...data.archivedLines],
-    overrides: data.overrides,
-  });
+  const closed = await loadPlanClose(data, month);
+  const ctx = {
+    ...planContext({
+      rules: data.rules,
+      groups: [...data.groups, ...data.archivedGroups],
+      lines: [...data.lines, ...data.archivedLines],
+      overrides: data.overrides,
+    }),
+    // A closed month's rollover rows say what they carried in.
+    carried: closed?.carried ?? [],
+  };
   const view = buildPlanView({
     month,
     current: data.current,
     ctx,
     showNotStarted,
+    close: closed?.close ?? null,
   });
 
   let selection: PlanSelection = null;
@@ -88,6 +94,7 @@ async function PlanContent({
       max={data.max}
       rules={data.rules}
       closedMonths={data.closedMonths}
+      lateChange={data.lateChanges[month] ?? null}
       view={view}
       showNotStarted={showNotStarted}
       archivedView={archivedView}
@@ -115,7 +122,7 @@ function PlanSkeleton() {
   return (
     <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8">
       <PageMonthHeader title="Plan" />
-      <div aria-hidden className="flex flex-col gap-6">
+      <div aria-hidden data-skeleton="" className="flex flex-col gap-6">
         <div className="flex gap-6">
           {[0, 1, 2].map((i) => (
             <div

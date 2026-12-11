@@ -8,7 +8,7 @@
 // deletion doesn't (`sheetRowOpens`). The sheet stays open while _Réessayer_ sends.
 import { ModalBottomSheet, RNHostView } from "@expo/ui/jetpack-compose";
 import { size, space } from "@pocket/tokens";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -18,15 +18,13 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalData } from "@/data/local";
-import { retryFailed, retryStorage } from "@/data/mutations";
-import { retrySync, type SyncStatus } from "@/data/sync";
+import type { SyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import { rowContext } from "../activity/days";
 import { openTransaction } from "../activity/routes";
 import { TransactionRow } from "../activity/TransactionRow";
 import { textStyle } from "../fonts";
 import { rulesOrDefault } from "../plan/plan-data";
-import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { PocketHost } from "../system/PocketHost";
 import { useTheme } from "../theme";
@@ -38,6 +36,7 @@ import {
   sheetRowOpens,
   syncRowText,
 } from "./sync-status";
+import { useRetryPending } from "./useRetryPending";
 
 export function SyncSheet({
   data,
@@ -54,7 +53,7 @@ export function SyncSheet({
   const { colors } = useTheme();
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [retrying, setRetrying] = useState(false);
+  const { retrying, retry: run } = useRetryPending();
   const today = deviceToday();
   const ctx = useMemo(
     () =>
@@ -67,19 +66,8 @@ export function SyncSheet({
   const maxHeight =
     height - insets.top - size.touchTarget - size.topAppBarSmall;
 
-  const retry = () => {
-    setRetrying(true);
-    settle(
-      // The storage first (it works offline), then the failed rows, then a
-      // sync (nothing happens offline).
-      (retryAction.storage ? retryStorage() : Promise.resolve())
-        .then(() =>
-          Promise.all(retryAction.failedIds.map((id) => retryFailed(id))),
-        )
-        .then(() => retrySync()),
-      { always: () => setRetrying(false) },
-    );
-  };
+  // The storage first, the failed rows, then a sync (retryPending).
+  const retry = () => run(retryAction);
 
   return (
     <PocketHost style={styles.host} pointerEvents="none">

@@ -27,6 +27,8 @@ const store = createDataStore({
     transfersDelete: vi.fn(),
     transfersRestore: vi.fn(),
     accountsCorrect: vi.fn(),
+    closeMonth: vi.fn(),
+    reopenMonth: vi.fn(),
   },
   engine: {
     accountBalance: (a) => a.startingBalance,
@@ -170,6 +172,17 @@ describe("pot mutations", () => {
       { kind: "tx.upsert", body: { type: "adjustment", potId: null } },
       { kind: "tx.upsert", body: { potId: ids.pots.voyage } },
     ]);
+  });
+});
+
+describe("month close (online only)", () => {
+  it("closeMonth and reopenMonth reject offline with the network marker and send nothing", async () => {
+    await expect(
+      mutations.closeMonth(month("2026-11"), { kind: "carry" }),
+    ).rejects.toMatchObject({ code: "network" });
+    await expect(mutations.reopenMonth(month("2026-11"))).rejects.toMatchObject(
+      { code: "network" },
+    );
   });
 });
 
