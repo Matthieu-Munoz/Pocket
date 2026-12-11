@@ -848,6 +848,7 @@ function ClosedSummary({
             // Opens Activity on _Ajoutée après clôture_ (decision 1).
             <Pressable
               accessibilityRole="button"
+              accessibilityHint={A.lateChangeHint}
               onPress={() => openAfterClose(close)}
               android_ripple={{
                 color: withOpacity(

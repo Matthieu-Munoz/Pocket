@@ -372,6 +372,11 @@ describe("the route's states", () => {
     const tree = screen(seed(), NOV);
     const late = byId(tree, "close-late-change");
     expect(late?.props.accessibilityRole).toBe("button");
+    // TalkBack hears where it goes (09-content: _Voir les opérations_,
+    // _Ajoutée après clôture_).
+    expect(late?.props.accessibilityHint).toBe(
+      "Voir les opérations ajoutées après clôture",
+    );
     const open = late?.props.onPress as () => void;
     open();
     const { router } = await import("expo-router");
