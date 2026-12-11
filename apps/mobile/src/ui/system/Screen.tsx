@@ -8,7 +8,9 @@
 // scroll content ends with the dock's padding, and tapping its tab again
 // scrolls it to the top (then `onReselectAtTop`, Accueil's way back to the
 // current month). Detail screens keep the Compose small TopAppBar with a
-// titleLarge title.
+// titleLarge title; from 130 % font scale (10-accessibility § Text size and
+// zoom) its one-line title would be cut, so the bar is an RN row of the same
+// parts whose title wraps.
 import { RNHostView, Text, TopAppBar } from "@expo/ui/jetpack-compose";
 import { size, space } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
@@ -26,6 +28,7 @@ import {
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Text as RNText,
   type ScrollViewInstance,
   type ScrollViewProps,
   StyleSheet,
@@ -52,6 +55,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { useContentPadding, useReselect } from "../bars/chrome";
 import { reselectAction, type TabName } from "../bars/dock-geometry";
+import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
@@ -201,6 +205,7 @@ export function Screen({
   const scroller = useRef<ScrollViewInstance | null>(null);
   const padding = useContentPadding(tab ?? "accounts");
   const [bar, setBar] = useState(0);
+  const wraps = stacksAt(useWindowDimensions().fontScale);
 
   useReselect(tab ?? null, () => {
     if (!tab) return;
@@ -263,6 +268,32 @@ export function Screen({
                 />
               ) : null}
               <View style={styles.customTitle}>{titleContent}</View>
+              {actions ? <View style={styles.actions}>{actions}</View> : null}
+            </View>
+          ) : wraps && (title !== undefined || onBack || actions) ? (
+            // From 130 %: Compose's title is one line with an ellipsis, so
+            // the bar is an RN row the height of a small top app bar whose
+            // title wraps, every word kept.
+            <View style={styles.customBar}>
+              {onBack ? (
+                <IconButton
+                  icon={navIcon === "close" ? "close" : "arrow_back"}
+                  label={navIcon === "close" ? CLOSE : BACK}
+                  onPress={onBack}
+                  color={colors.onSurface}
+                />
+              ) : null}
+              <RNText
+                accessibilityRole="header"
+                style={[
+                  titleStyle,
+                  styles.wrappedTitle,
+                  onBack ? null : styles.titleInset,
+                  { color: colors.onSurface },
+                ]}
+              >
+                {title ?? ""}
+              </RNText>
               {actions ? <View style={styles.actions}>{actions}</View> : null}
             </View>
           ) : title !== undefined || onBack || actions ? (
@@ -436,5 +467,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[1],
   },
   customTitle: { flex: 1, flexDirection: "row", alignItems: "center" },
+  // The wrapping title: space.2 above and below its lines.
+  wrappedTitle: { flex: 1, paddingVertical: space[2] },
+  // No navigation icon: the bar's 4dp plus this make Compose's 16dp inset.
+  titleInset: { paddingStart: space[3] },
   content: { flex: 1 },
 });

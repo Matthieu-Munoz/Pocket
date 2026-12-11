@@ -6,8 +6,8 @@
 // scroll handler that collapses the header and reports the offset.
 import { space } from "@pocket/tokens";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
-import { render } from "@/test/native-host";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { device, render } from "@/test/native-host";
 import { supportingRoom } from "./keyboard";
 
 vi.mock("react-native", () =>
@@ -159,5 +159,31 @@ describe("BottomBar", () => {
     expect(sticky?.props.offset).toEqual({ closed: 0, opened: 48 });
     const bar = tree.parentOf(tree.text("Enregistrer"));
     expect(bar.style.paddingBottom).toBe(space[4] + 48);
+  });
+});
+
+// A detail screen's title at large text (10-accessibility § Text size and
+// zoom; system-components § Top app bar): the Compose bar keeps its title to
+// one line with an ellipsis, so at 200 % _Paiement en plusieurs fois_ read
+// "Paiement en plusie…". From 130 % the bar is an RN row whose title wraps.
+describe("The detail screen's top bar", () => {
+  afterEach(() => {
+    device.fontScale = 1;
+  });
+  const TITLE = "Paiement en plusieurs fois";
+
+  it("wraps its title from 130 %: an RN heading with no line cap", () => {
+    device.fontScale = 2;
+    const tree = render(<Screen title={TITLE} onBack={() => {}} />);
+    const title = tree.text(TITLE);
+    expect(title.props.accessibilityRole).toBe("header");
+    expect(title.props.numberOfLines).toBeUndefined();
+    expect(title.style.flex).toBe(1);
+  });
+
+  it("keeps the Compose bar below 130 %", () => {
+    device.fontScale = 1;
+    const tree = render(<Screen title={TITLE} onBack={() => {}} />);
+    expect(() => tree.text(TITLE)).toThrow();
   });
 });
