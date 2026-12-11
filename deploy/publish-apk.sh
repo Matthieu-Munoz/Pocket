@@ -11,12 +11,27 @@
 # POCKET_SSH is an SSH host alias from ~/.ssh/config (default: pocket-vps).
 # Needs a JDK 17 to 25 (README, Prerequisites): on macOS this script falls back
 # to Android Studio's bundled one.
+#
+# Signing (Phase 6): the APK is signed with Pocket's own release key, never the
+# template's public debug key, so only this key can ship an update Android
+# accepts. POCKET_KEYSTORE (default ~/.config/pocket/pocket-release.jks); its
+# password from POCKET_KEYSTORE_PASSWORD, or the macOS Keychain item
+# "pocket-release-keystore". Every APK, built here or given, must carry the
+# certificate pinned below. The key is never changed: losing it means every
+# phone has to uninstall Pocket once to take a new one.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 HOST="${POCKET_SSH:-pocket-vps}"
 DIR="${POCKET_DIR:-/opt/pocket}"
 URL=https://pocket.matthieu-mnz.fr
+# SHA-256 of the release certificate (CN=Pocket), created 11 December 2026.
+CERT_SHA256=759dd0bbf7bd1172c3aceb7f33a819e33bfe0953b1b087138b74b8772d7c95c2
+
+studio_jbr="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+if [[ -z "${JAVA_HOME:-}" && -d "$studio_jbr" ]]; then export JAVA_HOME="$studio_jbr"; fi
+apksigner="$(ls -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
+[[ -x "$apksigner" ]] || { echo "No apksigner under \$ANDROID_HOME/build-tools" >&2; exit 1; }
 
 apk="${1:-}"
 if [[ -z "$apk" ]]; then
@@ -30,8 +45,13 @@ if [[ -z "$apk" ]]; then
     echo "HEAD is $(git rev-parse --short HEAD) but production runs $deployed: check out $deployed (or deploy first)." >&2
     exit 1
   fi
-  studio_jbr="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-  if [[ -z "${JAVA_HOME:-}" && -d "$studio_jbr" ]]; then export JAVA_HOME="$studio_jbr"; fi
+  export POCKET_KEYSTORE="${POCKET_KEYSTORE:-$HOME/.config/pocket/pocket-release.jks}"
+  [[ -f "$POCKET_KEYSTORE" ]] || { echo "No release keystore at $POCKET_KEYSTORE" >&2; exit 1; }
+  if [[ -z "${POCKET_KEYSTORE_PASSWORD:-}" ]]; then
+    POCKET_KEYSTORE_PASSWORD="$(security find-generic-password -a pocket -s pocket-release-keystore -w 2>/dev/null)" ||
+      { echo "No POCKET_KEYSTORE_PASSWORD and no Keychain item pocket-release-keystore" >&2; exit 1; }
+    export POCKET_KEYSTORE_PASSWORD
+  fi
   echo "Building the release APK ($(git rev-parse --short HEAD)) for $URL"
   (
     cd apps/mobile
@@ -44,6 +64,12 @@ if [[ -z "$apk" ]]; then
   apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
 fi
 [[ -f "$apk" ]] || { echo "No APK at $apk" >&2; exit 1; }
+
+signed="$("$apksigner" verify --print-certs "$apk" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: //p; s/^V2 Signer: certificate SHA-256 digest: //p' | head -1)"
+if [[ "$signed" != "$CERT_SHA256" ]]; then
+  echo "$apk is not signed with Pocket's release key (got ${signed:-no certificate}); nothing uploaded." >&2
+  exit 1
+fi
 
 echo "Uploading $apk ($(du -h "$apk" | cut -f1)) to $HOST:$DIR/downloads"
 # One SSH connection (the VPS rate-limits them). Upload beside, then rename: a

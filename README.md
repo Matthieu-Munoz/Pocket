@@ -126,4 +126,4 @@ Publish one for download at **https://pocket.matthieu-mnz.fr/pocket.apk**:
 ./deploy/publish-apk.sh my-app.apk  # upload an APK you already built
 ```
 
-`publish-apk.sh` sets the production URL itself and refuses a dirty tree or a HEAD that isn't the commit `/api/health` reports, so the app matches the API. The APK is signed with the Expo template's debug key, so a newer one installs over the old one.
+`publish-apk.sh` sets the production URL itself and refuses a dirty tree or a HEAD that isn't the commit `/api/health` reports, so the app matches the API. The APK is signed with Pocket's own release key (Phase 6): `~/.config/pocket/pocket-release.jks`, its password in the macOS Keychain item `pocket-release-keystore` (or `POCKET_KEYSTORE` and `POCKET_KEYSTORE_PASSWORD`); the script refuses an APK carrying any other certificate. Keep the key and its password backed up: Android installs an update only when it is signed with the same key, so a lost key means uninstalling Pocket on every phone once.
