@@ -1,0 +1,157 @@
+// Signing in (accounts design § Signing in, minus tenancy; local-first design
+// §5.4, §16.18). Google's ID token and the dev sign-in both end here: a
+// known identity signs in (and cancels a pending deletion); a new one makes
+// a user, their identity, their Pocket and the owner membership in one
+// transaction, only for an email in `POCKET_SIGNUP_ALLOWLIST` and under
+// `POCKET_MAX_USERS`. A refusal stores nothing (the route records the attempt).
+import { type Db, schema, sql } from "@pocket/db";
+import type { Id, IdentityProvider, SessionClient, User } from "@pocket/shared";
+import { createSession } from "./sessions";
+
+const { users, identities, pockets, pocketMembers } = schema;
+
+export type IdentityInput = {
+  provider: IdentityProvider;
+  /** Google's `sub`; `dev:<email>` for the dev sign-in. */
+  subject: string;
+  email: string;
+  name: string;
+  pictureUrl: string | null;
+};
+
+export type SignInPolicy = {
+  /** The emails a first sign-in may create a user for, lower case. */
+  allowlist: readonly string[];
+  /** No new user once there are this many (pending deletions included). */
+  maxUsers: number;
+};
+
+export type SignInRefusal = "full" | "not_allowed";
+
+export type SignInResult =
+  | {
+      ok: true;
+      token: string;
+      expiresAt: Date;
+      user: User;
+      deletionCancelled: boolean;
+    }
+  | { ok: false; reason: SignInRefusal };
+
+/** Serializes every sign-in of one identity (two devices' first sign-in at once). */
+const identityLock = (identity: IdentityInput) =>
+  sql`select pg_advisory_xact_lock(hashtextextended(${`pocket/identity|${identity.provider}|${identity.subject}`}, 0))`;
+/** Serializes user creation, so the cap holds under a burst. */
+const signUpLock = sql`select pg_advisory_xact_lock(hashtextextended('pocket/sign-up', 0))`;
+
+/**
+ * Signs `identity` in and opens a session for `client`. The dev identity
+ * skips the allowlist: its route is refused in production, and E2E and the
+ * lanes sign in as any address.
+ */
+export async function signIn(
+  db: Db,
+  identity: IdentityInput,
+  client: SessionClient,
+  policy: SignInPolicy,
+  now: Date = new Date(),
+): Promise<SignInResult> {
+  const outcome = await db.transaction(async (tx) => {
+    await tx.execute(identityLock(identity));
+    const [link] = await tx
+      .select({ userId: identities.userId })
+      .from(identities)
+      .where(
+        sql`${identities.provider} = ${identity.provider} and ${identities.subject} = ${identity.subject}`,
+      );
+
+    if (link) {
+      const [before] = await tx
+        .select({ deletionRequestedAt: users.deletionRequestedAt })
+        .from(users)
+        .where(sql`${users.id} = ${link.userId}`);
+      const [user] = await tx
+        .update(users)
+        .set({
+          email: identity.email,
+          name: identity.name,
+          pictureUrl: identity.pictureUrl,
+          lastSignInAt: now,
+          deletionRequestedAt: null,
+        })
+        .where(sql`${users.id} = ${link.userId}`)
+        .returning();
+      if (!user) throw new Error(`Identity without its user ${link.userId}`);
+      return {
+        ok: true as const,
+        user,
+        deletionCancelled: before?.deletionRequestedAt != null,
+      };
+    }
+
+    if (
+      identity.provider !== "dev" &&
+      !policy.allowlist.includes(identity.email.trim().toLowerCase())
+    ) {
+      return { ok: false as const, reason: "not_allowed" as const };
+    }
+    await tx.execute(signUpLock);
+    const [count] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(users);
+    if ((count?.n ?? 0) >= policy.maxUsers) {
+      return { ok: false as const, reason: "full" as const };
+    }
+
+    const [user] = await tx
+      .insert(users)
+      .values({
+        email: identity.email,
+        name: identity.name,
+        pictureUrl: identity.pictureUrl,
+        lastSignInAt: now,
+      })
+      .returning();
+    const [pocket] = await tx
+      .insert(pockets)
+      .values({})
+      .returning({ id: pockets.id });
+    if (!user || !pocket) throw new Error("signIn: insert failed");
+    await tx.insert(identities).values({
+      userId: user.id,
+      provider: identity.provider,
+      subject: identity.subject,
+      emailAtLink: identity.email,
+    });
+    await tx
+      .insert(pocketMembers)
+      .values({ pocketId: pocket.id, userId: user.id, role: "owner" });
+    return { ok: true as const, user, deletionCancelled: false };
+  });
+
+  if (!outcome.ok) return outcome;
+  const { user } = outcome;
+  const { token, expiresAt } = await createSession(db, user.id, client, now);
+  return {
+    ok: true,
+    token,
+    expiresAt,
+    user: publicUser(user),
+    deletionCancelled: outcome.deletionCancelled,
+  };
+}
+
+/** The user as the API shows it (`userSchema`). */
+export function publicUser(user: {
+  id: Id;
+  email: string;
+  name: string;
+  pictureUrl: string | null;
+}): User {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    pictureUrl: user.pictureUrl,
+  };
+}

@@ -1,0 +1,114 @@
+// What `POST auth/google/token` and `POST auth/dev` share (accounts plan,
+// Tasks A2 and A4): the Origin check and the body cap, the per-IP limit,
+// signIn, and the answer: the web gets the `pocket_session` cookie and no
+// token, the phone gets the token in the body.
+import "server-only";
+import {
+  ERROR_MESSAGES,
+  ERROR_STATUS,
+  type SessionClient,
+  type SignInResponse,
+  signInResponseSchema,
+} from "@pocket/shared";
+import { connection } from "next/server";
+import { ServiceError } from "@/server/api";
+import { getDb } from "@/server/db";
+import { env } from "@/server/env";
+import {
+  checkAuthRate,
+  clientIp,
+  hashIp,
+  recordAuthAttempt,
+  serializeAuth,
+} from "@/server/rate/auth-attempts";
+import { rateLimited } from "@/server/rate/rate-limited";
+import { GoogleUnavailable, InvalidGoogleToken } from "./google";
+import {
+  apiError,
+  bodyExceeds,
+  forbidden,
+  isCrossOriginCookieWrite,
+  sessionCookie,
+  tooLarge,
+  unauthorized,
+} from "./request";
+import { type IdentityInput, signIn } from "./sign-in";
+
+export type ResolvedSignIn = { identity: IdentityInput; client: SessionClient };
+
+/**
+ * Runs one sign-in attempt. `resolve` turns the JSON body into an identity
+ * (parsing it, verifying Google's token) and may throw a ServiceError (400),
+ * InvalidGoogleToken (401) or GoogleUnavailable (500). Every attempt the
+ * limit lets through is recorded, refused or not.
+ */
+export async function signInRoute(
+  request: Request,
+  resolve: (body: unknown) => Promise<ResolvedSignIn>,
+): Promise<Response> {
+  if (isCrossOriginCookieWrite(request)) return forbidden();
+  await connection();
+  if (await bodyExceeds(request)) return tooLarge();
+
+  const db = getDb();
+  const ipHash = hashIp(clientIp(request), env.IP_HASH_SALT);
+  return serializeAuth(async () => {
+    const now = new Date();
+    const rate = await checkAuthRate(db, ipHash, now);
+    if (!rate.ok) return rateLimited(rate.retryAfterSeconds);
+
+    let ok = false;
+    try {
+      let body: unknown;
+      try {
+        body = await request.json();
+      } catch {
+        body = undefined;
+      }
+      const { identity, client } = await resolve(body);
+      const result = await signIn(
+        db,
+        identity,
+        client,
+        {
+          allowlist: env.POCKET_SIGNUP_ALLOWLIST,
+          maxUsers: env.POCKET_MAX_USERS,
+        },
+        now,
+      );
+      if (!result.ok) {
+        return apiError(
+          ERROR_STATUS[result.reason],
+          result.reason,
+          ERROR_MESSAGES[result.reason],
+        );
+      }
+      ok = true;
+      const response: SignInResponse = signInResponseSchema.parse({
+        client,
+        token: client === "mobile" ? result.token : undefined,
+        expiresAt: result.expiresAt.toISOString(),
+        user: result.user,
+        deletionCancelled: result.deletionCancelled,
+      });
+      return Response.json(
+        response,
+        client === "web"
+          ? { headers: { "Set-Cookie": sessionCookie(result.token) } }
+          : undefined,
+      );
+    } catch (error) {
+      if (error instanceof ServiceError) {
+        return apiError(error.status, error.code, error.message);
+      }
+      if (error instanceof InvalidGoogleToken) return unauthorized();
+      if (error instanceof GoogleUnavailable) {
+        console.error(error);
+        return apiError(ERROR_STATUS.server, "server", ERROR_MESSAGES.server);
+      }
+      throw error;
+    } finally {
+      await recordAuthAttempt(db, ipHash, ok, now);
+    }
+  });
+}
