@@ -24,11 +24,13 @@ import {
   closeTitle,
   coverNote,
   leftoverView,
+  moreActionsLabel,
   potAfterText,
   remainingDueText,
   reopenTitle,
   stepSpoken,
   stepText,
+  unsentNote,
   unsentText,
 } from "./close-model";
 
@@ -126,6 +128,10 @@ describe("the steps", () => {
     expect(plain(remainingDueText(3))).toBe(
       "Les 3 éléments restants ne seront pas comptés.",
     );
+    // 09-content's singular (wave 5d, decision 7).
+    expect(plain(remainingDueText(1))).toBe(
+      "Le dernier élément restant ne sera pas compté.",
+    );
     expect(remainingDueText(0)).toBeNull();
     // Queued and failed ops are both still unsent: the close counts them.
     expect(plain(unsentText({ queued: 2, failed: 0 }))).toBe(
@@ -144,6 +150,36 @@ describe("the steps", () => {
     expect(plain(stepSpoken(0, 3, "due"))).toBe(
       "Étape 1 sur 3 : Toujours à valider",
     );
+  });
+});
+
+describe("unsentNote (step 2's note, wave 5d decision 2)", () => {
+  const T1 = "0193a000-0000-7000-8000-0000000000f1" as Id;
+  const T2 = "0193a000-0000-7000-8000-0000000000f2" as Id;
+
+  it("queued only: the note, no _Réessayer_ (the queue goes by itself)", () => {
+    const note = unsentNote({ queued: 2, failed: 0 }, { [T1]: "queued" });
+    expect(plain(note?.text)).toBe(
+      "2 opérations pas encore envoyées seront comptées à l’envoi.",
+    );
+    expect(note?.retry).toBeNull();
+  });
+
+  it("a failed op waiting: _Réessayer_ retries the failed ones, as the sync sheet does", () => {
+    const note = unsentNote(
+      { queued: 1, failed: 1 },
+      { [T1]: "queued", [T2]: "failed" },
+    );
+    expect(note?.retry).toEqual({ label: "Réessayer", failedIds: [T2] });
+    // A failed op with no transaction behind it (a skip): still retried.
+    expect(unsentNote({ queued: 0, failed: 1 }, {})?.retry).toEqual({
+      label: "Réessayer",
+      failedIds: [],
+    });
+  });
+
+  it("nothing unsent: no note", () => {
+    expect(unsentNote({ queued: 0, failed: 0 }, { [T1]: "sent" })).toBeNull();
   });
 });
 
@@ -428,6 +464,8 @@ describe("closedSummaryView", () => {
     expect(v.choice).toBe("Mis dans la poche Voyage");
     expect(v.reopen).toEqual({ label: "Rouvrir", blockedBy: null });
     expect(v.lines.sections).toHaveLength(4);
+    // The overflow's name (09-content: _Plus d’actions pour [nom]_).
+    expect(moreActionsLabel(NOV)).toBe("Plus d’actions pour novembre");
   });
 
   it("an older closed month: _Rouvre d’abord novembre._; kept: _Gardé pour [mois] : [montant]_", () => {
@@ -525,5 +563,55 @@ describe("closedSummaryView", () => {
     });
     expect(plain(v.leftover)).toBe("126,40 €");
     expect(plain(v.choice)).toBe("Déjà mis dans la poche Voyage : 126,40 €");
+  });
+
+  it("a partial cover: names what the pot covered and what was kept for décembre", () => {
+    // Novembre −150 € covered by Voyage holding 100 €: a 100 € coverFromPot
+    // and a −50 € leftover carry, both written by this close.
+    const c = novClose();
+    const close: MonthClose = {
+      ...c,
+      closedAt: RECLOSE_AT,
+      leftoverChoice: { kind: "pot", potId: ids.pots.voyage },
+      snapshot: { ...c.snapshot, leftover: -15000 },
+    };
+    const base = ctx();
+    const done = base.pendingTransfers.find((p) => p.sourceMonth === NOV);
+    if (!done) throw new Error("no novembre transfer");
+    const cover = {
+      ...done,
+      id: "0193a000-0000-7000-8000-00000000c0e0" as Id,
+      kind: "coverFromPot" as const,
+      fromAccountId: done.toAccountId,
+      fromPotId: ids.pots.voyage,
+      toAccountId: done.fromAccountId,
+      toPotId: null,
+      amount: 10000,
+      doneAt: null,
+      transferTransactionId: null,
+      createdAt: RECLOSE_AT,
+      updatedAt: RECLOSE_AT,
+    };
+    const rest = {
+      id: "0193a000-0000-7000-8000-00000000c0e1" as Id,
+      createdAt: RECLOSE_AT,
+      updatedAt: RECLOSE_AT,
+      intoMonth: DEC,
+      amount: -5000,
+      reason: "leftover" as const,
+      fromMonth: NOV,
+      lineId: null,
+    };
+    const v = closedSummaryView(close, {
+      ...base,
+      carried: [...base.carried.filter((x) => x.fromMonth !== NOV), rest],
+      pendingTransfers: [
+        ...base.pendingTransfers.filter((p) => p.sourceMonth !== NOV),
+        cover,
+      ],
+    });
+    expect(plain(v.choice)).toBe(
+      "La poche Voyage couvre 100 €, les 50 € restants sont gardés pour décembre.",
+    );
   });
 });
