@@ -38,12 +38,11 @@ import { useLocalData } from "@/data/local";
 import {
   closeMonth,
   reopenMonth,
-  retryFailed,
   skipDue,
   undoSkip,
   validateDue,
 } from "@/data/mutations";
-import { retrySync, syncNow, useSyncStatus } from "@/data/sync";
+import { syncNow, useSyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { openAfterClose } from "../activity/routes";
@@ -61,6 +60,7 @@ import { BAR_MENU_ANCHOR, OverflowMenu } from "../plan/OverflowMenu";
 import { useOnline } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
 import { settle } from "../settle";
+import { useRetryPending } from "../sync/useRetryPending";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
@@ -81,7 +81,6 @@ import {
 import {
   closedSummaryActions,
   leavingOnce,
-  retryUnsent,
   runCloseRequest,
 } from "./close-actions";
 import {
@@ -283,12 +282,14 @@ function CloseFlow({
   const sync = useSyncStatus();
   const note = unsentNote(sync, data.delivery);
   const unsent = note?.text ?? null;
+  // The sync sheet's _Réessayer_ (useRetryPending): busy while it runs.
+  const pending = useRetryPending();
   const retry = note?.retry
     ? {
         label: note.retry.label,
+        loading: pending.retrying,
         onPress: () => {
-          const ids = note.retry?.failedIds ?? [];
-          settle(retryUnsent(ids, { retryFailed, retrySync }));
+          if (note.retry) pending.retry(note.retry);
         },
       }
     : null;
@@ -529,7 +530,11 @@ function StepHeading({
   );
 }
 
-type RetryAction = { label: string; onPress: () => void } | null;
+type RetryAction = {
+  label: string;
+  loading: boolean;
+  onPress: () => void;
+} | null;
 
 /**
  * Step 2's _[n] opérations pas encore envoyées seront comptées à l’envoi._,
@@ -551,6 +556,7 @@ function UnsentNote({ text, retry }: { text: string; retry: RetryAction }) {
           <Button
             variant="text"
             label={retry.label}
+            loading={retry.loading}
             onPress={retry.onPress}
             testID="close-unsent-retry"
           />
@@ -766,6 +772,7 @@ export function CloseStepBar({
         <Button
           variant="text"
           label={retry.label}
+          loading={retry.loading}
           onPress={retry.onPress}
           testID="close-bar-retry"
         />

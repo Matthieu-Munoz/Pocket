@@ -18,7 +18,6 @@ import {
   CLOSED_PAUSE_MS,
   closedSummaryActions,
   leavingOnce,
-  retryUnsent,
   runCloseRequest,
 } from "./close-actions";
 
@@ -283,29 +282,5 @@ describe("leavingOnce", () => {
     expect(t.pending.size).toBe(0);
     t.fire();
     expect(leave).not.toHaveBeenCalled();
-  });
-});
-
-describe("retryUnsent (step 2's _Réessayer_, wave 5d decision 2)", () => {
-  it("retries each failed row, then sends the queue, as the sync sheet does", async () => {
-    const calls: string[] = [];
-    const ids = ["a", "b"] as unknown as Parameters<typeof retryUnsent>[0];
-    await retryUnsent(ids, {
-      retryFailed: async (id) => {
-        calls.push(`row ${id}`);
-      },
-      retrySync: async () => {
-        calls.push("sync");
-      },
-    });
-    expect(calls).toEqual(["row a", "row b", "sync"]);
-  });
-
-  it("a failed op with no row (a skip): the sync's retry alone", async () => {
-    const retrySync = vi.fn(() => Promise.resolve());
-    const retryFailed = vi.fn(() => Promise.resolve());
-    await retryUnsent([], { retryFailed, retrySync });
-    expect(retryFailed).not.toHaveBeenCalled();
-    expect(retrySync).toHaveBeenCalledOnce();
   });
 });

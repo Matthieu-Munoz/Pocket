@@ -16,7 +16,6 @@ import {
   type CloseResponse,
   closeSnackbar,
   ERROR_MESSAGES,
-  type Id,
   type MonthKey,
 } from "@pocket/shared";
 import { type Report, settle } from "../settle";
@@ -119,22 +118,6 @@ export function leavingOnce<T>(
     },
     dispose,
   };
-}
-
-/**
- * Step 2's _Réessayer_ (wave 5d, decision 2), the sync sheet's action: each
- * failed row again, then the queue (and the failed ops with no row, such as
- * a skip).
- */
-export async function retryUnsent(
-  failedIds: readonly Id[],
-  deps: {
-    retryFailed: (id: Id) => Promise<unknown>;
-    retrySync: () => Promise<unknown>;
-  },
-): Promise<void> {
-  await Promise.all(failedIds.map((id) => deps.retryFailed(id)));
-  await deps.retrySync();
 }
 
 /** The closed summary's overflow item and its dialog's buttons. */

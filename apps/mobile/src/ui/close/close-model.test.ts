@@ -170,11 +170,28 @@ describe("unsentNote (step 2's note, wave 5d decision 2)", () => {
       { queued: 1, failed: 1 },
       { [T1]: "queued", [T2]: "failed" },
     );
-    expect(note?.retry).toEqual({ label: "Réessayer", failedIds: [T2] });
+    expect(note?.retry).toEqual({
+      label: "Réessayer",
+      failedIds: [T2],
+      storage: false,
+    });
     // A failed op with no transaction behind it (a skip): still retried.
     expect(unsentNote({ queued: 0, failed: 1 }, {})?.retry).toEqual({
       label: "Réessayer",
       failedIds: [],
+      storage: false,
+    });
+  });
+
+  it("the phone's storage in trouble: _Réessayer_ retries the storage first, as the sync sheet does", () => {
+    const note = unsentNote(
+      { queued: 2, failed: 0, storageTrouble: true },
+      { [T1]: "queued" },
+    );
+    expect(note?.retry).toEqual({
+      label: "Réessayer",
+      failedIds: [],
+      storage: true,
     });
   });
 

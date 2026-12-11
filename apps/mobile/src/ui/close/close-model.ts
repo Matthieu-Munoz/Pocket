@@ -214,16 +214,17 @@ export function unsentText(status: {
 export type UnsentNote = {
   text: string;
   /**
-   * _Réessayer_ when one of the waiting ops failed (wave 5d, decision 2):
-   * the close never waits on something out of sight. It retries as the sync
-   * sheet does: the failed rows, then the rest of the queue.
+   * _Réessayer_ when one of the waiting ops failed or the phone's storage is
+   * in trouble (wave 5d, decision 2): the close never waits on something
+   * out of sight. It is the sync sheet's (`retryPending`): the storage
+   * first when in trouble, the failed rows, then the rest of the queue.
    */
-  retry: { label: string; failedIds: Id[] } | null;
+  retry: { label: string; failedIds: Id[]; storage: boolean } | null;
 };
 
 /** Step 2's note (and the last step's, under the waiting button). */
 export function unsentNote(
-  status: { queued: number; failed: number },
+  status: { queued: number; failed: number; storageTrouble?: boolean },
   delivery: Record<Id, "sent" | "queued" | "failed"> | undefined,
 ): UnsentNote | null {
   const text = unsentText(status);
@@ -232,10 +233,11 @@ export function unsentNote(
   const failedIds = (Object.keys(states) as Id[]).filter(
     (id) => states[id] === "failed",
   );
+  const storage = status.storageTrouble === true;
   const failed = status.failed > 0 || failedIds.length > 0;
   return {
     text,
-    retry: failed ? { label: C.retry, failedIds } : null,
+    retry: failed || storage ? { label: C.retry, failedIds, storage } : null,
   };
 }
 
