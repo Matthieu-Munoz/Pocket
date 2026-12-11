@@ -5,6 +5,7 @@ import {
   HOME_COPY,
   type Line,
   type LineProgressView,
+  OVER_TAG_PADDING_Y,
 } from "@pocket/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -13,13 +14,17 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { splitFigures } from "./home-view";
-import { LineBar } from "./line-bar";
+import { LineBar, OverSwatch } from "./line-bar";
 
 /** The row's state layer and inset focus ring (pocket-components § Line row, States). */
 export const ROW_TARGET =
   "state-layer absolute inset-0 rounded-small focus-visible:outline-offset-[-2px]";
 
-/** The trailing pair: real in ink (or _Rien dépensé_ in words), the plan in pencil under it. */
+/**
+ * The trailing pair: real in ink (or _Rien dépensé_ in words), the plan in
+ * pencil under it, led by the overspend tag (`+20 €`) when over (round 2,
+ * item 7): `amount.small` weight 600 `pocket.over` on `surfaceContainerHigh`.
+ */
 function Trailing({ view }: { view: LineProgressView }) {
   const { trailing } = view;
   return (
@@ -37,6 +42,14 @@ function Trailing({ view }: { view: LineProgressView }) {
       </span>
       {view.plan ? (
         <span className="flex items-center gap-1 whitespace-nowrap text-amount-small num-pencil text-pencil font-(--pencil-amount-small-font-weight)">
+          {view.overTag ? (
+            <span
+              className="rounded-small bg-surface-container-high px-1.5 text-amount-small font-semibold num-ink text-over"
+              style={{ paddingBlock: OVER_TAG_PADDING_Y }}
+            >
+              {view.overTag}
+            </span>
+          ) : null}
           {view.plan}
           {view.rollover ? (
             <Icon name="redo" size={18} className="text-pencil" />
@@ -97,16 +110,17 @@ export function HomeLineRow({
         {view.carriedNote}
       </span>
     ) : null,
-    view.sentence ? (
+    view.sentence?.tone === "over" ? (
+      // Ink, weight 600, led by the bar's hatch (round 2, item 7).
       <span
         key="sentence"
-        className={cx(
-          "text-body-medium",
-          view.sentence.tone === "over"
-            ? "text-over"
-            : "text-on-surface-variant",
-        )}
+        className="flex items-center gap-2 text-body-medium font-semibold text-over"
       >
+        <OverSwatch />
+        {view.sentence.text}
+      </span>
+    ) : view.sentence ? (
+      <span key="sentence" className="text-body-medium text-on-surface-variant">
         {view.sentence.text}
       </span>
     ) : null,
