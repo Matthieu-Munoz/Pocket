@@ -43,6 +43,8 @@ vi.mock("react-native-svg", async () => {
     Rect: part("Rect"),
   };
 });
+// Quick-add's unplanned rows use ActivityAvatar, which loads Expo.
+vi.mock("../activity/ActivityAvatar", () => ({ ActivityAvatar: () => null }));
 vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: () => null }));
 vi.mock("../system/Button", () => ({ Button: () => null }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
