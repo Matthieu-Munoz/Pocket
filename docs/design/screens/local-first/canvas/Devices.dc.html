@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Local-first, Appareils: revoke, rotation, web unlock</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ds/pocket/tokens.css">
+<link rel="stylesheet" href="./ds/pocket/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,ROND@6..144,-10..0,100..110,400..700,0..100&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..500,0..1,-25..0&display=block">
+<style>
+body{margin:0}
+.cap{margin:0;color:var(--on-surface-variant)}
+.col{display:flex;flex-direction:column;gap:12px;flex:none}
+.rw{display:flex;gap:48px;align-items:flex-start}
+.scr{width:390px;box-sizing:border-box;background:var(--surface);color:var(--on-surface);border-radius:16px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.tab{height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px;box-sizing:border-box}
+.tab h2{margin:0;flex:1}
+.tab .p-icon-btn{color:var(--on-surface)}
+.grp{margin:0 16px;background:var(--surface-container-low);border-radius:var(--corner-large);overflow:hidden;flex:none}
+.li{display:flex;align-items:center;gap:16px;padding:12px 16px;min-height:72px;box-sizing:border-box;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.li.one{min-height:56px;padding-top:8px;padding-bottom:8px}
+.li + .li{border-top:1px solid var(--divider)}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.lic{color:var(--on-surface-variant)}
+.vh{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--scrim) 32%,transparent)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface-container-low);border-radius:28px 28px 0 0;padding-bottom:24px;box-shadow:var(--elevation-1)}
+.hdl{width:32px;height:4px;border-radius:2px;background:var(--on-surface-variant);margin:22px auto}
+.dlg{position:absolute;left:24px;right:24px;top:50%;translate:0 -50%;background:var(--surface-container-high);color:var(--on-surface);border-radius:28px;padding:24px;box-shadow:var(--elevation-3);display:flex;flex-direction:column;gap:16px}
+.dlg h3{margin:0}
+.dlg p{margin:0;color:var(--on-surface-variant)}
+.dacts{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.snk{position:absolute;left:16px;right:16px;bottom:24px;display:flex;align-items:center;gap:8px;background:var(--inverse-surface);color:var(--inverse-on-surface);border-radius:var(--corner-small);padding:14px 16px;box-shadow:var(--elevation-3)}
+.lp{display:flex;align-items:center;gap:4px;height:4px}
+.lp > .a{height:4px;border-radius:2px;background:var(--primary);flex:none}
+.lp > .t{flex:1;height:4px;border-radius:2px;background:var(--primary-container);position:relative}
+.lp > .t::after{content:"";position:absolute;right:0;top:0;width:4px;height:4px;border-radius:2px;background:var(--primary)}
+.ck{display:flex;align-items:flex-start;gap:16px;cursor:pointer;position:relative}
+.ck > .p-cbx{margin-top:3px}
+.web{box-sizing:border-box;background:var(--surface);color:var(--on-surface);border-radius:16px;overflow:hidden;display:flex;position:relative}
+.side{width:220px;flex:none;box-sizing:border-box;background:var(--surface-container-low);padding:16px 12px 12px;display:flex;flex-direction:column;gap:2px}
+.wm{display:flex;align-items:center;gap:8px;height:32px;padding:0 4px;color:var(--primary);font-weight:700;font-size:20px;letter-spacing:-0.2px}
+.mk{position:relative;width:18px;height:20px;border-radius:3px 3px 50% 50% / 3px 3px 8px 8px;background:var(--primary);flex:none}
+.mk::before{content:"";position:absolute;left:-2px;right:-2px;top:3px;height:4px;border-radius:2px;background:var(--hero-swipe);rotate:-4deg}
+.nav{height:32px;border-radius:var(--corner-full);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--on-surface)}
+.nav .ms{font-size:20px;color:var(--on-surface-variant)}
+.nav.on{background:var(--nav-indicator);color:var(--on-nav-indicator)}
+.nav.on .ms{color:var(--on-nav-indicator);--_fill:1}
+.main{flex:1;min-width:0;padding:40px 56px;box-sizing:border-box;display:flex;flex-direction:column}
+.wsec{margin:32px 0 8px}
+.wr{display:flex;align-items:center;gap:16px;min-height:64px;padding:8px 0;box-sizing:border-box;border-top:1px solid var(--divider)}
+.menu{position:absolute;width:232px;background:var(--surface-container);border-radius:var(--corner-medium);box-shadow:var(--elevation-2);padding:4px 0;display:flex;flex-direction:column;z-index:2}
+.mi{height:40px;margin:0 4px;padding:0 12px;border-radius:var(--corner-small);display:flex;align-items:center;gap:12px;border:0;background:none;color:var(--on-surface);font:inherit;text-align:left;cursor:pointer}
+.mi .ms{font-size:20px;color:var(--on-surface-variant)}
+.mi.hov{background:color-mix(in srgb,var(--on-surface) 8%,transparent)}
+.lock{width:852px;height:460px;box-sizing:border-box;background:var(--surface);color:var(--on-surface);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;padding:24px 32px}
+.lock .body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;max-width:500px;margin:0 auto}
+.lock h2,.lock p{margin:0}
+</style>
+</helmet>
+<div data-theme="light" style="width: 1840px; box-sizing: border-box; padding: 48px; background: var(--surface-container-low); color: var(--on-surface); font-family: var(--font-sans); display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 1150px">
+<h1 class="headline-large" style="margin: 0">Appareils: revoke, key rotation and the web unlock screens</h1>
+<p class="body-large" style="margin: 0; color: var(--on-surface-variant)">Appareils is a screen on Android (pushed from Réglages › Synchronisation) and a section of the web’s Réglages page. A row opens a sheet or an overflow menu with <i>Renommer</i> and <i>Retirer cet appareil</i>; the current device offers only <i>Renommer</i>, since signing out is how it leaves. <i>Retirer</i> always asks: the dialog says what the device keeps, and the lost-or-stolen checkbox adds the key rotation, shown above the list until the snackbar says the new key is in place. Error colour only on the dialog’s <i>Retirer</i>. A browser without its key gets a page outside the app shell.</p>
+</div>
+
+<div class="rw">
+
+<div class="col">
+<p class="label-large cap">Android · Réglages › Appareils</p>
+<div class="scr" style="height: 760px">
+<div class="tab"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button><h2 class="title-large">Appareils</h2></div>
+<div class="grp" style="margin-top: 8px">
+<button class="li"><span class="avatar account"><span class="ms">phone_android</span></span><span class="tx"><span class="body-large">Pixel 8</span><span class="body-medium meta">Cet appareil</span></span></button>
+<button class="li"><span class="avatar"><span class="ms">laptop_mac</span></span><span class="tx"><span class="body-large">Firefox sur Mac</span><span class="body-medium meta">Vu aujourd’hui</span></span></button>
+<button class="li"><span class="avatar"><span class="ms">phone_android</span></span><span class="tx"><span class="body-large">Pixel 6</span><span class="body-medium meta">Vu le 3 nov.</span></span></button>
+</div>
+<div style="padding: 16px"><button class="p-btn tonal"><span class="ms">qr_code_scanner</span>Ajouter un appareil</button></div>
+</div>
+<p class="body-small cap" style="max-width: 390px">This device gets the tonal avatar. No chevrons (Lists rule): a tap opens the row’s sheet. <i>Ajouter un appareil</i> opens the scanner.</p>
+</div>
+
+<div class="col">
+<p class="label-large cap">Row sheet (Pixel 6)</p>
+<div class="scr" style="height: 760px">
+<div class="tab"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button><h2 class="title-large">Appareils</h2></div>
+<div class="grp" style="margin-top: 8px">
+<div class="li"><span class="avatar account"><span class="ms">phone_android</span></span><span class="tx"><span class="body-large">Pixel 8</span><span class="body-medium meta">Cet appareil</span></span></div>
+<div class="li"><span class="avatar"><span class="ms">laptop_mac</span></span><span class="tx"><span class="body-large">Firefox sur Mac</span><span class="body-medium meta">Vu aujourd’hui</span></span></div>
+<div class="li"><span class="avatar"><span class="ms">phone_android</span></span><span class="tx"><span class="body-large">Pixel 6</span><span class="body-medium meta">Vu le 3 nov.</span></span></div>
+</div>
+<div style="padding: 16px"><span class="p-btn tonal"><span class="ms">qr_code_scanner</span>Ajouter un appareil</span></div>
+<div class="scrim"></div>
+<div class="sheet" role="dialog" aria-label="Pixel 6">
+<div class="hdl"></div>
+<div style="padding: 0 24px 8px; display: flex; flex-direction: column; gap: 2px">
+<h3 class="headline-small" style="margin: 0">Pixel 6</h3>
+<span class="body-medium meta">Vu le 3 nov.</span>
+</div>
+<button class="li one"><span class="ms lic">edit</span><span class="tx body-large">Renommer</span></button>
+<button class="li one" style="border-top: 0"><span class="ms lic">phonelink_erase</span><span class="tx body-large">Retirer cet appareil</span></button>
+</div>
+</div>
+<p class="body-small cap" style="max-width: 390px">Titled with the device’s name. <i>Retirer</i> stays neutral: it opens a dialog, which holds the one error-coloured button. On this device the sheet has <i>Renommer</i> only.</p>
+</div>
+
+<div class="col">
+<p class="label-large cap">Revoke dialog, lost or stolen checked</p>
+<div class="scr" style="height: 760px">
+<div class="tab"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button><h2 class="title-large">Appareils</h2></div>
+<div class="grp" style="margin-top: 8px">
+<div class="li"><span class="avatar account"><span class="ms">phone_android</span></span><span class="tx"><span class="body-large">Pixel 8</span><span class="body-medium meta">Cet appareil</span></span></div>
+<div class="li"><span class="avatar"><span class="ms">laptop_mac</span></span><span class="tx"><span class="body-large">Firefox sur Mac</span><span class="body-medium meta">Vu aujourd’hui</span></span></div>
+<div class="li"><span class="avatar"><span class="ms">phone_android</span></span><span class="tx"><span class="body-large">Pixel 6</span><span class="body-medium meta">Vu le 3 nov.</span></span></div>
+</div>
+<div style="padding: 16px"><span class="p-btn tonal"><span class="ms">qr_code_scanner</span>Ajouter un appareil</span></div>
+<div class="scrim"></div>
+<div class="dlg" role="alertdialog" aria-labelledby="rv-t">
+<h3 id="rv-t" class="headline-small">Retirer «&#8239;Pixel 6&#8239;»&#8239;?</h3>
+<p class="body-medium">Il ne pourra plus rien recevoir ni envoyer. Ce qu’il affiche déjà y reste.</p>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<label class="ck"><input class="vh" type="checkbox" checked aria-describedby="rv-h"><span class="p-cbx on" aria-hidden="true"><svg viewBox="0 0 18 18"><path pathLength="1" d="M3.6 9L7.2 12.6L14.4 5.4"></path></svg></span><span class="body-large">Il a été perdu ou volé</span></label>
+<p id="rv-h" class="body-small" style="padding-left: 34px">Pocket change alors la clé de ton budget, pour que ce téléphone ne puisse plus rien lire de nouveau.</p>
+</div>
+<div class="dacts"><button class="p-btn text">Annuler</button><button class="p-btn text danger">Retirer</button></div>
+</div>
+</div>
+<p class="body-small cap" style="max-width: 390px">A basic dialog plus one Pocket checkbox (a custom dialog styled like AlertDialog). Unchecked by default; focus on <i>Annuler</i>. Offline, the checkbox is disabled with <i>Disponible en ligne</i>.</p>
+</div>
+
+<div class="col">
+<p class="label-large cap">Rotation in progress</p>
+<div class="scr" style="height: 760px">
+<div class="tab"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button><h2 class="title-large">Appareils</h2></div>
+<div style="margin: 8px 16px 16px; padding: 16px; border-radius: var(--corner-large); background: var(--surface-container-low); display: flex; flex-direction: column; gap: 14px" role="status">
+<div style="display: flex; gap: 12px; align-items: flex-start"><span class="ms" style="color: var(--primary)">key</span><span class="body-medium" style="flex: 1">Nouvelle clé&nbsp;: rechiffrement de ton budget… 42&nbsp;%</span></div>
+<div class="lp" role="progressbar" aria-valuenow="42" aria-valuemin="0" aria-valuemax="100" aria-label="Nouvelle clé"><span class="a" style="width: 42%"></span><span class="t"></span></div>
+</div>
+<div class="grp">
+<div class="li"><span class="avatar account"><span class="ms">phone_android</span></span><span class="tx"><span class="body-large">Pixel 8</span><span class="body-medium meta">Cet appareil</span></span></div>
+<div class="li"><span class="avatar"><span class="ms">laptop_mac</span></span><span class="tx"><span class="body-large">Firefox sur Mac</span><span class="body-medium meta">Vu aujourd’hui</span></span></div>
+</div>
+<div style="padding: 16px"><button class="p-btn tonal is-disabled" aria-disabled="true"><span class="ms">qr_code_scanner</span>Ajouter un appareil</button></div>
+</div>
+<p class="body-small cap" style="max-width: 390px">Pixel 6 leaves the list at once. Re-encrypting a few MB takes a linear progress above the list, not a blocking screen; adding a device waits for it.</p>
+</div>
+
+</div>
+
+<div class="rw" style="gap: 40px">
+
+<div class="col">
+<p class="label-large cap">Done, dark theme</p>
+<div data-theme="dark" class="scr" style="height: 760px">
+<div class="tab"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button><h2 class="title-large">Appareils</h2></div>
+<div class="grp" style="margin-top: 8px">
+<button class="li"><span class="avatar account"><span class="ms">phone_android</span></span><span class="tx"><span class="body-large">Pixel 8</span><span class="body-medium meta">Cet appareil</span></span></button>
+<button class="li"><span class="avatar"><span class="ms">laptop_mac</span></span><span class="tx"><span class="body-large">Firefox sur Mac</span><span class="body-medium meta">Vu aujourd’hui</span></span></button>
+</div>
+<div style="padding: 16px"><button class="p-btn tonal"><span class="ms">qr_code_scanner</span>Ajouter un appareil</button></div>
+<div class="snk" role="status"><span class="body-medium">Pixel 6 retiré, nouvelle clé en place</span></div>
+</div>
+<p class="body-small cap" style="max-width: 390px">No <i>Annuler</i>: a revoke can’t be undone, the dialog was the safety net. Without the checkbox the snackbar reads <i>Pixel 6 retiré</i>.</p>
+</div>
+
+<div class="col">
+<p class="label-large cap">Web · Réglages, the Appareils section with the row menu open</p>
+<div class="web" style="width: 1314px; height: 560px">
+<nav class="side" aria-label="Navigation">
+<div class="wm"><span class="mk"></span>pocket</div>
+<button class="p-add-btn sidebar p-press" style="margin: 28px 0 16px"><span class="ms">add</span>Ajouter</button>
+<div class="nav label-large"><span class="ms">home</span>Accueil</div>
+<div class="nav label-large"><span class="ms">receipt_long</span>Activité</div>
+<div class="nav label-large"><span class="ms">edit_note</span>Plan</div>
+<div class="nav label-large"><span class="ms">calendar_view_month</span>À venir</div>
+<div class="nav label-large"><span class="ms">account_balance_wallet</span>Comptes</div>
+<div class="nav label-large"><span class="ms">bar_chart</span>Rapports</div>
+<div class="nav label-large"><span class="ms">autorenew</span>Abonnements</div>
+<div style="flex: 1"></div>
+<div class="nav label-large"><span class="ms">android</span>App Android</div>
+<div class="nav label-large on" aria-current="page"><span class="ms">settings</span>Réglages</div>
+</nav>
+<main class="main">
+<div style="max-width: 720px; width: 100%; position: relative">
+<h1 class="headline-large" style="margin: 0">Réglages</h1>
+<h2 class="title-medium wsec">Synchronisation</h2>
+<label class="wr" style="cursor: pointer"><span class="tx"><span class="body-large">Synchroniser mes appareils</span><span class="body-medium meta">Chiffrée de bout en bout · à jour</span></span><input class="vh" type="checkbox" role="switch" checked><span class="p-switch on" aria-hidden="true"><span class="ms">check</span></span></label>
+<h2 class="title-medium wsec">Appareils</h2>
+<div class="wr"><span class="avatar account"><span class="ms">laptop_mac</span></span><span class="tx"><span class="body-large">Firefox sur Mac</span><span class="body-medium meta">Cet appareil</span></span></div>
+<div class="wr"><span class="avatar"><span class="ms">phone_android</span></span><span class="tx"><span class="body-large">Pixel 8</span><span class="body-medium meta">Vu aujourd’hui</span></span><button class="p-icon-btn" aria-label="Pixel 8" aria-haspopup="menu"><span class="ms">more_vert</span></button></div>
+<div class="wr" style="border-bottom: 1px solid var(--divider)"><span class="avatar"><span class="ms">phone_android</span></span><span class="tx"><span class="body-large">Pixel 6</span><span class="body-medium meta">Vu le 3 nov.</span></span><button class="p-icon-btn sl is-hover" aria-label="Pixel 6" aria-haspopup="menu" aria-expanded="true"><span class="ms">more_vert</span></button></div>
+<div class="menu" role="menu" style="right: 0; top: 404px">
+<button class="mi label-large hov" role="menuitem"><span class="ms">edit</span>Renommer</button>
+<button class="mi label-large" role="menuitem"><span class="ms">phonelink_erase</span>Retirer cet appareil</button>
+</div>
+</div>
+</main>
+</div>
+<p class="body-small cap" style="max-width: 900px">The web can’t scan a code, so its list has no <i>Ajouter un appareil</i>: a new device is approved from a phone. The menu opens the same revoke dialog, centred. <i>Retirer cet appareil</i> stays neutral in the menu, as in the sheet.</p>
+</div>
+
+</div>
+
+<div class="rw" style="gap: 40px">
+
+<div class="col">
+<p class="label-large cap">Web unlock · a browser that was told not to remember, after a reload</p>
+<div class="lock">
+<div class="wm"><span class="mk"></span>pocket</div>
+<div class="body">
+<span class="p-empty-pocket"><span class="ms">key_off</span></span>
+<h2 class="headline-medium">Ce navigateur ne garde pas ta clé</h2>
+<p class="body-large meta">Tu as choisi de ne pas t’en souvenir. Ajoute-le à nouveau avec ton téléphone, ou tape tes 12 mots.</p>
+<div style="display: flex; gap: 8px; justify-content: center; margin-top: 8px"><button class="p-btn primary p-press"><span class="ms">qr_code_2</span>Scanner avec mon téléphone</button><button class="p-btn secondary p-press">J’ai mes 12 mots</button></div>
+<button class="p-btn text">Se déconnecter</button>
+</div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Web unlock · this browser was revoked from a phone</p>
+<div class="lock">
+<div class="wm"><span class="mk"></span>pocket</div>
+<div class="body">
+<span class="p-empty-pocket"><span class="ms">link_off</span></span>
+<h2 class="headline-medium">Ce navigateur a été retiré de ton Pocket.</h2>
+<div style="display: flex; gap: 8px; justify-content: center; margin-top: 8px"><button class="p-btn primary p-press">L’ajouter à nouveau</button></div>
+<button class="p-btn text">Se déconnecter</button>
+</div>
+</div>
+<p class="body-small cap" style="max-width: 852px"><i>L’ajouter à nouveau</i> opens <i>Ajoute cet appareil à ton Pocket</i> (the QR). <i>Se déconnecter</i> is reused from the locked page’s actions; nothing of the budget shows on either page.</p>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":2560}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Local-first, turning sync off</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ds/pocket/tokens.css">
+<link rel="stylesheet" href="./ds/pocket/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,ROND@6..144,-10..0,100..110,400..700,0..100&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..500,0..1,-25..0&display=block">
+<style>
+body{margin:0}
+.cap{margin:0;color:var(--on-surface-variant)}
+.col{display:flex;flex-direction:column;gap:12px;flex:none}
+.hd{display:flex;flex-direction:column;gap:2px;min-height:36px;justify-content:flex-end}
+.rw{display:flex;gap:48px;align-items:flex-start}
+.scr{width:390px;height:760px;box-sizing:border-box;background:var(--surface);color:var(--on-surface);border-radius:16px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.tab{height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px;box-sizing:border-box}
+.tab.up{background:var(--surface-container)}
+.tab h2{margin:0;flex:1}
+.tab .p-icon-btn:first-child{color:var(--on-surface)}
+.sh{margin:0;padding:16px 20px 8px;flex:none}
+.grp{margin:0 16px;background:var(--surface-container-low);border-radius:var(--corner-large);overflow:hidden;flex:none}
+.li{display:flex;align-items:center;gap:16px;padding:12px 16px;min-height:72px;box-sizing:border-box;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;position:relative}
+.li.one{min-height:56px;padding-top:8px;padding-bottom:8px}
+.li + .li{border-top:1px solid var(--divider)}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.lic{color:var(--on-surface-variant)}
+.vh{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.scrim{position:absolute;inset:0;z-index:2;background:color-mix(in srgb,var(--scrim) 32%,transparent)}
+.dlg{position:absolute;left:24px;right:24px;top:50%;translate:0 -50%;z-index:3;background:var(--surface-container-high);color:var(--on-surface);border-radius:28px;padding:24px;box-shadow:var(--elevation-3);display:flex;flex-direction:column;gap:16px}
+.dlg h3{margin:0}
+.dlg p{margin:0;color:var(--on-surface-variant)}
+.dacts{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.snk{position:absolute;left:16px;right:16px;bottom:24px;z-index:3;display:flex;align-items:center;gap:8px;background:var(--inverse-surface);color:var(--inverse-on-surface);border-radius:var(--corner-small);padding:14px 16px;box-shadow:var(--elevation-3)}
+.ck{display:flex;align-items:flex-start;gap:16px;cursor:pointer;position:relative}
+.ck > .p-cbx{margin-top:3px}
+.seg{display:flex;gap:4px}
+.seg > span{flex:1;height:6px;border-radius:3px;background:var(--surface-container-high)}
+.seg > .done{background:var(--ink)}
+.seg > .cur{background:var(--highlight)}
+.stp{padding:4px 16px 0;display:flex;flex-direction:column;gap:8px;flex:none}
+.stp h2{margin:16px 0 8px}
+.foot{margin-top:auto;padding:16px;display:flex;flex-direction:column;gap:8px;flex:none}
+.call{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:var(--corner-medium);background:var(--surface-container-high)}
+.file{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 8px;border-radius:var(--corner-small);background:var(--surface-container-high);color:var(--on-surface-variant);align-self:flex-start}
+.file .ms{font-size:18px;--_iopsz:20}
+.wfr{width:424px;height:480px;box-sizing:border-box;border-radius:16px;overflow:hidden;position:relative;background:color-mix(in srgb,var(--scrim) 32%,var(--surface-container-high));display:flex;align-items:center;justify-content:center;padding:20px}
+.wd{width:384px;box-sizing:border-box;background:var(--object);color:var(--on-surface);border-radius:28px;padding:24px;box-shadow:var(--elevation-3);display:flex;flex-direction:column;gap:12px}
+.wd h3,.wd p{margin:0}
+.wrow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--divider);cursor:pointer;position:relative}
+.wrow:last-of-type{border-bottom:1px solid var(--divider)}
+</style>
+</helmet>
+<div data-theme="light" style="width: 1840px; box-sizing: border-box; padding: 48px; background: var(--surface-container-low); color: var(--on-surface); font-family: var(--font-sans); display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 1150px">
+<h1 class="headline-large" style="margin: 0">Turning sync off: choose the phone, keep a backup, confirm</h1>
+<p class="body-large" style="margin: 0; color: var(--on-surface-variant)">Three steps: screens on Android, one dialog on the web, both led by the setup’s progress component (<i>Étape 1 sur 3</i>, current segment on the highlighter). Only Android devices can keep the budget; this phone is preselected. The backup is checked by default, and unchecking it shows the consequence instead of blocking. Only the last step asks, with <i>Désactiver</i> in error text. Other phones get a full screen in place of Home at their next contact; unsent changes get their own card, export first, and deleting always asks.</p>
+</div>
+
+<div class="rw">
+
+<div class="col">
+<div class="hd"><p class="label-large cap">Step 1 · the phone that keeps the budget</p><p class="body-small cap">Android devices only; this one first and preselected.</p></div>
+<div class="scr">
+<div class="tab"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button></div>
+<div class="stp">
+<span class="label-medium meta">Étape 1 sur 3</span>
+<div class="seg" aria-hidden="true"><span class="cur"></span><span></span><span></span></div>
+<h2 class="headline-medium">Quel appareil garde ton budget&#8239;?</h2>
+</div>
+<div class="grp" role="radiogroup" aria-label="Quel appareil garde ton budget&#8239;?">
+<label class="li"><input class="vh" type="radio" name="s1a" checked><span class="p-radio on" aria-hidden="true"></span><span class="tx"><span class="body-large">Pixel 8</span><span class="body-medium meta">Cet appareil</span></span><span class="ms lic">phone_android</span></label>
+<label class="li"><input class="vh" type="radio" name="s1a"><span class="p-radio" aria-hidden="true"></span><span class="tx"><span class="body-large">Pixel 6</span><span class="body-medium meta">Vu le 3 nov.</span></span><span class="ms lic">phone_android</span></label>
+</div>
+<div class="foot"><button class="p-btn primary medium p-press full">Continuer</button></div>
+</div>
+</div>
+
+<div class="col">
+<div class="hd"><p class="label-large cap">Step 1 · the chosen phone is offline</p><p class="body-small cap">Checked on <i>Continuer</i>; the person stays on the step.</p></div>
+<div class="scr">
+<div class="tab"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button></div>
+<div class="stp">
+<span class="label-medium meta">Étape 1 sur 3</span>
+<div class="seg" aria-hidden="true"><span class="cur"></span><span></span><span></span></div>
+<h2 class="headline-medium">Quel appareil garde ton budget&#8239;?</h2>
+</div>
+<div class="grp" role="radiogroup" aria-label="Quel appareil garde ton budget&#8239;?">
+<label class="li"><input class="vh" type="radio" name="s1b"><span class="p-radio" aria-hidden="true"></span><span class="tx"><span class="body-large">Pixel 8</span><span class="body-medium meta">Cet appareil</span></span><span class="ms lic">phone_android</span></label>
+<label class="li"><input class="vh" type="radio" name="s1b" checked aria-describedby="s1b-e"><span class="p-radio on" aria-hidden="true"></span><span class="tx"><span class="body-large">Pixel 6</span><span class="body-medium meta">Vu le 3 nov.</span></span><span class="ms lic">phone_android</span></label>
+</div>
+<p id="s1b-e" class="p-support err" role="alert" style="margin: 12px 20px 0; align-items: flex-start"><span class="ms s16" style="margin-top: 0">error</span><span style="flex: 1">Pixel 6 doit être en ligne et à jour. Ouvre Pocket dessus, puis réessaie.</span></p>
+<div class="foot"><button class="p-btn primary medium p-press full">Continuer</button></div>
+</div>
+</div>
+
+<div class="col">
+<div class="hd"><p class="label-large cap">Step 2 · the backup, checked by default</p><p class="body-small cap">Saved to a file the share sheet hands on; the name shows what comes out.</p></div>
+<div class="scr">
+<div class="tab"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button></div>
+<div class="stp">
+<span class="label-medium meta">Étape 2 sur 3</span>
+<div class="seg" aria-hidden="true"><span class="done"></span><span class="cur"></span><span></span></div>
+<h2 class="headline-medium">Sauvegarde chiffrée</h2>
+</div>
+<div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 8px">
+<label class="ck"><input class="vh" type="checkbox" checked aria-describedby="s2a-h"><span class="p-cbx on" aria-hidden="true"><svg viewBox="0 0 18 18"><path pathLength="1" d="M3.6 9L7.2 12.6L14.4 5.4"></path></svg></span><span class="body-large">Enregistrer une sauvegarde d’abord</span></label>
+<p id="s2a-h" class="body-medium meta" style="margin: 0 0 4px 34px">Après ça, Pixel 8 sera la seule copie de ton budget. La sauvegarde s’ouvre avec tes 12 mots.</p>
+<span class="file label-medium" style="margin-left: 34px"><span class="ms">lock</span>pocket-2026-12-11.pocket</span>
+</div>
+<div class="foot"><button class="p-btn primary medium p-press full">Continuer</button></div>
+</div>
+</div>
+
+<div class="col">
+<div class="hd"><p class="label-large cap">Step 2 · unchecked: the consequence, not a block</p><p class="body-small cap">Unchecking is the deliberate tap; <i>Continuer</i> stays available.</p></div>
+<div class="scr">
+<div class="tab"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button></div>
+<div class="stp">
+<span class="label-medium meta">Étape 2 sur 3</span>
+<div class="seg" aria-hidden="true"><span class="done"></span><span class="cur"></span><span></span></div>
+<h2 class="headline-medium">Sauvegarde chiffrée</h2>
+</div>
+<div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 8px">
+<label class="ck"><input class="vh" type="checkbox" aria-describedby="s2b-h s2b-w"><span class="p-cbx" aria-hidden="true"><svg viewBox="0 0 18 18"><path pathLength="1" d="M3.6 9L7.2 12.6L14.4 5.4"></path></svg></span><span class="body-large">Enregistrer une sauvegarde d’abord</span></label>
+<p id="s2b-h" class="body-medium meta" style="margin: 0 0 8px 34px">Après ça, Pixel 8 sera la seule copie de ton budget. La sauvegarde s’ouvre avec tes 12 mots.</p>
+<div id="s2b-w" class="call" role="status"><span class="ms" style="color: var(--on-surface)">warning</span><span class="body-medium" style="flex: 1">Sans sauvegarde, perdre ce téléphone, c’est perdre ton budget.</span></div>
+</div>
+<div class="foot"><button class="p-btn primary medium p-press full">Continuer</button></div>
+</div>
+</div>
+
+</div>
+
+<div class="rw">
+
+<div class="col">
+<div class="hd"><p class="label-large cap">Step 3 · the one confirmation</p><p class="body-small cap">A dialog over step 2, focus on <i>Annuler</i>. Then: backup saved, server copy deleted.</p></div>
+<div class="scr">
+<div class="tab"><span class="p-icon-btn"><span class="ms">arrow_back</span></span></div>
+<div class="stp">
+<span class="label-medium meta">Étape 2 sur 3</span>
+<div class="seg" aria-hidden="true"><span class="done"></span><span class="cur"></span><span></span></div>
+<h2 class="headline-medium">Sauvegarde chiffrée</h2>
+</div>
+<div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 8px">
+<div class="ck"><span class="p-cbx on"><svg viewBox="0 0 18 18"><path pathLength="1" d="M3.6 9L7.2 12.6L14.4 5.4"></path></svg></span><span class="body-large">Enregistrer une sauvegarde d’abord</span></div>
+<p class="body-medium meta" style="margin: 0 0 0 34px">Après ça, Pixel 8 sera la seule copie de ton budget. La sauvegarde s’ouvre avec tes 12 mots.</p>
+</div>
+<div class="foot"><span class="p-btn primary medium p-press full">Continuer</span></div>
+<div class="scrim"></div>
+<div class="dlg" role="alertdialog" aria-labelledby="s3-t">
+<h3 id="s3-t" class="headline-small">Désactiver la synchronisation&#8239;?</h3>
+<p class="body-medium">Les autres appareils ne verront plus tes données. La copie chiffrée sur le serveur sera supprimée.</p>
+<div class="dacts"><button class="p-btn text">Annuler</button><button class="p-btn text danger">Désactiver</button></div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="hd"><p class="label-large cap">Pixel 6, at its next contact</p><p class="body-small cap">Replaces Home; the export comes first, deleting asks first.</p></div>
+<div class="scr">
+<div class="tab"></div>
+<div style="padding: 8px 24px 0; display: flex; flex-direction: column; gap: 16px">
+<span class="p-empty-pocket"><span class="ms">cloud_off</span></span>
+<h2 class="headline-medium" style="margin: 8px 0 0">Synchronisation désactivée sur Pixel 8</h2>
+<p class="body-large meta" style="margin: 0">Ton budget est maintenant seulement sur Pixel 8. Ce téléphone n’en a plus qu’une ancienne copie.</p>
+</div>
+<div class="foot" style="align-items: stretch">
+<button class="p-btn text danger">Supprimer les données de cet appareil</button>
+<button class="p-btn primary medium p-press full"><span class="ms">download</span>Exporter mes données</button>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="hd"><p class="label-large cap">Pixel 6 with unsent changes</p><p class="body-small cap">A card above the actions until the changes are exported or deleted.</p></div>
+<div class="scr">
+<div class="tab"></div>
+<div style="padding: 8px 24px 0; display: flex; flex-direction: column; gap: 16px">
+<span class="p-empty-pocket"><span class="ms">cloud_off</span></span>
+<h2 class="headline-medium" style="margin: 8px 0 0">Synchronisation désactivée sur Pixel 8</h2>
+<p class="body-large meta" style="margin: 0">Ton budget est maintenant seulement sur Pixel 8. Ce téléphone n’en a plus qu’une ancienne copie.</p>
+</div>
+<div style="margin: 24px 16px 0; padding: 16px; border-radius: var(--corner-large); background: var(--surface-container-high); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 12px; align-items: flex-start"><span class="ms" style="color: var(--on-surface-variant)">sync_problem</span><p class="body-medium" style="margin: 0; flex: 1">3 modifications n’ont pas pu être envoyées&nbsp;: la synchronisation a été désactivée sur Pixel 8.</p></div>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><button class="p-btn text danger">Les supprimer</button><button class="p-btn tonal">Exporter ces modifications</button></div>
+</div>
+<div class="foot" style="align-items: stretch">
+<button class="p-btn text danger">Supprimer les données de cet appareil</button>
+<button class="p-btn primary medium p-press full"><span class="ms">download</span>Exporter mes données</button>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="hd"><p class="label-large cap">Deleting the unsent changes, dark theme</p><p class="body-small cap">Never deleted without this dialog.</p></div>
+<div data-theme="dark" class="scr">
+<div class="tab"></div>
+<div style="padding: 8px 24px 0; display: flex; flex-direction: column; gap: 16px">
+<span class="p-empty-pocket"><span class="ms">cloud_off</span></span>
+<h2 class="headline-medium" style="margin: 8px 0 0">Synchronisation désactivée sur Pixel 8</h2>
+<p class="body-large meta" style="margin: 0">Ton budget est maintenant seulement sur Pixel 8. Ce téléphone n’en a plus qu’une ancienne copie.</p>
+</div>
+<div style="margin: 24px 16px 0; padding: 16px; border-radius: var(--corner-large); background: var(--surface-container-high); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 12px; align-items: flex-start"><span class="ms" style="color: var(--on-surface-variant)">sync_problem</span><p class="body-medium" style="margin: 0; flex: 1">3 modifications n’ont pas pu être envoyées&nbsp;: la synchronisation a été désactivée sur Pixel 8.</p></div>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><span class="p-btn text danger">Les supprimer</span><span class="p-btn tonal">Exporter ces modifications</span></div>
+</div>
+<div class="foot" style="align-items: stretch">
+<span class="p-btn text danger">Supprimer les données de cet appareil</span>
+<span class="p-btn primary medium p-press full"><span class="ms">download</span>Exporter mes données</span>
+</div>
+<div class="scrim"></div>
+<div class="dlg" role="alertdialog" aria-labelledby="del-t">
+<h3 id="del-t" class="headline-small">Supprimer ces 3 modifications&#8239;?</h3>
+<p class="body-medium">Elles ne sont que sur ce téléphone.</p>
+<div class="dacts"><button class="p-btn text">Annuler</button><button class="p-btn text danger">Supprimer</button></div>
+</div>
+</div>
+</div>
+
+</div>
+
+<div class="rw" style="gap: 24px">
+
+<div class="col">
+<div class="hd"><p class="label-large cap">Web · one dialog, step 1</p><p class="body-small cap">No browser in the list; nothing preselected from a browser.</p></div>
+<div class="wfr">
+<div class="wd" role="dialog" aria-labelledby="w1-t">
+<span class="label-medium meta">Étape 1 sur 3</span>
+<div class="seg" aria-hidden="true"><span class="cur"></span><span></span><span></span></div>
+<h3 id="w1-t" class="headline-small" style="margin-top: 4px">Quel appareil garde ton budget&#8239;?</h3>
+<p class="body-medium meta" style="display: flex; gap: 8px; align-items: flex-start"><span class="ms dense">info</span><span style="flex: 1">Un navigateur ne peut pas être la seule copie&nbsp;: choisis un téléphone.</span></p>
+<div role="radiogroup" aria-labelledby="w1-t">
+<label class="wrow"><input class="vh" type="radio" name="w1"><span class="p-radio" aria-hidden="true"></span><span class="tx"><span class="body-large">Pixel 8</span><span class="body-medium meta">Vu aujourd’hui</span></span></label>
+<label class="wrow"><input class="vh" type="radio" name="w1"><span class="p-radio" aria-hidden="true"></span><span class="tx"><span class="body-large">Pixel 6</span><span class="body-medium meta">Vu le 3 nov.</span></span></label>
+</div>
+<div class="dacts"><button class="p-btn text">Annuler</button><button class="p-btn primary p-press is-disabled" aria-disabled="true">Continuer</button></div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="hd"><p class="label-large cap">Web · step 2</p><p class="body-small cap">The browser holds the whole budget, so it downloads the file itself.</p></div>
+<div class="wfr">
+<div class="wd" role="dialog" aria-labelledby="w2-t">
+<div style="display: flex; align-items: center; gap: 4px; margin: -8px 0 0 -8px"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button><span class="label-medium meta">Étape 2 sur 3</span></div>
+<div class="seg" aria-hidden="true"><span class="done"></span><span class="cur"></span><span></span></div>
+<h3 id="w2-t" class="headline-small" style="margin-top: 4px">Sauvegarde chiffrée</h3>
+<label class="ck"><input class="vh" type="checkbox" checked aria-describedby="w2-h"><span class="p-cbx on" aria-hidden="true"><svg viewBox="0 0 18 18"><path pathLength="1" d="M3.6 9L7.2 12.6L14.4 5.4"></path></svg></span><span class="body-large">Enregistrer une sauvegarde d’abord</span></label>
+<p id="w2-h" class="body-medium meta" style="margin-left: 34px">Après ça, Pixel 8 sera la seule copie de ton budget. La sauvegarde s’ouvre avec tes 12 mots.</p>
+<span class="file label-medium" style="margin-left: 34px"><span class="ms">lock</span>pocket-2026-12-11.pocket</span>
+<div class="dacts"><button class="p-btn text">Annuler</button><button class="p-btn primary p-press">Continuer</button></div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="hd"><p class="label-large cap">Web · step 3</p><p class="body-small cap">The confirmation is the dialog’s last step, not a second dialog.</p></div>
+<div class="wfr">
+<div class="wd" role="alertdialog" aria-labelledby="w3-t">
+<div style="display: flex; align-items: center; gap: 4px; margin: -8px 0 0 -8px"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button><span class="label-medium meta">Étape 3 sur 3</span></div>
+<div class="seg" aria-hidden="true"><span class="done"></span><span class="done"></span><span class="cur"></span></div>
+<h3 id="w3-t" class="headline-small" style="margin-top: 4px">Désactiver la synchronisation&#8239;?</h3>
+<p class="body-medium meta">Les autres appareils ne verront plus tes données. La copie chiffrée sur le serveur sera supprimée.</p>
+<div class="dacts"><button class="p-btn text">Annuler</button><button class="p-btn text danger">Désactiver</button></div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="hd"><p class="label-large cap">Android · back in Réglages (cropped)</p><p class="body-small cap">The section now shows the backup tools and the file just saved.</p></div>
+<div class="scr" style="height: 480px">
+<div class="tab up"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button><h2 class="title-large">Réglages</h2></div>
+<h3 class="sh title-small">Synchronisation</h3>
+<div class="grp">
+<label class="li"><span class="tx"><span class="body-large">Synchroniser mes appareils</span><span class="body-medium meta">Ton budget est seulement sur ce téléphone.</span></span><input class="vh" type="checkbox" role="switch"><span class="p-switch" aria-hidden="true"><span class="ms">check</span></span></label>
+<button class="li"><span class="tx"><span class="body-large">Sauvegarde chiffrée</span><span class="body-medium meta">Dernière&nbsp;: le 11 déc.</span></span></button>
+<button class="li one"><span class="ms lic">save</span><span class="tx body-large">Sauvegarder maintenant</span></button>
+<button class="li one"><span class="ms lic">settings_backup_restore</span><span class="tx body-large">Restaurer une sauvegarde</span></button>
+</div>
+<div class="snk" role="status"><span class="body-medium">Synchronisation désactivée</span></div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":2490}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

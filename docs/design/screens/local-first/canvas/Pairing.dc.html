@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Local-first, adding a device</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ds/pocket/tokens.css">
+<link rel="stylesheet" href="./ds/pocket/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,ROND@6..144,-10..0,100..110,400..700,0..100&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..500,0..1,-25..0&display=block">
+<style>
+body{margin:0}
+.cap{margin:0;color:var(--on-surface-variant)}
+.col{display:flex;flex-direction:column;gap:12px;flex:none}
+.row{display:flex;gap:40px;align-items:flex-start}
+.ph{width:390px;height:780px;box-sizing:border-box;background:var(--surface);color:var(--on-surface);border-radius:16px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.wf{box-sizing:border-box;border-radius:12px;overflow:hidden;background:var(--surface);color:var(--on-surface);display:flex;flex-direction:column}
+.chrome{height:32px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--surface-container-high);color:var(--on-surface-variant)}
+.url{background:var(--surface);border-radius:var(--corner-full);padding:2px 12px}
+.mark{position:relative;display:inline-block;flex:none}
+.mark .mk{position:absolute;inset:0;background:currentColor}
+.mark .hl{position:absolute;left:6%;right:6%;top:-20%;height:14%;border-radius:var(--corner-full);background:var(--hero-swipe);rotate:-4deg}
+.wm{font-family:var(--font-sans);font-weight:650;font-variation-settings:"ROND" 100, "wdth" 105;letter-spacing:-0.01em}
+.whead{height:64px;flex:none;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 32px;color:var(--primary)}
+.bar{height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.steps li{display:flex;align-items:flex-start;gap:12px}
+.num{width:32px;height:32px;flex:none;border-radius:var(--corner-full);display:grid;place-items:center;background:var(--secondary-container);color:var(--on-secondary-container)}
+.steps .tx{padding-top:4px}
+.qrtile{background:var(--object);border-radius:var(--corner-large);padding:14px;display:inline-block;line-height:0}
+.panel{width:318px;box-sizing:border-box;border-radius:var(--corner-extra-large);background:var(--surface-container-low);padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0;border:0}
+.snk{display:flex;align-items:center;gap:8px;background:var(--inverse-surface);color:var(--inverse-on-surface);border-radius:var(--corner-small);padding:14px 16px;box-shadow:var(--elevation-3)}
+.grp{margin:0 16px;border-radius:var(--corner-large);background:var(--surface-container-low)}
+.drow{display:flex;align-items:center;gap:16px;padding:12px 16px;min-height:72px;box-sizing:border-box}
+.drow .tx{flex:1;display:flex;flex-direction:column}
+.fgrid{display:grid;gap:10px 12px}
+.fgrid .p-fbox{padding:0 12px}
+.fgrid .p-unit{min-width:18px;font-feature-settings:"tnum"}
+.corner{position:absolute;width:28px;height:28px;border:4px solid var(--on-surface)}
+.foot{margin-top:auto;padding:0 16px 24px;display:flex;align-items:center;gap:8px}
+</style>
+</helmet>
+<div data-theme="light" style="width: 1840px; height: 2588px; box-sizing: border-box; padding: 48px; background: var(--surface-container-low); color: var(--on-surface); font-family: var(--font-sans); display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 1600px">
+<h1 class="headline-large" style="margin: 0">Local-first. Adding a device</h1>
+<p class="body-large" style="margin: 0; color: var(--on-surface-variant)">The WhatsApp Web shape (§ 6.4): the new device shows a code, a device that has the key scans it. The code sits on a white tile in every theme so a camera can read it, with its 5-minute life under it; the expired and waiting states replace the tile in place, so nothing moves. The phone asks before it adds, names the device, and says what it will be able to do. <i>Je n’ai pas mon téléphone</i> leads to the 12 words, typed into numbered fields that complete from four letters and accept missing accents.</p>
+</div>
+
+<div class="row">
+<div class="col">
+<p class="label-large cap">Web, a new browser: the code to scan</p>
+<div class="wf" style="width: 1044px; height: 620px">
+<div class="chrome"><span class="ms dense">lock</span><span class="url body-small">pocket.matthieu-mnz.fr</span></div>
+<div class="whead"><span class="mark" style="width: 18px; height: 20px" aria-hidden="true"><span class="mk brand-shape"></span><span class="hl"></span></span><span class="wm" style="font-size: 24px; line-height: 28px">pocket</span><span class="body-medium" style="margin-left: auto; color: var(--on-surface-variant)">m•••@gmail.com</span></div>
+<div style="flex: 1; display: flex; gap: 48px; padding: 24px 48px 0; align-items: flex-start">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<h1 class="headline-large" style="margin: 0">Ajoute cet appareil à ton Pocket</h1>
+<ol class="steps">
+<li><span class="num title-small">1</span><span class="tx body-large">Ouvre Pocket sur ton téléphone.</span></li>
+<li><span class="num title-small">2</span><span class="tx body-large">Va dans Réglages › Appareils › Ajouter un appareil.</span></li>
+<li><span class="num title-small">3</span><span class="tx body-large">Scanne ce code.</span></li>
+</ol>
+<div style="display: flex; flex-direction: column; gap: 4px; margin-top: 8px">
+<label style="display: flex; align-items: center; gap: 12px; cursor: pointer"><input class="sr" type="checkbox" checked aria-describedby="rem-help"><span class="p-cbx on" aria-hidden="true"><svg viewBox="0 0 18 18"><path pathLength="1" d="M3.6 9L7.2 12.6L14.4 5.4"></path></svg></span><span class="body-large">Se souvenir de ce navigateur</span></label>
+<p id="rem-help" class="body-medium" style="margin: 0 0 0 30px; color: var(--on-surface-variant)">Décoche-le sur un ordinateur partagé&nbsp;: il faudra ajouter ce navigateur à chaque visite.</p>
+</div>
+<div><a class="p-btn text" href="#mots" style="margin-left: -12px">Je n’ai pas mon téléphone</a></div>
+</div>
+<div class="panel">
+<div class="qrtile" data-theme="light"><svg viewBox="0 0 25 25" width="220" height="220" aria-hidden="true" shape-rendering="crispEdges" style="display:block;fill:var(--ink)"><path d="M0 0h7v1h-7zM8 0h1v1h-1zM11 0h1v1h-1zM13 0h1v1h-1zM16 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM12 1h2v1h-2zM15 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h2v1h-2zM13 2h4v1h-4zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM11 3h6v1h-6zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM11 4h1v1h-1zM14 4h2v1h-2zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM10 7h2v1h-2zM13 7h2v1h-2zM1 8h2v1h-2zM6 8h2v1h-2zM9 8h2v1h-2zM14 8h2v1h-2zM21 8h1v1h-1zM0 9h2v1h-2zM4 9h1v1h-1zM13 9h2v1h-2zM17 9h1v1h-1zM20 9h2v1h-2zM0 10h4v1h-4zM6 10h1v1h-1zM10 10h1v1h-1zM13 10h3v1h-3zM17 10h2v1h-2zM20 10h3v1h-3zM24 10h1v1h-1zM0 11h1v1h-1zM2 11h4v1h-4zM7 11h4v1h-4zM13 11h1v1h-1zM16 11h3v1h-3zM20 11h1v1h-1zM24 11h1v1h-1zM3 12h1v1h-1zM5 12h2v1h-2zM8 12h1v1h-1zM10 12h2v1h-2zM14 12h1v1h-1zM16 12h1v1h-1zM19 12h3v1h-3zM23 12h1v1h-1zM2 13h1v1h-1zM8 13h3v1h-3zM12 13h3v1h-3zM16 13h1v1h-1zM18 13h1v1h-1zM21 13h3v1h-3zM1 14h2v1h-2zM6 14h2v1h-2zM12 14h1v1h-1zM14 14h7v1h-7zM22 14h1v1h-1zM1 15h3v1h-3zM9 15h1v1h-1zM11 15h4v1h-4zM18 15h1v1h-1zM22 15h1v1h-1zM0 16h1v1h-1zM2 16h3v1h-3zM6 16h1v1h-1zM9 16h2v1h-2zM13 16h2v1h-2zM16 16h1v1h-1zM18 16h1v1h-1zM20 16h2v1h-2zM23 16h2v1h-2zM9 17h4v1h-4zM14 17h1v1h-1zM18 17h2v1h-2zM21 17h1v1h-1zM24 17h1v1h-1zM0 18h7v1h-7zM8 18h3v1h-3zM12 18h7v1h-7zM20 18h1v1h-1zM22 18h3v1h-3zM0 19h1v1h-1zM6 19h1v1h-1zM11 19h2v1h-2zM18 19h1v1h-1zM20 19h4v1h-4zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM8 20h1v1h-1zM12 20h4v1h-4zM18 20h2v1h-2zM23 20h2v1h-2zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM8 21h2v1h-2zM11 21h2v1h-2zM14 21h1v1h-1zM18 21h1v1h-1zM21 21h1v1h-1zM23 21h1v1h-1zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM10 22h2v1h-2zM14 22h1v1h-1zM16 22h1v1h-1zM18 22h2v1h-2zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h3v1h-3zM14 23h2v1h-2zM21 23h4v1h-4zM0 24h7v1h-7zM8 24h1v1h-1zM10 24h1v1h-1zM12 24h5v1h-5zM18 24h2v1h-2zM21 24h2v1h-2z"></path></svg></div>
+<p class="body-medium" style="margin: 0; display: flex; align-items: center; gap: 6px; color: var(--on-surface-variant)"><span class="ms dense" aria-hidden="true">timer</span>Valable 5 minutes</p>
+</div>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 18px; width: 660px; flex: none">
+<div style="display: flex; gap: 24px">
+<div class="col">
+<p class="label-large cap">Web, the code expired</p>
+<div style="width: 318px; height: 330px; box-sizing: border-box; border-radius: 12px; background: var(--surface); display: grid; place-items: center">
+<div class="panel" style="background: var(--surface-container-low)">
+<div style="position: relative; width: 248px; height: 248px">
+<div class="qrtile" data-theme="light" style="opacity: 0.12"><svg viewBox="0 0 25 25" width="220" height="220" aria-hidden="true" shape-rendering="crispEdges" style="display:block;fill:var(--ink)"><path d="M0 0h7v1h-7zM8 0h1v1h-1zM11 0h1v1h-1zM13 0h1v1h-1zM16 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM12 1h2v1h-2zM15 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h2v1h-2zM13 2h4v1h-4zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM11 3h6v1h-6zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM11 4h1v1h-1zM14 4h2v1h-2zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM10 7h2v1h-2zM13 7h2v1h-2zM1 8h2v1h-2zM6 8h2v1h-2zM9 8h2v1h-2zM14 8h2v1h-2zM21 8h1v1h-1zM0 9h2v1h-2zM4 9h1v1h-1zM13 9h2v1h-2zM17 9h1v1h-1zM20 9h2v1h-2zM0 10h4v1h-4zM6 10h1v1h-1zM10 10h1v1h-1zM13 10h3v1h-3zM17 10h2v1h-2zM20 10h3v1h-3zM24 10h1v1h-1zM0 11h1v1h-1zM2 11h4v1h-4zM7 11h4v1h-4zM13 11h1v1h-1zM16 11h3v1h-3zM20 11h1v1h-1zM24 11h1v1h-1zM3 12h1v1h-1zM5 12h2v1h-2zM8 12h1v1h-1zM10 12h2v1h-2zM14 12h1v1h-1zM16 12h1v1h-1zM19 12h3v1h-3zM23 12h1v1h-1zM2 13h1v1h-1zM8 13h3v1h-3zM12 13h3v1h-3zM16 13h1v1h-1zM18 13h1v1h-1zM21 13h3v1h-3zM1 14h2v1h-2zM6 14h2v1h-2zM12 14h1v1h-1zM14 14h7v1h-7zM22 14h1v1h-1zM1 15h3v1h-3zM9 15h1v1h-1zM11 15h4v1h-4zM18 15h1v1h-1zM22 15h1v1h-1zM0 16h1v1h-1zM2 16h3v1h-3zM6 16h1v1h-1zM9 16h2v1h-2zM13 16h2v1h-2zM16 16h1v1h-1zM18 16h1v1h-1zM20 16h2v1h-2zM23 16h2v1h-2zM9 17h4v1h-4zM14 17h1v1h-1zM18 17h2v1h-2zM21 17h1v1h-1zM24 17h1v1h-1zM0 18h7v1h-7zM8 18h3v1h-3zM12 18h7v1h-7zM20 18h1v1h-1zM22 18h3v1h-3zM0 19h1v1h-1zM6 19h1v1h-1zM11 19h2v1h-2zM18 19h1v1h-1zM20 19h4v1h-4zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM8 20h1v1h-1zM12 20h4v1h-4zM18 20h2v1h-2zM23 20h2v1h-2zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM8 21h2v1h-2zM11 21h2v1h-2zM14 21h1v1h-1zM18 21h1v1h-1zM21 21h1v1h-1zM23 21h1v1h-1zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM10 22h2v1h-2zM14 22h1v1h-1zM16 22h1v1h-1zM18 22h2v1h-2zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h3v1h-3zM14 23h2v1h-2zM21 23h4v1h-4zM0 24h7v1h-7zM8 24h1v1h-1zM10 24h1v1h-1zM12 24h5v1h-5zM18 24h2v1h-2zM21 24h2v1h-2z"></path></svg></div>
+<div role="status" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center">
+<span class="ms" style="color: var(--on-surface-variant)">timer_off</span>
+<span class="title-medium">Ce code a expiré.</span>
+<button class="p-btn tonal"><span class="ms">refresh</span>Nouveau code</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="col">
+<p class="label-large cap">Web, scanned: waiting for the phone</p>
+<div style="width: 318px; height: 330px; box-sizing: border-box; border-radius: 12px; background: var(--surface); display: grid; place-items: center">
+<div class="panel">
+<div role="status" style="width: 248px; height: 248px; border-radius: var(--corner-large); background: var(--surface-container-high); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 0 16px; box-sizing: border-box">
+<span class="ms s40" style="color: var(--on-surface-variant)">smartphone</span>
+<span class="p-spinner" style="color: var(--primary)"></span>
+<span class="title-medium">Confirme sur ton téléphone…</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="col">
+<p class="label-large cap">Web, after Ajouter on the phone: first sync (page body)</p>
+<div role="status" style="height: 140px; box-sizing: border-box; border-radius: 12px; background: var(--surface); padding: 28px 32px; display: flex; flex-direction: column; justify-content: center; gap: 16px">
+<span class="title-large">Récupération de tes données…</span>
+<div style="display: flex; align-items: center; gap: 16px">
+<div class="progress" role="progressbar" aria-valuenow="42" aria-valuemin="0" aria-valuemax="100" style="flex: 1"><div class="fill" style="width: 42%"></div></div>
+<span class="label-large" style="font-feature-settings: 'tnum'">42&nbsp;%</span>
+</div>
+</div>
+</div>
+<div class="col">
+<p class="label-large cap">Android, after Ajouter: snackbar on Appareils</p>
+<div class="snk" role="status" style="width: 358px"><span class="body-medium">Firefox sur Mac ajouté</span></div>
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="col">
+<p class="label-large cap">Android, Réglages › Appareils</p>
+<div class="ph">
+<div class="bar"><button class="p-icon-btn" aria-label="Retour" style="color: var(--on-surface)"><span class="ms">arrow_back</span></button><span class="title-large">Appareils</span></div>
+<div class="grp" style="margin-top: 8px">
+<div class="drow"><span class="avatar account"><span class="ms">smartphone</span></span><span class="tx"><span class="body-large">Pixel 8</span><span class="body-medium" style="color: var(--on-surface-variant)">Cet appareil</span></span></div>
+</div>
+<div style="padding: 16px"><button class="p-btn tonal"><span class="ms">qr_code_scanner</span>Ajouter un appareil</button></div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android, camera permission</p>
+<div class="ph">
+<div class="bar"><button class="p-icon-btn" aria-label="Fermer" style="color: var(--on-surface)"><span class="ms">close</span></button></div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 0 32px 64px; text-align: center">
+<span class="p-pocket brand-shape" style="width: 64px; height: 72px; background: var(--brand); color: var(--on-brand); display: grid; place-items: center" aria-hidden="true"><span class="ms">photo_camera</span></span>
+<p class="body-large" style="margin: 0">Pocket a besoin de l’appareil photo pour scanner le code.</p>
+</div>
+<div class="foot"><button class="p-btn primary medium full p-press">Autoriser</button></div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android, scanner (dark camera view)</p>
+<div class="ph" data-theme="dark" style="background: var(--surface-container-lowest)">
+<div aria-hidden="true" style="position: absolute; left: 20px; right: 20px; top: 170px; height: 420px; border-radius: 18px; background: var(--surface-container-high); rotate: -5deg; display: grid; place-items: center">
+<div class="qrtile" data-theme="light" style="rotate: 1deg"><svg viewBox="0 0 25 25" width="180" height="180" aria-hidden="true" shape-rendering="crispEdges" style="display:block;fill:var(--ink)"><path d="M0 0h7v1h-7zM8 0h1v1h-1zM11 0h1v1h-1zM13 0h1v1h-1zM16 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM12 1h2v1h-2zM15 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h2v1h-2zM13 2h4v1h-4zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM11 3h6v1h-6zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM11 4h1v1h-1zM14 4h2v1h-2zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM10 7h2v1h-2zM13 7h2v1h-2zM1 8h2v1h-2zM6 8h2v1h-2zM9 8h2v1h-2zM14 8h2v1h-2zM21 8h1v1h-1zM0 9h2v1h-2zM4 9h1v1h-1zM13 9h2v1h-2zM17 9h1v1h-1zM20 9h2v1h-2zM0 10h4v1h-4zM6 10h1v1h-1zM10 10h1v1h-1zM13 10h3v1h-3zM17 10h2v1h-2zM20 10h3v1h-3zM24 10h1v1h-1zM0 11h1v1h-1zM2 11h4v1h-4zM7 11h4v1h-4zM13 11h1v1h-1zM16 11h3v1h-3zM20 11h1v1h-1zM24 11h1v1h-1zM3 12h1v1h-1zM5 12h2v1h-2zM8 12h1v1h-1zM10 12h2v1h-2zM14 12h1v1h-1zM16 12h1v1h-1zM19 12h3v1h-3zM23 12h1v1h-1zM2 13h1v1h-1zM8 13h3v1h-3zM12 13h3v1h-3zM16 13h1v1h-1zM18 13h1v1h-1zM21 13h3v1h-3zM1 14h2v1h-2zM6 14h2v1h-2zM12 14h1v1h-1zM14 14h7v1h-7zM22 14h1v1h-1zM1 15h3v1h-3zM9 15h1v1h-1zM11 15h4v1h-4zM18 15h1v1h-1zM22 15h1v1h-1zM0 16h1v1h-1zM2 16h3v1h-3zM6 16h1v1h-1zM9 16h2v1h-2zM13 16h2v1h-2zM16 16h1v1h-1zM18 16h1v1h-1zM20 16h2v1h-2zM23 16h2v1h-2zM9 17h4v1h-4zM14 17h1v1h-1zM18 17h2v1h-2zM21 17h1v1h-1zM24 17h1v1h-1zM0 18h7v1h-7zM8 18h3v1h-3zM12 18h7v1h-7zM20 18h1v1h-1zM22 18h3v1h-3zM0 19h1v1h-1zM6 19h1v1h-1zM11 19h2v1h-2zM18 19h1v1h-1zM20 19h4v1h-4zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM8 20h1v1h-1zM12 20h4v1h-4zM18 20h2v1h-2zM23 20h2v1h-2zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM8 21h2v1h-2zM11 21h2v1h-2zM14 21h1v1h-1zM18 21h1v1h-1zM21 21h1v1h-1zM23 21h1v1h-1zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM10 22h2v1h-2zM14 22h1v1h-1zM16 22h1v1h-1zM18 22h2v1h-2zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h3v1h-3zM14 23h2v1h-2zM21 23h4v1h-4zM0 24h7v1h-7zM8 24h1v1h-1zM10 24h1v1h-1zM12 24h5v1h-5zM18 24h2v1h-2zM21 24h2v1h-2z"></path></svg></div>
+</div>
+<div aria-hidden="true" style="position: absolute; left: 65px; top: 250px; width: 260px; height: 260px; border-radius: 28px; box-shadow: 0 0 0 999px color-mix(in srgb, var(--scrim) 62%, transparent)"></div>
+<span class="corner" aria-hidden="true" style="left: 57px; top: 242px; border-right: 0; border-bottom: 0; border-top-left-radius: 32px"></span>
+<span class="corner" aria-hidden="true" style="left: 305px; top: 242px; border-left: 0; border-bottom: 0; border-top-right-radius: 32px"></span>
+<span class="corner" aria-hidden="true" style="left: 57px; top: 490px; border-right: 0; border-top: 0; border-bottom-left-radius: 32px"></span>
+<span class="corner" aria-hidden="true" style="left: 305px; top: 490px; border-left: 0; border-top: 0; border-bottom-right-radius: 32px"></span>
+<div class="bar" style="position: relative"><button class="p-icon-btn" aria-label="Fermer" style="color: var(--on-surface)"><span class="ms">close</span></button></div>
+<h2 class="headline-small" style="position: relative; margin: 32px 40px 0; text-align: center; color: var(--on-surface)">Scanne le code de l’autre appareil</h2>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android, confirm before adding</p>
+<div class="ph">
+<div class="bar"><button class="p-icon-btn" aria-label="Retour" style="color: var(--on-surface)"><span class="ms">arrow_back</span></button><span class="title-large">Appareils</span></div>
+<div class="grp" style="margin-top: 8px">
+<div class="drow"><span class="avatar account"><span class="ms">smartphone</span></span><span class="tx"><span class="body-large">Pixel 8</span><span class="body-medium" style="color: var(--on-surface-variant)">Cet appareil</span></span></div>
+</div>
+<div style="padding: 16px"><button class="p-btn tonal"><span class="ms">qr_code_scanner</span>Ajouter un appareil</button></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: var(--scrim); opacity: 0.32"></div>
+<div role="dialog" aria-modal="true" aria-labelledby="add-t" aria-describedby="add-b" style="position: absolute; left: 24px; right: 24px; top: 260px; box-sizing: border-box; background: var(--surface-container-high); border-radius: var(--corner-extra-large); padding: 24px; box-shadow: var(--elevation-3); display: flex; flex-direction: column; gap: 16px">
+<h2 id="add-t" class="headline-small" style="margin: 0">Ajouter «&#8239;Firefox sur Mac&#8239;» à ton Pocket&#8239;?</h2>
+<p id="add-b" class="body-medium" style="margin: 0; color: var(--on-surface-variant)">Il pourra lire et modifier ton budget. Tu pourras le retirer dans Appareils.</p>
+<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px"><button class="p-btn text">Annuler</button><button class="p-btn text">Ajouter</button></div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="col">
+<p class="label-large cap">Android, J’ai mes 12 mots (one unknown word)</p>
+<div class="ph">
+<div class="bar"><button class="p-icon-btn" aria-label="Retour" style="color: var(--on-surface)"><span class="ms">arrow_back</span></button></div>
+<div style="padding: 0 16px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 class="headline-medium" style="margin: 0">J’ai mes 12 mots</h2>
+<p class="body-medium" style="margin: 0; color: var(--on-surface-variant)">Avec ou sans accents. Les 4 premières lettres suffisent.</p>
+</div>
+<div class="fgrid" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+<div class="p-field error"><div class="p-fbox dense"><label class="p-unit" for="a1">1</label><input id="a1" value="abeil" aria-invalid="true" aria-describedby="a1e" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox dense"><label class="p-unit" for="a2">2</label><input id="a2" value="gratuit" autocomplete="off"></div></div>
+<span id="a1e" class="p-support err" style="grid-column: 1 / 3; margin-top: -4px"><span class="ms s16" aria-hidden="true">error</span>«&#8239;abeil&#8239;» n’est pas dans la liste.</span>
+<div class="p-field"><div class="p-fbox dense"><label class="p-unit" for="a3">3</label><input id="a3" value="lumière" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox dense"><label class="p-unit" for="a4">4</label><input id="a4" value="cactus" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox dense"><label class="p-unit" for="a5">5</label><input id="a5" value="dormir" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox dense is-focus"><label class="p-unit" for="a6">6</label><input id="a6" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox dense"><label class="p-unit" for="a7">7</label><input id="a7" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox dense"><label class="p-unit" for="a8">8</label><input id="a8" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox dense"><label class="p-unit" for="a9">9</label><input id="a9" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox dense"><label class="p-unit" for="a10">10</label><input id="a10" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox dense"><label class="p-unit" for="a11">11</label><input id="a11" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox dense"><label class="p-unit" for="a12">12</label><input id="a12" autocomplete="off"></div></div>
+</div>
+</div>
+<div class="foot"><button class="p-btn primary medium full p-press" disabled>Ouvrir mon budget</button></div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android, a new phone shows its code, dark</p>
+<div class="ph" data-theme="dark">
+<div style="padding: 48px 16px 0; display: flex; flex-direction: column; gap: 20px">
+<h2 class="headline-medium" style="margin: 0">Ajoute cet appareil à ton Pocket</h2>
+<ol class="steps">
+<li><span class="num title-small">1</span><span class="tx body-large">Ouvre Pocket sur ton téléphone.</span></li>
+<li><span class="num title-small">2</span><span class="tx body-large">Va dans Réglages › Appareils › Ajouter un appareil.</span></li>
+<li><span class="num title-small">3</span><span class="tx body-large">Scanne ce code.</span></li>
+</ol>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 4px">
+<div class="qrtile" data-theme="light"><svg viewBox="0 0 25 25" width="200" height="200" aria-hidden="true" shape-rendering="crispEdges" style="display:block;fill:var(--ink)"><path d="M0 0h7v1h-7zM10 0h2v1h-2zM15 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h3v1h-3zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h7v1h-7zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM9 3h4v1h-4zM16 3h1v1h-1zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM14 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM11 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h1v1h-1zM11 7h1v1h-1zM16 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h2v1h-2zM14 8h2v1h-2zM19 8h1v1h-1zM23 8h1v1h-1zM0 9h1v1h-1zM2 9h2v1h-2zM5 9h1v1h-1zM9 9h2v1h-2zM12 9h1v1h-1zM14 9h3v1h-3zM18 9h1v1h-1zM20 9h1v1h-1zM22 9h2v1h-2zM0 10h2v1h-2zM3 10h2v1h-2zM6 10h4v1h-4zM12 10h4v1h-4zM22 10h2v1h-2zM0 11h3v1h-3zM4 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM13 11h2v1h-2zM16 11h5v1h-5zM1 12h3v1h-3zM6 12h1v1h-1zM9 12h2v1h-2zM12 12h4v1h-4zM17 12h5v1h-5zM23 12h2v1h-2zM1 13h1v1h-1zM5 13h1v1h-1zM9 13h2v1h-2zM12 13h2v1h-2zM15 13h1v1h-1zM19 13h1v1h-1zM21 13h2v1h-2zM24 13h1v1h-1zM0 14h1v1h-1zM3 14h4v1h-4zM8 14h1v1h-1zM10 14h3v1h-3zM14 14h6v1h-6zM21 14h1v1h-1zM23 14h2v1h-2zM1 15h4v1h-4zM10 15h1v1h-1zM14 15h1v1h-1zM18 15h1v1h-1zM20 15h2v1h-2zM23 15h1v1h-1zM0 16h1v1h-1zM5 16h3v1h-3zM9 16h2v1h-2zM14 16h1v1h-1zM16 16h1v1h-1zM18 16h1v1h-1zM20 16h2v1h-2zM23 16h2v1h-2zM8 17h2v1h-2zM13 17h2v1h-2zM18 17h3v1h-3zM23 17h1v1h-1zM0 18h7v1h-7zM8 18h1v1h-1zM12 18h1v1h-1zM14 18h5v1h-5zM20 18h1v1h-1zM22 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM11 19h3v1h-3zM16 19h1v1h-1zM19 19h1v1h-1zM23 19h1v1h-1zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM8 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM19 20h2v1h-2zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM8 21h1v1h-1zM14 21h1v1h-1zM17 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM24 21h1v1h-1zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM8 22h1v1h-1zM10 22h2v1h-2zM13 22h2v1h-2zM21 22h2v1h-2zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM10 23h1v1h-1zM13 23h1v1h-1zM17 23h6v1h-6zM0 24h7v1h-7zM8 24h1v1h-1zM10 24h2v1h-2zM13 24h1v1h-1zM18 24h1v1h-1zM20 24h1v1h-1zM24 24h1v1h-1z"></path></svg></div>
+<p class="body-medium" style="margin: 0; display: flex; align-items: center; gap: 6px; color: var(--on-surface-variant)"><span class="ms dense" aria-hidden="true">timer</span>Valable 5 minutes</p>
+</div>
+</div>
+<div class="foot" style="justify-content: center"><a class="p-btn text" href="#mots">J’ai mes 12 mots</a></div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Web, J’ai mes 12 mots (same state)</p>
+<div class="wf" style="width: 884px; height: 780px">
+<div class="chrome"><span class="ms dense">lock</span><span class="url body-small">pocket.matthieu-mnz.fr</span></div>
+<div class="whead"><span class="mark" style="width: 18px; height: 20px" aria-hidden="true"><span class="mk brand-shape"></span><span class="hl"></span></span><span class="wm" style="font-size: 24px; line-height: 28px">pocket</span><span class="body-medium" style="margin-left: auto; color: var(--on-surface-variant)">m•••@gmail.com</span></div>
+<div style="width: 640px; margin: 0 auto; padding-top: 32px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 class="headline-large" style="margin: 0">J’ai mes 12 mots</h1>
+<p class="body-medium" style="margin: 0; color: var(--on-surface-variant)">Avec ou sans accents. Les 4 premières lettres suffisent.</p>
+</div>
+<div class="fgrid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px">
+<div class="p-field error"><div class="p-fbox"><label class="p-unit" for="w1">1</label><input id="w1" value="abeil" aria-invalid="true" aria-describedby="w1e" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox"><label class="p-unit" for="w2">2</label><input id="w2" value="gratuit" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox"><label class="p-unit" for="w3">3</label><input id="w3" value="lumière" autocomplete="off"></div></div>
+<span id="w1e" class="p-support err" style="grid-column: 1 / 4; margin-top: -4px"><span class="ms s16" aria-hidden="true">error</span>«&#8239;abeil&#8239;» n’est pas dans la liste.</span>
+<div class="p-field"><div class="p-fbox"><label class="p-unit" for="w4">4</label><input id="w4" value="cactus" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox"><label class="p-unit" for="w5">5</label><input id="w5" value="dormir" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox is-focus"><label class="p-unit" for="w6">6</label><input id="w6" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox"><label class="p-unit" for="w7">7</label><input id="w7" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox"><label class="p-unit" for="w8">8</label><input id="w8" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox"><label class="p-unit" for="w9">9</label><input id="w9" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox"><label class="p-unit" for="w10">10</label><input id="w10" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox"><label class="p-unit" for="w11">11</label><input id="w11" autocomplete="off"></div></div>
+<div class="p-field"><div class="p-fbox"><label class="p-unit" for="w12">12</label><input id="w12" autocomplete="off"></div></div>
+</div>
+<div style="display: flex; justify-content: flex-end; margin-top: 8px"><button class="p-btn primary p-press" disabled>Ouvrir mon budget</button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":2588}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Local-first, the 12 words</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ds/pocket/tokens.css">
+<link rel="stylesheet" href="./ds/pocket/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,ROND@6..144,-10..0,100..110,400..700,0..100&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..500,0..1,-25..0&display=block">
+<style>
+body{margin:0}
+.cap{margin:0;color:var(--on-surface-variant)}
+.col{display:flex;flex-direction:column;gap:12px;flex:none}
+.row{display:flex;gap:40px;align-items:flex-start}
+.ph{width:390px;height:800px;box-sizing:border-box;background:var(--surface);color:var(--on-surface);border-radius:16px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.wf{box-sizing:border-box;border-radius:12px;overflow:hidden;background:var(--surface);color:var(--on-surface);display:flex;flex-direction:column}
+.chrome{height:32px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--surface-container-high);color:var(--on-surface-variant)}
+.url{background:var(--surface);border-radius:var(--corner-full);padding:2px 12px}
+.mark{position:relative;display:inline-block;flex:none}
+.mark .mk{position:absolute;inset:0;background:currentColor}
+.mark .hl{position:absolute;left:6%;right:6%;top:-20%;height:14%;border-radius:var(--corner-full);background:var(--hero-swipe);rotate:-4deg}
+.wm{font-family:var(--font-sans);font-weight:650;font-variation-settings:"ROND" 100, "wdth" 105;letter-spacing:-0.01em}
+.bar{height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px}
+.hdr{height:66px;flex:none;display:flex;align-items:center;gap:6px;padding:0 4px 0 16px}
+.key{width:44px;height:38px;display:grid;place-items:center;border:0;border-radius:var(--corner-medium);background:var(--field);color:var(--on-surface);box-shadow:0 3px 0 0 var(--press-base-key);margin-bottom:3px;padding:0}
+.bnr{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:16px;row-gap:2px;background:var(--surface-container-low);border-radius:var(--corner-large);padding:12px 8px 8px 16px}
+.bnr .act{grid-column:1 / 3;display:flex;justify-content:flex-end}
+.line{display:grid;grid-template-columns:40px minmax(0,1fr) auto;column-gap:16px;row-gap:6px;align-items:center;padding:8px 16px}
+.line .progress{grid-column:2 / 4}
+.dock{position:absolute;left:16px;bottom:16px;width:294px;height:64px;box-sizing:border-box;border-radius:var(--corner-full);background:var(--surface-container);display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 8px;color:var(--on-surface-variant)}
+.pill{display:flex;align-items:center;gap:6px;height:40px;padding:0 16px 0 12px;border-radius:var(--corner-full);background:var(--nav-indicator);color:var(--on-nav-indicator)}
+.addpos{position:absolute;right:16px;bottom:20px}
+.snk{display:flex;align-items:center;gap:8px;background:var(--inverse-surface);color:var(--inverse-on-surface);border-radius:var(--corner-small);padding:14px 16px;box-shadow:var(--elevation-3)}
+.words{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.words li{display:flex;align-items:baseline;gap:6px;height:40px;box-sizing:border-box;padding:8px 10px;border-radius:var(--corner-medium);background:var(--object)}
+.words .n{color:var(--on-surface-variant);font-feature-settings:"tnum";min-width:14px}
+.warn{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--outline);border-radius:var(--corner-medium);padding:12px 16px}
+.foot{margin-top:auto;padding:0 16px 24px;display:flex;align-items:center;gap:8px}
+.kitw{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.kitw li{display:flex;align-items:baseline;gap:12px;height:58px;box-sizing:border-box;padding:0 16px;border:1.5px solid var(--outline);border-radius:var(--corner-medium);align-items:center}
+.kitw .n{color:var(--on-surface-variant);font-size:14px;font-weight:500;min-width:18px;font-feature-settings:"tnum"}
+.kitw .w{font-size:22px;line-height:28px;font-weight:500;letter-spacing:0.04em;font-variation-settings:"wdth" 110}
+.srow{display:flex;align-items:center;gap:16px;padding:12px 16px;min-height:56px;box-sizing:border-box}
+.srow + .srow{border-top:1px solid var(--divider)}
+.srow .tx{flex:1;display:flex;flex-direction:column}
+.side a{display:flex;align-items:center;gap:12px;height:36px;padding:0 12px;border-radius:var(--corner-full);color:var(--on-surface-variant);text-decoration:none}
+.side a[aria-current="page"]{background:var(--nav-indicator);color:var(--on-nav-indicator)}
+</style>
+</helmet>
+<div data-theme="light" style="width: 1840px; height: 2582px; box-sizing: border-box; padding: 48px; background: var(--surface-container-low); color: var(--on-surface); font-family: var(--font-sans); display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 1600px">
+<h1 class="headline-large" style="margin: 0">Local-first. The 12 words</h1>
+<p class="body-large" style="margin: 0; color: var(--on-surface-variant)">Saving the words never blocks setup (decision 7): Home’s banner at priority 0, above every other one, with no close, until three words are typed back or the kit is printed. The screen starts hidden, because it may be opened in public. The words are a numbered 3 × 4 grid read row by row; the warning is an outlined note with a shield, always visible, prominent without red. Verify asks for three words, accent-insensitive, completed from four letters. The kit is a plain A4 page; Réglages keeps the status.</p>
+</div>
+
+<div class="row">
+<div class="col">
+<p class="label-large cap">Android, Home: priority-0 banner</p>
+<div class="ph">
+<div class="hdr">
+<div style="flex: 1; display: flex; flex-direction: column"><span class="headline-small"><span class="title-swipe">Décembre</span></span><span class="body-small" style="color: var(--on-surface-variant)">5 déc. → 4 janv.</span></div>
+<button class="key" aria-label="Mois précédent"><span class="ms">chevron_left</span></button><button class="key" aria-label="Mois suivant"><span class="ms">chevron_right</span></button>
+<button class="p-icon-btn" aria-label="Réglages"><span class="ms">settings</span></button>
+</div>
+<div style="padding: 8px 16px 0">
+<section class="bnr" aria-label="Note tes 12 mots de récupération">
+<span class="ms" style="color: var(--on-surface-variant); margin-top: 2px">key</span>
+<span class="body-large">Note tes 12 mots de récupération</span>
+<span></span><span class="body-medium" style="color: var(--on-surface-variant)">Ils ouvrent ton budget sur un nouvel appareil.</span>
+<div class="act"><button class="p-btn text">Les noter</button></div>
+</section>
+</div>
+<div style="padding: 40px 16px 0">
+<div class="p-pocket p-hero-card on-brand-surface">
+<span class="p-hero-label">Reste à dépenser</span>
+<span class="p-hero-figure"><span class="amount-hero">785</span><span class="amount-hero-cents">,65&nbsp;€</span></span>
+<div class="p-hero-sum"><div><span class="amount-title v">30,21&nbsp;€</span><span class="k">par jour</span></div><div><span class="amount-title v">120,86&nbsp;€</span><span class="k">cette semaine</span></div></div>
+</div>
+</div>
+<p class="title-medium" style="margin: 24px 16px 4px">Dépenses courantes</p>
+<div class="line"><span class="avatar g-menthe"><span class="ms">shopping_cart</span></span><span style="display: flex; flex-direction: column"><span class="body-large">Courses</span><span class="body-small" style="color: var(--on-surface-variant)">Cette semaine</span></span><span style="display: flex; flex-direction: column; align-items: flex-end"><span class="amount-body ink">22,00&nbsp;€</span><span class="body-small pencil">sur 35&nbsp;€</span></span><div class="progress g-menthe"><div class="fill" style="width: 63%"></div></div></div>
+<div class="line"><span class="avatar g-lagon"><span class="ms">local_gas_station</span></span><span class="body-large">Carburant</span><span style="display: flex; flex-direction: column; align-items: flex-end"><span class="amount-body ink">50,00&nbsp;€</span><span class="body-small pencil">sur 80&nbsp;€</span></span><div class="progress g-lagon"><div class="fill" style="width: 62%"></div></div></div>
+<nav class="dock" aria-label="Navigation"><span class="pill"><span class="ms fill">home</span><span class="label-large">Accueil</span></span><span class="ms">receipt_long</span><span class="ms">edit_note</span><span class="ms">account_balance_wallet</span></nav>
+<button class="p-add-btn fab p-press addpos" aria-label="Ajouter une dépense"><span class="ms">add</span></button>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android, hidden (opened from the banner)</p>
+<div class="ph">
+<div class="bar"><button class="p-icon-btn" aria-label="Retour" style="color: var(--on-surface)"><span class="ms">arrow_back</span></button></div>
+<div style="padding: 0 16px; display: flex; flex-direction: column; gap: 16px">
+<h2 class="headline-medium" style="margin: 0">Tes 12 mots de récupération</h2>
+<p class="body-large" style="margin: 0">Écris-les sur papier, dans l’ordre. Avec ton compte Google, ils ouvrent ton budget sur un nouvel appareil.</p>
+<div style="height: 184px; border-radius: var(--corner-large); background: var(--surface-container-high); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px">
+<span class="ms" style="color: var(--on-surface-variant)">visibility_off</span>
+<span class="title-medium">Personne ne regarde&#8239;?</span>
+<button class="p-btn tonal" style="margin-top: 8px"><span class="ms">visibility</span>Afficher les mots</button>
+</div>
+<div class="warn"><span class="ms fill" style="color: var(--on-surface)">shield</span><span class="body-large" style="font-weight: 500">Sans ces mots, personne ne pourra récupérer tes données, même pas nous.</span></div>
+<p class="body-medium" style="margin: 0; color: var(--on-surface-variant)">Pas de capture d’écran ni de note dans le téléphone&nbsp;: si tu le perds, tu perds aussi les mots.</p>
+<button class="p-btn secondary full p-press"><span class="ms">print</span>Imprimer le kit de récupération</button>
+</div>
+<div class="foot"><button class="p-btn primary medium full p-press" disabled>Je les ai notés</button></div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android, revealed (setup: with Plus tard)</p>
+<div class="ph">
+<div style="height: 40px; flex: none"></div>
+<div style="padding: 0 16px; display: flex; flex-direction: column; gap: 16px">
+<h2 class="headline-medium" style="margin: 0">Tes 12 mots de récupération</h2>
+<p class="body-large" style="margin: 0">Écris-les sur papier, dans l’ordre. Avec ton compte Google, ils ouvrent ton budget sur un nouvel appareil.</p>
+<ol class="words" aria-label="Tes 12 mots">
+<li><span class="n label-medium">1</span><span class="title-medium">abeille</span></li>
+<li><span class="n label-medium">2</span><span class="title-medium">gratuit</span></li>
+<li><span class="n label-medium">3</span><span class="title-medium">lumière</span></li>
+<li><span class="n label-medium">4</span><span class="title-medium">cactus</span></li>
+<li><span class="n label-medium">5</span><span class="title-medium">dormir</span></li>
+<li><span class="n label-medium">6</span><span class="title-medium">épine</span></li>
+<li><span class="n label-medium">7</span><span class="title-medium">horloge</span></li>
+<li><span class="n label-medium">8</span><span class="title-medium">lanterne</span></li>
+<li><span class="n label-medium">9</span><span class="title-medium">opaque</span></li>
+<li><span class="n label-medium">10</span><span class="title-medium">rivière</span></li>
+<li><span class="n label-medium">11</span><span class="title-medium">sabot</span></li>
+<li><span class="n label-medium">12</span><span class="title-medium">vortex</span></li>
+</ol>
+<div class="warn"><span class="ms fill" style="color: var(--on-surface)">shield</span><span class="body-large" style="font-weight: 500">Sans ces mots, personne ne pourra récupérer tes données, même pas nous.</span></div>
+<p class="body-medium" style="margin: 0; color: var(--on-surface-variant)">Pas de capture d’écran ni de note dans le téléphone&nbsp;: si tu le perds, tu perds aussi les mots.</p>
+<button class="p-btn secondary full p-press"><span class="ms">print</span>Imprimer le kit de récupération</button>
+</div>
+<div class="foot"><button class="p-btn text">Plus tard</button><button class="p-btn primary medium p-press" style="flex: 1">Je les ai notés</button></div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android, revealed, dark (from the banner)</p>
+<div class="ph" data-theme="dark">
+<div class="bar"><button class="p-icon-btn" aria-label="Retour" style="color: var(--on-surface)"><span class="ms">arrow_back</span></button></div>
+<div style="padding: 0 16px; display: flex; flex-direction: column; gap: 16px">
+<h2 class="headline-medium" style="margin: 0">Tes 12 mots de récupération</h2>
+<p class="body-large" style="margin: 0">Écris-les sur papier, dans l’ordre. Avec ton compte Google, ils ouvrent ton budget sur un nouvel appareil.</p>
+<ol class="words" aria-label="Tes 12 mots">
+<li><span class="n label-medium">1</span><span class="title-medium">abeille</span></li>
+<li><span class="n label-medium">2</span><span class="title-medium">gratuit</span></li>
+<li><span class="n label-medium">3</span><span class="title-medium">lumière</span></li>
+<li><span class="n label-medium">4</span><span class="title-medium">cactus</span></li>
+<li><span class="n label-medium">5</span><span class="title-medium">dormir</span></li>
+<li><span class="n label-medium">6</span><span class="title-medium">épine</span></li>
+<li><span class="n label-medium">7</span><span class="title-medium">horloge</span></li>
+<li><span class="n label-medium">8</span><span class="title-medium">lanterne</span></li>
+<li><span class="n label-medium">9</span><span class="title-medium">opaque</span></li>
+<li><span class="n label-medium">10</span><span class="title-medium">rivière</span></li>
+<li><span class="n label-medium">11</span><span class="title-medium">sabot</span></li>
+<li><span class="n label-medium">12</span><span class="title-medium">vortex</span></li>
+</ol>
+<div class="warn"><span class="ms fill" style="color: var(--on-surface)">shield</span><span class="body-large" style="font-weight: 500">Sans ces mots, personne ne pourra récupérer tes données, même pas nous.</span></div>
+<p class="body-medium" style="margin: 0; color: var(--on-surface-variant)">Pas de capture d’écran ni de note dans le téléphone&nbsp;: si tu le perds, tu perds aussi les mots.</p>
+<button class="p-btn secondary full p-press"><span class="ms">print</span>Imprimer le kit de récupération</button>
+</div>
+<div class="foot"><button class="p-btn primary medium full p-press">Je les ai notés</button></div>
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="col" style="width: 700px">
+<p class="label-large cap">The recovery kit, printed (A4, 595 × 842 pt shown at 700 px)</p>
+<div data-theme="light" style="width: 700px; height: 990px; box-sizing: border-box; background: var(--surface-container-lowest); color: var(--on-surface); box-shadow: var(--elevation-2); padding: 64px 56px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; align-items: center; gap: 8px; color: var(--primary)"><span class="mark" style="width: 20px; height: 23px" aria-hidden="true"><span class="mk brand-shape"></span><span class="hl"></span></span><span class="wm" style="font-size: 26px; line-height: 28px">pocket</span></div>
+<h2 class="headline-large" style="margin: 0">Kit de récupération Pocket</h2>
+<dl style="margin: 0; display: grid; grid-template-columns: 160px 1fr; row-gap: 8px; column-gap: 16px; align-items: baseline">
+<dt class="label-large" style="color: var(--on-surface-variant)">Compte Google</dt><dd class="body-large" style="margin: 0">m•••@gmail.com</dd>
+</dl>
+<p class="body-large" style="margin: -16px 0 0">Créé le 11 décembre 2026</p>
+<div style="display: flex; flex-direction: column; gap: 16px; margin-top: 8px">
+<h3 class="title-large" style="margin: 0">Tes 12 mots</h3>
+<ol class="kitw">
+<li><span class="n">1</span><span class="w">abeille</span></li>
+<li><span class="n">2</span><span class="w">gratuit</span></li>
+<li><span class="n">3</span><span class="w">lumière</span></li>
+<li><span class="n">4</span><span class="w">cactus</span></li>
+<li><span class="n">5</span><span class="w">dormir</span></li>
+<li><span class="n">6</span><span class="w">épine</span></li>
+<li><span class="n">7</span><span class="w">horloge</span></li>
+<li><span class="n">8</span><span class="w">lanterne</span></li>
+<li><span class="n">9</span><span class="w">opaque</span></li>
+<li><span class="n">10</span><span class="w">rivière</span></li>
+<li><span class="n">11</span><span class="w">sabot</span></li>
+<li><span class="n">12</span><span class="w">vortex</span></li>
+</ol>
+</div>
+<p class="body-large" style="margin: 8px 0 0">Pour retrouver ton budget&nbsp;: installe Pocket, connecte-toi avec ce compte Google, puis choisis «&#8239;J’ai mes 12 mots&#8239;».</p>
+<p class="body-large" style="margin: 0; padding-top: 20px; border-top: 1.5px dashed var(--outline); display: flex; gap: 12px; align-items: flex-start"><span class="ms" aria-hidden="true">shield</span><span>Range cette feuille avec tes papiers importants. Avec ces mots et ton compte Google, on peut lire ton budget.</span></p>
+</div>
+<div style="display: flex; gap: 24px; align-items: flex-start; margin-top: 12px">
+<div class="col">
+<p class="label-large cap">Android, Réglages: status row</p>
+<div class="ph" style="height: 392px">
+<div class="bar"><button class="p-icon-btn" aria-label="Retour" style="color: var(--on-surface)"><span class="ms">arrow_back</span></button><span class="title-large">Réglages</span></div>
+<p class="title-small" style="margin: 8px 16px 8px; color: var(--on-surface-variant)">Synchronisation</p>
+<div style="margin: 0 16px; border-radius: var(--corner-large); background: var(--surface-container-low)">
+<div class="srow"><span class="tx"><span class="body-large">Synchroniser mes appareils</span><span class="body-medium" style="color: var(--on-surface-variant)">Chiffrée de bout en bout · à jour</span></span><span class="p-switch on" role="switch" aria-checked="true" aria-label="Synchroniser mes appareils"><span class="ms">check</span></span></div>
+<div class="srow"><span class="tx"><span class="body-large">Appareils</span><span class="body-medium" style="color: var(--on-surface-variant)">3</span></span></div>
+<div class="srow"><span class="tx"><span class="body-large">Mots de récupération</span><span class="body-medium" style="color: var(--on-surface); font-weight: 500">Pas encore notés</span></span></div>
+<div class="srow"><span class="tx"><span class="body-large">Changer mes mots de récupération</span></span></div>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; width: 286px; padding-top: 32px">
+<p class="body-medium cap">The status reads in ink, weight 500, not in a warning colour: the banner on Home already does the asking. Once checked it reads <i>Vérifiés</i> in the usual meta colour.</p>
+<p class="body-medium cap">Tapping the row opens the same screen as the banner, hidden first. <i>Changer mes mots de récupération</i> asks <i>Changer tes 12 mots&#8239;?</i> first.</p>
+<p class="body-medium cap">The kit prints in black on white whatever the theme; the words sit in large boxes, wide-set, so a 3 and an 8 or an é and an e can’t be confused.</p>
+</div>
+</div>
+</div>
+
+<div class="col" style="width: 1004px">
+<p class="label-large cap">Web, Home: the same banner, full width</p>
+<div class="wf" style="width: 1004px; height: 560px">
+<div class="chrome"><span class="ms dense">lock</span><span class="url body-small">pocket.matthieu-mnz.fr</span></div>
+<div style="flex: 1; display: flex; min-height: 0">
+<nav class="side" aria-label="Navigation" style="width: 248px; flex: none; box-sizing: border-box; background: var(--surface-container-low); padding: 16px 12px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 8px; color: var(--primary); padding: 4px 12px 0"><span class="mark" style="width: 18px; height: 20px" aria-hidden="true"><span class="mk brand-shape"></span><span class="hl"></span></span><span class="wm" style="font-size: 24px; line-height: 28px">pocket</span></div>
+<div style="padding: 28px 0 16px"><button class="p-add-btn sidebar p-press"><span class="ms">add</span>Ajouter</button></div>
+<a class="label-large" href="#" aria-current="page"><span class="ms fill">home</span>Accueil</a>
+<a class="label-large" href="#"><span class="ms">receipt_long</span>Activité</a>
+<a class="label-large" href="#"><span class="ms">edit_note</span>Plan</a>
+<a class="label-large" href="#"><span class="ms">event_upcoming</span>À venir</a>
+<a class="label-large" href="#"><span class="ms">account_balance_wallet</span>Comptes</a>
+<a class="label-large" href="#"><span class="ms">bar_chart</span>Rapports</a>
+<a class="label-large" href="#"><span class="ms">autorenew</span>Abonnements</a>
+<a class="label-large" href="#" style="margin-top: auto"><span class="ms">settings</span>Réglages</a>
+</nav>
+<main style="flex: 1; min-width: 0; padding: 28px 32px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: center; gap: 6px"><div style="flex: 1; display: flex; flex-direction: column"><span class="headline-large"><span class="title-swipe">Décembre</span></span><span class="body-medium" style="color: var(--on-surface-variant)">5 déc. → 4 janv.</span></div><button class="key" aria-label="Mois précédent"><span class="ms">chevron_left</span></button><button class="key" aria-label="Mois suivant"><span class="ms">chevron_right</span></button></div>
+<section aria-label="Note tes 12 mots de récupération" style="display: flex; align-items: center; gap: 16px; background: var(--surface-container-low); border-radius: var(--corner-large); padding: 12px 8px 12px 16px">
+<span class="ms" style="color: var(--on-surface-variant)">key</span>
+<span style="flex: 1; display: flex; flex-direction: column"><span class="body-large">Note tes 12 mots de récupération</span><span class="body-medium" style="color: var(--on-surface-variant)">Ils ouvrent ton budget sur un nouvel appareil.</span></span>
+<button class="p-btn text">Les noter</button>
+</section>
+<div class="p-pocket p-hero-card web on-brand-surface" style="max-width: 640px; box-sizing: border-box; margin-top: 12px">
+<span class="p-hero-label">Reste à dépenser</span>
+<span class="p-hero-figure"><span class="amount-hero-web">785</span><span class="amount-hero-cents-web">,65&nbsp;€</span></span>
+<div class="p-hero-sum"><div><span class="amount-title v">30,21&nbsp;€</span><span class="k">par jour</span></div><div><span class="amount-title v">120,86&nbsp;€</span><span class="k">cette semaine</span></div></div>
+</div>
+</main>
+</div>
+</div>
+
+<div style="display: flex; gap: 40px; align-items: flex-start; margin-top: 12px">
+<div class="col">
+<p class="label-large cap">Android, verify three words</p>
+<div class="ph">
+<div class="bar"><button class="p-icon-btn" aria-label="Retour" style="color: var(--on-surface)"><span class="ms">arrow_back</span></button></div>
+<div style="padding: 0 16px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 class="headline-medium" style="margin: 0">Vérifions trois mots</h2>
+<p class="body-medium" style="margin: 0; color: var(--on-surface-variant)">Avec ou sans accents. Les 4 premières lettres suffisent.</p>
+</div>
+<div class="p-field"><label class="p-lab" for="v3">Mot n°&nbsp;3</label><div class="p-fbox"><input id="v3" value="lumière" autocomplete="off"><span class="ms" style="color: var(--primary)">check</span></div></div>
+<div class="p-field error"><label class="p-lab" for="v7">Mot n°&nbsp;7</label><div class="p-fbox"><input id="v7" value="lanterne" aria-invalid="true" aria-describedby="v7e" autocomplete="off"><span class="ms p-err-ic">error</span></div><span class="p-support err" id="v7e">Ce n’est pas le mot n°&nbsp;7.</span></div>
+<div class="p-field is-focus"><label class="p-lab" for="v11">Mot n°&nbsp;11</label><div class="p-fbox is-focus"><input id="v11" autocomplete="off"></div></div>
+</div>
+<div class="foot"><button class="p-btn text">Revoir les mots</button><button class="p-btn primary medium p-press" style="flex: 1">Vérifier</button></div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android, after Vérifier: snackbar on Home</p>
+<div class="ph">
+<div class="hdr">
+<div style="flex: 1; display: flex; flex-direction: column"><span class="headline-small"><span class="title-swipe">Décembre</span></span><span class="body-small" style="color: var(--on-surface-variant)">5 déc. → 4 janv.</span></div>
+<button class="key" aria-label="Mois précédent"><span class="ms">chevron_left</span></button><button class="key" aria-label="Mois suivant"><span class="ms">chevron_right</span></button>
+<button class="p-icon-btn" aria-label="Réglages"><span class="ms">settings</span></button>
+</div>
+<div style="padding: 40px 16px 0">
+<div class="p-pocket p-hero-card on-brand-surface">
+<span class="p-hero-label">Reste à dépenser</span>
+<span class="p-hero-figure"><span class="amount-hero">785</span><span class="amount-hero-cents">,65&nbsp;€</span></span>
+<div class="p-hero-sum"><div><span class="amount-title v">30,21&nbsp;€</span><span class="k">par jour</span></div><div><span class="amount-title v">120,86&nbsp;€</span><span class="k">cette semaine</span></div></div>
+</div>
+</div>
+<p class="title-medium" style="margin: 24px 16px 4px">Dépenses courantes</p>
+<div class="line"><span class="avatar g-menthe"><span class="ms">shopping_cart</span></span><span style="display: flex; flex-direction: column"><span class="body-large">Courses</span><span class="body-small" style="color: var(--on-surface-variant)">Cette semaine</span></span><span style="display: flex; flex-direction: column; align-items: flex-end"><span class="amount-body ink">22,00&nbsp;€</span><span class="body-small pencil">sur 35&nbsp;€</span></span><div class="progress g-menthe"><div class="fill" style="width: 63%"></div></div></div>
+<div class="line"><span class="avatar g-lagon"><span class="ms">local_gas_station</span></span><span class="body-large">Carburant</span><span style="display: flex; flex-direction: column; align-items: flex-end"><span class="amount-body ink">50,00&nbsp;€</span><span class="body-small pencil">sur 80&nbsp;€</span></span><div class="progress g-lagon"><div class="fill" style="width: 62%"></div></div></div>
+<div class="line"><span class="avatar g-cacao"><span class="ms">pets</span></span><span class="body-large">Animaux</span><span style="display: flex; flex-direction: column; align-items: flex-end"><span class="amount-body ink">12,90&nbsp;€</span><span class="body-small pencil">sur 40&nbsp;€</span></span><div class="progress g-cacao"><div class="fill" style="width: 32%"></div></div></div>
+<div class="snk" role="status" style="position: absolute; left: 16px; right: 16px; bottom: 88px"><span class="body-medium">Mots de récupération vérifiés</span></div>
+<nav class="dock" aria-label="Navigation"><span class="pill"><span class="ms fill">home</span><span class="label-large">Accueil</span></span><span class="ms">receipt_long</span><span class="ms">edit_note</span><span class="ms">account_balance_wallet</span></nav>
+<button class="p-add-btn fab p-press addpos" aria-label="Ajouter une dépense"><span class="ms">add</span></button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":2582}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

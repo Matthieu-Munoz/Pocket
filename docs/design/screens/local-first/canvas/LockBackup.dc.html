@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Local-first, app lock, backups, signing out</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ds/pocket/tokens.css">
+<link rel="stylesheet" href="./ds/pocket/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,ROND@6..144,-10..0,100..110,400..700,0..100&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..500,0..1,-25..0&display=block">
+<style>
+body{margin:0}
+.cap{margin:0;color:var(--on-surface-variant)}
+.col{display:flex;flex-direction:column;gap:12px;width:390px}
+.scr{width:390px;height:780px;box-sizing:border-box;background:var(--surface);color:var(--on-surface);border-radius:16px;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.crop{width:390px;box-sizing:border-box;background:var(--surface);color:var(--on-surface);border-radius:16px;position:relative;overflow:hidden}
+.abar{height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8px}
+.sec{margin:0;padding:16px 16px 8px}
+.blk{margin:0 16px;background:var(--surface-container-low);border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:16px;padding:12px 16px;min-height:56px;box-sizing:border-box}
+.row + .row{border-top:1px solid var(--outline-variant)}
+.row .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.row > .ms{color:var(--on-surface-variant)}
+.foot{margin-top:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.scrim{position:absolute;inset:0;background:color-mix(in srgb, var(--scrim) 32%, transparent)}
+.dlg{position:absolute;left:32px;right:32px;top:50%;translate:0 -50%;background:var(--surface-container-high);color:var(--on-surface);border-radius:28px;padding:24px;box-shadow:var(--elevation-3);display:flex;flex-direction:column;gap:16px}
+.dlg h3{margin:0}
+.dlg p{margin:0;color:var(--on-surface-variant)}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.snk{display:flex;align-items:center;gap:8px;background:var(--inverse-surface);color:var(--inverse-on-surface);border-radius:8px;padding:14px 16px;box-shadow:var(--elevation-3)}
+.lock{background:var(--brand);color:var(--on-brand);align-items:center;justify-content:center;gap:24px}
+.lockmark{position:relative;--g-f:var(--on-brand);--g-onf:var(--brand)}
+.lockmark::before{content:"";position:absolute;left:4%;right:4%;top:-14px;height:10px;border-radius:var(--corner-full);background:var(--hero-swipe);rotate:-4deg}
+.bio{position:absolute;left:8px;right:8px;bottom:8px;background:var(--surface-container-high);color:var(--on-surface);border-radius:28px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:16px;box-shadow:var(--elevation-3)}
+.inp{border:0;background:transparent;outline:none;font:inherit;color:inherit;width:100%;min-width:0;padding:0}
+.words{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.words .p-fbox{padding:0 12px;gap:8px;min-width:0}
+.words label{width:18px;flex:none;color:var(--on-surface-variant);font-size:12px;line-height:16px;font-weight:500}
+.step{display:flex;align-items:center;gap:12px}
+.num{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--primary);color:var(--on-primary);font-size:12px;font-weight:600}
+.file{display:flex;align-items:center;gap:8px;background:var(--surface-container-low);border-radius:12px;padding:10px 12px;margin-left:36px}
+.file .ms{color:var(--on-surface-variant)}
+.choice{border-radius:16px;padding:16px;display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:16px;row-gap:2px;align-items:center}
+.choice > .tx2{grid-column:2}
+.saf{background:var(--surface-container);color:var(--on-surface)}
+.note{margin:0;color:var(--on-surface-variant)}
+</style>
+</helmet>
+<div data-theme="light" style="width: 1840px; box-sizing: border-box; padding: 48px; background: var(--surface-container-low); color: var(--on-surface); font-family: var(--font-sans); display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 1180px">
+<h1 class="headline-large" style="margin: 0">App lock, backups, signing out</h1>
+<p class="body-large" style="margin: 0; color: var(--on-surface-variant)">The lock is a setting, off by default, in its own <i>Sécurité</i> section; locked, Pocket shows only the brand surface and its pocket, with an on-brand text button, never a pill on the blue. With sync off the encrypted backup is offered where it matters: in Réglages, as an outlined block on the close’s last step above <i>Clôturer novembre</i>, and before anything that would erase the only copy. Restoring reuses the 12-word entry. Destructive dialog actions are error-coloured text; erasing the only copy also asks for a typed word.</p>
+</div>
+
+<div style="display: flex; gap: 48px; align-items: flex-start">
+<div class="col">
+<p class="label-large cap">App lock: Réglages (sync off), the lock switched on</p>
+<div class="scr">
+<div class="abar"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button><span class="title-large">Réglages</span></div>
+<h2 class="title-small sec">Synchronisation</h2>
+<div class="blk">
+<div class="row"><div class="tx"><span class="body-large">Synchroniser mes appareils</span><span class="body-medium meta">Ton budget est seulement sur ce téléphone.</span></div><span class="p-switch" role="switch" aria-checked="false" aria-label="Synchroniser mes appareils"><span class="ms">check</span></span></div>
+<div class="row"><div class="tx"><span class="body-large">Sauvegarde chiffrée</span><span class="body-medium meta">Dernière&nbsp;: le 1er&nbsp;déc.</span></div></div>
+<div class="row"><span class="ms">save</span><span class="body-large">Sauvegarder maintenant</span></div>
+<div class="row"><span class="ms">settings_backup_restore</span><span class="body-large">Restaurer une sauvegarde</span></div>
+</div>
+<h2 class="title-small sec">Sécurité</h2>
+<div class="blk">
+<div class="row"><div class="tx"><span class="body-large">Verrouiller Pocket</span><span class="body-medium meta">Empreinte ou code du téléphone, à l’ouverture et après 5&nbsp;minutes sans Pocket.</span></div><span class="p-switch on" role="switch" aria-checked="true" aria-label="Verrouiller Pocket"><span class="ms">check</span></span></div>
+</div>
+<h2 class="title-small sec">Mes données</h2>
+<div class="blk">
+<div class="row"><span class="ms">download</span><span class="body-large">Exporter en CSV</span></div>
+<div class="row"><span class="ms">download</span><span class="body-large">Exporter en JSON</span></div>
+<div class="row" style="min-height: 0; padding-top: 8px; padding-bottom: 12px; border-top: 0"><span class="ms s16" style="font-size: 18px">visibility</span><span class="body-medium meta">Ce fichier est lisible par qui l’ouvre.</span></div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">The phone has no screen lock</p>
+<div class="crop" style="height: 262px">
+<h2 class="title-small sec">Sécurité</h2>
+<div class="blk">
+<div class="row" style="align-items: flex-start"><span class="ms">info</span><div class="tx" style="gap: 4px"><span class="body-medium">Ajoute d’abord un verrouillage d’écran à ton téléphone.</span><span style="margin-left: -12px"><button class="p-btn text">Ouvrir les réglages</button></span></div></div>
+<div class="row"><div class="tx"><span class="body-large">Verrouiller Pocket</span><span class="body-medium meta">Empreinte ou code du téléphone, à l’ouverture et après 5&nbsp;minutes sans Pocket.</span></div><span class="p-switch dis" role="switch" aria-checked="false" aria-disabled="true" aria-label="Verrouiller Pocket"><span class="ms">check</span></span></div>
+</div>
+</div>
+<p class="label-large cap" style="margin-top: 12px">Signing out starts here (Réglages, further down)</p>
+<div class="crop" style="height: 254px">
+<h2 class="title-small sec">Compte Google</h2>
+<div class="blk">
+<div class="row"><span class="ms">logout</span><span class="body-large">Se déconnecter</span></div>
+<div class="row"><span class="ms">devices</span><span class="body-large">Se déconnecter partout</span></div>
+<div class="row"><span class="ms">person_remove</span><span class="body-large">Supprimer mon compte</span></div>
+</div>
+</div>
+<p class="body-medium note" style="margin-top: 12px">Without a screen lock the switch is disabled and the row above it says why, as the notifications row does. The lock gates screens, not the key: a new fingerprint never loses data.</p>
+</div>
+
+<div class="col">
+<p class="label-large cap">Locked, with the system prompt over it</p>
+<div class="scr lock">
+<div class="p-empty-pocket lockmark" aria-hidden="true"><span class="ms">lock</span></div>
+<h2 class="headline-small" style="margin: 0">Pocket est verrouillé</h2>
+<button class="p-btn text on-brand"><span class="ms">fingerprint</span>Déverrouiller</button>
+<div class="scrim"></div>
+<div class="bio" role="dialog" aria-labelledby="lb-bio-t">
+<h3 id="lb-bio-t" class="title-large" style="margin: 8px 0 0; align-self: flex-start">Déverrouiller Pocket</h3>
+<span class="ms" style="font-size: 64px; --_iopsz: 48; color: var(--primary); margin: 24px 0">fingerprint</span>
+<div style="align-self: stretch; display: flex"><button class="p-btn text">Annuler</button></div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Locked, dark (the app switcher shows this too)</p>
+<div class="scr lock" data-theme="dark">
+<div class="p-empty-pocket lockmark" aria-hidden="true"><span class="ms">lock</span></div>
+<h2 class="headline-small" style="margin: 0">Pocket est verrouillé</h2>
+<button class="p-btn text on-brand"><span class="ms">fingerprint</span>Déverrouiller</button>
+</div>
+</div>
+</div>
+
+<div style="display: flex; gap: 48px; align-items: flex-start">
+<div class="col">
+<p class="label-large cap">Backups: the close’s last step, sync off</p>
+<div class="scr">
+<div class="abar"><button class="p-icon-btn" aria-label="Retour"><span class="ms">arrow_back</span></button><div style="display: flex; flex-direction: column"><span class="title-large">Clôture de novembre</span><span class="label-medium meta">Étape 3 sur 3</span></div></div>
+<div style="padding: 16px 24px 0; display: flex; flex-direction: column; gap: 4px">
+<span class="label-large">Reste du mois</span>
+<span class="amount-display ink">126,40&nbsp;€</span>
+<h2 class="title-medium" style="margin: 20px 0 8px">Que faire des 126,40&nbsp;€&#8239;?</h2>
+<div class="choice" style="background: var(--secondary-container); color: var(--on-secondary-container)"><span class="p-radio on" role="radio" aria-checked="true"></span><span class="body-large">Garder pour décembre</span><span class="body-medium tx2">126,40&nbsp;€ de plus à dépenser en décembre.</span></div>
+<div class="choice" style="background: var(--object); border: 1px solid var(--outline-variant); margin-top: 8px"><span class="p-radio" role="radio" aria-checked="false"></span><span class="body-large">Mettre dans une poche</span><span class="body-medium meta tx2">Un virement à faire du compte courant vers la poche.</span></div>
+<div style="margin-top: 24px; border: 1px solid var(--outline-variant); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+<div style="display: flex; gap: 12px; align-items: center"><span class="ms" style="color: var(--on-surface-variant)">save</span><span class="body-medium">Dernière sauvegarde&nbsp;: il y a 34&nbsp;jours.</span></div>
+<button class="p-btn tonal">Sauvegarder maintenant</button>
+</div>
+</div>
+<div class="foot"><button class="p-btn primary medium full p-press">Clôturer novembre</button></div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android’s own save dialog, the name filled in (system UI)</p>
+<div class="crop saf" style="height: 470px; display: flex; flex-direction: column">
+<div class="abar" style="gap: 12px"><span class="p-icon-btn" aria-hidden="true"><span class="ms">menu</span></span><span class="title-large">Téléchargements</span></div>
+<div style="padding: 8px 16px; display: flex; flex-direction: column; gap: 4px">
+<div class="row" style="padding: 8px 8px"><span class="ms">draft</span><span class="body-large">pocket-2026-11-04.pocket</span></div>
+<div class="row" style="padding: 8px 8px"><span class="ms">draft</span><span class="body-large">pocket-export-2026-12-07.json</span></div>
+</div>
+<div style="margin-top: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; align-items: flex-end; background: var(--surface-container-high)">
+<div class="p-fbox is-focus" style="align-self: stretch; min-height: 48px"><span class="ms" style="font-size: 20px" aria-hidden="true">draft</span><input id="lb-saf" class="inp" type="text" value="pocket-2026-12-11.pocket" aria-label="Nom du fichier"></div>
+<button class="p-btn primary">Enregistrer</button>
+</div>
+</div>
+<p class="label-large cap" style="margin-top: 12px">Back on the close: the snackbar</p>
+<div class="crop" style="height: 170px; display: flex; flex-direction: column; justify-content: flex-end">
+<div style="padding: 0 16px 8px"><div class="snk" role="status"><span class="body-medium">Sauvegarde enregistrée</span></div></div>
+<div class="foot" style="padding-top: 8px"><button class="p-btn primary medium full p-press">Clôturer novembre</button></div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Restaurer une sauvegarde: file chosen, the 12 words</p>
+<div class="scr">
+<div class="abar"><button class="p-icon-btn" aria-label="Fermer"><span class="ms">close</span></button><span class="title-large">Restaurer une sauvegarde</span></div>
+<div style="padding: 16px 24px 0; display: flex; flex-direction: column; gap: 12px">
+<div class="step"><span class="ms fill" style="color: var(--primary); --_fill: 1">check_circle</span><span class="title-medium">Choisis le fichier .pocket</span></div>
+<div class="file"><span class="ms">draft</span><span class="body-medium">pocket-2026-12-11.pocket</span></div>
+<div class="step" style="margin-top: 16px"><span class="num" style="margin: 0 0 0 0">2</span><span class="title-medium">J’ai mes 12 mots</span></div>
+<p class="body-small meta" style="margin: -4px 0 4px 36px">Avec ou sans accents. Les 4&nbsp;premières lettres suffisent.</p>
+<div class="words">
+<div class="p-fbox dense"><label for="lb-w1">1</label><input id="lb-w1" class="inp" value="abeille"></div>
+<div class="p-fbox dense"><label for="lb-w2">2</label><input id="lb-w2" class="inp" value="bambou"></div>
+<div class="p-fbox dense"><label for="lb-w3">3</label><input id="lb-w3" class="inp" value="cabane"></div>
+<div class="p-fbox dense"><label for="lb-w4">4</label><input id="lb-w4" class="inp" value="dauphin"></div>
+<div class="p-fbox dense"><label for="lb-w5">5</label><input id="lb-w5" class="inp" value="écureuil"></div>
+<div class="p-fbox dense"><label for="lb-w6">6</label><input id="lb-w6" class="inp" value="fusée"></div>
+<div class="p-fbox dense"><label for="lb-w7">7</label><input id="lb-w7" class="inp" value="girafe"></div>
+<div class="p-fbox dense is-focus"><label for="lb-w8">8</label><input id="lb-w8" class="inp" value="mar"></div>
+<div class="p-fbox dense"><label for="lb-w9">9</label><input id="lb-w9" class="inp" value=""></div>
+<div class="p-fbox dense"><label for="lb-w10">10</label><input id="lb-w10" class="inp" value=""></div>
+<div class="p-fbox dense"><label for="lb-w11">11</label><input id="lb-w11" class="inp" value=""></div>
+<div class="p-fbox dense"><label for="lb-w12">12</label><input id="lb-w12" class="inp" value=""></div>
+</div>
+</div>
+<div class="foot"><button class="p-btn primary medium full p-press">Ouvrir mon budget</button></div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Restoring</p>
+<div class="crop" style="height: 214px; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 0 32px">
+<span class="body-large">Restauration… 42&#8239;%</span>
+<div class="progress" role="progressbar" aria-valuenow="42" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width: 42%"></div></div>
+</div>
+<p class="label-large cap" style="margin-top: 12px">Error: the file is not a backup (here, the plain export)</p>
+<div class="crop" style="height: 178px; padding: 24px 24px 0; display: flex; flex-direction: column; gap: 12px">
+<div class="step"><span class="num">1</span><span class="title-medium">Choisis le fichier .pocket</span></div>
+<div class="file" style="box-shadow: inset 0 0 0 1.5px var(--error)"><span class="ms">draft</span><span class="body-medium">pocket-export-2026-12-07.json</span></div>
+<p class="p-support err" style="margin: 0 0 0 36px"><span class="ms" style="font-size: 16px">error</span>Ce fichier n’est pas une sauvegarde Pocket.</p>
+</div>
+<p class="label-large cap" style="margin-top: 12px">Error: the words don’t open this file</p>
+<div class="crop" style="height: 240px; display: flex; flex-direction: column">
+<div style="padding: 16px 24px 0; display: flex; flex-direction: column; gap: 12px">
+<div class="words">
+<div class="p-fbox dense"><label for="lb-e9">9</label><input id="lb-e9" class="inp" value="pinceau"></div>
+<div class="p-fbox dense"><label for="lb-e10">10</label><input id="lb-e10" class="inp" value="tulipe"></div>
+<div class="p-fbox dense"><label for="lb-e11">11</label><input id="lb-e11" class="inp" value="marmotte"></div>
+<div class="p-fbox dense"><label for="lb-e12">12</label><input id="lb-e12" class="inp" value="glacier"></div>
+</div>
+<p class="p-support err" style="margin: 0"><span class="ms" style="font-size: 16px">error</span>Ces mots n’ouvrent pas cette sauvegarde.</p>
+</div>
+<div class="foot"><button class="p-btn primary medium full p-press">Ouvrir mon budget</button></div>
+</div>
+</div>
+</div>
+
+<div style="display: flex; gap: 48px; align-items: flex-start">
+<div class="col">
+<p class="label-large cap">Signing out, sync on</p>
+<div class="crop" style="height: 470px">
+<h2 class="title-small sec">Compte Google</h2>
+<div class="blk"><div class="row"><span class="ms">logout</span><span class="body-large">Se déconnecter</span></div><div class="row"><span class="ms">devices</span><span class="body-large">Se déconnecter partout</span></div></div>
+<div class="scrim"></div>
+<div class="dlg" role="alertdialog" aria-labelledby="lb-d1-t">
+<h3 id="lb-d1-t" class="headline-small">Se déconnecter&#8239;?</h3>
+<p class="body-medium">Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.</p>
+<div class="acts"><button class="p-btn text">Annuler</button><button class="p-btn text">Se déconnecter</button></div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Signing out, sync on, with unsent changes</p>
+<div class="crop" style="height: 470px">
+<h2 class="title-small sec">Compte Google</h2>
+<div class="blk"><div class="row"><span class="ms">logout</span><span class="body-large">Se déconnecter</span></div><div class="row"><span class="ms">devices</span><span class="body-large">Se déconnecter partout</span></div></div>
+<div class="scrim"></div>
+<div class="dlg" role="alertdialog" aria-labelledby="lb-d2-t">
+<h3 id="lb-d2-t" class="headline-small">Se déconnecter&#8239;?</h3>
+<p class="body-medium">Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.</p>
+<p class="body-medium" style="color: var(--on-surface)">3&nbsp;modifications ne sont pas encore envoyées. Reconnecte-toi en ligne d’abord, ou elles seront perdues.</p>
+<div class="acts"><button class="p-btn text">Annuler</button><button class="p-btn text danger">Se déconnecter</button></div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Signing out on the data home, sync off</p>
+<div class="crop" style="height: 470px">
+<h2 class="title-small sec">Compte Google</h2>
+<div class="blk"><div class="row"><span class="ms">logout</span><span class="body-large">Se déconnecter</span></div></div>
+<div class="scrim"></div>
+<div class="dlg" role="alertdialog" aria-labelledby="lb-d3-t">
+<h3 id="lb-d3-t" class="headline-small">Se déconnecter et effacer ton budget&#8239;?</h3>
+<p class="body-medium">Ce téléphone en est la seule copie. Enregistre d’abord une sauvegarde chiffrée.</p>
+<div><button class="p-btn tonal"><span class="ms">save</span>Enregistrer une sauvegarde</button></div>
+<div class="p-field">
+<label class="p-lab" for="lb-f3">Écris SUPPRIMER pour confirmer</label>
+<div class="p-fbox"><input id="lb-f3" class="inp" type="text" value="" autocomplete="off"></div>
+</div>
+<div class="acts" style="margin-top: 0"><button class="p-btn text">Annuler</button><button class="p-btn text danger" disabled="disabled">Se déconnecter</button></div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">After asking to delete the account</p>
+<div class="crop" style="height: 470px">
+<h2 class="title-small sec">Compte Google</h2>
+<div class="blk"><div class="row"><span class="ms">person_remove</span><span class="body-large">Supprimer mon compte</span></div></div>
+<div class="scrim"></div>
+<div class="dlg" role="alertdialog" aria-labelledby="lb-d4-t">
+<h3 id="lb-d4-t" class="headline-small">Supprimer aussi les données de ce téléphone&#8239;?</h3>
+<div class="acts"><button class="p-btn text">Garder</button><button class="p-btn text danger">Supprimer</button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":2462}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

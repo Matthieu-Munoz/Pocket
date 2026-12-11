@@ -1,0 +1,98 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-11T16:10:00Z"
+  },
+  "title": "Pocket local-first: new screens",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "SignIn.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1840,
+      "h": 2568,
+      "title": "Sign-in and first run"
+    },
+    "Phrase.dc.html": {
+      "x": 1920,
+      "y": 0,
+      "w": 1840,
+      "h": 2582,
+      "title": "The 12 words"
+    },
+    "Pairing.dc.html": {
+      "x": 0,
+      "y": 2702,
+      "w": 1840,
+      "h": 2588,
+      "title": "Adding a device"
+    },
+    "Devices.dc.html": {
+      "x": 1920,
+      "y": 2702,
+      "w": 1840,
+      "h": 2560,
+      "title": "Appareils: revoke, rotation, web unlock"
+    },
+    "SyncSettings.dc.html": {
+      "x": 0,
+      "y": 5410,
+      "w": 1840,
+      "h": 2550,
+      "title": "Réglages › Synchronisation and turning sync on"
+    },
+    "SyncOff.dc.html": {
+      "x": 1920,
+      "y": 5410,
+      "w": 1840,
+      "h": 2490,
+      "title": "Turning sync off"
+    },
+    "DataHome.dc.html": {
+      "x": 0,
+      "y": 8080,
+      "w": 1840,
+      "h": 2568,
+      "title": "The data home"
+    },
+    "LockBackup.dc.html": {
+      "x": 1920,
+      "y": 8080,
+      "w": 1840,
+      "h": 2462,
+      "title": "App lock, backups, signing out"
+    }
+  },
+  "order": [
+    "SignIn.dc.html",
+    "Phrase.dc.html",
+    "Pairing.dc.html",
+    "Devices.dc.html",
+    "SyncSettings.dc.html",
+    "SyncOff.dc.html",
+    "DataHome.dc.html",
+    "LockBackup.dc.html"
+  ],
+  "notes": {
+    "title": {
+      "x": 0,
+      "y": -300,
+      "text": "Local-first: new screens (draft for the owner's approval)",
+      "kind": "title1",
+      "maxW": 3760
+    }
+  },
+  "designSystems": [
+    {
+      "title": "Pocket",
+      "namespace": "pocket",
+      "artifact": "f64c1804-8a8f-48c8-b625-6b6819e35b81",
+      "version": "1796830444-ec77",
+      "copiedAt": "2026-12-11T16:10:00Z"
+    }
+  ]
+}

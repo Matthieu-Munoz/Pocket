@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Local-first, sign-in and first run</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ds/pocket/tokens.css">
+<link rel="stylesheet" href="./ds/pocket/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,ROND@6..144,-10..0,100..110,400..700,0..100&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..500,0..1,-25..0&display=block">
+<style>
+body{margin:0}
+.cap{margin:0;color:var(--on-surface-variant)}
+.col{display:flex;flex-direction:column;gap:12px;flex:none}
+.row{display:flex;gap:40px;align-items:flex-start}
+.ph{width:390px;height:780px;box-sizing:border-box;background:var(--surface);color:var(--on-surface);border-radius:16px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.wf{box-sizing:border-box;border-radius:12px;overflow:hidden;background:var(--surface);color:var(--on-surface);display:flex;flex-direction:column}
+.chrome{height:32px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--surface-container-high);color:var(--on-surface-variant)}
+.url{background:var(--surface);border-radius:var(--corner-full);padding:2px 12px}
+.mark{position:relative;display:inline-block;flex:none}
+.mark .mk{position:absolute;inset:0;background:currentColor}
+.mark .hl{position:absolute;left:6%;right:6%;top:-20%;height:14%;border-radius:var(--corner-full);background:var(--hero-swipe);rotate:-4deg}
+.wm{font-family:var(--font-sans);font-weight:650;font-variation-settings:"ROND" 100, "wdth" 105;letter-spacing:-0.01em}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:40px;padding:0 12px;box-sizing:border-box;border-radius:var(--corner-full);border:1px solid var(--outline);background:var(--surface-container-lowest);color:var(--on-surface);font-family:var(--font-sans);font-size:14px;line-height:20px;font-weight:500;letter-spacing:0.1px;cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0;border:0}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:var(--corner-large);border:1.5px solid var(--outline-variant);background:var(--object);cursor:pointer;position:relative}
+.opt.on{border:2px solid var(--primary);padding:15.5px;background:var(--surface-container-low)}
+.badge{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:var(--corner-small);background:var(--secondary-container);color:var(--on-secondary-container)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.steps li{display:flex;align-items:center;gap:12px}
+.steps .ms.fill{color:var(--primary)}
+.steps .todo{color:var(--on-surface-variant)}
+.foot{margin-top:auto;padding:0 16px 24px;display:flex;flex-direction:column;gap:8px}
+.note{display:flex;gap:12px;align-items:flex-start;border-radius:var(--corner-medium);padding:12px 16px;text-align:left}
+</style>
+</helmet>
+<div data-theme="light" style="width: 1840px; height: 2568px; box-sizing: border-box; padding: 48px; background: var(--surface-container-low); color: var(--on-surface); font-family: var(--font-sans); display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 1600px">
+<h1 class="headline-large" style="margin: 0">Local-first. Sign-in and first run</h1>
+<p class="body-large" style="margin: 0; color: var(--on-surface-variant)">One door for both apps: the brand surface, the white mark and wordmark, <i>Ton budget personnel</i>, and Google’s own button (white, outlined, the G; drawn here in Pocket’s group colours, the build uses Google’s asset). Errors are a calm neutral note in the card, never red. A new Pocket on Android asks once where the budget lives, sync preselected and badged (decision 7). The owner’s upgrade skips that question: three steps that check the figures to the cent before anything changes, and say so plainly when they don’t match.</p>
+</div>
+
+<div class="row">
+<div class="col">
+<p class="label-large cap">Web, /connexion</p>
+<div class="wf" style="width: 1100px; height: 600px">
+<div class="chrome"><span class="ms dense">lock</span><span class="url body-small">pocket.matthieu-mnz.fr/connexion</span></div>
+<div style="flex: 1; background: var(--brand); display: grid; place-items: center">
+<div style="width: 400px; box-sizing: border-box; background: var(--object); border-radius: var(--corner-extra-large); padding: 48px 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+<div style="display: flex; align-items: center; gap: 10px; color: var(--primary)"><span class="mark" style="width: 30px; height: 34px" aria-hidden="true"><span class="mk brand-shape"></span><span class="hl"></span></span><span class="wm" style="font-size: 44px; line-height: 48px">pocket</span></div>
+<p class="body-large" style="margin: 0; color: var(--on-surface-variant)">Ton budget personnel</p>
+<button class="gbtn" data-theme="light" style="width: 100%; margin-top: 24px"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true" style="display:block;flex:none"><path style="fill:var(--error)" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path style="fill:var(--group-bleuet-accent)" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path style="fill:var(--hero-swipe)" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path style="fill:var(--group-menthe-accent)" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>Continuer avec Google</button>
+<a class="p-btn text" href="#confidentialite">Confidentialité</a>
+</div>
+</div>
+</div>
+</div>
+<div class="col">
+<p class="label-large cap">Web, /connexion: sign-up closed (allowlist)</p>
+<div class="wf" style="width: 604px; height: 600px">
+<div class="chrome"><span class="ms dense">lock</span><span class="url body-small">pocket.matthieu-mnz.fr/connexion</span></div>
+<div style="flex: 1; background: var(--brand); display: grid; place-items: center">
+<div style="width: 400px; box-sizing: border-box; background: var(--object); border-radius: var(--corner-extra-large); padding: 48px 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+<div style="display: flex; align-items: center; gap: 10px; color: var(--primary)"><span class="mark" style="width: 30px; height: 34px" aria-hidden="true"><span class="mk brand-shape"></span><span class="hl"></span></span><span class="wm" style="font-size: 44px; line-height: 48px">pocket</span></div>
+<p class="body-large" style="margin: 0; color: var(--on-surface-variant)">Ton budget personnel</p>
+<div class="note" role="alert" style="width: 100%; box-sizing: border-box; margin-top: 16px; background: var(--surface-container-high)"><span class="ms" style="color: var(--on-surface-variant)">info</span><span class="body-medium">Pocket n’accepte pas encore de nouveaux comptes.</span></div>
+<button class="gbtn" data-theme="light" style="width: 100%; margin-top: 8px"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true" style="display:block;flex:none"><path style="fill:var(--error)" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path style="fill:var(--group-bleuet-accent)" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path style="fill:var(--hero-swipe)" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path style="fill:var(--group-menthe-accent)" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>Continuer avec Google</button>
+<a class="p-btn text" href="#confidentialite">Confidentialité</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="col">
+<p class="label-large cap">Android, sign-in</p>
+<div class="ph" style="background: var(--brand); color: var(--on-brand)">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 32px">
+<span class="mark" style="width: 64px; height: 72px; color: var(--on-brand); margin-bottom: 12px" aria-hidden="true"><span class="mk brand-shape"></span><span class="hl"></span></span>
+<span class="wm" style="font-size: 56px; line-height: 60px">pocket</span>
+<p class="body-large" style="margin: 0; color: var(--brand-pencil)">Ton budget personnel</p>
+</div>
+<div style="padding: 0 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+<button class="gbtn" data-theme="light" style="width: 100%"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true" style="display:block;flex:none"><path style="fill:var(--error)" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path style="fill:var(--group-bleuet-accent)" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path style="fill:var(--hero-swipe)" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path style="fill:var(--group-menthe-accent)" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>Continuer avec Google</button>
+<a class="p-btn text on-brand" href="#confidentialite">Confidentialité</a>
+</div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android, new Pocket: where the budget lives</p>
+<div class="ph">
+<div style="padding: 56px 16px 0; display: flex; flex-direction: column; gap: 24px">
+<h2 class="headline-medium" style="margin: 0">Où garder ton budget&#8239;?</h2>
+<div role="radiogroup" aria-label="Où garder ton budget&#8239;?" style="display: flex; flex-direction: column; gap: 12px">
+<label class="opt on"><input class="sr" type="radio" name="home1" checked><span class="p-radio on" aria-hidden="true" style="margin-top: 2px"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span class="title-medium">Sur tes appareils, synchronisé</span><span class="badge label-medium">Recommandé</span></span><span class="body-medium" style="color: var(--on-surface-variant)">Chiffré sur ce téléphone avant d’être envoyé&nbsp;: le serveur ne peut pas le lire. Tu le retrouves sur ton ordinateur et sur un nouveau téléphone.</span></span></label>
+<label class="opt"><input class="sr" type="radio" name="home1"><span class="p-radio" aria-hidden="true" style="margin-top: 2px"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span class="title-medium">Garder sur ce téléphone</span><span class="body-medium" style="color: var(--on-surface-variant)">Rien ne part sur le serveur. Sans sauvegarde, perdre ce téléphone, c’est perdre ton budget.</span></span></label>
+</div>
+<p class="body-small" style="margin: 0; color: var(--on-surface-variant)">Tu pourras changer dans Réglages › Synchronisation.</p>
+</div>
+<div class="foot"><button class="p-btn primary medium full p-press">Continuer</button></div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android, owner’s upgrade: migrating</p>
+<div class="ph">
+<div style="padding: 72px 24px 0; display: flex; flex-direction: column; gap: 24px">
+<span class="p-pocket brand-shape" style="width: 64px; height: 72px; background: var(--brand); color: var(--on-brand); display: grid; place-items: center" aria-hidden="true"><span class="ms">lock</span></span>
+<h2 class="headline-medium" style="margin: 0">Pocket passe en mode chiffré</h2>
+<ol class="steps">
+<li><span class="ms fill">check_circle</span><span class="body-large">Envoi des opérations en attente</span></li>
+<li><span class="ms fill">check_circle</span><span class="body-large">Copie de ton budget sur ce téléphone</span></li>
+<li><span style="width: 24px; height: 24px; display: grid; place-items: center; color: var(--primary)"><span class="p-spinner"></span></span><span class="body-large">Vérification des chiffres</span></li>
+</ol>
+<div class="progress" role="progressbar" aria-valuenow="80" aria-valuemin="0" aria-valuemax="100" style="margin-top: 8px"><div class="fill" style="width: 80%"></div></div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android, migration: check passed</p>
+<div class="ph">
+<div style="padding: 72px 24px 0; display: flex; flex-direction: column; gap: 24px">
+<span class="p-pocket brand-shape" style="width: 64px; height: 72px; background: var(--brand); color: var(--on-brand); display: grid; place-items: center" aria-hidden="true"><span class="ms">lock</span></span>
+<h2 class="headline-medium" style="margin: 0">Pocket passe en mode chiffré</h2>
+<ol class="steps">
+<li><span class="ms fill">check_circle</span><span class="body-large">Envoi des opérations en attente</span></li>
+<li><span class="ms fill">check_circle</span><span class="body-large">Copie de ton budget sur ce téléphone</span></li>
+<li><span class="ms fill">check_circle</span><span class="body-large">Vérification des chiffres</span></li>
+</ol>
+<div class="note" role="status" style="background: var(--surface-container-low); padding: 16px"><span class="ms fill" style="color: var(--primary)">verified</span><span class="body-large">Tout est là&nbsp;: <span class="amount-body ink">785,65&nbsp;€</span> à dépenser jusqu’au 4 janvier, comme avant.</span></div>
+</div>
+<div class="foot"><button class="p-btn primary medium full p-press">Continuer</button></div>
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="col">
+<p class="label-large cap">Android, migration: check failed</p>
+<div class="ph">
+<div style="padding: 72px 24px 0; display: flex; flex-direction: column; gap: 24px">
+<span class="p-pocket brand-shape" style="width: 64px; height: 72px; background: var(--brand); color: var(--on-brand); display: grid; place-items: center" aria-hidden="true"><span class="ms">lock</span></span>
+<h2 class="headline-medium" style="margin: 0">Pocket passe en mode chiffré</h2>
+<ol class="steps">
+<li><span class="ms fill">check_circle</span><span class="body-large">Envoi des opérations en attente</span></li>
+<li><span class="ms fill">check_circle</span><span class="body-large">Copie de ton budget sur ce téléphone</span></li>
+<li><span class="ms todo">info</span><span class="body-large">Vérification des chiffres</span></li>
+</ol>
+<div class="note" role="alert" style="border: 1.5px solid var(--outline); padding: 16px"><span class="ms" style="color: var(--on-surface)">info</span><span class="body-large">Les chiffres ne correspondent pas. Rien n’a été changé&nbsp;: Pocket fonctionne comme avant.</span></div>
+</div>
+<div class="foot"><button class="p-btn primary medium full p-press">Réessayer</button></div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android, sign-in, dark</p>
+<div class="ph" data-theme="dark" style="background: var(--brand); color: var(--on-brand)">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 32px">
+<span class="mark" style="width: 64px; height: 72px; color: var(--on-brand); margin-bottom: 12px" aria-hidden="true"><span class="mk brand-shape"></span><span class="hl"></span></span>
+<span class="wm" style="font-size: 56px; line-height: 60px">pocket</span>
+<p class="body-large" style="margin: 0; color: var(--brand-pencil)">Ton budget personnel</p>
+</div>
+<div style="padding: 0 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+<button class="gbtn" data-theme="light" style="width: 100%"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true" style="display:block;flex:none"><path style="fill:var(--error)" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path style="fill:var(--group-bleuet-accent)" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path style="fill:var(--hero-swipe)" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path style="fill:var(--group-menthe-accent)" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>Continuer avec Google</button>
+<a class="p-btn text on-brand" href="#confidentialite">Confidentialité</a>
+</div>
+</div>
+</div>
+
+<div class="col">
+<p class="label-large cap">Android, where the budget lives, dark</p>
+<div class="ph" data-theme="dark">
+<div style="padding: 56px 16px 0; display: flex; flex-direction: column; gap: 24px">
+<h2 class="headline-medium" style="margin: 0">Où garder ton budget&#8239;?</h2>
+<div role="radiogroup" aria-label="Où garder ton budget&#8239;?" style="display: flex; flex-direction: column; gap: 12px">
+<label class="opt on"><input class="sr" type="radio" name="home2" checked><span class="p-radio on" aria-hidden="true" style="margin-top: 2px"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span class="title-medium">Sur tes appareils, synchronisé</span><span class="badge label-medium">Recommandé</span></span><span class="body-medium" style="color: var(--on-surface-variant)">Chiffré sur ce téléphone avant d’être envoyé&nbsp;: le serveur ne peut pas le lire. Tu le retrouves sur ton ordinateur et sur un nouveau téléphone.</span></span></label>
+<label class="opt"><input class="sr" type="radio" name="home2"><span class="p-radio" aria-hidden="true" style="margin-top: 2px"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span class="title-medium">Garder sur ce téléphone</span><span class="body-medium" style="color: var(--on-surface-variant)">Rien ne part sur le serveur. Sans sauvegarde, perdre ce téléphone, c’est perdre ton budget.</span></span></label>
+</div>
+<p class="body-small" style="margin: 0; color: var(--on-surface-variant)">Tu pourras changer dans Réglages › Synchronisation.</p>
+</div>
+<div class="foot"><button class="p-btn primary medium full p-press">Continuer</button></div>
+</div>
+</div>
+
+<div class="col" style="width: 390px">
+<p class="label-large cap">Notes</p>
+<div style="background: var(--surface); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<p class="body-medium" style="margin: 0"><b>New Pocket, Android:</b> sign-in, then the choice, then <i>Premiers pas</i>. With sync on, the 12 words are made at once and wait on Home’s banner; they never block setup.</p>
+<p class="body-medium" style="margin: 0"><b>New Pocket, web:</b> sign-in, then <i>Premiers pas</i>. No choice: the web is always synced.</p>
+<p class="body-medium" style="margin: 0"><b>Owner’s upgrade:</b> sign-in, then the migration (no choice, sync on), <i>Continuer</i>, then the 12 words screen with no <i>Plus tard</i>: the migration checks them on the spot.</p>
+<p class="body-medium" style="margin: 0"><b>Migration:</b> steps tick one by one, the bar under them is determinate. On a mismatch the third step shows <span class="ms inline" style="vertical-align: -3px">info</span>, nothing is touched and <i>Réessayer</i> starts again from step one. No red: the outlined note carries it.</p>
+<p class="body-medium" style="margin: 0"><b>Errors on /connexion:</b> <i>Connexion annulée.</i>, the Google-down message and sign-up closed share one slot, a neutral note above the button.</p>
+<p class="body-medium" style="margin: 0"><b>Choice cards:</b> the whole card is the radio target; the chosen one takes a 2&nbsp;dp primary outline. The badge is a quiet secondary container, not the highlighter.</p>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":2568}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
