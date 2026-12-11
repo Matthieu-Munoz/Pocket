@@ -1,6 +1,6 @@
 # Local-first, end-to-end encrypted, optional Cloud Sync: Implementation Plan
 
-> **Kick-off (11 December 2026), waiting for the owner's review.** Drafted in a side worktree while Phase 6 ran (`local-first-prep`), where the owner approved its mockups, copy, spike decisions and four open questions. At kick-off `local-first` was cut from `main` at `adf2f9f` (Phase 6 and the audit round shipped), and the plan took in both rounds' outcomes ([Checked at kick-off](#checked-at-kick-off-11-december)). Wave K's other tasks, then wave LA, start on the owner's word.
+> **Kick-off (11 December 2026), approved by the owner** ("let's proceed With the plan !", questions 5–7 answered). Drafted in a side worktree while Phase 6 ran (`local-first-prep`), where the owner approved its mockups, copy, spike decisions and four open questions. At kick-off `local-first` was cut from `main` at `adf2f9f` (Phase 6 and the audit round shipped), and the plan took in both rounds' outcomes ([Checked at kick-off](#checked-at-kick-off-11-december)). Wave K's other tasks, then wave LA, run now.
 
 > **For agentic workers:** one lane per agent, in its own worktree, using the swarm protocol in [roadmap §3](2026-12-08-v1-roadmap.md#3-swarm-protocol) and `.claude/agents/pocket-lane.md`. Each lane implements only its own section below. Steps use checkbox (`- [ ]`) syntax. Orient with `graphify query` before reading code (CLAUDE.md § graphify), and put that rule in every subagent prompt that explores code.
 
@@ -166,7 +166,9 @@ Read before K1: the roadmap; Phase 6's plan (its Outcomes, _Gate_ and _Shipped_)
 3. **Measuring "mid-range":** the shared emulator runs on an Apple M2 Max with one vCPU, faster per core than a mid-range phone, and slowing it would affect every session sharing it. Recommended: the lanes check cold start ≤ 150 ms on the emulator (the snapshot does 74–78 ms), and the gate measures once on the owner's phone with the release APK.
 4. **The cut line** stays where the card puts it (local-only and device-safety)?
 
-**At kick-off (11 December), open:**
+**At kick-off (11 December), answered:** the owner said "We're on 1119, let's proceed With the plan !" (relayed by the coordinator). Question 5: approved as updated, K1–K3 run with K3's package installs, then wave LA. Question 6: the phone runs 1119, so this phase's APK installs over it through the in-app update and no uninstall is needed. Question 7: no answer from ANSSI, so the allowlist stays the owner's address only. Question 8: still open, asked again before wave LB.
+
+**The questions as put at kick-off:**
 
 5. **The plan as updated.** Changes since the approval:
    - mobile-rewire is split in two (20 lanes);
