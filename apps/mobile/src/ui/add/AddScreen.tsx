@@ -160,6 +160,7 @@ import {
   choiceKey,
   leftAfterSave,
   onceAtATime,
+  pinnedOf,
   savedMessage,
   screenRows,
   type WhatRow,
@@ -729,15 +730,9 @@ export function AddScreen({ params }: { params: AddParams }) {
       input ? lineProgress(input, today).map((p) => [p.lineId, p]) : [],
     );
   }, [data, month, today]);
-  const pinned =
-    editing && original && original.type !== "transfer"
-      ? {
-          name: original.name ?? "",
-          emoji: original.emoji,
-          lineId: original.lineId,
-          accountId: original.accountId,
-        }
-      : undefined;
+  const pinned = editing
+    ? pinnedOf(original ?? null, draft, data?.lines ?? [])
+    : undefined;
   const rows = screenRows({
     suggestions,
     query: beforePocket ? "" : query,

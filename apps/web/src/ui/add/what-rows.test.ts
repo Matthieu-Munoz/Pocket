@@ -21,6 +21,7 @@ import { applyWhat, newDraft } from "./draft";
 import {
   createRow,
   editRowFor,
+  fitFirst,
   NONE_TITLE,
   nextActive,
   type WhatRow,
@@ -398,5 +399,38 @@ describe("nextActive (add.md § Web layout: arrows move the highlight)", () => {
     expect(nextActive("ArrowLeft", 2, 5)).toBeNull();
     expect(nextActive("Home", 2, 5)).toBeNull();
     expect(nextActive("End", 2, 5)).toBeNull();
+  });
+});
+
+describe("fitFirst: edit mode's own row after a type switch (add.md § Edit mode)", () => {
+  const lines = exampleWorld.lines;
+  const carrefour = {
+    kind: "name",
+    name: "Carrefour",
+    memory: { lineId: L.courses, emoji: "🛒", accountId: A.compteCourant },
+  } as const;
+
+  it("a row whose line fits stays as it is", () => {
+    expect(fitFirst(carrefour, "expense", lines)).toEqual(carrefour);
+  });
+
+  it("switched to Revenu: a name stays without its spending line (what a save keeps)", () => {
+    expect(fitFirst(carrefour, "income", lines)).toEqual({
+      ...carrefour,
+      memory: { ...carrefour.memory, lineId: null },
+    });
+  });
+
+  it("a bare line that no longer fits goes; Sans nom always fits", () => {
+    const courses = {
+      kind: "line",
+      lineId: L.courses,
+      due: false,
+      planned: 0,
+    } as const;
+    expect(fitFirst(courses, "income", lines)).toBeNull();
+    expect(fitFirst({ kind: "none" }, "income", lines)).toEqual({
+      kind: "none",
+    });
   });
 });

@@ -19,7 +19,7 @@ import {
 } from "@pocket/shared";
 import type { RowAvatar } from "@/ui/activity/rows";
 import { type AddData, addContext, planContextOf } from "./add-view";
-import { type AddDraft, applyWhat, type WhatPick } from "./draft";
+import { type AddDraft, applyWhat, lineFits, type WhatPick } from "./draft";
 
 /** 09-content § Add: screen 2's last row. */
 export const NONE_TITLE = "Sans nom, hors plan";
@@ -96,6 +96,36 @@ export function keyOf(pick: WhatPick): string {
       return "create";
     case "none":
       return "none";
+  }
+}
+
+/**
+ * A first row (edit mode's own choice, a line picked in the sheet) as far as
+ * it still fits the mode after a type switch: a name or a new name keeps
+ * itself without a line that doesn't fit, which is what a save keeps; a bare
+ * line that doesn't fit goes (null).
+ */
+export function fitFirst(
+  pick: WhatPick,
+  mode: LikelyMode,
+  lines: readonly Line[],
+): WhatPick | null {
+  const fits = (lineId: Id | null) => {
+    if (lineId === null) return true;
+    const line = lines.find((l) => l.id === lineId);
+    return line !== undefined && lineFits(line, mode);
+  };
+  switch (pick.kind) {
+    case "line":
+      return fits(pick.lineId) ? pick : null;
+    case "name":
+      return fits(pick.memory.lineId)
+        ? pick
+        : { ...pick, memory: { ...pick.memory, lineId: null } };
+    case "create":
+      return fits(pick.lineId) ? pick : { ...pick, lineId: null };
+    case "none":
+      return pick;
   }
 }
 

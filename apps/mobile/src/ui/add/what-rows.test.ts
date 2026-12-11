@@ -31,6 +31,7 @@ import {
   leftAfterSave,
   noneRow,
   onceAtATime,
+  pinnedOf,
   type RowsOptions,
   savedMessage,
   screenRows,
@@ -276,6 +277,68 @@ describe("withEmoji (long-press, Changer l’émoji)", () => {
       avatar: { kind: "unplanned", emoji: null },
       pick: { kind: "create", name: "Pressing", emoji: null },
     });
+  });
+});
+
+describe("pinnedOf: edit mode's own row after a type switch (add.md § Edit mode)", () => {
+  const carrefour = {
+    type: "expense",
+    name: "Carrefour",
+    emoji: "🛒",
+    lineId: L.courses,
+    accountId: A.compteCourant,
+  } as const;
+
+  it("the original as it was while its line fits the type", () => {
+    expect(
+      pinnedOf(carrefour, { type: "expense", refund: false }, W.lines),
+    ).toEqual({
+      name: "Carrefour",
+      emoji: "🛒",
+      lineId: L.courses,
+      accountId: A.compteCourant,
+    });
+  });
+
+  it("switched to Revenu: the name stays, its spending line goes (what a save keeps)", () => {
+    expect(
+      pinnedOf(carrefour, { type: "income", refund: false }, W.lines),
+    ).toEqual({
+      name: "Carrefour",
+      emoji: "🛒",
+      lineId: null,
+      accountId: A.compteCourant,
+    });
+  });
+
+  it("a bare line that no longer fits: no pinned row", () => {
+    const bare = { ...carrefour, name: null, emoji: null };
+    expect(
+      pinnedOf(bare, { type: "income", refund: false }, W.lines),
+    ).toBeUndefined();
+    const bill = { ...bare, lineId: L.electricite };
+    expect(
+      pinnedOf(bill, { type: "expense", refund: true }, W.lines),
+    ).toBeUndefined();
+    expect(
+      pinnedOf(bill, { type: "expense", refund: false }, W.lines)?.lineId,
+    ).toBe(L.electricite);
+  });
+
+  it("no original, a transfer, or switched to Virement: none", () => {
+    expect(
+      pinnedOf(null, { type: "expense", refund: false }, W.lines),
+    ).toBeUndefined();
+    expect(
+      pinnedOf(
+        { ...carrefour, type: "transfer" },
+        { type: "transfer", refund: false },
+        W.lines,
+      ),
+    ).toBeUndefined();
+    expect(
+      pinnedOf(carrefour, { type: "transfer", refund: false }, W.lines),
+    ).toBeUndefined();
   });
 });
 

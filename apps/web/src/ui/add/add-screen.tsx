@@ -121,6 +121,7 @@ import { TagsField } from "./tags-field";
 import { oneAtATime, WhatList } from "./what-list";
 import {
   editRowFor,
+  fitFirst,
   keyOf,
   type WhatRow,
   whatRows,
@@ -381,7 +382,7 @@ function AddForm({
           query,
           suggestions,
           action: selecting ? "select" : "save",
-          first: firstPicks.filter((p) => pickFits(p, mode, data)),
+          first: firstPicks.flatMap((p) => fitFirst(p, mode, data.lines) ?? []),
           emojis,
         }).filter(
           // A before-Pocket entry changes its amount and line only.
@@ -1177,25 +1178,6 @@ function AddForm({
       {content}
     </AddDialog>
   );
-}
-
-/** Whether a first row still fits the mode after a type switch. */
-function pickFits(
-  pick: WhatPick,
-  mode: ReturnType<typeof modeOf>,
-  data: AddData,
-): boolean {
-  const lineId =
-    pick.kind === "line"
-      ? pick.lineId
-      : pick.kind === "name"
-        ? pick.memory.lineId
-        : pick.kind === "create"
-          ? pick.lineId
-          : null;
-  if (lineId === null) return true;
-  const line = data.lines.find((l) => l.id === lineId);
-  return line !== undefined && lineFits(line, mode);
 }
 
 /** Add's container over the page: a native modal dialog, full screen below 600px. */

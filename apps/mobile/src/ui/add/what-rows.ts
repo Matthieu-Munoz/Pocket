@@ -22,7 +22,7 @@ import {
 } from "@pocket/shared";
 import type { RowAvatar } from "../activity/days";
 import { ADD_COPY } from "./copy";
-import type { WhatPick } from "./draft";
+import { type AddType, lineFits, type WhatPick } from "./draft";
 
 export type WhatRow = {
   /** `name:<key>`, `line:<id>`, `create` or `none`. */
@@ -238,6 +238,40 @@ export type CurrentChoice = {
   lineId: Id | null;
   accountId: Id | null;
 };
+
+/**
+ * Edit mode's pinned row: the original's choice, as far as it still fits
+ * the type on screen. After a switch whose line doesn't fit (Dépense to
+ * Revenu), a name stays without its line, which is what a save keeps; a bare
+ * line goes. None on a transfer, either side.
+ */
+export function pinnedOf(
+  original: Pick<
+    Transaction,
+    "type" | "name" | "emoji" | "lineId" | "accountId"
+  > | null,
+  draft: { type: AddType; refund: boolean },
+  lines: readonly Line[],
+): CurrentChoice | undefined {
+  if (!original || original.type === "transfer" || draft.type === "transfer")
+    return undefined;
+  const line =
+    original.lineId === null
+      ? undefined
+      : lines.find((l) => l.id === original.lineId);
+  const fits =
+    line !== undefined &&
+    lineFits(line, draft.type) &&
+    !(draft.type === "expense" && draft.refund && line.kind !== "spending");
+  const name = original.name ?? "";
+  if (original.lineId !== null && !fits && name.trim() === "") return undefined;
+  return {
+    name,
+    emoji: original.emoji,
+    lineId: fits ? original.lineId : null,
+    accountId: original.accountId,
+  };
+}
 
 /** The key of the row a choice is: `name:<key>`, `line:<id>` or `none`. */
 export function choiceKey(c: CurrentChoice): string {
