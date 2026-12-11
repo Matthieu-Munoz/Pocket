@@ -1,7 +1,7 @@
 # Login (retired)
 
-Retired on 8 December 2026: Pocket has no login for now. The web and Android apps open straight into their screens, with no password, no session and no log out.
+Retired on 8 December 2026: the password login, its session and its log out were removed.
 
-Sign-in comes back later with Google: the sign-in screen (_Continuer avec Google_) is specified in [Pocket Google sign-in: Signing in](../../superpowers/specs/2026-12-08-google-accounts-design.md#signing-in), and gets its own page here when it is built.
+Google sign-in replaces it with local-first: see [sign-in.md](sign-in.md).
 
 This file stays so old links resolve.

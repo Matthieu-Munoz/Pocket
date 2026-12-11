@@ -2,7 +2,7 @@
 
 **Answers:** how is Pocket set up, and how do I get my data out?
 
-The v1 settings and nothing more ([Settings (v1)](../../spec/02-concepts.md#settings-v1)): budget month start day, default account, reminders (Android), export. Theme follows the phone, so there is no theme setting (D10). Groups, lines, accounts and pots are managed where they live (Plan, Comptes), not here.
+The v1 settings and nothing more ([Settings (v1)](../../spec/02-concepts.md#settings-v1)): budget month start day, default account, reminders (Android), export; and with local-first, _Synchronisation_ (with _Appareils_ and the 12 words, or the backups when sync is off), _Sécurité_ (the app lock, Android) and _Compte Google_. Theme follows the phone, so there is no theme setting (D10). Groups, lines, accounts and pots are managed where they live (Plan, Comptes), not here.
 
 Routes: Android `/settings`, web `/settings`.
 
@@ -39,12 +39,44 @@ Routes: Android `/settings`, web `/settings`.
 │  │ Le lendemain de la fin du mois       ││
 │  └──────────────────────────────────────┘│
 │                                          │
+│  Synchronisation                         │ sync on (off: the backup tools)
+│  ┌──────────────────────────────────────┐│
+│  │ Synchroniser mes appareils      [●]  ││ switch; meta carries the state
+│  │ Chiffrée de bout en bout · à jour    ││
+│  │──────────────────────────────────────││
+│  │ Appareils                          3 ││ ► devices.md
+│  │──────────────────────────────────────││
+│  │ Mots de récupération      Vérifiés   ││ ► recovery-phrase.md
+│  │──────────────────────────────────────││
+│  │ ⚿ Changer mes mots de récupération   ││
+│  └──────────────────────────────────────┘│
+│                                          │
+│  Sécurité                                │
+│  ┌──────────────────────────────────────┐│
+│  │ Verrouiller Pocket              [○]  ││ app lock, off by default
+│  │ Empreinte ou code du téléphone, à    ││
+│  │ l’ouverture et après 5 minutes sans  ││
+│  │ Pocket.                              ││
+│  └──────────────────────────────────────┘│
+│                                          │
 │  Mes données                             │
 │  ┌──────────────────────────────────────┐│
 │  │ ⤓ Exporter en CSV                    ││
 │  │──────────────────────────────────────││
 │  │ ⤓ Exporter en JSON                   ││
 │  └──────────────────────────────────────┘│
+│  Ce fichier est lisible par qui l’ouvre. │ bodySmall, pencil, `visibility`
+│                                          │
+│  Compte Google                           │
+│  ┌──────────────────────────────────────┐│
+│  │ ⇥ Se déconnecter                     ││
+│  │──────────────────────────────────────││
+│  │ ⧉ Se déconnecter partout             ││
+│  │──────────────────────────────────────││
+│  │ ⊖ Supprimer mon compte               ││
+│  └──────────────────────────────────────┘│
+│                                          │
+│  Repartir de zéro                        │ error color text, sync on only
 │                                          │
 │  ┌──────────────────────────────────────┐│
 │  │ Pocket 0.1.0 (1234)                  ││ version row (App update)
@@ -58,6 +90,7 @@ Routes: Android `/settings`, web `/settings`.
 - Grouped settings blocks use `surfaceContainerLow` ([Surfaces](../02-color.md#surfaces-the-page-model)); rows are list rows with hairline dividers inside a block, with no trailing chevron ([Lists](../components/system-components.md#lists)): the value under the label says what a tap changes.
 - Tapping a reminder row (outside its switch) opens its time picker; _Point de la semaine_ opens a sheet with a day select and a time picker.
 - The version row and the footer show the version, the server and the last sync, for support and trust. The server host shown is the configured one; the wireframe's is a placeholder.
+- The order is the design pass's: _Synchronisation_ between _Rappels_ and _Mes données_, _Sécurité_ after it, _Compte Google_ further down, and _Repartir de zéro_ the last item before the footer.
 
 ### Start day
 
@@ -88,6 +121,28 @@ _Exporter en CSV_ / _Exporter en JSON_ generate the full export (all operations,
 - Android: progress in place of the row's icon, then the system's folder picker (Storage Access Framework, opening on Downloads) to save the file (`pocket-export-2026-12-10.zip` for CSV, one file per table; `.json` for JSON). Then snackbar _Export prêt_ with _Ouvrir_, which opens the file with the system's chooser (patterns.md § Export). Cancelling the picker saves nothing and shows nothing.
 - Web: the browser download starts; snackbar _Export prêt_.
 
+### Synchronisation
+
+The section, its two shapes (sync on: the switch, _Appareils_, the 12 words; sync off: the backup tools), turning sync on and off, and _Repartir de zéro_: [sync.md](sync.md). _Appareils_ opens [devices.md](devices.md); _Mots de récupération_ and _Changer mes mots de récupération_ open [recovery-phrase.md](recovery-phrase.md); the backup rows, [backup.md](backup.md).
+
+### Appareils
+
+Android: a row of _Synchronisation_ with the count, opening its own screen. Web: a section of this page after _Synchronisation_. Both in [devices.md](devices.md).
+
+### Sécurité
+
+Android only: the switch _Verrouiller Pocket_ and its help, or the row saying the phone has no screen lock. [app-lock.md](app-lock.md).
+
+### Compte Google
+
+The signed-in account ([accounts design](../../superpowers/specs/2026-12-08-google-accounts-design.md#leaving-deletion-and-export), adapted by [local-first § 8.5](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#85-signing-out-switching-users-deleting-the-account)): its picture, name and address, then _Se déconnecter_ (`logout`), _Se déconnecter partout_ (`devices`), _Supprimer mon compte_ (`person_remove`). Both apps.
+
+- **_Se déconnecter_, sync on:** _Se déconnecter ?_ / _Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils._ / _Annuler_, _Se déconnecter_. With unsent changes, a second paragraph, _3 modifications ne sont pas encore envoyées. Reconnecte-toi en ligne d’abord, ou elles seront perdues._, and _Se déconnecter_ turns error-colored.
+- **_Se déconnecter_ on the data home, sync off:** this phone is the only copy. _Se déconnecter et effacer ton budget ?_ / _Ce téléphone en est la seule copie. Enregistre d’abord une sauvegarde chiffrée._, the button _Enregistrer une sauvegarde_ (`save`, [backup.md](backup.md)), the field _Écris SUPPRIMER pour confirmer_, then _Annuler_ and _Se déconnecter_ (error-colored, enabled once the word matches).
+- **_Se déconnecter partout_:** deletes every session of the account; the other devices then behave as with an expired session ([sign-in.md](sign-in.md)), and this one signs out as above.
+- **_Supprimer mon compte_:** _Supprimer ton compte ?_ / _Ton compte et la copie chiffrée de ton budget seront supprimés dans 30 jours. Reconnecte-toi avant pour annuler._ with the field _Écris SUPPRIMER pour confirmer_, _Annuler_, _Supprimer_. After the request, the device asks _Supprimer aussi les données de ce téléphone ?_ with _Garder_ (focused: keeping them is the default) and _Supprimer_.
+- One Google account per installed app: another account can sign in only once this one's data is removed, by signing out.
+
 ### App update (Android)
 
 The version row reads _Pocket [version] ([build])_ (`versionName` and `versionCode`), with _À jour_ under it, or _Nouvelle version disponible_ once the server publishes a newer build. Its action is _Rechercher une mise à jour_ (a check now; nothing new: snackbar _Pocket est à jour._), or _Installer_ when a newer build is known. Pocket also checks at launch, at most every 6 hours and never on the quick-add shortcut's cold start; a newer build shows the dialog _Nouvelle version de Pocket_ / _Elle s’installe par-dessus l’actuelle. Tes données sont conservées._ with _Installer_ and _Plus tard_ (_Plus tard_ waits for the next build).
@@ -110,19 +165,34 @@ Reading page, 720px. At expanded width, a two-column form is allowed ([Alignment
 │            │  Rappels                                                   │
 │            │  Les rappels se règlent dans l’appli Android.              │ bodyMedium, pencil
 │            │                                                            │
+│            │  Synchronisation                                           │
+│            │  Synchroniser mes appareils                          [●]   │
+│            │  Chiffrée de bout en bout · à jour                         │
+│            │  Mots de récupération  Vérifiés  [Changer mes mots de …]   │ secondary button
+│            │                                                            │
+│            │  Appareils                                                 │ devices.md
+│            │  Firefox sur Mac     Cet appareil                     ⋮    │
+│            │  Pixel 8             Vu aujourd’hui                   ⋮    │
+│            │                                                            │
 │            │  Mes données                                               │
 │            │  Exporter toutes tes données     [Exporter en CSV]         │
 │            │                                  [Exporter en JSON]        │
+│            │  Ce fichier est lisible par qui l’ouvre.                   │
+│            │                                                            │
+│            │  Compte Google                                             │
+│            │  Se déconnecter · Se déconnecter partout ·                 │
+│            │  Supprimer mon compte                                      │
+│            │  Repartir de zéro                                          │ error color text
 │            │                                                            │
 │            │  Pocket 0.1.0, synchronisé à 14:32                         │
 └────────────┴────────────────────────────────────────────────────────────┘
 ```
 
-Web has no notifications in v1 ([What runs where](../../spec/04-v1-scope.md#what-runs-where)), so _Rappels_ is one sentence: no switches and no time picker on web. Medium and compact: single column, same order.
+Web has no notifications in v1 ([What runs where](../../spec/04-v1-scope.md#what-runs-where)), so _Rappels_ is one sentence: no switches and no time picker on web. The web is always synced, so its switch only turns sync off ([sync.md](sync.md#turning-sync-off)), and it has no _Sécurité_ section. Medium and compact: single column, same order.
 
 ## Content hierarchy
 
-Sections in the order they're needed: budget behavior first (rare but important), reminders (set once), data (occasional). No section is bigger than another.
+Sections in the order they're needed: budget behavior first (rare but important), reminders (set once), sync and security (set once, checked now and then), data (occasional), the account. The one destructive row, _Repartir de zéro_, comes last. No section is bigger than another.
 
 ## Components
 
@@ -130,26 +200,29 @@ Sections in the order they're needed: budget behavior first (rare but important)
 
 ## States
 
-| State                                                         | What shows                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Notifications not allowed** (Android 13+ permission denied) | The _Rappels_ block shows a row on top: _Les notifications sont désactivées pour Pocket._ with _Autoriser_ while Android hasn't asked yet (opens the system prompt), or _Ouvrir les réglages_ once refused (opens the app's notification settings). Switches stay usable and take effect once allowed. |
-| **Exact alarms not allowed**                                  | Reminders still fire, possibly a few minutes late; no message (Pocket's reminders don't need exactness).                                                                                                                                                                                               |
-| **Exporting**                                                 | The row shows a `LoadingIndicator` and _Préparation de l’export…_; other rows stay usable.                                                                                                                                                                                                             |
-| **Export failed**                                             | Snackbar _L’export n’a pas abouti._ with _Réessayer_.                                                                                                                                                                                                                                                  |
-| **Offline (Android)**                                         | Start day and default account need the server: rows disabled with _Disponible en ligne_. Reminders work (local). Export disabled.                                                                                                                                                                      |
-| **Offline (web)**                                             | App-level banner; everything disabled.                                                                                                                                                                                                                                                                 |
+| State                                                         | What shows                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Notifications not allowed** (Android 13+ permission denied) | The _Rappels_ block shows a row on top: _Les notifications sont désactivées pour Pocket._ with _Autoriser_ while Android hasn't asked yet (opens the system prompt), or _Ouvrir les réglages_ once refused (opens the app's notification settings). Switches stay usable and take effect once allowed.                                                                                                      |
+| **Exact alarms not allowed**                                  | Reminders still fire, possibly a few minutes late; no message (Pocket's reminders don't need exactness).                                                                                                                                                                                                                                                                                                    |
+| **Exporting**                                                 | The row shows a `LoadingIndicator` and _Préparation de l’export…_; other rows stay usable.                                                                                                                                                                                                                                                                                                                  |
+| **Export failed**                                             | Snackbar _L’export n’a pas abouti._ with _Réessayer_.                                                                                                                                                                                                                                                                                                                                                       |
+| **Offline**                                                   | Until local-first: start day and default account need the server (rows disabled with _Disponible en ligne_), export is disabled, and the web shows its app-level banner. With local-first, every setting and the export work offline on both apps; only turning sync on or off, adding or removing a device, changing the 12 words, _Repartir de zéro_ and the account's actions say _Disponible en ligne_. |
+| **Sync off**                                                  | _Synchronisation_ shows the backup tools; no _Appareils_, no _Repartir de zéro_.                                                                                                                                                                                                                                                                                                                            |
 
 ## Interactions
 
-| Target              | Gesture       | Result                                                                              |
-| ------------------- | ------------- | ----------------------------------------------------------------------------------- |
-| _Début du mois_     | Tap           | Start-day sheet, then the confirm dialog on save.                                   |
-| _Compte par défaut_ | Tap           | Account select.                                                                     |
-| Reminder switch     | Tap           | On / off (`TOGGLE_ON` / `TOGGLE_OFF`); schedules or cancels the local notification. |
-| Reminder row        | Tap           | Time picker (and day select for the check-in).                                      |
-| Export row          | Tap           | Starts the export.                                                                  |
-| Version row action  | Tap           | _Rechercher une mise à jour_ checks now; _Installer_ downloads and installs.        |
-| Back                | Tap / gesture | Home.                                                                               |
+| Target                                                                            | Gesture       | Result                                                                                                                |
+| --------------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| _Début du mois_                                                                   | Tap           | Start-day sheet, then the confirm dialog on save.                                                                     |
+| _Compte par défaut_                                                               | Tap           | Account select.                                                                                                       |
+| Reminder switch                                                                   | Tap           | On / off (`TOGGLE_ON` / `TOGGLE_OFF`); schedules or cancels the local notification.                                   |
+| Reminder row                                                                      | Tap           | Time picker (and day select for the check-in).                                                                        |
+| Export row                                                                        | Tap           | Starts the export.                                                                                                    |
+| Version row action                                                                | Tap           | _Rechercher une mise à jour_ checks now; _Installer_ downloads and installs.                                          |
+| Sync switch, _Appareils_, _Mots de récupération_, backup rows, _Repartir de zéro_ | Tap           | As in [sync.md](sync.md), [devices.md](devices.md), [recovery-phrase.md](recovery-phrase.md), [backup.md](backup.md). |
+| _Verrouiller Pocket_                                                              | Tap           | [app-lock.md](app-lock.md).                                                                                           |
+| _Se déconnecter_, _Se déconnecter partout_, _Supprimer mon compte_                | Tap           | Their dialogs ([Compte Google](#compte-google)).                                                                      |
+| Back                                                                              | Tap / gesture | Home.                                                                                                                 |
 
 **Web keyboard:** standard form order; selects open with `Space`/`Enter`.
 
@@ -161,10 +234,11 @@ Switch thumb (spatial.fast). Sheets and dialogs per the system components. Nothi
 
 - Headings: _Réglages_ (h1), section titles (h2).
 - Rows expose their current value: _Début du mois, le 5._ / _Rappel du soir, activé, à 20 h 30, si rien n’est noté._
-- Switch rows are a single target with the switch state announced (the whole row toggles).
+- Switch rows are a single target with the switch state announced (the whole row toggles): _Synchroniser mes appareils, activé, chiffrée de bout en bout, à jour._
+- _Repartir de zéro_ and the account's destructive actions are buttons; their dialogs put focus on _Annuler_ (on _Garder_ for the phone's data after deleting the account).
 
 ## Copy
 
 From [09-content.md](../09-content.md): _Réglages_, _Compte par défaut_, _Exporter en CSV_, _Exporter en JSON_, _Export prêt_, _Ouvrir_, _Réessayer_, notification channel names _Rappels_ and _Clôture du mois_.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Budget_, _Début du mois_, _Le 5 (5 déc. → 4 janv.)_, _Le 1er du mois_, _Un autre jour_, _Rappels_ (as section title), _Rappel du soir_, _À 20:30, si rien n’est noté_, _Point de la semaine_ (row), _Dimanche à 19:00_, _Clôture du mois_ (row), _Le lendemain de la fin du mois_, _Mes données_, _Exporter toutes tes données_, _Serveur : …_, _Synchronisé à 14:32_, _Décembre ira du 5 décembre au 4 janvier._, _Décembre : 5 déc. → 4 janv._, _Changer le début du mois ?_, _Décembre garde ses dates. Janvier ira du 5 au 31 janvier, puis chaque mois commencera le 1er._, _Changer_, _Les rappels se règlent dans l’appli Android._, _Les notifications sont désactivées pour Pocket._, _Autoriser_, _Ouvrir les réglages_, _Préparation de l’export…_, _L’export n’a pas abouti._, _Disponible en ligne_, and the update's strings (09-content § App update).
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Budget_, _Début du mois_, _Le 5 (5 déc. → 4 janv.)_, _Le 1er du mois_, _Un autre jour_, _Rappels_ (as section title), _Rappel du soir_, _À 20:30, si rien n’est noté_, _Point de la semaine_ (row), _Dimanche à 19:00_, _Clôture du mois_ (row), _Le lendemain de la fin du mois_, _Mes données_, _Exporter toutes tes données_, _Serveur : …_, _Synchronisé à 14:32_, _Décembre ira du 5 décembre au 4 janvier._, _Décembre : 5 déc. → 4 janv._, _Changer le début du mois ?_, _Décembre garde ses dates. Janvier ira du 5 au 31 janvier, puis chaque mois commencera le 1er._, _Changer_, _Les rappels se règlent dans l’appli Android._, _Les notifications sont désactivées pour Pocket._, _Autoriser_, _Ouvrir les réglages_, _Préparation de l’export…_, _L’export n’a pas abouti._, _Disponible en ligne_, and the update's strings (09-content § App update). Local-first's sections: 09-content [Settings: Synchronisation, Appareils, Sécurité](../09-content.md#settings-synchronisation-appareils-sécurité), [Account](../09-content.md#account-signing-out-and-deleting) and [Confirmation dialogs](../09-content.md#confirmation-dialogs).

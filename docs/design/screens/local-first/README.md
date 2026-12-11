@@ -4,7 +4,7 @@ Wave K's design pass of the [local-first phase](../../../superpowers/plans/2026-
 
 **Canvas:** [Pocket local-first: new screens](https://claude.ai/artifact/QmPU78mwzdQuyjTWQmRMhG) (private to the owner). Its sources are the files in [`canvas/`](canvas/) (`canvas.json` and one `.dc.html` per board, using the Pocket design system's `tokens.css` and `bundle.css`). Edit a board here and republish, or on the canvas and copy back.
 
-At kick-off, Task K2 turns each board into a screen doc in the house format (`screens/sign-in.md`, `recovery-phrase.md`, `pairing.md`, `devices.md`, `sync.md`, `app-lock.md`, `backup.md`) and the copy deck into 09-content.
+Task K2 (12 December 2026) turned the boards into screen docs in the house format, which are now the reference for the lanes: [sign-in.md](../sign-in.md) (Sign-in and first run), [recovery-phrase.md](../recovery-phrase.md) (The 12 words), [pairing.md](../pairing.md) (Adding a device, and the web unlock pages), [devices.md](../devices.md) (Appareils), [sync.md](../sync.md) (Synchronisation, Turning sync off, The data home), [app-lock.md](../app-lock.md) and [backup.md](../backup.md) (App lock, backups, signing out; signing out is in [settings.md § Compte Google](../settings.md#compte-google)). It moved the copy deck into [09-content.md](../../09-content.md), now the strings' source. This folder stays as the design pass's record.
 
 ## Boards
 
