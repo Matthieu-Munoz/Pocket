@@ -535,7 +535,7 @@ function closedChoiceText(
     );
     const amount =
       kept.length > 0 ? kept.reduce((s, c) => s + c.amount, 0) : chosen;
-    return `Gardé pour ${monthOnly(nextMonthOf(month))} : ${formatMoney(amount)}`;
+    return `Gardé pour ${monthOnly(nextMonthOf(month))} : ${formatMoney(amount)}`;
   }
   const pot = ctx.pots.find((p) => p.id === choice.potId);
   if (!pot) return closedOnText(close);

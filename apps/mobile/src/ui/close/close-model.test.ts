@@ -460,6 +460,8 @@ describe("closedSummaryView", () => {
     const v = closedSummaryView(close, { ...base, carried });
     expect(plain(v.leftover)).toBe("114,40 €");
     expect(plain(v.choice)).toBe("Gardé pour décembre : −12 €");
+    // French typography: a no-break space before the colon.
+    expect(v.choice).toContain("décembre :");
   });
 
   it("a reclose covered from Voyage (−12 € chosen): _Clôturé, couvert par la poche Voyage_, not _Mis dans la poche_", () => {
