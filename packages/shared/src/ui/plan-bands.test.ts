@@ -278,3 +278,59 @@ describe("notDueLines (S3)", () => {
     );
   });
 });
+
+// Review finding (audit round, fix round): plan.md's Android drawing and the
+// round's Review Focus 3 show Transport as a one-line row under _Dépenses
+// courantes_ (_Transport, Carburant, 80 euros prévus, tous les mois._). The
+// round's Decisions give otherwise on the seed: the band is the first active
+// line's kind by sortOrder (Assurance auto, a pot-paid bill, sortOrder 0), and
+// a not-due yearly line is a row (so Transport has two rows and a header).
+// These tests pin what the Decisions give, so wave B isn't surprised; which of
+// the drawing, the rule or the seed changes is the orchestrator's to settle
+// (lane report, change request).
+describe("Transport in décembre on the seed, under the round's Decisions", () => {
+  const notDue = notDueLines(input.lines, DEC, input);
+  const rowsOf = (groupId: Id) => [
+    ...planned
+      .filter((p) => p.line.groupId === groupId)
+      .map((p) => p.line.id),
+    ...notDue
+      .filter((n) => lineOf(n.lineId).groupId === groupId)
+      .map((n) => n.lineId),
+  ];
+
+  it("sits in Charges, by Assurance auto, its first line", () => {
+    expect(bands.find((b) => b.kind === "bill")?.groupIds).toContain(
+      G.transport,
+    );
+    expect(
+      bands.find((b) => b.kind === "spending")?.groupIds,
+    ).not.toContain(G.transport);
+  });
+
+  it("has two rows: Carburant due, Assurance auto listed not due", () => {
+    expect(rowsOf(G.transport)).toEqual([L.carburant, L.assuranceAuto]);
+  });
+
+  it("its 80 € counts in Dépenses courantes' subtotal, not in Charges'", () => {
+    const carburant = planned.find((p) => p.line.id === L.carburant);
+    expect(carburant?.planned).toBe(8000);
+    expect(carburant?.line.kind).toBe("spending");
+    // Charges = Logement 848 + Abonnements 29,48 + Prêts 311, no Transport.
+    expect(subtotal("bill")).toBe(84800 + 2948 + 31100);
+  });
+
+  it("5 of the 11 groups have one row (the seed figures say 7); Transport isn't one", () => {
+    // Courses, Sorties, Santé, Animaux, Cadeaux. Counting due lines only
+    // gives 6 (Transport too); no count of the seed gives 7.
+    const oneRow = input.groups.filter((g) => rowsOf(g.id).length === 1);
+    expect(input.groups).toHaveLength(11);
+    expect(oneRow.map((g) => g.id)).toEqual([
+      G.courses,
+      G.sorties,
+      G.sante,
+      G.animaux,
+      G.cadeaux,
+    ]);
+  });
+});
