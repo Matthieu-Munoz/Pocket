@@ -1,9 +1,27 @@
 // The weekly check-in (docs/spec/02-concepts.md#weekly-check-in,
-// docs/design/screens/weekly-check-in.md). Implemented in Phase 6 (check-in).
-import type { IsoDate } from "../domain/primitives";
-import type { DateRange } from "./calendar";
-import { notImplemented } from "./stub";
-import type { MonthInput, WeekReview } from "./types";
+// docs/design/screens/weekly-check-in.md). Implemented in Phase 6
+// (engine-checkin).
+import type { CheckInBanner } from "../api/months";
+import type { CheckIn } from "../domain/habits";
+import type { Line } from "../domain/lines";
+import type { CarriedEntry } from "../domain/months";
+import {
+  addDays,
+  type Cents,
+  type IsoDate,
+  isoWeekday,
+  POCKET_TIME_ZONE,
+  todayIn,
+} from "../domain/primitives";
+import type { Reminders } from "../domain/settings";
+import type { Transaction } from "../domain/transactions";
+import type { PendingTransfer } from "../domain/transfers";
+import { accountBalance } from "./balances";
+import { budgetMonthOf, type DateRange, weekOf } from "./calendar";
+import { dueItems, leftToSpend } from "./month";
+import { potCovered } from "./pots";
+import { planFor } from "./schedule";
+import type { DueItem, MonthInput, WeekReview } from "./types";
 
 /**
  * The week's spending, weekly lines, hors plan to tidy, next week's due items,
@@ -11,6 +29,32 @@ import type { MonthInput, WeekReview } from "./types";
  * `today` falls in; `next` is the following budget month's input, passed when
  * the week or next week reaches it (Phase 6 plan, K1: a week straddling two
  * budget months).
+ *
+ * - Rows: `input`'s and `next`'s transactions, by id once. They must hold the
+ *   reviewed week's rows (`loadMonthInput` holds the week nearest today; a
+ *   caller reviewing another week adds its rows).
+ * - `spent`: expenses − refunds dated in the week, on spending lines and hors
+ *   plan, less what a pot pays (`potCovered`), whichever budget month they
+ *   count for; before-Pocket entries and rows dated before the setup day
+ *   never count.
+ * - `weeklyLines`: weekly spending lines occurring in a budget month the week
+ *   touches, in plan order: the weekly amount, plus the month's extra when it
+ *   was moved in this week (as `lineProgress`), vs the week's spending on it.
+ * - `unplanned`: live hors plan expenses (no line) dated in the week, by date.
+ * - `dueNextWeek`: dated lines due Monday to Sunday after the week, not
+ *   settled nor skipped, from `input` and `next`; by due date, plan order.
+ * - `balanceCheck`: the first open current account (`sortOrder`), its balance
+ *   over the rows given (`accountBalance`). The engine has no settings: a
+ *   caller whose rows aren't the account's whole history, or whose default
+ *   account isn't that one, replaces it.
+ * - `monthReminder`: `leftToSpend(input, today)`, the month's last day.
+ * - `lateChanges`: `lateChange` carried entries whose `updatedAt` (Paris day)
+ *   falls in the week.
+ * - `straddle`: each budget month's part of the week, when it has two.
+ * - `firstWeek`: the setup day when it falls in the week. The engine reads it
+ *   as the earliest account `startingDate` (setup's _Tes comptes
+ *   aujourd’hui_ sets it).
+ * - `doneAt`: always null; the caller fills it from `check_ins`.
  */
 export function weekReview(
   input: MonthInput,
@@ -18,5 +62,296 @@ export function weekReview(
   today: IsoDate,
   next?: MonthInput,
 ): WeekReview {
-  return notImplemented("checkin.weekReview", input, week, today, next);
+  const months = next && next.month !== input.month ? [input, next] : [input];
+  const rows = uniqueById(months.flatMap((m) => m.transactions));
+  const pending = uniqueById(months.flatMap((m) => m.pendingTransfers));
+  const lines = new Map<string, Line>();
+  for (const m of months) for (const l of m.lines) lines.set(l.id, l);
+
+  const setupDay = setupDayOf(input);
+  const firstWeek =
+    setupDay !== null && setupDay >= week.start && setupDay <= week.end
+      ? setupDay
+      : null;
+  const inWeek = rows.filter(
+    (tx) =>
+      tx.deletedAt === null &&
+      !tx.beforePocket &&
+      tx.date >= week.start &&
+      tx.date <= week.end &&
+      (firstWeek === null || tx.date >= firstWeek),
+  );
+
+  let spent = 0;
+  for (const tx of inWeek) {
+    const line = tx.lineId === null ? undefined : lines.get(tx.lineId);
+    if (line && line.kind !== "spending") continue;
+    spent += spendingOf(tx, pending);
+  }
+
+  const unplanned = inWeek
+    .filter((tx) => tx.type === "expense" && tx.lineId === null)
+    .sort(byDateThenCreation);
+
+  const balanceCheck = balanceOf(input, rows);
+  const figures = leftToSpend(input, today);
+
+  return {
+    week: { start: week.start, end: week.end },
+    weeklyLines: weeklyLines(months, week, inWeek, pending),
+    spent,
+    unplanned,
+    dueNextWeek: dueNextWeek(months, week, today),
+    balanceCheck,
+    monthReminder: {
+      month: input.month,
+      leftToSpend: figures.leftToSpend,
+      perDay: figures.perDay,
+      monthEnd: input.range.end,
+    },
+    lateChanges: lateChanges(months, week),
+    straddle: straddleOf(week, input),
+    firstWeek,
+    doneAt: null,
+  };
+}
+
+function uniqueById<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Map<string, T>();
+  for (const item of items) if (!seen.has(item.id)) seen.set(item.id, item);
+  return [...seen.values()];
+}
+
+/** As Home's _spent_: expenses less the part a pot pays, refunds back out. */
+function spendingOf(tx: Transaction, pending: PendingTransfer[]): Cents {
+  if (tx.type === "expense") return tx.amount - potCovered(tx, pending);
+  if (tx.type === "refund") return -tx.amount;
+  return 0;
+}
+
+function byDateThenCreation(a: Transaction, b: Transaction): number {
+  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+/** The earliest account `startingDate`: the day setup took today's balances. */
+function setupDayOf(input: MonthInput): IsoDate | null {
+  let day: IsoDate | null = null;
+  for (const a of input.accounts) {
+    if (day === null || a.startingDate < day) day = a.startingDate;
+  }
+  return day;
+}
+
+function balanceOf(
+  input: MonthInput,
+  rows: Transaction[],
+): WeekReview["balanceCheck"] {
+  const account = input.accounts
+    .filter((a) => a.kind === "current" && a.archivedAt === null)
+    .sort((a, b) => a.sortOrder - b.sortOrder)[0];
+  if (!account) return null;
+  return { accountId: account.id, balance: accountBalance(account, rows) };
+}
+
+/** Months whose range meets the week; `input` alone when none does. */
+function monthsOfWeek(months: MonthInput[], week: DateRange): MonthInput[] {
+  const met = months.filter(
+    (m) => m.range.start <= week.end && m.range.end >= week.start,
+  );
+  return met.length > 0 ? met : months.slice(0, 1);
+}
+
+function weeklyLines(
+  months: MonthInput[],
+  week: DateRange,
+  inWeek: Transaction[],
+  pending: PendingTransfer[],
+): WeekReview["weeklyLines"] {
+  const planned = new Map<string, Cents>();
+  for (const m of monthsOfWeek(months, week)) {
+    for (const p of planFor(m.month, m)) {
+      if (p.line.kind !== "spending" || p.line.frequency !== "weekly") continue;
+      const extra =
+        p.override !== null && movedInWeek(m, p.line.id) === week.start
+          ? p.override
+          : 0;
+      const before = planned.get(p.line.id);
+      // A line in both months: the weekly amount once, an extra from either.
+      const amount = Math.max(0, p.line.amount + extra);
+      if (before === undefined || amount !== p.line.amount) {
+        planned.set(p.line.id, amount);
+      }
+    }
+  }
+  return [...planned].map(([lineId, amount]) => ({
+    lineId: lineId as WeekReview["weeklyLines"][number]["lineId"],
+    planned: amount,
+    spent: inWeek
+      .filter((tx) => tx.lineId === lineId)
+      .reduce((sum, tx) => sum + spendingOf(tx, pending), 0),
+  }));
+}
+
+/**
+ * The Monday of the week a month's extra was moved in: the Paris day of the
+ * override's `updatedAt`, held inside the month's range (as `lineProgress`).
+ */
+function movedInWeek(m: MonthInput, lineId: string): IsoDate | null {
+  const o = m.overrides.find((x) => x.month === m.month && x.lineId === lineId);
+  if (!o) return null;
+  let day = todayIn(POCKET_TIME_ZONE, new Date(o.updatedAt));
+  if (day < m.range.start) day = m.range.start;
+  if (day > m.range.end) day = m.range.end;
+  return weekOf(day).start;
+}
+
+function dueNextWeek(
+  months: MonthInput[],
+  week: DateRange,
+  today: IsoDate,
+): DueItem[] {
+  const start = addDays(week.end, 1);
+  const end = addDays(week.end, 7);
+  const items: DueItem[] = [];
+  for (const m of months) {
+    if (m.range.start > end || m.range.end < start) continue;
+    for (const d of dueItems(m, today)) {
+      if (d.dueDate < start || d.dueDate > end) continue;
+      if (d.status === "settled" || d.status === "skipped") continue;
+      items.push(d);
+    }
+  }
+  // Stable: months in order, plan order within a due date.
+  return items
+    .map((d, i) => ({ d, i }))
+    .sort((a, b) =>
+      a.d.dueDate === b.d.dueDate
+        ? a.i - b.i
+        : a.d.dueDate < b.d.dueDate
+          ? -1
+          : 1,
+    )
+    .map(({ d }) => d);
+}
+
+function lateChanges(
+  months: MonthInput[],
+  week: DateRange,
+): WeekReview["lateChanges"] {
+  const entries: CarriedEntry[] = uniqueById(months.flatMap((m) => m.carried));
+  return entries
+    .filter((c) => {
+      if (c.reason !== "lateChange") return false;
+      const day = todayIn(POCKET_TIME_ZONE, new Date(c.updatedAt));
+      return day >= week.start && day <= week.end;
+    })
+    .sort((a, b) => (a.updatedAt < b.updatedAt ? -1 : 1))
+    .map((c) => ({
+      fromMonth: c.fromMonth,
+      intoMonth: c.intoMonth,
+      amount: c.amount,
+    }));
+}
+
+function straddleOf(
+  week: DateRange,
+  input: MonthInput,
+): WeekReview["straddle"] {
+  const parts: NonNullable<WeekReview["straddle"]> = [];
+  for (let day = week.start; day <= week.end; day = addDays(day, 1)) {
+    const month = budgetMonthOf(day, input.rules);
+    const last = parts[parts.length - 1];
+    if (last && last.month === month) last.end = day;
+    else parts.push({ month, start: day, end: day });
+  }
+  return parts.length > 1 ? parts : null;
+}
+
+// ---- which week, and Home's banner ----
+
+/** The weeks marked done, as both apps hold them (`check_ins` rows). */
+type DoneWeeks = readonly Pick<CheckIn, "week">[];
+
+function isDone(week: DateRange, checkIns: DoneWeeks): boolean {
+  return checkIns.some((c) => c.week === week.start);
+}
+
+/**
+ * The week a check-in opened now reviews (weekly-check-in.md, Which week):
+ * the week that ended most recently if it isn't done and ended less than two
+ * days ago, else the current week so far. Weeks end on Sunday, so that is
+ * last week on a Monday (until 23:59 Paris) and the current week otherwise.
+ *
+ * `today` is the Paris day of `now` (`todayIn(POCKET_TIME_ZONE, now)`); the
+ * day alone decides, so `now` is taken only to keep the pair callers pass to
+ * `checkInBanner`.
+ */
+export function checkInWeek(
+  today: IsoDate,
+  _now: Date,
+  checkIns: DoneWeeks,
+): DateRange {
+  if (isoWeekday(today) === 1) {
+    const last = weekOf(addDays(today, -1));
+    if (!isDone(last, checkIns)) return last;
+  }
+  return weekOf(today);
+}
+
+/** _19:05_: the time of day in Paris, 24-hour, as `settings.reminders` holds it. */
+function parisTime(now: Date): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: POCKET_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${get("hour")}:${get("minute")}`;
+}
+
+/**
+ * Home's _Le point de la semaine_ banner (home.md § Banners, priority 3): from
+ * the weekly reminder's day and time (`weeklyDay`, `weeklyTime`, Paris) until
+ * the end of the Monday after, while that week isn't done, whether or not the
+ * weekly reminder is on (the banner follows the day the owner chose; it is
+ * not a notification). A Monday reminder reviews the week before, from its
+ * time to the end of that Monday.
+ *
+ * `review` is the review of `checkInWeek(today, now, checkIns)` (its `week`
+ * and `spent`); pass null before setup is done. `setupDay`, when given, hides
+ * the banner of a week that ended before it (nothing to review yet). Null
+ * when the banner isn't due.
+ */
+export function checkInBanner(
+  reminders: Pick<Reminders, "weeklyDay" | "weeklyTime">,
+  checkIns: DoneWeeks,
+  now: Date,
+  review: { week: DateRange; spent: Cents } | null,
+  setupDay?: IsoDate | null,
+): CheckInBanner | null {
+  if (review === null) return null;
+  const today = todayIn(POCKET_TIME_ZONE, now);
+  const weekDay = isoWeekday(today);
+  const time = parisTime(now);
+  const { weeklyDay, weeklyTime } = reminders;
+
+  let week: DateRange;
+  if (weekDay === 1) {
+    // Last week's window ends tonight; a Monday reminder opens it at its time.
+    if (weeklyDay === 1 && time < weeklyTime) return null;
+    week = weekOf(addDays(today, -1));
+  } else {
+    // This week's window opens on the reminder's day (a Monday reminder's
+    // opens next Monday).
+    if (weeklyDay === 1 || weekDay < weeklyDay) return null;
+    if (weekDay === weeklyDay && time < weeklyTime) return null;
+    week = weekOf(today);
+  }
+  if (isDone(week, checkIns)) return null;
+  if (review.week.start !== week.start) return null;
+  if (setupDay != null && week.end < setupDay) return null;
+  return { week: week.start, spent: review.spent };
 }
