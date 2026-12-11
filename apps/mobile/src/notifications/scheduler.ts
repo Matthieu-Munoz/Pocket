@@ -37,8 +37,13 @@ import {
 } from "@pocket/shared";
 import { deviceToday } from "@/data/today";
 
-/** How many evenings ahead _Rappel du soir_ is scheduled (today included). */
-export const REMINDER_HORIZON_DAYS = 14;
+/**
+ * How many evenings ahead _Rappel du soir_ is scheduled (today included):
+ * two months, so the nudge outlasts a long stretch without opening the app,
+ * and the whole plan (these, one weekly, at most two closes) stays far under
+ * Android's 500 alarms per app.
+ */
+export const REMINDER_HORIZON_DAYS = 60;
 
 /** The close reminder's time, Paris (patterns.md § What's sent). */
 export const CLOSE_TIME = "09:00";
