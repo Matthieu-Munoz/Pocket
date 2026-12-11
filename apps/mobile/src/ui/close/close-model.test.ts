@@ -5,12 +5,15 @@
 // December 2026 (juillet to novembre closed; novembre sent 126,40 € to
 // Voyage, then a 12 € late change).
 import {
+  automaticToLog,
+  type Cents,
   type ClosePreview,
   closePreview,
   formatMoney,
   type Id,
   type MonthClose,
   type MonthSnapshot,
+  type Transaction,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import { monthInputFor } from "@/data/month-input";
@@ -30,6 +33,7 @@ import {
   potAfterText,
   reopenTitle,
   spentSpoken,
+  stepLinesView,
   stepSpoken,
   stepText,
   unsentNote,
@@ -405,8 +409,44 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
   });
 
   const JAN6 = date("2027-01-06");
+  /**
+   * Décembre's close opened on 6 January 2027 (Review Focus 2): the server
+   * has logged the automatic lines (Téléphone, Netflix, Prêt étudiant) and
+   * the phone has them; Électricité and the provision are left à valider.
+   */
   const decembre = () => {
-    const state = closeScreenState(seed(), DEC, JAN6);
+    const data = seed();
+    const input = monthInputFor(data, DEC, JAN6);
+    const template = data.transactions[0];
+    if (!input || !template) throw new Error("no décembre");
+    data.transactions = [
+      ...data.transactions,
+      ...automaticToLog(input, JAN6).map(
+        (e, i): Transaction => ({
+          ...template,
+          id: `00000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}` as Id,
+          type: e.type,
+          amount: e.amount,
+          date: e.date,
+          lineId: e.lineId,
+          accountId: e.accountId ?? ids.accounts.compteCourant,
+          toAccountId: e.toAccountId,
+          toPotId: e.toPotId,
+          potId: null,
+          countsFor: null,
+          paidFromPotId: e.paidFromPotId,
+          description: null,
+          name: null,
+          emoji: null,
+          tags: [],
+          beforePocket: false,
+          source: "automatic",
+          occurrenceMonth: e.occurrenceMonth,
+          deletedAt: null,
+        }),
+      ),
+    ];
+    const state = closeScreenState(data, DEC, JAN6);
     if (state.kind !== "open") throw new Error(state.kind);
     return state.preview;
   };
@@ -433,6 +473,18 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
     expect(plain(v.equation.result)).toBe(
       plain(formatMoney(preview.leftover, { centsMode: "always" })),
     );
+    // Review Focus 2: 2 580 + 18 − 1 120,48 − 252,20 − 300 − 42,50 − 105.
+    expect(terms.map((t) => [t.label, t.sign, plain(t.amount)])).toEqual([
+      ["Revenus", null, "2 580,00 €"],
+      ["Reporté de novembre", "+", "18,00 €"],
+      ["Charges", "−", "1 120,48 €"],
+      ["Dépenses courantes", "−", "252,20 €"],
+      ["Épargne", "−", "300,00 €"],
+      ["Hors plan", "−", "42,50 €"],
+      ["Reporté sur janvier", "−", "105,00 €"],
+    ]);
+    expect(v.equation.label).toBe("Reste du mois");
+    expect(plain(v.equation.result)).toBe("777,82 €");
     const rows = v.sections.flatMap((s) => s.rows);
     const elec = rows.find((r) => r.lineId === ids.lines.electricite);
     expect(elec).toMatchObject({
@@ -455,6 +507,65 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
     expect(sectionOf(ids.lines.provision)).toBe("savings");
     const provision = rows.find((r) => r.lineId === ids.lines.provision);
     expect(plain(provision?.skipped)).toBe("29,17 € d’habitude");
+  });
+
+  it("an item skipped in step 1 is gone from step 2, as from the summary: the close no longer skips it", () => {
+    // Novembre reopened with Électricité's validation removed: due again.
+    const data = reopened();
+    data.transactions = data.transactions.filter(
+      (t) =>
+        !(
+          t.lineId === ids.lines.electricite &&
+          t.date >= "2026-11-05" &&
+          t.date <= "2026-12-04"
+        ),
+    );
+    const base = { lines: data.lines, groups: data.groups, firstMonth: false };
+    const opened = closeScreenState(data, NOV, TODAY);
+    if (opened.kind !== "open") throw new Error(opened.kind);
+    expect(opened.preview.unresolved.map((u) => u.lineId)).toContain(
+      ids.lines.electricite,
+    );
+    // Left as it is, step 2 lists it as _Pas ce mois-ci_: the close skips it.
+    const due = stepLinesView(opened.preview, base)
+      .sections.flatMap((s) => s.rows)
+      .find((r) => r.lineId === ids.lines.electricite);
+    expect(plain(due?.difference)).toBe("Pas ce mois-ci");
+    // _Pas ce mois-ci_ tapped in step 1: an override of 0 for novembre.
+    data.overrides = [
+      ...data.overrides.filter(
+        (o) => !(o.lineId === ids.lines.electricite && o.month === NOV),
+      ),
+      {
+        id: "00000000-0000-4000-8000-0000000000e1" as Id,
+        createdAt: "2026-12-10T08:00:00.000Z",
+        updatedAt: "2026-12-10T08:00:00.000Z",
+        lineId: ids.lines.electricite,
+        month: NOV,
+        amount: 0 as Cents,
+      },
+    ];
+    const after = closeScreenState(data, NOV, TODAY);
+    if (after.kind !== "open") throw new Error(after.kind);
+    const rows = stepLinesView(after.preview, base).sections.flatMap(
+      (s) => s.rows,
+    );
+    expect(
+      rows.find((r) => r.lineId === ids.lines.electricite),
+    ).toBeUndefined();
+    // What step 2 shows skipped is what the close will write (the server's
+    // `skippedLineIds`: the items still unresolved at close time).
+    const input = monthInputFor(data, NOV, TODAY);
+    if (!input) throw new Error("no input");
+    const willSkip = [
+      ...new Set(closePreview(input, []).unresolved.map((u) => u.lineId)),
+    ].sort();
+    expect(
+      rows
+        .filter((r) => r.skipped !== null)
+        .map((r) => r.lineId)
+        .sort(),
+    ).toEqual(willSkip);
   });
 
   it("a usual amount the owner had overridden shows that amount; a line validated since is a plain row again", () => {

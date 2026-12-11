@@ -372,10 +372,11 @@ export function spentSpoken(cents: number): string {
 }
 
 /**
- * An open month's items skipped at close (C3): the due items left _à
- * valider_ when the flow opened, whether skipped in step 1 or still
- * unresolved (the close skips them), each at the amount it planned that
- * month (the owner's override, if any, else the line's).
+ * An open month's items skipped at close (C3): the due items still _à
+ * valider_ (the close skips them), each at the amount it planned that month
+ * (the owner's override, if any, else the line's). An item skipped before
+ * (in step 1, or on Home) is resolved already: the close doesn't record it,
+ * so neither step 2 nor the closed summary lists it.
  */
 export function openSkipped(unresolved: readonly DueItem[]): SkippedInput {
   return {
@@ -385,6 +386,21 @@ export function openSkipped(unresolved: readonly DueItem[]): SkippedInput {
       amount: u.planned,
     })),
   };
+}
+
+/**
+ * Step 2 of an open month: its lines with the items the close will skip,
+ * from the live preview (the server's `skippedLineIds` are its unresolved
+ * items at close time), so step 2 and the closed summary list the same rows.
+ */
+export function stepLinesView(
+  preview: ClosePreview,
+  ctx: { lines: Line[]; groups: Group[]; firstMonth: boolean },
+): CloseLinesView {
+  return closeLinesView(preview, {
+    ...ctx,
+    skipped: openSkipped(preview.unresolved),
+  });
 }
 
 /** The equation's view from the shared `closeEquation` (C3). */

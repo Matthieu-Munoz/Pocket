@@ -91,7 +91,6 @@ import {
   type CloseStep,
   closedSummaryView,
   closeLabel,
-  closeLinesView,
   closeRequest,
   closeScreenState,
   closeSteps,
@@ -100,9 +99,9 @@ import {
   type LeftoverView,
   leftoverView,
   moreActionsLabel,
-  openSkipped,
   potAfterText,
   reopenTitle,
+  stepLinesView,
   stepSpoken,
   stepText,
   unsentNote,
@@ -260,9 +259,6 @@ function CloseFlow({
   const [steps] = useState<CloseStep[]>(() =>
     closeSteps(preview.unresolved.length > 0),
   );
-  // So are the items left _à valider_: skipped in step 1 or left as they
-  // are, step 2 lists them as _Pas ce mois-ci_ rows (C3).
-  const [skipped] = useState(() => openSkipped(preview.unresolved));
   const [index, setIndex] = useState(0);
   const direction = useSharedValue(0);
   const step = steps[index] ?? "lines";
@@ -348,15 +344,17 @@ function CloseFlow({
 
   // Step 2.
   const [expanded, setExpanded] = useState(false);
+  // The items still _à valider_ as _Pas ce mois-ci_ rows (C3), from the live
+  // preview: one skipped in step 1 is resolved already, and the close won't
+  // record it, so step 2 drops it as the closed summary will.
   const lines = useMemo(
     () =>
-      closeLinesView(preview, {
+      stepLinesView(preview, {
         lines: data.lines,
         groups: data.groups,
         firstMonth: state.firstMonth,
-        skipped,
       }),
-    [preview, data.lines, data.groups, state.firstMonth, skipped],
+    [preview, data.lines, data.groups, state.firstMonth],
   );
 
   // Step 3.
