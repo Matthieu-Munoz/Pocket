@@ -1,19 +1,31 @@
-// Add (screens/add.md § Android layout; patterns.md § Adding an expense):
-// close and the type switch at the top, the amount in the middle, the likely
-// lines and the entry options under it, the keypad panel at the bottom. The
-// keypad takes input from the first frame, before the local data has loaded;
-// chips are computed once per mode when the data is there, then frozen.
-// Saving queues the operation on the phone (`saveTransaction`) and closes
-// at once; the snackbar depends on where Add was opened from. Leaving with
-// changes asks _Abandonner les modifications ?_ once.
+// Add in two steps (screens/add.md § Android layout; quick add design § The
+// flow). Screen 1: close and the type switch at the top, the amount alone in
+// the middle, the keypad whose tall key is _Suivant_ (_Enregistrer_ when the
+// line or the pot is already known: it saves from here). Screen 2, _C’était
+// quoi ?_: the rows (`whatSuggestions`), where a tap is the answer and saves
+// a new operation; a transfer shows its ends and _Enregistrer_ instead. An
+// edit opens on screen 2: a tap selects, _Enregistrer les modifications_
+// saves. The keypad takes input from the first frame, before the local data
+// has loaded. Saving queues the operation on the phone (`saveTransaction`)
+// and closes at once; every save from screen 2 shows the snackbar with
+// _Annuler_ saying where the money went, Home included. Leaving asks
+// _Abandonner les modifications ?_ once an amount is typed (an edit: on any
+// change).
 import {
   addDays,
   budgetMonthOf,
+  formatMoney,
   type Id,
   type IsoDate,
   type LikelyLine,
+  type LineProgress,
+  likelyLines,
+  lineProgress,
   newId,
   type Transaction,
+  type TransactionUpsert,
+  type WhatSuggestion,
+  whatSuggestions,
 } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
 import {
@@ -32,17 +44,27 @@ import {
   Text,
   View,
 } from "react-native";
-import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
+import Animated, {
+  type EntryAnimationsValues,
+  type ExitAnimationsValues,
+  ReduceMotion,
+  type SharedValue,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccounts } from "@/data/accounts";
 import { useLocalData } from "@/data/local";
+import { monthInputFor } from "@/data/month-input";
 import { deleteTransaction, saveTransaction } from "@/data/mutations";
 import { useSyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
+import { GroupAvatar } from "../plan/GroupAvatar";
 import { settle } from "../settle";
+import { Chip } from "../system/Chip";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -53,14 +75,18 @@ import {
 } from "../system/SegmentedButtons";
 import { SelectField } from "../system/SelectField";
 import { useSnackbar } from "../system/snackbar";
+import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { AmountEntry } from "./AmountEntry";
 import { ADD_COPY } from "./copy";
 import {
   type AddType,
   addTitle,
+  amountError,
+  applyWhat,
   buildSave,
   canEditInAdd,
+  closeAsks,
   countsForChoices,
   type Draft,
   type DraftContext,
@@ -70,47 +96,49 @@ import {
   editTarget,
   editTypes,
   effectiveCountsFor,
-  isDirty,
+  firstStep,
   keyPress,
   monthRules,
   newDraft,
   pickDate,
+  type Step,
   selectLine,
   setAccount,
   setCountsFor,
   setDescription,
-  setEmoji,
-  setName,
   setPot,
   setRefund,
   setTags,
   setTransferEnd,
   setType,
   showCountsForChip,
+  tallKey,
+  type WhatPick,
   withSaveDay,
 } from "./draft";
 import { EmojiSheet } from "./EmojiSheet";
 import { Keypad } from "./Keypad";
-import { type KeypadKey, MAX_HELPER_MS, maxHelperOnce } from "./keypad-input";
-import { LineChips } from "./LineChips";
+import {
+  amountLabel,
+  type KeypadKey,
+  MAX_HELPER_MS,
+  maxHelperOnce,
+} from "./keypad-input";
 import {
   accountOptions,
+  chipSpoken,
   endValue,
   likelyChips,
+  likelyMode,
   pickerSections,
   readEndValue,
-  tagsChipLabel,
   transferEnds,
-  withPicked,
-  withSelected,
 } from "./lines";
-import { NameRow } from "./NameRow";
-import { type OptionChip, OptionsRow, spokenOption } from "./OptionsRow";
+import { type EntrySheet, entryOptions } from "./OptionsRow";
 import { createOfflineNotice } from "./offline-notice";
 import { addExit, addOrigin, type NavState } from "./origin";
 import { PotAvatar } from "./PotAvatar";
 import {
-  potChipLabel,
   potChoices,
   potLine,
   potLocked,
@@ -126,15 +154,17 @@ import {
   type PotRowItem,
   PotSheet,
 } from "./sheets";
-
-/** The keypad slides away for the system keyboard and back (spatial.default). */
-const KEYPAD_SPRING = springFor(motion.standard.spatialDefault);
-const KEYPAD_IN = SlideInDown.springify()
-  .damping(KEYPAD_SPRING.damping)
-  .stiffness(KEYPAD_SPRING.stiffness);
-const KEYPAD_OUT = SlideOutDown.springify()
-  .damping(KEYPAD_SPRING.damping)
-  .stiffness(KEYPAD_SPRING.stiffness);
+import { WhatStep } from "./WhatStep";
+import {
+  choiceKey,
+  leftAfterSave,
+  onceAtATime,
+  recentEmojis,
+  savedMessage,
+  screenRows,
+  type WhatRow,
+  withEmoji,
+} from "./what-rows";
 
 /** The max helper shows once per app session. */
 const SESSION = { shown: false };
@@ -153,14 +183,10 @@ export type AddParams = {
 };
 
 type Sheet =
-  | "line"
-  | "account"
-  | "date"
-  | "pot"
-  | "options-description"
-  | "options-tags"
-  | "options"
-  | "emoji"
+  /** _Toutes les lignes_: the link (a line), or _Ligne…_ on _Créer « … »_. */
+  | { kind: "line"; create: WhatRow | null }
+  | { kind: "emoji"; row: WhatRow }
+  | { kind: EntrySheet }
   | null;
 
 function contextOf(data: LocalData | null, today: IsoDate): DraftContext {
@@ -179,12 +205,82 @@ const TYPE_OPTIONS = [
   { value: "transfer", label: ADD_COPY.types.transfer },
 ] as const;
 
+const SPATIAL = springFor(motion.standard.spatialDefault);
+const EFFECTS = springFor(motion.standard.effectsDefault);
+const REDUCED_EFFECTS = { ...EFFECTS, reduceMotion: ReduceMotion.Never };
+
+/**
+ * Shared axis X between the two screens (06 § Transitions; add.md § Screen
+ * 2): the new screen comes in from `offset-shared-axis` on the side Add moves
+ * to, the old one leaves the other way, both fading. `axis` is +1 going to
+ * screen 2, −1 coming back, 0 on arrival (no slide). Reduced motion: the
+ * fade alone.
+ */
+function sharedAxis(axis: SharedValue<number>, reduced: boolean) {
+  const distance = motion.offset.sharedAxis;
+  const entering = (_values: EntryAnimationsValues) => {
+    "worklet";
+    if (axis.value === 0) return { initialValues: {}, animations: {} };
+    if (reduced)
+      return {
+        initialValues: { opacity: 0 },
+        animations: { opacity: withSpring(1, REDUCED_EFFECTS) },
+      };
+    return {
+      initialValues: {
+        opacity: 0,
+        transform: [{ translateX: axis.value * distance }],
+      },
+      animations: {
+        opacity: withSpring(1, EFFECTS),
+        transform: [{ translateX: withSpring(0, SPATIAL) }],
+      },
+    };
+  };
+  const exiting = (_values: ExitAnimationsValues) => {
+    "worklet";
+    if (axis.value === 0) return { initialValues: {}, animations: {} };
+    if (reduced)
+      return {
+        initialValues: { opacity: 1 },
+        animations: { opacity: withSpring(0, REDUCED_EFFECTS) },
+      };
+    return {
+      initialValues: { opacity: 1, transform: [{ translateX: 0 }] },
+      animations: {
+        opacity: withSpring(0, EFFECTS),
+        transform: [
+          { translateX: withSpring(-axis.value * distance, SPATIAL) },
+        ],
+      },
+    };
+  };
+  return { entering, exiting };
+}
+
+/** The saved body as a row of the figures (for the snackbar's _reste_). */
+function asSaved(id: Id, body: TransactionUpsert): Transaction {
+  const now = new Date().toISOString();
+  return {
+    ...body,
+    id,
+    createdAt: now,
+    updatedAt: now,
+    beforePocket: false,
+    source: "manual",
+    occurrenceMonth: null,
+    deletedAt: null,
+    clientOpId: null,
+  } as Transaction;
+}
+
 export function AddScreen({ params }: { params: AddParams }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const snackbar = useSnackbar();
   const syncStatus = useSyncStatus();
+  const reduced = useReducedMotion();
   useEffect(() => {
     OFFLINE.status(syncStatus);
   }, [syncStatus]);
@@ -218,6 +314,21 @@ export function AddScreen({ params }: { params: AddParams }) {
     }),
   );
   const [start, setStart] = useState<Draft>(draft);
+  const [step, setStepState] = useState<Step>(() => firstStep({ editing }));
+  const axis = useSharedValue(0);
+  const slide = sharedAxis(axis, reduced);
+  // The first screen mounts with no entering animation at all (an empty
+  // custom one can leave content laid out but invisible on Android, as on
+  // Plan); only a change of step slides.
+  const slid = useRef(false);
+  const setStep = useCallback(
+    (next: Step) => {
+      axis.value = next === "what" ? 1 : -1;
+      slid.current = true;
+      setStepState(next);
+    },
+    [axis],
+  );
 
   // Today is read again when the app comes back to the foreground and when
   // Add gets focus: a draft still on its default date follows the new day
@@ -241,6 +352,7 @@ export function AddScreen({ params }: { params: AddParams }) {
     });
     return () => sub.remove();
   }, [refreshToday]);
+  const month = budgetMonthOf(today, ctx.rules);
   // `?edit=` on an adjustment (Correct balance edits it) or on nothing there:
   // Add doesn't open on it, it closes at once.
   const [refused, setRefused] = useState(false);
@@ -267,15 +379,30 @@ export function AddScreen({ params }: { params: AddParams }) {
       pot: params.pot,
     });
     setStart(fresh);
-    setDraft((d) => ({
-      ...d,
-      accountId: d.accountByHand ? d.accountId : fresh.accountId,
-      lineId: d.lineId ?? fresh.lineId,
-      paidFromPotId:
-        d.type === "expense" && !d.refund
-          ? (d.paidFromPotId ?? fresh.paidFromPotId)
-          : null,
-    }));
+    // A due line opened from its own _Ajouter_ (an income line too) fills
+    // its planned amount in pencil (add.md § Revenu).
+    const offered = fresh.lineId
+      ? likelyLines({
+          mode: likelyMode(fresh.type, false),
+          month: budgetMonthOf(today, ctx.rules),
+          today,
+          ctx: data,
+        }).find((c) => c.line.id === fresh.lineId)
+      : undefined;
+    setDraft((d) => {
+      const merged: Draft = {
+        ...d,
+        accountId: d.accountByHand ? d.accountId : fresh.accountId,
+        lineId: d.lineId ?? fresh.lineId,
+        paidFromPotId:
+          d.type === "expense" && !d.refund
+            ? (d.paidFromPotId ?? fresh.paidFromPotId)
+            : null,
+      };
+      return offered && merged.lineId === offered.line.id
+        ? selectLine(merged, offered.line.id, ctx, offered)
+        : merged;
+    });
   }, [
     data,
     editing,
@@ -288,21 +415,18 @@ export function AddScreen({ params }: { params: AddParams }) {
     params.pot,
   ]);
 
-  const [amountError, setAmountError] = useState<string | null>(null);
+  const [amountErr, setAmountErr] = useState<string | null>(null);
   const [toError, setToError] = useState<string | null>(null);
-  const [nameError, setNameError] = useState<string | null>(null);
+  const [whatError, setWhatError] = useState<string | null>(null);
   const [helper, setHelper] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
-  // The name field's keyboard (add.md § Name and emoji): while the system
-  // keyboard is up the keypad slides away, the middle ends above the
-  // keyboard and the focused field scrolls into view. A sheet's own field
-  // (description, tags, line search) is the sheet's to reveal.
-  const keyboard = useSheetKeyboard({ reveal: sheet === null });
+  // Screen 2's search opens the system keyboard: the screen ends above it.
+  const keyboard = useSheetKeyboard({ reveal: false });
   const keyboardUp = keyboard.keyboard > 0;
-  // Add opens with its keypad in place: it slides in only coming back.
-  const keypadLeft = useRef(false);
-  if (keyboardUp) keypadLeft.current = true;
   const [query, setQuery] = useState("");
+  const [lineQuery, setLineQuery] = useState("");
+  /** Emojis picked by a long-press, by row: they show and save with the row. */
+  const [emojis, setEmojis] = useState<Record<string, string | null>>({});
   const [saving, setSaving] = useState(false);
   const [discard, setDiscard] = useState<null | (() => void)>(null);
   // Leaving caused by Add itself (save, a confirmed discard): set first, so
@@ -319,57 +443,16 @@ export function AddScreen({ params }: { params: AddParams }) {
     announced.current = true;
     AccessibilityInfo.announceForAccessibility(title);
   }, [title]);
-
-  // Chips: computed once per mode (and destination pot), then frozen. The
-  // draft's line is always among them (an edit, `?line=`), selected.
-  const month = budgetMonthOf(today, ctx.rules);
-  const frozen = useRef(new Map<string, LikelyLine[]>());
-  const modeKey = `${draft.type}:${draft.refund}:${draft.toPotId ?? ""}`;
-  let chips: LikelyLine[] = [];
-  if (data) {
-    const input = {
-      type: draft.type,
-      refund: draft.refund,
-      month,
-      today,
-      ctx: data,
-      toPotId: draft.toPotId,
-    };
-    const known = frozen.current.get(modeKey) ?? likelyChips(input);
-    chips = withSelected(known, draft.lineId, input);
-    frozen.current.set(modeKey, chips);
-  }
-  const pickChip = (chip: LikelyLine | null) => {
-    if (chip && !chips.some((c) => c.line.id === chip.line.id)) {
-      frozen.current.set(modeKey, withPicked(chips, chip));
-    }
-    setDraft((d) =>
-      selectLine(d, chip?.line.id ?? null, ctx, {
-        due: chip?.due ?? false,
-        planned: chip?.planned ?? 0,
-      }),
-    );
-  };
-  // Transfer to a pot: its open savings line is offered pre-selected.
-  const transferChip = draft.type === "transfer" ? chips[0] : undefined;
-  const offered = useRef<Id | null>(null);
+  // Screen 2 announces itself (add.md § Accessibility).
+  const lastStep = useRef(step);
   useEffect(() => {
-    const id = transferChip?.line.id ?? null;
-    if (id === offered.current) return;
-    offered.current = id;
-    if (transferChip && !editing) {
-      setDraft((d) =>
-        d.lineId === null
-          ? selectLine(d, transferChip.line.id, ctx, {
-              due: transferChip.due,
-              planned: transferChip.planned,
-            })
-          : d,
-      );
-    }
-  }, [transferChip, editing, ctx]);
+    if (lastStep.current === step) return;
+    lastStep.current = step;
+    if (step === "what" && draft.type !== "transfer")
+      AccessibilityInfo.announceForAccessibility(ADD_COPY.what);
+  }, [step, draft.type]);
 
-  const dirty = isDirty(draft, start);
+  const asks = closeAsks(draft, start, editing);
   const shortcut = params.via === "shortcut";
   const back = useCallback(() => {
     switch (addExit({ shortcut, canGoBack: router.canGoBack() })) {
@@ -387,29 +470,45 @@ export function AddScreen({ params }: { params: AddParams }) {
   useEffect(() => {
     if (refused) close();
   }, [refused, close]);
+  const leave = () => {
+    if (asks) setDiscard(() => back);
+    else close();
+  };
 
   // Leaving with changes asks once (patterns § Leaving unsaved changes).
-  usePreventRemove(dirty && leaving === null, ({ data: event }) => {
+  usePreventRemove(asks && leaving === null, ({ data: event }) => {
     setDiscard(() => () => navigation.dispatch(event.action));
   });
+  // System back: screen 2 → screen 1 (an edit: screen 1 → screen 2), the
+  // amount kept; else leaving. Opened by the shortcut, back lands on Home,
+  // whatever is under Add.
+  const backState = useRef({ step, editing, asks });
+  backState.current = { step, editing, asks };
   useEffect(() => {
-    // Opened by the shortcut: back lands on Home, whatever is under Add
-    // (nothing on a cold start, Activity or Plan on a warm one).
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      const s = backState.current;
+      if (!s.editing && s.step === "what") {
+        setStep("amount");
+        return true;
+      }
+      if (s.editing && s.step === "amount") {
+        setStep("what");
+        return true;
+      }
       if (router.canGoBack() && !shortcut) return false;
-      if (dirty) setDiscard(() => back);
+      if (s.asks) setDiscard(() => back);
       else close();
       return true;
     });
     return () => sub.remove();
-  }, [dirty, close, back, shortcut]);
+  }, [close, back, shortcut, setStep]);
 
   const onKey = (key: KeypadKey) => {
     const r = keyPress(draft, key);
     if (r.outcome === "ok") {
       if (key === "clear") haptic("longPress");
       setDraft(r.draft);
-      setAmountError(null);
+      setAmountErr(null);
       return;
     }
     haptic("reject");
@@ -419,25 +518,31 @@ export function AddScreen({ params }: { params: AddParams }) {
     }
   };
 
-  const onSave = async () => {
-    if (saving) return;
+  const groupOf = (groupId: Id) => data?.groups.find((g) => g.id === groupId);
+
+  /** Saves `toSave`; whether it did (the gate stays shut once it has). */
+  const doSave = async (toSave0: Draft, from: Step): Promise<boolean> => {
     // Today is read now: a save after midnight is dated the new day.
     const now = deviceToday();
-    const toSave = editing ? draft : withSaveDay(draft, today, now, ctx);
+    const toSave = editing ? toSave0 : withSaveDay(toSave0, today, now, ctx);
     // An edit whose original disappeared meanwhile is refused, never saved new.
     const target = editTarget(params.edit, original);
     if (!target.ok) {
       haptic("reject");
-      setAmountError(target.message);
-      return;
+      if (from === "what") setWhatError(target.message);
+      else setAmountErr(target.message);
+      return false;
     }
     const r = buildSave(toSave, ctx, original);
     if (!r.ok) {
       haptic("reject");
       if (r.field === "to") setToError(r.message);
-      else if (r.field === "name") setNameError(r.message);
-      else setAmountError(r.message);
-      return;
+      else if (r.field === "amount") {
+        setAmountErr(r.message);
+        if (from === "what") setStep("amount");
+      } else if (from === "what") setWhatError(r.message);
+      else setAmountErr(r.message);
+      return false;
     }
     haptic("confirm");
     setSaving(true);
@@ -445,30 +550,94 @@ export function AddScreen({ params }: { params: AddParams }) {
     const origin = addOrigin(navigation.getState() as NavState | undefined, {
       shortcut,
     });
+    // Where the money went, read before the save moves the figures.
+    const saved = asSaved(id, r.body);
+    const input =
+      data && r.body.countsFor
+        ? monthInputFor(data, r.body.countsFor, now)
+        : null;
+    const message = savedMessage({
+      tx: saved,
+      lineName:
+        saved.lineId === null
+          ? null
+          : (data?.lines.find((l) => l.id === saved.lineId)?.name ?? null),
+      left: input ? leftAfterSave(input, saved, now) : null,
+    });
     try {
       const { queuedOffline } = await saveTransaction(id, r.body);
       close();
       // R3: an edit has no snackbar and no undo; nor does it use up the
       // offline notice, which the next new operation then shows.
-      if (editing) return;
+      if (editing) return true;
       if (OFFLINE.saved(queuedOffline))
         snackbar.show({ message: ADD_COPY.savedOffline });
       else if (queuedOffline)
-        return; // Later saves while offline are silent.
-      else if (origin === "other") {
-        const kind = r.body.type === "refund" ? "refund" : toSave.type;
+        return true; // Later saves while offline are silent.
+      else if (from === "what" || origin === "other") {
+        // A tap on screen 2 saves: always the snackbar and its undo, Home
+        // included (quick add § The flow, K2).
         snackbar.show({
-          message: ADD_COPY.saved[kind],
+          message,
           action: {
             label: ADD_COPY.undo,
             onPress: () => settle(deleteTransaction(id)),
           },
         });
       }
+      return true;
     } catch (e) {
       setSaving(false);
-      setAmountError(e instanceof Error ? e.message : String(e));
+      const text = e instanceof Error ? e.message : String(e);
+      if (from === "what") setWhatError(text);
+      else setAmountErr(text);
+      return false;
     }
+  };
+  // One save at a time (Review focus 3): a double tap, or a row and the
+  // keyboard's action key together, save once.
+  const saveRef = useRef(doSave);
+  saveRef.current = doSave;
+  const gate = useRef(
+    onceAtATime((d: Draft, from: Step) => saveRef.current(d, from)),
+  ).current;
+  const save = (d: Draft, from: Step) => void gate(d, from);
+
+  const key = tallKey({
+    editing,
+    line: params.line !== undefined && draft.lineId !== null,
+    pot:
+      params.pot !== undefined &&
+      draft.type === "expense" &&
+      draft.paidFromPotId !== null,
+  });
+  const onTallKey = () => {
+    if (key === "save") {
+      save(draft, "amount");
+      return;
+    }
+    const err = amountError(draft);
+    if (err) {
+      haptic("reject");
+      setAmountErr(err);
+      return;
+    }
+    setAmountErr(null);
+    setWhatError(null);
+    setStep("what");
+  };
+
+  /** A row's answer: a new operation saves; an edit selects. */
+  const answer = (pick: WhatPick) => {
+    setWhatError(null);
+    const next = applyWhat(draft, pick, ctx);
+    if (editing) {
+      setDraft(next);
+      return;
+    }
+    if (saving) return;
+    setDraft(next);
+    save(next, "what");
   };
 
   // Paying from a pot: what each pot can still cover (with the queue), the
@@ -506,10 +675,6 @@ export function AddScreen({ params }: { params: AddParams }) {
     : (["expense", "income", "transfer"] as AddType[]);
   const typeOptions = TYPE_OPTIONS.filter((o) => allowed.includes(o.value));
   const beforePocket = original?.beforePocket === true;
-  // An expense with no line may carry a name and an emoji; a line hides the
-  // row and keeps them (the draft does), as does another type.
-  const showsName =
-    draft.type === "expense" && draft.lineId === null && !beforePocket;
 
   const accounts = accountOptions(data?.accounts ?? []);
   // An edit on an archived account still names it.
@@ -520,96 +685,325 @@ export function AddScreen({ params }: { params: AddParams }) {
   const countsFor = effectiveCountsFor(draft, ctx);
   const ends = transferEnds(data?.accounts ?? [], data?.pots ?? []);
 
-  const optionChips: OptionChip[] = [];
-  if (!beforePocket) {
-    if (draft.type !== "transfer" && account) {
-      optionChips.push({
-        key: "account",
-        icon: "account_balance_wallet",
-        label: account.name,
-        spoken: spokenOption(ADD_COPY.account, account.name),
-        onPress: () => setSheet("account"),
-      });
-    }
-    optionChips.push({
-      key: "date",
-      icon: "calendar_today",
-      label: date.label,
-      spoken: spokenOption(ADD_COPY.date, date.spoken),
-      onPress: () => setSheet("date"),
-    });
-    if (showCountsForChip(draft, ctx)) {
-      optionChips.push({
-        key: "counts-for",
-        icon: "event_repeat",
-        label: ADD_COPY.countsFor(countsFor),
-        spoken: ADD_COPY.countsFor(countsFor),
-        onPress: () => setSheet("options"),
-      });
-    }
-    if (draft.type === "expense" && chosenPot) {
-      const label = potChipLabel(chosenPot.name);
-      optionChips.push({
-        key: "pot",
-        icon: "savings",
-        label,
-        spoken: label,
-        onPress: () => setSheet(locked ? "options" : "pot"),
-      });
-    }
-    if (draft.type === "expense" && draft.refund) {
-      optionChips.push({
-        key: "refund",
-        icon: "undo",
-        label: ADD_COPY.refund,
-        spoken: ADD_COPY.refund,
-        onPress: () => setSheet("options"),
-      });
-    }
-    const description = draft.description.trim();
-    optionChips.push({
-      key: "description",
-      icon: "notes",
-      label: description || ADD_COPY.description,
-      spoken: description
-        ? spokenOption(ADD_COPY.description, description)
-        : ADD_COPY.description,
-      onPress: () => setSheet("options-description"),
-    });
-    const tags = tagsChipLabel(draft.tags);
-    optionChips.push({
-      key: "tags",
-      icon: "sell",
-      label: tags ?? ADD_COPY.tags,
-      spoken: tags
-        ? spokenOption(ADD_COPY.tags, draft.tags.join(", "))
-        : ADD_COPY.tags,
-      onPress: () => setSheet("options-tags"),
-    });
-  }
+  const optionChips = entryOptions({
+    draft,
+    beforePocket,
+    account,
+    date,
+    countsFor: showCountsForChip(draft, ctx) ? countsFor : null,
+    pot: chosenPot,
+    locked,
+    open: (kind) => setSheet({ kind }),
+    onRefund: (on) => setDraft((d) => setRefund(d, on)),
+  });
 
-  const groupOf = (groupId: Id) => data?.groups.find((g) => g.id === groupId);
+  // Screen 2's rows: computed per mode and search once the data is there,
+  // then frozen, so nothing moves under the thumb while Add is open.
+  const mode = likelyMode(draft.type, draft.refund);
+  const frozen = useRef(new Map<string, WhatSuggestion[]>());
+  let suggestions: WhatSuggestion[] = [];
+  if (data && draft.type !== "transfer") {
+    const k = `${mode}\n${query.trim()}`;
+    suggestions =
+      frozen.current.get(k) ??
+      whatSuggestions({ mode, month, today, ctx: data, query });
+    frozen.current.set(k, suggestions);
+  }
+  if (beforePocket) suggestions = suggestions.filter((s) => s.kind === "line");
+  const progress = useMemo(() => {
+    const input = data ? monthInputFor(data, month, today) : null;
+    return new Map<Id, LineProgress>(
+      input ? lineProgress(input, today).map((p) => [p.lineId, p]) : [],
+    );
+  }, [data, month, today]);
+  const pinned =
+    editing && original && original.type !== "transfer"
+      ? {
+          name: original.name ?? "",
+          emoji: original.emoji,
+          lineId: original.lineId,
+          accountId: original.accountId,
+        }
+      : undefined;
+  const rows = screenRows({
+    suggestions,
+    query: beforePocket ? "" : query,
+    progress,
+    groups: data?.groups ?? [],
+    opts: {
+      lines: data?.lines ?? [],
+      accounts: data?.accounts ?? [],
+      accountId: draft.accountId,
+      // The same call a tap makes (`answer`), so the subtitle names the
+      // account the save lands on.
+      savesOn: (pick) => applyWhat(draft, pick, ctx).accountId,
+      refund: draft.type === "expense" && draft.refund,
+      editing,
+    },
+    pinned,
+    selectedKey: editing
+      ? choiceKey({
+          name: draft.name,
+          emoji: draft.emoji,
+          lineId: draft.lineId,
+          accountId: draft.accountId,
+        })
+      : null,
+  }).map((row) =>
+    row.key in emojis ? withEmoji(row, emojis[row.key] ?? null) : row,
+  );
+
+  const sectionsInput = {
+    type: draft.type,
+    refund: draft.refund,
+    month,
+    today,
+    toPotId: draft.toPotId,
+  };
   const sections = data
-    ? pickerSections({
-        type: draft.type,
-        refund: draft.refund,
-        month,
-        today,
-        ctx: data,
-        toPotId: draft.toPotId,
-        query,
-      })
+    ? pickerSections({ ...sectionsInput, ctx: data, query: lineQuery })
     : [];
   const anyLine = data
-    ? pickerSections({
-        type: draft.type,
-        refund: draft.refund,
-        month,
-        today,
-        ctx: data,
-        query: "",
-      }).length > 0
-    : true;
+    ? pickerSections({ ...sectionsInput, ctx: data, query: "" }).length > 0
+    : false;
+
+  // Transfer to a pot: its open savings line is offered pre-selected.
+  const transferChip: LikelyLine | undefined =
+    data && draft.type === "transfer"
+      ? likelyChips({ ...sectionsInput, ctx: data })[0]
+      : undefined;
+  const offered = useRef<Id | null>(null);
+  useEffect(() => {
+    const id = transferChip?.line.id ?? null;
+    if (id === offered.current) return;
+    offered.current = id;
+    if (transferChip && !editing) {
+      setDraft((d) =>
+        d.lineId === null
+          ? selectLine(d, transferChip.line.id, ctx, transferChip)
+          : d,
+      );
+    }
+  }, [transferChip, editing, ctx]);
+
+  const recent = useMemo(
+    () => recentEmojis(data?.transactions ?? []),
+    [data?.transactions],
+  );
+
+  const cents = draftCents(draft) ?? 0;
+  const potInfo = potPayment ? (
+    <View
+      accessible
+      accessibilityLabel={potPayment.spoken}
+      accessibilityLiveRegion="polite"
+      style={styles.potLine}
+    >
+      {chosenPot ? (
+        <PotAvatar
+          tone={potTone(chosenPot.id, data?.lines ?? [], data?.groups ?? [])}
+          size="chip"
+        />
+      ) : null}
+      {potPayment.tone === "info" ? (
+        <Icon
+          name="info"
+          size={size.iconInline}
+          color={theme.colors.onSurfaceVariant}
+        />
+      ) : null}
+      <Text
+        style={[
+          textStyle("bodyMedium"),
+          styles.potLineText,
+          {
+            color:
+              potPayment.tone === "pencil"
+                ? theme.pocket.pencil
+                : theme.colors.onSurfaceVariant,
+          },
+        ]}
+      >
+        {potPayment.text}
+      </Text>
+    </View>
+  ) : null;
+
+  const transferEndsView =
+    draft.type === "transfer" && !beforePocket ? (
+      <>
+        <SelectField
+          label={ADD_COPY.from}
+          value={
+            draft.accountId ? endValue(draft.accountId, draft.fromPotId) : null
+          }
+          options={ends.map((e) => ({ value: e.value, label: e.label }))}
+          onChange={(v) =>
+            setDraft((d) => setTransferEnd(d, "from", readEndValue(v)))
+          }
+        />
+        <SelectField
+          label={ADD_COPY.to}
+          value={
+            draft.toAccountId
+              ? endValue(draft.toAccountId, draft.toPotId)
+              : null
+          }
+          options={ends.map((e) => ({ value: e.value, label: e.label }))}
+          errorText={toError}
+          onChange={(v) => {
+            setToError(null);
+            setDraft((d) =>
+              setTransferEnd({ ...d, lineId: null }, "to", readEndValue(v)),
+            );
+          }}
+        />
+        {transferChip ? (
+          <TransferLineChip
+            chip={transferChip}
+            selected={draft.lineId === transferChip.line.id}
+            group={groupOf(transferChip.line.groupId)}
+            onPress={() =>
+              setDraft((d) =>
+                d.lineId === transferChip.line.id
+                  ? selectLine(d, null, ctx, { due: false, planned: 0 })
+                  : selectLine(d, transferChip.line.id, ctx, transferChip),
+              )
+            }
+          />
+        ) : null}
+      </>
+    ) : null;
+
+  const whatInfo = (
+    <>
+      {potInfo}
+      {whatError ? (
+        <Text
+          accessibilityLiveRegion="assertive"
+          style={[
+            textStyle("bodyMedium"),
+            styles.error,
+            { color: theme.colors.error },
+          ]}
+        >
+          {whatError}
+        </Text>
+      ) : null}
+    </>
+  );
+
+  const bottomInset = keyboardUp ? 0 : insets.bottom;
+  const stepView =
+    step === "amount" ? (
+      <>
+        <View style={styles.top}>
+          <IconButton icon="close" label={ADD_COPY.close} onPress={leave} />
+          {typeOptions.length >= 2 && !beforePocket ? (
+            <View style={styles.types}>
+              <SegmentedButtons
+                label={ADD_COPY.typeGroup}
+                options={typeOptions as unknown as SegmentOptions<AddType>}
+                value={draft.type}
+                onChange={(t) => {
+                  setDraft((d) => setType(d, t, ctx));
+                  setToError(null);
+                }}
+              />
+            </View>
+          ) : null}
+        </View>
+        {/* At large text sizes (stacked types) the middle outgrows the
+            space above the keypad: it scrolls, still centered when it fits. */}
+        <ScrollView
+          style={styles.middle}
+          contentContainerStyle={styles.middleContent}
+        >
+          <AmountEntry
+            text={draft.amount}
+            prefill={draft.prefill}
+            error={amountErr}
+            helper={helper}
+            onPaste={(pasted) => {
+              if (pasted === null || pasted > 9_999_999) {
+                haptic("reject");
+                return;
+              }
+              const euros = Math.floor(pasted / 100);
+              const rest = pasted % 100;
+              const text =
+                rest === 0
+                  ? String(euros)
+                  : `${euros},${String(rest).padStart(2, "0")}`;
+              setDraft((d) => ({ ...d, amount: text, prefill: null }));
+              setAmountErr(null);
+            }}
+          />
+          {key === "save" ? potInfo : null}
+        </ScrollView>
+        <Keypad
+          onKey={onKey}
+          onSave={onTallKey}
+          saveLabel={
+            key === "next"
+              ? ADD_COPY.next
+              : key === "done"
+                ? ADD_COPY.ok
+                : ADD_COPY.save
+          }
+          saveIcon={key === "next" ? "arrow_forward" : "check"}
+          saving={saving}
+          bottomInset={insets.bottom}
+        />
+      </>
+    ) : (
+      <WhatStep
+        amount={formatMoney(cents)}
+        amountSpoken={amountLabel({
+          text: draft.amount,
+          prefill: draft.prefill,
+        })}
+        onBack={() => (editing ? leave() : setStep("amount"))}
+        onAmount={() => setStep("amount")}
+        query={query}
+        onQuery={setQuery}
+        onSubmitQuery={() => {
+          const first = rows[0];
+          if (first) answer(first.pick);
+        }}
+        rows={rows}
+        onRow={(row) => answer(row.pick)}
+        onLongRow={(row) => setSheet({ kind: "emoji", row })}
+        onCreateLine={() => {
+          const create = rows.find((r) => r.key === "create") ?? null;
+          setLineQuery("");
+          setSheet({ kind: "line", create });
+        }}
+        onAllLines={
+          anyLine
+            ? () => {
+                setLineQuery("");
+                setSheet({ kind: "line", create: null });
+              }
+            : null
+        }
+        info={whatInfo}
+        transfer={transferEndsView ?? undefined}
+        options={optionChips}
+        save={
+          editing
+            ? {
+                label: ADD_COPY.saveEdit,
+                onPress: () => save(draft, "what"),
+              }
+            : draft.type === "transfer"
+              ? { label: ADD_COPY.save, onPress: () => save(draft, "what") }
+              : null
+        }
+        saving={saving}
+        bottomInset={bottomInset}
+      />
+    );
 
   return (
     <View
@@ -623,198 +1017,62 @@ export function AddScreen({ params }: { params: AddParams }) {
       ]}
       accessibilityLabel={title}
     >
-      <View style={styles.top}>
-        <IconButton
-          icon="close"
-          label={ADD_COPY.close}
-          onPress={() => {
-            if (dirty) setDiscard(() => back);
-            else close();
-          }}
-        />
-        {typeOptions.length >= 2 && !beforePocket ? (
-          <View style={styles.types}>
-            <SegmentedButtons
-              label={ADD_COPY.typeGroup}
-              options={typeOptions as unknown as SegmentOptions<AddType>}
-              value={draft.type}
-              onChange={(t) => {
-                setDraft((d) => setType(d, t, ctx));
-                setToError(null);
-              }}
-            />
-          </View>
-        ) : null}
-      </View>
-
-      {/* At large text sizes (stacked types, two transfer ends) the middle
-          outgrows the space above the keypad: it scrolls, still centered
-          when it fits. */}
-      <ScrollView
-        ref={keyboard.ref}
-        onScroll={keyboard.onScroll}
-        scrollEventThrottle={16}
-        style={styles.middle}
-        contentContainerStyle={styles.middleContent}
-        keyboardShouldPersistTaps="handled"
+      <Animated.View
+        key={step}
+        entering={slid.current ? slide.entering : undefined}
+        exiting={slide.exiting}
+        style={styles.step}
       >
-        <AmountEntry
-          text={draft.amount}
-          prefill={draft.prefill}
-          error={amountError}
-          helper={helper}
-          onPaste={(cents) => {
-            if (cents === null || cents > 9_999_999) {
-              haptic("reject");
-              return;
-            }
-            const euros = Math.floor(cents / 100);
-            const rest = cents % 100;
-            const text =
-              rest === 0
-                ? String(euros)
-                : `${euros},${String(rest).padStart(2, "0")}`;
-            setDraft((d) => ({ ...d, amount: text, prefill: null }));
-            setAmountError(null);
-          }}
-        />
-        {potPayment ? (
-          <View
-            accessible
-            accessibilityLabel={potPayment.spoken}
-            accessibilityLiveRegion="polite"
-            style={styles.potLine}
-          >
-            {chosenPot ? (
-              <PotAvatar
-                tone={potTone(
-                  chosenPot.id,
-                  data?.lines ?? [],
-                  data?.groups ?? [],
-                )}
-                size="chip"
-              />
-            ) : null}
-            {potPayment.tone === "info" ? (
-              <Icon
-                name="info"
-                size={size.iconInline}
-                color={theme.colors.onSurfaceVariant}
-              />
-            ) : null}
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                styles.potLineText,
-                {
-                  color:
-                    potPayment.tone === "pencil"
-                      ? theme.pocket.pencil
-                      : theme.colors.onSurfaceVariant,
-                },
-              ]}
-            >
-              {potPayment.text}
-            </Text>
-          </View>
-        ) : null}
-        {draft.type === "transfer" && !beforePocket ? (
-          <View style={styles.ends}>
-            <SelectField
-              label={ADD_COPY.from}
-              value={
-                draft.accountId
-                  ? endValue(draft.accountId, draft.fromPotId)
-                  : null
-              }
-              options={ends.map((e) => ({ value: e.value, label: e.label }))}
-              onChange={(v) =>
-                setDraft((d) => setTransferEnd(d, "from", readEndValue(v)))
-              }
-            />
-            <SelectField
-              label={ADD_COPY.to}
-              value={
-                draft.toAccountId
-                  ? endValue(draft.toAccountId, draft.toPotId)
-                  : null
-              }
-              options={ends.map((e) => ({ value: e.value, label: e.label }))}
-              errorText={toError}
-              onChange={(v) => {
-                setToError(null);
-                setDraft((d) =>
-                  setTransferEnd({ ...d, lineId: null }, "to", readEndValue(v)),
-                );
-              }}
-            />
-          </View>
-        ) : null}
-        <LineChips
-          chips={chips}
-          selectedId={draft.lineId}
-          groupOf={groupOf}
-          showUnplanned={editing && original?.lineId != null}
-          empty={!anyLine}
-          transfer={draft.type === "transfer"}
-          onSelect={pickChip}
-          onOther={() => {
-            setQuery("");
-            setSheet("line");
-          }}
-        />
-        {showsName ? (
-          <View style={styles.name}>
-            <NameRow
-              name={draft.name}
-              emoji={draft.emoji}
-              onName={(t) => {
-                setNameError(null);
-                setDraft((d) => setName(d, t));
-              }}
-              onEmoji={() => setSheet("emoji")}
-              errorText={nameError}
-            />
-          </View>
-        ) : null}
-        <View style={styles.options}>
-          <OptionsRow chips={optionChips} />
-        </View>
-      </ScrollView>
+        {stepView}
+      </Animated.View>
 
-      {keyboardUp ? null : (
-        <Animated.View
-          entering={keypadLeft.current ? KEYPAD_IN : undefined}
-          exiting={KEYPAD_OUT}
-        >
-          <Keypad
-            onKey={onKey}
-            onSave={() => void onSave()}
-            saveLabel={editing ? ADD_COPY.saveEdit : ADD_COPY.save}
-            saving={saving}
-            bottomInset={insets.bottom}
-          />
-        </Animated.View>
-      )}
-
-      {sheet === "line" ? (
+      {sheet?.kind === "line" ? (
         <LinePickerSheet
           sections={sections}
-          query={query}
-          onQuery={setQuery}
-          selectedId={draft.lineId}
-          onPick={pickChip}
+          query={lineQuery}
+          onQuery={setLineQuery}
+          selectedId={editing ? draft.lineId : null}
+          onPick={(chip) => {
+            const create = sheet.create;
+            if (create && create.pick.kind === "create") {
+              answer({ ...create.pick, lineId: chip?.line.id ?? null });
+              return;
+            }
+            answer(
+              chip
+                ? {
+                    kind: "line",
+                    lineId: chip.line.id,
+                    due: chip.due,
+                    planned: chip.planned,
+                  }
+                : { kind: "none" },
+            );
+          }}
           onClose={() => setSheet(null)}
         />
       ) : null}
-      {sheet === "emoji" ? (
+      {sheet?.kind === "emoji" ? (
         <EmojiSheet
-          selected={draft.emoji}
-          onPick={(e) => setDraft((d) => setEmoji(d, e))}
-          onClose={() => setSheet(null)}
+          {...{
+            selected:
+              sheet.row.avatar.kind === "transfer" ||
+              sheet.row.avatar.kind === "adjustment" ||
+              sheet.row.avatar.kind === "beforePocket"
+                ? null
+                : (sheet.row.avatar.emoji ?? null),
+            recent,
+            onPick: (emoji: string | null) => {
+              const row = sheet.row;
+              setEmojis((all) => ({ ...all, [row.key]: emoji }));
+              // In an edit the row with its new emoji is the choice.
+              if (editing) answer(withEmoji(row, emoji).pick);
+            },
+            onClose: () => setSheet(null),
+          }}
         />
       ) : null}
-      {sheet === "account" ? (
+      {sheet?.kind === "account" ? (
         <AccountSheet
           accounts={accounts}
           selectedId={draft.accountId}
@@ -822,7 +1080,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           onClose={() => setSheet(null)}
         />
       ) : null}
-      {sheet === "pot" ? (
+      {sheet?.kind === "pot" ? (
         <PotSheet
           pots={potItems}
           selectedId={draft.paidFromPotId}
@@ -830,7 +1088,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           onClose={() => setSheet(null)}
         />
       ) : null}
-      {sheet === "date" ? (
+      {sheet?.kind === "date" ? (
         <DateSheet
           value={draft.date}
           today={today}
@@ -841,9 +1099,9 @@ export function AddScreen({ params }: { params: AddParams }) {
           onClose={() => setSheet(null)}
         />
       ) : null}
-      {sheet === "options" ||
-      sheet === "options-description" ||
-      sheet === "options-tags" ? (
+      {sheet?.kind === "options" ||
+      sheet?.kind === "options-description" ||
+      sheet?.kind === "options-tags" ? (
         <OptionsSheet
           description={draft.description}
           onDescription={(t) => setDraft((d) => setDescription(d, t))}
@@ -866,9 +1124,9 @@ export function AddScreen({ params }: { params: AddParams }) {
               : null
           }
           focus={
-            sheet === "options-description"
+            sheet.kind === "options-description"
               ? "description"
-              : sheet === "options-tags"
+              : sheet.kind === "options-tags"
                 ? "tags"
                 : null
           }
@@ -889,8 +1147,56 @@ export function AddScreen({ params }: { params: AddParams }) {
   );
 }
 
+/** A transfer to a pot: its savings line, pre-selected (add.md § Virement). */
+function TransferLineChip({
+  chip,
+  selected,
+  group,
+  onPress,
+}: {
+  chip: LikelyLine;
+  selected: boolean;
+  group: { icon: string; color: string } | undefined;
+  onPress: () => void;
+}) {
+  return (
+    <View
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={chipSpoken(chip, selected)}
+      accessibilityState={{ selected }}
+      accessibilityActions={[{ name: "activate" }]}
+      onAccessibilityAction={onPress}
+      style={styles.transferChip}
+    >
+      <Chip
+        label={chip.line.name}
+        selected={selected}
+        avatar={
+          group
+            ? (on) => (
+                <GroupAvatar
+                  group={
+                    {
+                      icon: on ? "check" : group.icon,
+                      color: group.color,
+                    } as never
+                  }
+                  size="chip"
+                />
+              )
+            : undefined
+        }
+        onPress={onPress}
+        testID={`line-${chip.line.name}`}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  step: { flex: 1 },
   // Close stays at the top when the type's segments stack (large text).
   top: {
     flexDirection: "row",
@@ -901,9 +1207,6 @@ const styles = StyleSheet.create({
   types: { flex: 1, paddingEnd: space[3] },
   middle: { flex: 1 },
   middleContent: { flexGrow: 1, justifyContent: "center" },
-  ends: { paddingHorizontal: space[4], gap: space[2] },
-  name: { marginTop: space[2] },
-  options: { marginTop: space[2], marginBottom: space[3] },
   potLine: {
     flexDirection: "row",
     alignItems: "center",
@@ -912,4 +1215,6 @@ const styles = StyleSheet.create({
     marginBottom: space[2],
   },
   potLineText: { flexShrink: 1 },
+  error: { paddingHorizontal: space[4], marginBottom: space[2] },
+  transferChip: { flexDirection: "row" },
 });
