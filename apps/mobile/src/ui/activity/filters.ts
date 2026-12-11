@@ -133,12 +133,15 @@ export type SearchContext = RowContext & {
   tags: Map<Id, Tag>;
   /** Rows a queued edit moved to another month: where they counted before (LocalData.countedBefore). */
   countedBefore: Record<Id, MonthKey>;
+  /** Rows moved out of closed months after their close, by the server's log (LocalData.movedOut). */
+  movedOut: Record<Id, MonthKey[]>;
 };
 
 export function searchContext(
   data: Parameters<typeof rowContext>[0] & {
     tags: Tag[];
     countedBefore?: Record<Id, MonthKey>;
+    movedOut?: Record<Id, MonthKey[]>;
   },
   today = data.today,
 ): SearchContext {
@@ -146,6 +149,7 @@ export function searchContext(
     ...rowContext(data, today),
     tags: new Map(data.tags.map((t) => [t.id, t])),
     countedBefore: data.countedBefore ?? {},
+    movedOut: data.movedOut ?? {},
   };
 }
 
@@ -222,10 +226,12 @@ function matchesChips(
   }
   if (f.afterClose) {
     // Counted for the closed month, or moved out of it after the close (it
-    // still changed that month). The phone knows a move only while the edit
-    // is queued: the server's row keeps no earlier month.
+    // still changed that month): while the edit is queued, the cache says
+    // where it counted; once sent, the server's closed-month log does.
     const { month } = f.afterClose;
-    const moved = ctx.countedBefore[tx.id] === month;
+    const moved =
+      ctx.countedBefore[tx.id] === month ||
+      (ctx.movedOut[tx.id]?.includes(month) ?? false);
     if (countedMonth(tx, ctx.rules) !== month && !moved) return false;
     if (Date.parse(tx.updatedAt) <= Date.parse(f.afterClose.since))
       return false;

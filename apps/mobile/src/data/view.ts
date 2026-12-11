@@ -44,6 +44,7 @@ import {
   spendFromPot,
   type Transaction,
   type TransactionUpsert,
+  weekOf,
 } from "@pocket/shared";
 import { countedBefore, withLateChanges } from "./close";
 import { type QueuedOp, type QueueState, txIdOf } from "./queue";
@@ -71,6 +72,12 @@ export type LocalData = BootstrapResponse & {
    * _Ajoutée après clôture_ reads it. Absent on data built without the queue.
    */
   countedBefore?: Record<Id, MonthKey>;
+  /**
+   * Rows moved out of a closed month after its close, by id: those months
+   * (the server's closed-month edit log, `movedOut`). Activity's _Ajoutée
+   * après clôture_ still lists them there, for good (Phase 6 plan, Decisions).
+   */
+  movedOut?: Record<Id, MonthKey[]>;
 };
 
 /** The engine's balance functions (injected by tests). */
@@ -399,6 +406,55 @@ function skipped(b: BootstrapResponse, queue: QueueState): LineOverride[] {
 }
 
 /**
+ * The check-ins and the settings with the queued habits (sent, then
+ * pending) applied: a `checkIn.done` is the week's check-in done when it was
+ * queued (a week the server has done keeps its first `doneAt`), a
+ * `settings.reminders` sets its fields. One failed by server errors still
+ * counts, as a skip does; one the server refused has left the queue.
+ */
+function withHabits(
+  b: BootstrapResponse,
+  queue: QueueState,
+): Pick<BootstrapResponse, "checkIns" | "settings"> {
+  let checkIns = b.checkIns;
+  let reminders = b.settings.reminders;
+  for (const queued of [...queue.sent, ...queue.pending]) {
+    const { op } = queued;
+    if (op.kind === "checkIn.done") {
+      const week = weekOf(op.body.week).start;
+      if (checkIns.some((c) => c.week === week)) continue;
+      const at = queued.queuedAt;
+      checkIns = [
+        ...checkIns,
+        { id: op.opId, createdAt: at, updatedAt: at, week, doneAt: at },
+      ];
+    } else if (op.kind === "settings.reminders") {
+      const set = Object.fromEntries(
+        Object.entries(op.body).filter(([, v]) => v !== undefined),
+      );
+      reminders = { ...reminders, ...set };
+    }
+  }
+  const settings =
+    reminders === b.settings.reminders
+      ? b.settings
+      : { ...b.settings, reminders };
+  return { checkIns, settings };
+}
+
+/** The closed months each row was moved out of after their close (`movedOut` in the edit log). */
+function movedOutOf(b: BootstrapResponse): Record<Id, MonthKey[]> {
+  const out: Record<Id, MonthKey[]> = {};
+  for (const edit of b.closedMonthEdits) {
+    if (edit.kind !== "movedOut" || edit.transactionId === null) continue;
+    const months = out[edit.transactionId] ?? [];
+    if (!months.includes(edit.month)) months.push(edit.month);
+    out[edit.transactionId] = months;
+  }
+  return out;
+}
+
+/**
  * `today` (the phone's) gives the open month a queued op's late change is
  * carried into (close.ts, `withLateChanges`).
  */
@@ -492,6 +548,7 @@ export function applyQueue(
   const overrides = skipped(bootstrap, queue);
   const changed =
     queue.pending.length > 0 || queue.sent.length > 0 || queue.parked !== null;
+  const movedOut = movedOutOf(bootstrap);
   if (!changed) {
     return {
       ...bootstrap,
@@ -500,6 +557,7 @@ export function applyQueue(
       pendingTransfers,
       delivery,
       failures,
+      movedOut,
     };
   }
 
@@ -528,6 +586,8 @@ export function applyQueue(
     pendingTransfers,
     delivery,
     failures,
+    ...withHabits(bootstrap, queue),
+    movedOut,
   };
   return {
     ...local,

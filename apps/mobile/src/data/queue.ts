@@ -25,12 +25,22 @@
 // `due.validate`. Undoing it is deleting the transfer (unsent: both leave the
 // queue; sent: a `tx.delete`, which reopens the pending row on the server).
 // A second one for the same pending row replaces the one still unsent.
+//
+// Habits (Phase 6 plan, Decisions): _Terminer_ on the check-in is a
+// `checkIn.done` for the week's Monday, queued once per week (the server
+// keeps the first `doneAt`). A reminders change is a `settings.reminders`
+// with the fields changed; a second change merges into the one still queued
+// (last write wins on the server). Neither is on a transaction, and either
+// one the server refuses leaves the queue, like a skip: the server's state
+// stands.
 import {
   type DueSkipRequest,
   type DueValidateRequest,
   ERROR_MESSAGES,
   type Id,
+  type IsoDate,
   type PendingTransferDone,
+  type Reminders,
   type SyncOp,
   type SyncResult,
   type TransactionUpsert,
@@ -284,6 +294,91 @@ export function skipState(
   return q.pending.some(is) ? "unsent" : "none";
 }
 
+/**
+ * _Terminer_: `checkIn.done` for the week starting `monday`. Nothing new when
+ * one for that week is already queued or acknowledged.
+ */
+export function enqueueCheckInDone(
+  q: QueueState,
+  monday: IsoDate,
+  ctx: QueueContext,
+): QueueState {
+  const isFor = (o: QueuedOp) =>
+    o.op.kind === "checkIn.done" && o.op.body.week === monday;
+  if (q.sent.some(isFor) || q.pending.some(isFor)) return q;
+  const op: SyncOp = {
+    opId: ctx.newId(),
+    kind: "checkIn.done",
+    body: { week: monday },
+  };
+  return { ...q, pending: [...q.pending, queued(op, ctx)] };
+}
+
+/**
+ * A reminders change: the fields in `patch`. One still pending takes them
+ * (merged over its own, in place; its op id kept unless it was attempted,
+ * and it may be on the server if the one it replaces was). One already
+ * acknowledged stays, and this one follows it.
+ */
+export function enqueueReminders(
+  q: QueueState,
+  patch: Partial<Reminders>,
+  ctx: QueueContext,
+): QueueState {
+  const index = q.pending.findLastIndex(
+    (o) => o.op.kind === "settings.reminders",
+  );
+  const last = q.pending[index];
+  if (last?.op.kind !== "settings.reminders") {
+    const op: SyncOp = {
+      opId: ctx.newId(),
+      kind: "settings.reminders",
+      body: patch,
+    };
+    return { ...q, pending: [...q.pending, queued(op, ctx)] };
+  }
+  const pending = [...q.pending];
+  pending[index] = {
+    op: {
+      opId: last.attempted ? ctx.newId() : last.op.opId,
+      kind: "settings.reminders",
+      body: { ...last.op.body, ...patch },
+    },
+    queuedAt: last.queuedAt,
+    attempted: false,
+    earlierAttempt: mayHaveReached(last),
+    failure: null,
+  };
+  return { ...q, pending };
+}
+
+/**
+ * Takes back an upsert that is all the queue holds for a transaction the
+ * server has, while it is only on the phone (never attempted, replacing
+ * nothing that may be on the server): the cached row shows again and nothing
+ * is sent. Null when it can't be taken back that way.
+ */
+export function dropLoneUpsert(
+  q: QueueState,
+  id: Id,
+  ctx: QueueContext,
+): QueueState | null {
+  if (!ctx.serverIds.has(id) || q.sent.some(isFor(id))) return null;
+  if (q.parked?.id === id) return null;
+  const ops = q.pending.filter(isFor(id));
+  const [only] = ops;
+  if (
+    ops.length !== 1 ||
+    !only ||
+    only.op.kind !== "tx.upsert" ||
+    only.attempted ||
+    only.failure !== null ||
+    mayHaveReached(only)
+  )
+    return null;
+  return { ...q, pending: q.pending.filter((o) => o !== only) };
+}
+
 /** Takes every skip of this line and month out of the queue (pending and sent). */
 export function dropSkips(q: QueueState, body: DueSkipRequest): QueueState {
   const keep = (o: QueuedOp) => !isSkipOf(body)(o);
@@ -394,6 +489,11 @@ export function applyResults(q: QueueState, results: SyncResult[]): QueueState {
       /* done */
     } else if (o.op.kind === "due.skip") {
       /* refused: the override isn't there, the item is due again */
+    } else if (
+      o.op.kind === "checkIn.done" ||
+      o.op.kind === "settings.reminders"
+    ) {
+      /* refused: the server's check-ins and reminders stand */
     } else
       kept.push({
         o: { ...o, failure: result.reason ?? ERROR_MESSAGES.invalid },

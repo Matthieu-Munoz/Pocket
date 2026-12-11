@@ -24,6 +24,11 @@
 //   restoring a pending transfer, and correcting a balance online, go through
 //   the API and patch the cache the same way. Offline, a corrected balance is
 //   queued as an adjustment; _C’est le même solde_ is online only.
+// - Habits (Phase 6 plan, Decisions): _Terminer_ on the check-in and the
+//   reminders are queued (`checkIn.done`, `settings.reminders`) and show at
+//   once; a line given from the check-in's chips is a transaction upsert.
+//   Every local save and every sync answer is told to `onChange`'s listeners
+//   (the reminders reschedule on them).
 import {
   type AccountCorrectResponse,
   type ApiClient,
@@ -33,6 +38,7 @@ import {
   type Cents,
   type CloseRequest,
   type CloseResponse,
+  checkInDoneRequestSchema,
   closeRequestSchema,
   DEVICE_MESSAGES,
   type DueSkipRequest,
@@ -53,12 +59,16 @@ import {
   pendingTransferDoneSchema,
   pendingTransferPatchSchema,
   planMoveRequestSchema,
+  type Reminders,
   type ReopenResponse,
+  remindersSchema,
   SYNC_BATCH_MAX,
   type SyncResult,
   syncOpSchema,
+  type Transaction,
   type TransactionUpsert,
   transactionUpsertSchema,
+  weekOf,
 } from "@pocket/shared";
 import {
   QUEUED_AT_CLOSE,
@@ -71,8 +81,11 @@ import {
 import {
   applyResults,
   discardFailed,
+  dropLoneUpsert,
   dropSkips,
+  enqueueCheckInDone,
   enqueueDelete,
+  enqueueReminders,
   enqueueSkip,
   enqueueTransferDone,
   enqueueUpsert,
@@ -150,6 +163,30 @@ export function shownSyncStatus(
     state: previous.state === "sending" ? "idle" : previous.state,
   };
 }
+/** What changed the phone's data: a local save, or a sync answer or bootstrap. */
+export type DataChangeCause = "save" | "sync";
+
+/** A transaction as the upsert that would write it again (the check-in's chips, their undo). */
+export function upsertOf(tx: Transaction): TransactionUpsert {
+  return {
+    type: tx.type,
+    amount: tx.amount,
+    date: tx.date,
+    countsFor: tx.countsFor,
+    accountId: tx.accountId,
+    potId: tx.potId,
+    toAccountId: tx.toAccountId,
+    toPotId: tx.toPotId,
+    lineId: tx.lineId,
+    description: tx.description,
+    // A cache from before the owner round has neither key.
+    name: tx.name ?? null,
+    emoji: tx.emoji ?? null,
+    paidFromPotId: tx.paidFromPotId,
+    tags: tx.tags,
+  };
+}
+
 export type LocalSnapshot = {
   data: LocalData | null;
   /** No cache yet and no answer yet (first launch). */
@@ -196,6 +233,12 @@ export type DataStore = {
   getLocal(): LocalSnapshot;
   getStatus(): SyncStatus;
   subscribe(listener: () => void): () => void;
+  /**
+   * Told after each local save (`save`: a queued write, or an online write
+   * shown in the cache) and each sync answer or bootstrap (`sync`). The
+   * reminders reschedule on it (patterns.md § Notifications).
+   */
+  onChange(listener: (cause: DataChangeCause) => void): () => void;
   setOnline(online: boolean): void;
   saveTransaction(
     id: Id,
@@ -257,7 +300,33 @@ export type DataStore = {
     potId?: Id;
     today: IsoDate;
   }): Promise<{ transactionId: Id | null; queuedOffline: boolean }>;
-  /** Connected, and the last sync reached the server. */
+  /**
+   * _Terminer_ on the check-in of the week holding `day`: queued (works
+   * offline) as `checkIn.done` for its Monday; the week is done on the phone
+   * at once. A week already done queues nothing.
+   */
+  markCheckInDone(day: IsoDate): Promise<{ queuedOffline: boolean }>;
+  /**
+   * A reminders change in _Réglages_ (only the fields given): applied on the
+   * phone at once and queued; a second change replaces the one still
+   * queued. Throws an `ApiError` `invalid` when the body breaks the contract.
+   */
+  setReminders(patch: Partial<Reminders>): Promise<{ queuedOffline: boolean }>;
+  /**
+   * A line given to an expense from the check-in's chips: queued as its
+   * upsert with `lineId` (name, emoji and the rest kept). `previous` is the
+   * upsert before, for `undoAssign`. Throws `not_found` for a transaction
+   * the phone doesn't have.
+   */
+  assignLine(
+    id: Id,
+    lineId: Id,
+  ): Promise<{ previous: TransactionUpsert; queuedOffline: boolean }>;
+  /**
+   * _Annuler_ after `assignLine`: an assignment still only on the phone
+   * leaves the queue (nothing is sent); otherwise `previous` is queued.
+   */
+  undoAssign(id: Id, previous: TransactionUpsert): Promise<void>;
   /**
    * Closes the month (online only: throws the network `ApiError` offline,
    * _Disponible en ligne_). What is queued is sent first; the answer (the
@@ -474,6 +543,22 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   let lastBootstrapAt = 0;
 
   const listeners = new Set<() => void>();
+  const changeListeners = new Set<(cause: DataChangeCause) => void>();
+  /**
+   * Runs inside the store's own critical sections (before the queue is
+   * stored, inside the sync's try, before a bootstrap is stored), so a
+   * listener that throws must not reach them: each runs on its own, and its
+   * error is only logged.
+   */
+  function changed(cause: DataChangeCause) {
+    for (const listener of changeListeners) {
+      try {
+        listener(cause);
+      } catch (e) {
+        console.warn("onChange listener failed", e);
+      }
+    }
+  }
   let memo: {
     cache: BootstrapResponse;
     queue: QueueState;
@@ -676,6 +761,8 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       attempt = 0;
       cancelRetry();
       await persistQueue();
+      emit();
+      changed("sync");
       // More than one batch's worth: the next goes at once.
       const sentNow = new Set(opIds);
       if (
@@ -783,6 +870,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     await start();
     queue = change(queue, context());
     emit();
+    changed("save");
     await persistQueue();
     if (online) void syncNow();
   }
@@ -804,6 +892,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
         error = null;
         lastBootstrapAt = now().getTime();
         emit();
+        changed("sync");
         await Promise.all([
           storage.saveCache(bootstrap).catch(noop),
           persistQueue(),
@@ -840,6 +929,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     if (cache) {
       cache = change(cache);
       emit();
+      changed("save");
       await storage.saveCache(cache).catch(noop);
     }
     const running = refreshing;
@@ -1010,6 +1100,12 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    onChange(listener) {
+      changeListeners.add(listener);
+      return () => {
+        changeListeners.delete(listener);
+      };
     },
 
     setOnline(next) {
@@ -1217,6 +1313,55 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       );
     },
 
+    async markCheckInDone(day) {
+      const { week } = checked(
+        checkInDoneRequestSchema.safeParse({ week: weekOf(day).start }),
+      );
+      await start();
+      const queuedOffline = !isOnline();
+      const done = computeLocal().data?.checkIns.some((c) => c.week === week);
+      if (!done) await mutate((q, ctx) => enqueueCheckInDone(q, week, ctx));
+      return { queuedOffline };
+    },
+
+    async setReminders(patch) {
+      const valid = checked(remindersSchema.partial().safeParse(patch));
+      const queuedOffline = !isOnline();
+      if (Object.keys(valid).length > 0)
+        await mutate((q, ctx) => enqueueReminders(q, valid, ctx));
+      return { queuedOffline };
+    },
+
+    async assignLine(id, lineId) {
+      await start();
+      const tx = computeLocal().data?.transactions.find(
+        (t) => t.id === id && t.deletedAt === null,
+      );
+      if (!tx) throw new ApiError(404, "not_found", ERROR_MESSAGES.not_found);
+      const previous = upsertOf(tx);
+      const { queuedOffline } = await this.saveTransaction(id, {
+        ...previous,
+        lineId,
+      });
+      return { previous, queuedOffline };
+    },
+
+    async undoAssign(id, previous) {
+      await start();
+      // Dropping the assignment shows the cached row: only when that is
+      // the row as it was before it (no other edit queued with it).
+      const cached = cache?.transactions.find((t) => t.id === id);
+      const asBefore =
+        cached !== undefined &&
+        JSON.stringify(upsertOf(cached)) === JSON.stringify(previous);
+      const dropped = asBefore ? dropLoneUpsert(queue, id, context()) : null;
+      if (dropped) {
+        await mutate(() => dropped);
+        return;
+      }
+      await this.saveTransaction(id, previous);
+    },
+
     isOnline,
 
     deleteTransaction: (id) => mutate((q, ctx) => enqueueDelete(q, id, ctx)),
@@ -1248,6 +1393,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     dispose() {
       cancelRetry();
       listeners.clear();
+      changeListeners.clear();
     },
   };
 }
