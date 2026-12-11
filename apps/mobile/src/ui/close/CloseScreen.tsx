@@ -26,6 +26,7 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   BackHandler,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   View,
@@ -271,6 +272,12 @@ function CloseFlow({
       AccessibilityInfo.announceForAccessibility(spoken);
   }, [spoken, direction]);
 
+  // Each step opens at its top, not at the last step's scroll offset.
+  const scroller = useRef<ScrollViewInstance | null>(null);
+  useEffect(() => {
+    if (index >= 0) scroller.current?.scrollTo({ y: 0, animated: false });
+  }, [index]);
+
   // Step 1.
   const ctx = useMemo(() => homeContext(data, today), [data, today]);
   const dueRows = useMemo(
@@ -404,7 +411,7 @@ function CloseFlow({
           />
         }
       >
-        <ScreenScrollView contentContainerStyle={styles.content}>
+        <ScreenScrollView ref={scroller} contentContainerStyle={styles.content}>
           <Animated.View key={step} entering={entering} style={styles.step}>
             {step === "due" ? (
               <DueStepContent
@@ -510,12 +517,14 @@ export function DueStepContent({
       <StepHeading title={C.steps.due} body={C.dueBody} />
       {rows.map((row) => (
         <View key={row.item.lineId} testID="close-due-row">
-          <UpcomingRow
-            row={{ ...row, view: { ...row.view, validate: false } }}
-            onPress={() => onValidate(row)}
-            onLongPress={() => onValidate(row)}
-            onValidate={() => onValidate(row)}
-          />
+          <View style={styles.dueBleed} testID="close-due-bleed">
+            <UpcomingRow
+              row={{ ...row, view: { ...row.view, validate: false } }}
+              onPress={() => onValidate(row)}
+              onLongPress={() => onValidate(row)}
+              onValidate={() => onValidate(row)}
+            />
+          </View>
           <View style={styles.dueActions}>
             <Button
               variant="text"
@@ -886,6 +895,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: space[3],
   },
+  // The row carries its own list inset; bleed it back to the screen edge.
+  dueBleed: { marginHorizontal: -space[4] },
   dueActions: {
     flexDirection: "row",
     justifyContent: "flex-end",

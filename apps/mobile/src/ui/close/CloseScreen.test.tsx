@@ -345,6 +345,13 @@ describe("the route's states", () => {
     expect(
       tree.nodes.filter((x) => x.props.testID === "close-due-row"),
     ).toHaveLength(n);
+    // The row brings its own 16 dp inset: it bleeds back to the screen edge
+    // so its avatar lines up with the step heading.
+    const bleeds = tree.nodes.filter(
+      (x) => x.props.testID === "close-due-bleed",
+    );
+    expect(bleeds).toHaveLength(n);
+    for (const b of bleeds) expect(b.style.marginHorizontal).toBe(-16);
     expect(hasText(tree, "Électricité")).toBe(true);
     expect(hasText(tree, "Pas ce mois-ci")).toBe(true);
     expect(hasText(tree, "Valider")).toBe(true);
