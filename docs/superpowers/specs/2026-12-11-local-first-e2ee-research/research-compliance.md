@@ -5,6 +5,7 @@ Researched 2026-12-11 by web search and page fetches. **This is not legal advice
 Context assumed: free personal budget app (no bank links, no payments), French solo developer, Android (Expo) on Google Play later plus a web app, EU VPS behind Cloudflare Tunnel, Google sign-in, end-to-end encryption (E2EE) with a key derived on the device from a passphrase or recovery phrase, optional Cloud Sync (off means data stays on the device), maybe PostHog and Sentry.
 
 Access problems during research:
+
 - cyber.gouv.fr (ANSSI) and legifrance.gouv.fr serve a bot check or CAPTCHA to automated clients. I did not get past it. ANSSI and décret content below comes from search-engine extracts of those pages and from law-firm summaries. The exact wording of Annex 1 of décret 2007-663 is **unverified**.
 - Several PDFs (EDPB pseudonymisation guidelines, the CNIL mobile-app recommendation, the CNIL audience-measurement self-assessment) would not extract as text. Their content below comes from the CNIL's and EDPB's HTML pages and from secondary summaries, flagged where relevant.
 
@@ -17,14 +18,17 @@ Access problems during research:
 **What "collected" means.** Google defines "collect" as sending data off the user's device, including data sent by SDKs ([Play Console Help, Data safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)).
 
 **Data that never leaves the device.** You do not declare it. Google says data processed only on the device and not sent off it "does not need to be disclosed". Passing data to another app on the device counts as sharing ([same page](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)).
+
 - Pocket with sync off: the budget data stays undeclared, as long as no SDK (PostHog, Sentry) carries any of it off the device.
 
 **End-to-end encrypted data.** This is exempt from disclosure. Google's test is that the data is unreadable by anyone but the sender and recipient, and must not be readable by any intermediary, "including the developer" ([same page](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)).
+
 - Pocket's synced ciphertext should meet this test if the server never holds or receives the key and nothing decrypts on the server.
 - Interpretation, unverified: the "sender and recipient" are the same user on several devices or the web client. I found no Google example of single-user multi-device sync, but the definition does not exclude it.
 - Anything the server can read is not covered by the exemption, for example a plaintext currency, category names or amounts kept for server-side features. Declare those.
 
 **What Pocket would still declare.** Data types are defined on the [Data safety help page](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en).
+
 - **Personal info → Email address** and probably **Name**, from Google sign-in, stored in clear on the server.
 - **Personal info → User IDs**, for the account ID ("account ID, account number, or account name").
 - **Financial info → Other financial info** ("such as user salary or debts") and **Purchase history**: only if any of this reaches the server or an SDK in readable form. With true E2EE, no. Note that Sentry breadcrumbs or PostHog event properties that contain amounts or category names would make this a yes.
@@ -78,6 +82,7 @@ Source: [User Data policy](https://support.google.com/googleplay/android-develop
 ### 1.5 Target API level
 
 From the [Play Console target API requirements](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en):
+
 - **New apps and updates.** Since **31 August 2026**, new apps and updates (phone and tablet) must target **Android 16 (API 36)**. The optional extension to 1 November 2026 has expired.
 - **Existing apps.** They must target API 35 or higher to stay available to new users on newer Android versions.
 - **2027.** No requirement announced yet. By the usual pattern, expect API 37 around August 2027 (unverified).
@@ -86,12 +91,14 @@ From the [Play Console target API requirements](https://support.google.com/googl
 ### 1.6 Developer identity, testing and new 2026 rules
 
 **Testing requirement for new personal accounts** ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)):
+
 - Personal accounts created after 13 Nov 2023 must run a closed test with **at least 12 testers opted in continuously for the preceding 14 days**, then apply for production. Confirmed current; the page shows no change.
 - The application asks about the test, the audience and readiness.
 - If the app needs a login, you must give working test credentials. Google sign-in plus an E2EE passphrase means you must give reviewers a usable test account and its passphrase.
 - Organisation accounts are exempt.
 
 **Trader status (EU Digital Services Act and consumer law)** ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/17594752?hl=en)):
+
 - **Deadline.** New accounts declare at creation. Existing accounts must declare **by 1 February 2027**.
 - **Publication.** From 1 March 2027, traders' contact details are published. For individual traders this includes a phone number and address.
 - **Non-trader.** A non-commercial hobby is "unlikely" to make you a trader. Ads, in-app purchases or a profit motive point to trader. For a non-trader, EU/UK users are told consumer-law rights do not apply.
@@ -99,6 +106,7 @@ From the [Play Console target API requirements](https://support.google.com/googl
 - For a free, unmonetised Pocket, non-trader looks plausible. If Pocket later charges for sync, revisit. Google says it cannot decide this for you.
 
 **Other 2026 Play policy changes** I checked show nothing specific to Pocket:
+
 - [April 15](https://support.google.com/googleplay/android-developer/answer/16926792?hl=en): contacts and location permission policies, account transfer.
 - [July 15](https://support.google.com/googleplay/android-developer/answer/17134731?hl=en): User Data rules also cover third-party AI integrations.
 - [Oct 29](https://support.google.com/googleplay/android-developer/answer/18100766?hl=en): review manipulation, AI purchases.
@@ -110,22 +118,24 @@ Sources: [developer.android.com/developer-verification](https://developer.androi
 
 **Timeline:**
 
-| Date | What happens |
-|---|---|
-| August 2026 | Launch of developer APIs, limited-distribution accounts and the "advanced flow" for power users. |
+| Date             | What happens                                                                                                                                                                                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| August 2026      | Launch of developer APIs, limited-distribution accounts and the "advanced flow" for power users.                                                                                                                                                                              |
 | **30 Sept 2026** | Enforcement starts, only for installs **from seven participating stores** in **Brazil, Indonesia, Singapore and Thailand**. The stores are Google Play, Galaxy Store, Xiaomi GetApps, OPPO, vivo, HONOR and Transsion Palm Store. Applies to certified devices on Android 8+. |
-| **2027** | Global expansion "for all apps on certified Android devices". No month published. One blog says January 2027; unverified. |
+| **2027**         | Global expansion "for all apps on certified Android devices". No month published. One blog says January 2027; unverified.                                                                                                                                                     |
 
 **Sideloading today.** The FAQ (updated 15 July 2026) says sideloaded apps and other stores are not yet affected, but you should verify before the 2027 global rollout.
 
 **ADB installs are exempt.** Developers can always install unregistered apps with `adb install`.
 
 **Advanced flow for users installing unregistered apps:**
+
 - A one-time setup: enable developer mode, an anti-coaching check, restart, a **24-hour wait**, then biometric confirmation.
 - After that, the user can enable installs from unverified developers for 7 days or indefinitely.
 - Updates to unregistered apps fail if the advanced flow is turned off.
 
 **Options for Pocket:**
+
 1. Publish on Play with **Play App Signing**. Apps are then registered automatically ("99% of apps"), and the same package and key also cover sideloaded copies.
 2. Android Developer Console **full distribution** account: government ID, **$25** fee.
 3. **Limited distribution** account: free, no government ID, needs a Google payments profile with legal name and address and 2-step verification. It lets you share with **up to 50 devices** that each user authorises by QR code or link. Some older articles say 20; Google's page now says 50.
@@ -141,6 +151,7 @@ Sources: [developer.android.com/developer-verification](https://developer.androi
 **Principle.** Using a cryptology product is free in France. **Supplying, importing, transferring within the EU and exporting** it require, "sauf exception", a formality with ANSSI. The **supplier** or first importer files it. These statements come from search extracts of ANSSI's [Contrôle réglementaire sur la cryptographie : démarches](https://cyber.gouv.fr/reglementation/reglementation-identite-confiance-numerique/controles-reglementaires-cryptographie/controle-moyen-de-cryptologie/controle-rglementaire-cryptographie-demarches/); the page itself is behind a CAPTCHA. Filing is now online through the "démarches numériques" platform ([ANSSI formulaires page](https://cyber.gouv.fr/reglementation/reglementation-identite-confiance-numerique/controles-reglementaires-cryptographie/controle-moyen-de-cryptologie/controle-reglementaire-cryptographie-formulaires/), via search extract).
 
 **Three regimes under the décret:**
+
 - **Exempt (Annex 1).** Annex 1 has around 15 categories, as summarised by [Deleporte Wentz Avocat (Aug 2026)](https://www.deleporte-wentz-avocat.com/en/actualite-logiciels-cryptographiques-comprendre-les-formalites-d-importation-et-d-exportation-aupres-de-l-anssi) and [Domanski Avocat (2022)](https://www.domanski-avocat.com/declaration-anssi-dune-application-mobile-integrant-un-outil-de-chiffrement). They include:
   - smart cards;
   - consumer radio and TV reception equipment;
@@ -161,6 +172,7 @@ Sources: [developer.android.com/developer-verification](https://developer.androi
 - **Authorisation.** This covers other exports and transfers.
 
 **"Grand public" classification.** It is requested in the declaration and must be validated by ANSSI. Once granted, it lets the product be exported freely with no ANSSI export authorisation and no SBDU licence. It requires three cumulative conditions, set out in Annex 2 point 3:
+
 - the product is commonly sold to the public "sans restriction";
 - the cryptographic function cannot easily be changed by the user;
 - the user can install it without significant support from the supplier.
@@ -170,6 +182,7 @@ Sources: [Deleporte Wentz](https://www.deleporte-wentz-avocat.com/en/actualite-l
 **Penalties for a supplier who fails to declare:** up to **1 year and €15,000** (LCEN), and €30,000 and 2 years for unauthorised export ([Deleporte Wentz](https://www.deleporte-wentz-avocat.com/en/article-importation-et-exportation-de-moyens-de-cryptologie-une-liberte-qui-reste-encadree); [Lagbd](https://lagbd.org/Cryptologie_:_une_r%C3%A9glementation_qui_reste_encadr%C3%A9e_(fr))). I found no reported enforcement against small app developers. [Next (2017)](https://next.ink/10408/103575-les-outils-chiffrement-face-a-declaration-a-anssi-exception-francaise) reports developers who do not ship on Apple platforms skipping the declaration "sans problème". That is not a legal basis.
 
 **Does it apply to a free app by an individual?**
+
 - I could not confirm from a primary source whether free distribution counts as "fourniture" (supply). The ANSSI FAQ wording "à titre gratuit ou onéreux" is **unverified**.
 - An old FSF France note on the pre-2004 regime said free downloads could count as supply ([fsffrance.org](https://fsffrance.org/dcssi/dcssi.fr.html)).
 - Nothing in the sources exempts individuals or free software as such.
@@ -188,12 +201,14 @@ Sources: [Deleporte Wentz](https://www.deleporte-wentz-avocat.com/en/actualite-l
 **Status.** Encryption items fall under Annex I **Category 5 Part 2** ("Information Security"). Annex I was replaced in full by **Delegated Regulation (EU) 2026/2288** (OJ 19 Nov 2026, in force 20 Nov 2026) ([LexLint summary](https://lexlint.io/l/eu-2021-821-annex-i-category-5-part-2-as-replace)). It earlier mentions 2025/2003. Read the consolidated text on [EUR-Lex](https://eur-lex.europa.eu/eli/reg/2021/821) before relying on any note.
 
 **Cryptography Note (Note 3 to Cat. 5 Part 2).** It releases items that meet all four conditions ([LexGO, Loyens & Loeff](https://www.lexgo.be/en/news-and-articles/2941-trade-controls-on-cryptography-products-how-shall-we-deal-with-the-mass-market-exemption)):
+
 - generally available to the public by being **sold** from stock without restriction (retail, mail order, **electronic transactions**);
 - the cryptographic function "cannot easily be changed by the user";
 - designed for installation without substantial supplier support;
 - details available to the authority on request.
 
 **Free software:**
+
 - Several commentaries say the **General Software Note does not release Category 5 Part 2 software**; Note 3 is used instead (search summary of the EUR-Lex text). Unverified on the exact wording in the 2026 Annex.
 - Whether a **free** app counts as "sold" for Note 3 is **unclear in the text**. National authorities interpret it.
 - **Electronic transmission of software outside the EU is an export** (Art. 2 of the regulation).
@@ -201,6 +216,7 @@ Sources: [Deleporte Wentz](https://www.deleporte-wentz-avocat.com/en/actualite-l
 **Intra-EU transfers.** Category 5 Part 2 items move freely within the EU, except the few listed in Annex IV. Pocket would not be one of them. My understanding, unverified for the 2026 Annex IV.
 
 **France ties the export question to ANSSI** ([ANSSI Contrôle export](https://cyber.gouv.fr/reglementation/reglementation-identite-confiance-numerique/controles-reglementaires-cryptographie/controle-export/), via search extract):
+
 - With the "grand public" classification, export is free.
 - Without it, export outside the EU needs ANSSI plus an SBDU licence.
 
@@ -209,6 +225,7 @@ Sources: [Deleporte Wentz](https://www.deleporte-wentz-avocat.com/en/actualite-l
 ### 2.3 Google Play export compliance, and the US EAR
 
 **Google Play has no equivalent of Apple's `ITSAppUsesNonExemptEncryption` flag.** Its [Export compliance](https://support.google.com/googleplay/android-developer/answer/113770?hl=en) page:
+
 - says apps hosted on Google's **US servers** may be subject to US export law whatever the developer's nationality;
 - lists the encryption sub-cases (mass market, publicly available, and so on);
 - says "it's up to you to determine your compliance requirements";
@@ -217,6 +234,7 @@ Sources: [Deleporte Wentz](https://www.deleporte-wentz-avocat.com/en/actualite-l
 It mentions no Play Console form, no self-classification upload and no ANSSI step. A developer forum quotes a one-time acknowledgement during app setup that you have complied with US export law ([YoYo Games forum](https://forum.yoyogames.com/index.php?threads%2Fhelp-with-understanding-us-export-law-for-google-play-android-game.76571%2F=)). That is secondary.
 
 **US EAR** ([BIS, Encryption items not subject to the EAR](https://www.bis.gov/learn-support/encryption-controls/encryption-items-not-subject-to-ear)):
+
 - **Free mass-market apps.** "Free smartphone or computer apps" meeting the mass-market criteria are **not subject to the EAR once publicly available**. First they must be classified under 740.17(b)(1) as 5D992.c, by self-classification or a BIS request, done once.
 - **Reporting.** The March 2021 BIS rule removed annual self-classification reporting for most mass-market apps. Reporting remains for mass-market "components" and their executable software ([Thompson Hine](https://www.thompsonhine.com/insights/bis-eliminates-most-mass-market-encryption-reporting-obligations/); [Wiley](https://www.wiley.law/alert-Commerce-Eases-Encryption-Export-Controls-Reporting-Requirements)).
 - **Foreign-made items.** Those with less than de minimis US-origin content are not subject to the EAR. However, Google's page treats the Play-hosted binary as being in the US.
@@ -230,15 +248,17 @@ It mentions no Play Console form, no self-classification upload and no ANSSI ste
 ### 3.1 Does E2EE change the controller's duties?
 
 **The ciphertext is still personal data for Pocket.** Pocket's server stores ciphertext linked to an identified account (Google email and user ID) and handles the metadata in clear: account, timestamps, record counts and sizes, IP addresses through Cloudflare.
+
 - **EDPB position.** Its draft [Guidelines 01/2025 on pseudonymisation](https://www.edpb.europa.eu/our-work-tools/documents/public-consultations/2025/guidelines-012025-pseudonymisation_en) (adopted for consultation 16 Jan 2025) says pseudonymised data that can be attributed with additional information, including cryptographic keys, "remains" personal data. Text summarised by [Hunton](https://www.hunton.com/insights/publications/edpb-advises-on-pseudonymisation-for-gdpr-compliance) and [Taylor Wessing](https://www.taylorwessing.com/-/media/taylor-wessing/files/germany/2025/01/tw25_edpb-guidelines-1-2025.pdf).
 - **Final version.** As of late 2026 I found **no final version**: only v1.0 for consultation (unverified, from secondary sources).
-- **CJEU, C-413/23 P *EDPS v SRB* (4 Sept 2025).** The Court took a **recipient-relative** view: pseudonymised data is not automatically personal data for a recipient with no reasonable means to re-identify ([Clifford Chance](https://www.cliffordchance.com/insights/resources/blogs/talking-tech/en/articles/2025/09/pseudonymized-data-after-edps-v-srb.html); [Inside Privacy](https://www.insideprivacy.com/eu-data-protection/eu-court-of-justice-clarifies-the-concept-of-personal-data-in-the-context-of-a-transfer-of-pseudonymised-data-to-third-parties/)).
+- **CJEU, C-413/23 P _EDPS v SRB_ (4 Sept 2025).** The Court took a **recipient-relative** view: pseudonymised data is not automatically personal data for a recipient with no reasonable means to re-identify ([Clifford Chance](https://www.cliffordchance.com/insights/resources/blogs/talking-tech/en/articles/2025/09/pseudonymized-data-after-edps-v-srb.html); [Inside Privacy](https://www.insideprivacy.com/eu-data-protection/eu-court-of-justice-clarifies-the-concept-of-personal-data-in-the-context-of-a-transfer-of-pseudonymised-data-to-third-parties/)).
   - This does not help much for Pocket itself. Pocket knows whose ciphertext it is, and the data concerns that person.
 - **Safe position.** Treat the encrypted blobs as personal data. Keep everything: legal basis (contract for sync), records of processing, privacy notice, processor contracts (VPS host, Cloudflare, PostHog, Sentry), transfer checks, rights handling, retention.
 
 **Art. 32 security.** Art. 32(1)(a) names "pseudonymisation and encryption" as security measures. E2EE is strong evidence of appropriate security and of data protection by design (Art. 25). It does not replace other measures: TLS, server hardening, access control, logging, backups.
 
 **Art. 34, telling users about a breach.** Not required if "the controller has implemented appropriate technical and organisational protection measures" that make the data "unintelligible", "such as encryption" ([Art. 34(3)(a)](https://gdpr-info.eu/art-34-gdpr/)).
+
 - **Notifying the CNIL (Art. 33)** is also not needed when a breach is "unlikely to result in a risk". EDPB breach guidance says a confidentiality breach of data under state-of-the-art encryption with an uncompromised key may not need notifying ([Guidelines 9/2022](https://www.edpb.europa.eu/system/files/2022-10/edpb_guidelines_202209_personal_data_breach_notification_targetedupdate_en.pdf); [Guidelines 01/2021 examples, Case 10](https://www.edpb.europa.eu/system/files/2022-01/edpb_guidelines_012021_pdbnotification_adopted_en.pdf)). I could not extract the exact paragraph, so the wording is unverified.
 - **Caveats for Pocket.**
   - The key comes from a passphrase. A leak of ciphertext plus salts lets attackers try passphrases offline. The exemption holds only with a strong KDF (Argon2id with solid parameters), enforced passphrase strength or a high-entropy recovery phrase, and no key material on the server.
@@ -248,6 +268,7 @@ It mentions no Play Console form, no self-classification upload and no ANSSI ste
 ### 3.2 Access and portability when the server cannot read the data
 
 **Access (Art. 15).**
+
 - Pocket must still answer access requests. It can provide the clear data it holds (account, metadata, logs) and describe the encrypted data.
 - The readable copy has to come from the **client**. Provide an in-app **export** (CSV/JSON) that decrypts locally, and point access requests to it.
 - I found no EDPB or CNIL text specific to E2EE access requests (unverified). This approach follows the general principle that the controller provides what it holds and facilitates the exercise of rights (Art. 12(2)).
@@ -281,6 +302,7 @@ Sources: [CNIL announcement (EN)](https://www.cnil.fr/en/mobile-applications-cni
 **Rule.** In France, reading or writing on the device (an SDK storing a distinct ID) needs consent under Art. 82 of the Loi Informatique et Libertés, unless an exemption applies. The CNIL applies this to mobile apps, as above.
 
 **Audience-measurement exemption** ([CNIL, mesure d'audience](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies-solutions-pour-les-outils-de-mesure-daudience); [CNIL Sheet 16 (EN)](https://www.cnil.fr/en/sheet-ndeg16-use-analytics-your-websites-and-applications)):
+
 - **Coverage.** The exemption explicitly covers "site web ou application mobile".
 - **Mandatory conditions:**
   - the purpose is strictly audience measurement for the publisher alone;
@@ -297,6 +319,7 @@ Sources: [CNIL announcement (EN)](https://www.cnil.fr/en/mobile-applications-cni
 - **Self-assessment.** Since July 2025, vendors can self-assess using a CNIL tool ([PDF](https://www.cnil.fr/sites/default/files/2025-07/outil_d_auto-evaluation_mesure_d_audience.pdf)). This is not a CNIL certification. The CNIL lists no approved products.
 
 **PostHog** (no CNIL-validated configuration found; unverified):
+
 - **Default setup needs consent.** A standard PostHog setup with `identify()` on the account, person profiles, session replay or autocapture of screens is individual-level analytics. It fails the exemption, so it needs **opt-in consent**.
 - **Possible exempt setup.** A setup aimed at the exemption would use:
   - **PostHog Cloud EU** (Frankfurt), with IP capture disabled (the default on EU for new projects) ([PostHog GDPR docs](https://posthog.com/docs/privacy/gdpr-compliance));
@@ -311,6 +334,7 @@ Sources: [CNIL announcement (EN)](https://www.cnil.fr/en/mobile-applications-cni
   - **Safest choice:** ask for opt-in consent for PostHog. Otherwise ask PostHog for its CNIL self-assessment and document your configuration.
 
 **Sentry:**
+
 - **No exemption found.** No CNIL text exempts crash reporting from consent. Whether it is "strictly necessary" is debatable (unverified).
 - **Lowest-risk setup:**
   - Sentry **EU region (Frankfurt)** ([Sentry docs](https://docs.sentry.io/organization/data-storage-location/));
@@ -330,12 +354,14 @@ Sources: [CNIL announcement (EN)](https://www.cnil.fr/en/mobile-applications-cni
 **Deadline.** Erasure must happen without undue delay and within one month, which can be extended to three for complexity ([CNIL, droit à l'effacement](https://www.cnil.fr/fr/comprendre-mes-droits/le-droit-leffacement-supprimer-vos-donnees-en-ligne)).
 
 **Backups: there is no fixed legal period.**
+
 - **CNIL controls, 2025** (results published **18 Feb 2026**) ([CNIL bilan](https://cnil.fr/fr/droit-effacement-bilan-cnil-action-europeenne)). Controllers struggled to set retention periods and to delete personal data "des sauvegardes". The CNIL gave **no backup-specific rule** and said EU-level practical guides would be considered.
 - **EDPB 2025 coordinated action** (report Feb 2026) ([EDPB page](https://www.edpb.europa.eu/documents/coordinated-enforcement-framework/coordinated-enforcement-action-implementation-of-the-0_en); [Reed Smith summary](https://www.reedsmith.com/our-insights/blogs/viewpoints/102mm9l/edpb-report-on-the-right-to-erasure-key-takeaways-from-the-2025-coordinated-enfo/)). Half the regulators that responded worried about "no specific procedures for erasure" for backups. Some controllers never delete from backups or let deleted data come back on restore. Regulators asked the EDPB for **backup-erasure guidance**, not yet published as of this research (unverified).
 - **ICO comparison** (UK, not binding in France) ([ICO right to erasure](https://ico.org.uk/for-organisations/guide-to-dp/guide-to-the-uk-gdpr/individual-rights/right-to-erasure)). Erasure is immediate on live systems. Data may stay in backups until overwritten on the normal cycle, if it is "put beyond use" and users are told.
 - **Practitioner summaries** of the CNIL's expectations: a documented policy, deleted data made operationally inaccessible, no unjustified reactivation, and backups purged on their normal cycle. One cites a ~30-day rotation as acceptable ([rgpd-avocat-mizrahi](https://rgpd-avocat-mizrahi.com/blog/droit-effacement-defaillances-cnil-2026/); [Actecil](https://actecil-academy.eu/actualites-evenements/droit-effacement-rgpd-base-active-archivage-sauvegarde/)). These are secondary. Treat "30 days" as a reasonable market practice, **not** a CNIL rule (unverified). Restoring an old backup that brings deleted accounts back into production could itself be a breach.
 
 **Suggested policy for Pocket:**
+
 - Keep DB backups **encrypted at rest**: the content is already ciphertext, and the account table should be encrypted too.
 - Use a short, documented rotation, for example daily backups kept 30 days, then overwritten or deleted.
 - State the period in the privacy policy and the Play deletion page, which Google requires to disclose retention.
