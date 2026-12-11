@@ -1,4 +1,4 @@
-# Local-first: the new screens (design pass, draft)
+# Local-first: the new screens (design pass, approved)
 
 Wave K's design pass of the [local-first phase](../../../superpowers/plans/2026-12-11-local-first.md), done on 11 December 2026 for the owner to approve before wave LC. New screens only: existing screens keep their layouts. Read with the [design](../../../superpowers/specs/2026-12-11-local-first-e2ee-design.md) (§6 keys, §8 sync modes) and the [copy deck](copy.md), which holds every new string (the boards use no other new text).
 
@@ -19,9 +19,9 @@ At kick-off, Task K2 turns each board into a screen doc in the house format (`sc
 | [The data home](canvas/DataHome.dc.html)                    | Web and Android full-screen popup, _Je n’ai plus ce téléphone_ sheet, _Recommencer à zéro ?_ with RECOMMENCER, _Garder les données de cet appareil ?_, the old phone back online, store present but key missing; web dark with the still-off snackbar                                  | both                           | local-only, mobile-store (key missing)                                      |
 | [App lock, backups, signing out](canvas/LockBackup.dc.html) | _Réglages_ with _Sécurité_ and _Mes données_; no screen lock set; _Compte Google_; lock screen with the system prompt (light, dark); the close's last step with _Sauvegarder maintenant_; save dialog and snackbar; restore, progress and errors; the four sign-out and delete dialogs | Android (web: sign-out dialog) | device-safety, mobile-auth                                                  |
 
-## Calls for the owner
+## Calls the owner approved
 
-Decided on the boards, each following an existing rule; say if one should change:
+Decided on the boards, each following an existing rule, and approved by the owner with the boards on 11 December:
 
 - Home's phrase banner has no close icon: it stays until the words are checked (design §6.3).
 - Errors are never red (principle 5): the migration's mismatch and sign-in errors are neutral notes with an `info` icon; only a word field in error uses the error color, as other fields do.

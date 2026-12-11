@@ -1,6 +1,6 @@
-# Local-first: copy for the new screens (draft for 09-content)
+# Local-first: copy for the new screens (approved, for 09-content)
 
-Draft, 11 December 2026, wave K's design pass of the [local-first phase](../../../superpowers/plans/2026-12-11-local-first.md). Every string the new screens show, for the owner to approve with the [mockups](README.md). At kick-off the orchestrator moves the approved strings into [09-content.md](../../09-content.md) (its sections in brackets below), and only then do lanes use them. 09-content is not edited here: Phase 6 owns it while it runs.
+Approved by the owner on 11 December 2026; wave K's design pass of the [local-first phase](../../../superpowers/plans/2026-12-11-local-first.md). Every string the new screens show, approved with the [mockups](README.md). At kick-off the orchestrator moves the approved strings into [09-content.md](../../09-content.md) (its sections in brackets below), and only then do lanes use them. 09-content is not edited here: Phase 6 owns it while it runs.
 
 Shown with plain spaces, as 09-content does. `[n]`, `[appareil]`, `[mois]` are slots. Strings already in 09-content are marked (existing); the design's draft strings are marked (design) and kept word for word unless a note says why not.
 
@@ -279,7 +279,7 @@ A full screen in place of Home, never over figures ([design § 8.4](../../../sup
 
 ## Still open (found while drawing the boards)
 
-Strings the boards needed that this deck doesn't have yet. Proposed, for the owner to approve with the rest:
+Strings the boards needed that this deck didn't have. Approved by the owner with the rest on 11 December (the board's restore button changes to _Restaurer_ when K2 writes the screen doc):
 
 | Where                                              | Proposed French                                                                                                                               | Note                                                                               |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |

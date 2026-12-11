@@ -1,6 +1,6 @@
 # Local-first, end-to-end encrypted, optional Cloud Sync: Implementation Plan
 
-> **DRAFT (11 December 2026), written in a side worktree while Phase 6 runs.** Not reviewed by the owner. Its Decisions take in Phase 6's and the audit round's outcomes at kick-off ([To check at kick-off](#to-check-at-kick-off)); until then, file names in lanes that the audit round may rename are marked _(check)_. The two spikes and the design pass of wave K are done and recorded below.
+> **DRAFT (11 December 2026), written in a side worktree while Phase 6 runs.** The owner approved the mockups, the copy, the spike decisions and the four open questions' recommendations on 11 December; the plan as a whole gets its review at kick-off. Its Decisions take in Phase 6's and the audit round's outcomes at kick-off ([To check at kick-off](#to-check-at-kick-off)); until then, file names in lanes that the audit round may rename are marked _(check)_. The two spikes and the design pass of wave K are done and recorded below.
 
 > **For agentic workers:** one lane per agent, in its own worktree, using the swarm protocol in [roadmap §3](2026-12-08-v1-roadmap.md#3-swarm-protocol) and `.claude/agents/pocket-lane.md`. Each lane implements only its own section below. Steps use checkbox (`- [ ]`) syntax. Orient with `graphify query` before reading code (CLAUDE.md § graphify), and put that rule in every subagent prompt that explores code.
 
@@ -133,6 +133,8 @@ The orchestrator reads these before K1 and rewrites this section as Decisions:
 7. **`load-plan.ts`'s missing `carried`:** fixed by the audit round or not (web-rewire-plan's view must pass it either way).
 
 ### Open questions for the owner
+
+**Settled (11 December):** the owner answered "Approve all": the mockups and the copy deck as drawn (the boards' design calls and the copy deck's _Still open_ proposals included), both spike decisions, the emulator check with a 2× margin plus one measurement on the owner's phone at the gate, and the cut line as the card has it. Task K2 moves the copy into 09-content at kick-off. The plan itself is still the owner's to review at kick-off, once its Decisions take in Phase 6 and the audit round.
 
 1. **The mockups and the copy** ([canvas](#the-design-pass), [copy deck](../../design/screens/local-first/copy.md)): approve, or say what to change. K2 moves the copy into 09-content after approval.
 2. **The spikes' choices** (above): accept.
