@@ -1,0 +1,605 @@
+"use client";
+
+import {
+  CLOSE_COPY,
+  closedOnText,
+  closeFirstText,
+  closeSnackbar,
+  closeSnapshot,
+  type DueItem,
+  dueSkippedMessage,
+  dueValidatedMessage,
+  formatMoney,
+  formatRange,
+  HOME_COPY,
+  type Id,
+  type LeftoverChoice as LeftoverChoiceValue,
+  lateChangeNote,
+  mayHaveLanded,
+  reopenFirstText,
+  spokenMoney,
+  upcomingView,
+} from "@pocket/shared";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+import { api, apiErrorMessage } from "@/lib/api";
+import { validateCorrection } from "@/ui/home/home-view";
+import { restoreOverrides } from "@/ui/home/undo";
+import {
+  type ValidateBody,
+  ValidateDialog,
+  type ValidateTarget,
+} from "@/ui/home/validate-dialog";
+import { GroupAvatar } from "@/ui/plan/group-avatar";
+import { useOnline } from "@/ui/pocket/use-online";
+import { Button } from "@/ui/system/button";
+import { Dialog } from "@/ui/system/dialog";
+import { Icon } from "@/ui/system/icon";
+import { Menu, type MenuItem } from "@/ui/system/menu";
+import { useSnackbar } from "@/ui/system/snackbar";
+import {
+  CLOSE_TEXT,
+  closeAction,
+  closeTitle,
+  monthWord,
+  reopenTitle,
+  summaryTitle,
+} from "./close-copy";
+import { CloseTable } from "./close-table";
+import {
+  closeHref,
+  closeTable,
+  explanation,
+  keptOrSentText,
+  leftoverChoiceView,
+  remainingNotCounted,
+  stepsOf,
+} from "./close-view";
+import { LeftoverChoice, type LeftoverSelection } from "./leftover-choice";
+import type { CloseData } from "./load-close";
+
+type OpenData = Extract<CloseData, { kind: "open" }>;
+type ClosedData = Extract<CloseData, { kind: "closed" }>;
+
+/** The reading page (month-close.md § Web layout): 720px, sections in one scroll. */
+export function ClosePage({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mx-auto flex w-full flex-col gap-8 px-4 pt-6 pb-24 medium:max-w-180 medium:px-6 medium:pt-10 expanded:px-8">
+      {children}
+    </div>
+  );
+}
+
+/** Month not over, or an earlier month to close first (month-close.md § States). */
+export function CloseBlocked({
+  title,
+  text,
+  action,
+}: {
+  title: string;
+  text: string;
+  action?: { label: string; href: string };
+}) {
+  return (
+    <ClosePage>
+      <h1 className="text-headline-large text-on-surface">{title}</h1>
+      <p className="text-body-large text-on-surface-variant">{text}</p>
+      {action ? (
+        <Button variant="primary" href={action.href} className="self-start">
+          {action.label}
+        </Button>
+      ) : null}
+    </ClosePage>
+  );
+}
+
+export function closeFirstProps(month: OpenData["month"], first: string) {
+  const f = first as OpenData["month"];
+  return {
+    title: closeTitle(month),
+    text: closeFirstText(f),
+    action: { label: closeAction(f), href: closeHref(f) },
+  };
+}
+
+function Header({ title, sub }: { title: React.ReactNode; sub: string }) {
+  return (
+    <header className="flex flex-col gap-1">
+      <h1 className="flex items-center gap-2 text-headline-large text-on-surface">
+        {title}
+      </h1>
+      <p className="text-body-medium text-on-surface-variant">{sub}</p>
+    </header>
+  );
+}
+
+// ---- an open month: the three steps on one page ----
+
+/**
+ * Closing a month on the web (month-close.md § Web layout): _Toujours à
+ * valider_ (only with due items left), the table of lines, _Reste du mois_
+ * with its choice, and _Clôturer novembre_, always enabled and the last tab
+ * stop. Without a choice (when one is needed) it shows _Choisis quoi faire
+ * du reste_ on the group and moves focus there. Offline it is disabled (the
+ * app-level banner explains). After the close: the snackbar, then Home.
+ */
+export function CloseScreen({ data }: { data: OpenData }) {
+  const { month, preview } = data;
+  const router = useRouter();
+  const snackbar = useSnackbar();
+  const online = useOnline();
+  const [, startTransition] = useTransition();
+  const refresh = () => startTransition(() => router.refresh());
+  const [selection, setSelection] = useState<LeftoverSelection>({
+    option: null,
+    potId: null,
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [closing, setClosing] = useState(false);
+  const firstRadio = useRef<HTMLInputElement>(null);
+
+  const steps = stepsOf(preview.unresolved.length);
+  const snapshot = closeSnapshot(preview);
+  const table = closeTable(snapshot, data.lines, month);
+  const choice = leftoverChoiceView({
+    leftover: preview.leftover,
+    alreadySent: preview.alreadySent,
+    month,
+    pots: data.pots,
+  });
+  const headingIds = {
+    due: "close-due",
+    lines: "close-lines",
+    leftover: "close-leftover",
+  };
+  const stepLabel = (name: string) =>
+    `Étape ${steps.indexOf(name) + 1} sur ${steps.length}`;
+
+  const close = async () => {
+    let leftoverChoice: LeftoverChoiceValue | null = null;
+    if (choice.options.length > 0) {
+      const potId = selection.potId ?? choice.pots[0]?.id ?? null;
+      if (selection.option === "carry") leftoverChoice = { kind: "carry" };
+      else if (selection.option === "pot" && potId) {
+        leftoverChoice = { kind: "pot", potId };
+      } else {
+        setError(CLOSE_COPY.noChoice);
+        firstRadio.current?.focus();
+        return;
+      }
+    }
+    setClosing(true);
+    try {
+      const result = await api.closeMonth({
+        params: { month },
+        body: { leftoverChoice },
+      });
+      snackbar.show(
+        closeSnackbar(month, result.pendingTransfer?.amount ?? null),
+      );
+      router.push("/");
+      refresh();
+    } catch (failure) {
+      setClosing(false);
+      snackbar.show(apiErrorMessage(failure), {
+        label: CLOSE_TEXT.retry,
+        onAction: () => void close(),
+      });
+    }
+  };
+
+  return (
+    <ClosePage>
+      <Header title={closeTitle(month)} sub={formatRange(preview.range)} />
+
+      {preview.unresolved.length > 0 ? (
+        <DueSection
+          data={data}
+          id={headingIds.due}
+          step={stepLabel(CLOSE_TEXT.steps.due)}
+          onChanged={refresh}
+        />
+      ) : null}
+
+      <section
+        aria-labelledby={headingIds.lines}
+        className="flex flex-col gap-3"
+      >
+        <StepTitle
+          id={headingIds.lines}
+          step={stepLabel(CLOSE_TEXT.steps.lines)}
+          name={CLOSE_TEXT.steps.lines}
+        />
+        <CloseTable table={table} />
+        {data.firstMonth ? (
+          <p className="text-body-medium text-on-surface-variant">
+            {CLOSE_TEXT.firstMonth}
+          </p>
+        ) : null}
+      </section>
+
+      <section
+        aria-labelledby={headingIds.leftover}
+        className="flex flex-col gap-4"
+      >
+        <StepTitle
+          id={headingIds.leftover}
+          step={stepLabel(CLOSE_TEXT.steps.leftover)}
+          name={CLOSE_TEXT.steps.leftover}
+        />
+        <LeftoverFigure
+          month={month}
+          amount={preview.leftover}
+          size="display"
+        />
+        <p className="text-body-medium text-on-surface">
+          {explanation(snapshot, data.lines)}
+        </p>
+        {choice.alreadySent ? (
+          <p className="text-body-medium text-on-surface-variant">
+            {choice.alreadySent}
+          </p>
+        ) : null}
+        {choice.options.length > 0 ? (
+          <LeftoverChoice
+            view={choice}
+            value={selection}
+            onChange={(next) => {
+              setSelection(next);
+              setError(null);
+            }}
+            error={error}
+            firstRef={firstRadio}
+            disabled={closing}
+          />
+        ) : (
+          <p className="text-body-large text-on-surface">{choice.title}</p>
+        )}
+        <div className="flex justify-end pt-2">
+          <Button
+            variant="primary"
+            writes
+            loading={closing}
+            disabled={!online}
+            onClick={() => void close()}
+          >
+            {closeAction(month)}
+          </Button>
+        </div>
+      </section>
+    </ClosePage>
+  );
+}
+
+/** h2 with the step's position spoken first: _Étape 2 sur 3 : Lignes_. */
+function StepTitle({
+  id,
+  step,
+  name,
+}: {
+  id: string;
+  step: string;
+  name: string;
+}) {
+  return (
+    <h2 id={id} className="text-title-large text-on-surface">
+      <span className="sr-only">{`${step} : `}</span>
+      {name}
+    </h2>
+  );
+}
+
+/** _Reste du mois_ and its figure, ink, never highlighted. */
+function LeftoverFigure({
+  month,
+  amount,
+  size,
+}: {
+  month: OpenData["month"];
+  amount: number;
+  size: "display" | "title";
+}) {
+  const spoken = `${CLOSE_TEXT.steps.leftover} de ${monthWord(month)} : ${spokenMoney(amount)}.`;
+  return (
+    <p className="flex flex-col">
+      <span aria-hidden className="text-label-large text-on-surface-variant">
+        {CLOSE_TEXT.steps.leftover}
+      </span>
+      <span
+        aria-hidden
+        className={
+          size === "display"
+            ? "text-amount-display num-ink text-ink"
+            : "text-amount-title num-ink text-ink"
+        }
+      >
+        {formatMoney(amount, { centsMode: "always" })}
+      </span>
+      <span className="sr-only">{spoken}</span>
+    </p>
+  );
+}
+
+// ---- step 1 ----
+
+function DueSection({
+  data,
+  id,
+  step,
+  onChanged,
+}: {
+  data: OpenData;
+  id: string;
+  step: string;
+  onChanged: () => void;
+}) {
+  const snackbar = useSnackbar();
+  const online = useOnline();
+  const [validating, setValidating] = useState<ValidateTarget | null>(null);
+  const items = data.preview.unresolved;
+  const lineOf = (lineId: string) => data.lines.find((l) => l.id === lineId);
+
+  const skip = async (item: DueItem) => {
+    const line = lineOf(item.lineId);
+    try {
+      const { previous } = await api.dueSkip({
+        body: { lineId: item.lineId, month: item.month },
+      });
+      onChanged();
+      snackbar.show(dueSkippedMessage(line?.name ?? ""), {
+        label: HOME_COPY.undo,
+        onAction: () =>
+          void restoreOverrides(api, [
+            { lineId: item.lineId, month: item.month, amount: previous },
+          ]).then(onChanged, (e) => snackbar.show(apiErrorMessage(e))),
+      });
+    } catch (failure) {
+      if (mayHaveLanded(failure)) onChanged();
+      snackbar.show(apiErrorMessage(failure));
+    }
+  };
+
+  const validate = async (item: DueItem, body: ValidateBody) => {
+    const line = lineOf(item.lineId);
+    const validated = await api.dueValidate({
+      body: {
+        lineId: item.lineId,
+        month: item.month,
+        amount: body.amount,
+        date: body.date as DueItem["dueDate"],
+        accountId: body.accountId,
+        transactionId: body.transactionId,
+      },
+    });
+    const correction = validateCorrection(validated.transaction, body);
+    const { transaction } = correction
+      ? await api.transactionsUpsert({
+          params: { id: validated.transaction.id },
+          body: correction,
+        })
+      : validated;
+    setValidating(null);
+    onChanged();
+    snackbar.show(dueValidatedMessage(line?.name ?? "", transaction.amount), {
+      label: HOME_COPY.undo,
+      onAction: () =>
+        void api
+          .transactionsDelete({ params: { id: transaction.id } })
+          .then(onChanged, (e) => snackbar.show(apiErrorMessage(e))),
+    });
+  };
+
+  const left = remainingNotCounted(items.length);
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <StepTitle id={id} step={step} name={CLOSE_TEXT.steps.due} />
+      <p className="text-body-medium text-on-surface-variant">
+        {CLOSE_TEXT.dueBody}
+      </p>
+      <ul className="-mx-2 flex flex-col">
+        {items.map((item) => {
+          const line = lineOf(item.lineId);
+          if (!line) return null;
+          const view = upcomingView(item, line, data.today);
+          const group = data.groups.find((g) => g.id === line.groupId);
+          return (
+            <li
+              key={`${item.lineId}-${item.month}`}
+              className="flex min-h-18 flex-wrap items-center gap-x-4 gap-y-1 px-2 py-2"
+            >
+              {/* The dashed ring: waiting for _Valider_ (Upcoming row). */}
+              <span
+                aria-hidden
+                className="inline-flex shrink-0 rounded-full border-2 border-dashed border-outline p-0.5"
+              >
+                {group ? (
+                  <GroupAvatar color={group.color} icon={group.icon} />
+                ) : null}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-body-large text-on-surface">
+                  {view.name}
+                </span>
+                <span className="text-body-medium text-on-surface-variant">
+                  {view.meta}
+                </span>
+              </span>
+              <span className="text-amount-body num-pencil text-pencil font-(--pencil-amount-body-font-weight) whitespace-nowrap">
+                <span aria-hidden>{view.amount}</span>
+                <span className="sr-only">{view.spoken}</span>
+              </span>
+              <span className="flex gap-1">
+                <Button
+                  variant="text"
+                  writes
+                  disabled={!online}
+                  aria-label={`${CLOSE_TEXT.skip}, ${view.name}`}
+                  onClick={() => void skip(item)}
+                >
+                  {CLOSE_TEXT.skip}
+                </Button>
+                <Button
+                  variant="text"
+                  writes
+                  disabled={!online}
+                  aria-haspopup="dialog"
+                  aria-label={view.validateSpoken}
+                  onClick={() =>
+                    setValidating({
+                      item,
+                      line: {
+                        id: line.id as Id,
+                        name: line.name,
+                        defaultAccountId: (line.defaultAccountId ??
+                          null) as Id | null,
+                      },
+                      title: view.validateSpoken,
+                      pot: line.paidFromPotId
+                        ? (data.pots.find((p) => p.id === line.paidFromPotId) ??
+                          null)
+                        : null,
+                    })
+                  }
+                >
+                  {CLOSE_TEXT.validate}
+                </Button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {left ? (
+        <p className="text-body-medium text-on-surface-variant">{left}</p>
+      ) : null}
+      <ValidateDialog
+        target={validating}
+        today={data.today}
+        rules={data.rules}
+        accounts={data.accounts}
+        defaultAccountId={data.defaultAccountId}
+        onClose={() => setValidating(null)}
+        onValidate={(body) =>
+          validating ? validate(validating.item, body) : Promise.resolve()
+        }
+      />
+    </section>
+  );
+}
+
+// ---- a closed month: the summary ----
+
+/**
+ * The read-only summary of a closed month (month-close.md § Closed month
+ * summary): _Novembre_ with a filled `task_alt`, _Clôturé le 5 déc._, the
+ * overflow with _Rouvrir_ (only the latest closed month; an older one's
+ * item reads _Rouvre d’abord décembre._ and leads there), the late-change
+ * note first, _Reste du mois_ with where it went, then the table.
+ */
+export function ClosedSummary({ data }: { data: ClosedData }) {
+  const { month, close } = data;
+  const router = useRouter();
+  const snackbar = useSnackbar();
+  const [, startTransition] = useTransition();
+  const [asking, setAsking] = useState(false);
+  const [reopening, setReopening] = useState(false);
+  const table = closeTable(close.snapshot, data.lines, month);
+  const late = lateChangeNote(data.lateChange);
+  const where = keptOrSentText(close, data.pots);
+  const latest = data.latestClosed === month;
+
+  const reopen = async () => {
+    setReopening(true);
+    try {
+      await api.reopenMonth({ params: { month } });
+      setAsking(false);
+      startTransition(() => router.refresh());
+    } catch (failure) {
+      snackbar.show(apiErrorMessage(failure), {
+        label: CLOSE_TEXT.retry,
+        onAction: () => void reopen(),
+      });
+    } finally {
+      setReopening(false);
+    }
+  };
+
+  const items: MenuItem[] = latest
+    ? [
+        {
+          label: CLOSE_TEXT.reopen,
+          writes: true,
+          onSelect: () => setAsking(true),
+        },
+      ]
+    : [
+        {
+          label: reopenFirstText(data.latestClosed),
+          href: closeHref(data.latestClosed),
+        },
+      ];
+
+  return (
+    <ClosePage>
+      <div className="flex items-start justify-between gap-2">
+        <Header
+          title={
+            <>
+              {summaryTitle(month)}
+              <Icon name="task_alt" filled className="text-on-surface" />
+            </>
+          }
+          sub={closedOnText(close)}
+        />
+        <Menu items={items} label={CLOSE_TEXT.more} />
+      </div>
+      {late ? (
+        <p className="-mt-4 flex items-center gap-1 text-label-small text-on-surface-variant">
+          <Icon name="edit_calendar" size={18} />
+          {late}
+        </p>
+      ) : null}
+      <div className="flex flex-col gap-1">
+        <LeftoverFigure
+          month={month}
+          amount={close.snapshot.leftover}
+          size="title"
+        />
+        {where ? (
+          <p className="text-body-medium text-on-surface-variant">{where}</p>
+        ) : null}
+      </div>
+      <section aria-labelledby="close-lines" className="flex flex-col gap-3">
+        <h2 id="close-lines" className="text-title-large text-on-surface">
+          {CLOSE_TEXT.steps.lines}
+        </h2>
+        <p className="-mt-2 text-body-small text-on-surface-variant">
+          {formatRange(close.snapshot.range)}
+        </p>
+        <CloseTable table={table} />
+      </section>
+      <Dialog
+        open={asking}
+        alert
+        onClose={() => setAsking(false)}
+        title={reopenTitle(month)}
+        actions={
+          <>
+            <Button variant="text" autoFocus onClick={() => setAsking(false)}>
+              {CLOSE_TEXT.cancel}
+            </Button>
+            <Button
+              variant="text"
+              writes
+              loading={reopening}
+              onClick={() => void reopen()}
+            >
+              {CLOSE_TEXT.reopen}
+            </Button>
+          </>
+        }
+      >
+        {CLOSE_TEXT.reopenBody}
+      </Dialog>
+    </ClosePage>
+  );
+}

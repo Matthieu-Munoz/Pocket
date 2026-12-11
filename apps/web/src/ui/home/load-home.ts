@@ -28,6 +28,7 @@ import { listPots } from "@/server/services/pots";
 import { getSettingsResponse } from "@/server/services/settings";
 import { listPendingTransfers } from "@/server/services/transfers";
 import { serverToday } from "@/server/today";
+import { homeMonthToClose } from "@/ui/close/close-view";
 import { HERO_MOVE, type HomeData, type MoveOffer } from "./home-data";
 import { homeMonth } from "./home-view";
 
@@ -136,6 +137,7 @@ export async function loadHome(
       available: potAvailable(p),
     })),
     pendingTransfers,
+    monthToClose: homeMonthToClose(months, rules, today),
     defaultAccountId: (settings.defaultAccountId ?? null) as Id | null,
     provisions: lines
       .filter(
