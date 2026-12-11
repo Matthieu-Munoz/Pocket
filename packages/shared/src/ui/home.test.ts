@@ -7,6 +7,7 @@ import type { LeftToSpend, LineProgress } from "../api/months";
 import type { MonthClose } from "../domain/months";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import { budgetMonthRange } from "../engine/calendar";
+import { closePreview } from "../engine/close";
 import { tx } from "../engine/close.testkit";
 import {
   dueItems,
@@ -321,37 +322,43 @@ describe("heroView's biggest contributor (M1)", () => {
   const lineNames = W.lines.map((l) => ({ id: l.id, name: l.name }));
   const amount = (cents: number) => ({ amount: cents as Cents });
 
-  it("the 900 € hors plan world: _114,35 € de plus que le plan ce mois-ci, dont 900,00 € hors plan._", () => {
+  // Home's real _Hors plan_ summary for décembre, as both apps pass it.
+  const unplanned900 = {
+    amount: closePreview(withExpense, []).unplanned as Cents,
+  };
+
+  // home.md § States _Negative_, 09-content and the plan's seed figures give
+  // _…dont 900,00 € hors plan._, but the spec's own rule (hors plan's total
+  // when larger) gives 942,50 € on the seed: décembre already holds 42,50 €
+  // of hors plan in 3 expenses. The test pins what the real summary gives;
+  // the example is the orchestrator's to settle (lane report, change request).
+  it("the 900 € hors plan world names hors plan's whole month: _…dont 942,50 € hors plan._", () => {
     expect(f900.leftToSpend).toBe(-11435);
-    const v = hero(
-      { lines: lines900, unplanned: amount(90000), lineNames },
-      f900,
+    expect(unplanned900.amount).toBe(4250 + 90000);
+    // No line is over its plan by as much.
+    expect(Math.max(...lines900.map((l) => l.over))).toBeLessThan(
+      unplanned900.amount,
     );
+    const v = hero({ lines: lines900, unplanned: unplanned900, lineNames }, f900);
     expect(v.sentence).toBe(
-      `114,35${NB}€ de plus que le plan ce mois-ci, dont 900,00${NB}€ hors plan.`,
+      `114,35${NB}€ de plus que le plan ce mois-ci, dont 942,50${NB}€ hors plan.`,
     );
     expect(v.contributor).toEqual({
       target: "unplanned",
       lead: `114,35${NB}€ de plus que le plan ce mois-ci, `,
-      text: `dont 900,00${NB}€ hors plan`,
-      spoken: "dont 900 euros hors plan",
+      text: `dont 942,50${NB}€ hors plan`,
+      spoken: "dont 942 euros 50 hors plan",
     });
     expect(v.spoken).toBe(
-      `Reste à dépenser${NB}: moins 114 euros 35. 114 euros 35 de plus que le plan ce mois-ci, dont 900 euros hors plan.`,
+      `Reste à dépenser${NB}: moins 114 euros 35. 114 euros 35 de plus que le plan ce mois-ci, dont 942 euros 50 hors plan.`,
     );
     expect(v.button).toBe("move");
   });
 
-  it("hors plan counts its whole month: with décembre's other 42,50 € it reads 942,50 €", () => {
-    // Hors plan's total, as Home's _Hors plan_ row shows it (42,50 € in 3
-    // expenses before the 900 €). No line is over its plan by as much.
-    const unplanned = 4250 + 90000;
-    expect(Math.max(...lines900.map((l) => l.over))).toBeLessThan(unplanned);
-    const v = hero(
-      { lines: lines900, unplanned: amount(unplanned), lineNames },
-      f900,
-    );
-    expect(v.contributor?.text).toBe(`dont 942,50${NB}€ hors plan`);
+  it("a real amount keeps its cents: hors plan at exactly 900 € reads _dont 900,00 € hors plan_", () => {
+    const v = hero({ lines: lines900, unplanned: amount(90000), lineNames }, f900);
+    expect(v.contributor?.text).toBe(`dont 900,00${NB}€ hors plan`);
+    expect(v.contributor?.spoken).toBe("dont 900 euros hors plan");
   });
 
   it("names nothing until the caller gives the lines' names (the apps opt in in wave B)", () => {
