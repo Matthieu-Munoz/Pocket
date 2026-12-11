@@ -85,7 +85,7 @@ export function RemindersSectionContent({
         style={[
           textStyle("titleSmall"),
           styles.title,
-          { color: colors.onSurfaceVariant },
+          { color: colors.onSurface },
         ]}
       >
         {COPY.section}
@@ -256,8 +256,13 @@ export function RemindersSection() {
 
 const styles = StyleSheet.create({
   section: { gap: space[2] },
-  title: { paddingHorizontal: space[4] },
-  block: { borderRadius: corner.large, overflow: "hidden" },
+  // As SettingsBlock's section: Réglages' blocks line up.
+  title: { paddingHorizontal: space[4], paddingTop: space[2] },
+  block: {
+    borderRadius: corner.large,
+    overflow: "hidden",
+    marginHorizontal: space[4],
+  },
   divider: { height: StyleSheet.hairlineWidth, marginHorizontal: space[4] },
   permission: {
     paddingHorizontal: space[4],
