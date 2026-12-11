@@ -4,11 +4,12 @@
 // Courses 34,50 € sur 35 €, Pharmacie and Boulangerie, Netflix and Prêt
 // étudiant, 765,75 €, 33,29 € par jour, Compte courant from the bootstrap's
 // default account).
-import type {
-  BootstrapResponse,
-  CheckIn,
-  IsoDate,
-  Transaction,
+import {
+  type BootstrapResponse,
+  budgetMonthRange,
+  type CheckIn,
+  type IsoDate,
+  type Transaction,
 } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -22,6 +23,7 @@ import {
   clockOn,
   homeCheckIn,
   homeCheckInAt,
+  otherLineSections,
   reviewDay,
   unplannedRow,
   withHeld,
@@ -476,5 +478,34 @@ describe("withHeld (an assigned row stays while its undo lasts)", () => {
     expect(
       withHeld([pharmacie, boulangerie], [pharmacie]).map((t) => t.id),
     ).toEqual([pharmacie.id, boulangerie.id]);
+  });
+});
+
+describe("otherLineSections (Autre…: the expense's own month, like its chips)", () => {
+  // Courses ends in November: a week across the month's start offers it for
+  // a November expense only, whichever month the page's reminder names.
+  const data = phone(SUNDAY, (b) => {
+    b.lines = b.lines.map((l) =>
+      l.id === X.lines.courses ? { ...l, endMonth: month("2026-11") } : l,
+    );
+  });
+  const ids = (on: IsoDate, query = "") =>
+    otherLineSections({ date: on }, data, SUNDAY, query).flatMap((s) =>
+      s.rows.map((r) => r.line.id),
+    );
+  const lastOfNovember = budgetMonthRange(month("2026-11"), data.rules).end;
+  const firstOfDecember = budgetMonthRange(DEC, data.rules).start;
+
+  it("a November expense: November's lines", () => {
+    expect(ids(lastOfNovember)).toContain(X.lines.courses);
+  });
+
+  it("a December expense: December's lines", () => {
+    expect(ids(firstOfDecember)).not.toContain(X.lines.courses);
+    expect(ids(firstOfDecember).length).toBeGreaterThan(0);
+  });
+
+  it("the search narrows them", () => {
+    expect(ids(lastOfNovember, "cours")).toEqual([X.lines.courses]);
   });
 });
