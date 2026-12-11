@@ -1,17 +1,46 @@
 // The local record store (design §7; plan, Decisions: spike 2): merge,
 // outbox, quarantine, cursor, the sealed snapshot and the serial command
-// queue, over a platform's `PersistenceAdapter`. Stub until the store-core
-// lane's Task S2.
+// queue, over a platform's `PersistenceAdapter`.
+//
+// The store keeps every record decrypted in memory after `open` and loads
+// them from the sealed snapshot plus the journal rows written since (or the
+// whole journal when the snapshot can't serve). Every change runs on one
+// serial queue and lands in one adapter commit before memory changes, so a
+// failed commit leaves both as they were. The adapter only ever sees sealed
+// rows.
+import { ERROR_MESSAGES } from "../api/errors";
+import { runCommand } from "../commands/run";
 import type {
+  CommandContext,
   CommandInput,
   CommandOutcome,
   CommandType,
   Note,
+  RecordWrite,
   ResultOf,
 } from "../commands/types";
+import { openRecord, sealRecord, slotOf } from "../crypto/envelope";
 import type { CryptoProvider, PocketKeys } from "../crypto/types";
-import type { Id, IsoDate } from "../domain/primitives";
-import type { Hlc, LocalState, PersistenceAdapter, SealedRow } from "./types";
+import { addDays, type Id, type IsoDate } from "../domain/primitives";
+import { compareHlc, hlcNow, hlcReceive, hlcZero } from "./hlc";
+import { compareVersions, mergeRecord } from "./merge";
+import { type DataOf, parseRecord, RECORD_VERSION } from "./records";
+import { openSnapshot, sealSnapshot } from "./snapshot";
+import {
+  type Hlc,
+  type IsoDateTime,
+  type LocalRecord,
+  type LocalState,
+  type PersistenceAdapter,
+  type QuarantinedRow,
+  type QuarantineReason,
+  RECORD_KINDS,
+  type RecordKind,
+  type SealedRow,
+  type StoreCommit,
+  type StoredState,
+  type StoreMeta,
+} from "./types";
 
 /** What the store reads from its platform: the wall clock, today and new ids. */
 export type StoreContext = {
@@ -27,55 +56,697 @@ export type StoreContext = {
 /** Called after every change to the state, with the notes it brought (a conflict). */
 export type StoreListener = (notes: readonly Note[]) => void;
 
+/** The typed words that allow `wipe` (design §8.3, §8.5). */
+export type WipeConfirmation = "SUPPRIMER" | "RECOMMENCER";
+
+/** How long the store stays idle before it rewrites the snapshot (spike 2). */
+export const SNAPSHOT_IDLE_MS = 2_000;
+/** A tombstone keeps its data this long (undo, restore), then only id, clock and deletedAt. */
+export const TOMBSTONE_DATA_DAYS = 30;
+
+// The shared package has no DOM or Node types: the timers it uses, read at
+// call time (a test's fake timers replace them).
+type Timers = {
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+};
+const timers = globalThis as unknown as Timers;
+
+const hex = (b: Uint8Array): string =>
+  Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+const keyOf = (kind: RecordKind, id: Id) => `${kind}:${id}`;
+const byId = (a: LocalRecord, b: LocalRecord) =>
+  a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+const isLive = (r: LocalRecord) => r.deletedAt === null && r.data !== null;
+
+type Opened =
+  | { ok: true; record: LocalRecord }
+  | { ok: false; reason: QuarantineReason };
+
+/** A merge's outcome, applied to memory only once its commit has landed. */
+type Plan = {
+  records: Map<string, LocalRecord>;
+  put: Map<string, SealedRow>;
+  outboxPut: Map<string, SealedRow>;
+  outboxDelete: Map<string, Uint8Array>;
+  quarantinePut: Map<string, QuarantinedRow>;
+  quarantineDelete: Map<string, Uint8Array>;
+  notes: Note[];
+  lastHlc: Hlc;
+};
+
 export class LocalStore {
-  static open(
-    _adapter: PersistenceAdapter,
-    _provider: CryptoProvider,
-    _keys: PocketKeys,
-    _ctx: StoreContext,
-  ): Promise<LocalStore> {
-    throw new Error("not implemented");
+  private readonly records = new Map<RecordKind, Map<Id, LocalRecord>>();
+  private readonly sorted = new Map<RecordKind, LocalRecord[]>();
+  private readonly outbox = new Map<string, SealedRow>();
+  private readonly quarantine = new Map<string, QuarantinedRow>();
+  /** The clock of each outbox row `pending` handed out, by slot. */
+  private readonly inFlight = new Map<string, Hlc>();
+  /** Slots the relay said lost to a newer version: a conflict note when it arrives. */
+  private readonly superseded = new Map<string, Hlc>();
+  private readonly slots = new Map<string, Uint8Array>();
+  private readonly listeners = new Set<StoreListener>();
+  private queue: Promise<unknown> = Promise.resolve();
+  private storeMeta: StoreMeta;
+  private savedCursor: number;
+  private journalSeq: number;
+  /** The journal seq the snapshot on disk includes (-1: none usable). */
+  private snapshotSeq = -1;
+  private idleTimer: unknown = null;
+  private closed = false;
+  private readonly view: LocalState;
+
+  private constructor(
+    private readonly adapter: PersistenceAdapter,
+    private readonly provider: CryptoProvider,
+    private readonly keys: PocketKeys,
+    private readonly ctx: StoreContext,
+    stored: StoredState,
+  ) {
+    this.storeMeta = stored.meta ?? {
+      pocketId: ctx.pocketId,
+      deviceId: ctx.deviceId,
+      epoch: keys.epoch,
+      lastHlc: hlcZero(ctx.deviceId),
+      clockOffsetMs: 0,
+      lastPulledAt: null,
+      tombstonesWipedOn: null,
+    };
+    this.savedCursor = stored.cursor;
+    this.journalSeq = stored.journalSeq;
+    for (const row of stored.outbox) this.outbox.set(hex(row.slot), row);
+    for (const row of stored.quarantine) {
+      this.quarantine.set(hex(row.slot), row);
+    }
+    this.view = this.makeView();
   }
 
+  /**
+   * Opens the store: the snapshot and the journal rows after it, or the whole
+   * journal when the snapshot is missing, of another epoch or record
+   * versions, or fails its tag (then a new snapshot is written). Rows in
+   * quarantine are read again (an update may read them now). A store of
+   * another Pocket is refused, never wiped.
+   */
+  static async open(
+    adapter: PersistenceAdapter,
+    provider: CryptoProvider,
+    keys: PocketKeys,
+    ctx: StoreContext,
+  ): Promise<LocalStore> {
+    const stored = await adapter.open();
+    if (stored.meta && stored.meta.pocketId !== ctx.pocketId) {
+      throw new Error("store: this store belongs to another Pocket");
+    }
+    const store = new LocalStore(adapter, provider, keys, ctx, stored);
+    await store.load(stored);
+    return store;
+  }
+
+  /** The decrypted records, live reads sorted by id. */
   get state(): LocalState {
-    throw new Error("not implemented");
+    return this.view;
+  }
+
+  /** The relay's `seq` pulled up to, as saved. */
+  get cursor(): number {
+    return this.savedCursor;
+  }
+
+  get meta(): Readonly<StoreMeta> {
+    return this.storeMeta;
+  }
+
+  /** Rows that couldn't be read (decrypt, schema, version): kept, counted in the sync status. */
+  get quarantineCount(): number {
+    return this.quarantine.size;
   }
 
   /** Runs one command after the previous ones (serial), applies its writes atomically. */
   run<T extends CommandType>(
-    _command: Extract<CommandInput, { type: T }>,
+    command: Extract<CommandInput, { type: T }>,
   ): Promise<CommandOutcome<ResultOf<T>>> {
-    throw new Error("not implemented");
+    return this.enqueue(async () => {
+      const wall = this.wallNow();
+      const now = new Date(wall).toISOString() as IsoDateTime;
+      const cmdCtx: CommandContext = {
+        today: this.ctx.today(),
+        now,
+        deviceId: this.ctx.deviceId,
+        newId: this.ctx.newId,
+      };
+      const outcome = runCommand<T>(this.view, command, cmdCtx);
+      if ("error" in outcome) return outcome;
+
+      const writes = new Map<string, RecordWrite>();
+      for (const w of outcome.writes) writes.set(keyOf(w.kind, w.id), w);
+      const real = [...writes.values()].some((w) => !w.zeroClock);
+      const hlc = real
+        ? hlcNow(this.storeMeta.lastHlc, wall, this.ctx.deviceId)
+        : this.storeMeta.lastHlc;
+
+      const records: LocalRecord[] = [];
+      for (const w of writes.values()) {
+        const before = this.recordOf(w.kind, w.id);
+        const record = this.recordFor(w, before, now, hlc);
+        if (!record) {
+          return { error: "invalid", message: ERROR_MESSAGES.invalid };
+        }
+        // A real write is newer than anything this device has seen; only a
+        // zero-clock materialization (or a write over a purged row) can lose.
+        if (before && compareVersions(record, before) <= 0) continue;
+        records.push(record);
+      }
+
+      const rows = await Promise.all(records.map((r) => this.seal(r)));
+      if (rows.length > 0) {
+        await this.adapter.commit({
+          put: rows,
+          outboxPut: rows,
+          meta: { lastHlc: hlc },
+        });
+        this.journalSeq += rows.length;
+        this.storeMeta = { ...this.storeMeta, lastHlc: hlc };
+        rows.forEach((row, i) => {
+          this.setRecord(records[i] as LocalRecord);
+          this.outbox.set(hex(row.slot), row);
+        });
+        this.scheduleSnapshot();
+      }
+      if (rows.length > 0 || outcome.notes.length > 0) this.emit(outcome.notes);
+      return outcome;
+    });
   }
 
-  /** Up to `limit` outbox rows to push. */
-  pending(_limit: number): SealedRow[] {
-    throw new Error("not implemented");
+  /** Up to `limit` outbox rows to push, one per record (its newest version). */
+  pending(limit: number): SealedRow[] {
+    const rows = [...this.outbox.values()].slice(0, Math.max(0, limit));
+    for (const row of rows) this.inFlight.set(hex(row.slot), row.hlc);
+    return rows;
   }
 
-  /** The relay took these slots; `superseded` lost to a newer version, pulled next with a conflict note. */
+  /**
+   * The relay took these slots; `superseded` lost to a newer version, pulled
+   * next with a conflict note. A slot's outbox row leaves only if it is still
+   * the version `pending` handed out: a write made during the push stays.
+   */
   acknowledge(
-    _slots: Uint8Array[],
-    _superseded: { slot: Uint8Array; hlc: Hlc }[],
+    slots: Uint8Array[],
+    superseded: { slot: Uint8Array; hlc: Hlc }[],
   ): Promise<void> {
-    throw new Error("not implemented");
+    return this.enqueue(async () => {
+      const done = new Map<string, Uint8Array>();
+      for (const slot of [...slots, ...superseded.map((s) => s.slot)]) {
+        const h = hex(slot);
+        const sent = this.inFlight.get(h);
+        this.inFlight.delete(h);
+        if (sent !== undefined && this.outbox.get(h)?.hlc === sent) {
+          done.set(h, slot);
+        }
+      }
+      for (const s of superseded) this.superseded.set(hex(s.slot), s.hlc);
+      if (done.size === 0) return;
+      await this.adapter.commit({ outboxDelete: [...done.values()] });
+      for (const h of done.keys()) this.outbox.delete(h);
+    });
   }
 
-  /** One pulled page: merged, quarantined when unreadable, the cursor saved last. */
-  applyPulled(_rows: SealedRow[], _cursor: number): Promise<void> {
-    throw new Error("not implemented");
+  /**
+   * One pulled page: each row opened, checked and merged (the higher clock
+   * wins), an unreadable one quarantined; then one commit with the cursor in
+   * it, so a pull cut mid-page resumes from the cursor saved before it. With
+   * `complete` (the last page), the pull's time is saved and the snapshot
+   * rewritten.
+   */
+  applyPulled(
+    rows: SealedRow[],
+    cursor: number,
+    opts: { complete?: boolean } = {},
+  ): Promise<void> {
+    return this.enqueue(async () => {
+      const plan = await this.absorb(rows);
+      const pulledAt = opts.complete
+        ? (new Date(this.wallNow()).toISOString() as IsoDateTime)
+        : undefined;
+      await this.commitPlan(plan, {
+        cursor,
+        meta: {
+          lastHlc: plan.lastHlc,
+          ...(pulledAt ? { lastPulledAt: pulledAt } : {}),
+        },
+      });
+      this.savedCursor = cursor;
+      if (pulledAt)
+        this.storeMeta = { ...this.storeMeta, lastPulledAt: pulledAt };
+      if (plan.put.size > 0 || plan.notes.length > 0) this.emit(plan.notes);
+      if (opts.complete) await this.snapshotNow();
+      else if (plan.put.size > 0) this.scheduleSnapshot();
+    });
   }
 
-  subscribe(_listener: StoreListener): () => void {
-    throw new Error("not implemented");
+  subscribe(listener: StoreListener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 
-  get quarantineCount(): number {
-    throw new Error("not implemented");
+  /**
+   * Wipes the data of tombstones deleted 30 days or more before `today` (id,
+   * clock and deletedAt kept), on this device only; how many.
+   */
+  wipeTombstoneData(today: IsoDate): Promise<number> {
+    return this.enqueue(async () => {
+      const cutoff = addDays(today, -TOMBSTONE_DATA_DAYS);
+      const wiped: LocalRecord[] = [];
+      for (const kind of RECORD_KINDS) {
+        for (const r of this.records.get(kind)?.values() ?? []) {
+          if (
+            r.deletedAt !== null &&
+            r.data !== null &&
+            r.deletedAt.slice(0, 10) <= cutoff
+          ) {
+            wiped.push({ ...r, data: null } as LocalRecord);
+          }
+        }
+      }
+      const rows = await Promise.all(wiped.map((r) => this.seal(r)));
+      await this.adapter.commit({
+        ...(rows.length > 0 ? { put: rows } : {}),
+        meta: { tombstonesWipedOn: today },
+      });
+      this.journalSeq += rows.length;
+      this.storeMeta = { ...this.storeMeta, tombstonesWipedOn: today };
+      for (const r of wiped) this.setRecord(r);
+      if (wiped.length > 0) {
+        this.scheduleSnapshot();
+        this.emit([]);
+      }
+      return wiped.length;
+    });
   }
 
-  /** Wipes the data of tombstones older than 30 days (id, clock and deletedAt kept); how many. */
-  wipeTombstoneData(_today: IsoDate): Promise<number> {
-    throw new Error("not implemented");
+  /** Server time − device time (the relay's `Date` header): new clocks use the corrected wall clock. */
+  setClockOffset(ms: number): Promise<void> {
+    return this.enqueue(async () => {
+      await this.adapter.commit({ meta: { clockOffsetMs: ms } });
+      this.storeMeta = { ...this.storeMeta, clockOffsetMs: ms };
+    });
+  }
+
+  /** The app goes to the background: the snapshot is rewritten now if anything changed. */
+  background(): Promise<void> {
+    this.clearIdle();
+    return this.enqueue(() => this.snapshotNow());
+  }
+
+  /** Resolves once every queued change has landed. */
+  async settled(): Promise<void> {
+    let seen: Promise<unknown>;
+    do {
+      seen = this.queue;
+      await seen;
+    } while (seen !== this.queue);
+  }
+
+  /** Stops the idle timer; the store isn't used after this. */
+  close(): void {
+    this.closed = true;
+    this.clearIdle();
+  }
+
+  /**
+   * Deletes every record, the outbox, the quarantine and the cursor, on this
+   * device. Only with the typed confirmation the screens ask for.
+   */
+  wipe(confirmation: WipeConfirmation): Promise<void> {
+    if (confirmation !== "SUPPRIMER" && confirmation !== "RECOMMENCER") {
+      return Promise.reject(
+        new Error("store: wipe needs its typed confirmation"),
+      );
+    }
+    return this.enqueue(async () => {
+      this.clearIdle();
+      await this.adapter.wipe();
+      this.records.clear();
+      this.sorted.clear();
+      this.outbox.clear();
+      this.quarantine.clear();
+      this.inFlight.clear();
+      this.superseded.clear();
+      this.savedCursor = 0;
+      this.journalSeq = 0;
+      this.snapshotSeq = -1;
+      this.closed = true;
+      this.emit([]);
+    });
+  }
+
+  // --- open ------------------------------------------------------------------
+
+  private async load(stored: StoredState): Promise<void> {
+    let rows = stored.rows;
+    let fromSnapshot = false;
+    if (stored.snapshot) {
+      try {
+        const records = await openSnapshot(
+          this.provider,
+          this.keys,
+          this.ctx.pocketId,
+          stored.snapshot,
+        );
+        if (records) {
+          for (const r of records) this.setRecord(r);
+          this.snapshotSeq = stored.snapshot.journalSeq;
+          fromSnapshot = true;
+        }
+      } catch {
+        // A snapshot that fails its tag or its format: rebuilt below.
+      }
+    }
+    if (!fromSnapshot) {
+      this.records.clear();
+      this.sorted.clear();
+      rows = await this.adapter.readJournal(0);
+    }
+
+    // The journal holds what this device validated and merged; a row that
+    // no longer reads (an app downgrade) goes to quarantine like a pulled one.
+    const quarantinePut: QuarantinedRow[] = [];
+    for (const row of rows) {
+      const opened = await this.openRow(row);
+      if (!opened.ok) {
+        quarantinePut.push({ ...row, reason: opened.reason });
+        continue;
+      }
+      this.slots.set(keyOf(opened.record.kind, opened.record.id), row.slot);
+      const before = this.recordOf(opened.record.kind, opened.record.id);
+      this.setRecord(
+        before ? mergeRecord(before, opened.record) : opened.record,
+      );
+    }
+
+    // Quarantined rows, read again: those that read now merge as pulled.
+    const retry = [...this.quarantine.values()].filter(
+      (q) => !quarantinePut.some((p) => hex(p.slot) === hex(q.slot)),
+    );
+    const plan = await this.absorb(retry, true);
+    for (const q of quarantinePut) plan.quarantinePut.set(hex(q.slot), q);
+
+    const changed =
+      !stored.meta ||
+      plan.put.size + plan.quarantinePut.size + plan.quarantineDelete.size > 0;
+    if (changed) {
+      await this.commitPlan(plan, {
+        meta: { ...this.storeMeta, lastHlc: plan.lastHlc },
+      });
+    }
+    if (!fromSnapshot) await this.snapshotNow();
+    else if (rows.length > 0 || plan.put.size > 0) this.scheduleSnapshot();
+  }
+
+  // --- merging ---------------------------------------------------------------
+
+  /** Opens and checks a sealed row: decrypt, schema and version, its clock the row's. */
+  private async openRow(row: SealedRow): Promise<Opened> {
+    if (row.epoch !== this.keys.epoch) return { ok: false, reason: "decrypt" };
+    let raw: unknown;
+    try {
+      raw = await openRecord(
+        this.provider,
+        this.keys,
+        { pocketId: this.ctx.pocketId, slot: row.slot, hlc: row.hlc },
+        row.blob,
+      );
+    } catch {
+      return { ok: false, reason: "decrypt" };
+    }
+    const parsed = parseRecord(raw);
+    if (!parsed.ok) return parsed;
+    if (parsed.record.hlc !== row.hlc) return { ok: false, reason: "schema" };
+    return parsed;
+  }
+
+  /**
+   * Merges rows from the relay (or the quarantine, read again) into a plan.
+   * The winner per record is `mergeRecord`'s. When the winner is older than
+   * the version the relay may hold (a purged row beating a later edit), it is
+   * stamped again with a new clock and pushed, so the relay keeps it too.
+   */
+  private async absorb(
+    rows: readonly SealedRow[],
+    fromQuarantine = false,
+  ): Promise<Plan> {
+    const plan: Plan = {
+      records: new Map(),
+      put: new Map(),
+      outboxPut: new Map(),
+      outboxDelete: new Map(),
+      quarantinePut: new Map(),
+      quarantineDelete: new Map(),
+      notes: [],
+      lastHlc: this.storeMeta.lastHlc,
+    };
+    const conflicts = new Set<string>();
+    const wall = this.wallNow();
+    for (const row of rows) {
+      const h = hex(row.slot);
+      const opened = await this.openRow(row);
+      const held = plan.quarantinePut.get(h) ?? this.quarantine.get(h);
+      if (!opened.ok) {
+        if (!fromQuarantine && (!held || compareHlc(row.hlc, held.hlc) >= 0)) {
+          plan.quarantinePut.set(h, { ...row, reason: opened.reason });
+        }
+        continue;
+      }
+      // A readable version at least as new replaces the one in quarantine.
+      if (held && compareHlc(held.hlc, row.hlc) <= 0) {
+        plan.quarantinePut.delete(h);
+        if (this.quarantine.has(h)) plan.quarantineDelete.set(h, row.slot);
+      }
+
+      const incoming = opened.record;
+      const key = keyOf(incoming.kind, incoming.id);
+      this.slots.set(key, row.slot);
+      plan.lastHlc = hlcReceive(plan.lastHlc, row.hlc, wall);
+      const local =
+        plan.records.get(key) ?? this.recordOf(incoming.kind, incoming.id);
+      const unsent = plan.outboxDelete.has(h)
+        ? undefined
+        : (plan.outboxPut.get(h) ?? this.outbox.get(h));
+
+      let winner = local ? mergeRecord(local, incoming) : incoming;
+      if (winner !== local) {
+        plan.records.set(key, winner);
+        plan.put.set(h, row);
+        if (unsent && compareHlc(unsent.hlc, incoming.hlc) <= 0) {
+          plan.outboxPut.delete(h);
+          plan.outboxDelete.set(h, row.slot);
+          // The person's unsent edit was replaced by a newer one.
+          if (unsent.hlc !== incoming.hlc) conflicts.add(key);
+        }
+        const lost = this.superseded.get(h);
+        if (lost !== undefined && compareHlc(incoming.hlc, lost) >= 0) {
+          conflicts.add(key);
+          this.superseded.delete(h);
+        }
+      } else if (unsent && unsent.hlc === incoming.hlc) {
+        // Our own version, back from the relay: it has it.
+        plan.outboxDelete.set(h, row.slot);
+      }
+
+      const top =
+        local && compareHlc(local.hlc, incoming.hlc) > 0 ? local : incoming;
+      if (compareHlc(winner.hlc, top.hlc) < 0) {
+        plan.lastHlc = hlcNow(plan.lastHlc, wall, this.ctx.deviceId);
+        winner = { ...winner, hlc: plan.lastHlc } as LocalRecord;
+        const sealed = await this.seal(winner);
+        plan.records.set(key, winner);
+        plan.put.set(h, sealed);
+        plan.outboxDelete.delete(h);
+        plan.outboxPut.set(h, sealed);
+      }
+    }
+    for (const key of conflicts) {
+      const r = plan.records.get(key);
+      if (r) plan.notes.push({ code: "conflict", kind: r.kind, id: r.id });
+    }
+    return plan;
+  }
+
+  /** One adapter commit for a plan, then memory. */
+  private async commitPlan(
+    plan: Plan,
+    extra: Pick<StoreCommit, "cursor" | "meta">,
+  ): Promise<void> {
+    const tx: StoreCommit = { ...extra };
+    if (plan.put.size > 0) tx.put = [...plan.put.values()];
+    if (plan.outboxPut.size > 0) tx.outboxPut = [...plan.outboxPut.values()];
+    if (plan.outboxDelete.size > 0) {
+      tx.outboxDelete = [...plan.outboxDelete.values()];
+    }
+    if (plan.quarantinePut.size > 0) {
+      tx.quarantinePut = [...plan.quarantinePut.values()];
+    }
+    if (plan.quarantineDelete.size > 0) {
+      tx.quarantineDelete = [...plan.quarantineDelete.values()];
+    }
+    await this.adapter.commit(tx);
+
+    this.journalSeq += plan.put.size;
+    if (extra.meta) this.storeMeta = { ...this.storeMeta, ...extra.meta };
+    for (const r of plan.records.values()) this.setRecord(r);
+    for (const [h, row] of plan.outboxPut) this.outbox.set(h, row);
+    for (const h of plan.outboxDelete.keys()) this.outbox.delete(h);
+    for (const [h, row] of plan.quarantinePut) this.quarantine.set(h, row);
+    for (const h of plan.quarantineDelete.keys()) this.quarantine.delete(h);
+  }
+
+  // --- records ---------------------------------------------------------------
+
+  /** A command's write as a record, checked by its kind's schema; null when it fails. */
+  private recordFor(
+    w: RecordWrite,
+    before: LocalRecord | null,
+    now: IsoDateTime,
+    hlc: Hlc,
+  ): LocalRecord | null {
+    const deletedAt =
+      w.data === null ? (before?.deletedAt ?? now) : (w.deletedAt ?? null);
+    // A tombstone keeps the record's last data (undo, restore) until the wipe.
+    let data: unknown = w.data ?? before?.data ?? null;
+    if (
+      deletedAt !== null &&
+      data !== null &&
+      typeof data === "object" &&
+      "deletedAt" in data
+    ) {
+      data = { ...data, deletedAt };
+    }
+    const parsed = parseRecord({
+      kind: w.kind,
+      id: w.id,
+      v: RECORD_VERSION[w.kind],
+      hlc: w.zeroClock ? hlcZero(this.ctx.deviceId) : hlc,
+      deletedAt,
+      data,
+    });
+    return parsed.ok ? parsed.record : null;
+  }
+
+  private async slotFor(kind: RecordKind, id: Id): Promise<Uint8Array> {
+    const key = keyOf(kind, id);
+    let slot = this.slots.get(key);
+    if (!slot) {
+      slot = await slotOf(this.provider, this.keys, kind, id);
+      this.slots.set(key, slot);
+    }
+    return slot;
+  }
+
+  private async seal(record: LocalRecord): Promise<SealedRow> {
+    const slot = await this.slotFor(record.kind, record.id);
+    const blob = await sealRecord(
+      this.provider,
+      this.keys,
+      { pocketId: this.ctx.pocketId, slot, hlc: record.hlc },
+      record,
+    );
+    return { slot, epoch: this.keys.epoch, hlc: record.hlc, blob };
+  }
+
+  private recordOf(kind: RecordKind, id: Id): LocalRecord | null {
+    return this.records.get(kind)?.get(id) ?? null;
+  }
+
+  private setRecord(r: LocalRecord): void {
+    let byKind = this.records.get(r.kind);
+    if (!byKind) {
+      byKind = new Map();
+      this.records.set(r.kind, byKind);
+    }
+    byKind.set(r.id, r);
+    this.sorted.delete(r.kind);
+  }
+
+  private sortedOf(kind: RecordKind): LocalRecord[] {
+    let rows = this.sorted.get(kind);
+    if (!rows) {
+      rows = [...(this.records.get(kind)?.values() ?? [])].sort(byId);
+      this.sorted.set(kind, rows);
+    }
+    return rows;
+  }
+
+  private makeView(): LocalState {
+    return {
+      get: <K extends RecordKind>(kind: K, id: Id): DataOf<K> | null => {
+        const r = this.recordOf(kind, id);
+        return r && isLive(r) ? (r.data as DataOf<K>) : null;
+      },
+      all: <K extends RecordKind>(kind: K): DataOf<K>[] =>
+        this.sortedOf(kind)
+          .filter(isLive)
+          .map((r) => r.data as DataOf<K>),
+      record: <K extends RecordKind>(kind: K, id: Id): LocalRecord<K> | null =>
+        (this.recordOf(kind, id) as LocalRecord<K> | null) ?? null,
+      records: <K extends RecordKind>(kind: K): LocalRecord<K>[] =>
+        [...this.sortedOf(kind)] as LocalRecord<K>[],
+    };
+  }
+
+  // --- snapshot, queue, clock ------------------------------------------------
+
+  private async snapshotNow(): Promise<void> {
+    if (this.snapshotSeq >= 0 && this.journalSeq <= this.snapshotSeq) return;
+    const records = RECORD_KINDS.flatMap((k) => this.sortedOf(k));
+    const snapshot = await sealSnapshot(
+      this.provider,
+      this.keys,
+      this.ctx.pocketId,
+      this.journalSeq,
+      records,
+    );
+    await this.adapter.writeSnapshot(snapshot);
+    this.snapshotSeq = snapshot.journalSeq;
+  }
+
+  private scheduleSnapshot(): void {
+    if (this.closed) return;
+    this.clearIdle();
+    this.idleTimer = timers.setTimeout(() => {
+      this.idleTimer = null;
+      if (this.closed) return;
+      this.enqueue(() => this.snapshotNow()).catch(() => {
+        // Written again at the next idle, background or pull.
+      });
+    }, SNAPSHOT_IDLE_MS);
+  }
+
+  private clearIdle(): void {
+    if (this.idleTimer !== null) {
+      timers.clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
+  }
+
+  private enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const next = this.queue.then(task);
+    this.queue = next.catch(() => undefined);
+    return next;
+  }
+
+  private emit(notes: readonly Note[]): void {
+    for (const listener of this.listeners) {
+      try {
+        listener(notes);
+      } catch {
+        // A screen's listener never breaks the store.
+      }
+    }
+  }
+
+  private wallNow(): number {
+    return this.ctx.wallMs() + this.storeMeta.clockOffsetMs;
   }
 }
