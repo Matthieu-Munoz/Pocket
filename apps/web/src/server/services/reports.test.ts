@@ -30,7 +30,9 @@ function quiet(extra: Transaction[] = [], lateChange: Cents | null = null) {
   return {
     ...input,
     transactions: [
-      ...input.transactions.filter((t) => t.id !== X.transactions.horsPlanApresCloture),
+      ...input.transactions.filter(
+        (t) => t.id !== X.transactions.horsPlanApresCloture,
+      ),
       ...extra,
     ],
     carried: [
