@@ -19,7 +19,8 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, isTable } from "drizzle-orm";
+import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import {
   afterAll,
   beforeAll,
@@ -493,5 +494,399 @@ describe("purging a transaction", () => {
       .from(s.pendingTransfers)
       .where(eq(s.pendingTransfers.id, pt.id));
     expect(row).toEqual({ source: null });
+  });
+});
+
+// ---- local-first (plan, Task K1 Step 1; design §5.4, §9) ----
+
+const tables = (Object.values(s) as unknown[]).filter((v): v is PgTable =>
+  isTable(v),
+);
+const config = (name: string) => {
+  const table = tables.find((x) => getTableConfig(x).name === name);
+  if (!table) throw new Error(`no table ${name}`);
+  return getTableConfig(table);
+};
+const columnNames = (cols: { name: string }[]) => cols.map((c) => c.name);
+function primaryKeyOf(name: string): string[] {
+  const c = config(name);
+  const composite = c.primaryKeys[0];
+  if (composite) return columnNames(composite.columns);
+  return columnNames(c.columns.filter((col) => col.primary));
+}
+
+/** The 16 tables of v1 (roadmap §2.2) and Phase 6: read-only now, dropped by cleanup-docs. */
+const LEGACY_TABLES = [
+  "accounts",
+  "settings",
+  "month_start_rules",
+  "pots",
+  "groups",
+  "lines",
+  "line_overrides",
+  "transactions",
+  "tags",
+  "transaction_tags",
+  "pending_transfers",
+  "carried_entries",
+  "month_closes",
+  "closed_month_edits",
+  "check_ins",
+  "sync_ops",
+];
+const SERVER_TABLES = [
+  "users",
+  "identities",
+  "sessions",
+  "auth_attempts",
+  "pockets",
+  "pocket_members",
+  "devices",
+  "sync_records",
+  "key_envelopes",
+  "pairings",
+  "deletion_journal",
+];
+
+describe("local-first tables: keys and foreign keys", () => {
+  it("the schema is the legacy tables plus the server's, nothing else", () => {
+    expect(tables.map((x) => getTableConfig(x).name).sort()).toEqual(
+      [...LEGACY_TABLES, ...SERVER_TABLES].sort(),
+    );
+  });
+
+  it("no legacy domain table gains pocket_id", () => {
+    for (const name of LEGACY_TABLES) {
+      expect(columnNames(config(name).columns), name).not.toContain(
+        "pocket_id",
+      );
+    }
+  });
+
+  it("each new table has its primary key", () => {
+    expect(
+      Object.fromEntries(SERVER_TABLES.map((n) => [n, primaryKeyOf(n)])),
+    ).toEqual({
+      users: ["id"],
+      identities: ["id"],
+      sessions: ["id"],
+      auth_attempts: ["id"],
+      pockets: ["id"],
+      pocket_members: ["pocket_id", "user_id"],
+      devices: ["id"],
+      sync_records: ["pocket_id", "slot"],
+      key_envelopes: ["pocket_id", "kind", "epoch"],
+      pairings: ["id"],
+      deletion_journal: ["user_id"],
+    });
+  });
+
+  it("each foreign key points where it should, with its delete rule", () => {
+    const fks = SERVER_TABLES.flatMap((name) =>
+      config(name).foreignKeys.map((fk) => {
+        const ref = fk.reference();
+        return [
+          `${name}.${columnNames(ref.columns).join(",")}`,
+          `${getTableConfig(ref.foreignTable).name}.${columnNames(ref.foreignColumns).join(",")}`,
+          fk.onDelete,
+        ];
+      }),
+    );
+    expect(fks.sort()).toEqual(
+      [
+        ["identities.user_id", "users.id", "cascade"],
+        ["sessions.user_id", "users.id", "cascade"],
+        ["sessions.device_id", "devices.id", "cascade"],
+        ["pockets.home_device_id", "devices.id", "set null"],
+        ["pocket_members.pocket_id", "pockets.id", "cascade"],
+        ["pocket_members.user_id", "users.id", "cascade"],
+        ["devices.pocket_id", "pockets.id", "cascade"],
+        ["devices.user_id", "users.id", "cascade"],
+        ["sync_records.pocket_id", "pockets.id", "cascade"],
+        ["sync_records.device_id", "devices.id", "set null"],
+        ["key_envelopes.pocket_id", "pockets.id", "cascade"],
+        ["pairings.pocket_id", "pockets.id", "cascade"],
+        ["pairings.created_by_device", "devices.id", "cascade"],
+      ].sort(),
+    );
+  });
+
+  it("the relay pages by (pocket_id, seq); an identity is unique per provider and subject", () => {
+    const seqIndex = config("sync_records").indexes.find(
+      (i) => i.config.name === "sync_records_pocket_seq_idx",
+    );
+    expect(
+      seqIndex?.config.columns.map((c) => (c as { name: string }).name),
+    ).toEqual(["pocket_id", "seq"]);
+    const identityKey = config("identities").indexes.find(
+      (i) => i.config.name === "identities_provider_subject_key",
+    );
+    expect(identityKey?.config.unique).toBe(true);
+  });
+});
+
+describe("local-first tables against Postgres", () => {
+  const bytes = (...xs: number[]) => new Uint8Array(xs);
+  const slot = (n: number) => new Uint8Array(16).fill(n);
+
+  /** A user with a Pocket, its membership and one Android device. */
+  async function world(email = "owner@example.fr") {
+    const [user] = await t.db
+      .insert(s.users)
+      .values({ email, name: "Owner", pictureUrl: null })
+      .returning();
+    const [pocket] = await t.db.insert(s.pockets).values({}).returning();
+    if (!user || !pocket) throw new Error("insert failed");
+    await t.db
+      .insert(s.pocketMembers)
+      .values({ pocketId: pocket.id, userId: user.id });
+    const [device] = await t.db
+      .insert(s.devices)
+      .values({
+        pocketId: pocket.id,
+        userId: user.id,
+        platform: "android",
+        label: "Pixel 8",
+        publicKey: new Uint8Array(32).fill(7),
+      })
+      .returning();
+    if (!device) throw new Error("insert failed");
+    return { user, pocket, device };
+  }
+
+  it("a new Pocket syncs to the cloud, epoch 1, cursor 0, no home", async () => {
+    const { pocket } = await world();
+    expect(pocket).toMatchObject({
+      syncMode: "cloud",
+      homeDeviceId: null,
+      keyEpoch: 1,
+      pendingKeyEpoch: null,
+      lastSeq: 0,
+    });
+  });
+
+  it("one identity per provider and subject", async () => {
+    const { user } = await world();
+    const identity = {
+      userId: user.id,
+      provider: "google" as const,
+      subject: "sub-123",
+      emailAtLink: "owner@example.fr",
+    };
+    await t.db.insert(s.identities).values(identity);
+    expect(await pgErrorCode(t.db.insert(s.identities).values(identity))).toBe(
+      UNIQUE_VIOLATION,
+    );
+    await t.db.insert(s.identities).values({ ...identity, provider: "dev" });
+  });
+
+  it("one membership per Pocket and user; one session per token hash", async () => {
+    const { user, pocket } = await world();
+    expect(
+      await pgErrorCode(
+        t.db
+          .insert(s.pocketMembers)
+          .values({ pocketId: pocket.id, userId: user.id }),
+      ),
+    ).toBe(UNIQUE_VIOLATION);
+    const session = {
+      userId: user.id,
+      tokenHash: "a".repeat(64),
+      client: "web" as const,
+      expiresAt: new Date("2027-01-11T10:00:00Z"),
+    };
+    await t.db.insert(s.sessions).values(session);
+    expect(await pgErrorCode(t.db.insert(s.sessions).values(session))).toBe(
+      UNIQUE_VIOLATION,
+    );
+  });
+
+  it("sync_records: one row per Pocket and slot, bytes kept as they are, size checked", async () => {
+    const a = await world();
+    const b = await world("other@example.fr");
+    const row = {
+      pocketId: a.pocket.id,
+      slot: slot(1),
+      epoch: 1,
+      hlc: `1797000000000-0001-${a.device.id}`,
+      deviceId: a.device.id,
+      seq: 1,
+      blob: bytes(0, 1, 2, 254, 255),
+      size: 5,
+    };
+    await t.db.insert(s.syncRecords).values(row);
+    expect(await pgErrorCode(t.db.insert(s.syncRecords).values(row))).toBe(
+      UNIQUE_VIOLATION,
+    );
+    // The same slot in another Pocket is another row.
+    await t.db
+      .insert(s.syncRecords)
+      .values({ ...row, pocketId: b.pocket.id, deviceId: b.device.id });
+    const [stored] = await t.db
+      .select()
+      .from(s.syncRecords)
+      .where(
+        and(
+          eq(s.syncRecords.pocketId, a.pocket.id),
+          eq(s.syncRecords.slot, slot(1)),
+        ),
+      );
+    expect(stored?.blob).toEqual(bytes(0, 1, 2, 254, 255));
+    expect(stored?.slot).toEqual(slot(1));
+    expect(stored?.seq).toBe(1);
+    expect(
+      await pgErrorCode(
+        t.db.insert(s.syncRecords).values({ ...row, slot: slot(2), size: 4 }),
+      ),
+    ).toBe(CHECK_VIOLATION);
+  });
+
+  it("key_envelopes: one per Pocket, kind and epoch", async () => {
+    const { pocket } = await world();
+    const env = { pocketId: pocket.id, kind: "recovery" as const, epoch: 1 };
+    await t.db.insert(s.keyEnvelopes).values({ ...env, blob: bytes(1) });
+    expect(
+      await pgErrorCode(
+        t.db.insert(s.keyEnvelopes).values({ ...env, blob: bytes(2) }),
+      ),
+    ).toBe(UNIQUE_VIOLATION);
+    await t.db
+      .insert(s.keyEnvelopes)
+      .values({ ...env, epoch: 2, blob: bytes(3) });
+  });
+
+  it("a device belongs to an existing Pocket", async () => {
+    const { user } = await world();
+    expect(
+      await pgErrorCode(
+        t.db.insert(s.devices).values({
+          pocketId: newId(),
+          userId: user.id,
+          platform: "web",
+          label: "Firefox sur Mac",
+          publicKey: new Uint8Array(32),
+        }),
+      ),
+    ).toBe("23503");
+  });
+
+  it("deleting a user removes identities, sessions, memberships and devices; the Pocket and the journal stay", async () => {
+    const { user, pocket, device } = await world();
+    await t.db.insert(s.identities).values({
+      userId: user.id,
+      provider: "google",
+      subject: `sub-${user.id}`,
+      emailAtLink: user.email,
+    });
+    await t.db.insert(s.sessions).values({
+      userId: user.id,
+      deviceId: device.id,
+      tokenHash: `h-${user.id}`,
+      client: "mobile",
+      expiresAt: new Date("2027-12-12T10:00:00Z"),
+    });
+    await t.db
+      .insert(s.deletionJournal)
+      .values({ userId: user.id, purgedAt: new Date() });
+    await t.db.delete(s.users).where(eq(s.users.id, user.id));
+
+    const count = async (table: PgTable, where: ReturnType<typeof eq>) =>
+      (await t.db.select().from(table).where(where)).length;
+    expect(await count(s.identities, eq(s.identities.userId, user.id))).toBe(0);
+    expect(await count(s.sessions, eq(s.sessions.userId, user.id))).toBe(0);
+    expect(
+      await count(s.pocketMembers, eq(s.pocketMembers.userId, user.id)),
+    ).toBe(0);
+    expect(await count(s.devices, eq(s.devices.userId, user.id))).toBe(0);
+    // Cascades run parent to child only: the purge deletes the Pocket itself.
+    expect(await count(s.pockets, eq(s.pockets.id, pocket.id))).toBe(1);
+    expect(
+      await count(s.deletionJournal, eq(s.deletionJournal.userId, user.id)),
+    ).toBe(1);
+  });
+
+  it("deleting a Pocket removes its devices, records, envelopes, pairings, members and their devices' sessions", async () => {
+    const { user, pocket, device } = await world();
+    await t.db
+      .update(s.pockets)
+      .set({ syncMode: "local", homeDeviceId: device.id })
+      .where(eq(s.pockets.id, pocket.id));
+    await t.db.insert(s.syncRecords).values({
+      pocketId: pocket.id,
+      slot: slot(9),
+      epoch: 1,
+      hlc: `1797000000000-0001-${device.id}`,
+      deviceId: device.id,
+      seq: 1,
+      blob: bytes(1, 2),
+      size: 2,
+    });
+    await t.db
+      .insert(s.keyEnvelopes)
+      .values({
+        pocketId: pocket.id,
+        kind: "recovery",
+        epoch: 1,
+        blob: bytes(1),
+      });
+    await t.db.insert(s.pairings).values({
+      pocketId: pocket.id,
+      createdByDevice: device.id,
+      expiresAt: new Date("2026-12-12T10:05:00Z"),
+    });
+    await t.db.insert(s.sessions).values({
+      userId: user.id,
+      deviceId: device.id,
+      tokenHash: `p-${pocket.id}`,
+      client: "web",
+      expiresAt: new Date("2027-01-11T10:00:00Z"),
+    });
+
+    await t.db.delete(s.pockets).where(eq(s.pockets.id, pocket.id));
+
+    const left = async (table: PgTable, where: ReturnType<typeof eq>) =>
+      (await t.db.select().from(table).where(where)).length;
+    expect(await left(s.devices, eq(s.devices.pocketId, pocket.id))).toBe(0);
+    expect(
+      await left(s.syncRecords, eq(s.syncRecords.pocketId, pocket.id)),
+    ).toBe(0);
+    expect(
+      await left(s.keyEnvelopes, eq(s.keyEnvelopes.pocketId, pocket.id)),
+    ).toBe(0);
+    expect(await left(s.pairings, eq(s.pairings.pocketId, pocket.id))).toBe(0);
+    expect(
+      await left(s.pocketMembers, eq(s.pocketMembers.pocketId, pocket.id)),
+    ).toBe(0);
+    expect(await left(s.sessions, eq(s.sessions.deviceId, device.id))).toBe(0);
+    expect(await left(s.users, eq(s.users.id, user.id))).toBe(1);
+  });
+
+  it("deleting a device row unsets the home device and the records' last writer", async () => {
+    const { pocket, device } = await world();
+    await t.db
+      .update(s.pockets)
+      .set({ syncMode: "local", homeDeviceId: device.id })
+      .where(eq(s.pockets.id, pocket.id));
+    await t.db.insert(s.syncRecords).values({
+      pocketId: pocket.id,
+      slot: slot(3),
+      epoch: 1,
+      hlc: `1797000000000-0001-${device.id}`,
+      deviceId: device.id,
+      seq: 1,
+      blob: bytes(1),
+      size: 1,
+    });
+    await t.db.delete(s.devices).where(eq(s.devices.id, device.id));
+    const [p] = await t.db
+      .select()
+      .from(s.pockets)
+      .where(eq(s.pockets.id, pocket.id));
+    expect(p?.homeDeviceId).toBeNull();
+    const [r] = await t.db
+      .select()
+      .from(s.syncRecords)
+      .where(eq(s.syncRecords.pocketId, pocket.id));
+    expect(r?.deviceId).toBeNull();
   });
 });

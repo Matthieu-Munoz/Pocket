@@ -3,8 +3,8 @@
 // Rows read back as the domain types of @pocket/shared, field for field (see
 // schema.test.ts): ids, dates and month keys are branded strings, amounts are
 // integer cents (`bigint` read as a JS number), timestamps are ISO 8601 strings
-// (`2026-12-08T20:14:00.000Z`). The server-only table (`sync_ops`) has no
-// domain schema and uses `Date` timestamps.
+// (`2026-12-08T20:14:00.000Z`). The server-only tables (`sync_ops`, and the
+// local-first ones at the end) have no domain schema and use `Date` timestamps.
 //
 // Foreign keys are `on delete restrict` (accounts, groups, and lines that feed
 // or draw on a pot), except where history must outlive what it points at:
@@ -22,18 +22,24 @@ import {
   CLOSED_MONTH_EDIT_KINDS,
   type CloseEffects,
   DEFAULT_REMINDERS,
+  DEVICE_PLATFORMS,
   FREQUENCIES,
   GROUP_COLORS,
+  IDENTITY_PROVIDERS,
   type Id,
   type IsoDate,
+  KEY_ENVELOPE_KINDS,
   type LeftoverChoice,
   LINE_KINDS,
+  MEMBER_ROLES,
   type MonthKey,
   type MonthSnapshot,
   newId,
   PENDING_TRANSFER_KINDS,
   type Reminders,
+  SESSION_CLIENTS,
   type SetupStep,
+  SYNC_MODES,
   type SyncResult,
   type Timestamp,
   TRANSACTION_SOURCES,
@@ -41,6 +47,7 @@ import {
 } from "@pocket/shared";
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -469,4 +476,241 @@ export const syncOps = pgTable("sync_ops", {
     .notNull()
     .defaultNow(),
   result: jsonb("result").$type<SyncResult>().notNull(),
+});
+
+// ---- local-first: accounts, devices, keys and the relay ----
+//
+// The tables the server keeps once the data lives on the devices (local-first
+// design §5.4, §9; plan Task K1). Server-only, `Date` timestamps. The legacy
+// tables above stay read-only until cleanup-docs drops them; none of them
+// gains `pocket_id`. Bytes (`bytea`) read back as `Uint8Array`.
+
+/** `bytea` as a `Uint8Array` (postgres-js reads a Buffer, which is one). */
+const bytes = customType<{ data: Uint8Array; driverData: Buffer }>({
+  dataType: () => "bytea",
+  fromDriver: (value) => new Uint8Array(value),
+  toDriver: (value) =>
+    Buffer.from(value.buffer, value.byteOffset, value.byteLength),
+});
+const at = (name: string) => timestamp(name, { withTimezone: true });
+
+export const sessionClient = pgEnum("session_client", SESSION_CLIENTS);
+export const identityProvider = pgEnum("identity_provider", IDENTITY_PROVIDERS);
+export const memberRole = pgEnum("member_role", MEMBER_ROLES);
+export const syncMode = pgEnum("sync_mode", SYNC_MODES);
+export const devicePlatform = pgEnum("device_platform", DEVICE_PLATFORMS);
+export const keyEnvelopeKind = pgEnum("key_envelope_kind", KEY_ENVELOPE_KINDS);
+
+/**
+ * A person, refreshed from Google at each sign-in. No unique `email`: the
+ * identity is the Google `sub`. Signing back in clears `deletion_requested_at`.
+ */
+export const users = pgTable("users", {
+  ...serverRow(),
+  email: text("email").notNull(),
+  name: text("name").notNull(),
+  pictureUrl: text("picture_url"),
+  lastSignInAt: at("last_sign_in_at").notNull().defaultNow(),
+  deletionRequestedAt: at("deletion_requested_at"),
+});
+
+/** One Google account (or dev identity) = one user. */
+export const identities = pgTable(
+  "identities",
+  {
+    id: id(),
+    userId: ref("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: identityProvider("provider").notNull(),
+    /** Google's `sub`; `dev:<email>` for the dev sign-in. */
+    subject: text("subject").notNull(),
+    emailAtLink: text("email_at_link").notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("identities_provider_subject_key").on(t.provider, t.subject),
+    index("identities_user_id_idx").on(t.userId),
+  ],
+);
+
+/**
+ * A Pocket: the data-home facts only (design §8). `last_seq` is the relay's
+ * cursor, bumped on every kept push. `pending_key_epoch` is set between a
+ * rotation's begin and commit, while both epochs are kept (§6.6).
+ * `home_device_id` is set when `sync_mode` is `local`.
+ */
+export const pockets = pgTable("pockets", {
+  id: id(),
+  createdAt: at("created_at").notNull().defaultNow(),
+  syncMode: syncMode("sync_mode").notNull().default("cloud"),
+  homeDeviceId: ref("home_device_id").references(
+    (): AnyPgColumn => devices.id,
+    { onDelete: "set null" },
+  ),
+  keyEpoch: integer("key_epoch").notNull().default(1),
+  pendingKeyEpoch: integer("pending_key_epoch"),
+  lastSeq: bigint("last_seq", { mode: "number" }).notNull().default(0),
+});
+
+/** At launch the code keeps one membership per user and one member per Pocket. */
+export const pocketMembers = pgTable(
+  "pocket_members",
+  {
+    pocketId: ref("pocket_id")
+      .notNull()
+      .references(() => pockets.id, { onDelete: "cascade" }),
+    userId: ref("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: memberRole("role").notNull().default("owner"),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.pocketId, t.userId] }),
+    index("pocket_members_user_id_idx").on(t.userId),
+  ],
+);
+
+/**
+ * A phone or a browser (design §5.4). Metadata only: the roster other
+ * devices trust is an encrypted record. Revoking sets `revoked_at` and
+ * deletes the device's sessions.
+ */
+export const devices = pgTable(
+  "devices",
+  {
+    id: id(),
+    pocketId: ref("pocket_id")
+      .notNull()
+      .references(() => pockets.id, { onDelete: "cascade" }),
+    userId: ref("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    platform: devicePlatform("platform").notNull(),
+    label: text("label").notNull(),
+    /** X25519, 32 bytes. */
+    publicKey: bytes("public_key").notNull(),
+    appVersion: text("app_version"),
+    createdAt: at("created_at").notNull().defaultNow(),
+    lastSeenAt: at("last_seen_at").notNull().defaultNow(),
+    revokedAt: at("revoked_at"),
+  },
+  (t) => [index("devices_pocket_id_idx").on(t.pocketId)],
+);
+
+/**
+ * An opaque random token held by the client; only its sha-256 is kept.
+ * `device_id` is set once the session's device registers (`POST devices`).
+ * The Pocket comes from the user's membership at request time.
+ */
+export const sessions = pgTable(
+  "sessions",
+  {
+    ...serverRow(),
+    userId: ref("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    deviceId: ref("device_id").references(() => devices.id, {
+      onDelete: "cascade",
+    }),
+    /** sha-256 of the token, hex. */
+    tokenHash: text("token_hash").notNull().unique(),
+    client: sessionClient("client").notNull(),
+    expiresAt: at("expires_at").notNull(),
+    lastSeenAt: at("last_seen_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("sessions_user_id_idx").on(t.userId),
+    index("sessions_device_id_idx").on(t.deviceId),
+  ],
+);
+
+/** Sign-in attempts per salted IP hash, for the per-IP limit; kept 24 h. */
+export const authAttempts = pgTable(
+  "auth_attempts",
+  {
+    id: id(),
+    at: at("at").notNull().defaultNow(),
+    ipHash: text("ip_hash").notNull(),
+    ok: boolean("ok").notNull(),
+  },
+  (t) => [
+    index("auth_attempts_ip_hash_at_idx").on(t.ipHash, t.at),
+    index("auth_attempts_at_idx").on(t.at),
+  ],
+);
+
+/**
+ * The relay (design §5.4, §7.2): one sealed row per record, the newest by
+ * HLC. The server never parses `blob`. `seq` is the Pocket's `last_seq`
+ * when the row was last written; pulls page by it.
+ */
+export const syncRecords = pgTable(
+  "sync_records",
+  {
+    pocketId: ref("pocket_id")
+      .notNull()
+      .references(() => pockets.id, { onDelete: "cascade" }),
+    /** 16 bytes: `HMAC-SHA-256(slotKey, kind ‖ ":" ‖ id)[0..16]`. */
+    slot: bytes("slot").notNull(),
+    epoch: integer("epoch").notNull(),
+    hlc: text("hlc").notNull(),
+    /** The device that pushed this version; null once that device row is gone. */
+    deviceId: ref("device_id").references(() => devices.id, {
+      onDelete: "set null",
+    }),
+    seq: bigint("seq", { mode: "number" }).notNull(),
+    blob: bytes("blob").notNull(),
+    /** `octet_length(blob)`, for the metrics (design §9.2). */
+    size: integer("size").notNull(),
+    updatedAt: at("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    primaryKey({ columns: [t.pocketId, t.slot] }),
+    index("sync_records_pocket_seq_idx").on(t.pocketId, t.seq),
+    check("sync_records_size_check", sql`${t.size} = octet_length(${t.blob})`),
+  ],
+);
+
+/** The data key wrapped by the recovery phrase, per epoch (design §6.1). */
+export const keyEnvelopes = pgTable(
+  "key_envelopes",
+  {
+    pocketId: ref("pocket_id")
+      .notNull()
+      .references(() => pockets.id, { onDelete: "cascade" }),
+    kind: keyEnvelopeKind("kind").notNull(),
+    epoch: integer("epoch").notNull(),
+    blob: bytes("blob").notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.pocketId, t.kind, t.epoch] })],
+);
+
+/** A QR pairing (design §6.4): 5 minutes, approved once, read once, then deleted. */
+export const pairings = pgTable("pairings", {
+  id: id(),
+  pocketId: ref("pocket_id")
+    .notNull()
+    .references(() => pockets.id, { onDelete: "cascade" }),
+  createdByDevice: ref("created_by_device")
+    .notNull()
+    .references(() => devices.id, { onDelete: "cascade" }),
+  /** The approving device's sealed handover; null until approved. */
+  payload: bytes("payload"),
+  expiresAt: at("expires_at").notNull(),
+  createdAt: at("created_at").notNull().defaultNow(),
+});
+
+/**
+ * The ids of purged users (design §16.19). No foreign key: it outlives the
+ * user, and is re-applied after a restore so a dump can't bring one back.
+ */
+export const deletionJournal = pgTable("deletion_journal", {
+  userId: ref("user_id").primaryKey(),
+  purgedAt: at("purged_at").notNull(),
 });
