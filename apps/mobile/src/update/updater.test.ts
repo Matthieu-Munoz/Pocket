@@ -1,0 +1,338 @@
+// The updater: the reducer's effects against fake device parts (the release
+// route, the key-value store, the download, the hash, the installer).
+// Phase 6 plan, Task U1 and Review Focus 5: an update that can't install the
+// wrong file.
+import type { AppRelease } from "@pocket/shared";
+import { beforeEach, describe, expect, it } from "vitest";
+import { LAUNCH_CHECK_EVERY_MS } from "./model";
+import { createUpdater, UPDATE_KEYS, type UpdaterDeps } from "./updater";
+
+const SHA = "b".repeat(64);
+const release = (versionCode: number, sha256 = SHA): AppRelease => ({
+  versionCode,
+  versionName: "0.1.0",
+  commit: "abcdef0",
+  sha256,
+  size: 4,
+  publishedAt: "2026-12-11T10:00:00.000Z",
+});
+const NOW = Date.parse("2026-12-11T12:00:00Z");
+
+type Fake = UpdaterDeps & {
+  kv: Map<string, string>;
+  log: string[];
+  published: AppRelease | null | Error;
+  hash: string;
+  downloadFails: boolean;
+  installer: "returned" | "blocked";
+  clock: number;
+};
+
+function fake(installed = 100): Fake {
+  const f: Fake = {
+    kv: new Map(),
+    log: [],
+    published: release(101),
+    hash: SHA,
+    downloadFails: false,
+    installer: "returned",
+    clock: NOW,
+    installed: { versionCode: installed, versionName: "0.1.0" },
+    apkUrl: "http://server/pocket.apk",
+    now: () => f.clock,
+    store: {
+      get: (k) => f.kv.get(k) ?? null,
+      set: (k, v) => {
+        f.kv.set(k, v);
+      },
+    },
+    fetchRelease: async () => {
+      f.log.push("fetch");
+      if (f.published instanceof Error) throw f.published;
+      return f.published;
+    },
+    sendQueue: async () => {
+      f.log.push("sendQueue");
+      throw new Error("offline queue");
+    },
+    clearDownloads: () => {
+      f.log.push("clear");
+    },
+    download: async (url, versionCode, onProgress) => {
+      f.log.push(`download ${url} ${versionCode}`);
+      onProgress(2, 4);
+      if (f.downloadFails) throw new Error("cut");
+      onProgress(4, 4);
+      return `file:///cache/pocket-${versionCode}.apk`;
+    },
+    sha256: async (file) => {
+      f.log.push(`sha ${file}`);
+      return f.hash;
+    },
+    deleteFile: (file) => {
+      f.log.push(`delete ${file}`);
+    },
+    openInstaller: async (file) => {
+      f.log.push(`install ${file}`);
+      return f.installer;
+    },
+    openInstallSettings: async () => {
+      f.log.push("settings");
+    },
+  };
+  return f;
+}
+
+let f: Fake;
+beforeEach(() => {
+  f = fake();
+});
+
+describe("the launch check", () => {
+  it("offers a newer build with the dialog and remembers when it checked", async () => {
+    const u = createUpdater(f);
+    await u.launchCheck({ initialUrl: null, online: true });
+    expect(u.get()).toEqual({
+      status: { kind: "available", release: release(101) },
+      dialog: release(101),
+    });
+    expect(f.kv.get(UPDATE_KEYS.lastCheckAt)).toBe(String(NOW));
+    expect(JSON.parse(f.kv.get(UPDATE_KEYS.release) ?? "null")).toEqual(
+      release(101),
+    );
+  });
+
+  it("stays quiet for the same build or a lower one", async () => {
+    for (const installed of [101, 102]) {
+      const g = fake(installed);
+      const u = createUpdater(g);
+      await u.launchCheck({ initialUrl: null, online: true });
+      expect(u.get()).toEqual({ status: { kind: "upToDate" }, dialog: null });
+    }
+  });
+
+  it("Plus tard stores the build; the next launch stays quiet for it", async () => {
+    const u = createUpdater(f);
+    await u.launchCheck({ initialUrl: null, online: true });
+    u.later();
+    expect(u.get().dialog).toBeNull();
+    expect(f.kv.get(UPDATE_KEYS.laterBuild)).toBe("101");
+
+    f.clock += LAUNCH_CHECK_EVERY_MS;
+    const next = createUpdater(f);
+    next.restore();
+    await next.launchCheck({ initialUrl: null, online: true });
+    expect(next.get()).toEqual({
+      status: { kind: "available", release: release(101) },
+      dialog: null,
+    });
+
+    // The next build asks again.
+    f.published = release(102);
+    f.clock += LAUNCH_CHECK_EVERY_MS;
+    const later = createUpdater(f);
+    await later.launchCheck({ initialUrl: null, online: true });
+    expect(later.get().dialog).toEqual(release(102));
+  });
+
+  it("checks at most once every 6 hours", async () => {
+    await createUpdater(f).launchCheck({ initialUrl: null, online: true });
+    f.clock += LAUNCH_CHECK_EVERY_MS - 1;
+    await createUpdater(f).launchCheck({ initialUrl: null, online: true });
+    expect(f.log.filter((l) => l === "fetch")).toHaveLength(1);
+  });
+
+  it("never checks on the Add shortcut's cold start, nor offline", async () => {
+    const u = createUpdater(f);
+    await u.launchCheck({ initialUrl: "pocket://ajouter", online: true });
+    await u.launchCheck({ initialUrl: null, online: false });
+    expect(f.log).toEqual([]);
+    expect(u.get().status).toEqual({ kind: "idle" });
+  });
+
+  it("an unreachable server or a missing record installs nothing and says nothing", async () => {
+    f.published = new Error("network");
+    const u = createUpdater(f);
+    await u.launchCheck({ initialUrl: null, online: true });
+    expect(u.get()).toEqual({ status: { kind: "idle" }, dialog: null });
+
+    f.published = null;
+    f.clock += LAUNCH_CHECK_EVERY_MS;
+    const v = createUpdater(f);
+    await v.launchCheck({ initialUrl: null, online: true });
+    expect(v.get()).toEqual({ status: { kind: "upToDate" }, dialog: null });
+    expect(f.log.some((l) => l.startsWith("download"))).toBe(false);
+  });
+});
+
+describe("restore", () => {
+  it("shows the last record seen without the network", () => {
+    f.kv.set(UPDATE_KEYS.release, JSON.stringify(release(101)));
+    const u = createUpdater(f);
+    u.restore();
+    expect(u.get().status).toEqual({
+      kind: "available",
+      release: release(101),
+    });
+    expect(f.log).toEqual([]);
+  });
+
+  it("once installed, the record is up to date and the old file goes", () => {
+    const g = fake(101);
+    g.kv.set(UPDATE_KEYS.release, JSON.stringify(release(101)));
+    const v = createUpdater(g);
+    v.restore();
+    expect(v.get().status).toEqual({ kind: "upToDate" });
+    expect(g.log).toEqual(["clear"]);
+  });
+
+  it("ignores a stored record it can't read", () => {
+    f.kv.set(UPDATE_KEYS.release, "{oops");
+    const u = createUpdater(f);
+    u.restore();
+    expect(u.get().status).toEqual({ kind: "idle" });
+  });
+});
+
+describe("the manual check", () => {
+  it("answers upToDate for the snackbar _Pocket est à jour._", async () => {
+    f.published = release(100);
+    const u = createUpdater(f);
+    expect(await u.check()).toBe("upToDate");
+    expect(u.get()).toEqual({ status: { kind: "upToDate" }, dialog: null });
+  });
+
+  it("answers available without opening the dialog (the row says it)", async () => {
+    const u = createUpdater(f);
+    expect(await u.check()).toBe("available");
+    expect(u.get().dialog).toBeNull();
+  });
+
+  it("ignores the 6 hours", async () => {
+    await createUpdater(f).launchCheck({ initialUrl: null, online: true });
+    await createUpdater(f).check();
+    expect(f.log.filter((l) => l === "fetch")).toHaveLength(2);
+  });
+
+  it("answers failed when the server can't be reached, and goes back", async () => {
+    f.published = new Error("network");
+    const u = createUpdater(f);
+    expect(await u.check()).toBe("failed");
+    expect(u.get().status).toEqual({ kind: "idle" });
+  });
+});
+
+describe("install", () => {
+  async function available(): Promise<ReturnType<typeof createUpdater>> {
+    const u = createUpdater(f);
+    await u.launchCheck({ initialUrl: null, online: true });
+    f.log.length = 0;
+    return u;
+  }
+
+  it("sends the queue, downloads with progress, checks the hash, then hands the file to the installer", async () => {
+    const u = await available();
+    const seen: string[] = [];
+    u.subscribe(() => {
+      const s = u.get().status;
+      seen.push(s.kind === "downloading" ? `downloading ${s.percent}` : s.kind);
+    });
+    await u.install();
+    const file = "file:///cache/pocket-101.apk";
+    expect(f.log).toEqual([
+      "sendQueue",
+      "clear",
+      "download http://server/pocket.apk 101",
+      `sha ${file}`,
+      `install ${file}`,
+    ]);
+    expect(seen).toEqual([
+      "downloading 0",
+      "downloading 50",
+      "downloading 100",
+      "verifying",
+      "ready",
+    ]);
+    // Back from the installer without the new version (cancelled): ready again.
+    expect(u.get().status).toEqual({
+      kind: "ready",
+      release: release(101),
+      file,
+    });
+  });
+
+  it("a hash mismatch deletes the file and installs nothing", async () => {
+    f.hash = "c".repeat(64);
+    const u = await available();
+    await u.install();
+    expect(u.get().status).toEqual({
+      kind: "failed",
+      release: release(101),
+      reason: "check",
+    });
+    expect(f.log).toContain("delete file:///cache/pocket-101.apk");
+    expect(f.log.some((l) => l.startsWith("install"))).toBe(false);
+  });
+
+  it("compares the hash whatever its case", async () => {
+    f.hash = SHA.toUpperCase();
+    const u = await available();
+    await u.install();
+    expect(f.log.some((l) => l.startsWith("install"))).toBe(true);
+  });
+
+  it("a download cut halfway clears the folder and installs nothing", async () => {
+    f.downloadFails = true;
+    const u = await available();
+    await u.install();
+    expect(u.get().status).toEqual({
+      kind: "failed",
+      release: release(101),
+      reason: "download",
+    });
+    expect(f.log.filter((l) => l === "clear")).toHaveLength(2);
+    expect(f.log.some((l) => l.startsWith("install"))).toBe(false);
+  });
+
+  it("Réessayer after a failure downloads again", async () => {
+    f.downloadFails = true;
+    const u = await available();
+    await u.install();
+    f.downloadFails = false;
+    await u.install();
+    expect(f.log.filter((l) => l.startsWith("install"))).toHaveLength(1);
+  });
+
+  it("Installer on a checked file hands it over again without downloading", async () => {
+    const u = await available();
+    await u.install();
+    f.log.length = 0;
+    await u.install();
+    expect(f.log).toEqual(["install file:///cache/pocket-101.apk"]);
+  });
+
+  it("blocked by the install permission: Ouvrir les réglages, then the install goes on", async () => {
+    f.installer = "blocked";
+    const u = await available();
+    await u.install();
+    const file = "file:///cache/pocket-101.apk";
+    expect(u.get().status).toEqual({
+      kind: "permission",
+      release: release(101),
+      file,
+    });
+    f.installer = "returned";
+    f.log.length = 0;
+    await u.openSettings();
+    expect(f.log).toEqual(["settings", `install ${file}`]);
+    expect(u.get().status.kind).toBe("ready");
+  });
+
+  it("a second Installer while downloading starts nothing", async () => {
+    const u = await available();
+    const first = u.install();
+    const second = u.install();
+    await Promise.all([first, second]);
+    expect(f.log.filter((l) => l.startsWith("download"))).toHaveLength(1);
+  });
+});

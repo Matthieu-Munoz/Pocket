@@ -15,3 +15,5 @@ export * from "./ui/history";
 // Lane home-shared (phase 3): the wording Home and Abonnements share.
 export * from "./ui/home";
 export * from "./ui/subscriptions";
+// Lane apk-update (phase 6): the in-app update's wording (Android).
+export * from "./ui/update";
