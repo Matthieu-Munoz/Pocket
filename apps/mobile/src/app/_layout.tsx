@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
+import { useNotificationsBootstrap } from "@/notifications";
 import {
   HOME_READY_CAP_MS,
   homeReady,
@@ -77,6 +78,9 @@ function RootNavigator() {
   useFirstRun();
   // The launch check for a newer APK; its dialog shows once the splash is gone.
   const updateDialog = useUpdateCheck();
+  // The reminders: scheduled after each sync and save, taps routed and the
+  // permission's explanation over Home, once the splash is gone.
+  const remindersDialog = useNotificationsBootstrap(splashDone);
   useEffect(() => {
     if (!held) return;
     const timer = setTimeout(() => setHeld(false), DEV_HOLD_MS);
@@ -127,7 +131,7 @@ function RootNavigator() {
           />
         </Stack>
       </SnackbarHost>
-      {splashDone ? updateDialog : null}
+      {splashDone ? (updateDialog ?? remindersDialog) : null}
       {splashDone ? null : (
         <AnimatedSplash
           mode={mode === "still" ? "still" : "animate"}

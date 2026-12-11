@@ -304,10 +304,7 @@ describe("plan: Clôture du mois", () => {
       DEFAULT_REMINDERS,
       state({
         rules,
-        closes: [
-          { month: m("2026-12"), reopenedAt: null },
-          ...CLOSED_NOVEMBER,
-        ],
+        closes: [{ month: m("2026-12"), reopenedAt: null }, ...CLOSED_NOVEMBER],
       }),
       january,
     );
@@ -323,14 +320,8 @@ describe("plan: Clôture du mois", () => {
 
   it("never for a month before the first one", () => {
     const july = new Date("2026-07-05T06:00:00.000Z");
-    const { schedule } = plan(
-      DEFAULT_REMINDERS,
-      state({ closes: [] }),
-      july,
-    );
-    expect(only("close", schedule).map((n) => n.id)).toEqual([
-      "close:2026-07",
-    ]);
+    const { schedule } = plan(DEFAULT_REMINDERS, state({ closes: [] }), july);
+    expect(only("close", schedule).map((n) => n.id)).toEqual(["close:2026-07"]);
   });
 
   it("off: none", () => {
@@ -427,11 +418,7 @@ describe("plan: idempotent, and the phone's clock and zone", () => {
   it("the clock moved: what is now past isn't scheduled, the rest follows the new now", () => {
     const later = new Date("2026-12-16T21:00:00.000Z"); // Wednesday 22:00
     const before = plan(DEFAULT_REMINDERS, state(), NOW).schedule;
-    const after = plan(
-      DEFAULT_REMINDERS,
-      state({ scheduled: before }),
-      later,
-    );
+    const after = plan(DEFAULT_REMINDERS, state({ scheduled: before }), later);
     expect(after.cancel).toEqual(
       expect.arrayContaining([
         "daily:2026-12-13",
