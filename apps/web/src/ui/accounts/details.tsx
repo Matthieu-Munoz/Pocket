@@ -13,11 +13,7 @@ import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
-import {
-  type AccountDetail,
-  type LoanDetail,
-  type PotDetail,
-} from "./accounts-view";
+import type { AccountDetail, LoanDetail, PotDetail } from "./accounts-view";
 import {
   type HistoryRow,
   type HistorySubject,

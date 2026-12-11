@@ -34,7 +34,6 @@ import {
   monthToClose,
   partialCoverText,
   potAfterMoveText,
-  remainingNotCounted,
   reopenFirstText,
   rolloverCarryText,
   skippedRows,
@@ -431,22 +430,6 @@ describe("CLOSE_COPY's labels (wave 5d)", () => {
   });
 });
 
-describe("remainingNotCounted", () => {
-  it("speaks of one item in the singular", () => {
-    expect(remainingNotCounted(1)).toBe(
-      "Le dernier élément restant ne sera pas compté.",
-    );
-  });
-  it("counts several", () => {
-    expect(remainingNotCounted(8)).toBe(
-      "Les 8 éléments restants ne seront pas comptés.",
-    );
-  });
-  it("says nothing with none left", () => {
-    expect(remainingNotCounted(0)).toBeNull();
-  });
-});
-
 describe("alreadySentText", () => {
   it("a done transfer into the pot", () => {
     expect(alreadySentText("Voyage", 12640)).toBe(
@@ -691,6 +674,19 @@ describe("skippedRows (month-close.md § Step 2: _Pas ce mois-ci_, _68 € d’h
         name: "Provision assurance auto",
         usual: 2917,
         meta: `29,17${NB}€ d’habitude`,
+      },
+    ]);
+  });
+
+  it("a close stored before replacedOverrides existed uses the line's amount", () => {
+    expect(
+      skippedRows({ lineIds: [X.lines.electricite], lines: W.lines }),
+    ).toEqual([
+      {
+        lineId: X.lines.electricite,
+        name: "Électricité",
+        usual: 6800,
+        meta: `68${NB}€ d’habitude`,
       },
     ]);
   });

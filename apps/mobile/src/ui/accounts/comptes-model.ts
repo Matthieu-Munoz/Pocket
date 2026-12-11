@@ -30,6 +30,7 @@ import {
   loanRowView,
   type MonthInput,
   type MonthKey,
+  nestedPotSpoken,
   type PendingRowView,
   type PendingTransfer,
   type PotPace,
@@ -40,6 +41,7 @@ import {
   potTileView,
   spokenMoney,
   type Transaction,
+  unassignedSpoken,
 } from "@pocket/shared";
 import type { AccountsData, PotWithAvailable } from "@/data/accounts-data";
 import { monthInputFor } from "@/data/month-input";
@@ -270,18 +272,12 @@ function unassignedRow(cents: Cents): UnassignedRow | null {
     cents,
     label,
     balance: formatMoney(cents, { centsMode: "always" }),
-    spoken: `${label}, ${spokenMoney(cents)}.`,
+    spoken: unassignedSpoken(cents),
   };
 }
 
-/** _Poche Voyage, dans Livret A, 1800 euros, …_: the tile's label with its account. */
-export function nestedPotSpoken(view: PotTileView): string {
-  const head = `Poche ${view.name}`;
-  const rest = view.spoken.startsWith(head)
-    ? view.spoken.slice(head.length)
-    : `, ${view.spoken}`;
-  return view.account ? `${head}, dans ${view.account}${rest}` : view.spoken;
-}
+/** The nested row's label: `@pocket/shared`'s, the same on the web. */
+export { nestedPotSpoken };
 
 /** A pending transfer as a row: the pot on either side, the account on the other. */
 export function pendingItem(

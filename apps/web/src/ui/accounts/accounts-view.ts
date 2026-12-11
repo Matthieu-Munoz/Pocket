@@ -27,6 +27,7 @@ import {
   type MonthStartRule,
   monthName,
   monthsBetween,
+  nestedPotSpoken,
   type PendingRowView,
   type PendingTransfer,
   type PotPace,
@@ -39,6 +40,7 @@ import {
   scheduleSummary,
   spokenMoney,
   type Transaction,
+  unassignedSpoken,
 } from "@pocket/shared";
 import type { LeftoverMonths } from "./history";
 
@@ -377,16 +379,12 @@ export function potItem(pot: PotWithBalance, data: PotWorld): PotItem {
   const view = potTileView(pot, paceOf(pot, data), account, {
     current: data.current,
   });
-  // The tile's label opens with _Poche Voyage, _: the account goes after it.
-  const lead = `Poche ${pot.name}, `;
   return {
     pot,
     view,
     color: potColor(pot, data),
     href: potHref(pot.id),
-    nestedSpoken: view.spoken.startsWith(lead)
-      ? `${lead}dans ${account}, ${view.spoken.slice(lead.length)}`
-      : view.spoken,
+    nestedSpoken: nestedPotSpoken(view),
   };
 }
 
@@ -400,7 +398,7 @@ export function unassignedOf(
   if (amount === 0) return null;
   return {
     amount,
-    spoken: `${ACCOUNTS_COPY.unassigned}, ${spokenMoney(amount)}.`,
+    spoken: unassignedSpoken(amount),
   };
 }
 

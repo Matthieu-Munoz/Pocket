@@ -29,6 +29,7 @@ import {
   instalmentPreview,
   instalmentView,
   loanRowView,
+  nestedPotSpoken,
   pendingExpenseName,
   pendingRowView,
   pendingTransfersKey,
@@ -37,6 +38,7 @@ import {
   potTileView,
   setAsideCatchUpText,
   setAsideSummary,
+  unassignedSpoken,
 } from "./accounts";
 import { bannerFor } from "./home";
 
@@ -1434,5 +1436,35 @@ describe("bannerFor, pending transfers (home.md § Banners)", () => {
         pots,
       }),
     ).toBeNull();
+  });
+});
+
+describe("a pot nested under its account (pocket-components § Account row, Nested pots)", () => {
+  const voyage = potTileView(
+    pot(P.voyage, 180000, 18000),
+    VOYAGE_PACE,
+    "Livret A",
+    {
+      current: CURRENT,
+    },
+  );
+
+  it("puts the account after the pot's name, then the tile's label", () => {
+    expect(nestedPotSpoken(voyage)).toBe(
+      `Poche Voyage, dans Livret A${voyage.spoken.slice("Poche Voyage".length)}`,
+    );
+    expect(nestedPotSpoken(voyage)).toMatch(
+      /^Poche Voyage, dans Livret A, 1800 euros/,
+    );
+  });
+
+  it("keeps the tile's label when the pot has no account name", () => {
+    const loose = { ...voyage, account: "" };
+    expect(nestedPotSpoken(loose)).toBe(voyage.spoken);
+  });
+
+  it("_Non attribué_ spoken", () => {
+    expect(unassignedSpoken(20332)).toBe("Non attribué, 203 euros 32.");
+    expect(unassignedSpoken(-5000)).toBe("Non attribué, moins 50 euros.");
   });
 });

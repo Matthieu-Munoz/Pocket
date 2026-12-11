@@ -959,3 +959,22 @@ export function correctPreview(current: Cents, typed: Cents): CorrectPreview {
 export function correctedMessage(gap: Cents): string {
   return `Solde corrigé${NBSP}: ajustement de ${formatMoney(gap, { sign: "ledger", centsMode: "always" })}`;
 }
+
+/**
+ * A pot nested under its account (pocket-components § Account row, Nested
+ * pots), its one focus stop: the tile's label with its account after the
+ * name, _Poche Voyage, dans Livret A, 1800 euros, …_.
+ */
+export function nestedPotSpoken(view: PotTileView): string {
+  const head = `Poche ${view.name}`;
+  if (!view.account) return view.spoken;
+  const rest = view.spoken.startsWith(head)
+    ? view.spoken.slice(head.length)
+    : `, ${view.spoken}`;
+  return `${head}, dans ${view.account}${rest}`;
+}
+
+/** _Non attribué, 203 euros 32._: what an account holds outside its pots. */
+export function unassignedSpoken(amount: Cents): string {
+  return `${ACCOUNTS_COPY.unassigned}, ${spokenMoney(amount)}.`;
+}

@@ -7,6 +7,7 @@ import {
   addMonths,
   alreadySentText,
   type Cents,
+  CLOSE_COPY,
   type ClosePreview,
   closeEquation,
   closeLineOverTag,
@@ -38,12 +39,7 @@ import {
 import { PENDING_HREF } from "@/ui/activity/detail";
 import { afterCloseHref } from "@/ui/activity/query";
 import { lineActivityHref, unplannedActivityHref } from "@/ui/home/home-view";
-import {
-  CLOSE_TEXT,
-  closeAction,
-  monthWord,
-  NOTHING_PLANNED,
-} from "./close-copy";
+import { CLOSE_TEXT, closeAction, monthWord } from "./close-copy";
 
 const ALWAYS = { centsMode: "always" } as const;
 
@@ -355,7 +351,7 @@ export function closeTable(
     unplanned: {
       label: CLOSE_TEXT.kinds.unplanned,
       real: formatMoney(snapshot.unplanned, ALWAYS),
-      planned: NOTHING_PLANNED,
+      planned: CLOSE_COPY.nothingPlanned,
       meta: expensesCount(snapshot.unplannedCount),
     },
     unplannedHref: unplannedActivityHref(month, range),

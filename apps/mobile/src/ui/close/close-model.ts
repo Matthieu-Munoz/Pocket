@@ -532,9 +532,9 @@ export function closeLinesView(
     sections,
     unplanned: {
       real: formatMoney(snapshot.unplanned, ALWAYS),
-      planned: A.nothingPlanned,
+      planned: C.nothingPlanned,
       count,
-      spoken: `${C.kinds.unplanned}, ${spentSpoken(snapshot.unplanned)}, ${A.nothingPlanned}, ${count}.`,
+      spoken: `${C.kinds.unplanned}, ${spentSpoken(snapshot.unplanned)}, ${C.nothingPlanned}, ${count}.`,
     },
     equation: equationView(snapshot),
     hidden: sections.flatMap((s) => s.rows).filter((r) => r.collapsed).length,

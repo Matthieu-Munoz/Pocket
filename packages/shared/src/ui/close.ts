@@ -63,7 +63,8 @@ export const CLOSE_COPY = {
    * @deprecated Wave 5d's first sentence, still drawn by both apps until the
    * audit round's wave B moves them to {@link dueBodyText} (C5).
    */
-  dueBody: "Ces éléments comptent encore au montant prévu.",
+  /** _Hors plan_'s plan in the table and in step 2 (C3). */
+  nothingPlanned: "rien de prévu",
   skip: "Pas ce mois-ci",
   validate: "Valider",
   /** The web table's column headers. */
@@ -125,22 +126,6 @@ export function dueBodyText(count: number): string {
   return count === 1
     ? `Pas encore confirmé. Si tu clôtures sans le valider, il compte pour ${zero}.`
     : `Pas encore confirmés. Si tu clôtures sans les valider, ils comptent pour ${zero}.`;
-}
-
-/**
- * Step 1, continuing with items left: _Les 2 éléments restants ne seront
- * pas comptés._; one: _Le dernier élément restant ne sera pas compté._;
- * null with none.
- *
- * @deprecated C5 dropped this second sentence: step 1 says it once, up
- * front, with {@link dueBodyText}. Kept only so both apps still compile
- * until the audit round's wave B removes their callers.
- */
-export function remainingNotCounted(n: number): string | null {
-  if (n <= 0) return null;
-  return n === 1
-    ? "Le dernier élément restant ne sera pas compté."
-    : `Les ${n} éléments restants ne seront pas comptés.`;
 }
 
 /**
@@ -378,14 +363,16 @@ export function skippedRows({
 }: {
   lineIds: readonly Id[];
   lines: readonly Pick<Line, "id" | "name" | "amount">[];
-  replacedOverrides: readonly ReplacedOverride[];
+  /** Missing on a close stored before the field existed. */
+  replacedOverrides?: readonly ReplacedOverride[];
 }): SkippedRow[] {
   const rows: SkippedRow[] = [];
   for (const lineId of lineIds) {
     const line = lines.find((l) => l.id === lineId);
     if (!line) continue;
     const usual =
-      replacedOverrides.find((o) => o.lineId === lineId)?.amount ?? line.amount;
+      (replacedOverrides ?? []).find((o) => o.lineId === lineId)?.amount ??
+      line.amount;
     rows.push({ lineId, name: line.name, usual, meta: usualMeta(usual) });
   }
   return rows;
