@@ -976,9 +976,9 @@ _Point de la semaine_: a short weekly review that replaces envelope rituals ([..
 One scrolling page, not a wizard: every section is optional and can be done in any order. Android: full screen pushed over Home. Web: reading page (720px). Sections with nothing to show are omitted. Figures below are the example's, dimanche 13 décembre at 19:05, week of 7 → 13 décembre.
 
 1. **Cette semaine**. Total spent this week (Monday to today) in `amount.title`, ink: 189,00 €. Then each weekly line with its week bar ([Line progress](components/pocket-components.md#line-progress)): _Courses_ 34,50 € sur 35 €. Then the month in one line: _Reste à dépenser en décembre_ 765,75 €, _33,29 € par jour jusqu’au 4 janvier_. The week can straddle two budget months; this section shows the whole week, as Home does.
-2. **Hors plan à ranger**. Unplanned expenses from this week (_Pharmacie_ 7,40 €, _Boulangerie_ 4,20 €). Each row has a compact Line picker chip _Choisir une ligne_; picking a line assigns it at once (works offline on Android, queued) with snackbar _Rangée dans Courses_ and _Annuler_. Leaving them unplanned is fine; there's no "skip" button to press.
+2. **Hors plan à ranger**. Unplanned expenses from this week (_Pharmacie_ 7,40 €, _Boulangerie_ 4,20 €). Each row has suggestion chips, the two most used spending lines by name then _Autre…_ (the [Line picker](components/pocket-components.md#line-picker)), as [weekly-check-in.md](screens/weekly-check-in.md) shows; tapping one assigns the line at once (works offline on Android, queued): the row shows _Rangée dans Courses_ with _Annuler_ inline, then collapses. Leaving them unplanned is fine; there's no "skip" button to press.
 3. **La semaine prochaine**. Bills and income due from next Monday to Sunday, as Upcoming rows (pencil, dashed), with _Valider_ on items that are already due (_Netflix_ 13,49 € and _Prêt étudiant_ 95 €, le 15).
-4. **Solde du compte courant**. Optional balance check: Pocket's balance in ink (_Solde dans Pocket_ 1 395,16 €), and _Corriger le solde_ which expands an amount field _Solde affiché par ta banque_ in place. Saving records the adjustment with the 09 snackbar. Needs a connection on Android.
+4. **Solde du compte courant**. Optional balance check: Pocket's balance in ink (_Solde dans Pocket_ 1 395,16 €), and _Corriger le solde_ which expands an amount field _Solde affiché par ta banque_ in place. Saving records the adjustment with the 09 snackbar. Needs a connection on Android (_Disponible en ligne_ offline).
 5. A one-line note if a closed month was modified after close this week (see [Month close](#late-transactions-after-close)).
 
 Bottom of the page: _Terminer_ marks the week's check-in as done (Home's banner goes away) and returns to where it was opened. Opening it again is harmless.
@@ -1117,6 +1117,34 @@ The launcher long-press shortcut from [09-content.md](09-content.md#quick-add-sh
 
 ---
 
+## App update (Android)
+
+Pocket is installed from its own APK (`/pocket.apk`), so it updates itself: no store. Decided 11 December 2026 (Phase 6). The server publishes a record of the APK beside it (version code, version name, commit, SHA-256, size, date), read from `GET /api/app/release`.
+
+### When it checks
+
+- At launch, at most every 6 hours, online only. Never on the quick-add shortcut's cold start: Add opens first and nothing interrupts it.
+- On demand from the version row in _Réglages_ (_Rechercher une mise à jour_).
+- A build is newer when its version code (the commit count) is higher than the installed one.
+
+### Flow
+
+1. A newer build at launch: the dialog _Nouvelle version de Pocket_ / _Elle s’installe par-dessus l’actuelle. Tes données restent sur le serveur._ with _Installer_ and _Plus tard_. _Plus tard_ is remembered for that build: the dialog comes back for the next one, and the version row keeps _Nouvelle version disponible_ with _Installer_.
+2. _Installer_ downloads the APK into the app's cache, with _Téléchargement… [n] %_ under the version row (the dialog closes; the rest of the app stays usable).
+3. Pocket checks the file's SHA-256 against the record. A mismatch deletes the file and shows _Le fichier reçu ne correspond pas à la version publiée. Rien n’a été installé._ with _Réessayer_.
+4. Android may need Pocket to be allowed to install apps: _Autorise Pocket à installer des applis pour finir la mise à jour._ with _Ouvrir les réglages_; back from the system page, the install goes on.
+5. Pocket hands the file to Android's installer, which asks the owner to confirm. The new version replaces the old one; the queue and the cache survive, and the server keeps the data.
+
+Other outcomes: a failed download shows _Le téléchargement n’a pas abouti._ with _Réessayer_; a manual check with nothing new shows the snackbar _Pocket est à jour._; offline, the version row's action is disabled with _Disponible en ligne_. Queued operations are not lost by an update, but Pocket tries to send them before the download starts.
+
+### Rules
+
+- The states (idle, checking, available, downloading, verifying, permission needed, ready, failed) are one pure reducer, tested without a device.
+- Every release is signed with the same private key (kept outside the repo, with a backup); an APK signed with another key can't install over the current one, so the key is never changed.
+- No update on the web: it is always the deployed version.
+
+---
+
 ## Authentication
 
 No sign-in for now: the login, password, sessions and log out were removed on 8 December 2026, and both apps open straight into their screens ([screens/login.md](screens/login.md)). Google sign-in comes later ([Signing in](../superpowers/specs/2026-12-08-google-accounts-design.md#signing-in)).
@@ -1129,10 +1157,10 @@ _Exporter en CSV_ and _Exporter en JSON_ in _Réglages_ (section _Mes données_)
 
 ### What's in it
 
-| Format | For                                  | Content                                                                                                                                                                                                                          |
-| ------ | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| JSON   | Keeping, re-importing later, scripts | Everything: settings, accounts, pots, groups, lines with schedules and overrides, transactions, tags, pending transfers, month snapshots. Amounts as integer cents, dates ISO 8601, ids kept. One file.                          |
-| CSV    | Opening in a spreadsheet             | A `.zip` with one CSV per table (`operations.csv`, `lignes.csv`, `comptes.csv`, `poches.csv`, `mois.csv`). French-spreadsheet friendly: UTF-8 with BOM, `;` separator, decimal comma, dates `dd/mm/yyyy`, French column headers. |
+| Format | For                                  | Content                                                                                                                                                                                                                                                                                                                                                         |
+| ------ | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| JSON   | Keeping, re-importing later, scripts | Everything: settings, month-start rules, accounts, pots, groups, lines with schedules and overrides, transactions (deleted ones too, with their deletion date), tags, pending transfers, carried amounts, month closes and their snapshots, done check-ins, the log of writes into closed months. Amounts as integer cents, dates ISO 8601, ids kept. One file. |
+| CSV    | Opening in a spreadsheet             | A `.zip` with one CSV per table (`operations.csv`, `lignes.csv`, `comptes.csv`, `poches.csv`, `mois.csv` and the rest: 09-content § Export files lists them with their headers). French-spreadsheet friendly: UTF-8 with BOM, `;` separator, decimal comma, a plain `-` for negatives, no thousands separator, dates `dd/mm/yyyy`, French column headers.       |
 
 File names: `pocket-export-2026-12-07.json`, `pocket-export-2026-12-07.zip`.
 

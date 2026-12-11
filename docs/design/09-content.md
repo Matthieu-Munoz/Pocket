@@ -488,11 +488,21 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 
 #### Weekly check-in
 
-| Where                         | French                                                                                                              |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Sections                      | _Cette semaine_, _Hors plan à ranger_, _La semaine prochaine_, _Solde du [compte]_ (e.g. _Solde du compte courant_) |
-| Line chip on an unplanned row | _Choisir une ligne_                                                                                                 |
-| Assigned snackbar             | _Rangée dans [ligne]_                                                                                               |
+| Where                          | French                                                                                                                                                                                                                                                   |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sections                       | _Cette semaine_, _Hors plan à ranger_, _La semaine prochaine_, _Solde du [compte]_ (e.g. _Solde du compte courant_)                                                                                                                                      |
+| Line chips on an unplanned row | the two most used spending lines by name, then _Autre…_ (opens the line picker); spoken _Ranger dans : [ligne], [ligne], Autre._ (Phase 6: replaces the single chip _Choisir une ligne_)                                                                 |
+| Assigned snackbar              | _Rangée dans [ligne]_                                                                                                                                                                                                                                    |
+| Assigned, inline on the row    | _Rangée dans [ligne]_ with _Annuler_; announced _Rangée dans [ligne]._                                                                                                                                                                                   |
+| Title and week                 | _Le point de la semaine_ / _Semaine du [date courte]_ (_Semaine du 7 déc._)                                                                                                                                                                              |
+| Week total                     | _[montant]_ / _dépensés du [jour] [n] au [jour] [n] [mois]_ (_dépensés du lundi 7 au dimanche 13 décembre_); spoken _Cette semaine, [montant] dépensés, du [jour] [n] au [jour] [n] [mois]._                                                             |
+| The month in one line          | _Reste à dépenser en [mois]_ / _[montant] par jour jusqu’au [date]_ (_33,29 € par jour jusqu’au 4 janvier_)                                                                                                                                              |
+| Week straddling two months     | each part of the week in its budget month, joined by a comma: a range _Du [n] au [n] [mois] en [mois]_, one day _Le [n] [mois] en [mois]_ (_Du 1er au 4 janvier en décembre, du 5 au 7 en janvier._, _Le 4 janvier en décembre, du 5 au 10 en janvier._) |
+| First week                     | _Depuis tes premiers pas, [jour] [n]._ (_Depuis tes premiers pas, mercredi 9._)                                                                                                                                                                          |
+| Already done                   | _Fait [jour] à [heure]_ (_Fait dimanche à 19:05_); _Terminer_ becomes _Fermer_                                                                                                                                                                           |
+| Hors plan row                  | meta _[Jour] [n] [mois]_, plus _, [compte]_ when not the default account; spoken _[nom], [montant], [jour] [n] [mois], hors plan. Ranger dans : [ligne], [ligne], Autre._                                                                                |
+| Balance step                   | _Solde dans Pocket_, field _Solde affiché par ta banque_, preview _Ajustement de [montant]_, _Corriger_, _C’est le même solde_; after: _Vérifié le [date]_; offline on Android: _Disponible en ligne_                                                    |
+| A month to close               | _[Mois] est terminé._ / _Clôturer [mois]_                                                                                                                                                                                                                |
 
 #### Setup
 
@@ -504,6 +514,58 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 | 4    | _Tes groupes_                        | _Coche ceux qui te servent. Tu pourras en ajouter d’autres._, text button _Nouveau groupe_                                                                                                                                                                                                                  |
 | 5    | _Ton plan_                           | _Ce que tu prévois chaque mois : paie, loyer, courses…_, _Ajouter une ligne_, _Enregistrer et ajouter_, _Marge prévue en [mois]_; with no income line, the note _Sans revenu prévu, le reste à dépenser sera négatif._ (_Continuer_ still works)                                                            |
 | 6    | _Ce qui s’est déjà passé ce mois-ci_ | _Tes soldes d’aujourd’hui en tiennent déjà compte._, _Coche ce qui est passé depuis le [date]._, _Revenus et charges_, _Déjà dépensé au quotidien_, _Détailler par ligne_, _Reste à dépenser aujourd’hui_                                                                                                   |
+
+#### Settings
+
+| Where                               | French                                                                                                                                                                                                                                                                |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sections                            | _Budget_, _Rappels_, _Mes données_                                                                                                                                                                                                                                    |
+| Start day row                       | _Début du mois_ / _Le [jour] ([début] → [fin])_ (_Le 5 (5 déc. → 4 janv.)_; the 1st: _Le 1er (1er déc. → 31 déc.)_); web: _[Mois] : [début] → [fin]_ under the select (_Décembre : 5 déc. → 4 janv._); spoken _Début du mois, le [jour]._                             |
+| Start day sheet                     | _Début du mois_ / _Le 1er du mois_, _Le [jour]_, _Un autre jour_ / live sentence _[Mois] ira du [date] au [date]._ / _Enregistrer_, then the start day dialog                                                                                                         |
+| Default account                     | _Compte par défaut_ / the account's name                                                                                                                                                                                                                              |
+| Reminder rows (Android)             | _Rappel du soir_ / _À [heure], si rien n’est noté_; _Point de la semaine_ / _[Jour] à [heure]_ (_Dimanche à 19:00_); _Clôture du mois_ / _Le lendemain de la fin du mois_; spoken _[rappel], activé, à [heure parlée], si rien n’est noté._ or _[rappel], désactivé._ |
+| Reminder pickers (Android)          | _Heure du rappel_ (time picker); the _Point de la semaine_ sheet with _Jour_ (_Lundi_ … _Dimanche_) and _Heure_                                                                                                                                                       |
+| Reminders on the web                | _Les rappels se règlent dans l’appli Android._                                                                                                                                                                                                                        |
+| Permission row (Android)            | _Les notifications sont désactivées pour Pocket._ with _Autoriser_ (not asked yet) or _Ouvrir les réglages_ (refused)                                                                                                                                                 |
+| Export rows                         | _Exporter en CSV_, _Exporter en JSON_ (web: _Exporter toutes tes données_ above the two buttons); then _Export prêt_ (Android: with _Ouvrir_) or _L’export n’a pas abouti._ with _Réessayer_                                                                          |
+| Footer                              | the version row (App update, below); _Serveur : [hôte]_; _Synchronisé à [heure]_ (Android). Web: _Pocket [version], synchronisé à [heure]_                                                                                                                            |
+| Android system link (screen reader) | _Paramètres supplémentaires dans l’application_ (the system's own label for the settings shortcut; not Pocket copy)                                                                                                                                                   |
+
+#### App update (Android)
+
+Approved 11 December 2026 (Phase 6 plan, Open questions 2).
+
+| Where                      | French                                                                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Launch dialog              | _Nouvelle version de Pocket_ / _Elle s’installe par-dessus l’actuelle. Tes données restent sur le serveur._ / _Installer_, _Plus tard_                      |
+| Version row (_Réglages_)   | _Pocket [version] ([build])_; under it _À jour_ or _Nouvelle version disponible_; action _Rechercher une mise à jour_, or _Installer_ when one is available |
+| Manual check, nothing new  | snackbar _Pocket est à jour._                                                                                                                               |
+| Downloading                | _Téléchargement… [n] %_                                                                                                                                     |
+| Download failed            | _Le téléchargement n’a pas abouti._ / _Réessayer_                                                                                                           |
+| Check failed               | _Le fichier reçu ne correspond pas à la version publiée. Rien n’a été installé._ / _Réessayer_                                                              |
+| Install permission missing | _Autorise Pocket à installer des applis pour finir la mise à jour._ / _Ouvrir les réglages_                                                                 |
+| Offline                    | _Disponible en ligne_                                                                                                                                       |
+
+#### Export files
+
+The CSV zip (patterns.md § Export) has one file per table, with French headers in this order. Cells: amounts from cents with a decimal comma, no thousands separator, no currency sign and a plain `-` for negatives (`1234,56`, `-12,00`: the one place U+2212 and U+202F aren't used, so spreadsheets read numbers); dates `dd/mm/yyyy`; times `dd/mm/yyyy hh:mm`, Paris; months `2026-12`; yes and no `oui` / `non`; empty for none; types and kinds in their glossary words. Every file ends with _Id_ so rows can be matched with the JSON.
+
+| File                       | Headers                                                                                                                                                                                                                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `operations.csv`           | _Date_; _Type_; _Montant_; _Compte_; _Poche_; _Vers le compte_; _Vers la poche_; _Ligne_; _Compte pour_; _Nom_; _Emoji_; _Description_; _Étiquettes_ (joined by `, `); _Payée avec la poche_; _Avant Pocket_; _Origine_ (_Manuelle_, _Automatique_, _À valider_); _Supprimée le_; _Id_ |
+| `lignes.csv`               | _Groupe_; _Nom_; _Genre_; _Montant_; _Fréquence_; _Jour_; _Premier mois_; _Jour du mois_; _À partir de_; _Jusqu’à_; _Automatique_; _Abonnement_; _Report_; _Compte par défaut_; _Poche_; _Payée par la poche_; _Prêt_; _Montant total_; _Nombre de paiements_; _Archivée le_; _Id_     |
+| `montants-par-mois.csv`    | _Ligne_; _Mois_; _Montant_; _Id_                                                                                                                                                                                                                                                       |
+| `groupes.csv`              | _Nom_; _Icône_; _Couleur_; _Archivé le_; _Id_                                                                                                                                                                                                                                          |
+| `comptes.csv`              | _Nom_; _Type_; _Solde de départ_; _Date de départ_; _Vérifié le_; _Archivé le_; _Id_                                                                                                                                                                                                   |
+| `poches.csv`               | _Compte_; _Nom_; _Icône_; _Solde de départ_; _Objectif_; _Pour_; _Archivée le_; _Id_                                                                                                                                                                                                   |
+| `virements-a-faire.csv`    | _Genre_ (_À reprendre_, _Reste mis de côté_, _Couverture_); _De_; _Depuis la poche_; _Vers_; _Vers la poche_; _Montant_; _Mois_; _Fait le_; _Supprimé le_; _Id_                                                                                                                        |
+| `mois.csv`                 | _Mois_; _Du_; _Au_; _Clôturé le_; _Rouvert le_; _Revenus_; _Dépenses_; _Épargne_; _Hors plan_; _Reste du mois_; _Choix_ (_Poche [poche]_, _Gardé_); _Id_                                                                                                                               |
+| `reports.csv`              | _Vers le mois_; _Montant_; _Raison_ (_Report_, _Reste_, _Modifié après clôture_); _Depuis le mois_; _Ligne_; _Id_                                                                                                                                                                      |
+| `etiquettes.csv`           | _Nom_; _Id_                                                                                                                                                                                                                                                                            |
+| `debut-du-mois.csv`        | _À partir de_; _Jour_                                                                                                                                                                                                                                                                  |
+| `points-de-la-semaine.csv` | _Semaine du_; _Fait le_; _Id_                                                                                                                                                                                                                                                          |
+
+The settings row (default account, reminders) and the log of writes into closed months are in the JSON only.
 
 #### Notifications, export, web
 
@@ -663,7 +725,7 @@ Strings used by the [screen specs](screens/README.md), by kind. Bracketed parts 
 
 #### Navigation, titles and section headings
 
-_Lignes_, _Poches_, _Prêts_, _Virements à faire_, _Comptes archivés_, _Lignes archivées_, _Historique_, _Paiements_, _Dans ce compte_, _Alimentée par_, _Sert à payer_, _Montants différents_, _Novembre en chiffres_, _Clôture de [mois]_, _À régler avant de clôturer_, _Où va ce reste ?_, _Hors plan à ranger_, _La semaine prochaine_, _Solde du compte courant_, _Cette semaine_, _Ce mois-ci_, _Dépenses par groupe_, _Entrées, dépenses et épargne par mois_, _Tous les mois_, _Budget_, _Rappels_, _Données_, _Compte_, _Revenus et charges_, _Déjà dépensé au quotidien_, _D’où vient ce chiffre_, _Plan de [mois]_, _Les mois à venir_ (title), _Début du mois_.
+_Lignes_, _Poches_, _Prêts_, _Virements à faire_, _Comptes archivés_, _Lignes archivées_, _Historique_, _Paiements_, _Dans ce compte_, _Alimentée par_, _Sert à payer_, _Montants différents_, _Novembre en chiffres_, _Clôture de [mois]_, _À régler avant de clôturer_, _Où va ce reste ?_, _Hors plan à ranger_, _La semaine prochaine_, _Solde du compte courant_, _Cette semaine_, _Ce mois-ci_, _Dépenses par groupe_, _Entrées, dépenses et épargne par mois_, _Tous les mois_, _Budget_, _Rappels_, _Mes données_, _Compte_, _Revenus et charges_, _Déjà dépensé au quotidien_, _D’où vient ce chiffre_, _Plan de [mois]_, _Les mois à venir_ (title), _Début du mois_.
 
 #### Buttons and actions
 
