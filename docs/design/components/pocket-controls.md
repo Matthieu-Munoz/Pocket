@@ -12,16 +12,16 @@ Token names are defined in the foundations: colors in [../02-color.md](../02-col
 
 ## Summary
 
-| Control                                   | Android (`ui/system`)                                                               | Web (`ui/system`)                                                                               | Where Pocket uses it                                      |
-| ----------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Control                                   | Android (`ui/system`)                                                               | Web (`ui/system`)                                                                               | Where Pocket uses it                                                      |
+| ----------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | [Press base](#press-base)                 | `PressBase`                                                                         | `press` utility layer, `pressClasses`                                                           | Under primary and secondary buttons, the Add button, keys (keypad, month) |
-| [Buttons](#buttons)                       | `Button` (`primary`, `secondary`, `tonal`, `text`)                                  | `Button` (same variants)                                                                        | Forms, flows, empty states, rows                          |
-| [Icon buttons](#icon-buttons)             | `IconButton`                                                                        | `IconButton`                                                                                    | Top app bars, rows, fields                                |
-| [Add button](#add-button)                 | `AddButton`, beside the navigation dock                                             | `AddButton` beside the dock (compact), in the rail, and in the sidebar (`placement: "sidebar"`) | All four tabs; the web rail and sidebar                   |
-| [Text field family](#text-field-family)   | `TextField`, `AmountField`, `SelectField`, `DateField`, `SearchField`, `NotesField` | `TextField`, `MoneyField`, `Select`, `DateField`, `SearchField`, `NotesField`                   | Every form, Activity search                               |
-| [Chips](#chips)                           | `Chip`                                                                              | `Chip`                                                                                          | Add (lines, options, tags), Activity filters              |
-| [Segmented buttons](#segmented-buttons)   | `SegmentedButtons`                                                                  | `SegmentedButtons`                                                                              | Add (type), Plan / À venir, Reports, instalment form      |
-| [Selection controls](#selection-controls) | `Checkbox`, `RadioGroup`, `Switch`                                                  | `Checkbox`, `RadioGroup`, `Switch`                                                              | Setup, month close, line editor, settings                 |
+| [Buttons](#buttons)                       | `Button` (`primary`, `secondary`, `tonal`, `text`)                                  | `Button` (same variants)                                                                        | Forms, flows, empty states, rows                                          |
+| [Icon buttons](#icon-buttons)             | `IconButton`                                                                        | `IconButton`                                                                                    | Top app bars, rows, fields                                                |
+| [Add button](#add-button)                 | `AddButton`, beside the navigation dock                                             | `AddButton` beside the dock (compact), in the rail, and in the sidebar (`placement: "sidebar"`) | All four tabs; the web rail and sidebar                                   |
+| [Text field family](#text-field-family)   | `TextField`, `AmountField`, `SelectField`, `DateField`, `SearchField`, `NotesField` | `TextField`, `MoneyField`, `Select`, `DateField`, `SearchField`, `NotesField`                   | Every form, Activity search                                               |
+| [Chips](#chips)                           | `Chip`                                                                              | `Chip`                                                                                          | Add (lines, options, tags), Activity filters                              |
+| [Segmented buttons](#segmented-buttons)   | `SegmentedButtons`                                                                  | `SegmentedButtons`                                                                              | Add (type), Plan / À venir, Reports, instalment form                      |
+| [Selection controls](#selection-controls) | `Checkbox`, `RadioGroup`, `Switch`                                                  | `Checkbox`, `RadioGroup`, `Switch`                                                              | Setup, month close, line editor, settings                                 |
 
 The keypad is a Pocket component of the Add screen built on the same press base ([Keypad](pocket-components.md#keypad)). The empty-state pocket composition is in [Empty state](pocket-components.md#empty-state).
 
@@ -48,14 +48,14 @@ Things you press sit on a solid base and press down into it (D29). It is the onl
 
 `pressLook({ variant, pressed, disabled, reducedMotion })` returns `{ offset, base, animate }`. `offset` is how far the object has moved down (0 or 3), `base` the token under it, `animate` whether the move is animated.
 
-| Variant (`PressVariant`)    | Base at rest                | Pressed             | Disabled                                                              |
-| --------------------------- | --------------------------- | ------------------- | --------------------------------------------------------------------- |
-| `primary`                   | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat                                               |
-| `secondary`                 | `pocket.pressBaseSecondary` | offset 3, same base | offset 0, no base, flat                                               |
-| `add` (the Add button)      | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat (web offline only; never disabled on Android) |
+| Variant (`PressVariant`)          | Base at rest                | Pressed             | Disabled                                                              |
+| --------------------------------- | --------------------------- | ------------------- | --------------------------------------------------------------------- |
+| `primary`                         | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat                                               |
+| `secondary`                       | `pocket.pressBaseSecondary` | offset 3, same base | offset 0, no base, flat                                               |
+| `add` (the Add button)            | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat (web offline only; never disabled on Android) |
 | `key` (keypad digits, month keys) | `pocket.pressBaseKey`       | offset 3, same base | offset 0, no base, flat                                               |
-| `keySave` (keypad save key) | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat                                               |
-| `tonal`, `text`             | none                        | offset 0            | offset 0                                                              |
+| `keySave` (keypad save key)       | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat                                               |
+| `tonal`, `text`                   | none                        | offset 0            | offset 0                                                              |
 
 `animate` is false when `reducedMotion` is on (the pressed position shows at once) and when the control is disabled. The base colors per scheme, including high contrast, are in [../02-color.md](../02-color.md#the-pocket-layer).
 
@@ -75,12 +75,12 @@ Things you press sit on a solid base and press down into it (D29). It is the onl
 
 ### Do / don't
 
-| Do                                                     | Don't                                              |
-| ------------------------------------------------------ | -------------------------------------------------- |
+| Do                                                                     | Don't                                              |
+| ---------------------------------------------------------------------- | -------------------------------------------------- |
 | Put a base only under primary, secondary, Add and keys (keypad, month) | Give a card, a chip or a brand surface a hard edge |
-| Fire the action on release                             | Fire on press-in, or wait for the spring to finish |
-| Keep the base the object's exact shape, straight down  | Offset it sideways, blur it, or make it a shadow   |
-| Take the base and travel from `pressLook`              | Hard-code a color or a 3px offset in a component   |
+| Fire the action on release                                             | Fire on press-in, or wait for the spring to finish |
+| Keep the base the object's exact shape, straight down                  | Offset it sideways, blur it, or make it a shadow   |
+| Take the base and travel from `pressLook`                              | Hard-code a color or a 3px offset in a component   |
 
 ## Buttons
 
@@ -190,22 +190,22 @@ Hover 8%, focus 10% + web focus ring (2px `primary`, 2px offset, circular; [../1
 
 Every icon button has a content description (Android `accessibilityLabel`) / `aria-label` (web), in French:
 
-| Icon                                   | Label                                                      |
-| -------------------------------------- | ---------------------------------------------------------- |
-| `arrow_back`                           | _Retour_                                                   |
-| `close` (screen)                       | _Fermer_                                                   |
-| `close` (clear a field)                | _Effacer_                                                  |
-| `search`                               | _Rechercher_                                               |
-| `settings`                             | _Réglages_                                                 |
-| `more_vert`                            | _Plus d’actions_                                           |
+| Icon                                          | Label                                                      |
+| --------------------------------------------- | ---------------------------------------------------------- |
+| `arrow_back`                                  | _Retour_                                                   |
+| `close` (screen)                              | _Fermer_                                                   |
+| `close` (clear a field)                       | _Effacer_                                                  |
+| `search`                                      | _Rechercher_                                               |
+| `settings`                                    | _Réglages_                                                 |
+| `more_vert`                                   | _Plus d’actions_                                           |
 | `chevron_left` / `chevron_right` (month keys) | _Mois précédent_ / _Mois suivant_                          |
-| `check` (due bill)                     | _Valider_                                                  |
-| `edit`                                 | _Modifier_                                                 |
-| `delete`                               | _Supprimer_                                                |
-| `autorenew` (Plan)                     | _Abonnements_                                              |
-| `calendar_today` (date field)          | _Choisir une date_                                         |
-| `info` (next to a computed figure)     | _D’où vient ce chiffre_                                    |
-| `left_panel_close` / `left_panel_open` | _Masquer la barre latérale_ / _Afficher la barre latérale_ |
+| `check` (due bill)                            | _Valider_                                                  |
+| `edit`                                        | _Modifier_                                                 |
+| `delete`                                      | _Supprimer_                                                |
+| `autorenew` (Plan)                            | _Abonnements_                                              |
+| `calendar_today` (date field)                 | _Choisir une date_                                         |
+| `info` (next to a computed figure)            | _D’où vient ce chiffre_                                    |
+| `left_panel_close` / `left_panel_open`        | _Masquer la barre latérale_ / _Afficher la barre latérale_ |
 
 Web: a plain tooltip on hover and focus repeats the label ([Tooltips](system-components.md#tooltips)). Android: long-press shows the same tooltip. The date and time pickers' own input-mode toggles are native and keep their labels ([Date and time pickers](system-components.md#date-and-time-pickers)).
 

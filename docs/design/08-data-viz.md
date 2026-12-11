@@ -20,11 +20,11 @@ Not used: pie and donut charts (hard to compare, and a ring around the hero woul
 
 ### Pencil and ink in charts
 
-| Value                                      | Mark                                                                                                                        |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| Real (actual, closed months, logged)       | **Solid** fill in the series color                                                                                          |
-| Planned (plan, future months, projections) | **Pencil**: 1.5dp `pocket.pencilLine` outline + 45° hatch in `pocket.pencilHatch` (lines 1dp, spacing 4dp), no fill         |
-| Current month                              | Solid for the real part, pencil for the planned remainder stacked after it, so the bar reads "done so far + still expected" |
+| Value                                      | Mark                                                                                                                                                                             |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Real (actual, closed months, logged)       | **Solid** fill in the series color                                                                                                                                               |
+| Planned (plan, future months, projections) | **Pencil**: 1.5dp `pocket.pencilLine` outline + 45° hatch in `pocket.pencilHatch` (lines 1dp, spacing 4dp), no fill                                                              |
+| Current month                              | Solid for the real part, pencil for the planned remainder stacked after it, so the bar reads "done so far + still expected"                                                      |
 | Overspend                                  | The ink hatch: `pocket.over` (`onSurface`) lines 2dp wide every 5dp on `pocket.overTrack`, past a 2dp plan mark ([Line progress](components/pocket-components.md#line-progress)) |
 
 The hatch direction is always bottom-left to top-right. Planned values never use a lighter tint of the series color alone: a pale bar reads as "less", not "planned".

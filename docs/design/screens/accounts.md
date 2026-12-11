@@ -32,12 +32,13 @@ Routes:
 │  Comptes                          ⋮      │ header 66dp: title (headlineSmall, no swipe)
 │  Soldes au 10 déc.                       │ and its subtitle; no month capsule, since
 │                                          │ balances aren't monthly; ⋮ Comptes archivés
-│  Virements à faire                       │ titleMedium, only if any
+│  Virements à faire                    1  │ titleMedium + count, only if any
 │  ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  │ Pending transfer row: dashed outline,
-│  ┊ ⌓  Virement à faire          180 € ┊  │ source avatar, pencil amount
-│  ┊    De la poche Voyage vers le      ┊  │
-│  ┊    compte courant                  ┊  │
-│  ┊    Depuis le 1er déc.   C’est fait ┊  │
+│  ┊ (⌓) → (⊟)                    180 € ┊  │ source → destination, amount.title pencil
+│  ┊ Poche Voyage vers Compte courant   ┊  │ the direction is the title
+│  ┊ Pour Billets de train, payé avec   ┊  │ why · since when, bodySmall
+│  ┊ la poche · depuis le 1er déc.      ┊  │
+│  ┊        Ignorer  [ ✓ C’est fait ]   ┊  │ text button + tonal button
 │  └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘  │
 │                                          │
 │  Comptes                                 │
@@ -160,10 +161,11 @@ A pending transfer is not in the history until it's confirmed with _C’est fait
 │   Changer l’épargne                      │ text button
 │                                          │
 │  ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  │ Pending transfer row
-│  ┊ ⌓  Virement à faire          180 € ┊  │
-│  ┊    De la poche Voyage vers le      ┊  │
-│  ┊    compte courant                  ┊  │
-│  ┊    Depuis le 1er déc.   C’est fait ┊  │
+│  ┊ (⌓) → (⊟)                    180 € ┊  │
+│  ┊ Poche Voyage vers Compte courant   ┊  │
+│  ┊ Pour Billets de train, payé avec   ┊  │
+│  ┊ la poche · depuis le 1er déc.      ┊  │
+│  ┊        Ignorer  [ ✓ C’est fait ]   ┊  │
 │  └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘  │
 │                                          │
 │  [ Payer avec cette poche ]              │ tonal button → Add
@@ -210,14 +212,17 @@ A pending transfer is not in the history until it's confirmed with _C’est fait
 
 ## Pending transfers
 
-[Pending transfer row](../components/pocket-components.md#pending-transfer-row), pattern in [Pots and pending transfers](../patterns.md#pots-and-pending-transfers). Two kinds:
+[Pending transfer row](../components/pocket-components.md#pending-transfer-row), pattern in [Pots and pending transfers](../patterns.md#pots-and-pending-transfers). The section's heading _Virements à faire_ ends with the count (`bodySmall`, `onSurfaceVariant`, a plain number); rows are `space.2` apart. Three kinds:
 
-| Kind          | Created by                                                | Direction line                                                                                                 |
-| ------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Pot → account | Spending from a pot; month close _Couvrir avec une poche_ | _De la poche Voyage vers le compte courant_ (pot tile and Home banner: _180 € à reprendre de la poche Voyage_) |
-| Account → pot | Month close _Mettre dans une poche_                       | _Du compte courant vers la poche Voyage_ (novembre's 126,40 €, done on 7 décembre)                             |
+| Kind            | Created by                           | Title (direction)                                                                                                                   | Why line                                      |
+| --------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `potRepay`      | Spending from a pot                  | _Poche Voyage vers Compte courant_ (pot tile and Home banner: _180 € à reprendre de la poche Voyage_)                               | _Pour Billets de train, payé avec la poche_   |
+| `leftoverToPot` | Month close _Mettre dans une poche_  | _Compte courant vers Poche Voyage_ (novembre's 126,40 €, done on 7 décembre; Home banner: _126,40 € à mettre dans la poche Voyage_) | _Reste de novembre, mis de côté à la clôture_ |
+| `coverFromPot`  | Month close _Couvrir avec une poche_ | _Poche Voyage vers Compte courant_                                                                                                  | _Pour couvrir novembre_                       |
 
-Each row reads _Virement à faire_, the amount, the direction line and its age (_Depuis le 1er déc._). _C’est fait_ records the transfer (dated today, editable in its detail), removes the row, snackbar _Virement noté_ with _Annuler_. The amount is pencil and the outline dashed until then.
+Each row shows the source and destination avatars with an arrow, the amount in pencil (`amount.title`), the direction as its title, the why line with its age (_ · depuis le 1er déc._), then _Ignorer_ and _C’est fait_. _C’est fait_ records the transfer (dated today, editable in its detail), removes the row, snackbar _Virement noté_ with _Annuler_. The amount is pencil and the outline dashed until then.
+
+_Ignorer_ (or, on Android, a swipe from the end edge towards the start, revealing `do_not_disturb_on` _Ignorer_ on a neutral `surfaceContainerHigh`) drops a transfer that won't be made: it is the existing delete, with undo. The money stays where it is, and the snackbar says what that means for the kind (_Virement ignoré. Billets de train compte dans décembre._, _Virement ignoré. Les 126,40 € restent sur le compte courant._, _Virement ignoré. La poche Voyage garde ses 150 €._), with _Annuler_. A close's transfer ignored doesn't reopen the month or change its figures ([Ignoring a pending transfer](../patterns.md#ignoring-a-pending-transfer)). The pot's _à reprendre_ and the _Comptes_ badge follow at once.
 
 ## Correct balance
 
@@ -250,12 +255,15 @@ Large and up (1200px): list-detail. The list pane shows the same four sections a
 ```
 ┌────────────┬────────────────────────────────────┬─────────────────────────────────────────┐
 │ Sidebar    │ Comptes             [+ Ajouter ▾]  │  Voyage                          ⋮      │
-│            │ Virements à faire                  │  1 800,00 €                             │
+│            │ Virements à faire               1  │  1 800,00 €                             │
 │            │ ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  │  sur 3 000 € (objectif juin)            │
-│            │ ┊ Virement à faire        180 € ┊  │  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒░░░░░░░░░░░░       │
-│            │ ┊ De la poche Voyage vers le    ┊  │
-│            │ ┊ compte courant                ┊  │  200 € par mois, à ce rythme            │
-│            │ ┊ Depuis le 1er déc. C’est fait ┊  │  2 820 € en juin                        │
+│            │ ┊ (⌓) → (⊟)               180 € ┊  │  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒░░░░░░░░░░░░       │
+│            │ ┊ Poche Voyage vers Compte      ┊  │                                         │
+│            │ ┊ courant                       ┊  │  200 € par mois, à ce rythme            │
+│            │ ┊ Pour Billets de train, payé   ┊  │  2 820 € en juin                        │
+│            │ ┊ avec la poche · depuis le     ┊  │                                         │
+│            │ ┊ 1er déc.                      ┊  │                                         │
+│            │ ┊ Ignorer  [ ✓ C’est fait ]     ┊  │                                         │
 │            │ └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘  │  Pour juin, il faudrait 230 € par mois  │
 │            │ Comptes                            │  Changer l’épargne                      │
 │            │ Compte courant         1 482,35 €  │                                         │
@@ -314,23 +322,25 @@ On the list, names lead each row and balances are the figures, in ink: `amount.b
 
 ## Interactions
 
-| Target              | Gesture                  | Result                                                                                                                                                                                                                                                                                                                   |
-| ------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Account row         | Tap                      | Account detail.                                                                                                                                                                                                                                                                                                          |
-| Pot tile            | Tap                      | Pot detail.                                                                                                                                                                                                                                                                                                              |
-| Loan row            | Tap                      | Loan detail.                                                                                                                                                                                                                                                                                                             |
-| _C’est fait_        | Tap                      | Confirms the pending transfer, `CONFIRM`, row collapses, snackbar _Virement noté_.                                                                                                                                                                                                                                       |
-| Pending row         | Tap (outside the button) | Its detail: amount (editable before confirming), accounts, origin (_Créé par la clôture de novembre_ or the expense it comes from), _Supprimer_ (with undo; for a pot-paid expense, deleting it makes the expense count in the month instead, and the sheet says so: _La dépense comptera dans le budget de décembre._). |
-| _Corriger le solde_ | Tap                      | Correct balance sheet.                                                                                                                                                                                                                                                                                                   |
-| _Virement_          | Tap                      | Add in _Virement_ mode with _De_ set.                                                                                                                                                                                                                                                                                    |
-| Detail overflow     | Tap                      | _Modifier_, _Archiver_ (account: snackbar _Compte archivé_ with _Annuler_), _Supprimer_ (dialog _Supprimer « Livret A » ?_ from 09-content).                                                                                                                                                                             |
-| Any row             | Long-press               | Nothing in v1.                                                                                                                                                                                                                                                                                                           |
+| Target                | Gesture                  | Result                                                                                                                                                                                                                                                                                                                   |
+| --------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Account row           | Tap                      | Account detail.                                                                                                                                                                                                                                                                                                          |
+| Pot tile              | Tap                      | Pot detail.                                                                                                                                                                                                                                                                                                              |
+| Loan row              | Tap                      | Loan detail.                                                                                                                                                                                                                                                                                                             |
+| _C’est fait_          | Tap                      | Confirms the pending transfer, `CONFIRM`, row collapses, snackbar _Virement noté_.                                                                                                                                                                                                                                       |
+| _Ignorer_             | Tap                      | Ignores the pending transfer (the delete, with the delete's haptic), row collapses, snackbar per kind with _Annuler_ ([Pending transfers](#pending-transfers)).                                                                                                                                                          |
+| Pending row (Android) | Swipe end-to-start       | Same as _Ignorer_, with Activity's threshold and haptics; neutral reveal, never red. Not on web.                                                                                                                                                                                                                         |
+| Pending row           | Tap (outside the button) | Its detail: amount (editable before confirming), accounts, origin (_Créé par la clôture de novembre_ or the expense it comes from), _Supprimer_ (with undo; for a pot-paid expense, deleting it makes the expense count in the month instead, and the sheet says so: _La dépense comptera dans le budget de décembre._). |
+| _Corriger le solde_   | Tap                      | Correct balance sheet.                                                                                                                                                                                                                                                                                                   |
+| _Virement_            | Tap                      | Add in _Virement_ mode with _De_ set.                                                                                                                                                                                                                                                                                    |
+| Detail overflow       | Tap                      | _Modifier_, _Archiver_ (account: snackbar _Compte archivé_ with _Annuler_), _Supprimer_ (dialog _Supprimer « Livret A » ?_ from 09-content).                                                                                                                                                                             |
+| Any row               | Long-press               | Nothing in v1.                                                                                                                                                                                                                                                                                                           |
 
-**Web keyboard:** list is roving focus, `Enter` opens in the detail pane. _C’est fait_ is a regular button in the tab order.
+**Web keyboard:** list is roving focus, `Enter` opens in the detail pane. _Ignorer_ and _C’est fait_ are regular buttons in the tab order.
 
 ## Motion
 
-Pending transfer confirmed: dashed outline becomes solid and the row collapses ([Other changes](../06-motion-haptics.md#other-changes)). Pot bars animate with the standard spring (no overshoot). Correct balance: the balance figure cross-fades to the new value.
+Pending transfer confirmed: dashed outline becomes solid and the row collapses ([Other changes](../06-motion-haptics.md#other-changes)). Ignored: the row fades, then collapses, like a delete with undo. Pot bars animate with the standard spring (no overshoot). Correct balance: the balance figure cross-fades to the new value.
 
 ## Accessibility
 
@@ -338,7 +348,7 @@ Pending transfer confirmed: dashed outline becomes solid and the row collapses (
 - Account row: _Compte courant, compte par défaut, solde 1482 euros 35._
 - Pot tile: _Poche Voyage, 1800 euros, objectif 3000 euros en juin, 200 euros par mois prévus, à ce rythme 2820 euros en juin. 180 euros à reprendre._
 - Loan row: _Prêt auto, reste à payer 3240 euros, 216 euros par mois, fin en mars 2028, 33 paiements sur 48._
-- Pending row: _Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, depuis le 1er décembre._ _C’est fait_ is its own focus stop and a custom action.
+- Pending row: _Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Billets de train, depuis le 1er décembre._ _Ignorer_ and _C’est fait_ are their own focus stops and, on Android, custom actions (so the swipe is never needed).
 - Pocket-shaped avatars are decorative (`importantForAccessibility="no"`); the label carries the meaning.
 
 ## Copy
