@@ -153,6 +153,26 @@ describe("Comptes (accounts.md § Web layout)", () => {
     expect(nested).toMatch(/text-body-small[^"]*"[^>]*>(?:<[^>]+>)*1/);
   });
 
+  // accounts.md § Android layout: lines wrap, money is never cut. At 390 px a
+  // long pot name wraps (even one long word), the balance keeps its width.
+  it("a long pot name wraps, its balance never does", () => {
+    const livret = accountItem(html, "Livret A");
+    const nested = /<ul[^>]*>(.*)<\/ul>/.exec(livret)?.[1] ?? "";
+    const name = /<span class="([^"]*)">Provision assurance auto</.exec(
+      nested,
+    )?.[1];
+    expect(name).toMatch(/\bmin-w-0\b/);
+    expect(name).toMatch(/\bwrap-break-word\b/);
+    const balances = [
+      ...nested.matchAll(/class="([^"]*text-amount-body[^"]*)"/g),
+    ].map((m) => m[1]);
+    expect(balances.length).toBeGreaterThanOrEqual(3);
+    for (const cls of balances) {
+      expect(cls).toMatch(/\bshrink-0\b/);
+      expect(cls).toMatch(/\bwhitespace-nowrap\b/);
+    }
+  });
+
   it("the pot's lines widen the separator after a 1 (MoneyInText)", () => {
     const livret = accountItem(html, "Livret A");
     expect(livret).toContain('class="money-sep"');
