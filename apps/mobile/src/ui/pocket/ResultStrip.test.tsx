@@ -136,9 +136,7 @@ describe("ResultStrip", () => {
     const [figure] = textsIn(tree, outer);
     expect(figure?.text).toBe(amount);
     expect(label.id).toBeLessThan(outer.id);
-    expect(tree.commonParent(label, outer).style.flexDirection).not.toBe(
-      "row",
-    );
+    expect(tree.commonParent(label, outer).style.flexDirection).not.toBe("row");
     expect(liveRegion(tree).props.accessibilityLabel).toBe(
       "Marge prévue en décembre : 311 euros prévus de plus que les revenus prévus",
     );
