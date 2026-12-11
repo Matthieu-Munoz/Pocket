@@ -9,6 +9,7 @@ import {
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
+import { rowText } from "./line-meta";
 import { buildPlanView, planContext } from "./plan-view";
 
 const DEC = "2026-12" as MonthKey;
@@ -265,5 +266,42 @@ describe("buildPlanView on a closed month (plan.md § States, Closed month selec
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.every((r) => listed.has(r.line.id))).toBe(true);
     expect(view.notStarted).toBeNull();
+  });
+
+  it("a closed month's rollover row says what it carried in: dont 30 € reportés de novembre", () => {
+    // Décembre closed in its turn: Cadeaux carried 30 € in from novembre
+    // (the example world's rollover entry), beside the late change's −12 €.
+    const JAN = "2027-01" as MonthKey;
+    // Its snapshot plans Cadeaux at 150 € (a spending line's planned
+    // includes the carry in, as closePreview stores it).
+    const decClose = {
+      ...stored,
+      month: DEC,
+      snapshot: {
+        ...stored.snapshot,
+        lines: stored.snapshot.lines.map((l) =>
+          l.lineId === exampleIds.lines.cadeaux ? { ...l, planned: 15000 } : l,
+        ),
+      },
+    } as typeof stored;
+    const view = buildPlanView({
+      month: DEC,
+      current: JAN,
+      ctx: { ...ctx(), carried: exampleWorld.carried },
+      close: decClose,
+    });
+    const cadeaux = view.groups
+      .flatMap((g) => g.rows)
+      .find((r) => r.line.id === exampleIds.lines.cadeaux);
+    expect(cadeaux?.carried).toBe(3000);
+    if (!cadeaux) throw new Error("no Cadeaux row");
+    const { meta, label } = rowText(cadeaux, { month: DEC, current: JAN });
+    const plain = (t: string) => t.replace(/[\u00a0\u202f]/g, " ");
+    // The row's `redo` marker, and its spoken label (plan.md § Data).
+    expect(meta.icons).toContain("redo");
+    // Seen from janvier 2027, the months carry their year.
+    expect(plain(label)).toBe(
+      "Cadeaux, 150 euros prévus en décembre 2026, dont 30 reportés de novembre 2026.",
+    );
   });
 });

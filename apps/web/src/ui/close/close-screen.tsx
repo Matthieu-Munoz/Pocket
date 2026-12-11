@@ -55,12 +55,15 @@ import {
   closeHref,
   closeTable,
   explanation,
+  focusAfterDue,
   keptOrSentText,
   lateChangeHref,
   leftoverChoiceView,
   remainingNotCounted,
+  reopenedHref,
   returnAfterClose,
   stepsOf,
+  titleFocusRequested,
 } from "./close-view";
 import { LeftoverChoice, type LeftoverSelection } from "./leftover-choice";
 import type { CloseData } from "./load-close";
@@ -111,12 +114,6 @@ export function closeFirstProps(month: OpenData["month"], first: string) {
 
 /** The page's h1: focus goes there after a reopen (the menu that opened it is gone). */
 const titleId = "close-title";
-
-/**
- * Set by the summary's reopen: the steps that replace it put focus on their
- * h1, since the overflow that opened the dialog no longer exists.
- */
-let focusTitleOnMount = false;
 
 /**
  * The page the close was opened from, by the Navigation API's previous
@@ -265,27 +262,30 @@ export function CloseScreen({ data }: { data: OpenData }) {
   // The last due item left step 1 (validated or skipped): its section goes,
   // so focus moves to the next step's heading instead of the page's body.
   const dueCount = preview.unresolved.length;
-  const hadDue = useRef(dueCount > 0);
+  const hadDue = useRef(dueCount);
   useEffect(() => {
-    if (hadDue.current && dueCount === 0) {
-      requestAnimationFrame(() => {
-        if (
-          document.activeElement === null ||
-          document.activeElement === document.body
-        ) {
-          document.getElementById("close-lines")?.focus();
-        }
-      });
-    }
-    hadDue.current = dueCount > 0;
+    const before = hadDue.current;
+    hadDue.current = dueCount;
+    requestAnimationFrame(() => {
+      const target = focusAfterDue(
+        before,
+        dueCount,
+        document.activeElement === null ||
+          document.activeElement === document.body,
+      );
+      if (target) document.getElementById(target)?.focus();
+    });
   }, [dueCount]);
 
-  // Just reopened from the summary: focus on the page's title.
+  // Just reopened from the summary (`?reopened=1`, this month's URL only):
+  // focus on the page's title, then drop the flag so it is read once.
   useEffect(() => {
-    if (!focusTitleOnMount) return;
-    focusTitleOnMount = false;
+    if (!titleFocusRequested(new URLSearchParams(window.location.search))) {
+      return;
+    }
     document.getElementById(titleId)?.focus();
-  }, []);
+    window.history.replaceState(null, "", closeHref(month));
+  }, [month]);
 
   const close = async () => {
     let leftoverChoice: LeftoverChoiceValue | null = null;
@@ -310,8 +310,11 @@ export function CloseScreen({ data }: { data: OpenData }) {
         closeSnackbar(month, result.pendingTransfer?.amount ?? null),
       );
       // Back where the close was opened (Home in most cases), fetched anew:
-      // the close banner is gone (month-close.md § Step 3).
-      router.push(returnAfterClose(previousEntryUrl(), window.location.origin));
+      // the close banner is gone (month-close.md § Step 3). It replaces the
+      // close's entry: Back doesn't land on the closed month's steps.
+      router.replace(
+        returnAfterClose(previousEntryUrl(), window.location.origin),
+      );
       refresh();
     } catch (failure) {
       setClosing(false);
@@ -664,9 +667,9 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
     setReopening(true);
     try {
       await api.reopenMonth({ params: { month } });
-      focusTitleOnMount = true;
       setAsking(false);
-      startTransition(() => router.refresh());
+      // The steps replace the summary and focus their h1 (`?reopened=1`).
+      startTransition(() => router.replace(reopenedHref(month)));
     } catch (failure) {
       snackbar.show(apiErrorMessage(failure), {
         label: CLOSE_TEXT.retry,
