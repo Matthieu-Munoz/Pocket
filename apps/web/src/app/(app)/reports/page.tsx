@@ -84,14 +84,24 @@ async function ReportsContent({
     range,
   );
   // A closed month's bars changed after its close carry edit_calendar.
+  // A closed month's late change is counted in its Hors plan (decision 3),
+  // so that bar carries the mark whenever the month has one.
   const close = liveClose(input.closes, groups.month);
-  const changed = close
+  const changedRows = close
     ? changedAfterClose(
         (await loadWithRules(db, rules, groups.month, today)).transactions,
         close,
         rules,
       )
     : null;
+  const changed = changedRows && {
+    ...changedRows,
+    unplanned:
+      changedRows.unplanned ||
+      input.carried.some(
+        (c) => c.reason === "lateChange" && c.fromMonth === groups.month,
+      ),
+  };
   const groupsView = groupsReport(groups, {
     groups: input.groups,
     lines: input.lines,

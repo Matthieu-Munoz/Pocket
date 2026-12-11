@@ -7,8 +7,11 @@
 //   row counting for the range, read in one query.
 // - GET reports/groups: one month's `spendingByGroup` beside
 //   `plannedByGroup`, and its hors plan (default: the last ended month).
-//   Real figures come from the month's rows, so a closed month's late changes
-//   show on the group or the hors plan they changed (novembre's 12 €).
+//   An open month's real figures come from its rows. A closed month reads
+//   its close's snapshot (Phase 5 plan, wave 5d, decision 3): each group's
+//   real is Σ its lines' `actual` (less what a pot paid), its plan the
+//   snapshot's, and the hors plan the snapshot's plus the late change, as
+//   report 1 counts it (novembre: 2 106,43 € sur 1 663,48 €).
 import "server-only";
 import type { Db } from "@pocket/db";
 import {
@@ -17,8 +20,12 @@ import {
   type CarriedEntry,
   type Cents,
   closePreview,
+  type GroupSpending,
+  type Id,
   type IsoDate,
+  type Line,
   liveClose,
+  type MonthClose,
   type MonthKey,
   monthlyTotals,
   plannedByGroup,
@@ -116,6 +123,13 @@ export async function getGroupsReport(
     if (month < first) throw notFound();
     if (month > current) throw invalid(SCHEMA_MESSAGES.invalidRequest);
     const input = await loadWithRules(tx, rules, month, today);
+    const close = liveClose(input.closes, month);
+    if (close) {
+      return {
+        month,
+        ...closedGroups(close, input.lines, input.groups, input.carried),
+      };
+    }
     const planned = new Map(
       plannedByGroup(input).map((g) => [g.groupId, g.amount]),
     );
@@ -129,4 +143,69 @@ export async function getGroupsReport(
       unplanned: closePreview(input, []).unplanned,
     };
   }, READ);
+}
+
+/**
+ * Report 2 on a closed month, from its snapshot (decision 3). Per group, in
+ * plan order, the groups with a bill or spending line in the snapshot:
+ * real = Σ the lines' `actual`, planned = Σ their `planned` except bills
+ * paid from a pot. The snapshot keeps the part a pot paid only in its bills
+ * total (Σ bill `actual` − `bills`): it comes off the pot-paid bills first,
+ * in plan order, then off the others, so Σ real = `bills` + `spending`. The
+ * hors plan is the snapshot's less Σ the month's `lateChange` entries (a
+ * −12 € late change is 12 € more spent), as `monthlyTotals` counts it.
+ */
+function closedGroups(
+  close: MonthClose,
+  lines: Line[],
+  groups: { id: Id; sortOrder: number }[],
+  carried: CarriedEntry[],
+): { groups: GroupSpending[]; unplanned: Cents } {
+  const s = close.snapshot;
+  const byId = new Map(lines.map((l) => [l.id, l]));
+  const rows = s.lines.flatMap((r) => {
+    const line = byId.get(r.lineId);
+    if (!line || (line.kind !== "bill" && line.kind !== "spending")) return [];
+    return [{ ...r, line, amount: r.actual }];
+  });
+
+  let covered =
+    rows
+      .filter((r) => r.line.kind === "bill")
+      .reduce((a, r) => a + r.actual, 0) - s.bills;
+  const potPaid = (r: (typeof rows)[number]) =>
+    r.line.kind === "bill" && r.line.paidFromPotId !== null;
+  for (const pass of [true, false]) {
+    for (const r of rows) {
+      if (covered <= 0) break;
+      if (r.line.kind !== "bill" || potPaid(r) !== pass) continue;
+      const part = Math.min(covered, Math.max(r.amount, 0));
+      r.amount -= part;
+      covered -= part;
+    }
+  }
+
+  const figures = new Map<Id, GroupSpending>();
+  for (const r of rows) {
+    const g = figures.get(r.line.groupId) ?? {
+      groupId: r.line.groupId,
+      amount: 0,
+      planned: 0,
+    };
+    g.amount += r.amount;
+    if (!potPaid(r)) g.planned += r.planned;
+    figures.set(r.line.groupId, g);
+  }
+  const rank = new Map(
+    [...groups]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((g, i) => [g.id, i]),
+  );
+  const order = (id: Id) => rank.get(id) ?? Number.MAX_SAFE_INTEGER;
+  return {
+    groups: [...figures.values()].sort(
+      (a, b) => order(a.groupId) - order(b.groupId),
+    ),
+    unplanned: s.unplanned - (lateChangeOf(carried, close.month) ?? 0),
+  };
 }

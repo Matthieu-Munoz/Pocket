@@ -132,14 +132,34 @@ describe("GET reports/groups", () => {
     };
   }
 
-  it("novembre: each group's real beside its snapshot's plan (1 663,48 €), hors plan with the late 12 €", async () => {
+  it("novembre, closed: each group's real and plan from its snapshot, hors plan with the late 12 € (2 106,43 € sur 1 663,48 €)", async () => {
     const body = await groups({ month: NOV });
-    expect(body).toEqual(engineFigures(NOV));
+    const snapshot = W.closes.find((c) => c.month === NOV)?.snapshot;
+    expect(body.month).toBe(NOV);
+    // Real and planned from the snapshot's lines, not from today's rows.
+    expect(body.groups).toContainEqual({
+      groupId: X.groups.logement,
+      amount: 85120,
+      planned: 84800,
+    });
+    expect(body.groups).toContainEqual({
+      groupId: X.groups.courses,
+      amount: 14130,
+      planned: 15000,
+    });
+    expect(body.groups.reduce((a, g) => a + g.amount, 0)).toBe(
+      (snapshot?.bills ?? 0) + (snapshot?.spending ?? 0),
+    );
     expect(body.groups.reduce((a, g) => a + g.planned, 0)).toBe(166348);
-    expect(body.groups).toContainEqual(
-      expect.objectContaining({ groupId: X.groups.logement, planned: 84800 }),
+    // The snapshot's hors plan (512,05 €) plus the late 12 €, as report 1.
+    expect(body.unplanned).toBe(51205 + 1200);
+    expect(body.unplanned + body.groups.reduce((a, g) => a + g.amount, 0)).toBe(
+      210643,
     );
     expect(body.groups.map((g) => g.groupId)).not.toContain(X.groups.revenus);
+    // Groups in plan order.
+    expect(body.groups[0]?.groupId).toBe(X.groups.logement);
+    expect(body.groups[1]?.groupId).toBe(X.groups.courses);
   });
 
   it("defaults to the last ended month (novembre)", async () => {
