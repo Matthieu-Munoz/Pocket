@@ -7,7 +7,7 @@ import { NARROW_NBSP } from "../format/money";
 export const UPDATE_COPY = {
   dialogTitle: "Nouvelle version de Pocket",
   dialogBody:
-    "Elle s’installe par-dessus l’actuelle. Tes données restent sur le serveur.",
+    "Elle s’installe par-dessus l’actuelle. Tes données sont conservées.",
   install: "Installer",
   later: "Plus tard",
   upToDate: "À jour",

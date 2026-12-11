@@ -16,7 +16,7 @@ describe("UPDATE_COPY", () => {
     expect(UPDATE_COPY).toEqual({
       dialogTitle: "Nouvelle version de Pocket",
       dialogBody:
-        "Elle s’installe par-dessus l’actuelle. Tes données restent sur le serveur.",
+        "Elle s’installe par-dessus l’actuelle. Tes données sont conservées.",
       install: "Installer",
       later: "Plus tard",
       upToDate: "À jour",

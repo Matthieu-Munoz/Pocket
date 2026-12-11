@@ -286,7 +286,7 @@ describe("UpdateDialog", () => {
     );
     expect(texts(tree)).toEqual([
       "Nouvelle version de Pocket",
-      "Elle s’installe par-dessus l’actuelle. Tes données restent sur le serveur.",
+      "Elle s’installe par-dessus l’actuelle. Tes données sont conservées.",
       "Installer",
       "Plus tard",
     ]);
