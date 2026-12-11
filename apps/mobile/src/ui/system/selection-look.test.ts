@@ -70,6 +70,16 @@ describe("segmentLook", () => {
       content: colors.light.onSurface,
     });
   });
+
+  it("is tonal in dark mode, so the selected segment isn't the loudest thing on Plan (audit P13)", () => {
+    const dark = themeFor("dark");
+    expect(segmentLook(true, false, dark)).toEqual({
+      fill: colors.dark.secondaryContainer,
+      border: colors.dark.outlineVariant,
+      content: colors.dark.onSecondaryContainer,
+    });
+    expect(segmentFocusRing(true, dark)).toBe(colors.dark.onSecondaryContainer);
+  });
 });
 
 describe("checkLook (checkbox and radio)", () => {

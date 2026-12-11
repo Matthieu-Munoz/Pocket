@@ -3,13 +3,23 @@
 // meta with its markers, each right after its words (`metaParts`). The
 // summary stays on one line: whole segments drop (bounds, then mode, then
 // day, then months) until it fits, never an ellipsis. The text and the spoken
-// label come from `@pocket/shared`, as on the web. Read-only in Phase 1: the
-// line editor comes later, so the row isn't a button.
+// label come from `@pocket/shared`, as on the web. The whole row opens the
+// line editor.
+//
+// Audit round (plan.md § Android layout notes, P4 and S3): `row.groupName`,
+// the row stands for a one-line group, so it shows the group's name (its
+// line named first in the meta when the names differ) and a long-press
+// opens the editor's menu; `row.notDue`, a yearly line listed in a month it
+// isn't due, its amount slot reading _29,99 € · en mars_ in pencil.
 import {
+  formatMoney,
   type Group,
   type InstalmentView,
+  type LineRowOptions,
   lineMeta,
   maxDrop,
+  metaParts,
+  notDueAmountText,
   type PlannedLine,
   type ScheduleContext,
   spokenLineLabel,
@@ -31,7 +41,6 @@ import { Icon, type SymbolName } from "../system/Icon";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { GroupAvatar } from "./GroupAvatar";
-import { metaParts } from "./meta-parts";
 
 export function PlanLineRow({
   planned,
@@ -39,6 +48,8 @@ export function PlanLineRow({
   options,
   divider,
   onPress,
+  onLongPress,
+  row,
   instalment = null,
 }: {
   planned: PlannedLine;
@@ -53,10 +64,14 @@ export function PlanLineRow({
   divider: boolean;
   /** Opens the line editor (the whole row is the button). */
   onPress?: () => void;
+  /** A one-line group's row: the editor's menu, with its _Groupe_ section (P4). */
+  onLongPress?: () => void;
+  /** A one-line group's row (`groupName`), a line not due this month (`notDue`). */
+  row?: LineRowOptions;
 }) {
   const theme = useTheme();
   const { fontScale, width } = useWindowDimensions();
-  const meta = lineMeta(planned, options);
+  const meta = lineMeta(planned, options, row);
   // Reset the fitting whenever the text or the width changes.
   const fitKey = `${meta.text}|${width}|${fontScale}`;
   const [fit, setFit] = useState({ key: fitKey, drop: 0 });
@@ -70,13 +85,22 @@ export function PlanLineRow({
 
   const muted = theme.colors.onSurfaceVariant;
   const stacked = stacksAt(fontScale);
-  const amount = (
-    <MoneyText
-      cents={planned.planned + planned.carried}
-      kind="planned"
-      amountStyle="body"
-    />
+  const cents = planned.planned + planned.carried;
+  const money = <MoneyText cents={cents} kind="planned" amountStyle="body" />;
+  // Not due: _29,99 € · en mars_, the month in the pencil's words.
+  const amount = row?.notDue ? (
+    <View style={styles.notDue}>
+      {money}
+      <Text style={[textStyle("bodyMedium"), { color: theme.pocket.pencil }]}>
+        {notDueAmountText(cents, row.notDue.dueMonth).slice(
+          formatMoney(cents).length,
+        )}
+      </Text>
+    </View>
+  ) : (
+    money
   );
+  const spoken = spokenLineLabel(planned, options, row);
 
   return (
     <Pressable
@@ -84,11 +108,12 @@ export function PlanLineRow({
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={
         instalment
-          ? `${spokenLineLabel(planned, options).replace(/\.$/, "")}, ${instalment.title}.`
-          : spokenLineLabel(planned, options)
+          ? `${spoken.replace(/\.$/, "")}, ${instalment.title}.`
+          : spoken
       }
       disabled={!onPress}
       onPress={onPress}
+      onLongPress={onLongPress}
       android_ripple={
         onPress
           ? {
@@ -111,7 +136,7 @@ export function PlanLineRow({
               { color: theme.colors.onSurface },
             ]}
           >
-            {planned.line.name}
+            {row?.groupName ?? planned.line.name}
           </Text>
           {stacked ? null : amount}
         </View>
@@ -183,6 +208,7 @@ const styles = StyleSheet.create({
     gap: space[4],
   },
   name: { flexShrink: 1 },
+  notDue: { flexDirection: "row", alignItems: "baseline", flexShrink: 0 },
   metaRow: { flexDirection: "row", alignItems: "center" },
   meta: { flexShrink: 1 },
   metaIcon: { marginLeft: space[1] },

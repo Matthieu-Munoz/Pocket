@@ -17,9 +17,12 @@ import {
   type MonthStartRule,
   type MonthSummary,
   monthOf,
+  notDueLines,
+  type PlanBand,
   type PlanContext,
   type PlannedLine,
   type PlanSummary,
+  planBands,
   planFor,
   planSummary,
   snapshotPlanned,
@@ -149,16 +152,43 @@ export function monthBounds(
   return { current, first, last: addMonths(current, 12) };
 }
 
+/**
+ * One row of a group in Plan: a line planned this month, or a yearly line
+ * not due this month (`notDue`, S3), still listed with the amount it plans
+ * in `dueMonth` (its `planned`), counted in no total.
+ */
+export type PlanRow = {
+  planned: PlannedLine;
+  notDue: { dueMonth: MonthKey } | null;
+};
+
 export type GroupSection = {
   group: Group;
   /** Σ planned + carried of its lines this month (the header's figure). */
   total: Cents;
+  /** The lines planned this month (they make the total). */
   lines: PlannedLine[];
+  /**
+   * What the group lists, in line order: its planned lines and its yearly
+   * lines not due this month. One row: the group is that row, no header (P4).
+   */
+  rows: PlanRow[];
+};
+
+/** A band of Plan (P2): its kind, its subtotal and its groups in the owner's order. */
+export type BandSection = Omit<PlanBand, "groupIds"> & {
+  sections: GroupSection[];
 };
 
 export type PlanView = {
   summary: PlanSummary;
+  /** Every group shown, in the owner's order. */
   sections: GroupSection[];
+  /**
+   * The same groups banded by kind (_Revenus_, _Charges_, _Épargne_,
+   * _Dépenses courantes_), each band's subtotal adding up to the receipt.
+   */
+  bands: BandSection[];
   /** No groups and no lines at all: _Ton plan est vide_. */
   empty: boolean;
   /**
@@ -288,6 +318,19 @@ export function planView(
     list.push(p);
     byGroup.set(p.line.groupId, list);
   }
+  // Yearly lines not due this month stay listed (S3), counted nowhere.
+  const listed = new Set(shown.map((p) => p.line.id));
+  const notDueByGroup = new Map<string, PlanRow[]>();
+  for (const n of notDueLines(ctx.lines, month, ctx)) {
+    const line = ctx.lines.find((l) => l.id === n.lineId);
+    if (!line || listed.has(line.id)) continue;
+    const list = notDueByGroup.get(line.groupId) ?? [];
+    list.push({
+      planned: { ...notPlanned(line, month), planned: n.amount },
+      notDue: { dueMonth: n.dueMonth },
+    });
+    notDueByGroup.set(line.groupId, list);
+  }
   const groupsWithActiveLines = new Set(
     ctx.lines.filter((l) => l.archivedAt === null).map((l) => l.groupId),
   );
@@ -295,18 +338,32 @@ export function planView(
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .flatMap((group): GroupSection[] => {
       const lines = byGroup.get(group.id) ?? [];
+      const rows: PlanRow[] = [
+        ...lines.map((planned) => ({ planned, notDue: null })),
+        ...(notDueByGroup.get(group.id) ?? []),
+      ].sort((a, b) => a.planned.line.sortOrder - b.planned.line.sortOrder);
       const emptyGroup =
         group.archivedAt === null && !groupsWithActiveLines.has(group.id);
-      if (lines.length === 0 && !emptyGroup) return [];
+      if (rows.length === 0 && !emptyGroup) return [];
       const total = lines.reduce((sum, p) => sum + p.planned + p.carried, 0);
-      return [{ group, total, lines }];
+      return [{ group, total, lines, rows }];
     });
+  const byId = new Map(sections.map((s) => [s.group.id as string, s]));
+  const bands = planBands({
+    groups: sections.map((s) => s.group),
+    lines: ctx.lines,
+    planned,
+  }).map(({ groupIds, ...band }) => ({
+    ...band,
+    sections: groupIds.flatMap((id) => byId.get(id) ?? []),
+  }));
   const empty =
     !ctx.groups.some((g) => g.archivedAt === null) &&
     !ctx.lines.some((l) => l.archivedAt === null);
   return {
     summary: planSummary(planned),
     sections,
+    bands,
     empty,
     notStarted:
       from === null

@@ -1,14 +1,18 @@
 // The Plan tab (plan.md § Android layout: lines; bars spec § Header,
 // Activité and Plan). The header: the title row with `autorenew` and
-// `more_vert`, collapsing on scroll, over the sticky month strip. Then the
-// month's summary figures, then the groups with their totals and their
-// lines. A line opens its editor; each group ends with _Ajouter une ligne_
-// and has its own overflow (_Modifier le groupe_, _Ajouter une ligne_,
-// _Archiver le groupe_, _Supprimer_ when it holds no line); the bar's
-// overflow has _Nouvelle ligne_ and _Nouveau groupe_, then _Lignes
-// archivées_ (`/plan/archived`). Offline, Plan is read
-// only: write controls answer with _Pas de connexion. Le plan se modifie en
-// ligne._ While setup is unfinished, _Reprendre les premiers pas_ sits above
+// `more_vert`, collapsing on scroll, over the sticky month strip, its range
+// line ending with the sync status (_· hors ligne_ offline, P14). Then the
+// month's receipt (P1), then the bands by kind with their subtotals (P2),
+// each group in its own container (P6) with its total and its rows, a yearly
+// line not due this month among them (S3). A group with one row is that row,
+// no header (P4). A line opens its editor; each group ends with the quiet
+// _Ajouter une ligne_ and a group header has its own overflow (_Modifier le
+// groupe_, _Ajouter une ligne_, _Archiver le groupe_, _Supprimer_ when it
+// holds no line); the bar's overflow has _Nouvelle ligne_ and _Nouveau
+// groupe_, then _Lignes archivées_ (`/plan/archived`). Offline, Plan is read
+// only: the adds are disabled and the other write controls answer with _Pas
+// de connexion. Le plan se modifie en ligne._ While setup is unfinished,
+// _Reprendre les premiers pas_ sits above
 // the groups (Home takes it over later). The bar's `autorenew` opens
 // _Abonnements_. The segment _Lignes | À venir_ is the content's first row
 // (`PlanViewSegment`; the route shows `AheadScreen` for `?view=ahead`). Pull
@@ -33,9 +37,9 @@ import {
   monthSwitcherText,
   monthWords,
 } from "@pocket/shared";
-import { motion, size, space } from "@pocket/tokens";
+import { corner, motion, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   type EntryAnimationsValues,
@@ -75,6 +79,7 @@ import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { ArrivalScope, Arrive } from "./Arrival";
 import { ARCHIVED_LINES_COPY } from "./archived-lines";
+import { BandHeader } from "./BandHeader";
 import {
   firstArrival,
   monthDirection,
@@ -92,6 +97,7 @@ import { groupArchiveAsk, groupDeletable } from "./plan-actions";
 import { archiveGroupTitle } from "./plan-copy";
 import {
   buildPlanContext,
+  type GroupSection,
   type MonthBounds,
   monthBounds,
   type PlanSource,
@@ -252,6 +258,7 @@ export function PlanScreen() {
                 bounds,
                 closed,
                 onChange: setPicked,
+                sync: data,
               }}
             />
           ) : undefined
@@ -422,12 +429,14 @@ function PlanContent({
   layout: PlanLayoutEvents;
 }) {
   const reduced = useReducedMotion();
+  const theme = useTheme();
   // Back from À venir: the lines come in from the left (shared axis X), and
   // that slide plays alone: no first arrival with it.
   const [switched] = useState(takeViewSwitch);
   const [viewEnter] = useState(() => viewEntering(switched, reduced));
   const { data } = useLocalData();
   const guard = useGuard();
+  const online = useOnline();
   const snackbar = useSnackbar();
   const ctx = useMemo(() => buildPlanContext(source, today), [source, today]);
   const [revealed, setRevealed] = useState<MonthKey | null>(null);
@@ -576,7 +585,7 @@ function PlanContent({
   };
   const options = { month, current: bounds.current };
   // Older than the cache and no server summary (offline): _Disponible en ligne_.
-  const online = needsOnline && serverSummary === null;
+  const onlineOnly = needsOnline && serverSummary === null;
   const text = monthSwitcherText(month, today, ctx.rules, { menu: false });
   const footer =
     text.isFuture && view.notStarted && revealed !== month
@@ -586,14 +595,137 @@ function PlanContent({
         )
       : null;
 
-  // Arrival order, top to bottom: figures (1), then the headers and rows as
-  // they show.
+  // Arrival order, top to bottom: figures (1), then the bands, the headers
+  // and rows as they show.
   const order = new Map<string, number>();
-  for (const section of view.sections) {
-    order.set(section.group.id, order.size + 2);
-    if (collapsed.has(section.group.id)) continue;
-    for (const p of section.lines) order.set(p.line.id, order.size + 2);
+  for (const band of view.bands) {
+    order.set(band.kind, order.size + 2);
+    for (const section of band.sections) {
+      order.set(section.group.id, order.size + 2);
+      if (section.rows.length > 1 && collapsed.has(section.group.id)) continue;
+      for (const r of section.rows)
+        order.set(r.planned.line.id, order.size + 2);
+    }
   }
+  const openLine = (id: string) =>
+    router.push({ pathname: "/plan/line/[id]", params: { id } });
+  const addButton = (section: GroupSection) =>
+    section.group.archivedAt === null ? (
+      <View
+        style={section.rows.length > 0 ? styles.addLine : styles.addLineEmpty}
+      >
+        <Button
+          variant="text"
+          tone="muted"
+          icon="add"
+          label={PLAN_COPY.addLine}
+          accessibilityLabel={addLineIn(section.group.name)}
+          disabled={!online}
+          onPress={() => newLine(section.group.id)}
+        />
+      </View>
+    ) : null;
+  const rowOf = (
+    section: GroupSection,
+    r: GroupSection["rows"][number],
+    j: number,
+  ) => (
+    <Arrive key={r.planned.line.id} index={order.get(r.planned.line.id) ?? 0}>
+      <PlanLineRow
+        planned={r.planned}
+        group={section.group}
+        options={options}
+        row={r.notDue ? { notDue: r.notDue } : undefined}
+        instalment={
+          data && !r.notDue
+            ? instalmentViewOf(r.planned.line, data, today, "compact")
+            : null
+        }
+        divider={j < section.rows.length - 1}
+        onPress={() => openLine(r.planned.line.id)}
+      />
+    </Arrive>
+  );
+  const sectionOf = (section: GroupSection) => {
+    const [only] = section.rows;
+    // One row: the group is that row, no header, no chevron (P4).
+    if (only && section.rows.length === 1)
+      return (
+        <Animated.View
+          key={section.group.id}
+          layout={reduced ? undefined : GROUPS_MOVE}
+          onLayout={(e) =>
+            layout.header(month, section.group.id, e.nativeEvent.layout.y)
+          }
+          style={[
+            styles.container,
+            { backgroundColor: theme.colors.surfaceContainerLow },
+          ]}
+        >
+          <Arrive index={order.get(section.group.id) ?? 0}>
+            <PlanLineRow
+              planned={only.planned}
+              group={section.group}
+              options={options}
+              row={{
+                groupName: section.group.name,
+                ...(only.notDue ? { notDue: only.notDue } : {}),
+              }}
+              instalment={
+                data && !only.notDue
+                  ? instalmentViewOf(only.planned.line, data, today, "compact")
+                  : null
+              }
+              divider={false}
+              onPress={() => openLine(only.planned.line.id)}
+            />
+          </Arrive>
+          {addButton(section)}
+        </Animated.View>
+      );
+    const expanded = !collapsed.has(section.group.id);
+    return (
+      <Animated.View
+        key={section.group.id}
+        layout={reduced ? undefined : GROUPS_MOVE}
+        onLayout={(e) =>
+          layout.header(month, section.group.id, e.nativeEvent.layout.y)
+        }
+        style={[
+          styles.container,
+          { backgroundColor: theme.colors.surfaceContainerLow },
+        ]}
+      >
+        <Arrive index={order.get(section.group.id) ?? 0}>
+          <GroupHeader
+            section={section}
+            expanded={expanded}
+            onToggle={() => toggle(section.group.id)}
+            trailing={
+              section.group.archivedAt === null ? (
+                <GroupMenuButton
+                  group={section.group}
+                  items={groupMenu(section.group)}
+                />
+              ) : null
+            }
+          />
+        </Arrive>
+        {expanded ? (
+          <Animated.View
+            entering={opened === section.group.id ? ROWS_IN : undefined}
+            exiting={ROWS_OUT}
+          >
+            {section.rows.length === 0 ? (
+              <EmptyGroup text={PLAN_COPY.emptyGroup} />
+            ) : null}
+            {section.rows.map((r, j) => rowOf(section, r, j))}
+            {addButton(section)}
+          </Animated.View>
+        ) : null}
+      </Animated.View>
+    );
+  };
   return (
     <Refreshable>
       <ScreenScrollView
@@ -633,7 +765,7 @@ function PlanContent({
                   />
                 </View>
               ) : null}
-              {online ? (
+              {onlineOnly ? (
                 <Arrive index={1}>
                   <EmptyState variant="section" title={PLAN_COPY.onlineOnly} />
                 </Arrive>
@@ -647,96 +779,14 @@ function PlanContent({
                   />
                 </Arrive>
               )}
-              {(online ? [] : view.sections).map((section) => {
-                const expanded = !collapsed.has(section.group.id);
-                return (
-                  <Animated.View
-                    key={section.group.id}
-                    layout={reduced ? undefined : GROUPS_MOVE}
-                    onLayout={(e) =>
-                      layout.header(
-                        month,
-                        section.group.id,
-                        e.nativeEvent.layout.y,
-                      )
-                    }
-                  >
-                    <Arrive index={order.get(section.group.id) ?? 0}>
-                      <GroupHeader
-                        section={section}
-                        expanded={expanded}
-                        onToggle={() => toggle(section.group.id)}
-                        trailing={
-                          section.group.archivedAt === null ? (
-                            <GroupMenuButton
-                              group={section.group}
-                              items={groupMenu(section.group)}
-                            />
-                          ) : null
-                        }
-                      />
-                    </Arrive>
-                    {expanded ? (
-                      <Animated.View
-                        entering={
-                          opened === section.group.id ? ROWS_IN : undefined
-                        }
-                        exiting={ROWS_OUT}
-                      >
-                        {section.lines.length === 0 ? (
-                          <EmptyGroup text={PLAN_COPY.emptyGroup} />
-                        ) : null}
-                        {section.lines.map((p, j) => (
-                          <Arrive
-                            key={p.line.id}
-                            index={order.get(p.line.id) ?? 0}
-                          >
-                            <PlanLineRow
-                              planned={p}
-                              group={section.group}
-                              options={options}
-                              instalment={
-                                data
-                                  ? instalmentViewOf(
-                                      p.line,
-                                      data,
-                                      today,
-                                      "compact",
-                                    )
-                                  : null
-                              }
-                              divider={j < section.lines.length - 1}
-                              onPress={() =>
-                                router.push({
-                                  pathname: "/plan/line/[id]",
-                                  params: { id: p.line.id },
-                                })
-                              }
-                            />
-                          </Arrive>
-                        ))}
-                        {section.group.archivedAt === null ? (
-                          <View
-                            style={
-                              section.lines.length > 0
-                                ? styles.addLine
-                                : styles.addLineEmpty
-                            }
-                          >
-                            <Button
-                              variant="text"
-                              icon="add"
-                              label={PLAN_COPY.addLine}
-                              accessibilityLabel={addLineIn(section.group.name)}
-                              onPress={guard(() => newLine(section.group.id))}
-                            />
-                          </View>
-                        ) : null}
-                      </Animated.View>
-                    ) : null}
-                  </Animated.View>
-                );
-              })}
+              {(onlineOnly ? [] : view.bands).map((band) => (
+                <Fragment key={band.kind}>
+                  <Arrive index={order.get(band.kind) ?? 0}>
+                    <BandHeader kind={band.kind} subtotal={band.subtotal} />
+                  </Arrive>
+                  {band.sections.map(sectionOf)}
+                </Fragment>
+              ))}
               {footer ? (
                 <View style={styles.footer}>
                   <Button
@@ -828,6 +878,14 @@ const styles = StyleSheet.create({
   },
   groupMenu: { top: size.touchTarget, right: 0, width: size.touchTarget },
   dialogHost: { position: "absolute", width: 1, height: 1 },
+  // Each group in its own container (P6): `surfaceContainerLow`,
+  // `corner.large`, `space.3` between containers (and under a band's name).
+  container: {
+    marginHorizontal: space[2],
+    marginTop: space[3],
+    borderRadius: corner.large,
+    overflow: "hidden",
+  },
   // The icon on the line names (16 + 40 + 16), or on the group name
   // (16 + 24 + 8) with no lines; the button's 16dp padding before it.
   addLine: {

@@ -3,7 +3,8 @@
 // turning 180° when expanded (`spring.spatial.fast`; reduced motion: it
 // swaps without turning). A heading that is also the expand / collapse
 // control; its expanded state is the control's own, not part of the label.
-// `space.8` above every header, the first included (it starts a section).
+// It opens its group's container (P6: `surfaceContainerLow`, `corner.large`),
+// so it has no margin of its own: the containers and the bands space Plan.
 import { motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -106,19 +107,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minHeight: size.touchTarget,
     paddingHorizontal: space[4],
-    marginTop: space[8],
-    marginBottom: space[2],
     gap: space[2],
   },
   name: { flex: 1 },
   withTrailing: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: space[8],
-    marginBottom: space[2],
     paddingEnd: space[1],
   },
-  flush: { marginTop: 0, marginBottom: 0, paddingEnd: 0 },
+  flush: { paddingEnd: 0 },
   // Avatar 24 + space.2: the name's edge.
   empty: {
     paddingLeft: space[4] + size.avatarChip + space[2],

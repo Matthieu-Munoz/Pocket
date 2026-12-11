@@ -2,7 +2,6 @@
 // "defaults to the group the editor was opened from"; owner round, Settled
 // point 4).
 import type { Group } from "@pocket/shared";
-import { space } from "@pocket/tokens";
 
 /**
  * The group named by `/plan/line/new?group=<id>` when it is active; else
@@ -22,18 +21,13 @@ export function newLineGroup(
 export type GroupHeaderTop = { groupId: string; y: number };
 
 /**
- * The space between a group's section top and its header row: GroupHeader's
- * `space.8` above every header (pocket-components § Group header). Plan
- * measures the section, so the row sits this much lower.
- */
-export const GROUP_HEADER_GAP = space[8];
-
-/**
  * A group header row's top in the scroll content: the month's view top + the
- * section's y in it + the gap above the row.
+ * section's y in it. The section is the group's container (P6), which starts
+ * with its header row (or its one-line row); the space between groups and
+ * above a band's name sits outside it.
  */
 export function headerTop(monthTop: number, sectionY: number): number {
-  return monthTop + sectionY + GROUP_HEADER_GAP;
+  return monthTop + sectionY;
 }
 
 /**

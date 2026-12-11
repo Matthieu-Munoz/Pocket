@@ -23,6 +23,8 @@ const planned = (l: Line, extra: Partial<PlannedLine> = {}): PlannedLine => ({
   ...extra,
 });
 
+const row = (p: PlannedLine) => ({ planned: p, notDue: null });
+
 describe("groupLabel (Group header § Accessibility)", () => {
   it("names the group, its line count and its planned total", () => {
     const logement = group(X.groups.logement);
@@ -30,12 +32,28 @@ describe("groupLabel (Group header § Accessibility)", () => {
       groupLabel({
         group: logement,
         total: 84800,
-        lines: [
-          planned(line(X.lines.loyer)),
-          planned(line(X.lines.electricite)),
+        rows: [
+          row(planned(line(X.lines.loyer))),
+          row(planned(line(X.lines.electricite))),
         ],
       }),
     ).toBe("Logement, 2 lignes, 848 euros prévus.");
+  });
+
+  it("counts a yearly line not due this month among the lines (S3)", () => {
+    expect(
+      groupLabel({
+        group: group(X.groups.transport),
+        total: 8000,
+        rows: [
+          {
+            planned: planned(line(X.lines.assuranceAuto)),
+            notDue: { dueMonth: m("2027-07") },
+          },
+          row(planned(line(X.lines.carburant))),
+        ],
+      }),
+    ).toBe("Transport, 2 lignes, 80 euros prévus.");
   });
 
   it("says 1 ligne, and 0 euro for an empty group", () => {
@@ -44,10 +62,10 @@ describe("groupLabel (Group header § Accessibility)", () => {
       groupLabel({
         group: courses,
         total: 15500,
-        lines: [planned(line(X.lines.courses), { planned: 15500 })],
+        rows: [row(planned(line(X.lines.courses), { planned: 15500 }))],
       }),
     ).toBe("Courses, 1 ligne, 155 euros prévus.");
-    expect(groupLabel({ group: courses, total: 0, lines: [] })).toBe(
+    expect(groupLabel({ group: courses, total: 0, rows: [] })).toBe(
       "Courses, 0 ligne, 0 euro prévu.",
     );
   });
