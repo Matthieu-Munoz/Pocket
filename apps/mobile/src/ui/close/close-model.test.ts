@@ -375,6 +375,14 @@ describe("leftoverView (step 3)", () => {
     expect(plain(potAfterText({ ...voyage, balance: 167360 }, 12640))).toBe(
       "Voyage : 1 800,00 € sur 3 000 €",
     );
+    // The seed on 10 December: 180 € still to take back from Voyage. The
+    // line is its balance after the move, as on the pot tile, not what it
+    // can still cover (the web's figure until the Phase 5 gate).
+    expect(
+      plain(
+        potAfterText({ ...voyage, balance: 392400, owedBack: 18000 }, 12640),
+      ),
+    ).toBe("Voyage : 4 050,40 € sur 3 000 €");
     expect(
       potAfterText(
         pots().find((p) => p.id === ids.pots.epargneGenerale) ?? voyage,

@@ -142,6 +142,30 @@ test("report 1: juillet to décembre, to the cent of reports.md", async ({
   );
 
   await expectAccessible(page, "Rapports");
+
+  // Compact: report 1 is one row per month with its four figures, all in
+  // the viewport (nothing scrolls sideways), and still accessible.
+  await page.setViewportSize({ width: 375, height: 812 });
+  const compact = monthly.getByRole("listitem").filter({ hasText: /^Juillet/ });
+  await expect(compact).toBeVisible();
+  for (const figure of ["2 580,00 €", "2 140,00 €", "440,00 €", "140,00 €"]) {
+    await expect(compact.getByText(figure, { exact: true })).toBeInViewport({
+      ratio: 1,
+    });
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await expectAccessible(page, "Rapports, compact");
+  // Medium's narrowest: the table, whole.
+  await page.setViewportSize({ width: 600, height: 900 });
+  const table = monthly.getByRole("table");
+  await expect(table).toBeInViewport({ ratio: 1 });
+  await expectAccessible(page, "Rapports, medium");
+  await page.setViewportSize({ width: 1280, height: 900 });
+
   await shoot(page, "reports");
 
   // 12 mois: still juillet first (no month before Pocket's first).

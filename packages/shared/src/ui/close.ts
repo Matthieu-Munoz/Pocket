@@ -164,6 +164,22 @@ export function partialCoverText(
   return `La poche ${potName} couvre ${formatMoney(Math.abs(covered))}, les ${formatMoney(Math.abs(rest))} restants sont gardés pour ${nextMonthName(closedMonth)}.`;
 }
 
+/**
+ * Step 3's pot line, a pot with a target after the leftover moves into it:
+ * _Voyage : 1 800,00 € sur 3 000 €_ (1 673,60 € before, + 126,40 €). Its
+ * balance after the move (month-close.md step 3), as on the pot tile's
+ * target line (accounts.md: pot balance ÷ target), so what it owes back
+ * still counts. Null without a target.
+ */
+export function potAfterMoveText(
+  pot: { name: string; balance: number; targetAmount: number | null },
+  amount: number,
+): string | null {
+  if (pot.targetAmount === null) return null;
+  const after = (pot.balance + amount) as Cents;
+  return `${pot.name}${NBSP}: ${formatMoney(after, { centsMode: "always" })} sur ${formatMoney(pot.targetAmount as Cents)}`;
+}
+
 /** Months close in order: _Clôture d’abord octobre._ */
 export function closeFirstText(month: MonthKey): string {
   return `Clôture d’abord ${monthOnly(month)}.`;

@@ -24,6 +24,7 @@ import {
   NBSP,
   type PendingTransfer,
   partialCoverText,
+  potAfterMoveText,
   rolloverCarryText,
   type SnapshotLine,
   snapshotPlanned,
@@ -193,6 +194,8 @@ export { remainingNotCounted };
 export type ClosePot = {
   id: Id;
   name: string;
+  /** What it holds, owed back included (step 3's line after the move). */
+  balance: Cents;
   /** `potAvailable`: what it holds, less what it owes back. */
   available: Cents;
   targetAmount: Cents | null;
@@ -279,9 +282,7 @@ export function leftoverChoiceView(input: {
     options,
     pots,
     potLine: (pot) => {
-      if (amount > 0 && pot.targetAmount !== null) {
-        return `${pot.name}${NBSP}: ${formatMoney(pot.available + amount, ALWAYS)} sur ${formatMoney(pot.targetAmount)}`;
-      }
+      if (amount > 0) return potAfterMoveText(pot, amount);
       if (amount < 0 && pot.available < -amount) {
         return partialCoverText(
           pot.name,

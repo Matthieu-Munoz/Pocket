@@ -35,6 +35,7 @@ const today = "2026-12-05" as IsoDate;
 const voyage: ClosePot = {
   id: exampleIds.pots.voyage as Id,
   name: "Voyage",
+  balance: 167360 as Cents,
   available: 167360 as Cents,
   targetAmount: 300000 as Cents,
 };

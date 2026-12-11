@@ -19,6 +19,7 @@ import {
   milestoneText,
   monthToClose,
   partialCoverText,
+  potAfterMoveText,
   reopenFirstText,
   rolloverCarryText,
   snapshotPlanned,
@@ -371,6 +372,23 @@ describe("refusals and the short pot (owner-approved 10 December)", () => {
     expect(partialCoverText("Voyage", 10000, 5000, M("2026-11"))).toBe(
       `La poche Voyage couvre 100${NB}€, les 50${NB}€ restants sont gardés pour décembre.`,
     );
+  });
+
+  it("a pot with a target after the move: its balance, owed back or not (month-close.md step 3)", () => {
+    const voyage = { name: "Voyage", targetAmount: 300000 };
+    expect(potAfterMoveText({ ...voyage, balance: 167360 }, 12640)).toBe(
+      `Voyage${NB}: 1${NNB}800,00${NB}€ sur 3${NNB}000${NB}€`,
+    );
+    // The seed on 10 December: 3 924 € in Voyage, 180 € of it to take back.
+    expect(potAfterMoveText({ ...voyage, balance: 392400 }, 12640)).toBe(
+      `Voyage${NB}: 4${NNB}050,40${NB}€ sur 3${NNB}000${NB}€`,
+    );
+    expect(
+      potAfterMoveText(
+        { name: "Épargne générale", targetAmount: null, balance: 100000 },
+        12640,
+      ),
+    ).toBeNull();
   });
 });
 
