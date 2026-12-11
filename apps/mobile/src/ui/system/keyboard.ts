@@ -4,7 +4,7 @@
 //
 // Edge to edge, the keyboard's height covers the navigation bar: with the
 // keyboard up, it takes the place of the bottom inset, never both.
-import { space } from "@pocket/tokens";
+import { space, type } from "@pocket/tokens";
 
 /** A pinned bar's height and the bottom inset it pads for. */
 type Bar = { bar: number; bottom: number };
@@ -12,10 +12,24 @@ type Bar = { bar: number; bottom: number };
 /**
  * How far above the keyboard a screen's focused field ends: `space.4`, above
  * the pinned bar when the screen has one. The bar rides on the keyboard with
- * its bottom inset behind it, so only the rest of the bar counts.
+ * its bottom inset behind it, so only the rest of the bar counts. `below`:
+ * room for the line under the field (supportingRoom), which the keyboard
+ * aware scroll view doesn't see (round 2 item 4, _du mois_ under the bar).
  */
-export function fieldClearance({ bar, bottom }: Bar): number {
-  return space[4] + Math.max(0, bar - bottom);
+export function fieldClearance({
+  bar,
+  bottom,
+  below = 0,
+}: Bar & { below?: number }): number {
+  return space[4] + below + Math.max(0, bar - bottom);
+}
+
+/**
+ * The line under a field (supporting text or error, FieldFrame): `space.1`
+ * and one bodySmall line at the font scale.
+ */
+export function supportingRoom(fontScale: number): number {
+  return space[1] + type.bodySmall.lineHeight * fontScale;
 }
 
 /**
