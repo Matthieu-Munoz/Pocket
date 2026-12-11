@@ -111,8 +111,7 @@ describe("the check-in on the phone equals the server's (example week)", () => {
     }
   });
 
-  // on after engine-checkin merges
-  it.skip("same figures: 189,00 € spent, Courses 34,50 € of 35 €, two hors plan, Netflix and Prêt étudiant next week, 765,75 € left, 33,29 € a day", () => {
+  it("same figures: 189,00 € spent, Courses 34,50 € of 35 €, two hors plan, Netflix and Prêt étudiant next week, 765,75 € left, 33,29 € a day", () => {
     const server = weekReview(
       buildMonthInput(world, DEC),
       weekOf(SUNDAY),

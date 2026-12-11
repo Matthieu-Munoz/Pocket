@@ -92,8 +92,7 @@ beforeEach(async () => {
   );
 });
 
-// on after engine-checkin merges
-it.skip("the example week: 189,00 €, Courses 34,50 € sur 35 €, two hors plan, next week, the balance, the month", async () => {
+it("the example week: 189,00 €, Courses 34,50 € sur 35 €, two hors plan, next week, the balance, the month", async () => {
   const review = await getCheckIn(t.db, { week: today }, { today });
   expect(review.week).toEqual({ start: "2026-12-07", end: "2026-12-13" });
   expect(review.spent).toBe(18900);
@@ -130,8 +129,7 @@ it.skip("the example week: 189,00 €, Courses 34,50 € sur 35 €, two hors pl
   expect(review.doneAt).toBeNull();
 });
 
-// on after engine-checkin merges
-it.skip("Home's banner on Sunday 19:05 carries the week's 189,00 €; gone once done", async () => {
+it("Home's banner on Sunday 19:05 carries the week's 189,00 €; gone once done", async () => {
   const now = new Date("2026-12-13T18:05:00.000Z");
   const summary = await getMonthSummary(t.db, "2026-12" as MonthKey, today, {
     now,
