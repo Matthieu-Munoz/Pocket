@@ -1,0 +1,156 @@
+// Plan's bands by kind and the yearly lines it keeps listed when they aren't
+// due (plan.md § Android layout notes, § Data, § Accessibility; visual
+// hierarchy audit P2 and S3, audit round lane shared-views). Once for both
+// apps, from domain values only (no loader, no fetch), so a local store can
+// feed it unchanged. Pure: no clock, no React.
+//
+// Rules settled in the audit round's Decisions:
+// - A group's band is the kind of its first active line in line order
+//   (`sortOrder`, the same every month), so a group never jumps between bands
+//   from one month to the next. A group with no active line sits in
+//   _Dépenses courantes_, the default kind of a new line.
+// - Each line counts in its own kind's subtotal with `planSummary`'s rule (a
+//   bill paid from a pot stays out of _Charges_), so the bands always add up
+//   to the receipt, even when a group's own total differs from its band's
+//   share.
+// - A band with no group is left out, unless a line of its kind sits in a
+//   group of another band: its subtotal still shows (with no group under it),
+//   or the bands wouldn't add up to _Dépenses prévues_.
+import type { Group } from "../domain/groups";
+import type { Line, LineKind } from "../domain/lines";
+import type { Cents, Id, MonthKey } from "../domain/primitives";
+import { parseMonthKey } from "../domain/primitives";
+import { addMonths } from "../engine/calendar";
+import { occursIn, plannedAmount } from "../engine/schedule";
+import type { PlanContext, PlannedLine, PlanSummary } from "../engine/types";
+import { monthName } from "../format/dates";
+import { formatMoney, spokenMoney } from "../format/money";
+
+/** The bands in the order of the receipt's terms. */
+export const PLAN_BAND_ORDER: readonly LineKind[] = [
+  "income",
+  "bill",
+  "savings",
+  "spending",
+];
+
+/** 09-content § Glossary: the bands' titles (h2). */
+export const PLAN_BAND_TITLES: Record<LineKind, string> = {
+  income: "Revenus",
+  bill: "Charges",
+  savings: "Épargne",
+  spending: "Dépenses courantes",
+};
+
+export type PlanBand = {
+  kind: LineKind;
+  /** Σ this kind's lines planned this month (carry included), `planSummary`'s rule. */
+  subtotal: Cents;
+  /** The groups placed in this band, in the owner's order. */
+  groupIds: Id[];
+};
+
+/** The kind a group is banded by: its first active line's, else spending. */
+function bandOf(groupId: Id, lines: readonly Line[]): LineKind {
+  const first = lines
+    .filter((l) => l.groupId === groupId && l.archivedAt === null)
+    .sort((a, b) => a.sortOrder - b.sortOrder)[0];
+  return first?.kind ?? "spending";
+}
+
+/** Whether a planned line counts in the receipt (`planSummary`: a pot-paid bill doesn't). */
+function counts(p: PlannedLine): boolean {
+  return !(p.line.kind === "bill" && p.line.paidFromPotId !== null);
+}
+
+/**
+ * Plan's bands for a month (plan.md § Android layout notes, P2): income,
+ * bill, savings, spending, each with its subtotal and its groups in the
+ * owner's order; empty bands left out. _Revenus_ equals _Revenus prévus_
+ * and the other three add up to _Dépenses prévues_.
+ */
+export function planBands({
+  groups,
+  lines,
+  planned,
+}: {
+  groups: readonly Group[];
+  lines: readonly Line[];
+  planned: readonly PlannedLine[];
+}): PlanBand[] {
+  const ordered = [...groups].sort((a, b) => a.sortOrder - b.sortOrder);
+  return PLAN_BAND_ORDER.map((kind) => ({
+    kind,
+    subtotal: planned
+      .filter((p) => p.line.kind === kind && counts(p))
+      .reduce((sum, p) => sum + p.planned + p.carried, 0),
+    groupIds: ordered
+      .filter((g) => bandOf(g.id, lines) === kind)
+      .map((g) => g.id),
+  })).filter((band) => band.groupIds.length > 0 || band.subtotal !== 0);
+}
+
+/** A band's spoken label: _Charges, 1188 euros 48 prévus._ */
+export function spokenBandLabel(
+  band: Pick<PlanBand, "kind" | "subtotal">,
+): string {
+  return `${PLAN_BAND_TITLES[band.kind]}, ${spokenMoney(band.subtotal, { planned: true })}.`;
+}
+
+/**
+ * The receipt read as one stop, in its order (plan.md § Accessibility):
+ * _Revenus prévus 2580 euros, dépenses prévues 2027 euros 65, marge prévue
+ * 552 euros 35._ A negative margin says _moins_.
+ */
+export function planReceiptLabel(summary: PlanSummary): string {
+  return `Revenus prévus ${spokenMoney(summary.income)}, dépenses prévues ${spokenMoney(summary.expenses)}, marge prévue ${spokenMoney(summary.margin)}.`;
+}
+
+export type NotDueLine = {
+  lineId: Id;
+  /** What it plans in `dueMonth` (its yearly amount, or that month's override). */
+  amount: Cents;
+  /** The next month it falls in. */
+  dueMonth: MonthKey;
+};
+
+/**
+ * The yearly lines Plan keeps listed in a month they aren't due (S3): active
+ * (not archived), started, not ended, with an occurrence in the next twelve
+ * months. In the order given. They count in neither their group's total nor
+ * the month's figures.
+ */
+export function notDueLines(
+  lines: readonly Line[],
+  month: MonthKey,
+  ctx: PlanContext,
+): NotDueLine[] {
+  const result: NotDueLine[] = [];
+  for (const line of lines) {
+    if (line.frequency !== "yearly" || line.archivedAt !== null) continue;
+    if (line.startMonth > month) continue;
+    if (line.endMonth !== null && line.endMonth < month) continue;
+    if (occursIn(line, month)) continue;
+    for (let i = 1; i <= 12; i += 1) {
+      const next = addMonths(month, i);
+      if (occursIn(line, next)) {
+        result.push({
+          lineId: line.id,
+          amount: plannedAmount(line, next, ctx),
+          dueMonth: next,
+        });
+        break;
+      }
+    }
+  }
+  return result;
+}
+
+/**
+ * A not-due line's amount slot, pencil: _29,99 € · en mars_. The month is
+ * named without its year: it falls within the next twelve months.
+ */
+export function notDueAmountText(amount: Cents, dueMonth: MonthKey): string {
+  const [, m] = parseMonthKey(dueMonth);
+  return `${formatMoney(amount)} · en ${monthName(m, "long")}`;
+}

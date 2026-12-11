@@ -347,14 +347,66 @@ export type LineMeta = {
   segments: ScheduleSegment[] | null;
   /** Markers after the text, in order; they follow their words. */
   icons: LineMetaIcon[];
+  /**
+   * A one-line group's row names its line first when the names differ
+   * (_Carburant, tous les mois_); it never drops. Absent otherwise.
+   */
+  lead?: string;
 };
+
+/**
+ * How a Plan row is shown beyond its line (audit round, P4 and S3):
+ * `groupName`, the row stands for a one-line group, named first when its
+ * line is named otherwise; `notDue`, a yearly line listed in a month it
+ * isn't due, with the month it falls in (its `planned` is that month's
+ * amount, from `notDueLines`).
+ */
+export type LineRowOptions = {
+  groupName?: string;
+  notDue?: { dueMonth: MonthKey };
+};
+
+/** The line's name, when a one-line group's row has to say it (the names differ). */
+function leadName(
+  row: PlanLineText,
+  opts: LineRowOptions | undefined,
+): string | null {
+  const group = opts?.groupName;
+  return group !== undefined && group !== row.line.name ? row.line.name : null;
+}
+
+/** _Carburant, tous les mois_: the lead, then the text with its capital dropped. */
+function withLead(lead: string | undefined, text: string): string {
+  return lead === undefined ? text : `${lead}, ${lowerFirst(text)}`;
+}
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
 
 /**
  * What a Plan row shows under the name (Line row § Variants, Plan): the
  * schedule summary; a weekly line's weekly amount (`view_week` carries the
  * frequency); an overridden month's usual amount; _Archivée_. Then the flags.
+ * A one-line group's row leads with the line's name when it differs from the
+ * group's (`opts.groupName`); a not-due line keeps its schedule (S3).
  */
-export function lineMeta(row: PlanLineText, ctx: ScheduleContext): LineMeta {
+export function lineMeta(
+  row: PlanLineText,
+  ctx: ScheduleContext,
+  opts?: LineRowOptions,
+): LineMeta {
+  const meta = baseLineMeta(row, ctx, opts?.notDue !== undefined);
+  const lead = leadName(row, opts);
+  if (lead === null) return meta;
+  return { ...meta, text: withLead(lead, meta.text), lead };
+}
+
+function baseLineMeta(
+  row: PlanLineText,
+  ctx: ScheduleContext,
+  notDue: boolean,
+): LineMeta {
   const { line } = row;
   if (row.archived) return { text: "Archivée", segments: null, icons: [] };
   const flags: LineMetaIcon[] = [];
@@ -370,7 +422,7 @@ export function lineMeta(row: PlanLineText, ctx: ScheduleContext): LineMeta {
       icons: [...icons, ...flags],
     };
   }
-  if (row.override !== null) {
+  if (row.override !== null && !notDue) {
     return {
       text: usualMeta(line.amount),
       segments: null,
@@ -397,8 +449,57 @@ export function fitMeta(
   if (!meta.segments || drop === 0)
     return { text: meta.text, icons: meta.icons };
   return {
-    text: joinSegments(fitSegments(meta.segments, drop)),
+    text: withLead(meta.lead, joinSegments(fitSegments(meta.segments, drop))),
     icons: meta.icons,
+  };
+}
+
+const MODE_ICONS: readonly LineMetaIcon[] = ["bolt", "schedule"];
+
+export type MetaParts = {
+  /** The text up to and including the mode words (or all of it). */
+  lead: string;
+  /** Drawn right after `lead` while the mode words show. */
+  modeIcon: LineMetaIcon | null;
+  /**
+   * The text after the mode, starting with its comma (_, jusqu’à juin
+   * 2027_), or "". Drawn with no gap after the icon, so no space comes
+   * before the comma (audit S11).
+   */
+  rest: string;
+  /** Icons after the whole text: the flags, and the mode's once its words drop. */
+  icons: LineMetaIcon[];
+};
+
+/**
+ * The meta in drawing order with `drop` schedule segments dropped to fit
+ * (pocket-components § Line row, Meta icons): the mode's icon right after
+ * _automatique_ / _à valider_, the text after it in `rest`; once the mode
+ * words drop, the mode's icon ends the text with the flags. Both apps draw
+ * the row from this, so the punctuation around the icon is the same (S11).
+ */
+export function metaParts(meta: LineMeta, drop: number): MetaParts {
+  const modes = meta.icons.filter((i) => MODE_ICONS.includes(i));
+  const flags = meta.icons.filter((i) => !MODE_ICONS.includes(i));
+  if (!meta.segments)
+    return { lead: meta.text, modeIcon: null, rest: "", icons: meta.icons };
+  const kept = fitSegments(meta.segments, drop);
+  const at = kept.findIndex((s) => s.kind === "mode");
+  if (at < 0)
+    return {
+      lead: withLead(meta.lead, joinSegments(kept)),
+      modeIcon: null,
+      rest: "",
+      icons: [...modes, ...flags],
+    };
+  return {
+    lead: withLead(meta.lead, joinSegments(kept.slice(0, at + 1))),
+    modeIcon: modes[0] ?? null,
+    rest: kept
+      .slice(at + 1)
+      .map((s) => `, ${s.text}`)
+      .join(""),
+    icons: flags,
   };
 }
 
@@ -415,13 +516,34 @@ export function maxDrop(meta: LineMeta): number {
  * Rollover: _Cadeaux, 150 euros prévus en décembre, dont 30 reportés de novembre._
  * Override: _Loyer, 0 euro prévu en janvier 2027, 780 euros d’habitude._
  * Archived: _Loyer, 780 euros prévus, archivée._
+ * A one-line group's row, the group first when the names differ
+ * (`opts.groupName`): _Transport, Carburant, 80 euros prévus, tous les mois._
+ * A yearly line not due this month (`opts.notDue`): _Stockage en ligne, 29
+ * euros 99 prévus en mars, pas ce mois-ci._
  */
 export function spokenLineLabel(
   row: PlanLineText,
   ctx: ScheduleContext,
+  opts?: LineRowOptions,
+): string {
+  const label = baseSpokenLabel(row, ctx, opts?.notDue);
+  const group = opts?.groupName;
+  return group !== undefined && leadName(row, opts) !== null
+    ? `${group}, ${label}`
+    : label;
+}
+
+function baseSpokenLabel(
+  row: PlanLineText,
+  ctx: ScheduleContext,
+  notDue: LineRowOptions["notDue"],
 ): string {
   const { line } = row;
   const amount = spokenMoney(row.planned + row.carried, { planned: true });
+  if (notDue) {
+    const [, due] = parseMonthKey(notDue.dueMonth);
+    return `${line.name}, ${amount} en ${monthName(due, "long")}, pas ce mois-ci.`;
+  }
   const inMonth = `${amount} en ${monthWords(row.month, ctx.current)}`;
   if (row.archived) return `${line.name}, ${amount}, archivée.`;
   if (row.carried > 0) {

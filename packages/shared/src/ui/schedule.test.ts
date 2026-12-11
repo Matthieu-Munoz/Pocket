@@ -13,6 +13,7 @@ import {
   joinSegments,
   lineMeta,
   maxDrop,
+  metaParts,
   OVERRIDE_EXTRA_PLACEHOLDER,
   overrideAmountLabel,
   type PlanLineText,
@@ -586,5 +587,123 @@ describe("overrideAmountLabel", () => {
       "En plus ou en moins en janvier 2027",
     );
     expect(OVERRIDE_EXTRA_PLACEHOLDER).toBe("+0");
+  });
+});
+
+// Audit round, lane shared-views, Task SV1: the one-line group's row (P4),
+// the not-due row (S3) and the meta's pieces around the mode icon (S11).
+describe("a one-line group's row (plan.md § Android layout notes, P4)", () => {
+  const carburant = row(byId(X.lines.carburant));
+
+  it("leads the meta with the line's name when it isn't the group's", () => {
+    const meta = lineMeta(carburant, at, { groupName: "Transport" });
+    expect(meta.text).toBe("Carburant, tous les mois");
+    expect(fitMeta(meta, 0).text).toBe("Carburant, tous les mois");
+  });
+
+  it("reads the group first, then the line, as a line row", () => {
+    expect(spokenLineLabel(carburant, at, { groupName: "Transport" })).toBe(
+      "Transport, Carburant, 80 euros prévus, tous les mois.",
+    );
+  });
+
+  it("names nothing twice when the line is named like its group", () => {
+    const courses = row(byId(X.lines.courses), { planned: 15500 });
+    expect(lineMeta(courses, at, { groupName: "Courses" })).toEqual(
+      lineMeta(courses, at),
+    );
+    expect(spokenLineLabel(courses, at, { groupName: "Courses" })).toBe(
+      "Courses, 155 euros prévus, 35 euros par semaine.",
+    );
+  });
+
+  it("keeps the lead when schedule segments drop to fit", () => {
+    const meta = lineMeta(row(byId(X.lines.pretAuto)), at, {
+      groupName: "Crédits",
+    });
+    expect(meta.text).toBe(
+      "Prêt auto, tous les mois, prélevé le 10, automatique, jusqu’à mars 2028",
+    );
+    expect(fitMeta(meta, 2)).toEqual({
+      text: "Prêt auto, tous les mois, prélevé le 10",
+      icons: ["bolt"],
+    });
+  });
+});
+
+describe("a yearly line not due this month (plan.md § Accessibility, S3)", () => {
+  const stockage = row(byId(X.lines.stockageEnLigne), { planned: 2999 });
+  const notDue = { dueMonth: m("2027-03") };
+
+  it("keeps its schedule as meta", () => {
+    expect(lineMeta(stockage, at, { notDue })).toEqual(lineMeta(stockage, at));
+  });
+
+  it("says when it falls and that it isn't this month", () => {
+    expect(spokenLineLabel(stockage, at, { notDue })).toBe(
+      "Stockage en ligne, 29 euros 99 prévus en mars, pas ce mois-ci.",
+    );
+    expect(spokenLineLabel(stockage, at, { notDue, groupName: "Cloud" })).toBe(
+      "Cloud, Stockage en ligne, 29 euros 99 prévus en mars, pas ce mois-ci.",
+    );
+  });
+});
+
+describe("metaParts: the mode icon right after its words, no space before the comma (S11)", () => {
+  it("splits around the mode icon, the rest starting with its comma", () => {
+    const meta = lineMeta(row(byId(X.lines.voyage)), at);
+    expect(metaParts(meta, 0)).toEqual({
+      lead: "Tous les mois, versé le 5, à valider",
+      modeIcon: "schedule",
+      rest: ", jusqu’à juin 2027",
+      icons: [],
+    });
+  });
+
+  it("no rest when the bounds drop; the mode icon stays at the end once its words drop", () => {
+    const meta = lineMeta(row(byId(X.lines.pretAuto)), at);
+    expect(metaParts(meta, 1)).toEqual({
+      lead: "Tous les mois, prélevé le 10, automatique",
+      modeIcon: "bolt",
+      rest: "",
+      icons: [],
+    });
+    expect(metaParts(meta, 2)).toEqual({
+      lead: "Tous les mois, prélevé le 10",
+      modeIcon: null,
+      rest: "",
+      icons: ["bolt"],
+    });
+  });
+
+  it("fixed text and flags after it", () => {
+    const courses = lineMeta(
+      row(byId(X.lines.courses), { planned: 15500 }),
+      at,
+    );
+    const parts = metaParts(courses, 0);
+    expect(plain(parts.lead)).toBe("35 € par semaine");
+    expect(parts).toMatchObject({
+      modeIcon: null,
+      rest: "",
+      icons: ["view_week"],
+    });
+    const netflix = lineMeta(row(byId(X.lines.netflix)), at);
+    expect(metaParts(netflix, 0)).toEqual({
+      lead: "Tous les mois, prélevé le 15, automatique",
+      modeIcon: "bolt",
+      rest: "",
+      icons: ["autorenew"],
+    });
+  });
+
+  it("carries a one-line group's lead", () => {
+    const meta = lineMeta(row(byId(X.lines.voyage)), at, {
+      groupName: "Épargne",
+    });
+    expect(metaParts(meta, 0)).toMatchObject({
+      lead: "Voyage, tous les mois, versé le 5, à valider",
+      rest: ", jusqu’à juin 2027",
+    });
   });
 });

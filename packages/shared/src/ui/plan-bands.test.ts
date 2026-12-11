@@ -1,0 +1,280 @@
+// Plan's bands and the lines not due (lane shared-views, audit round Task
+// SV1). Values from plan.md § Android layout notes, § Data, § Accessibility
+// and the audit round's seed figures (example world, Thursday 10 December
+// 2026): Revenus prévus 2 580 €, Dépenses prévues 2 027,65 € = Charges
+// 1 188,48 + Épargne 329,17 + Dépenses courantes 510.
+import { describe, expect, it } from "vitest";
+import type { Group } from "../domain/groups";
+import type { Line } from "../domain/lines";
+import type { Id, MonthKey } from "../domain/primitives";
+import { planFor, planSummary } from "../engine/schedule";
+import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
+import { buildMonthInput } from "../fixtures/month-input";
+import {
+  notDueAmountText,
+  notDueLines,
+  PLAN_BAND_TITLES,
+  planBands,
+  planReceiptLabel,
+  spokenBandLabel,
+} from "./plan-bands";
+
+const NB = " "; // before €
+const m = (s: string) => s as MonthKey;
+const DEC = m("2026-12");
+const G = X.groups;
+const L = X.lines;
+const input = buildMonthInput(W, DEC);
+const planned = planFor(DEC, input);
+const summary = planSummary(planned);
+
+const lineOf = (id: Id): Line => {
+  const found = W.lines.find((l) => l.id === id);
+  if (!found) throw new Error(`no line ${id}`);
+  return found;
+};
+const groupOf = (id: Id): Group => {
+  const found = W.groups.find((g) => g.id === id);
+  if (!found) throw new Error(`no group ${id}`);
+  return found;
+};
+
+const bands = planBands({
+  groups: input.groups,
+  lines: input.lines,
+  planned,
+});
+const subtotal = (kind: string) =>
+  bands.find((b) => b.kind === kind)?.subtotal ?? 0;
+
+describe("planBands, décembre on the example world", () => {
+  it("four bands in the summary's order: Revenus, Charges, Épargne, Dépenses courantes", () => {
+    expect(bands.map((b) => b.kind)).toEqual([
+      "income",
+      "bill",
+      "savings",
+      "spending",
+    ]);
+    expect(bands.map((b) => PLAN_BAND_TITLES[b.kind])).toEqual([
+      "Revenus",
+      "Charges",
+      "Épargne",
+      "Dépenses courantes",
+    ]);
+  });
+
+  it("pins the four subtotals from planSummary's rule", () => {
+    expect(subtotal("income")).toBe(258000);
+    // Logement 848 + Abonnements 29,48 + Prêts 311; Assurance auto (pot-paid) out.
+    expect(subtotal("bill")).toBe(118848);
+    // Voyage 200 + Épargne générale 100 + Provision assurance auto 29,17.
+    expect(subtotal("savings")).toBe(32917);
+    // Courses 155 + Carburant 80 + Sorties 60 + Coiffeur 25 + Animaux 40 + Cadeaux 150.
+    expect(subtotal("spending")).toBe(51000);
+  });
+
+  it("the bands add up to the receipt", () => {
+    expect(summary).toEqual({
+      income: 258000,
+      expenses: 202765,
+      margin: 55235,
+    });
+    expect(subtotal("income")).toBe(summary.income);
+    expect(subtotal("bill") + subtotal("savings") + subtotal("spending")).toBe(
+      summary.expenses,
+    );
+    expect(summary.expenses).toBe(202765);
+  });
+
+  it("each group sits in the band of its first line, in the owner's order", () => {
+    const groupsOf = (kind: string) =>
+      bands.find((b) => b.kind === kind)?.groupIds ?? [];
+    expect(groupsOf("income")).toEqual([G.revenus]);
+    // Transport's first line (sortOrder 0) is Assurance auto, a bill: the
+    // group goes with it, whatever month is shown (Decisions, the bands).
+    expect(groupsOf("bill")).toEqual([
+      G.logement,
+      G.transport,
+      G.abonnements,
+      G.prets,
+    ]);
+    expect(groupsOf("savings")).toEqual([G.epargne]);
+    expect(groupsOf("spending")).toEqual([
+      G.courses,
+      G.sorties,
+      G.sante,
+      G.animaux,
+      G.cadeaux,
+    ]);
+    // Every group once.
+    expect(bands.flatMap((b) => b.groupIds).sort()).toEqual(
+      input.groups.map((g) => g.id).sort(),
+    );
+  });
+
+  it("the band's spoken label and the receipt's", () => {
+    const bill = bands.find((b) => b.kind === "bill");
+    if (!bill) throw new Error("no Charges band");
+    expect(spokenBandLabel(bill)).toBe("Charges, 1188 euros 48 prévus.");
+    expect(planReceiptLabel(summary)).toBe(
+      "Revenus prévus 2580 euros, dépenses prévues 2027 euros 65, marge prévue 552 euros 35.",
+    );
+  });
+});
+
+describe("planBands, other worlds", () => {
+  const stamp = "2026-07-05T19:00:00.000Z";
+  const mixte: Group = {
+    ...groupOf(G.sorties),
+    id: "01939a00-0000-7000-8000-0c0000000001" as Id,
+    name: "Mixte",
+    sortOrder: 11,
+  };
+  const vide: Group = {
+    ...groupOf(G.sorties),
+    id: "01939a00-0000-7000-8000-0c0000000002" as Id,
+    name: "Vide",
+    sortOrder: 12,
+  };
+  const weekend: Line = {
+    ...lineOf(L.sorties),
+    id: "01939a00-0000-7000-8000-0c0000000011" as Id,
+    groupId: mixte.id,
+    name: "Week-ends",
+    amount: 5000,
+    sortOrder: 0,
+    createdAt: stamp,
+    updatedAt: stamp,
+  };
+  const tirelire: Line = {
+    ...lineOf(L.epargneGenerale),
+    id: "01939a00-0000-7000-8000-0c0000000012" as Id,
+    groupId: mixte.id,
+    name: "Tirelire",
+    amount: 2500,
+    sortOrder: 1,
+  };
+  const ctx = {
+    ...input,
+    groups: [...input.groups, mixte, vide],
+    lines: [...input.lines, weekend, tirelire],
+  };
+  const p = planFor(DEC, ctx);
+  const s = planSummary(p);
+  const b = planBands({ groups: ctx.groups, lines: ctx.lines, planned: p });
+  const band = (kind: string) => b.find((x) => x.kind === kind);
+
+  it("a mixed-kind group sits with its first line; each line counts in its own kind", () => {
+    expect(band("spending")?.groupIds).toContain(mixte.id);
+    expect(band("savings")?.groupIds).not.toContain(mixte.id);
+    expect(band("spending")?.subtotal).toBe(51000 + 5000);
+    expect(band("savings")?.subtotal).toBe(32917 + 2500);
+    expect(
+      (band("bill")?.subtotal ?? 0) +
+        (band("savings")?.subtotal ?? 0) +
+        (band("spending")?.subtotal ?? 0),
+    ).toBe(s.expenses);
+  });
+
+  it("a group with no line yet sits in Dépenses courantes, last as the owner ordered it", () => {
+    expect(band("spending")?.groupIds.at(-1)).toBe(vide.id);
+  });
+
+  it("an archived line doesn't decide its group's band", () => {
+    const archived = { ...weekend, archivedAt: "2026-08-01T10:00:00.000Z" };
+    const lines = [...input.lines, archived, tirelire];
+    const pp = planFor(DEC, { ...ctx, lines });
+    const bb = planBands({ groups: ctx.groups, lines, planned: pp });
+    expect(bb.find((x) => x.kind === "savings")?.groupIds).toContain(mixte.id);
+  });
+
+  it("a bill paid from a pot stays out of Charges (juillet 2027, Assurance auto)", () => {
+    const jul = m("2027-07");
+    const julInput = buildMonthInput(W, jul);
+    const pj = planFor(jul, julInput);
+    const assurance = pj.find((x) => x.line.id === L.assuranceAuto);
+    expect(assurance?.planned).toBe(35000);
+    const bj = planBands({
+      groups: julInput.groups,
+      lines: julInput.lines,
+      planned: pj,
+    });
+    const sj = planSummary(pj);
+    const bills = pj
+      .filter((x) => x.line.kind === "bill" && x.line.paidFromPotId === null)
+      .reduce((sum, x) => sum + x.planned + x.carried, 0);
+    expect(bj.find((x) => x.kind === "bill")?.subtotal).toBe(bills);
+    expect(
+      bj
+        .filter((x) => x.kind !== "income")
+        .reduce((sum, x) => sum + x.subtotal, 0),
+    ).toBe(sj.expenses);
+    expect(bj.find((x) => x.kind === "income")?.subtotal).toBe(sj.income);
+  });
+
+  it("a band with no group and nothing planned is left out", () => {
+    const only = input.groups.filter((g) => g.id === G.revenus);
+    const lines = input.lines.filter((l) => l.groupId === G.revenus);
+    const pp = planFor(DEC, { ...input, groups: only, lines });
+    expect(
+      planBands({ groups: only, lines, planned: pp }).map((x) => x.kind),
+    ).toEqual(["income"]);
+  });
+
+  it("a kind planned only inside another band's group keeps its subtotal, so the bands still add up", () => {
+    const groups = [mixte];
+    const lines = [weekend, tirelire];
+    const pp = planFor(DEC, { ...input, groups, lines });
+    const bb = planBands({ groups, lines, planned: pp });
+    expect(bb).toEqual([
+      { kind: "savings", subtotal: 2500, groupIds: [] },
+      { kind: "spending", subtotal: 5000, groupIds: [mixte.id] },
+    ]);
+  });
+});
+
+describe("notDueLines (S3)", () => {
+  const notDue = notDueLines(input.lines, DEC, input);
+
+  it("Assurance auto (juillet) and Stockage en ligne (mars) stay listed, with their month and amount", () => {
+    expect(notDue).toEqual([
+      { lineId: L.assuranceAuto, amount: 35000, dueMonth: m("2027-07") },
+      { lineId: L.stockageEnLigne, amount: 2999, dueMonth: m("2027-03") },
+    ]);
+  });
+
+  it("they count nowhere: not in planFor, so in no group and no band", () => {
+    const ids = new Set(planned.map((x) => x.line.id));
+    for (const n of notDue) expect(ids.has(n.lineId)).toBe(false);
+    // Abonnements stays 29,48 €.
+    const abonnements = planned
+      .filter((x) => x.line.groupId === G.abonnements)
+      .reduce((sum, x) => sum + x.planned + x.carried, 0);
+    expect(abonnements).toBe(2948);
+  });
+
+  it("not in the month it falls in, nor once ended, archived or not yet started", () => {
+    expect(
+      notDueLines(input.lines, m("2027-03"), buildMonthInput(W, m("2027-03"))),
+    ).not.toContainEqual(
+      expect.objectContaining({ lineId: L.stockageEnLigne }),
+    );
+    const stockage = lineOf(L.stockageEnLigne);
+    const variants: Line[] = [
+      { ...stockage, endMonth: m("2027-02") },
+      { ...stockage, archivedAt: "2026-11-20T10:00:00.000Z" },
+      { ...stockage, startMonth: m("2027-01"), anchorMonth: m("2027-03") },
+      { ...stockage, frequency: "every6" },
+    ];
+    for (const v of variants) {
+      expect(notDueLines([v], DEC, input)).toEqual([]);
+    }
+  });
+
+  it("the row's amount slot: _29,99 € · en mars_", () => {
+    expect(notDueAmountText(2999, m("2027-03"))).toBe(`29,99${NB}€ · en mars`);
+    expect(notDueAmountText(35000, m("2027-07"))).toBe(
+      `350${NB}€ · en juillet`,
+    );
+  });
+});
