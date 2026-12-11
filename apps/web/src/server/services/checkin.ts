@@ -47,6 +47,7 @@ import {
 import type { z } from "zod";
 import { type DbOrTx, validate } from "@/server/api";
 import { ensureAutomaticLogged } from "./automatic";
+import { balanceOfAccount, loadBalanceInputs } from "./balances";
 import { CACHED_MONTHS_BEFORE } from "./bootstrap";
 import { loadWithRules } from "./months";
 import { requireRules } from "./settings";
@@ -57,7 +58,7 @@ import {
   transactionsOnInstalmentLines,
 } from "./transactions";
 
-const { checkIns } = schema;
+const { accounts, checkIns } = schema;
 
 /** Bootstrap's check-ins: this week's and the seven before (Phase 6 plan, K1). */
 export const CHECK_INS_KEPT_WEEKS = 8;
@@ -176,10 +177,39 @@ export async function getCheckIn(
         opts.today,
       );
       const review = weekReview(input, week, opts.today, next);
-      return { ...review, doneAt: await doneAtOf(tx, week.start) };
+      return {
+        ...review,
+        balanceCheck: await balanceCheckOf(tx, review.balanceCheck),
+        doneAt: await doneAtOf(tx, week.start),
+      };
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );
+}
+
+/**
+ * The balance step's account and its balance (weekly-check-in.md § Data:
+ * the default account's balance in Pocket). The engine has no settings and
+ * only the cached months' rows, so its guess (the first open current
+ * account) is replaced: `settings.defaultAccountId`, else the engine's
+ * account, with the balance the accounts list shows (every row).
+ */
+async function balanceCheckOf(
+  db: DbOrTx,
+  guess: WeekReview["balanceCheck"],
+): Promise<WeekReview["balanceCheck"]> {
+  const settings = await db.query.settings.findFirst();
+  const id = settings?.defaultAccountId ?? guess?.accountId ?? null;
+  if (id === null) return null;
+  const [account] = await db
+    .select()
+    .from(accounts)
+    .where(sql`${accounts.id} = ${id}`);
+  if (!account) return null;
+  return {
+    accountId: account.id,
+    balance: balanceOfAccount(account, await loadBalanceInputs(db)),
+  };
 }
 
 /**

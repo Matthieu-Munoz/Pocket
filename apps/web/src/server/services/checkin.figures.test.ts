@@ -4,6 +4,7 @@
 // example adds to the fixture: Courses 12,50 € on Friday 11 (meal-voucher
 // card), a _Boulangerie_ 4,20 € on Saturday 12 in Espèces, Électricité
 // validated at 71,20 €; Téléphone 15,99 € on the 12th is automatic.
+import { schema } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
   type Cents,
@@ -12,7 +13,10 @@ import {
   newId,
   type TransactionUpsert,
 } from "@pocket/shared";
-import { exampleIds } from "@pocket/shared/fixtures/example-world";
+import {
+  exampleIds,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { insertBaselineWorld } from "./baseline.fixture";
 import { getCheckIn, markCheckInDone } from "./checkin";
@@ -162,4 +166,34 @@ it("Monday 11 January reviews 4 → 10 January: a hors plan expense on the 4th (
     now: new Date("2027-01-11T09:00:00.000Z"),
   });
   expect(summary.checkIn).toEqual({ week, spent: review.spent });
+});
+
+it("the balance check is settings' default account, with its real balance, not the first current account's", async () => {
+  // Compte joint: a second current account, after Compte courant, with a
+  // row from 2025, older than any month the engine is given.
+  const joint = newId();
+  const [courant] = exampleWorld.accounts;
+  if (!courant) throw new Error("no account");
+  await t.db.insert(schema.accounts).values({
+    ...courant,
+    id: joint,
+    name: "Compte joint",
+    startingBalance: 50000,
+    startingDate: "2025-01-01",
+    sortOrder: 6,
+  });
+  await upsertTransaction(
+    t.db,
+    newId(),
+    expense({
+      amount: 1000 as Cents,
+      date: "2025-03-01" as IsoDate,
+      accountId: joint,
+      name: "Ancien",
+    }),
+    { today },
+  );
+  await t.db.update(schema.settings).set({ defaultAccountId: joint });
+  const review = await getCheckIn(t.db, { week: today }, { today });
+  expect(review.balanceCheck).toEqual({ accountId: joint, balance: 49000 });
 });
