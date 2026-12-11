@@ -7,7 +7,8 @@
 // failed refetch is the snackbar _Le serveur ne répond pas. Réessaie dans un
 // moment._ (the cache stays).
 // The header (bars spec § Header, Activité and Plan) is the title row with
-// `search`, collapsing on scroll, over the sticky month strip, the sync
+// `search` and `more_vert` (_Faire le point_, weekly-check-in.md § Entry
+// points), collapsing on scroll, over the sticky month strip, the sync
 // status at the end of its range line. The chips under it have no _Période_
 // (the header sets the month); it comes back in search. Add is the dock's;
 // search hides the dock.
@@ -16,6 +17,7 @@ import { PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import {
   backToNowLabel,
+  CHECKIN_COPY,
   ERROR_MESSAGES,
   type IsoDate,
   type MonthKey,
@@ -23,6 +25,8 @@ import {
   monthSwitcherText,
   monthWords,
 } from "@pocket/shared";
+import { size } from "@pocket/tokens";
+import { router } from "expo-router";
 import {
   type ReactElement,
   useCallback,
@@ -32,6 +36,7 @@ import {
 } from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type LocalData, useLocalData } from "@/data/local";
 import { refresh } from "@/data/sync";
 import { deviceToday } from "@/data/today";
@@ -40,6 +45,7 @@ import { MonthStripHeader } from "../bars/Headers";
 import { MonthNote } from "../bars/MonthNote";
 import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
+import { BAR_MENU_ANCHOR, OverflowMenu } from "../plan/OverflowMenu";
 import {
   type MonthBounds,
   monthBounds,
@@ -114,6 +120,8 @@ export function ActivityScreen() {
   );
   // Search is a full-screen view: no dock, Add or accessory over it.
   useHideBottomChrome("activity", searching);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const insets = useSafeAreaInsets();
   return (
     <GestureHandlerRootView style={styles.root}>
       {searching && data && first ? (
@@ -134,11 +142,18 @@ export function ActivityScreen() {
               <MonthStripHeader
                 title={COPY.tabs.activity}
                 actions={
-                  <IconButton
-                    icon="search"
-                    label={C.search}
-                    onPress={() => setSearchOpen(true)}
-                  />
+                  <>
+                    <IconButton
+                      icon="search"
+                      label={C.search}
+                      onPress={() => setSearchOpen(true)}
+                    />
+                    <IconButton
+                      icon="more_vert"
+                      label={C.moreActions}
+                      onPress={() => setMenuOpen(true)}
+                    />
+                  </>
                 }
                 model={{
                   month,
@@ -173,6 +188,24 @@ export function ActivityScreen() {
             />
           )}
         </Screen>
+      )}
+      {searching ? null : (
+        <OverflowMenu
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          anchor={[
+            BAR_MENU_ANCHOR,
+            { top: insets.top + size.topAppBarCompact },
+          ]}
+          groups={[
+            [
+              {
+                label: CHECKIN_COPY.open,
+                onPress: () => router.push("/check-in"),
+              },
+            ],
+          ]}
+        />
       )}
     </GestureHandlerRootView>
   );
