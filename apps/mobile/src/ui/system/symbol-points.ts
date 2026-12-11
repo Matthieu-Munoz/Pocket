@@ -72,6 +72,7 @@ export const SYMBOL_POINTS: Readonly<Record<string, number>> = {
   key: 0xe73c,
   label: 0xe892,
   light: 0xf02a,
+  link: 0xe157,
   list: 0xe896,
   local_activity: 0xe53f,
   local_bar: 0xe540,
