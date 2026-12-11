@@ -6,30 +6,10 @@ import { idSchema } from "../domain/primitives";
 import { hlcSchema, parseRecord, recordVersionsKey } from "../local/records";
 import { CRYPTO_VECTORS as V } from "./vectors";
 
-type Subtle = {
-  importKey(
-    format: "raw",
-    key: Uint8Array,
-    algorithm: string,
-    extractable: false,
-    usages: string[],
-  ): Promise<unknown>;
-  decrypt(
-    algorithm: { name: "AES-GCM"; iv: Uint8Array; additionalData: Uint8Array },
-    key: unknown,
-    data: Uint8Array,
-  ): Promise<ArrayBuffer>;
-};
-const subtle = (globalThis as unknown as { crypto: { subtle: Subtle } }).crypto
-  .subtle;
+const subtle = crypto.subtle;
 const bytes = (hex: string) =>
   Uint8Array.from(hex.match(/../g) ?? [], (h) => Number.parseInt(h, 16));
-// The shared lib has no DOM types: TextEncoder and TextDecoder through globalThis.
-const text = globalThis as unknown as {
-  TextEncoder: new () => { encode(s: string): Uint8Array };
-  TextDecoder: new () => { decode(b: Uint8Array): string };
-};
-const utf8 = (s: string) => new text.TextEncoder().encode(s);
+const utf8 = (s: string) => new TextEncoder().encode(s);
 
 async function open(keyHex: string, blobHex: string, aad: string) {
   const blob = bytes(blobHex);
@@ -81,7 +61,7 @@ describe("CRYPTO_VECTORS", () => {
       `pocket/snapshot/v1|${V.pocketId}|${V.epoch}|${V.snapshot.journalSeq}|${V.snapshot.recordVersions}`,
     );
     const plain = await open(V.recordKey, V.snapshot.blob, V.snapshot.aad);
-    expect(new text.TextDecoder().decode(plain)).toBe(V.snapshot.plaintextJson);
+    expect(new TextDecoder().decode(plain)).toBe(V.snapshot.plaintextJson);
   });
 
   it("the recovery envelope opens to the data key", async () => {
