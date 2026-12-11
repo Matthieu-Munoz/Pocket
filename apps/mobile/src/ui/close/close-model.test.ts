@@ -490,4 +490,20 @@ describe("closedSummaryView", () => {
     });
     expect(v.choice).toBe("Clôturé, couvert par la poche Voyage");
   });
+
+  it("a reclose whose leftover equals what was already sent (nothing moved): _Déjà mis dans la poche Voyage : 126,40 €_, not _Mis dans la poche_", () => {
+    const c = novClose();
+    const close: MonthClose = {
+      ...c,
+      closedAt: RECLOSE_AT,
+      leftoverChoice: { kind: "pot", potId: ids.pots.voyage },
+    };
+    const base = ctx();
+    const v = closedSummaryView(close, {
+      ...base,
+      carried: base.carried.filter((x) => x.fromMonth !== NOV),
+    });
+    expect(plain(v.leftover)).toBe("126,40 €");
+    expect(plain(v.choice)).toBe("Déjà mis dans la poche Voyage : 126,40 €");
+  });
 });

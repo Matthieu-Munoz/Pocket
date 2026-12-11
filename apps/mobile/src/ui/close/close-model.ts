@@ -502,7 +502,9 @@ const LEFTOVER_KINDS: PendingTransfer["kind"][] = [
  * follows what this close wrote: its `leftover` carry (_Gardé pour décembre :
  * −12 €_), or its own transfer (created at or after `closedAt`, as the
  * server's answer reads it), to the pot (_Mis dans la poche Voyage_) or from
- * it (_Clôturé, couvert par la poche Voyage_).
+ * it (_Clôturé, couvert par la poche Voyage_). A reclose that moved nothing
+ * (the done transfer was the whole leftover) reads _Déjà mis dans la poche
+ * Voyage : 126,40 €_.
  */
 function closedChoiceText(
   close: MonthClose,
@@ -539,8 +541,13 @@ function closedChoiceText(
   }
   const pot = ctx.pots.find((p) => p.id === choice.potId);
   if (!pot) return closedOnText(close);
+  // Nothing moved this time: the transfer already done was the whole leftover.
+  if (own.length === 0 && chosen === 0 && sentBefore > 0)
+    return `Déjà mis dans la poche ${pot.name} : ${formatMoney(sentBefore, ALWAYS)}`;
   const covered =
-    own.length > 0 ? own.some((p) => p.kind === "coverFromPot") : chosen < 0;
+    own.length > 0
+      ? own.some((p) => p.kind === "coverFromPot")
+      : chosen < 0 || (chosen === 0 && sentBefore < 0);
   // 09-content has no summary form for a cover: the hero's status.
   return covered
     ? `Clôturé, couvert par la poche ${pot.name}`
