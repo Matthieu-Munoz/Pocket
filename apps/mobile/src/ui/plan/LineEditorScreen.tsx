@@ -31,7 +31,7 @@ import {
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   type ScrollViewInstance,
@@ -213,14 +213,18 @@ function LineEditor({
   const needsOnline = line ? planNeedsOnline(month, source, today) : false;
   const figures = useMonthFigures(month);
   const serverSummary = needsOnline ? figures.summary : null;
-  const shownMonth = line
-    ? editorMonth(
-        planView(month, buildPlanContext(source, today), {
-          summary: serverSummary ?? undefined,
-        }),
-        line.id,
-      )
-    : null;
+  // Built from the data and the month, not the form: once per change of
+  // those, never on a keystroke.
+  const shownLineId = line?.id ?? null;
+  const shownMonth = useMemo(() => {
+    if (shownLineId === null) return null;
+    const ctx = buildPlanContext(planSourceFrom(data), today);
+    return editorMonth(
+      planView(month, ctx, { summary: serverSummary ?? undefined }),
+      shownLineId,
+      ctx,
+    );
+  }, [data, today, month, serverSummary, shownLineId]);
   const order = line ? "existing" : "new";
   const lineGroup = line
     ? data.groups.find((g) => g.id === line.groupId && g.archivedAt === null)
