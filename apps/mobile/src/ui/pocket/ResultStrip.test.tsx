@@ -2,8 +2,8 @@
 // § Computed results; 03-typography § Pencil and ink).
 import { formatMoney, NBSP } from "@pocket/shared";
 import { type } from "@pocket/tokens";
-import { describe, expect, it, vi } from "vitest";
-import { type HostNode, render, type Tree } from "@/test/native-host";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { device, type HostNode, render, type Tree } from "@/test/native-host";
 import { themeFor } from "../theme-map";
 
 vi.mock("react-native", () =>
@@ -236,5 +236,43 @@ describe("ResultStrip", () => {
     const figure = money(tree);
     expect(textsIn(tree, hidden)).toContain(figure);
     expect(textsIn(tree, live)).toHaveLength(0);
+  });
+});
+
+describe("ResultStrip at 200 % (10-accessibility § Text size and zoom)", () => {
+  afterEach(() => {
+    device.fontScale = 1;
+  });
+
+  it("puts the figure and its suffix under the label, at the start, free to wrap", () => {
+    device.fontScale = 2;
+    const tree = render(
+      <ResultStrip
+        label="À mettre de côté"
+        amount={123456}
+        suffix="par mois"
+        kind="planned"
+      />,
+    );
+    const label = tree.text("À mettre de côté");
+    const figure = money(tree);
+    const suffix = tree.text("par mois");
+    const strip = tree.commonParent(label, figure);
+    expect(strip.style.flexDirection).toBe("column");
+    expect(strip.style.alignItems).toBe("flex-start");
+    const end = tree.commonParent(figure, suffix);
+    // The suffix goes under the figure rather than past the screen's edge.
+    expect(end.style.flexWrap).toBe("wrap");
+    expect(end.style.marginStart).toBeUndefined();
+    expect(end.style.flexShrink).not.toBe(0);
+  });
+
+  it("keeps label and figure on one row below 130 %", () => {
+    device.fontScale = Math.fround(1.15);
+    const tree = render(
+      <ResultStrip label="À mettre de côté" amount={2917} kind="planned" />,
+    );
+    const row = tree.commonParent(tree.text("À mettre de côté"), money(tree));
+    expect(row.style.flexDirection).toBe("row");
   });
 });

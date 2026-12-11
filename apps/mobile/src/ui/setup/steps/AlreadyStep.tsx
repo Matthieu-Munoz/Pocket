@@ -2,7 +2,9 @@
 // this month, those due before today checked, each amount editable (ink once
 // checked, pencil otherwise); the day-to-day total, detailed per line on
 // demand (the rest counts hors plan); the live _Reste à dépenser
-// aujourd’hui_. _Commencer_ records them as before-Pocket entries and
+// aujourd’hui_, the one large result strip (`amount.display`, ink, the
+// figure the Home hero will show; audit S1), pinned above the buttons.
+// _Commencer_ records them as before-Pocket entries and
 // finishes setup; _Passer_ finishes without.
 import type { Cents, Id } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -11,6 +13,7 @@ import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
 import { api } from "@/data/api";
 import { textStyle } from "../../fonts";
 import { MoneyText } from "../../pocket/MoneyText";
+import { ResultStrip } from "../../pocket/ResultStrip";
 import { AmountField } from "../../system/AmountField";
 import { Button } from "../../system/Button";
 import { Checkbox } from "../../system/Checkbox";
@@ -89,18 +92,12 @@ export function AlreadyStep() {
       errorBox={errorBox}
       bottom={
         <>
-          <View accessibilityLiveRegion="polite" style={styles.preview}>
-            <Text
-              style={[
-                textStyle("titleSmall"),
-                styles.previewLabel,
-                { color: colors.onSurface },
-              ]}
-            >
-              {C.leftToSpendToday}
-            </Text>
-            <MoneyText cents={preview} kind="planned" amountStyle="title" />
-          </View>
+          <ResultStrip
+            label={C.leftToSpendToday}
+            amount={preview}
+            kind="real"
+            size="display"
+          />
           <StepButtons
             busy={busy}
             onSkip={() => void advance("skip")}
@@ -224,6 +221,4 @@ const styles = StyleSheet.create({
   trailing: { flexDirection: "row", alignItems: "center", gap: space[1] },
   amount: { paddingHorizontal: space[4], paddingBottom: space[3] },
   textButton: { alignItems: "flex-start", marginStart: -space[4] },
-  preview: { flexDirection: "row", alignItems: "baseline", gap: space[2] },
-  previewLabel: { flex: 1 },
 });
