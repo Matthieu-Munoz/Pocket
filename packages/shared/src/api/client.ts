@@ -26,6 +26,11 @@ export type ApiClientOptions = {
   /** `https://pocket.example.fr`, or `""` for same-origin calls from the web. */
   baseUrl: string;
   fetch?: FetchLike;
+  /**
+   * The session token, sent as `Authorization: Bearer` (Android; the web
+   * uses the `pocket_session` cookie and passes none). Null: no header.
+   */
+  getToken?: () => string | null | Promise<string | null>;
 };
 
 type ParamKeys<P extends string> =
@@ -96,9 +101,20 @@ function buildUrl(baseUrl: string, path: string, args: AnyArgs): string {
 
 const STATUS_CODES: Record<number, string> = {
   400: "invalid",
+  401: "unauthorized",
   404: "not_found",
   409: "conflict",
+  410: "migrated",
+  413: "too_large",
+  429: "rate_limited",
 };
+
+/** `Retry-After` in seconds (the API never sends the HTTP-date form). */
+function retryAfter(res: ResponseLike): number | undefined {
+  const value = res.headers.get("retry-after");
+  if (value === null || !/^\d+$/.test(value.trim())) return undefined;
+  return Number(value.trim());
+}
 
 async function errorFrom(res: ResponseLike): Promise<ApiError> {
   let body: unknown;
@@ -107,15 +123,20 @@ async function errorFrom(res: ResponseLike): Promise<ApiError> {
   } catch {
     body = undefined;
   }
+  const retryAfterSeconds = retryAfter(res);
   const parsed = apiErrorBodySchema.safeParse(body);
   if (parsed.success) {
-    const { code, message } = parsed.data.error;
-    return new ApiError(res.status, code, message);
+    const { code, message, serverTime } = parsed.data.error;
+    return new ApiError(res.status, code, message, {
+      retryAfterSeconds,
+      serverTime,
+    });
   }
   return new ApiError(
     res.status,
     STATUS_CODES[res.status] ?? "server",
     SERVER_DOWN,
+    { retryAfterSeconds },
   );
 }
 
@@ -142,6 +163,8 @@ async function call(
 
   const url = buildUrl(options.baseUrl, route.path, args);
   const headers: Record<string, string> = { Accept: "application/json" };
+  const token = options.getToken ? await options.getToken() : null;
+  if (token) headers.Authorization = `Bearer ${token}`;
   let body: string | undefined;
   if (route.request) {
     headers["Content-Type"] = "application/json";

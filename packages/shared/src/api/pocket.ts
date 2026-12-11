@@ -1,0 +1,51 @@
+// The data home (local-first design §8): POST pocket/sync-mode turns Cloud
+// Sync on or off, POST pocket/home makes this device the home ("start fresh
+// here", §8.4). The server knows only the mode, the home device and the key
+// epoch (§9.1).
+import { z } from "zod";
+import { timestampSchema } from "../domain/common";
+import { idSchema } from "../domain/primitives";
+import { deviceLabelSchema, devicePlatformSchema } from "./devices";
+import { epochSchema } from "./relay";
+
+/** `cloud`: every paired device and the server's ciphertext; `local`: the home device only. */
+export const SYNC_MODES = ["cloud", "local"] as const;
+export const syncModeSchema = z.enum(SYNC_MODES);
+export type SyncMode = z.infer<typeof syncModeSchema>;
+
+/** What a device needs to show the data-home popup (§8.4): platform, label, last seen. */
+export const homeDeviceSchema = z.object({
+  id: idSchema,
+  platform: devicePlatformSchema,
+  label: deviceLabelSchema,
+  lastSeenAt: timestampSchema,
+});
+export type HomeDevice = z.infer<typeof homeDeviceSchema>;
+
+/**
+ * The Pocket as its devices see it. `id` is part of every record's AAD.
+ * `pendingKeyEpoch`: a rotation began (keys/rotate `begin`) and isn't
+ * committed yet; both epochs are kept meanwhile. `homeDevice` is set exactly
+ * when `syncMode` is `local`.
+ */
+export const pocketInfoSchema = z
+  .object({
+    id: idSchema,
+    syncMode: syncModeSchema,
+    homeDevice: homeDeviceSchema.nullable(),
+    keyEpoch: epochSchema,
+    pendingKeyEpoch: epochSchema.nullable(),
+  })
+  .refine((p) => (p.syncMode === "local") === (p.homeDevice !== null));
+export type PocketInfo = z.infer<typeof pocketInfoSchema>;
+
+/**
+ * `POST pocket/sync-mode`. Off names the device that keeps the data (§8.3
+ * step 1; Android, online and caught up); on comes from the home device only
+ * (§8.2).
+ */
+export const syncModeRequestSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("cloud") }),
+  z.object({ mode: z.literal("local"), homeDeviceId: idSchema }),
+]);
+export type SyncModeRequest = z.infer<typeof syncModeRequestSchema>;
