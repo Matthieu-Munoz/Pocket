@@ -76,9 +76,14 @@ test("Ordinateur, 899,99 € in 4 from janvier: avril plans 224,99 €", async (
   await expect(dialog.getByRole("combobox", { name: "Groupe" })).toHaveValue(
     /.+/,
   );
-  await expect(dialog).toContainText(
+  // The preview is the Result strip pinned above the buttons (P12).
+  const strip = dialog.locator("[data-footer]");
+  await expect(strip).toContainText(
     "4 paiements : 3 de 225 € puis 224,99 €, de janvier à avril 2027",
   );
+  await expect(
+    strip.getByRole("button", { name: "Enregistrer" }),
+  ).toBeVisible();
   await expectAccessible(page, "Plan, Paiement en plusieurs fois");
   await shoot(page, "instalment");
 
@@ -130,6 +135,10 @@ test("Assurance auto set aside from août: three objects, 29,17 € par mois", a
   await expect(
     dialog.getByRole("textbox", { name: /^À mettre de côté/ }),
   ).toHaveValue("29,17");
+  // The amount the save will use, pinned above the buttons (P12).
+  await expect(dialog.locator("[data-footer]")).toContainText(
+    "À mettre de côté29,17 € par mois",
+  );
   await expect(dialog).toContainText("Pocket crée :");
   await expect(dialog).toContainText(
     "la charge Assurance auto, 350 € en juillet, payée par la poche ;",

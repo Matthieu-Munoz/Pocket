@@ -23,11 +23,16 @@ const row = (line: Line, patch: Partial<PlanRow> = {}): PlanRow => ({
   carried: 0,
   occurs: true,
   archived: false,
+  notDue: null,
   ...patch,
 });
 
 const show = (pieces: ReturnType<typeof metaPieces>) =>
-  pieces.map((p) => (p.kind === "text" ? plain(p.text) : `[${p.icon}]`));
+  pieces.map((p) =>
+    p.kind === "text"
+      ? `${p.joined ? "~" : ""}${plain(p.text)}`
+      : `[${p.icon}]`,
+  );
 
 describe("metaPieces: the mode icon follows the mode words", () => {
   it("Prêt auto: the icon sits after _automatique_, before the bounds", () => {
@@ -35,7 +40,8 @@ describe("metaPieces: the mode icon follows the mode words", () => {
     expect(show(metaPieces(meta, 0))).toEqual([
       "Tous les mois, prélevé le 10, automatique",
       "[bolt]",
-      ", jusqu’à mars 2028",
+      // Joined to the icon: no space before the comma (S11).
+      "~, jusqu’à mars 2028",
     ]);
   });
 
@@ -70,6 +76,44 @@ describe("metaPieces: the mode icon follows the mode words", () => {
       "[bolt]",
       "[autorenew]",
     ]);
+  });
+});
+
+describe("rowText: a one-line group's row and a line not due (P4, S3)", () => {
+  it("names the line first when it differs from its group: Santé, Coiffeur", () => {
+    const text = rowText(row(byName("Coiffeur")), ctx, { groupName: "Santé" });
+    expect(plain(text.label)).toBe(
+      "Santé, Coiffeur, 25 euros prévus, tous les mois.",
+    );
+    expect(show(metaPieces(text.meta, 0))).toEqual(["Coiffeur, tous les mois"]);
+  });
+
+  it("the same name is said once: Courses", () => {
+    const text = rowText(row(byName("Courses"), { amount: 15500 }), ctx, {
+      groupName: "Courses",
+    });
+    expect(plain(text.label)).toBe(
+      "Courses, 155 euros prévus, 35 euros par semaine.",
+    );
+  });
+
+  it("a yearly line not due: its month's amount, _pas ce mois-ci_", () => {
+    const line = byName("Stockage en ligne");
+    const text = rowText(
+      row(line, {
+        amount: 0,
+        occurs: false,
+        notDue: {
+          lineId: line.id,
+          amount: 2999,
+          dueMonth: "2027-03" as MonthKey,
+        },
+      }),
+      ctx,
+    );
+    expect(plain(text.label)).toBe(
+      "Stockage en ligne, 29 euros 99 prévus en mars, pas ce mois-ci.",
+    );
   });
 });
 

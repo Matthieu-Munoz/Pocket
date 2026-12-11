@@ -3,12 +3,18 @@
 import {
   type Cents,
   capitalize,
+  formatMonth,
+  type IsoDate,
   type Line,
   type LineOverride,
   type MonthKey,
+  type MonthStartRule,
   monthWords,
   OVERRIDE_EXTRA_PLACEHOLDER,
   overrideAmountLabel,
+  overrideMonths,
+  overrideResult,
+  plannedAmount,
   SCHEMA_MESSAGES,
   withDe,
 } from "@pocket/shared";
@@ -16,6 +22,7 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { MoneyText } from "@/ui/pocket/money-text";
+import { ResultStrip } from "@/ui/pocket/result-strip";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
@@ -27,6 +34,43 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { DiscardDialog } from "./discard-dialog";
 import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import { overrideMonthOptions } from "./line-form";
+import { planContext } from "./plan-view";
+
+/**
+ * The sheet's months (audit P16, `overrideMonths`): the past open months,
+ * then the current one and the eleven after it; closed months left out. The
+ * month the sheet opens on stays a choice.
+ */
+export function overrideMonthChoices(
+  today: IsoDate,
+  rules: MonthStartRule[],
+  closedMonths: readonly MonthKey[],
+  selected: MonthKey,
+): MonthKey[] {
+  const months = overrideMonths(
+    today,
+    rules,
+    closedMonths.map((month) => ({ month, reopenedAt: null })),
+  );
+  return months.includes(selected) ? months : [...months, selected].sort();
+}
+
+/**
+ * What the line plans in `month` without an override (a weekly line: its
+ * month base). Without the rules (a caller that has none), calendar months.
+ */
+function usualAmount(
+  line: Line,
+  month: MonthKey,
+  rules: MonthStartRule[],
+): Cents {
+  const known = rules.length > 0 ? rules : [{ fromMonth: month, startDay: 1 }];
+  return plannedAmount(
+    line,
+    month,
+    planContext({ rules: known, groups: [], lines: [line], overrides: [] }),
+  );
+}
 
 /**
  * _Montants différents_ (plan.md § Month overrides): every override of the
@@ -40,6 +84,8 @@ export function OverridesSection({
   month,
   current,
   closedMonths = [],
+  today,
+  rules,
 }: {
   line: Line;
   overrides: LineOverride[];
@@ -47,6 +93,9 @@ export function OverridesSection({
   current: MonthKey;
   /** Closed months: their overrides can't change. */
   closedMonths?: readonly MonthKey[];
+  /** Today and the month rules: the sheet's months (P16) and its result (P15). */
+  today?: IsoDate;
+  rules?: MonthStartRule[];
 }) {
   const router = useRouter();
   const snackbar = useSnackbar();
@@ -54,6 +103,11 @@ export function OverridesSection({
   const [open, setOpen] = useState(false);
   const online = useOnline();
   const refresh = () => startTransition(() => router.refresh());
+  // The month shown in Plan, unless it is closed or past and not open (P16).
+  const opensOn =
+    month < current && (closedMonths.includes(month) || !today)
+      ? current
+      : month;
   const mine = overrides
     .filter((o) => o.lineId === line.id)
     .sort((a, b) => (a.month < b.month ? -1 : 1));
@@ -132,8 +186,14 @@ export function OverridesSection({
       <OverrideDialog
         open={open}
         line={line}
-        month={month < current ? current : month}
+        month={opensOn}
         current={current}
+        rules={rules}
+        months={
+          today && rules
+            ? overrideMonthChoices(today, rules, closedMonths, opensOn)
+            : undefined
+        }
         onClose={() => setOpen(false)}
         onSave={async (m, amount) => {
           await put(m, amount);
@@ -145,67 +205,54 @@ export function OverridesSection({
   );
 }
 
-/**
- * The month override sheet (plan.md § Month overrides): _Changer pour un
- * mois_ in Plan, the month a choice; from anywhere else (Activity filtered by
- * a line) _Changer pour ce mois seulement_, the month fixed (`fixed`).
- */
-export function OverrideDialog({
-  open,
-  line,
-  month,
-  current,
-  fixed = false,
-  onClose,
-  onSave,
-}: {
+type OverrideDialogProps = {
   open: boolean;
   line: Line;
   month: MonthKey;
   current: MonthKey;
+  /** The month rules: a weekly line's month base in the result (P15). */
+  rules?: MonthStartRule[];
+  /** The months offered (P16); by default two years back and three ahead. */
+  months?: readonly MonthKey[];
   /** _Changer pour ce mois seulement_: the month shown, not a choice. */
   fixed?: boolean;
   onClose: () => void;
   onSave: (month: MonthKey, amount: Cents) => Promise<void>;
-}) {
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title={fixed ? "Changer pour ce mois seulement" : "Changer pour un mois"}
-      form
-    >
-      {open ? (
-        <OverrideForm
-          line={line}
-          month={month}
-          current={current}
-          fixed={fixed}
-          onCancel={onClose}
-          onSave={onSave}
-        />
-      ) : null}
-    </Dialog>
-  );
+};
+
+/**
+ * The month override sheet (plan.md § Month overrides): _Changer pour un
+ * mois_ in Plan, the month a choice; from anywhere else (Activity filtered by
+ * a line) _Changer pour ce mois seulement_, the month fixed (`fixed`). It
+ * ends with the result in a strip pinned above its buttons (audit P15):
+ * _Loyer : 820 € en janvier 2027 au lieu de 780 €_. Its fields start empty
+ * each time it opens.
+ */
+export function OverrideDialog(props: OverrideDialogProps) {
+  const [opened, setOpened] = useState({ open: props.open, count: 0 });
+  if (props.open !== opened.open) {
+    setOpened({
+      open: props.open,
+      count: props.open ? opened.count + 1 : opened.count,
+    });
+  }
+  return <OverrideSheet key={opened.count} {...props} />;
 }
 
-function OverrideForm({
+function OverrideSheet({
+  open,
   line,
   month,
   current,
-  fixed,
-  onCancel,
+  rules = [],
+  months,
+  fixed = false,
+  onClose,
   onSave,
-}: {
-  line: Line;
-  month: MonthKey;
-  current: MonthKey;
-  fixed: boolean;
-  onCancel: () => void;
-  onSave: (month: MonthKey, amount: Cents) => Promise<void>;
-}) {
+}: OverrideDialogProps) {
   const weekly = line.frequency === "weekly";
   const uid = useId();
+  const formId = `${uid}-form`;
   const formRef = useRef<HTMLFormElement>(null);
   const invalid = useInvalidSubmit();
   const [m, setM] = useState<MonthKey>(month);
@@ -215,10 +262,27 @@ function OverrideForm({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
-  const options = overrideMonthOptions(current, month);
+  const options = months
+    ? months.map((value) => ({
+        value,
+        label: capitalize(formatMonth(value, "long")),
+      }))
+    : overrideMonthOptions(current, month);
   const dirty = m !== month || amount !== null;
-  const close = () => (dirty ? setConfirmLeave(true) : onCancel());
-  useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
+  const close = () => (dirty ? setConfirmLeave(true) : onClose());
+  useDialogGuard(formRef, open && dirty && !saving, () =>
+    setConfirmLeave(true),
+  );
+
+  // What the month becomes against what it would have been (P15).
+  const usual = usualAmount(line, m, rules);
+  const result = overrideResult({
+    name: line.name,
+    month: m,
+    amount: weekly ? Math.max(0, usual + (amount ?? 0)) : (amount ?? usual),
+    usual,
+    current,
+  });
 
   const save = async () => {
     if (saving) return;
@@ -240,59 +304,74 @@ function OverrideForm({
   };
 
   return (
-    <form
-      ref={formRef}
-      noValidate
-      className="flex flex-col gap-2 text-on-surface"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={fixed ? "Changer pour ce mois seulement" : "Changer pour un mois"}
+      form
+      footer={<ResultStrip sentence={result} kind="planned" />}
+      actions={
+        <>
+          <Button variant="text" onClick={close}>
+            Annuler
+          </Button>
+          <Button type="submit" form={formId} writes loading={saving}>
+            Enregistrer
+          </Button>
+        </>
+      }
     >
-      <FormError message={formError} onRetry={() => void save()} />
-      {invalid.region}
-      <Select
-        label="Mois"
-        options={options}
-        value={m}
-        disabled={fixed}
-        onChange={(event) => {
-          if (!saving && !fixed) setM(event.target.value as MonthKey);
-        }}
-      />
-      <MoneyField
-        id={`${uid}-amount`}
-        readOnly={saving}
-        label={overrideAmountLabel(weekly, m, current)}
-        value={amount}
-        allowZero
-        allowNegative={weekly}
-        hint={
-          weekly ? OVERRIDE_EXTRA_PLACEHOLDER : formatMoneyInput(line.amount)
-        }
-        errorText={error}
-        onValueChange={(cents, message) => {
-          setAmount(cents);
-          setParseError(message);
-          if (cents !== null) setError(null);
-        }}
-      />
-      <div className="mt-2 flex flex-wrap justify-end gap-2">
-        <Button variant="text" onClick={close}>
-          Annuler
-        </Button>
-        <Button type="submit" writes loading={saving}>
-          Enregistrer
-        </Button>
-      </div>
-      <DiscardDialog
-        open={confirmLeave}
-        onContinue={() => setConfirmLeave(false)}
-        onDiscard={() => {
-          setConfirmLeave(false);
-          onCancel();
-        }}
-      />
-    </form>
+      {open ? (
+        <form
+          ref={formRef}
+          id={formId}
+          noValidate
+          className="flex flex-col gap-2 text-on-surface"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <FormError message={formError} onRetry={() => void save()} />
+          {invalid.region}
+          <Select
+            label="Mois"
+            options={options}
+            value={m}
+            disabled={fixed}
+            onChange={(event) => {
+              if (!saving && !fixed) setM(event.target.value as MonthKey);
+            }}
+          />
+          <MoneyField
+            id={`${uid}-amount`}
+            readOnly={saving}
+            label={overrideAmountLabel(weekly, m, current)}
+            value={amount}
+            allowZero
+            allowNegative={weekly}
+            hint={
+              weekly
+                ? OVERRIDE_EXTRA_PLACEHOLDER
+                : formatMoneyInput(line.amount)
+            }
+            errorText={error}
+            onValueChange={(cents, message) => {
+              setAmount(cents);
+              setParseError(message);
+              if (cents !== null) setError(null);
+            }}
+          />
+          <DiscardDialog
+            open={confirmLeave}
+            onContinue={() => setConfirmLeave(false)}
+            onDiscard={() => {
+              setConfirmLeave(false);
+              onClose();
+            }}
+          />
+        </form>
+      ) : null}
+    </Dialog>
   );
 }

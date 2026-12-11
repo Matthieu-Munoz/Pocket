@@ -24,6 +24,9 @@ function ctx(lines: Line[] = exampleWorld.lines): PlanContext {
   });
 }
 
+const logementOf = (view: ReturnType<typeof buildPlanView>) =>
+  view.groups.find((g) => g.group.name === "Logement");
+
 describe("buildPlanView", () => {
   it("décembre in a first month: 2 580, 1 997,65, 582,35 (plan.md § Data)", () => {
     const view = buildPlanView({ month: DEC, current: DEC, ctx: ctx() });
@@ -45,31 +48,47 @@ describe("buildPlanView", () => {
     });
   });
 
-  it("keeps groups in order and lists lines that don't occur this month at 0", () => {
+  it("lists the groups band by band, in the owner's order inside each band", () => {
     const view = buildPlanView({ month: DEC, current: DEC, ctx: ctx() });
     expect(view.groups.map((g) => g.group.name)).toEqual([
+      "Revenus",
       "Logement",
+      "Abonnements",
+      "Prêts",
+      "Épargne",
       "Courses",
       "Transport",
-      "Abonnements",
       "Sorties",
       "Santé",
       "Animaux",
       "Cadeaux",
-      "Épargne",
-      "Revenus",
-      "Prêts",
     ]);
+  });
+
+  it("keeps a yearly line not due this month in its group, counted nowhere (S3)", () => {
+    const view = buildPlanView({ month: DEC, current: DEC, ctx: ctx() });
     const abonnements = view.groups.find((g) => g.group.name === "Abonnements");
     expect(
-      abonnements?.rows.map((r) => [r.line.name, r.amount, r.occurs]),
+      abonnements?.rows.map((r) => [
+        r.line.name,
+        r.amount,
+        r.occurs,
+        r.notDue && [r.notDue.amount, r.notDue.dueMonth],
+      ]),
     ).toEqual([
-      ["Téléphone", 1599, true],
-      ["Netflix", 1349, true],
+      ["Téléphone", 1599, true, null],
+      ["Netflix", 1349, true, null],
+      ["Stockage en ligne", 0, false, [2999, "2027-03"]],
     ]);
-    // plan.md's wireframe: in décembre, Transport shows only Carburant (Assurance auto is yearly, in juillet)
+    expect(abonnements?.total).toBe(2948);
+    // plan.md's wireframe: Transport, led by the not-due Assurance auto, then Carburant.
     const transport = view.groups.find((g) => g.group.name === "Transport");
-    expect(transport?.rows.map((r) => r.line.name)).toEqual(["Carburant"]);
+    expect(
+      transport?.rows.map((r) => [r.line.name, r.notDue?.dueMonth ?? null]),
+    ).toEqual([
+      ["Assurance auto", "2027-07"],
+      ["Carburant", null],
+    ]);
     expect(transport?.total).toBe(8000);
   });
 
@@ -82,10 +101,15 @@ describe("buildPlanView", () => {
     });
     const transport = all.groups.find((g) => g.group.name === "Transport");
     expect(
-      transport?.rows.map((r) => [r.line.name, r.amount, r.occurs]),
+      transport?.rows.map((r) => [
+        r.line.name,
+        r.amount,
+        r.occurs,
+        r.notDue !== null,
+      ]),
     ).toEqual([
-      ["Assurance auto", 0, false],
-      ["Carburant", 8000, true],
+      ["Assurance auto", 0, false, true],
+      ["Carburant", 8000, true, false],
     ]);
   });
 
@@ -193,7 +217,7 @@ describe("buildPlanView", () => {
       current: DEC,
       ctx: withOverride,
     });
-    const loyer = jan.groups[0]?.rows[0];
+    const loyer = logementOf(jan)?.rows[0];
     expect([loyer?.line.name, loyer?.amount, loyer?.override]).toEqual([
       "Loyer",
       0,
@@ -210,16 +234,79 @@ describe("buildPlanView", () => {
       current: DEC,
       ctx: ctx(archivedLoyer),
     });
-    const row = dec.groups[0]?.rows.find((r) => r.line.name === "Loyer");
+    const row = logementOf(dec)?.rows.find((r) => r.line.name === "Loyer");
     expect([row?.amount, row?.archived]).toEqual([78000, true]);
     const jan = buildPlanView({
       month: "2027-01" as MonthKey,
       current: DEC,
       ctx: ctx(archivedLoyer),
     });
-    expect(jan.groups[0]?.rows.map((r) => r.line.name)).toEqual([
+    expect(logementOf(jan)?.rows.map((r) => r.line.name)).toEqual([
       "Électricité",
     ]);
+  });
+});
+
+describe("buildPlanView's bands (plan.md § Android layout notes, P2)", () => {
+  const seeded = (): PlanContext => ({
+    ...ctx(),
+    carried: exampleWorld.carried,
+  });
+
+  it("décembre: Revenus, Charges, Épargne, Dépenses courantes, adding up to the receipt", () => {
+    const view = buildPlanView({ month: DEC, current: DEC, ctx: seeded() });
+    expect(view.summary).toEqual({
+      income: 258000,
+      expenses: 202765,
+      margin: 55235,
+    });
+    expect(
+      view.bands.map((b) => [
+        b.kind,
+        b.subtotal,
+        b.groups.map((g) => g.group.name),
+      ]),
+    ).toEqual([
+      ["income", 258000, ["Revenus"]],
+      ["bill", 118848, ["Logement", "Abonnements", "Prêts"]],
+      ["savings", 32917, ["Épargne"]],
+      [
+        "spending",
+        51000,
+        ["Courses", "Transport", "Sorties", "Santé", "Animaux", "Cadeaux"],
+      ],
+    ]);
+    const [income, ...expenses] = view.bands;
+    expect(income?.subtotal).toBe(view.summary.income);
+    expect(expenses.reduce((sum, b) => sum + b.subtotal, 0)).toBe(
+      view.summary.expenses,
+    );
+  });
+
+  it("5 of the 11 groups are one row in décembre", () => {
+    const view = buildPlanView({ month: DEC, current: DEC, ctx: seeded() });
+    expect(
+      view.groups.filter((g) => g.rows.length === 1).map((g) => g.group.name),
+    ).toEqual(["Courses", "Sorties", "Santé", "Animaux", "Cadeaux"]);
+    const cadeaux = view.groups.find((g) => g.group.name === "Cadeaux");
+    expect([cadeaux?.total, cadeaux?.rows[0]?.carried]).toEqual([15000, 3000]);
+  });
+
+  it("a closed month's bands take the snapshot's planned totals", () => {
+    const NOV = "2026-11" as MonthKey;
+    const close = exampleWorld.closes.find((c) => c.month === NOV);
+    if (!close) throw new Error("no novembre close");
+    const view = buildPlanView({ month: NOV, current: DEC, ctx: ctx(), close });
+    const p = close.snapshot.planned;
+    expect(view.bands.map((b) => [b.kind, b.subtotal])).toEqual([
+      ["income", p.income],
+      ["bill", p.bills],
+      ["savings", p.savings],
+      ["spending", p.spending],
+    ]);
+    expect(view.groups.map((g) => g.group.id)).toEqual(
+      view.bands.flatMap((b) => b.groups.map((g) => g.group.id)),
+    );
   });
 });
 

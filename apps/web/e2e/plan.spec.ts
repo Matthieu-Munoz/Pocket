@@ -568,8 +568,38 @@ test.describe
       await page.goto(`/plan?month=${MONTH}`);
       const figures = page.getByRole("region", { name: /^Plan de décembre/ });
       await expect(figures).toContainText("Revenus prévus2 580 €");
-      await expect(figures).toContainText("Dépenses prévues1 997,65 €");
+      await expect(figures).toContainText("Dépenses prévues− 1 997,65 €");
       await expect(figures).toContainText("Marge prévue582,35 €");
+
+      // Banded by kind (P2): the subtotals add up to the receipt (a first
+      // month: Cadeaux plans 120 €, no carry).
+      await expect(
+        page.getByRole("heading", { level: 2 }).filter({ hasText: /€/ }),
+      ).toHaveText([
+        "Revenus2 580 €Revenus, 2580 euros prévus.",
+        "Charges1 188,48 €Charges, 1188 euros 48 prévus.",
+        "Épargne329,17 €Épargne, 329 euros 17 prévus.",
+        "Dépenses courantes480 €Dépenses courantes, 480 euros prévus.",
+      ]);
+      // A one-line group is one row, no header (P4); two rows, a header.
+      await expect(
+        page.getByRole("heading", { level: 3, name: /^Sorties,/ }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("heading", { level: 3, name: /^Transport, 2 lignes/ }),
+      ).toBeVisible();
+      // A yearly line not due in décembre stays listed, counted nowhere (S3).
+      await expect(rowOf(page, "Stockage en ligne")).toContainText(
+        "29,99 € · en mars",
+      );
+      await expect(rowOf(page, "Stockage en ligne")).toHaveAccessibleName(
+        "Stockage en ligne, 29 euros 99 prévus en mars, pas ce mois-ci.",
+      );
+      // Nothing selected from large: a quiet pane, no figures (P8).
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const pane = page.getByRole("region", { name: "Détail" });
+      await expect(pane).toContainText("Choisis une ligne pour la modifier");
+      await expect(pane).not.toContainText("€");
 
       // Courses: 35 € a week, 155 € in a 31-day budget month.
       await rowOf(page, "Courses").click();
@@ -591,7 +621,8 @@ test.describe
       await expect(page).toHaveURL(/line=/);
       await page.keyboard.press("Enter");
       const detail = page.getByRole("region", { name: "Détail" });
-      await expect(detail.getByLabel("Nom", { exact: true })).toBeFocused();
+      // An existing line opens on its amount (P11).
+      await expect(detail.getByLabel("Montant", { exact: true })).toBeFocused();
       await expectAccessible(page, "Plan, line selected");
       await page.keyboard.press("Escape");
       await expect(rowOf(page, "Électricité")).toBeFocused();
@@ -635,7 +666,7 @@ test.describe
       };
 
       await page.goto(`/plan?month=${MONTH}`);
-      await expect(figures).toContainText("Dépenses prévues1 997,65 €");
+      await expect(figures).toContainText("Dépenses prévues− 1 997,65 €");
       await expect(figures).toContainText("Marge prévue582,35 €");
 
       // _Jour_ shows under _Fréquence_, on _Pas de jour fixe_.
@@ -675,7 +706,7 @@ test.describe
       await expect(courses).toContainText("140 €");
       await expect(courses).toContainText("35 € chaque mercredi");
       // 15,00 € less planned, 15,00 € more margin.
-      await expect(figures).toContainText("Dépenses prévues1 982,65 €");
+      await expect(figures).toContainText("Dépenses prévues− 1 982,65 €");
       await expect(figures).toContainText("Marge prévue597,35 €");
       await expectAccessible(page, "Plan, Courses on Wednesdays");
       await shoot(page, "plan-wednesdays", [390, 1280]);
@@ -691,7 +722,7 @@ test.describe
       await page.goto(`/plan?month=${MONTH}`);
       await expect(courses).toContainText("155 €");
       await expect(courses).toContainText("35 € par semaine");
-      await expect(figures).toContainText("Dépenses prévues1 997,65 €");
+      await expect(figures).toContainText("Dépenses prévues− 1 997,65 €");
       await expect(figures).toContainText("Marge prévue582,35 €");
     });
 
@@ -740,20 +771,63 @@ test.describe
         // plan.md § Fields by kind: _Genre_ is Dépense courante but in
         // Revenus and Épargne.
         await opensOn(group, "Dépense courante");
-
-        await page.goto(`/plan?month=${MONTH}`);
-        await page
-          .getByRole("button", { name: `Plus d’actions pour ${group}` })
-          .click();
-        await page.getByRole("menuitem", { name: "Ajouter une ligne" }).click();
-        await opensOn(group, "Dépense courante");
       }
+      // A group with a header has its own ⋮ with _Ajouter une ligne_.
+      await page.goto(`/plan?month=${MONTH}`);
+      await page
+        .getByRole("button", { name: "Plus d’actions pour Logement" })
+        .click();
+      await page.getByRole("menuitem", { name: "Ajouter une ligne" }).click();
+      await opensOn("Logement", "Dépense courante");
       await page.goto(`/plan?month=${MONTH}`);
       await page
         .getByRole("button", { name: "Ajouter une ligne dans Revenus" })
         .click();
       await opensOn("Revenus", "Revenu");
       await expectAccessible(page, "a new line in Revenus");
+    });
+
+    // A one-line group has no header, so no ⋮ of its own (P4): its actions
+    // are in the editor's menu, under _Groupe_, which the row's right-click
+    // opens too.
+    test("a one-line group's actions through its row and its editor", async ({
+      app: page,
+    }) => {
+      await page.goto(`/plan?month=${MONTH}`);
+      await expect(
+        page.getByRole("button", { name: "Plus d’actions pour Sorties" }),
+      ).toHaveCount(0);
+      await rowOf(page, "Sorties").click({ button: "right" });
+      const menu = page.getByRole("menu");
+      await expect(menu.getByRole("group", { name: "Groupe" })).toBeVisible();
+      await expect(menu.getByRole("menuitem")).toHaveText([
+        /Archiver la ligne$/,
+        /Modifier le groupe$/,
+        /Monter$/,
+        /Descendre$/,
+        /Archiver le groupe$/,
+        /Supprimer la ligne$/,
+      ]);
+      await expectAccessible(page, "a one-line group's menu");
+      await shoot(page, "plan-one-line-menu", [1280]);
+      await page.keyboard.press("Escape");
+      await expect(rowOf(page, "Sorties")).toBeFocused();
+      await expect(page.getByRole("menu")).toHaveCount(0);
+
+      // _Modifier le groupe_ from the editor's ⋮.
+      await rowOf(page, "Sorties").click();
+      const editor = page.getByRole("region", { name: "Détail" });
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await editor.getByRole("button", { name: "Plus d’actions" }).click();
+      await expect(
+        editor.getByRole("menu").getByRole("group", { name: "Groupe" }),
+      ).toBeVisible();
+      await editor
+        .getByRole("menuitem", { name: "Modifier le groupe" })
+        .click();
+      await expect(
+        page.getByRole("dialog", { name: "Modifier le groupe" }),
+      ).toBeVisible();
     });
 
     test("Changer pour un mois: Loyer at 0 in janvier 2027", async ({
@@ -763,8 +837,17 @@ test.describe
       await rowOf(page, "Loyer").click();
       await page.getByRole("button", { name: "Changer pour un mois" }).click();
       const dialog = page.getByRole("dialog");
+      // The result, pinned above the buttons (P15): the usual amount while
+      // the field is empty, the month named with its year (not this one).
+      const strip = dialog.locator("[data-footer]");
       await dialog.getByLabel("Mois").selectOption("2027-01");
+      await expect(strip).toContainText("Loyer : 780 € en janvier 2027");
       await dialog.getByLabel("Montant").fill("0");
+      await expect(strip).toContainText(
+        "Loyer : 0 € en janvier 2027 au lieu de 780 €",
+      );
+      await expectAccessible(page, "the override sheet with its result");
+      await shoot(page, "override-loyer", [390, 1280]);
       // Annuler asks; _Continuer l’édition_ comes back with the values kept.
       await dialog.getByRole("button", { name: "Annuler" }).click();
       await page

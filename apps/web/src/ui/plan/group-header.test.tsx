@@ -25,8 +25,9 @@ describe("GroupHeader", () => {
     expect(html).toMatch(/<span aria-hidden="true" class="contents">/);
   });
 
-  it("is a sticky h2 with the id the listbox is labelled by", () => {
-    expect(html).toContain('<h2 id="g"');
+  it("is a sticky h3 under its band (h2), on its container's surface", () => {
+    expect(html).toContain('<h3 id="g"');
     expect(html).toContain("sticky");
+    expect(html).toContain("bg-surface-container-low");
   });
 });

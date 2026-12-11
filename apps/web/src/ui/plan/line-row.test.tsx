@@ -17,7 +17,13 @@ const row: PlanRow = {
   carried: 0,
   occurs: true,
   archived: false,
+  notDue: null,
 };
+const byName = (name: string) =>
+  exampleWorld.lines.find((l) => l.name === name) as Line;
+const groupOf = (line: Line) =>
+  exampleWorld.groups.find((g) => g.id === line.groupId) as Group;
+const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 
 const html = (props: Partial<Parameters<typeof LineRow>[0]> = {}) =>
   renderToStaticMarkup(
@@ -32,10 +38,68 @@ const html = (props: Partial<Parameters<typeof LineRow>[0]> = {}) =>
   );
 
 describe("LineRow, Plan web dense variant (R11)", () => {
-  it("is one 56px line with the 32px avatar", () => {
+  it("is one 56px line with the 32px avatar from 600px", () => {
     const out = html();
-    expect(out).toContain("min-h-list-one-line");
+    expect(out).toContain("medium:min-h-list-one-line");
     expect(out).toContain("size-avatar-dense");
+  });
+
+  it("below 600px the meta goes under the name, a two-line row (P9)", () => {
+    const out = html();
+    expect(out).toContain("min-h-list-two-line");
+    expect(out).toMatch(/flex-col[^"]*medium:flex-row/);
+  });
+
+  it("joins what follows the mode icon to it: no space before the comma (S11)", () => {
+    const pret = byName("Prêt auto");
+    const out = html({
+      row: { ...row, line: pret, amount: pret.amount },
+      group: groupOf(pret),
+    });
+    expect(plain(out)).toMatch(
+      />bolt<\/span><span class="[^"]*-ms-1[^"]*">, jusqu’à/,
+    );
+  });
+
+  it("a one-line group's row: the group's name, the line's first in the meta (P4)", () => {
+    const coiffeur = byName("Coiffeur");
+    const sante = groupOf(coiffeur);
+    const out = plain(
+      html({
+        row: { ...row, line: coiffeur, amount: coiffeur.amount },
+        group: sante,
+        oneLineGroup: true,
+      }),
+    );
+    expect(out).toContain(">Santé<");
+    expect(out).toContain("Coiffeur, tous les mois");
+    expect(out).toContain(
+      '<span class="sr-only">Santé, Coiffeur, 25 euros prévus, tous les mois.</span>',
+    );
+  });
+
+  it("a yearly line not due: _29,99 € · en mars_ in the amount slot, counted nowhere (S3)", () => {
+    const stockage = byName("Stockage en ligne");
+    const out = plain(
+      html({
+        row: {
+          ...row,
+          line: stockage,
+          amount: 0,
+          occurs: false,
+          notDue: {
+            lineId: stockage.id,
+            amount: 2999,
+            dueMonth: "2027-03" as MonthKey,
+          },
+        },
+        group: groupOf(stockage),
+      }),
+    );
+    expect(out.replace(/<[^>]+>/g, "")).toContain("29,99 € · en mars");
+    expect(out).toContain(
+      '<span class="sr-only">Stockage en ligne, 29 euros 99 prévus en mars, pas ce mois-ci.</span>',
+    );
   });
 
   it("in the listbox: an option with aria-selected and the shared spoken label", () => {

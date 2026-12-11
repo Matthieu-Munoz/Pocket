@@ -1,19 +1,27 @@
-import { type Line, type MonthKey, NBSP } from "@pocket/shared";
+import { type Line, type MonthKey, NARROW_NBSP, NBSP } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LineEditor } from "./line-editor";
+import { LineEditor, monthAmountFor } from "./line-editor";
 import { type LineForm, lineFormFromLine } from "./line-form";
 
 const DEC = "2026-12" as MonthKey;
 const courses = exampleWorld.lines.find((l) => l.name === "Courses") as Line;
 
-const render = (initial: LineForm) =>
+const byName = (name: string) =>
+  exampleWorld.lines.find((l) => l.name === name) as Line;
+const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
+
+const render = (
+  initial: LineForm,
+  extra: Partial<Parameters<typeof LineEditor>[0]> = {},
+) =>
   renderToStaticMarkup(
     <LineEditor
       lineId={courses.id}
       initial={initial}
       title={courses.name}
+      {...extra}
       groups={exampleWorld.groups}
       accounts={[]}
       pots={[]}
@@ -86,5 +94,78 @@ describe("the line editor's _Jour_ (owner round, Task WW1)", () => {
     });
     expect(selectFor(html, "Jour")).toBe("");
     expect(html).not.toContain(">Jour<");
+  });
+});
+
+describe("the field order (plan.md § Line editor, audit P11)", () => {
+  const loyer = byName("Loyer");
+
+  it("an existing line in Plan: Montant, Fréquence, the day, Nom, Genre collapsed, Groupe", () => {
+    const html = plain(
+      render(lineFormFromLine(loyer), {
+        lineId: loyer.id,
+        title: loyer.name,
+        amountFirst: true,
+      }),
+    );
+    const at = (text: string) => {
+      const i = html.indexOf(text);
+      expect(i, text).toBeGreaterThan(-1);
+      return i;
+    };
+    expect(at(">Montant<")).toBeLessThan(at(">Fréquence<"));
+    expect(at(">Fréquence<")).toBeLessThan(at(">Prélevé le<"));
+    expect(at(">Prélevé le<")).toBeLessThan(at(">Nom<"));
+    expect(at(">Nom<")).toBeLessThan(at("Genre : Charge"));
+    expect(at("Genre : Charge")).toBeLessThan(at(">Groupe<"));
+  });
+
+  it("_Genre_ is one row: the kind's name and _Changer_, spoken _Genre : Charge_ and _Changer le genre_", () => {
+    const html = render(lineFormFromLine(loyer), {
+      lineId: loyer.id,
+      amountFirst: true,
+    });
+    expect(html).not.toContain('role="radiogroup"');
+    expect(html).toContain(`<span class="sr-only">Genre${NBSP}: Charge</span>`);
+    expect(html).toMatch(/aria-label="Changer le genre"[^>]*>[\s\S]*?Changer</);
+  });
+
+  it("a new line keeps the radio group first: Nom, Genre, Groupe, then Montant", () => {
+    const html = render(lineFormFromLine(loyer), { lineId: undefined });
+    expect(html).toContain('role="radiogroup"');
+    expect(html.indexOf(">Nom<")).toBeLessThan(html.indexOf(">Groupe<"));
+    expect(html.indexOf(">Groupe<")).toBeLessThan(html.indexOf(">Montant<"));
+  });
+});
+
+describe("the sentence names the month's amount (plan.md § Line editor, P10)", () => {
+  const cadeaux = byName("Cadeaux");
+  const month = { month: DEC, planned: 12000, carried: 3000, override: null };
+
+  it("Cadeaux in décembre: _120 € tous les mois ; 150 € en décembre, dont 30 € reportés de novembre_", () => {
+    const html = render(lineFormFromLine(cadeaux), {
+      lineId: cadeaux.id,
+      monthAmount: month,
+    });
+    expect(plain(html)).toContain(
+      "120 € tous les mois ; 150 € en décembre, dont 30 € reportés de novembre",
+    );
+    expect(html).toContain(`${NARROW_NBSP};`);
+  });
+
+  it("the usual amount edited: a carried month follows it; a new schedule drops it", () => {
+    const start = lineFormFromLine(cadeaux);
+    expect(monthAmountFor(month, start, { ...start, amount: 13000 })).toEqual({
+      ...month,
+      planned: 13000,
+    });
+    expect(monthAmountFor(month, start, start)).toBe(month);
+    expect(
+      monthAmountFor(month, start, { ...start, frequency: "yearly" }),
+    ).toBeUndefined();
+    const override = { ...month, override: 9000, planned: 9000 };
+    expect(monthAmountFor(override, start, { ...start, amount: 13000 })).toBe(
+      override,
+    );
   });
 });

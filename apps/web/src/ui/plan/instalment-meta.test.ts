@@ -47,6 +47,7 @@ describe("withInstalmentMeta: the Plan row's meta", () => {
       carried: 0,
       occurs: true,
       archived: false,
+      notDue: null,
     };
     const base = rowText(row, { month: DEC, current: DEC });
     const text = withInstalmentMeta(
@@ -66,6 +67,7 @@ describe("withInstalmentMeta: the Plan row's meta", () => {
       carried: 0,
       occurs: true,
       archived: false,
+      notDue: null,
     };
     const base = rowText(row, { month: DEC, current: DEC });
     expect(withInstalmentMeta(base, undefined)).toBe(base);

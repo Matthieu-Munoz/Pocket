@@ -5,6 +5,7 @@ import {
   addMonths,
   capitalize,
   DATED_LINE_KINDS,
+  type EditorMonthAmount,
   editorSummary,
   FREQUENCIES,
   FREQUENCY_LABELS,
@@ -16,6 +17,7 @@ import {
   type MonthStartRule,
   monthName,
   monthsBetween,
+  NBSP,
   newId,
   type PotWithBalance,
   WEEK_DAY_OPTIONS,
@@ -33,7 +35,7 @@ import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { IconButton } from "@/ui/system/icon-button";
-import { Menu, type MenuItem } from "@/ui/system/menu";
+import { Menu, type MenuSection } from "@/ui/system/menu";
 import { MoneyField } from "@/ui/system/money-field";
 import { RadioGroup } from "@/ui/system/radio-group";
 import { Select, type SelectOption } from "@/ui/system/select";
@@ -106,8 +108,23 @@ export type LineEditorProps = {
   autoFocus?: boolean;
   /** Shows _Enregistrer et ajouter_ (setup step 5). */
   saveAndAdd?: boolean;
-  /** The `more_vert` menu (archive, delete, move). */
-  menu?: MenuItem[];
+  /**
+   * An existing line in Plan (audit P11): _Montant_ and _Fréquence_ first,
+   * then _Nom_, _Genre_ collapsed to one row with _Changer_, _Groupe_.
+   * Otherwise a new line's order: _Nom_, the _Genre_ radio group, _Groupe_,
+   * then _Montant_ and _Fréquence_ (setup keeps it for every line).
+   */
+  amountFirst?: boolean;
+  /**
+   * The line in the month selected in Plan (`PlannedLine`): the sentence
+   * names that month's amount when a carry or an override changes it (P10).
+   */
+  monthAmount?: EditorMonthAmount;
+  /**
+   * The `more_vert` menu (plan.md § Line editor): move, archive, then a
+   * one-line group's _Groupe_ section (P4); delete last after a divider.
+   */
+  menu?: MenuSection[];
   /** After the fields, before the buttons: _Montants différents_. */
   children?: ReactNode;
   onClose: () => void;
@@ -134,6 +151,41 @@ const FIELD_ORDER: readonly LineField[] = [
   "endMonth",
 ];
 
+/** An existing line's order in Plan (P11): the amount and its schedule first. */
+const AMOUNT_FIRST_ORDER: readonly LineField[] = [
+  "amount",
+  "frequency",
+  "weekDay",
+  "anchorMonth",
+  "dueDay",
+  "name",
+  "groupId",
+  "potId",
+  "endMonth",
+];
+
+/**
+ * The month's amount for the sentence as the form now stands: kept while the
+ * schedule is the stored one; a monthly line's edited amount moves a carried
+ * month with it; otherwise (a new frequency or day, a weekly line's new
+ * amount) the month can't be told without the engine, so the sentence keeps
+ * to the usual schedule.
+ */
+export function monthAmountFor(
+  monthAmount: EditorMonthAmount | undefined,
+  start: LineForm,
+  form: LineForm,
+): EditorMonthAmount | undefined {
+  if (!monthAmount || form.amount === null) return undefined;
+  if (form.frequency !== start.frequency || form.weekDay !== start.weekDay)
+    return undefined;
+  if (form.amount === start.amount) return monthAmount;
+  if (form.frequency === "weekly") return undefined;
+  return monthAmount.override === null
+    ? { ...monthAmount, planned: form.amount }
+    : monthAmount;
+}
+
 /** Behind _Plus d’options_ (plan.md § Line editor). */
 const MORE_FIELDS: readonly LineField[] = ["endMonth"];
 
@@ -155,6 +207,8 @@ export function LineEditor({
   current,
   autoFocus = false,
   saveAndAdd = false,
+  amountFirst = false,
+  monthAmount,
   menu,
   children,
   onClose,
@@ -184,6 +238,16 @@ export function LineEditor({
   // A new line's id, chosen once per editor: pressing Enregistrer again after
   // a lost response patches the line the first press stored.
   const [newLineId] = useState(newId);
+  // P11: an existing line's _Genre_ is one row until _Changer_ opens it.
+  const [kindOpen, setKindOpen] = useState(!amountFirst);
+  const kindRef = useRef<HTMLDivElement>(null);
+  const focusKind = useRef(false);
+  useEffect(() => {
+    if (!kindOpen || !focusKind.current) return;
+    focusKind.current = false;
+    kindRef.current?.querySelector<HTMLInputElement>("input:checked")?.focus();
+  }, [kindOpen]);
+  const order = amountFirst ? AMOUNT_FIRST_ORDER : FIELD_ORDER;
 
   const dirty = formChanged(start, form);
   useEffect(() => {
@@ -225,7 +289,10 @@ export function LineEditor({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: on open only
   useEffect(() => {
-    if (autoFocus) document.getElementById(fieldId("name"))?.focus();
+    if (autoFocus)
+      document
+        .getElementById(fieldId(amountFirst ? "amount" : "name"))
+        ?.focus();
   }, []);
 
   // Escape on setup's dialog asks before dropping changes too.
@@ -285,6 +352,7 @@ export function LineEditor({
             dueDay: Number.parseInt(form.dueDay, 10) || null,
           } as unknown as Parameters<typeof editorSummary>[0],
           { month, current, rules },
+          monthAmountFor(monthAmount, start, form),
         )
       : null;
 
@@ -296,7 +364,7 @@ export function LineEditor({
     setSubmitted(true);
     if (!result.ok) {
       setErrors(result.errors);
-      const fields = invalidFields(FIELD_ORDER, result.errors);
+      const fields = invalidFields(order, result.errors);
       if (fields.some((f) => MORE_FIELDS.includes(f))) setMoreOptions(true);
       invalid.report(fields.map(fieldId));
       return;
@@ -323,6 +391,186 @@ export function LineEditor({
     }
   };
 
+  const nameField = (
+    <TextField
+      id={fieldId("name")}
+      label="Nom"
+      value={form.name}
+      autoComplete="off"
+      readOnly={saving}
+      errorText={errors.name}
+      onChange={(event) => update({ name: event.target.value })}
+    />
+  );
+
+  // _Genre_: the radio group, or for an existing line in Plan one row with
+  // _Changer_, which opens the group in place, focus on the selected option.
+  const kindLabel =
+    KIND_OPTIONS.find((o) => o.value === form.kind)?.label ?? "";
+  const kindField = kindOpen ? (
+    <div ref={kindRef}>
+      <RadioGroup
+        legend="Genre"
+        options={KIND_OPTIONS}
+        value={form.kind}
+        onChange={(kind) =>
+          update({
+            kind,
+            // Compatible values stay: between dated kinds, _Automatique_ too.
+            automatic:
+              DATED_LINE_KINDS.includes(kind) && dated
+                ? form.automatic
+                : defaultAutomatic(kind),
+            potId:
+              kind === "savings"
+                ? (form.potId ?? usablePots[0]?.id ?? null)
+                : form.potId,
+          })
+        }
+        className="mb-2"
+      />
+    </div>
+  ) : (
+    <div className="mb-2 flex flex-col">
+      <span
+        aria-hidden="true"
+        className="text-title-small text-on-surface-variant"
+      >
+        Genre
+      </span>
+      <div className="flex min-h-12 items-center gap-2">
+        <p className="min-w-0 flex-1 text-body-large text-on-surface">
+          <span aria-hidden="true">{kindLabel}</span>
+          <span className="sr-only">{`Genre${NBSP}: ${kindLabel}`}</span>
+        </p>
+        <Button
+          variant="text"
+          aria-label="Changer le genre"
+          disabled={saving}
+          onClick={() => {
+            focusKind.current = true;
+            setKindOpen(true);
+          }}
+        >
+          Changer
+        </Button>
+      </div>
+    </div>
+  );
+
+  const groupField = (
+    <Select
+      id={fieldId("groupId")}
+      label="Groupe"
+      options={groups.map((g) => ({ value: g.id, label: g.name }))}
+      value={form.groupId}
+      errorText={errors.groupId}
+      onChange={(event) => update({ groupId: event.target.value })}
+    />
+  );
+
+  const amountField = (
+    <MoneyField
+      id={fieldId("amount")}
+      label="Montant"
+      value={form.amount}
+      readOnly={saving}
+      errorText={errors.amount}
+      onValueChange={(amount, amountError) => update({ amount, amountError })}
+    />
+  );
+
+  const scheduleFields = (
+    <>
+      <Select
+        id={fieldId("frequency")}
+        label="Fréquence"
+        options={FREQUENCY_OPTIONS}
+        value={form.frequency}
+        readOnly={saving}
+        errorText={errors.frequency}
+        onChange={(event) =>
+          update(
+            formWithFrequency(
+              form,
+              event.target.value as LineForm["frequency"],
+            ),
+          )
+        }
+      />
+
+      {form.frequency === "weekly" ? (
+        <Select
+          id={fieldId("weekDay")}
+          label="Jour"
+          options={WEEK_DAY_SELECT_OPTIONS}
+          value={form.weekDay === null ? "" : String(form.weekDay)}
+          readOnly={saving}
+          errorText={errors.weekDay}
+          onChange={(event) =>
+            update({
+              weekDay:
+                event.target.value === "" ? null : Number(event.target.value),
+            })
+          }
+        />
+      ) : null}
+
+      {form.frequency === "yearly" ? (
+        <Select
+          id={fieldId("anchorMonth")}
+          label="Mois"
+          options={MONTH_OF_YEAR_OPTIONS}
+          value={String(form.yearMonth)}
+          onChange={(event) =>
+            update({ yearMonth: Number(event.target.value) })
+          }
+        />
+      ) : null}
+      {form.frequency === "every2" ||
+      form.frequency === "every3" ||
+      form.frequency === "every6" ? (
+        <Select
+          id={fieldId("anchorMonth")}
+          label="Premier mois"
+          options={months}
+          value={form.firstMonth}
+          errorText={errors.anchorMonth}
+          onChange={(event) =>
+            update({ firstMonth: event.target.value as MonthKey })
+          }
+        />
+      ) : null}
+      {form.frequency === "once" ? (
+        <Select
+          id={fieldId("anchorMonth")}
+          label="Mois"
+          options={months}
+          value={form.onceMonth}
+          errorText={errors.anchorMonth}
+          onChange={(event) =>
+            update({ onceMonth: event.target.value as MonthKey })
+          }
+        />
+      ) : null}
+
+      {dated ? (
+        <TextField
+          id={fieldId("dueDay")}
+          label={DAY_LABELS[form.kind] ?? "Prélevé le"}
+          value={form.dueDay}
+          inputMode="numeric"
+          autoComplete="off"
+          short
+          readOnly={saving}
+          supportingText="du mois"
+          errorText={errors.dueDay}
+          onChange={(event) => update({ dueDay: event.target.value })}
+        />
+      ) : null}
+    </>
+  );
+
   const close = () => {
     if (dirty) setConfirmLeave("close");
     else onClose();
@@ -340,7 +588,9 @@ export function LineEditor({
           <h2 className="min-w-0 flex-1 truncate text-title-large text-on-surface">
             {title}
           </h2>
-          {menu && menu.length > 0 ? <Menu items={menu} /> : null}
+          {menu?.some((m) => m.items.length > 0) ? (
+            <Menu sections={menu} />
+          ) : null}
         </div>
       ) : null}
 
@@ -370,143 +620,23 @@ export function LineEditor({
         <FormError message={formError} onRetry={() => void save(lastAgain)} />
         {invalid.region}
 
-        <TextField
-          id={fieldId("name")}
-          label="Nom"
-          value={form.name}
-          autoComplete="off"
-          readOnly={saving}
-          errorText={errors.name}
-          onChange={(event) => update({ name: event.target.value })}
-        />
-
-        <RadioGroup
-          legend="Genre"
-          options={KIND_OPTIONS}
-          value={form.kind}
-          onChange={(kind) =>
-            update({
-              kind,
-              // Compatible values stay: between dated kinds, _Automatique_ too.
-              automatic:
-                DATED_LINE_KINDS.includes(kind) && dated
-                  ? form.automatic
-                  : defaultAutomatic(kind),
-              potId:
-                kind === "savings"
-                  ? (form.potId ?? usablePots[0]?.id ?? null)
-                  : form.potId,
-            })
-          }
-          className="mb-2"
-        />
-
-        <Select
-          id={fieldId("groupId")}
-          label="Groupe"
-          options={groups.map((g) => ({ value: g.id, label: g.name }))}
-          value={form.groupId}
-          errorText={errors.groupId}
-          onChange={(event) => update({ groupId: event.target.value })}
-        />
-
-        <MoneyField
-          id={fieldId("amount")}
-          label="Montant"
-          value={form.amount}
-          readOnly={saving}
-          errorText={errors.amount}
-          onValueChange={(amount, amountError) =>
-            update({ amount, amountError })
-          }
-        />
-
-        <Select
-          id={fieldId("frequency")}
-          label="Fréquence"
-          options={FREQUENCY_OPTIONS}
-          value={form.frequency}
-          readOnly={saving}
-          errorText={errors.frequency}
-          onChange={(event) =>
-            update(
-              formWithFrequency(
-                form,
-                event.target.value as LineForm["frequency"],
-              ),
-            )
-          }
-        />
-
-        {form.frequency === "weekly" ? (
-          <Select
-            id={fieldId("weekDay")}
-            label="Jour"
-            options={WEEK_DAY_SELECT_OPTIONS}
-            value={form.weekDay === null ? "" : String(form.weekDay)}
-            readOnly={saving}
-            errorText={errors.weekDay}
-            onChange={(event) =>
-              update({
-                weekDay:
-                  event.target.value === "" ? null : Number(event.target.value),
-              })
-            }
-          />
-        ) : null}
-
-        {form.frequency === "yearly" ? (
-          <Select
-            id={fieldId("anchorMonth")}
-            label="Mois"
-            options={MONTH_OF_YEAR_OPTIONS}
-            value={String(form.yearMonth)}
-            onChange={(event) =>
-              update({ yearMonth: Number(event.target.value) })
-            }
-          />
-        ) : null}
-        {form.frequency === "every2" ||
-        form.frequency === "every3" ||
-        form.frequency === "every6" ? (
-          <Select
-            id={fieldId("anchorMonth")}
-            label="Premier mois"
-            options={months}
-            value={form.firstMonth}
-            errorText={errors.anchorMonth}
-            onChange={(event) =>
-              update({ firstMonth: event.target.value as MonthKey })
-            }
-          />
-        ) : null}
-        {form.frequency === "once" ? (
-          <Select
-            id={fieldId("anchorMonth")}
-            label="Mois"
-            options={months}
-            value={form.onceMonth}
-            errorText={errors.anchorMonth}
-            onChange={(event) =>
-              update({ onceMonth: event.target.value as MonthKey })
-            }
-          />
-        ) : null}
-
-        {dated ? (
-          <TextField
-            id={fieldId("dueDay")}
-            label={DAY_LABELS[form.kind] ?? "Prélevé le"}
-            value={form.dueDay}
-            inputMode="numeric"
-            autoComplete="off"
-            short
-            readOnly={saving}
-            supportingText="du mois"
-            errorText={errors.dueDay}
-            onChange={(event) => update({ dueDay: event.target.value })}
-          />
-        ) : null}
+        {amountFirst ? (
+          <>
+            {amountField}
+            {scheduleFields}
+            {nameField}
+            {kindField}
+            {groupField}
+          </>
+        ) : (
+          <>
+            {nameField}
+            {kindField}
+            {groupField}
+            {amountField}
+            {scheduleFields}
+          </>
+        )}
 
         {form.kind === "savings" ? (
           <Select

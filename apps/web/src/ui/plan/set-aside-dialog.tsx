@@ -9,6 +9,7 @@ import {
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
+import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { MoneyField } from "@/ui/system/money-field";
@@ -36,6 +37,7 @@ import {
   setSetAsidePot,
   validateSetAsideForm,
 } from "./set-aside-form";
+import { useOpenKey } from "./use-open-key";
 
 export const SET_ASIDE_TITLE = "Provision";
 
@@ -61,27 +63,33 @@ export type SetAsideDialogProps = {
  * same write, from _Mettre de côté chaque mois_).
  */
 export function SetAsideDialog(props: SetAsideDialogProps) {
+  const key = useOpenKey(props.initial !== null);
+  // The last form opened stays while the dialog closes.
+  const [last, setLast] = useState(props.initial);
+  if (props.initial !== null && props.initial !== last) setLast(props.initial);
+  const initial = props.initial ?? last;
+  if (!initial) return <Dialog open={false} onClose={props.onClose} title="" />;
   return (
-    <Dialog
+    <SetAsideDialogForm
+      key={key}
+      {...props}
       open={props.initial !== null}
-      onClose={props.onClose}
-      title={SET_ASIDE_TITLE}
-      form
-      className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
-    >
-      {props.initial ? (
-        <SetAsideDialogForm {...props} initial={props.initial} />
-      ) : null}
-    </Dialog>
+      initial={initial}
+    />
   );
 }
 
+/**
+ * The dialog and its form: _À mettre de côté_ is a Result strip pinned above
+ * the buttons, the amount the save will use (plan.md § Set-aside, audit P12).
+ */
 function SetAsideDialogForm({
+  open,
   initial,
   ctx,
   onClose,
   onSaved,
-}: SetAsideDialogProps & { initial: SetAsideForm }) {
+}: SetAsideDialogProps & { open: boolean; initial: SetAsideForm }) {
   const formId = useId();
   const fieldId = (f: SetAsideField) => `${formId}-${f}`;
   const formRef = useRef<HTMLFormElement>(null);
@@ -158,7 +166,7 @@ function SetAsideDialogForm({
     }
   };
 
-  return (
+  const formBody = (
     <form
       ref={formRef}
       id={formId}
@@ -330,21 +338,13 @@ function SetAsideDialogForm({
         }
       />
       {view.summary.lines.length > 0 ? (
-        <div aria-live="polite" className="text-body-medium text-on-surface">
+        <div className="text-body-medium text-on-surface">
           <p>{view.summary.title}</p>
           {view.summary.lines.map((line) => (
             <p key={line}>{line}</p>
           ))}
         </div>
       ) : null}
-      <div className="mt-2 flex flex-wrap justify-end gap-2">
-        <Button variant="text" onClick={close}>
-          Annuler
-        </Button>
-        <Button type="submit" writes loading={saving}>
-          Enregistrer
-        </Button>
-      </div>
       <DiscardDialog
         open={confirmLeave}
         onContinue={() => setConfirmLeave(false)}
@@ -354,5 +354,34 @@ function SetAsideDialogForm({
         }}
       />
     </form>
+  );
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={SET_ASIDE_TITLE}
+      form
+      footer={
+        <ResultStrip
+          label="À mettre de côté"
+          amount={form.monthly ?? undefined}
+          suffix="par mois"
+          kind="planned"
+        />
+      }
+      actions={
+        <>
+          <Button variant="text" onClick={close}>
+            Annuler
+          </Button>
+          <Button type="submit" form={formId} writes loading={saving}>
+            Enregistrer
+          </Button>
+        </>
+      }
+    >
+      {open ? formBody : null}
+    </Dialog>
   );
 }

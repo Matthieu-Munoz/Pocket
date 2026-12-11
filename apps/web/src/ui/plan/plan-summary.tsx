@@ -2,17 +2,23 @@ import {
   formatMoney,
   type MonthKey,
   monthWords,
+  NBSP,
   type PlanSummary,
+  planReceiptLabel,
   withDe,
 } from "@pocket/shared";
-import { MoneyText } from "@/ui/pocket/money-text";
+import { MoneyInText, MoneyText } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
 
 /**
- * Plan's three figures for the month (plan.md § Content hierarchy), all in
- * pencil: _Revenus prévus_, _Dépenses prévues_, _Marge prévue_; a negative
- * margin keeps the real minus and adds a sentence, no color. A white object
- * on the tinted page (rebrand § Components).
+ * Plan's three figures for the month as a receipt (plan.md § Android layout
+ * notes, audit P1), all in pencil: _Revenus prévus_ and _Dépenses prévues_
+ * (`bodyLarge` labels, `amount.title` figures, the minus the equation's
+ * operator), a 1px `outlineVariant` rule, then _Marge prévue_ (`titleMedium`,
+ * `amount.display`), the result of the two rows above. Sized to its content
+ * on a white object (rebrand § Components), its figures on the list's amount
+ * column. Read as one stop in the receipt's order. A negative margin keeps
+ * its real minus and adds a sentence, no colour.
  */
 export function PlanSummaryFigures({
   summary,
@@ -25,34 +31,56 @@ export function PlanSummaryFigures({
   current: MonthKey;
   className?: string;
 }) {
-  const figures = [
-    { label: "Revenus prévus", cents: summary.income },
-    { label: "Dépenses prévues", cents: summary.expenses },
-    { label: "Marge prévue", cents: summary.margin },
-  ];
   return (
     <section
       aria-label={`Plan ${withDe(monthWords(month, current))}`}
       className={cx(
-        "flex flex-col gap-2 rounded-extra-large bg-object px-5 py-4",
+        "flex w-fit max-w-full flex-col gap-2 rounded-extra-large bg-object px-4 py-4",
         className,
       )}
     >
-      <dl className="flex flex-wrap gap-x-6 gap-y-2">
-        {figures.map((f) => (
-          <div key={f.label} className="flex flex-col">
-            <dt className="text-body-medium text-on-surface-variant">
-              {f.label}
-            </dt>
-            <dd>
-              <MoneyText cents={f.cents} style="pencil" size="title" />
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <p className="sr-only">{planReceiptLabel(summary)}</p>
+      <div
+        aria-hidden="true"
+        className="grid grid-cols-[minmax(0,auto)_auto] items-baseline gap-x-8 gap-y-1"
+      >
+        <span className="text-body-large text-on-surface-variant">
+          Revenus prévus
+        </span>
+        <MoneyText
+          cents={summary.income}
+          style="pencil"
+          size="title"
+          inRow
+          className="justify-self-end whitespace-nowrap"
+        />
+        <span className="text-body-large text-on-surface-variant">
+          Dépenses prévues
+        </span>
+        <span className="justify-self-end whitespace-nowrap text-amount-title text-pencil">
+          {`−${NBSP}`}
+          <MoneyText
+            cents={summary.expenses}
+            style="pencil"
+            size="title"
+            inRow
+          />
+        </span>
+        <span className="col-span-2 my-1 h-px bg-outline-variant" />
+        <span className="text-title-medium text-on-surface">Marge prévue</span>
+        <MoneyText
+          cents={summary.margin}
+          style="pencil"
+          size="display"
+          inRow
+          className="justify-self-end whitespace-nowrap"
+        />
+      </div>
       {summary.margin < 0 ? (
-        <p className="text-body-medium text-on-surface-variant">
-          {`Le plan dépasse les revenus de ${formatMoney(-summary.margin)}.`}
+        <p className="max-w-80 text-body-medium text-on-surface-variant">
+          <MoneyInText
+            text={`Le plan dépasse les revenus de ${formatMoney(-summary.margin)}.`}
+          />
         </p>
       ) : null}
     </section>

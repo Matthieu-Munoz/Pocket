@@ -15,8 +15,9 @@ export function groupLabel(group: Group, lines: number, total: Cents): string {
 
 /**
  * A group in Plan: avatar, name, the planned total in pencil and the
- * expand chevron; the header is an h2 whose button toggles the group, and
- * its overflow menu holds the group's actions.
+ * expand chevron; the header is an h3 under its band's h2, whose button
+ * toggles the group, and its overflow menu holds the group's actions. It
+ * starts its group's container (`surfaceContainerLow`, P6).
  */
 export function GroupHeader({
   id,
@@ -39,8 +40,8 @@ export function GroupHeader({
 }) {
   return (
     // Sticky in the list (plan.md § Web layout), under the compact top app bar.
-    <div className="sticky top-top-app-bar-small z-10 mt-8 flex items-center gap-1 bg-surface medium:top-0">
-      <h2 id={id} className="min-w-0 flex-1">
+    <div className="sticky top-top-app-bar-small z-10 flex items-center gap-1 rounded-t-large bg-surface-container-low medium:top-0">
+      <h3 id={id} className="min-w-0 flex-1">
         <button
           type="button"
           aria-expanded={expanded}
@@ -66,7 +67,7 @@ export function GroupHeader({
           </span>
           <span className="sr-only">{groupLabel(group, lines, total)}</span>
         </button>
-      </h2>
+      </h3>
       {menu ? (
         <Menu items={menu} label={`Plus d’actions pour ${group.name}`} />
       ) : null}

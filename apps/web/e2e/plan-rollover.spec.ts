@@ -15,10 +15,15 @@ test("décembre: Cadeaux plans 150 €, novembre's 30 € included, and the figu
       { exact: true },
     ),
   ).toBeAttached();
+  // Cadeaux is a one-line group (P4): its row stands for the group, and its
+  // band counts the carry (P2): 510 € with the 30 €.
   await expect(
-    page.getByText("Cadeaux, 1 ligne, 150 euros prévus.", { exact: true }),
-  ).toBeAttached();
+    page.getByRole("heading", {
+      level: 2,
+      name: "Dépenses courantes, 510 euros prévus.",
+    }),
+  ).toBeVisible();
   const figures = page.getByRole("region", { name: /^Plan de décembre/ });
-  await expect(figures).toContainText("Dépenses prévues2 027,65 €");
+  await expect(figures).toContainText("Dépenses prévues− 2 027,65 €");
   await expect(figures).toContainText("Marge prévue552,35 €");
 });

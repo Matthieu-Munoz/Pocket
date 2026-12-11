@@ -74,7 +74,8 @@ export function resultStripSpoken({
   }
   if (sentence)
     return `${lead}${sentence}${/[.!?…]$/.test(sentence) ? "" : "."}`;
-  return label ?? "";
+  // Not computable: nothing to say (the bare label would read as a result).
+  return "";
 }
 
 /** The live region's text: the result as it stands once input pauses. */

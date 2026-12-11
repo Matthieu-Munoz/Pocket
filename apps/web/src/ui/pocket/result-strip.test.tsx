@@ -73,14 +73,19 @@ describe("ResultStrip (pocket-components § Result strip)", () => {
     );
   });
 
-  it("shows the label alone while the result can't be computed", () => {
+  it("shows the label alone while the result can't be computed, and says nothing", () => {
     const html = renderToStaticMarkup(
       <ResultStrip label="À mettre de côté" kind="planned" />,
     );
     expect(visible(html)).toBe(
       '<span class="text-body-medium text-on-surface-variant">À mettre de côté</span>',
     );
-    expect(live(html)).toBe("À mettre de côté");
+    // A result gone back to not computable announces nothing, not the bare
+    // label (audit round, wave A review).
+    expect(live(html)).toBe("");
+    expect(
+      resultStripSpoken({ label: "À mettre de côté", kind: "planned" }),
+    ).toBe("");
   });
 
   it("draws a sentence in pencil, with its amounts slanted and its words upright", () => {

@@ -14,6 +14,8 @@ import {
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
+import { MoneyInText } from "@/ui/pocket/money-text";
+import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { MoneyField } from "@/ui/system/money-field";
@@ -36,6 +38,7 @@ import {
   validateInstalmentForm,
 } from "./instalment-form";
 import { monthOptions } from "./line-form";
+import { useOpenKey } from "./use-open-key";
 
 export const INSTALMENT_TITLE = "Paiement en plusieurs fois";
 
@@ -61,20 +64,16 @@ export type InstalmentDialogProps = {
  * `POST lines/instalment` (one bill line, automatic, with its overrides).
  */
 export function InstalmentDialog(props: InstalmentDialogProps) {
-  return (
-    <Dialog
-      open={props.open}
-      onClose={props.onClose}
-      title={INSTALMENT_TITLE}
-      form
-      className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
-    >
-      {props.open ? <InstalmentDialogForm {...props} /> : null}
-    </Dialog>
-  );
+  return <InstalmentDialogForm key={useOpenKey(props.open)} {...props} />;
 }
 
+/**
+ * The dialog and its form: the preview is a Result strip pinned above the
+ * buttons (plan.md § Instalment purchase, audit P12), the fields scrolling
+ * under it.
+ */
 function InstalmentDialogForm({
+  open,
   current,
   groups,
   accounts,
@@ -141,7 +140,7 @@ function InstalmentDialogForm({
     }
   };
 
-  return (
+  const formBody = (
     <form
       ref={formRef}
       id={formId}
@@ -281,26 +280,12 @@ function InstalmentDialogForm({
       ) : null}
       {form.mode === "payments" && form.total !== null ? (
         <p className="text-body-medium text-on-surface-variant">
-          Montant total{" "}
-          <span className="num-pencil text-pencil">
-            {formatMoney(form.total)}
-          </span>
+          <MoneyInText
+            text={`Montant total ${formatMoney(form.total)}`}
+            pencil
+          />
         </p>
       ) : null}
-      <p
-        aria-live="polite"
-        className="min-h-5 text-body-medium num-pencil text-pencil"
-      >
-        {preview}
-      </p>
-      <div className="mt-2 flex flex-wrap justify-end gap-2">
-        <Button variant="text" onClick={close}>
-          Annuler
-        </Button>
-        <Button type="submit" writes loading={saving}>
-          Enregistrer
-        </Button>
-      </div>
       <DiscardDialog
         open={confirmLeave}
         onContinue={() => setConfirmLeave(false)}
@@ -310,5 +295,27 @@ function InstalmentDialogForm({
         }}
       />
     </form>
+  );
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={INSTALMENT_TITLE}
+      form
+      footer={<ResultStrip sentence={preview ?? undefined} kind="planned" />}
+      actions={
+        <>
+          <Button variant="text" onClick={close}>
+            Annuler
+          </Button>
+          <Button type="submit" form={formId} writes loading={saving}>
+            Enregistrer
+          </Button>
+        </>
+      }
+    >
+      {open ? formBody : null}
+    </Dialog>
   );
 }
