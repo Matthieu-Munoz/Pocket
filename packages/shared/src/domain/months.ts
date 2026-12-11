@@ -125,5 +125,13 @@ export const monthCloseSchema = z.object({
   snapshot: monthSnapshotSchema,
   /** Defaults so a cache from before Phase 5 still parses. */
   effects: closeEffectsSchema.default(EMPTY_CLOSE_EFFECTS),
+  /**
+   * The late changes this close took in, per closed month they came from
+   * (signed cents), frozen at close (local-first design §5.3): a closed
+   * month's carry into the first open month is its late change now less what
+   * later closes already took in. Defaults to `{}` so a close cached or
+   * exported before local-first still parses.
+   */
+  lateChangesIn: z.record(monthKeySchema, centsSchema).default({}),
 });
 export type MonthClose = z.infer<typeof monthCloseSchema>;
