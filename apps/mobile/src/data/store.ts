@@ -544,8 +544,20 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
 
   const listeners = new Set<() => void>();
   const changeListeners = new Set<(cause: DataChangeCause) => void>();
+  /**
+   * Runs inside the store's own critical sections (before the queue is
+   * stored, inside the sync's try, before a bootstrap is stored), so a
+   * listener that throws must not reach them: each runs on its own, and its
+   * error is only logged.
+   */
   function changed(cause: DataChangeCause) {
-    for (const listener of changeListeners) listener(cause);
+    for (const listener of changeListeners) {
+      try {
+        listener(cause);
+      } catch (e) {
+        console.warn("onChange listener failed", e);
+      }
+    }
   }
   let memo: {
     cache: BootstrapResponse;

@@ -272,6 +272,7 @@ async function startStore(cache: BootstrapResponse = bootstrapFixture()) {
     engine: flatEngine,
   });
   await store.start();
+  return storage;
 }
 
 const pendingOps = () => store.getStatus().queued;
@@ -552,6 +553,41 @@ describe("change events (what the reminders reschedule on)", () => {
     events.length = 0;
     await store.refresh();
     expect(events).toContain("sync");
+  });
+
+  it("a listener that throws breaks neither a save, nor the sync, nor a refresh", async () => {
+    const storage = await startStore();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const after = vi.fn();
+    store.onChange(() => {
+      throw new Error("x");
+    });
+    store.onChange(after);
+
+    store.setOnline(false);
+    await store.saveTransaction(tid(1), upsertBody());
+    expect((await storage.loadQueue()).pending).toHaveLength(1);
+    expect(after).toHaveBeenCalledWith("save");
+
+    store.setOnline(true);
+    await store.syncNow();
+    expect(store.getStatus()).toMatchObject({ state: "idle", queued: 0 });
+    expect(after).toHaveBeenCalledWith("sync");
+
+    const b = bootstrapFixture();
+    b.transactions = b.transactions.filter(
+      (t) => t.id !== ids.transactions.pharmacie,
+    );
+    server.serve(b);
+    await store.refresh();
+    expect(store.getLocal().error).toBeNull();
+    expect(
+      (await storage.loadCache())?.transactions.some(
+        (t) => t.id === ids.transactions.pharmacie,
+      ),
+    ).toBe(false);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("unsubscribes", async () => {
