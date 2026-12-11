@@ -90,17 +90,14 @@ describe("planBands, décembre on the example world", () => {
     const groupsOf = (kind: string) =>
       bands.find((b) => b.kind === kind)?.groupIds ?? [];
     expect(groupsOf("income")).toEqual([G.revenus]);
-    // Transport's first line (sortOrder 0) is Assurance auto, a bill: the
-    // group goes with it, whatever month is shown (Decisions, the bands).
-    expect(groupsOf("bill")).toEqual([
-      G.logement,
-      G.transport,
-      G.abonnements,
-      G.prets,
-    ]);
+    // Transport's first line (sortOrder 0) is Assurance auto, a bill paid
+    // from a pot: it doesn't choose the band, Carburant does, whatever month
+    // is shown (Decisions, the bands, as refined between waves A and B).
+    expect(groupsOf("bill")).toEqual([G.logement, G.abonnements, G.prets]);
     expect(groupsOf("savings")).toEqual([G.epargne]);
     expect(groupsOf("spending")).toEqual([
       G.courses,
+      G.transport,
       G.sorties,
       G.sante,
       G.animaux,
@@ -279,16 +276,12 @@ describe("notDueLines (S3)", () => {
   });
 });
 
-// Review finding (audit round, fix round): plan.md's Android drawing and the
-// round's Review Focus 3 show Transport as a one-line row under _Dépenses
-// courantes_ (_Transport, Carburant, 80 euros prévus, tous les mois._). The
-// round's Decisions give otherwise on the seed: the band is the first active
-// line's kind by sortOrder (Assurance auto, a pot-paid bill, sortOrder 0), and
-// a not-due yearly line is a row (so Transport has two rows and a header).
-// These tests pin what the Decisions give, so wave B isn't surprised; which of
-// the drawing, the rule or the seed changes is the orchestrator's to settle
-// (lane report, change request).
-describe("Transport in décembre on the seed, under the round's Decisions", () => {
+// Between waves A and B (orchestrator): a bill paid from a pot never counts in
+// _Charges_ (planSummary), so it doesn't choose its group's band either.
+// Transport's first line is Assurance auto (pot-paid, yearly), so Transport is
+// banded by Carburant: _Dépenses courantes_, as plan.md draws it. Assurance
+// auto is not due in décembre and still a row, so Transport has two rows.
+describe("Transport in décembre on the seed", () => {
   const notDue = notDueLines(input.lines, DEC, input);
   const rowsOf = (groupId: Id) => [
     ...planned.filter((p) => p.line.groupId === groupId).map((p) => p.line.id),
@@ -297,11 +290,11 @@ describe("Transport in décembre on the seed, under the round's Decisions", () =
       .map((n) => n.lineId),
   ];
 
-  it("sits in Charges, by Assurance auto, its first line", () => {
-    expect(bands.find((b) => b.kind === "bill")?.groupIds).toContain(
+  it("sits in Dépenses courantes: a pot-paid bill doesn't choose the band", () => {
+    expect(bands.find((b) => b.kind === "spending")?.groupIds).toContain(
       G.transport,
     );
-    expect(bands.find((b) => b.kind === "spending")?.groupIds).not.toContain(
+    expect(bands.find((b) => b.kind === "bill")?.groupIds).not.toContain(
       G.transport,
     );
   });
@@ -318,9 +311,8 @@ describe("Transport in décembre on the seed, under the round's Decisions", () =
     expect(subtotal("bill")).toBe(84800 + 2948 + 31100);
   });
 
-  it("5 of the 11 groups have one row (the seed figures say 7); Transport isn't one", () => {
-    // Courses, Sorties, Santé, Animaux, Cadeaux. Counting due lines only
-    // gives 6 (Transport too); no count of the seed gives 7.
+  it("5 of the 11 groups have one row; Transport isn't one", () => {
+    // Courses, Sorties, Santé, Animaux, Cadeaux (Transport has a not-due row).
     const oneRow = input.groups.filter((g) => rowsOf(g.id).length === 1);
     expect(input.groups).toHaveLength(11);
     expect(oneRow.map((g) => g.id)).toEqual([

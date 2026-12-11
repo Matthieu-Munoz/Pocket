@@ -50,11 +50,19 @@ export type PlanBand = {
   groupIds: Id[];
 };
 
-/** The kind a group is banded by: its first active line's, else spending. */
+/**
+ * The kind a group is banded by: its first active line's (line order, the
+ * same every month), skipping bills paid from a pot, which never count in
+ * _Charges_ (`planSummary`); a group of only those keeps its first line's
+ * kind; an empty group is spending.
+ */
 function bandOf(groupId: Id, lines: readonly Line[]): LineKind {
-  const first = lines
+  const active = lines
     .filter((l) => l.groupId === groupId && l.archivedAt === null)
-    .sort((a, b) => a.sortOrder - b.sortOrder)[0];
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const first =
+    active.find((l) => !(l.kind === "bill" && l.paidFromPotId !== null)) ??
+    active[0];
   return first?.kind ?? "spending";
 }
 
