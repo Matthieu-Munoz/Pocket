@@ -5,7 +5,7 @@
 // its _Jour_, and the day for dated kinds; an existing line starts with
 // _Montant_, _Fréquence_ and what hangs off it, then _Nom_, _Genre_ collapsed
 // to one row (the kind's name and _Changer_, which opens the radio group in
-// place), _Groupe_. Then the kind's own switches, then _Plus d’options_
+// place, TalkBack's focus on the chosen kind), _Groupe_. Then the kind's own switches, then _Plus d’options_
 // expanding in place: _À partir de_ / _Jusqu’à_, _Automatique_, _Report_,
 // _Compte par défaut_. The state and its checks are `line-form`'s.
 import {
@@ -169,6 +169,9 @@ export function LineFields({
   const kindRadio = (
     <RadioGroup<LineKind>
       legend={C.kind}
+      // An existing line's group replaces _Changer_, which had TalkBack's
+      // focus: it lands on the chosen kind (plan.md § Line editor).
+      focusOnMount={order === "existing"}
       disabled={readOnly}
       options={KIND_OPTIONS}
       value={form.kind}

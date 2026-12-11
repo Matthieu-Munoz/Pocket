@@ -1,15 +1,27 @@
 // The radio group's card variant (pocket-components § Leftover choice,
 // Behavior): the chosen card's content (the pot select) expands inside the
 // card on `spring.standard.spatial.default`, the cards below moving with it;
-// reduced motion: at once.
+// reduced motion: at once. And `focusOnMount` (plan.md § Line editor: _Changer_
+// expands the group "focused on the selected option"): TalkBack's focus lands
+// on the chosen option once it is on screen, once.
 import { motion } from "@pocket/tokens";
 import { describe, expect, it, vi } from "vitest";
 import { render, Text } from "@/test/native-host";
 import { springFor } from "../motion";
 
+const a11y = vi.hoisted(() => ({ focused: [] as unknown[] }));
 vi.mock("react-native", () =>
-  import("@/test/native-host").then((m) => m.reactNative),
+  import("@/test/native-host").then((m) => ({
+    ...m.reactNative,
+    AccessibilityInfo: {
+      ...m.reactNative.AccessibilityInfo,
+      sendAccessibilityEvent: (node: unknown, event: string) => {
+        if (event === "focus") a11y.focused.push(node);
+      },
+    },
+  })),
 );
+vi.stubGlobal("requestAnimationFrame", (run: () => void) => run());
 const anim = vi.hoisted(() => ({
   reduced: false,
   calls: [] as [string, unknown][],
@@ -91,5 +103,70 @@ describe("RadioGroup card variant", () => {
     for (const card of cards(tree)) expect(card.props.layout).toBeUndefined();
     expect(tree.nodes.some((n) => n.props.testID === "pot-select")).toBe(true);
     anim.reduced = false;
+  });
+});
+
+describe("RadioGroup focusOnMount", () => {
+  const options = [
+    { value: "income", label: "Revenu" },
+    { value: "bill", label: "Charge" },
+    { value: "spending", label: "Dépense courante" },
+  ];
+  type Node = { props: Record<string, unknown> };
+  const radios = (tree: ReturnType<typeof render>) =>
+    tree.nodes.filter((n) => n.props.accessibilityRole === "radio");
+  const attach = (node: Node | undefined, host: unknown) =>
+    (node?.props.ref as ((h: unknown) => void) | undefined)?.(host);
+
+  it("gives TalkBack's focus to the chosen option once it is attached, once", () => {
+    a11y.focused = [];
+    const tree = render(
+      <RadioGroup
+        legend="Genre"
+        focusOnMount
+        value="bill"
+        onChange={() => {}}
+        options={options}
+      />,
+    );
+    const [revenu, charge] = radios(tree);
+    expect(revenu?.props.ref).toBeUndefined();
+    const host = { name: "Charge" };
+    attach(charge, host);
+    expect(a11y.focused).toEqual([host]);
+    // A later attach (the choice moving to another option) doesn't pull focus.
+    attach(charge, null);
+    attach(charge, { name: "again" });
+    expect(a11y.focused).toEqual([host]);
+  });
+
+  it("nothing chosen: the first option takes it", () => {
+    a11y.focused = [];
+    const tree = render(
+      <RadioGroup
+        legend="Genre"
+        focusOnMount
+        value={null}
+        onChange={() => {}}
+        options={options}
+      />,
+    );
+    const host = { name: "Revenu" };
+    attach(radios(tree)[0], host);
+    expect(a11y.focused).toEqual([host]);
+  });
+
+  it("without it, no option moves focus", () => {
+    a11y.focused = [];
+    const tree = render(
+      <RadioGroup
+        legend="Genre"
+        value="bill"
+        onChange={() => {}}
+        options={options}
+      />,
+    );
+    for (const radio of radios(tree)) attach(radio, {});
+    expect(a11y.focused).toEqual([]);
   });
 });

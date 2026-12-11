@@ -3,10 +3,19 @@
 // spring.spatial.fast (06-motion § Touch reactions). Reduced motion: the dot
 // cross-fades at full size. TalkBack hears a radio group named by `legend`;
 // a group without one (the line editor's amount scope, right under the field
-// it qualifies) shows no heading.
+// it qualifies) shows no heading. A group that replaces the control TalkBack
+// was on (the line editor's _Changer_) sets `focusOnMount`: focus lands on the
+// chosen option once it is on screen.
 import { corner, motion, size, space } from "@pocket/tokens";
-import { type ReactNode, useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { type ReactNode, useCallback, useEffect, useRef } from "react";
+import {
+  AccessibilityInfo,
+  type HostInstance,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import Animated, {
   interpolateColor,
   LinearTransition,
@@ -74,6 +83,12 @@ export type RadioGroupProps<V extends string> = {
    * (pocket-components § Leftover choice); `list` (default): plain rows.
    */
   variant?: "list" | "card";
+  /**
+   * Accessibility focus goes to the chosen option (else the first) once it
+   * is on screen, once: the group opened in place of the control TalkBack
+   * was on (plan.md § Line editor, _Changer_).
+   */
+  focusOnMount?: boolean;
   testID?: string;
 };
 
@@ -87,10 +102,14 @@ export function RadioGroup<V extends string>({
   onChange,
   errorText,
   variant = "list",
+  focusOnMount = false,
   testID,
 }: RadioGroupProps<V>) {
   const theme = useTheme();
   const Option = variant === "card" ? RadioCard : Radio;
+  const focusOnce = useFocusOnce();
+  const chosen = options.findIndex((o) => o.value === value);
+  const focused = focusOnMount ? Math.max(chosen, 0) : -1;
   return (
     <View
       accessibilityRole="radiogroup"
@@ -117,11 +136,12 @@ export function RadioGroup<V extends string>({
           {supportingText}
         </Text>
       ) : null}
-      {options.map((option) => (
+      {options.map((option, i) => (
         <Option
           key={option.value}
           option={disabled ? { ...option, disabled: true } : option}
           selected={option.value === value}
+          focusRef={i === focused ? focusOnce : undefined}
           onSelect={() => {
             if (option.value === value) return;
             haptic("segmentTick");
@@ -145,15 +165,35 @@ export function RadioGroup<V extends string>({
   );
 }
 
+/**
+ * A ref that gives the first view it gets accessibility focus, a frame later
+ * (once the native view is laid out); later views (the choice moving) don't.
+ */
+function useFocusOnce() {
+  const done = useRef(false);
+  return useCallback((view: HostInstance | null) => {
+    if (!view || done.current) return;
+    done.current = true;
+    requestAnimationFrame(() =>
+      AccessibilityInfo.sendAccessibilityEvent(view, "focus"),
+    );
+  }, []);
+}
+
+type OptionProps<V extends string> = {
+  option: RadioOption<V>;
+  selected: boolean;
+  onSelect: () => void;
+  /** Set on the option that takes focus when the group mounts. */
+  focusRef?: (view: HostInstance | null) => void;
+};
+
 function Radio<V extends string>({
   option,
   selected,
   onSelect,
-}: {
-  option: RadioOption<V>;
-  selected: boolean;
-  onSelect: () => void;
-}) {
+  focusRef,
+}: OptionProps<V>) {
   const theme = useTheme();
   const disabled = option.disabled === true;
   const text = disabled
@@ -161,6 +201,7 @@ function Radio<V extends string>({
     : theme.colors.onSurface;
   return (
     <Pressable
+      ref={focusRef}
       onPress={onSelect}
       disabled={disabled}
       accessibilityRole="radio"
@@ -261,11 +302,8 @@ function RadioCard<V extends string>({
   option,
   selected,
   onSelect,
-}: {
-  option: RadioOption<V>;
-  selected: boolean;
-  onSelect: () => void;
-}) {
+  focusRef,
+}: OptionProps<V>) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const disabled = option.disabled === true;
@@ -300,6 +338,7 @@ function RadioCard<V extends string>({
       style={[styles.card, card]}
     >
       <Pressable
+        ref={focusRef}
         onPress={onSelect}
         disabled={disabled}
         accessibilityRole="radio"

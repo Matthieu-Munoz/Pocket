@@ -14,6 +14,19 @@ import { type HostNode, render } from "@/test/native-host";
 import { LineFields } from "./LineFields";
 import { emptyLineForm, type LineForm } from "./line-form";
 
+// _Changer_ opens the group through local state, which a static render can't
+// press: `kind.open` starts an existing line's _Genre_ opened, as after it.
+const kind = vi.hoisted(() => ({ open: false }));
+vi.mock("react", async (importOriginal) => {
+  const React = await importOriginal<typeof import("react")>();
+  return {
+    ...React,
+    useState: (init: unknown) => {
+      const state = React.useState(init);
+      return kind.open && init === false ? [true, state[1]] : state;
+    },
+  };
+});
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
@@ -231,5 +244,22 @@ describe("LineFields: the order follows what's edited (plan.md § Line editor, a
     ].map((id) => at(f, id));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(f.find("button:Changer")).toBeUndefined();
+  });
+
+  it("_Changer_ opens the group focused on the chosen kind (TalkBack keeps its place)", () => {
+    kind.open = true;
+    try {
+      const f = fields(loyer, vi.fn(), "existing");
+      expect(f.find("button:Changer")).toBeUndefined();
+      expect(f.get("radio:Genre").props.focusOnMount).toBe(true);
+    } finally {
+      kind.open = false;
+    }
+  });
+
+  it("a new line's group, on screen from the start, takes no focus", () => {
+    expect(
+      fields(loyer, vi.fn(), "new").get("radio:Genre").props.focusOnMount,
+    ).toBe(false);
   });
 });
