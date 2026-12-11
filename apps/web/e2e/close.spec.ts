@@ -114,6 +114,53 @@ function dueRow(page: Page, name: string): Locator {
 }
 
 /**
+ * Step 1's rows (audit C6): below 600 px every row puts _Pas ce mois-ci_
+ * and _Valider_ on their own line under the name, end-aligned, as on
+ * Android, so the meta never wraps a word per line; from 600 px they sit at
+ * the row's end, level with the name.
+ */
+async function expectDueRowLayouts(page: Page) {
+  const rows = page
+    .getByRole("region", { name: /Toujours à valider/ })
+    .getByRole("listitem");
+  const size = page.viewportSize();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const row of await rows.all()) {
+      const name =
+        (await row.getByRole("button").first().getAttribute("aria-label")) ??
+        "row";
+      const box = (l: Locator) =>
+        l.evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+      const [item, meta, skip, validate] = await Promise.all([
+        box(row),
+        // The name column's second line.
+        box(
+          row.locator(":scope > span").nth(1).locator(":scope > span").nth(1),
+        ),
+        box(row.getByRole("button").nth(0)),
+        box(row.getByRole("button").nth(1)),
+      ]);
+      // The meta on one line (bodyMedium: under 30 px).
+      expect(meta.height, `${name}: meta at ${width}px`).toBeLessThan(30);
+      if (width < 600) {
+        expect(
+          skip.top,
+          `${name}: own line at ${width}px`,
+        ).toBeGreaterThanOrEqual(meta.bottom);
+        expect(validate.top).toBe(skip.top);
+        expect(item.right - validate.right).toBeLessThanOrEqual(8 + 1);
+      } else {
+        expect(skip.top, `${name}: inline at ${width}px`).toBeLessThan(
+          meta.bottom,
+        );
+      }
+    }
+  }
+  if (size) await page.setViewportSize(size);
+}
+
+/**
  * _Les [n] éléments restants ne seront pas comptés._ for the items step 1
  * lists (Home's specs before this one change some of novembre's plan).
  */
@@ -290,6 +337,7 @@ test("reopen novembre: the steps, Home's banner and Clôturer novembre", async (
     page.getByText("Déjà mis dans la poche Voyage : 126,40 €"),
   ).toBeVisible();
   await expectAccessible(page, "Close, novembre reopened");
+  await expectDueRowLayouts(page);
 
   // Home: _Novembre est terminé_ (priority 2) leads to the close.
   await page.goto("/");

@@ -43,6 +43,8 @@ export {
   lineMeta,
   maxDrop,
   monthWords,
+  OVERRIDE_EXTRA_PLACEHOLDER,
+  overrideAmountLabel,
   type PlanLineText,
   type ScheduleContext,
   type ScheduleLine,

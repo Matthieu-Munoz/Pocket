@@ -1,7 +1,8 @@
 // _Changer pour un mois_ (plan.md § Month overrides): a sheet with the month
 // (defaults to the month shown in Plan) and the amount, the usual amount in
 // pencil as its hint. A weekly line asks for an extra for that month,
-// positive or negative, on top of the weekly amount. From outside Plan
+// positive or negative, on top of the weekly amount, and its label says so
+// (_En plus ou en moins en janvier_, placeholder _+0_). From outside Plan
 // (Activity filtered by a line) it is _Changer pour ce mois seulement_, with
 // the month fixed (`fixed`).
 import {
@@ -9,6 +10,8 @@ import {
   formatMoney,
   type Line,
   type MonthKey,
+  OVERRIDE_EXTRA_PLACEHOLDER,
+  overrideAmountLabel,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { useRef, useState } from "react";
@@ -90,13 +93,14 @@ export function OverrideSheet({
         onChange={setM}
       />
       <AmountField
-        label={C.amount}
+        label={overrideAmountLabel(weekly, m, current)}
         value={amount}
         allowZero
         allowNegative={weekly}
         disabled={saving}
-        // The usual amount in pencil; a weekly extra starts from 0.
-        supportingText={weekly ? formatMoney(0) : formatMoney(line.amount)}
+        // The usual amount in pencil; a weekly extra, signed, from +0.
+        placeholder={weekly ? OVERRIDE_EXTRA_PLACEHOLDER : undefined}
+        supportingText={weekly ? null : formatMoney(line.amount)}
         errorText={error}
         onChange={(cents, message) => {
           setAmount(cents);

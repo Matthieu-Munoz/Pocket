@@ -32,6 +32,8 @@ export type AmountFieldProps = AmountInputOptions & {
   main?: boolean;
   errorText?: string | null;
   supportingText?: string | null;
+  /** Shown in the empty field while it has focus. */
+  placeholder?: string;
   disabled?: boolean;
   returnKeyType?: ReturnKeyTypeOptions;
   onSubmit?: () => void;
@@ -58,6 +60,7 @@ export function AmountField({
   allowNegative,
   errorText,
   supportingText,
+  placeholder,
   disabled,
   returnKeyType,
   onSubmit,
@@ -92,6 +95,7 @@ export function AmountField({
       onSubmit={onSubmit}
       errorText={errorText}
       supportingText={supportingText}
+      placeholder={placeholder}
       disabled={disabled}
       testID={testID}
       inputStyle={[style, styles.amount]}

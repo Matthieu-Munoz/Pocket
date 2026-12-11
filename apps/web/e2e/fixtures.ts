@@ -101,6 +101,34 @@ export async function expectAccessible(page: Page, label: string) {
 }
 
 /**
+ * The page at a compact width (390 by default) is no wider than the window:
+ * nothing, not even something hidden such as a tooltip, sticks out past its
+ * edge and makes a phone's page drag sideways (audit S5). Puts the viewport
+ * back as it was.
+ */
+export async function expectNoSidewaysScroll(
+  page: Page,
+  label: string,
+  width = 390,
+): Promise<void> {
+  const size = page.viewportSize();
+  await page.setViewportSize({ width, height: 844 });
+  // Measured once the page has re-rendered for the new width (a few frames:
+  // some layouts switch on a media query in React).
+  const scrollWidth = await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    return document.documentElement.scrollWidth;
+  });
+  expect(
+    scrollWidth,
+    `${label} at ${width}px scrolls sideways`,
+  ).toBeLessThanOrEqual(width);
+  if (size) await page.setViewportSize(size);
+}
+
+/**
  * Where a spec puts its screenshots, or null: they are taken only when
  * E2E_SHOTS is set, since they cost time and nothing checks them.
  * E2E_SHOTS=1 puts them in /private/tmp/pocket-shots/<folder> (the folders

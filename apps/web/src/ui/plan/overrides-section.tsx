@@ -7,6 +7,8 @@ import {
   type LineOverride,
   type MonthKey,
   monthWords,
+  OVERRIDE_EXTRA_PLACEHOLDER,
+  overrideAmountLabel,
   SCHEMA_MESSAGES,
   withDe,
 } from "@pocket/shared";
@@ -261,11 +263,13 @@ function OverrideForm({
       <MoneyField
         id={`${uid}-amount`}
         readOnly={saving}
-        label="Montant"
+        label={overrideAmountLabel(weekly, m, current)}
         value={amount}
         allowZero
         allowNegative={weekly}
-        hint={weekly ? "0" : formatMoneyInput(line.amount)}
+        hint={
+          weekly ? OVERRIDE_EXTRA_PLACEHOLDER : formatMoneyInput(line.amount)
+        }
         errorText={error}
         onValueChange={(cents, message) => {
           setAmount(cents);

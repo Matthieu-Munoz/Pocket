@@ -14,6 +14,7 @@ import type { Locator, Page } from "@playwright/test";
 import {
   expect,
   expectAccessible,
+  expectNoSidewaysScroll,
   shotsDir,
   skipShots,
   test,
@@ -372,6 +373,7 @@ test.describe
       ).toBeVisible();
       await expect(page.getByRole("radio", { name: "Le 5" })).toBeChecked();
       await expectAccessible(page, "setup step 1");
+      await expectNoSidewaysScroll(page, "setup step 1");
       await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/accounts");
 
@@ -442,6 +444,7 @@ test.describe
           page.getByRole("button", { name: `Modifier le solde de ${name}` }),
         ).toBeVisible();
       }
+      await expectNoSidewaysScroll(page, "setup step 2");
       await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/pots");
 
@@ -468,6 +471,7 @@ test.describe
         ),
       ).toBeVisible();
       await expectAccessible(page, "setup step 3");
+      await expectNoSidewaysScroll(page, "setup step 3");
       await shoot(page, "setup-step-3");
       await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/groups");
@@ -504,6 +508,7 @@ test.describe
         .click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expectAccessible(page, "setup step 4");
+      await expectNoSidewaysScroll(page, "setup step 4");
       await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/lines");
 
@@ -518,6 +523,7 @@ test.describe
       ).toBeHidden();
       await expect(page.getByText(/^Marge prévue en /)).toBeVisible();
       await expectAccessible(page, "setup step 5");
+      await expectNoSidewaysScroll(page, "setup step 5");
       await shoot(page, "setup-step-5");
 
       // Step 6, _Avant Pocket_, unless today starts the budget month (then
@@ -537,6 +543,7 @@ test.describe
           page.getByRole("heading", { name: "Reste à dépenser aujourd’hui" }),
         ).toBeVisible();
         await expectAccessible(page, "setup step 6");
+        await expectNoSidewaysScroll(page, "setup step 6");
         await shoot(page, "setup-step-6");
         await page.getByRole("button", { name: "Passer" }).click();
       }
@@ -577,6 +584,7 @@ test.describe
       await expect(figures).toBeVisible();
       await expect(rowOf(page, "Loyer")).toBeVisible();
       await expectAccessible(page, "Plan");
+      await expectNoSidewaysScroll(page, "Plan");
 
       // The list is a listbox (R32): ↑/↓ move between rows, Enter opens the
       // editor with focus in it; from large, Escape comes back to the row.

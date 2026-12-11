@@ -131,6 +131,25 @@ export function monthWords(month: MonthKey, current: MonthKey): string {
     : formatMonth(month, "long");
 }
 
+/**
+ * The override sheet's amount field (plan.md § Month overrides): _Montant_,
+ * the month's amount; for a weekly line an extra on top of its month base,
+ * which the label says (_En plus ou en moins en janvier_; audit P15), with
+ * {@link OVERRIDE_EXTRA_PLACEHOLDER} as its placeholder.
+ */
+export function overrideAmountLabel(
+  weekly: boolean,
+  month: MonthKey,
+  current: MonthKey,
+): string {
+  return weekly
+    ? `En plus ou en moins en ${monthWords(month, current)}`
+    : "Montant";
+}
+
+/** A weekly extra's placeholder, signed: _+0_ (the field adds its `€`). */
+export const OVERRIDE_EXTRA_PLACEHOLDER = "+0";
+
 /** _le 5_, _le 1er_. */
 export function dayLabel(day: number): string {
   return day === 1 ? "le 1er" : `le ${day}`;
