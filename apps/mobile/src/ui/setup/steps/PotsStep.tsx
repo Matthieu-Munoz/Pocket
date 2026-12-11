@@ -1,30 +1,32 @@
-// Step 3, _Poches_ (setup.md § Step 3): each savings account's pots as
-// tiles with what they hold today, and under them the account's unassigned
-// rest (or, in ink, how far the pots go over it: no red near money).
-// _Créer une poche_ opens the pot sheet. Optional (_Passer_); without a
-// savings account there is nothing to create yet.
+// Step 3, _Poches_ (setup.md § Step 3): the pots shown the way Comptes shows
+// them (audit A1, S6), with Comptes' own rows: each savings account as the
+// header with its balance, its pots nested under it in the same balance
+// style, and _Non attribué_ as the last row, so the list itself is the check
+// this step asks for. Pots over the balance say so in a sentence instead (in
+// ink: no red near money). _Créer une poche_ opens the pot sheet; a pot's row
+// opens it to edit. Optional (_Passer_); without a savings account there is
+// nothing to create yet.
 import {
   type AccountWithBalance,
   type Cents,
-  formatMoney,
   type Id,
   type MonthKey,
-  monthWords,
   newId,
   type PotWithBalance,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
-import { corner, size, space } from "@pocket/tokens";
-import { useRef, useState } from "react";
-import {
-  AccessibilityInfo,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { space } from "@pocket/tokens";
+import { useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
+import { accountsFrom } from "@/data/accounts-data";
 import { api } from "@/data/api";
 import { refresh } from "@/data/sync";
+import { comptesModel } from "../../accounts/comptes-model";
+import {
+  AccountRowItem,
+  PotRowItem,
+  UnassignedRowItem,
+} from "../../accounts/parts";
 import { textStyle } from "../../fonts";
 import { createOrPatch } from "../../plan/create-or-patch";
 import { FormError } from "../../plan/FormError";
@@ -32,10 +34,8 @@ import { FormSheet, SheetButton } from "../../plan/FormSheet";
 import { IconGrid } from "../../plan/IconGrid";
 import { targetMonthOptions } from "../../plan/line-form";
 import { writeErrorMessage } from "../../plan/useOnline";
-import { MoneyText } from "../../pocket/MoneyText";
 import { AmountField } from "../../system/AmountField";
 import { Button } from "../../system/Button";
-import { Icon, type SymbolName } from "../../system/Icon";
 import { SelectField } from "../../system/SelectField";
 import { TextField } from "../../system/TextField";
 import { useTheme } from "../../theme";
@@ -45,18 +45,9 @@ import { potsCheck } from "../steps";
 
 type Sheet = { pot: PotWithBalance | null };
 
-/** _1 800,00 € sur 3 000 € (objectif juin)_, as on the web's pot tile. */
-function targetLine(pot: PotWithBalance, current: MonthKey): string | null {
-  if (pot.targetAmount === null) return null;
-  const sum = `${formatMoney(pot.balance, { centsMode: "always" })} sur ${formatMoney(pot.targetAmount)}`;
-  return pot.targetMonth
-    ? `${sum} (objectif ${monthWords(pot.targetMonth, current)})`
-    : sum;
-}
-
 export function PotsStep() {
   const { colors } = useTheme();
-  const { data } = useSetup();
+  const { data, today, online } = useSetup();
   const { busy, advance, errorBox } = useSetupNav();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const savings = data.accounts.filter(
@@ -70,6 +61,14 @@ export function PotsStep() {
     ),
   );
   const over = checks.find((c) => c.over);
+  // Comptes' rows for the savings accounts: the same nesting, the same words.
+  const rows = useMemo(
+    () =>
+      comptesModel(data, accountsFrom(data, online), today).accounts.filter(
+        (a) => a.account.kind === "savings",
+      ),
+    [data, online, today],
+  );
 
   if (savings.length === 0) {
     return (
@@ -105,36 +104,33 @@ export function PotsStep() {
         />
       }
     >
-      {savings.map((account, i) => {
-        const inside = pots
-          .filter((p) => p.accountId === account.id)
-          .sort((a, b) => a.sortOrder - b.sortOrder);
-        const check = checks[i];
+      {rows.map((item) => {
+        const check = checks[savings.findIndex((a) => a.id === item.id)];
+        const unassigned = item.inAccount?.unassigned ?? null;
         return (
-          <View key={account.id} style={styles.section}>
-            {savings.length > 1 ? (
-              <Text
-                accessibilityRole="header"
-                style={[textStyle("titleMedium"), { color: colors.onSurface }]}
-              >
-                {account.name}
-              </Text>
-            ) : null}
-            {inside.map((pot) => (
-              <PotTile
-                key={pot.id}
-                pot={pot}
-                account={account.name}
-                onOpen={() => setSheet({ pot })}
-              />
-            ))}
-            {check ? (
+          <View key={item.id} style={styles.section}>
+            <View style={styles.list}>
+              <AccountRowItem item={item} />
+              {item.inAccount ? (
+                <View accessibilityRole="list">
+                  {item.inAccount.pots.map((pot) => (
+                    <PotRowItem
+                      key={pot.id}
+                      item={pot}
+                      hint={C.editPot}
+                      onPress={() => setSheet({ pot: pot.pot })}
+                    />
+                  ))}
+                  {unassigned && !check?.over ? (
+                    <UnassignedRowItem row={unassigned} />
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+            {check?.over ? (
               <Text
                 accessibilityLiveRegion="polite"
-                style={[
-                  textStyle(check.over ? "titleSmall" : "bodyMedium"),
-                  { color: colors.onSurface },
-                ]}
+                style={[textStyle("titleSmall"), { color: colors.onSurface }]}
               >
                 {check.text}
               </Text>
@@ -159,89 +155,6 @@ export function PotsStep() {
         />
       ) : null}
     </StepLayout>
-  );
-}
-
-/** Pot tile (pocket-components § Pot tile), setup's form: one button. */
-function PotTile({
-  pot,
-  account,
-  onOpen,
-}: {
-  pot: PotWithBalance;
-  account: string;
-  onOpen: () => void;
-}) {
-  const { colors } = useTheme();
-  const { current } = useSetup();
-  const target = targetLine(pot, current);
-  const progress =
-    pot.targetAmount !== null && pot.targetAmount > 0
-      ? Math.min(1, Math.max(0, pot.balance / pot.targetAmount))
-      : null;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${C.editPot}, ${pot.name}`}
-      onPress={onOpen}
-      style={[styles.tile, { backgroundColor: colors.surfaceContainerLowest }]}
-    >
-      <View style={styles.tileHead}>
-        <View
-          style={[
-            styles.avatar,
-            { backgroundColor: colors.secondaryContainer },
-          ]}
-        >
-          <Icon
-            name={pot.icon as SymbolName}
-            color={colors.onSecondaryContainer}
-          />
-        </View>
-        <View style={styles.tileText}>
-          <Text
-            numberOfLines={1}
-            style={[textStyle("titleMedium"), { color: colors.onSurface }]}
-          >
-            {pot.name}
-          </Text>
-          <Text
-            style={[
-              textStyle("bodyMedium"),
-              { color: colors.onSurfaceVariant },
-            ]}
-          >
-            {account}
-          </Text>
-        </View>
-        <MoneyText cents={pot.balance} kind="real" amountStyle="title" />
-      </View>
-      {progress !== null ? (
-        <View
-          style={[
-            styles.track,
-            { backgroundColor: colors.surfaceContainerHigh },
-          ]}
-        >
-          <View
-            style={[
-              styles.fill,
-              {
-                width: `${progress * 100}%`,
-                backgroundColor: colors.primary,
-              },
-            ]}
-          />
-        </View>
-      ) : null}
-      {target ? (
-        <Text
-          style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
-        >
-          {target}
-        </Text>
-      ) : null}
-    </Pressable>
   );
 }
 
@@ -398,26 +311,8 @@ function PotSheet({
 }
 
 const styles = StyleSheet.create({
-  section: { gap: space[3] },
-  tile: {
-    borderRadius: corner.large,
-    padding: space[4],
-    gap: space[3],
-  },
-  tileHead: { flexDirection: "row", alignItems: "center", gap: space[3] },
-  tileText: { flex: 1, minWidth: 0 },
-  avatar: {
-    width: size.avatar,
-    height: size.avatar,
-    borderRadius: corner.full,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  track: {
-    height: space[1],
-    borderRadius: corner.full,
-    overflow: "hidden",
-  },
-  fill: { height: "100%", borderRadius: corner.full },
+  section: { gap: space[2] },
+  // Comptes' rows, edge to edge as in the other steps' lists.
+  list: { marginHorizontal: -space[4] },
   textButton: { alignItems: "flex-start", marginStart: -space[4] },
 });

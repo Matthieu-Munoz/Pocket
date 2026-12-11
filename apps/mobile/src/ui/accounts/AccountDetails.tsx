@@ -441,14 +441,9 @@ export function PotDetailScreen({ id }: { id: Id }) {
               {view.targetDetail}
             </Text>
           ) : null}
+          {/* What is owed back is the bar's dashed part and the transfer's
+              row below, shown once (accounts.md § Pot detail, audit A2). */}
           {view.bar ? <PotBar bar={view.bar} accent={accent} /> : null}
-          {view.owedNote ? (
-            <Text
-              style={[textStyle("bodyMedium"), { color: theme.pocket.pencil }]}
-            >
-              {view.owedNote}
-            </Text>
-          ) : null}
           {view.projection ? (
             <Text
               style={[

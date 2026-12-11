@@ -1,8 +1,9 @@
-// Comptes' pieces (pocket-components § Avatars, § Account row, § Pot tile,
-// § Loan row, § Pending transfer row, § Instalment progress): drawn from the
-// views `@pocket/shared` words (`ui/accounts.ts`). Real amounts are ink,
-// planned and pending ones pencil; no colour carries a judgement; money is
-// never ellipsized (rows grow).
+// Comptes' pieces (pocket-components § Avatars, § Account row and its nested
+// pots, § Loan row, § Pending transfer row, § Instalment progress): drawn
+// from the views `@pocket/shared` words (`ui/accounts.ts`). Real amounts are
+// ink, planned and pending ones pencil; no colour carries a judgement; money
+// is never ellipsized (rows grow), its thousands separators widened
+// (`widenSeparators`, 03-typography § Money).
 import type { Id, InstalmentView, PotTileView } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useState } from "react";
@@ -12,6 +13,7 @@ import {
   type StyleProp,
   StyleSheet,
   Text,
+  type TextStyle,
   useWindowDimensions,
   View,
   type ViewStyle,
@@ -30,6 +32,7 @@ import { TransactionRow } from "../activity/TransactionRow";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { springFor, springLayout } from "../motion";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { PocketShape } from "../system/PocketShape";
@@ -44,6 +47,7 @@ import {
   POT_TILE_TONES,
   type PotItem,
   toneColor,
+  type UnassignedRow,
 } from "./comptes-model";
 import type { HistoryDay } from "./detail-model";
 
@@ -78,6 +82,11 @@ function useRipple() {
       color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
     },
   };
+}
+
+/** Text holding an amount, its thousands separators widened (03-typography § Money). */
+function Money({ text, style }: { text: string; style: StyleProp<TextStyle> }) {
+  return <Text style={style}>{widenSeparators(text, style)}</Text>;
 }
 
 // ---- avatars ----
@@ -458,14 +467,13 @@ export function AccountRowItem({
           >
             {view.name}
           </Text>
-          <Text
+          <Money
+            text={view.balance}
             style={[
               amountTextStyle("body", "real"),
               { color: muted ? main : theme.pocket.ink },
             ]}
-          >
-            {view.balance}
-          </Text>
+          />
         </View>
         <Text
           style={[
@@ -504,149 +512,155 @@ export function AccountRowItem({
   );
 }
 
-/** A pot as a white pocket card (pocket-components § Pot tile). */
-export function PotTile({
+/**
+ * Where a nested row starts: the account name's edge (the row's padding, the
+ * account avatar and the gap after it).
+ */
+export const NEST_INDENT = space[4] + size.avatar + space[4];
+
+/**
+ * A pot nested under the account that holds it (pocket-components § Account
+ * row, Nested pots; accounts.md § Android layout, audit A1): indented to the
+ * account name's edge, the pocket avatar on its group's fill, the name
+ * `bodyLarge` and the balance in the account's `amount.body` ink on the same
+ * amount column; under the name, one step smaller (`bodySmall`), the pot
+ * tile's target bar, target line, projection (pencil) and _à reprendre_
+ * line, the ones that apply. A row, not a card: the account is the total.
+ * One focus stop saying its account; the pending line is the custom action
+ * _Voir le virement à faire_, never a nested button.
+ */
+export function PotRowItem({
   item,
   onPress,
   onShowPending,
+  hint,
 }: {
-  item: PotItem;
+  item: Pick<PotItem, "view" | "avatar" | "spoken">;
   onPress: () => void;
-  /** The tile's custom action _Voir le virement à faire_. */
-  onShowPending: () => void;
+  /** The row's custom action _Voir le virement à faire_. */
+  onShowPending?: () => void;
+  /** What a tap does, when it isn't the pot detail (setup: _Modifier la poche_). */
+  hint?: string;
 }) {
   const theme = useTheme();
+  const ripple = useRipple();
   const { view } = item;
   const accent = item.avatar.color
     ? theme.group(item.avatar.color).accent
     : theme.colors.primary;
   const nameMin = useNameMin();
-  const tone = (part: keyof typeof POT_TILE_TONES) =>
-    toneColor(theme, POT_TILE_TONES[part]);
-  const [pressed, setPressed] = useState(false);
+  const pendingColor = toneColor(theme, POT_TILE_TONES.pending);
+  const small = textStyle("bodySmall");
   return (
     <Pressable
       accessible
       accessibilityRole="button"
-      accessibilityLabel={view.spoken}
+      accessibilityLabel={item.spoken}
+      accessibilityHint={hint}
       accessibilityActions={
-        view.pendingAction
+        view.pendingAction && onShowPending
           ? [{ name: "pending", label: view.pendingAction }]
           : undefined
       }
       onAccessibilityAction={(e) => {
-        if (e.nativeEvent.actionName === "pending") onShowPending();
+        if (e.nativeEvent.actionName === "pending") onShowPending?.();
       }}
       onPress={onPress}
-      onPressIn={() => setPressed(true)}
-      onPressOut={() => setPressed(false)}
+      {...ripple}
+      style={styles.nested}
     >
-      <PocketShape
-        tone="object"
-        fill={
-          pressed
-            ? // The state layer clipped to the pocket: the fill itself takes it.
-              blend(theme.pocket.object, theme.colors.onSurface)
-            : undefined
-        }
-        style={styles.tile}
-      >
-        <View style={styles.tileHead}>
-          <PotAvatar look={item.avatar} />
-          <View style={styles.rowText}>
-            <View style={styles.split}>
-              <Text
-                style={[
-                  textStyle("titleMedium"),
-                  styles.splitName,
-                  nameMin,
-                  { color: theme.colors.onSurface },
-                ]}
-              >
-                {view.name}
-              </Text>
-              <Text
-                style={[
-                  amountTextStyle("title", "real"),
-                  { color: tone("balance") },
-                ]}
-              >
-                {view.balance}
-              </Text>
-            </View>
-            <Text style={[textStyle("bodySmall"), { color: tone("account") }]}>
-              {view.account}
-            </Text>
+      <PotAvatar look={item.avatar} />
+      <View style={[styles.rowText, styles.nestedBody]}>
+        <View style={styles.split}>
+          <Text
+            style={[
+              textStyle("bodyLarge"),
+              styles.splitName,
+              nameMin,
+              { color: theme.colors.onSurface },
+            ]}
+          >
+            {view.name}
+          </Text>
+          <Money
+            text={view.balance}
+            style={[
+              amountTextStyle("body", "real"),
+              { color: theme.pocket.ink },
+            ]}
+          />
+        </View>
+        {view.bar ? (
+          <View style={styles.nestedBar}>
+            <PotBar bar={view.bar} accent={accent} />
           </View>
-        </View>
-        <View style={styles.tileBody}>
-          {view.bar ? <PotBar bar={view.bar} accent={accent} /> : null}
-          {view.target ? (
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                { color: theme.colors.onSurface },
-              ]}
-            >
-              {view.target}
-            </Text>
-          ) : null}
-          {view.projection ? (
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                {
-                  color:
-                    view.projection.tone === "ink"
-                      ? theme.pocket.ink
-                      : theme.pocket.pencil,
-                },
-              ]}
-            >
-              {view.projection.text}
-            </Text>
-          ) : null}
-          {view.pending ? (
-            <View style={styles.pendingLine}>
-              <Icon
-                name="pending"
-                size={size.iconInline}
-                color={tone("pending")}
-              />
-              <Text
-                style={[
-                  textStyle("bodyMedium"),
-                  styles.grow,
-                  { color: tone("pending") },
-                ]}
-              >
-                {view.pending}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      </PocketShape>
+        ) : null}
+        {view.target ? (
+          <Money
+            text={view.target}
+            style={[small, { color: theme.colors.onSurface }]}
+          />
+        ) : null}
+        {view.projection ? (
+          <Money
+            text={view.projection.text}
+            style={[
+              small,
+              {
+                color:
+                  view.projection.tone === "ink"
+                    ? theme.pocket.ink
+                    : theme.pocket.pencil,
+              },
+            ]}
+          />
+        ) : null}
+        {view.pending ? (
+          <View style={styles.pendingLine}>
+            <Icon name="pending" size={size.iconInline} color={pendingColor} />
+            <Money
+              text={view.pending}
+              style={[small, styles.grow, { color: pendingColor }]}
+            />
+          </View>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
 
-/** The pressed state layer over a solid colour (`stateLayer.pressed`). */
-function blend(base: string, over: string): string {
-  const a = motion.stateLayer.pressed;
-  const HEX = /^#[0-9a-f]{6}$/i;
-  // Only plain #rrggbb blends; anything else keeps the fill as it is.
-  if (!HEX.test(base) || !HEX.test(over)) return base;
-  const parse = (hex: string) => {
-    const h = hex.replace("#", "");
-    return [0, 2, 4].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
-  };
-  const [r1 = 0, g1 = 0, b1 = 0] = parse(base);
-  const [r2 = 0, g2 = 0, b2 = 0] = parse(over);
-  const mix = (x: number, y: number) =>
-    Math.round(x * (1 - a) + y * a)
-      .toString(16)
-      .padStart(2, "0");
-  return `#${mix(r1, r2)}${mix(g1, g2)}${mix(b1, b2)}`;
+/**
+ * _Non attribué_, the last nested row when the account holds money outside
+ * its pots: ink, no avatar, at the pot names' edge, so the rows visibly add
+ * up to the account's balance. Read-only, one focus stop.
+ */
+export function UnassignedRowItem({
+  row,
+}: {
+  row: Pick<UnassignedRow, "label" | "balance" | "spoken">;
+}) {
+  const theme = useTheme();
+  const nameMin = useNameMin();
+  return (
+    <View accessible accessibilityLabel={row.spoken} style={styles.unassigned}>
+      <View style={styles.split}>
+        <Text
+          style={[
+            textStyle("bodyLarge"),
+            styles.splitName,
+            nameMin,
+            { color: theme.pocket.ink },
+          ]}
+        >
+          {row.label}
+        </Text>
+        <Money
+          text={row.balance}
+          style={[amountTextStyle("body", "real"), { color: theme.pocket.ink }]}
+        />
+      </View>
+    </View>
+  );
 }
 
 /** A loan (Loan row) or an instalment purchase (Instalment progress, full). */
@@ -683,25 +697,23 @@ export function LoanRowItem({
           </Text>
           {v.bar ? <InstalmentBar bar={v.bar} accent={accent} /> : null}
           <View style={styles.split}>
-            <Text
+            <Money
+              text={v.paid}
               style={[
                 textStyle("bodyMedium"),
                 styles.splitName,
                 nameMin,
                 { color: theme.pocket.ink },
               ]}
-            >
-              {v.paid}
-            </Text>
+            />
             {v.toPay ? (
-              <Text
+              <Money
+                text={v.toPay}
                 style={[
                   textStyle("bodyMedium"),
                   { color: theme.pocket.pencil },
                 ]}
-              >
-                {v.toPay}
-              </Text>
+              />
             ) : null}
           </View>
           <Text style={[textStyle("bodySmall"), { color: muted }]}>
@@ -747,14 +759,13 @@ export function LoanRowItem({
             <Text style={[textStyle("bodySmall"), { color: muted }]}>
               {v.remainingLabel}
             </Text>
-            <Text
+            <Money
+              text={v.remaining}
               style={[
                 amountTextStyle("body", "real"),
                 { color: theme.pocket.ink },
               ]}
-            >
-              {v.remaining}
-            </Text>
+            />
           </View>
         </View>
         {v.bar ? (
@@ -1096,16 +1107,26 @@ const styles = StyleSheet.create({
   loanBody: { gap: space[2] },
   // Wrapped under the name, _Reste à payer_ and its amount stay at the end.
   trailingAmount: { alignItems: "flex-end", marginStart: "auto" },
-  tile: {
-    marginHorizontal: space[4],
-    paddingHorizontal: space[4],
-    paddingTop: space[4],
-    // The arch's depth under the last line (a quarter of a ~160dp tile).
-    paddingBottom: space[10],
-    gap: space[2],
+  // A pot under its account: from the account name's edge, as list rows.
+  nested: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    minHeight: size.listOneLine,
+    paddingStart: NEST_INDENT,
+    paddingEnd: space[4],
+    paddingVertical: space[2],
+    gap: space[4],
   },
-  tileHead: { flexDirection: "row", alignItems: "flex-start", gap: space[4] },
-  tileBody: { gap: space[2], paddingStart: size.avatar + space[4] },
+  nestedBody: { gap: space[1] },
+  nestedBar: { paddingVertical: space[1] },
+  // _Non attribué_: no avatar, at the pot names' edge.
+  unassigned: {
+    minHeight: size.listOneLine,
+    justifyContent: "center",
+    paddingStart: NEST_INDENT + size.avatar + space[4],
+    paddingEnd: space[4],
+    paddingVertical: space[2],
+  },
   pendingLine: { flexDirection: "row", alignItems: "center", gap: space[2] },
   pendingOuter: { paddingHorizontal: space[4] },
   pending: {

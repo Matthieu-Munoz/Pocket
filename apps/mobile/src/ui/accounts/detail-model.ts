@@ -52,6 +52,7 @@ import {
   ACCOUNT_ICONS,
   type AvatarLook,
   currentInput,
+  inAccount,
   type PendingItem,
   pendingItem,
   potAvatar,
@@ -191,30 +192,25 @@ export function accountDetail(
   const account = acc.accounts.find((a) => a.id === accountId);
   if (!account) return null;
   const groups = new Map(data.groups.map((g) => [g.id, g]));
-  const pots = acc.pots.filter((p) => p.accountId === account.id);
   const owed = (p: PotWithAvailable) =>
     p.owedBack > 0 ? `dont ${formatMoney(p.owedBack)} à reprendre` : null;
-  const inAccount =
-    account.kind === "savings" && pots.length > 0
-      ? {
-          pots: pots.map((p) => ({
-            id: p.id,
-            name: p.name,
-            balance: p.balance,
-            owedNote: owed(p),
-            avatar: potAvatar(p, data.lines, groups),
-          })),
-          unassigned:
-            account.balance - pots.reduce((sum, p) => sum + p.balance, 0),
-        }
-      : null;
+  const nested = inAccount(account, acc.pots);
   return {
     account,
     kindLabel: ACCOUNT_KIND_LABELS[account.kind],
     icon: ACCOUNT_ICONS[account.kind],
     isDefault: account.id === data.settings.defaultAccountId,
     checked: checkedNote(acc.checkedOn[account.id] ?? null),
-    inAccount,
+    inAccount: nested && {
+      pots: nested.pots.map((p) => ({
+        id: p.id,
+        name: p.name,
+        balance: p.balance,
+        owedNote: owed(p),
+        avatar: potAvatar(p, data.lines, groups),
+      })),
+      unassigned: nested.unassigned,
+    },
     history: history(data, today, (tx) => accountDelta(tx, account.id), {
       kind: "account",
       id: account.id,
