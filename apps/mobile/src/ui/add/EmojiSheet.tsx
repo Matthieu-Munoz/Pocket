@@ -34,15 +34,11 @@ export const EMOJI_COLUMNS = 6;
 /** add.md: _Récents_ shows the last 12 used. */
 export const RECENT_MAX = 12;
 
-/**
- * The sheet's strings (09-content § Screen copy: Add), French typography
- * (R1): U+202F inside « ». They sit here, not in `copy.ts`, because this
- * file is the emoji lane's only one; they can move there with the Add's.
- */
+/** The sheet's strings: `ADD_COPY` (09-content § Screen copy: Add). */
 export const EMOJI_SHEET_COPY = {
-  search: "Rechercher un émoji",
-  recent: "Récents",
-  noneFor: (query: string) => `Aucun émoji pour « ${query} »`,
+  search: ADD_COPY.emojiSearch,
+  recent: ADD_COPY.emojiRecent,
+  noneFor: ADD_COPY.emojiNoneFor,
 } as const;
 
 /** The grid scrolls past this share of the window (200 % font, short phones). */
@@ -75,8 +71,8 @@ export function EmojiSheet({
 }: {
   selected: string | null;
   /**
-   * The last distinct emojis used, newest first (the caller's transactions).
-   * Optional only until the two-step Add passes it; none, no _Récents_.
+   * The last distinct emojis used, newest first (`recentEmojis`); none, no
+   * _Récents_.
    */
   recent?: string[];
   onPick: (emoji: string | null) => void;

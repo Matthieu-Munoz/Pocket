@@ -20,8 +20,6 @@ export type RowName = {
   emoji: string | null;
   /** Under a name, leading the second line: the line's name, else _Hors plan_. */
   lead: string | null;
-  /** Always null since quick add (the name titles the row); kept so callers compile. */
-  nameAsSecondary: string | null;
 };
 
 /**
@@ -40,7 +38,6 @@ export function rowName(
       primary: name,
       emoji: tx.emoji ?? null,
       lead: lineName ?? UNPLANNED,
-      nameAsSecondary: null,
     };
   }
   if (lineName !== null) {
@@ -48,13 +45,11 @@ export function rowName(
       primary: lineName,
       emoji: null,
       lead: null,
-      nameAsSecondary: null,
     };
   }
   return {
     primary: UNPLANNED,
     emoji: tx.emoji ?? null,
     lead: null,
-    nameAsSecondary: null,
   };
 }

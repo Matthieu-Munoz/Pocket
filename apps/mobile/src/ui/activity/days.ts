@@ -464,7 +464,7 @@ export function rowText(
   // What the second line says before the account: a named operation leads
   // with its line, or _Hors plan_ when it has none.
   const lead = named?.lead ?? null;
-  const words = tx.description ?? named?.nameAsSecondary ?? null;
+  const words = tx.description ?? null;
   const said = lead !== null || words !== null;
 
   // The second line: what it was, then the account unless it's elsewhere.

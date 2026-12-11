@@ -400,7 +400,7 @@ export function setDescription(draft: AddDraft, description: string): AddDraft {
   return { ...draft, description };
 }
 
-/** _Nom_: what was typed, kept as is until saved (trimmed then). */
+/** A name as typed, kept as is until saved (trimmed then); transfers save none. */
 export function setName(draft: AddDraft, name: string): AddDraft {
   return { ...draft, name };
 }

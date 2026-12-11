@@ -80,6 +80,9 @@ export const ADD_COPY = {
   changeEmoji: "Changer l’émoji",
   emojiTitle: "Émoji",
   noEmoji: "Aucun émoji",
+  emojiSearch: "Rechercher un émoji",
+  emojiRecent: "Récents",
+  emojiNoneFor: (query: string) => `Aucun émoji pour « ${query} »`,
   // Entry options
   account: "Compte",
   date: "Date",

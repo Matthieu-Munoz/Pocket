@@ -22,7 +22,6 @@ describe("rowName", () => {
       primary: "Carrefour",
       emoji: "🛒",
       lead: "Courses",
-      nameAsSecondary: null,
     });
   });
 
@@ -31,7 +30,6 @@ describe("rowName", () => {
       primary: "Pharmacie",
       emoji: null,
       lead: "Santé",
-      nameAsSecondary: null,
     });
   });
 
@@ -40,7 +38,6 @@ describe("rowName", () => {
       primary: "Courses",
       emoji: null,
       lead: null,
-      nameAsSecondary: null,
     });
   });
 
@@ -49,7 +46,6 @@ describe("rowName", () => {
       primary: "Santé",
       emoji: null,
       lead: null,
-      nameAsSecondary: null,
     });
   });
 
@@ -58,7 +54,6 @@ describe("rowName", () => {
       primary: "Hors plan",
       emoji: null,
       lead: null,
-      nameAsSecondary: null,
     });
   });
 
@@ -67,7 +62,6 @@ describe("rowName", () => {
       primary: "Hors plan",
       emoji: "🥖",
       lead: null,
-      nameAsSecondary: null,
     });
   });
 
@@ -76,7 +70,6 @@ describe("rowName", () => {
       primary: "Boulangerie",
       emoji: null,
       lead: "Hors plan",
-      nameAsSecondary: null,
     });
   });
 
@@ -85,7 +78,6 @@ describe("rowName", () => {
       primary: "Pharmacie",
       emoji: "💊",
       lead: "Hors plan",
-      nameAsSecondary: null,
     });
     expect(rowName(tx(null, "Courses du marché", "🛍️"), null).emoji).toBe("🛍️");
     expect(rowName(tx(LINE, "Parking", "🅿️"), "Transport").emoji).toBe("🅿️");
@@ -96,7 +88,6 @@ describe("rowName", () => {
       primary: "Pharmacie",
       emoji: "💊",
       lead: "Hors plan",
-      nameAsSecondary: null,
     });
   });
 
@@ -105,7 +96,6 @@ describe("rowName", () => {
       primary: "Santé",
       emoji: null,
       lead: null,
-      nameAsSecondary: null,
     });
     expect(rowName(tx(null, "  "), null).primary).toBe("Hors plan");
     expect(rowName(tx(null, " Boulangerie "), null).primary).toBe(

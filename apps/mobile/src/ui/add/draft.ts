@@ -326,7 +326,7 @@ export function setTags(draft: Draft, tags: string[]): Draft {
   return { ...draft, tags };
 }
 
-/** The name row's field (an expense's name, any mode: only expenses save it). */
+/** A name as typed (kept as is until saved, trimmed then); transfers save none. */
 export function setName(draft: Draft, name: string): Draft {
   return { ...draft, name };
 }
