@@ -11,6 +11,8 @@ import {
   type IsoDate,
   type Line,
   type LineOverride,
+  liveClose,
+  type MonthClose,
   type MonthKey,
   type MonthStartRule,
   type MonthSummary,
@@ -20,6 +22,7 @@ import {
   type PlanSummary,
   planFor,
   planSummary,
+  snapshotPlanned,
 } from "@pocket/shared";
 
 /** What the Plan tab plans with: the stored plan, and what happened. */
@@ -117,6 +120,8 @@ export function planNeedsOnline(
   today: IsoDate,
 ): boolean {
   if (source.months === undefined) return false;
+  // A closed month reads its snapshot, which the cache has (Phase 5).
+  if (liveClose(source.actuals?.closes ?? [], month)) return false;
   const { current } = monthBounds(source.rules, today);
   return month < current && !source.months.includes(month);
 }
@@ -201,23 +206,74 @@ function withSummaryAmounts(
 }
 
 /**
+ * A closed month's lines as it closed (Phase 5 plan, Decisions: Closed months
+ * in Plan and Home): each line's planned amount from the snapshot (`planned`,
+ * its rollover carry in included, so `carried` is 0); a line the snapshot
+ * doesn't have doesn't show. Lines the snapshot has that today's plan no
+ * longer plans that month come back, in plan order.
+ */
+function fromSnapshot(
+  month: MonthKey,
+  close: MonthClose,
+  ctx: PlanContext,
+): PlannedLine[] {
+  const scheduled = new Map(planFor(month, ctx).map((p) => [p.line.id, p]));
+  return ctx.lines.flatMap((line): PlannedLine[] => {
+    const planned = snapshotPlanned(close, line.id);
+    if (planned === null) return [];
+    const base = scheduled.get(line.id);
+    return [
+      {
+        line,
+        month,
+        planned,
+        override: base?.override ?? null,
+        carried: 0,
+        dueDate: base?.dueDate ?? null,
+      },
+    ];
+  });
+}
+
+/**
  * The month's plan by group, in plan order. A group shows when it plans
  * something this month, or when it is active and has no active line at all
  * (_Aucune ligne dans ce groupe_). A group whose lines all skip the month
  * (a yearly bill, a line not started yet) is hidden with them. `reveal`
  * adds the lines the footer counts to their groups (the footer's button).
  * `summary` (a month older than the cache) gives the amounts the server
- * computed, carry included.
+ * computed, carry included. A closed month (a live close in `ctx.closes`)
+ * reads its snapshot instead (`fromSnapshot`).
  */
 export function planView(
   month: MonthKey,
   ctx: PlanContext,
-  opts: { reveal?: boolean; summary?: PlanSummaryAmounts } = {},
+  opts: {
+    reveal?: boolean;
+    summary?: PlanSummaryAmounts;
+    /** Internal: the live close whose snapshot the month reads. */
+    snapshot?: MonthClose;
+  } = {},
 ): PlanView {
-  const fromPlan = planFor(month, ctx);
-  const planned = opts.summary
-    ? withSummaryAmounts(fromPlan, opts.summary)
-    : fromPlan;
+  const close = liveClose(ctx.closes, month);
+  if (close) {
+    // A closed month: as it closed, whatever the server's summary says.
+    return planView(
+      month,
+      { ...ctx, closes: [] },
+      {
+        ...opts,
+        snapshot: close,
+      },
+    );
+  }
+  const fromPlan = opts.snapshot
+    ? fromSnapshot(month, opts.snapshot, ctx)
+    : planFor(month, ctx);
+  const planned =
+    opts.summary && !opts.snapshot
+      ? withSummaryAmounts(fromPlan, opts.summary)
+      : fromPlan;
   const later = ctx.lines.filter(
     (l) => l.archivedAt === null && l.startMonth > month,
   );

@@ -50,6 +50,29 @@ function upsert<T extends { id: Id }>(rows: T[], next: T[]): T[] {
 }
 
 /**
+ * The id of the phone's skip override for this line and month (a UUID, so a
+ * stored cache still parses): one per line and month, apart from the
+ * server's (the next bootstrap brings those).
+ */
+function skipId(month: MonthKey, lineId: Id): Id {
+  return `${month.replace("-", "")}00-0000-7000-8001-${lineId.slice(-12)}` as Id;
+}
+
+/**
+ * Close and reopen refused while ops are still unsent after the sync (a 5xx,
+ * a rejected op): _[n] opérations pas encore envoyées seront comptées à
+ * l’envoi._ (09-content § Month close; the singular follows its plurals).
+ */
+export function queuedAtCloseText(n: number): string {
+  return n === 1
+    ? "1 opération pas encore envoyée sera comptée à l’envoi."
+    : `${n} opérations pas encore envoyées seront comptées à l’envoi.`;
+}
+
+/** The `ApiError` code of that refusal. */
+export const QUEUED_AT_CLOSE = "queued";
+
+/**
  * `POST close`'s answer in the cache: the close, its carried entries, and
  * what its effects wrote (an override 0 for each unresolved due item, the
  * archived lines and accounts). The pending transfer is the caller's (the
@@ -72,7 +95,7 @@ export function withClose(
         (o) => o.month === month && o.lineId === lineId,
       );
       return {
-        id: before?.id ?? close.id,
+        id: before?.id ?? skipId(month, lineId),
         createdAt: before?.createdAt ?? closedAt,
         updatedAt: closedAt,
         lineId,

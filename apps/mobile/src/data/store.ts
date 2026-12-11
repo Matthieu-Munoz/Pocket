@@ -60,7 +60,13 @@ import {
   type TransactionUpsert,
   transactionUpsertSchema,
 } from "@pocket/shared";
-import { reopenedTransfers, withClose, withReopen } from "./close";
+import {
+  QUEUED_AT_CLOSE,
+  queuedAtCloseText,
+  reopenedTransfers,
+  withClose,
+  withReopen,
+} from "./close";
 import {
   applyResults,
   discardFailed,
@@ -912,6 +918,14 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     if (!isOnline()) throw offlineError();
     await syncNow();
     if (!isOnline()) throw offlineError();
+    // The close must count every queued op: one still unsent (a 5xx, a
+    // rejected op) refuses it.
+    if (queue.pending.length > 0)
+      throw new ApiError(
+        0,
+        QUEUED_AT_CLOSE,
+        queuedAtCloseText(queue.pending.length),
+      );
     const landed = new Set(queue.sent.map((o) => o.op.opId));
     const answer = await call();
     await foldSent(landed);

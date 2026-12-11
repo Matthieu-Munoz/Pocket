@@ -1,0 +1,607 @@
+// The month close on Android, pure (month-close.md § Android layout, § Closed
+// month summary, § States, § Accessibility; pocket-components § Close line
+// row, § Leftover choice; Phase 5 plan, Task MC1). The route reads its state
+// from the phone's data, offline as online: a closed month's summary from
+// its snapshot, an open month's steps from `closePreview` on the local month
+// input (the queue applied). Closing and reopening are the store's, online.
+//
+// Settled here:
+// - A line planned or spent this month shows; a line neither planned nor
+//   spent (a skipped bill, a yearly one) doesn't.
+// - Collapsed under _Toutes les lignes_: income, bills and savings equal to
+//   plan (the wireframe shows no Revenus row), never a spending or rollover
+//   line.
+// - The pot select lists the pot the latest close sent to first, then plan
+//   order; covering a deficit offers only pots with money available.
+// - A closed summary whose chosen amount a pot covered says the hero's
+//   _Clôturé, couvert par la poche [poche]_ (09-content has no _Mis dans la
+//   poche_ form for a cover). On a reclose after a done transfer the chosen
+//   amount is the difference, not the leftover.
+import {
+  budgetMonthOf,
+  budgetMonthRange,
+  type CarriedEntry,
+  CLOSE_COPY,
+  type ClosePreview,
+  capitalize,
+  closedOnText,
+  closeFirstText,
+  closePreview,
+  formatDayMonth,
+  formatMoney,
+  type Group,
+  type Id,
+  type IsoDate,
+  type LeftoverChoice,
+  type Line,
+  type LineKind,
+  lateChangeNote,
+  leftoverExplanation,
+  leftoverTitle,
+  liveClose,
+  type MonthClose,
+  type MonthInput,
+  type MonthKey,
+  type MonthSnapshot,
+  monthKeySchema,
+  monthName,
+  monthToClose,
+  type PendingTransfer,
+  type PotWithBalance,
+  parseIsoDate,
+  parseMonthKey,
+  partialCoverText,
+  potAvailable,
+  reopenFirstText,
+  rolloverCarryText,
+  type SnapshotLine,
+  spokenMoney,
+  withDe,
+} from "@pocket/shared";
+import { queuedAtCloseText } from "@/data/close";
+import { monthInputFor } from "@/data/month-input";
+import type { LocalData } from "@/data/view";
+import { CLOSE_SCREEN_COPY as C } from "./copy";
+
+const ALWAYS = { centsMode: "always" } as const;
+
+/** _novembre_. */
+function monthOnly(month: MonthKey): string {
+  return monthName(parseMonthKey(month)[1], "long");
+}
+
+/** _4 janvier_, _1er janvier_: a date in running text. */
+function longDate(date: IsoDate): string {
+  const [, m, d] = parseIsoDate(date);
+  return `${d === 1 ? "1er" : d} ${monthName(m, "long")}`;
+}
+
+function nextMonthOf(month: MonthKey): MonthKey {
+  const [y, m] = parseMonthKey(month);
+  return (
+    m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`
+  ) as MonthKey;
+}
+
+/** The first budget month (setup's), or null before setup. */
+function firstMonthOf(data: Pick<LocalData, "rules">): MonthKey | null {
+  return data.rules.map((r) => r.fromMonth).sort()[0] ?? null;
+}
+
+// ---- the route's state ----
+
+export type CloseScreenState =
+  | { kind: "loading" }
+  | { kind: "notFound" }
+  /** _Décembre se termine le 4 janvier._ No close action. */
+  | { kind: "notOver"; text: string }
+  /** _Clôture d’abord octobre._ with _Clôturer octobre_. */
+  | { kind: "closeFirst"; month: MonthKey; text: string; button: string }
+  /** A month older than the phone's data: only the server can compute it. */
+  | { kind: "unavailable" }
+  | { kind: "closed"; close: MonthClose; firstMonth: boolean }
+  | {
+      kind: "open";
+      preview: ClosePreview;
+      input: MonthInput;
+      firstMonth: boolean;
+    };
+
+/** Which state `/close/[month]` shows today, from the phone's data. */
+export function closeScreenState(
+  data: LocalData | null,
+  param: string,
+  today: IsoDate,
+): CloseScreenState {
+  if (!data) return { kind: "loading" };
+  const parsed = monthKeySchema.safeParse(param);
+  const first = firstMonthOf(data);
+  if (!parsed.success || first === null) return { kind: "notFound" };
+  const month = parsed.data;
+  if (month < first) return { kind: "notFound" };
+  const firstMonth = month === first;
+  const close = liveClose(data.closes, month);
+  if (close) return { kind: "closed", close, firstMonth };
+  const current = budgetMonthOf(today, data.rules);
+  if (month >= current) {
+    const end = budgetMonthRange(month, data.rules).end;
+    return {
+      kind: "notOver",
+      text: `${capitalize(monthOnly(month))} se termine le ${longDate(end)}.`,
+    };
+  }
+  const earliest = monthToClose(data.closes, data.rules, today);
+  if (earliest !== null && earliest < month) {
+    return {
+      kind: "closeFirst",
+      month: earliest,
+      text: closeFirstText(earliest),
+      button: closeLabel(earliest),
+    };
+  }
+  const input = monthInputFor(data, month, today);
+  if (!input) return { kind: "unavailable" };
+  return { kind: "open", preview: closePreview(input, []), input, firstMonth };
+}
+
+// ---- the steps ----
+
+export type CloseStep = "due" | "lines" | "leftover";
+
+/** _Toujours à valider_ only when due items were left when the flow opened. */
+export function closeSteps(withDue: boolean): CloseStep[] {
+  return withDue ? ["due", "lines", "leftover"] : ["lines", "leftover"];
+}
+
+/** _Clôture de novembre_. */
+export function closeTitle(month: MonthKey): string {
+  return `Clôture de ${monthOnly(month)}`;
+}
+
+/** _Clôturer novembre_. */
+export function closeLabel(month: MonthKey): string {
+  return `Clôturer ${monthOnly(month)}`;
+}
+
+/** The reopen dialog's title: _Rouvrir novembre ?_ */
+export function reopenTitle(month: MonthKey): string {
+  return `Rouvrir ${monthOnly(month)}\u202f?`;
+}
+
+/** _Étape 1 sur 3_. */
+export function stepText(index: number, total: number): string {
+  return `Étape ${index + 1} sur ${total}`;
+}
+
+/** _Étape 2 sur 3 : Lignes_. */
+export function stepSpoken(
+  index: number,
+  total: number,
+  step: CloseStep,
+): string {
+  return `${stepText(index, total)} : ${C.steps[step]}`;
+}
+
+/** _Les [n] éléments restants ne seront pas comptés._ (singular from its plural). */
+export function remainingDueText(n: number): string | null {
+  if (n === 0) return null;
+  return n === 1
+    ? "L’élément restant ne sera pas compté."
+    : `Les ${n} éléments restants ne seront pas comptés.`;
+}
+
+/**
+ * Ops not sent yet when the flow is open (queued, or failed and waiting for
+ * _Réessayer_): _[n] opérations pas encore envoyées seront comptées à
+ * l’envoi._ in step 2, and the final button waits for them (patterns.md §
+ * Month close). Null when there are none.
+ */
+export function unsentText(status: {
+  queued: number;
+  failed: number;
+}): string | null {
+  const n = status.queued + status.failed;
+  return n > 0 ? queuedAtCloseText(n) : null;
+}
+
+// ---- step 2: the lines ----
+
+export type CloseLineView = {
+  lineId: Id;
+  name: string;
+  group: Group | null;
+  /** _141,30 €_, ink. */
+  real: string;
+  /** _prévu 150 €_. */
+  planned: string;
+  /** _150 €_: the part of `planned` drawn in pencil. */
+  plannedAmount: string;
+  /** _8,70 € de moins que prévu_, _Rien dépensé_, _30 € reportés sur décembre_. */
+  difference: string;
+  /** A rollover carry: the `redo` icon before the words. */
+  carry: boolean;
+  /** Under _Toutes les lignes_ until expanded. */
+  collapsed: boolean;
+  spoken: string;
+};
+
+export type CloseKindSection = {
+  kind: LineKind;
+  title: string;
+  /** Real total, ink, with cents. */
+  real: string;
+  /** Planned total, pencil. */
+  planned: string;
+  spoken: string;
+  rows: CloseLineView[];
+};
+
+export type CloseLinesView = {
+  /** _5 nov. → 4 déc._ */
+  range: string;
+  sections: CloseKindSection[];
+  unplanned: { real: string; count: string; spoken: string };
+  /** How many rows _Toutes les lignes_ expands. */
+  hidden: number;
+  /** _Inclut ce qui s’est passé avant Pocket._ (the first month). */
+  note: string | null;
+};
+
+const KINDS: LineKind[] = ["income", "bill", "spending", "savings"];
+
+function difference(
+  row: SnapshotLine,
+  month: MonthKey,
+): { text: string; spoken: string; carry: boolean } {
+  const carried = rolloverCarryText(row.rolloverCarry, month);
+  if (carried) {
+    const amount = Math.abs(row.rolloverCarry);
+    return {
+      text: carried,
+      spoken: carried.replace(formatMoney(amount), spokenMoney(amount)),
+      carry: true,
+    };
+  }
+  if (row.kind === "spending" && row.actual === 0 && row.planned > 0)
+    return { text: C.nothingSpent, spoken: C.nothingSpent, carry: false };
+  const gap = row.actual - row.planned;
+  if (gap === 0)
+    return { text: C.asPlanned, spoken: C.asPlanned, carry: false };
+  const words = gap > 0 ? "de plus que prévu" : "de moins que prévu";
+  return {
+    text: `${formatMoney(Math.abs(gap))} ${words}`,
+    spoken: `${spokenMoney(Math.abs(gap))} ${words}`,
+    carry: false,
+  };
+}
+
+/** Step 2's content, and the closed summary's: kinds, lines and hors plan. */
+export function closeLinesView(
+  snapshot: MonthSnapshot,
+  ctx: { lines: Line[]; groups: Group[]; firstMonth: boolean },
+): CloseLinesView {
+  const lineById = new Map(ctx.lines.map((l) => [l.id, l]));
+  const groupById = new Map(ctx.groups.map((g) => [g.id, g]));
+  const rowsOf = (kind: LineKind): CloseLineView[] =>
+    snapshot.lines
+      .filter((r) => r.kind === kind)
+      .filter((r) => r.planned !== 0 || r.actual !== 0)
+      .flatMap((r) => {
+        const line = lineById.get(r.lineId);
+        if (!line) return [];
+        const diff = difference(r, snapshot.month);
+        const verb = kind === "income" ? "" : " dépensés";
+        return [
+          {
+            lineId: r.lineId,
+            name: line.name,
+            group: groupById.get(line.groupId) ?? null,
+            real: formatMoney(r.actual, ALWAYS),
+            planned: `prévu ${formatMoney(r.planned)}`,
+            plannedAmount: formatMoney(r.planned),
+            difference: diff.text,
+            carry: diff.carry,
+            collapsed:
+              kind !== "spending" && !line.rollover && r.actual === r.planned,
+            spoken: `${line.name}, ${spokenMoney(r.actual)}${verb}, ${spokenMoney(r.planned, { planned: true })}, ${diff.spoken}.`,
+          },
+        ];
+      });
+  const totals: Record<LineKind, [number, number]> = {
+    income: [snapshot.income, snapshot.planned.income],
+    bill: [snapshot.bills, snapshot.planned.bills],
+    spending: [snapshot.spending, snapshot.planned.spending],
+    savings: [snapshot.savings, snapshot.planned.savings],
+  };
+  const sections = KINDS.map((kind): CloseKindSection => {
+    const [real, planned] = totals[kind];
+    const title = C.kinds[kind];
+    return {
+      kind,
+      title,
+      real: formatMoney(real, ALWAYS),
+      planned: formatMoney(planned),
+      spoken: `${title}, ${spokenMoney(real)} sur ${spokenMoney(planned, { planned: true })}.`,
+      rows: rowsOf(kind),
+    };
+  });
+  const n = snapshot.unplannedCount;
+  const count = n === 1 ? "1 dépense" : `${n} dépenses`;
+  return {
+    range: `${formatDayMonth(snapshot.range.start)} → ${formatDayMonth(snapshot.range.end)}`,
+    sections,
+    unplanned: {
+      real: formatMoney(snapshot.unplanned, ALWAYS),
+      count,
+      spoken: `${C.unplanned}, ${spokenMoney(snapshot.unplanned)}, ${count}.`,
+    },
+    hidden: sections.flatMap((s) => s.rows).filter((r) => r.collapsed).length,
+    note: ctx.firstMonth ? C.firstMonth : null,
+  };
+}
+
+// ---- step 3: the leftover ----
+
+export type LeftoverOption = {
+  value: "pot" | "carry";
+  label: string;
+  description: string;
+  disabled: boolean;
+  /** _Crée d’abord une poche_ on a disabled pot option. */
+  note: string | null;
+};
+
+export type PotChoice = { id: Id; name: string };
+
+export type LeftoverView = {
+  /** The month's leftover: _126,40 €_, _−150,00 €_ (ink, U+2212). */
+  amount: number;
+  text: string;
+  /** _Reste du mois de novembre : 126 euros 40._ */
+  spoken: string;
+  /** _156,40 € restaient le 4 décembre, moins 30 € reportés sur Cadeaux._ */
+  explanation: string;
+  /** _Déjà mis dans la poche Voyage : 126,40 €_ (a reclose after a done transfer). */
+  already: string | null;
+  /** What the choice moves: the leftover less what was already sent. */
+  toChoose: number;
+  /** _Que faire des 126,40 € ?_, _Comment couvrir ces 150 € ?_, _Rien à reporter._ */
+  title: string;
+  /** The radio group's spoken name: _Que faire des 126 euros 40 ?_ */
+  titleSpoken: string;
+  options: LeftoverOption[];
+  /** The pot select's pots, the last used first. */
+  pots: PotChoice[];
+  noPots: boolean;
+};
+
+/** The pots a choice can use, the one the latest close sent to first. */
+function potChoices(
+  pots: PotWithBalance[],
+  closes: MonthClose[],
+  covering: boolean,
+): PotChoice[] {
+  const lastUsed = [...closes]
+    .filter((c) => c.leftoverChoice?.kind === "pot")
+    .sort((a, b) => (a.closedAt < b.closedAt ? 1 : -1))[0]?.leftoverChoice;
+  const lastId = lastUsed?.kind === "pot" ? lastUsed.potId : null;
+  const live = pots
+    .filter((p) => p.archivedAt === null)
+    .filter((p) => !covering || potAvailable(p) > 0)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const first = live.filter((p) => p.id === lastId);
+  return [...first, ...live.filter((p) => p.id !== lastId)].map((p) => ({
+    id: p.id,
+    name: p.name,
+  }));
+}
+
+export function leftoverView(
+  preview: ClosePreview,
+  ctx: { pots: PotWithBalance[]; lines: Line[]; closes: MonthClose[] },
+): LeftoverView {
+  const month = preview.month;
+  const sent = preview.alreadySent;
+  const toChoose = preview.leftover - (sent?.amount ?? 0);
+  const next = monthOnly(nextMonthOf(month));
+  const covering = toChoose < 0;
+  const pots = potChoices(ctx.pots, ctx.closes, covering);
+  const noPots = pots.length === 0;
+  const abs = formatMoney(Math.abs(toChoose));
+  const keep: LeftoverOption = {
+    value: "carry",
+    label: `Garder pour ${next}`,
+    description: covering
+      ? `${abs} de moins à dépenser en ${next}.`
+      : `${abs} de plus à dépenser en ${next}.`,
+    disabled: false,
+    note: null,
+  };
+  const pot: LeftoverOption = {
+    value: "pot",
+    label: covering ? C.cover : C.toPot,
+    description: covering ? C.coverBody : C.toPotBody,
+    disabled: noPots,
+    note: noPots ? C.noPots : null,
+  };
+  const options = toChoose === 0 ? [] : covering ? [keep, pot] : [pot, keep];
+  const sentPot = sent ? ctx.pots.find((p) => p.id === sent.potId) : null;
+  const title = leftoverTitle(toChoose);
+  return {
+    amount: preview.leftover,
+    text: formatMoney(preview.leftover, ALWAYS),
+    spoken: `Reste du mois ${withDe(monthOnly(month))} : ${spokenMoney(preview.leftover)}.`,
+    explanation: leftoverExplanation(
+      preview,
+      ctx.lines.map((l) => ({ id: l.id, name: l.name })),
+    ),
+    already:
+      sent && sentPot
+        ? `Déjà mis dans la poche ${sentPot.name} : ${formatMoney(sent.amount, ALWAYS)}`
+        : null,
+    toChoose,
+    title,
+    titleSpoken:
+      toChoose === 0
+        ? title
+        : title.replace(abs, spokenMoney(Math.abs(toChoose))),
+    options,
+    pots,
+    noPots,
+  };
+}
+
+/** _Voyage : 1 800,00 € sur 3 000 €_: a pot with a target after the move; null without one. */
+export function potAfterText(
+  pot: PotWithBalance,
+  amount: number,
+): string | null {
+  if (pot.targetAmount === null) return null;
+  return `${pot.name} : ${formatMoney(pot.balance + amount, ALWAYS)} sur ${formatMoney(pot.targetAmount)}`;
+}
+
+/** A pot that holds less than the deficit covers what it has (approved 10 December). */
+export function coverNote(
+  pot: PotWithBalance,
+  deficit: number,
+  month: MonthKey,
+): string | null {
+  const need = Math.abs(deficit);
+  const has = potAvailable(pot);
+  if (has >= need) return null;
+  return partialCoverText(pot.name, has, need - has, month);
+}
+
+/**
+ * `POST close`'s choice: null for a zero leftover; throws _Choisis quoi
+ * faire du reste_ when one is needed and none was made.
+ */
+export function closeRequest(
+  toChoose: number,
+  choice: "pot" | "carry" | null,
+  potId: Id | null,
+): LeftoverChoice | null {
+  if (toChoose === 0) return null;
+  if (choice === "carry") return { kind: "carry" };
+  if (choice === "pot" && potId !== null) return { kind: "pot", potId };
+  throw new Error(CLOSE_COPY.noChoice);
+}
+
+// ---- the closed summary ----
+
+export type ClosedSummaryView = {
+  /** _Novembre_. */
+  title: string;
+  /** _Clôturé le 5 déc._ */
+  subtitle: string;
+  /** _Modifié après clôture : −12 €_, the first line; null without. */
+  lateChange: string | null;
+  /** _126,40 €_ (amount.title). */
+  leftover: string;
+  leftoverSpoken: string;
+  /** _Mis dans la poche Voyage_, _Gardé pour décembre : 126,40 €_; null at 0. */
+  choice: string | null;
+  lines: CloseLinesView;
+  /** _Rouvrir_, or _Rouvre d’abord décembre._ when a later month is closed. */
+  reopen: { label: string; blockedBy: MonthKey | null };
+};
+
+const LEFTOVER_KINDS: PendingTransfer["kind"][] = [
+  "leftoverToPot",
+  "coverFromPot",
+];
+
+/**
+ * Where the close sent what it chose. A reclose after a done transfer chose
+ * only the difference (the leftover − what was already sent), so the line
+ * follows what this close wrote: its `leftover` carry (_Gardé pour décembre :
+ * −12 €_), or its own transfer (created at or after `closedAt`, as the
+ * server's answer reads it), to the pot (_Mis dans la poche Voyage_) or from
+ * it (_Clôturé, couvert par la poche Voyage_). A reclose that moved nothing
+ * (the done transfer was the whole leftover) reads _Déjà mis dans la poche
+ * Voyage : 126,40 €_.
+ */
+function closedChoiceText(
+  close: MonthClose,
+  ctx: {
+    pots: PotWithBalance[];
+    carried: CarriedEntry[];
+    pendingTransfers: PendingTransfer[];
+  },
+): string | null {
+  const { month, snapshot } = close;
+  const choice = close.leftoverChoice;
+  if (choice === null) return null;
+  const at = Date.parse(close.closedAt);
+  const transfers = ctx.pendingTransfers.filter(
+    (p) =>
+      p.sourceMonth === month &&
+      LEFTOVER_KINDS.includes(p.kind) &&
+      p.deletedAt === null,
+  );
+  const signed = (p: PendingTransfer) =>
+    p.kind === "leftoverToPot" ? p.amount : -p.amount;
+  const own = transfers.filter((p) => Date.parse(p.createdAt) >= at);
+  const sentBefore = transfers
+    .filter((p) => Date.parse(p.createdAt) < at)
+    .reduce((s, p) => s + signed(p), 0);
+  const chosen = snapshot.leftover - sentBefore;
+  if (choice.kind === "carry") {
+    const kept = ctx.carried.filter(
+      (c) => c.reason === "leftover" && c.fromMonth === month,
+    );
+    const amount =
+      kept.length > 0 ? kept.reduce((s, c) => s + c.amount, 0) : chosen;
+    return `Gardé pour ${monthOnly(nextMonthOf(month))} : ${formatMoney(amount)}`;
+  }
+  const pot = ctx.pots.find((p) => p.id === choice.potId);
+  if (!pot) return closedOnText(close);
+  // Nothing moved this time: the transfer already done was the whole leftover.
+  if (own.length === 0 && chosen === 0 && sentBefore > 0)
+    return `Déjà mis dans la poche ${pot.name} : ${formatMoney(sentBefore, ALWAYS)}`;
+  const covered =
+    own.length > 0
+      ? own.some((p) => p.kind === "coverFromPot")
+      : chosen < 0 || (chosen === 0 && sentBefore < 0);
+  // 09-content has no summary form for a cover: the hero's status.
+  return covered
+    ? `Clôturé, couvert par la poche ${pot.name}`
+    : `Mis dans la poche ${pot.name}`;
+}
+
+export function closedSummaryView(
+  close: MonthClose,
+  ctx: {
+    pots: PotWithBalance[];
+    lines: Line[];
+    groups: Group[];
+    carried: CarriedEntry[];
+    closes: MonthClose[];
+    pendingTransfers: PendingTransfer[];
+    firstMonth: boolean;
+  },
+): ClosedSummaryView {
+  const { month, snapshot } = close;
+  const late = ctx.carried
+    .filter((c) => c.reason === "lateChange" && c.fromMonth === month)
+    .reduce((s, c) => s + c.amount, 0);
+  const choiceText = closedChoiceText(close, ctx);
+  const later = ctx.closes
+    .filter((c) => c.reopenedAt === null && c.month > month)
+    .map((c) => c.month)
+    .sort();
+  const blockedBy = later[later.length - 1] ?? null;
+  return {
+    title: capitalize(monthOnly(month)),
+    subtitle: closedOnText(close),
+    lateChange: lateChangeNote(late),
+    leftover: formatMoney(snapshot.leftover, ALWAYS),
+    leftoverSpoken: `Reste du mois ${withDe(monthOnly(month))} : ${spokenMoney(snapshot.leftover)}.`,
+    choice: choiceText,
+    lines: closeLinesView(snapshot, ctx),
+    reopen: {
+      label: blockedBy ? reopenFirstText(blockedBy) : C.reopen,
+      blockedBy,
+    },
+  };
+}
