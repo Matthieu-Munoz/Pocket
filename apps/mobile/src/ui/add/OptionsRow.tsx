@@ -59,7 +59,13 @@ function SpokenChip({
       accessibilityActions={[{ name: "activate" }]}
       onAccessibilityAction={disabled ? undefined : onPress}
     >
-      {children}
+      {/* The chip is a button of its own: hidden, so TalkBack stops once. */}
+      <View
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
+        {children}
+      </View>
     </View>
   );
 }

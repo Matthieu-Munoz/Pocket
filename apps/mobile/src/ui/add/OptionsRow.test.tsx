@@ -198,11 +198,23 @@ describe("OptionsRow", () => {
     const tree = render(<OptionsRow chips={chips} />);
     const chip = tree.nodes.find((n) => n.props.testID === "option-refund");
     expect(chip?.props.selected).toBe(true);
-    const node = tree.parentOf(chip as NonNullable<typeof chip>);
+    const node = tree.parentOf(tree.parentOf(chip as NonNullable<typeof chip>));
     expect(node.props.accessibilityLabel).toBe("Remboursement");
     expect(node.props.accessibilityState).toEqual({ selected: true });
     const account = tree.nodes.find((n) => n.props.testID === "option-account");
     expect(account?.props.selected).toBeUndefined();
+  });
+
+  it("one TalkBack stop per chip: the chip inside its spoken wrapper is hidden", () => {
+    const { chips } = optionsFor(fresh());
+    const tree = render(<OptionsRow chips={chips} />);
+    for (const c of chips) {
+      const chip = tree.nodes.find((n) => n.props.testID === `option-${c.key}`);
+      const hider = tree.parentOf(chip as NonNullable<typeof chip>);
+      expect(hider.props.importantForAccessibility).toBe("no-hide-descendants");
+      expect(hider.props.accessibilityElementsHidden).toBe(true);
+      expect(tree.parentOf(hider).props.accessibilityLabel).toBe(c.spoken);
+    }
   });
 
   it("an icon-only chip is drawn without its label", () => {
