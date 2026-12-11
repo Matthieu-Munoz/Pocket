@@ -43,8 +43,9 @@ import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
-import type { AccountsData } from "./accounts-view";
-import { AccountAvatar } from "./parts";
+import { type AccountsData, potColor } from "./accounts-view";
+import { archivedList } from "./archived";
+import { AccountAvatar, PotAvatar } from "./parts";
 
 /** The buttons at the end of a web form dialog: _Annuler_, then the filled save. */
 function FormButtons({
@@ -717,29 +718,38 @@ function PotForm({
   );
 }
 
-// ---- archived accounts ----
+// ---- archived accounts and pots ----
+
+/** A pot's meta in _Comptes archivés_ (09-content § Terms: _Archivée_, a pot is feminine). */
+const POT_ARCHIVED = "Archivée";
 
 /**
  * _Comptes archivés_ (pocket-components § Account row, archived): read-only
  * rows, name and balance in `onSurfaceVariant`, meta _Archivé_, and
- * _Désarchiver_.
+ * _Désarchiver_. Archived pots sit under their account (phase 6, open
+ * question 1; the audit's A1), meta _Archivée_, each with _Désarchiver_
+ * while its account is active; an active account only heads its pots.
  */
 export function ArchivedDialog({
   open,
-  accounts,
+  data,
   onClose,
 }: {
   open: boolean;
-  accounts: readonly AccountWithBalance[];
+  data: AccountsData;
   onClose: () => void;
 }) {
   const router = useRouter();
   const snackbar = useSnackbar();
   const [busy, setBusy] = useState<Id | null>(null);
-  const unarchive = async (account: AccountWithBalance) => {
-    setBusy(account.id as Id);
+  const unarchive = async (kind: "account" | "pot", id: Id) => {
+    setBusy(id);
     try {
-      await api.accountsUnarchive({ params: { id: account.id } });
+      if (kind === "account") {
+        await api.accountsUnarchive({ params: { id } });
+      } else {
+        await api.potsUnarchive({ params: { id } });
+      }
       router.refresh();
       void refreshPendingBadge();
     } catch (problem) {
@@ -748,6 +758,17 @@ export function ArchivedDialog({
       setBusy(null);
     }
   };
+  const unarchiveButton = (kind: "account" | "pot", id: Id, name: string) => (
+    <Button
+      variant="text"
+      writes
+      loading={busy === id}
+      aria-label={`${ACCOUNTS_COPY.unarchive} ${name}`}
+      onClick={() => void unarchive(kind, id)}
+    >
+      {ACCOUNTS_COPY.unarchive}
+    </Button>
+  );
   return (
     <Dialog
       open={open}
@@ -760,29 +781,59 @@ export function ArchivedDialog({
       }
     >
       <ul className="-mx-2 flex flex-col">
-        {accounts.map((account) => (
-          <li
-            key={account.id}
-            className="flex min-h-list-two-line items-center gap-3 px-2"
-          >
-            <AccountAvatar kind={account.kind} />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-body-large">{account.name}</span>
-              <span className="text-body-medium">{ACCOUNTS_COPY.archived}</span>
-            </span>
-            <MoneyText
-              cents={account.balance}
-              className="text-on-surface-variant!"
-            />
-            <Button
-              variant="text"
-              writes
-              loading={busy === account.id}
-              aria-label={`${ACCOUNTS_COPY.unarchive} ${account.name}`}
-              onClick={() => void unarchive(account)}
-            >
-              {ACCOUNTS_COPY.unarchive}
-            </Button>
+        {archivedList(data).map(({ account, archived, pots }) => (
+          <li key={account.id} className="flex flex-col">
+            {archived ? (
+              <div className="flex min-h-list-two-line items-center gap-3 px-2">
+                <AccountAvatar kind={account.kind} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-body-large">
+                    {account.name}
+                  </span>
+                  <span className="text-body-medium">
+                    {ACCOUNTS_COPY.archived}
+                  </span>
+                </span>
+                <MoneyText
+                  cents={account.balance}
+                  className="text-on-surface-variant!"
+                />
+                {unarchiveButton("account", account.id as Id, account.name)}
+              </div>
+            ) : (
+              <p className="px-2 pt-3 pb-1 text-title-small text-on-surface-variant">
+                {account.name}
+              </p>
+            )}
+            {pots.length > 0 ? (
+              <ul className="flex flex-col ps-6">
+                {pots.map((pot) => (
+                  <li
+                    key={pot.id}
+                    className="flex min-h-list-two-line items-center gap-3 px-2"
+                  >
+                    <PotAvatar
+                      icon={pot.icon}
+                      color={potColor(pot, data)}
+                      size="dense"
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-body-large">
+                        {pot.name}
+                      </span>
+                      <span className="text-body-medium">{POT_ARCHIVED}</span>
+                    </span>
+                    <MoneyText
+                      cents={pot.balance}
+                      className="text-on-surface-variant!"
+                    />
+                    {archived
+                      ? null
+                      : unarchiveButton("pot", pot.id as Id, pot.name)}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </li>
         ))}
       </ul>

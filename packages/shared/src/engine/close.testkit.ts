@@ -16,8 +16,6 @@ import { buildMonthInput } from "../fixtures/month-input";
 import type { MonthInput } from "./types";
 
 const A = X.accounts;
-const L = X.lines;
-const P = X.pots;
 
 export const NOV = "2026-11" as MonthKey;
 export const DEC = "2026-12" as MonthKey;

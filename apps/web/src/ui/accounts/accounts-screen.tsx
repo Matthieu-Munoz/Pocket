@@ -27,6 +27,7 @@ import {
   potDetail,
   type Selection,
 } from "./accounts-view";
+import { archivedList } from "./archived";
 import {
   AccountDetailPane,
   type DetailContext,
@@ -222,7 +223,7 @@ export function AccountsScreen({
     },
   ];
   const moreItems: MenuItem[] = [
-    ...(view.archived.length > 0
+    ...(archivedList(data).length > 0
       ? [
           {
             label: ACCOUNTS_COPY.sections.archived,
@@ -528,7 +529,7 @@ export function AccountsScreen({
       />
       <ArchivedDialog
         open={archivedOpen}
-        accounts={view.archived.map((a) => a.account)}
+        data={data}
         onClose={() => setArchivedOpen(false)}
       />
     </div>
