@@ -26,6 +26,7 @@ export {
   OVER_HERO_HATCH,
   OVER_SWATCH_CORNER,
   OVER_TAG_PADDING_Y,
+  overChoice,
   overTag,
   PLAN_MARK,
 } from "./overspend";
