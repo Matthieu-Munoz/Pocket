@@ -7,6 +7,7 @@
 import {
   type ClosePreview,
   closePreview,
+  formatMoney,
   type Id,
   type MonthClose,
   type MonthSnapshot,
@@ -25,8 +26,8 @@ import {
   coverNote,
   leftoverView,
   moreActionsLabel,
+  openSkipped,
   potAfterText,
-  remainingDueText,
   reopenTitle,
   spentSpoken,
   stepSpoken,
@@ -126,14 +127,6 @@ describe("the steps", () => {
     expect(closeSteps(false)).toEqual(["lines", "leftover"]);
     expect(closeTitle(NOV)).toBe("Clôture de novembre");
     expect(plain(reopenTitle(NOV))).toBe("Rouvrir novembre ?");
-    expect(plain(remainingDueText(3))).toBe(
-      "Les 3 éléments restants ne seront pas comptés.",
-    );
-    // 09-content's singular (wave 5d, decision 7).
-    expect(plain(remainingDueText(1))).toBe(
-      "Le dernier élément restant ne sera pas compté.",
-    );
-    expect(remainingDueText(0)).toBeNull();
     // Queued and failed ops are both still unsent: the close counts them.
     expect(plain(unsentText({ queued: 2, failed: 0 }))).toBe(
       "2 opérations pas encore envoyées seront comptées à l’envoi.",
@@ -365,6 +358,174 @@ function previewWith(
 }
 
 const pots = () => seed().pots;
+
+// Audit round, Task MM1: Hors plan reads like the kinds, the table ends with
+// its equation and the items skipped at close stay as rows of their kind
+// (month-close.md § Step 2; audit C3). Figures from the round's Review Focus 2.
+describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () => {
+  const novView = () =>
+    closeLinesView(novClose().snapshot, {
+      lines: seed().lines,
+      groups: seed().groups,
+      firstMonth: false,
+    });
+
+  it("Hors plan has the kinds' anatomy: its real total, _rien de prévu_ in pencil, its count", () => {
+    const { unplanned } = novView();
+    expect(plain(unplanned.real)).toBe("512,05 €");
+    expect(unplanned.planned).toBe("rien de prévu");
+    expect(unplanned.count).toBe("6 dépenses");
+    expect(plain(unplanned.spoken)).toBe(
+      "Hors plan, 512 euros 05 dépensés, rien de prévu, 6 dépenses.",
+    );
+  });
+
+  it("novembre: 2 580 − 1 191,68 − 390,70 − 329,17 − 512,05 − 30 = 126,40 €, read as a list", () => {
+    const { equation } = novView();
+    expect(
+      equation.terms.map((t) => [t.label, t.sign, plain(t.amount)]),
+    ).toEqual([
+      ["Revenus", null, "2 580,00 €"],
+      ["Charges", "−", "1 191,68 €"],
+      ["Dépenses courantes", "−", "390,70 €"],
+      ["Épargne", "−", "329,17 €"],
+      ["Hors plan", "−", "512,05 €"],
+      ["Reporté sur décembre", "−", "30,00 €"],
+    ]);
+    expect(equation.label).toBe("Reste du mois");
+    expect(plain(equation.result)).toBe("126,40 €");
+    expect(plain(equation.spoken)).toBe(
+      "Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
+    );
+  });
+
+  it("novembre's close skipped nothing: no _Pas ce mois-ci_ row", () => {
+    const rows = novView().sections.flatMap((s) => s.rows);
+    expect(rows.every((r) => r.skipped === null)).toBe(true);
+  });
+
+  const JAN6 = date("2027-01-06");
+  const decembre = () => {
+    const state = closeScreenState(seed(), DEC, JAN6);
+    if (state.kind !== "open") throw new Error(state.kind);
+    return state.preview;
+  };
+
+  it("décembre on 6 January: the carry from novembre after _Revenus_, Électricité and the provision as _Pas ce mois-ci_ rows at 0 €", () => {
+    const preview = decembre();
+    const skipped = openSkipped(preview.unresolved);
+    expect(skipped.lineIds).toEqual(
+      expect.arrayContaining([ids.lines.electricite, ids.lines.provision]),
+    );
+    const v = closeLinesView(preview, {
+      lines: seed().lines,
+      groups: seed().groups,
+      firstMonth: false,
+      skipped,
+    });
+    const terms = v.equation.terms;
+    expect(terms[0]?.label).toBe("Revenus");
+    expect([terms[1]?.label, terms[1]?.sign, plain(terms[1]?.amount)]).toEqual([
+      "Reporté de novembre",
+      "+",
+      "18,00 €",
+    ]);
+    expect(plain(v.equation.result)).toBe(
+      plain(formatMoney(preview.leftover, { centsMode: "always" })),
+    );
+    const rows = v.sections.flatMap((s) => s.rows);
+    const elec = rows.find((r) => r.lineId === ids.lines.electricite);
+    expect(elec).toMatchObject({
+      name: "Électricité",
+      difference: "Pas ce mois-ci",
+      collapsed: false,
+      overTag: null,
+      over: false,
+      carry: false,
+    });
+    expect(plain(elec?.real)).toBe("0,00 €");
+    expect(plain(elec?.skipped)).toBe("68 € d’habitude");
+    expect(plain(elec?.spoken)).toBe(
+      "Électricité, pas ce mois-ci, 68 euros d’habitude.",
+    );
+    // In its own kind: Électricité under Charges, the provision under Épargne.
+    const sectionOf = (id: Id) =>
+      v.sections.find((s) => s.rows.some((r) => r.lineId === id))?.kind;
+    expect(sectionOf(ids.lines.electricite)).toBe("bill");
+    expect(sectionOf(ids.lines.provision)).toBe("savings");
+    const provision = rows.find((r) => r.lineId === ids.lines.provision);
+    expect(plain(provision?.skipped)).toBe("29,17 € d’habitude");
+  });
+
+  it("a usual amount the owner had overridden shows that amount; a line validated since is a plain row again", () => {
+    const preview = decembre();
+    const elec = preview.unresolved.find(
+      (u) => u.lineId === ids.lines.electricite,
+    );
+    if (!elec) throw new Error("Électricité not due");
+    const skipped = openSkipped([{ ...elec, planned: 7500 }]);
+    expect(skipped.replacedOverrides).toEqual([
+      { lineId: ids.lines.electricite, amount: 7500 },
+    ]);
+    const validated = {
+      ...preview,
+      lines: preview.lines.map((l) =>
+        l.lineId === ids.lines.electricite
+          ? { ...l, planned: 6800, actual: 7120 }
+          : l,
+      ),
+    };
+    const base = {
+      lines: seed().lines,
+      groups: seed().groups,
+      firstMonth: false,
+    };
+    const before = closeLinesView(preview, { ...base, skipped })
+      .sections.flatMap((s) => s.rows)
+      .find((r) => r.lineId === ids.lines.electricite);
+    expect(plain(before?.skipped)).toBe("75 € d’habitude");
+    const after = closeLinesView(validated, { ...base, skipped })
+      .sections.flatMap((s) => s.rows)
+      .find((r) => r.lineId === ids.lines.electricite);
+    expect(after?.skipped).toBeNull();
+    expect(plain(after?.difference)).toBe("3,20 € de plus que prévu");
+  });
+
+  it("a closed month lists what its close skipped (`effects`), a line missing from the snapshot last in its kind", () => {
+    const close = novClose();
+    const withEffects: MonthClose = {
+      ...close,
+      effects: {
+        ...close.effects,
+        skippedLineIds: [ids.lines.electricite],
+        replacedOverrides: [],
+      },
+      snapshot: {
+        ...close.snapshot,
+        lines: close.snapshot.lines.filter(
+          (l) => l.lineId !== ids.lines.electricite,
+        ),
+      },
+    };
+    const v = closedSummaryView(withEffects, {
+      pots: seed().pots,
+      lines: seed().lines,
+      groups: seed().groups,
+      carried: seed().carried,
+      closes: seed().closes,
+      pendingTransfers: seed().pendingTransfers,
+      accounts: seed().accounts,
+      firstMonth: false,
+    });
+    const bills = v.lines.sections.find((s) => s.kind === "bill");
+    const last = bills?.rows.at(-1);
+    expect(last?.lineId).toBe(ids.lines.electricite);
+    expect(last?.difference).toBe("Pas ce mois-ci");
+    expect(plain(last?.skipped)).toBe("68 € d’habitude");
+    // The equation still adds up to the stored leftover.
+    expect(plain(v.lines.equation.result)).toBe("126,40 €");
+  });
+});
 
 describe("leftoverView (step 3)", () => {
   it("positive: the figure, how it's computed, the title and two options, nothing chosen", () => {

@@ -4,7 +4,7 @@
 // rows, step 2's content (also the closed summary's) and the leftover
 // choice. Real amounts ink, planned pencil; differences are words,
 // never a color.
-import { CLOSE_COPY as C, type Id } from "@pocket/shared";
+import { CLOSE_COPY as C, type Id, NBSP } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
 import {
   Pressable,
@@ -23,6 +23,7 @@ import { amountTextStyle, textStyle } from "../fonts";
 import { OverTag } from "../home/Overspend";
 import { springFor } from "../motion";
 import { GroupAvatar } from "../plan/GroupAvatar";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { RadioGroup } from "../system/RadioGroup";
@@ -122,7 +123,7 @@ function KindHeader({ section }: { section: CloseKindSection }) {
             { color: theme.colors.onSurface },
           ]}
         >
-          {section.real}
+          {widenSeparators(section.real, amountTextStyle("body", "real"))}
         </Text>
         <Text
           style={[
@@ -138,7 +139,7 @@ function KindHeader({ section }: { section: CloseKindSection }) {
             { color: theme.pocket.pencil },
           ]}
         >
-          {section.planned}
+          {widenSeparators(section.planned, amountTextStyle("body", "planned"))}
         </Text>
       </Text>
     </View>
@@ -209,23 +210,38 @@ export function CloseLineRow({
               { color: theme.colors.onSurface },
             ]}
           >
-            {row.real}
+            {widenSeparators(row.real, amountTextStyle("body", "real"))}
           </Text>
         </View>
         {/* _prévu_ and the words side by side when they fit, else wrapped. */}
         <View style={styles.rowMeta}>
           <View style={styles.planned}>
-            <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-              {"prévu "}
+            {row.skipped !== null ? (
+              // Skipped at close (C3): its usual amount, pencil, counts 0 €.
               <Text
                 style={[
-                  amountTextStyle("body", "planned"),
+                  textStyle("bodyMedium"),
                   { color: theme.pocket.pencil },
                 ]}
               >
-                {row.plannedAmount}
+                {widenSeparators(row.skipped, textStyle("bodyMedium"))}
               </Text>
-            </Text>
+            ) : (
+              <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+                {`${C.plannedBefore.line} `}
+                <Text
+                  style={[
+                    amountTextStyle("body", "planned"),
+                    { color: theme.pocket.pencil },
+                  ]}
+                >
+                  {widenSeparators(
+                    row.plannedAmount,
+                    amountTextStyle("body", "planned"),
+                  )}
+                </Text>
+              </Text>
+            )}
             {row.overTag ? (
               // Home's `+20 €` tag (round 2, item 7): not spoken on its own,
               // the row's label says the difference.
@@ -316,11 +332,18 @@ export function LinesContent({
               { color: theme.colors.onSurface },
             ]}
           >
-            {view.unplanned.real}
+            {widenSeparators(
+              view.unplanned.real,
+              amountTextStyle("body", "real"),
+            )}
           </Text>
         </View>
+        {/* Where a line has _prévu 68 €_: _rien de prévu_ in pencil (C3). */}
         <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-          {view.unplanned.count}
+          <Text style={{ color: theme.pocket.pencil }}>
+            {view.unplanned.planned}
+          </Text>
+          {` · ${view.unplanned.count}`}
         </Text>
       </Pressable>
       {view.hidden > 0 && !expanded ? (
@@ -344,9 +367,118 @@ export function LinesContent({
           <Icon name="expand_more" size={size.iconInline} color={muted} />
         </Pressable>
       ) : null}
+      <Equation equation={view.equation} />
       {view.note ? (
         <Text style={[textStyle("bodyMedium"), { color: muted }]}>
           {view.note}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The equation that ends the table (month-close.md § Step 2; audit C3): the
+ * kind totals, _Hors plan_ and the carries, each on the amount column with
+ * its operator, a rule (`outlineVariant`), then _Reste du mois_ at weight
+ * 600. Real figures, ink, `amount.body`. One focus stop, read as a list.
+ */
+function Equation({ equation }: { equation: CloseLinesView["equation"] }) {
+  const { colors } = useTheme();
+  const ink = { color: colors.onSurface };
+  const amount = amountTextStyle("body", "real");
+  return (
+    <View
+      accessible
+      accessibilityLabel={equation.spoken}
+      style={styles.equation}
+      testID="close-equation"
+    >
+      {equation.terms.map((term) => (
+        <View key={term.label} style={styles.equationRow}>
+          <Text style={[textStyle("bodyMedium"), styles.grow, ink]}>
+            {term.label}
+          </Text>
+          <Text style={[amount, ink]}>
+            {widenSeparators(
+              term.sign === null
+                ? term.amount
+                : `${term.sign}${NBSP}${term.amount}`,
+              amount,
+            )}
+          </Text>
+        </View>
+      ))}
+      <View
+        style={[styles.rule, { backgroundColor: colors.outlineVariant }]}
+        testID="close-equation-rule"
+      />
+      <View style={styles.equationRow}>
+        <Text
+          style={[textStyle("bodyMedium"), styles.semiBold, styles.grow, ink]}
+        >
+          {equation.label}
+        </Text>
+        <Text style={[amount, styles.semiBoldAmount, ink]}>
+          {widenSeparators(equation.result, amount)}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+// ---- step 3 and the summary ----
+
+/**
+ * _Reste du mois_ over the month's figure in `amount.display`, ink, no
+ * highlighter: the screen's one big figure, the same block in step 3 and
+ * the closed summary (month-close.md § Content hierarchy; audit C1). One
+ * focus stop; the summary's sentence (_Mis dans la poche Voyage_) and its
+ * note sit inside it.
+ */
+export function LeftoverBlock({
+  text,
+  spoken,
+  testID,
+  sentence = null,
+  note = null,
+}: {
+  /** _126,40 €_, _−150,00 €_. */
+  text: string;
+  /** _Reste du mois de novembre : 126 euros 40._ with the sentences after. */
+  spoken: string;
+  testID: string;
+  /** _Mis dans la poche Voyage_, _Gardé pour décembre : 126,40 €_. */
+  sentence?: string | null;
+  /** Its transfer ignored: _Mis dans la poche Voyage, virement ignoré : …_. */
+  note?: { text: string; testID: string } | null;
+}) {
+  const { colors } = useTheme();
+  const figure = amountTextStyle("display", "real");
+  return (
+    <View accessible accessibilityLabel={spoken} style={styles.leftover}>
+      <Text
+        accessibilityRole="header"
+        style={[textStyle("labelLarge"), { color: colors.onSurfaceVariant }]}
+      >
+        {C.steps.leftover}
+      </Text>
+      <Text style={[figure, { color: colors.onSurface }]} testID={testID}>
+        {widenSeparators(text, figure)}
+      </Text>
+      {sentence ? (
+        <Text
+          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
+        >
+          {widenSeparators(sentence, textStyle("bodyMedium"))}
+        </Text>
+      ) : null}
+      {note ? (
+        <Text
+          style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
+          testID={note.testID}
+        >
+          {note.text}
         </Text>
       ) : null}
     </View>
@@ -540,6 +672,16 @@ const styles = StyleSheet.create({
   },
   difference: { flexDirection: "row", alignItems: "center", gap: space[1] },
   unplanned: { paddingVertical: space[2], gap: space[1], minHeight: 72 },
+  equation: { gap: space[1], paddingTop: space[4] },
+  equationRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: space[2],
+  },
+  rule: { height: 1, marginVertical: space[1] },
+  semiBold: { fontFamily: "PocketText-SemiBold" },
+  semiBoldAmount: { fontFamily: "PocketNum-SemiBold" },
+  leftover: { gap: space[1], paddingTop: space[2] },
   expand: {
     flexDirection: "row",
     alignItems: "center",

@@ -11,6 +11,7 @@ import {
 } from "@expo/ui/jetpack-compose";
 import {
   CLOSE_COPY as C,
+  dueBodyText,
   dueSkippedMessage,
   dueValidatedMessage,
   ERROR_MESSAGES,
@@ -47,7 +48,7 @@ import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { openAfterClose } from "../activity/routes";
 import { potLookup } from "../add/pot-payment";
-import { amountTextStyle, textStyle } from "../fonts";
+import { textStyle } from "../fonts";
 import { UpcomingRow } from "../home/HomeRows";
 import { ValidateSheet } from "../home/HomeSheets";
 import {
@@ -59,6 +60,7 @@ import { FormError } from "../plan/FormError";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../plan/OverflowMenu";
 import { useOnline } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
+import { widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
 import { useRetryPending } from "../sync/useRetryPending";
 import { BottomBar } from "../system/BottomBar";
@@ -74,6 +76,7 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import {
   CloseBarTitle,
+  LeftoverBlock,
   LeftoverChoice,
   LinesContent,
   stepEntering,
@@ -97,8 +100,8 @@ import {
   type LeftoverView,
   leftoverView,
   moreActionsLabel,
+  openSkipped,
   potAfterText,
-  remainingDueText,
   reopenTitle,
   stepSpoken,
   stepText,
@@ -257,6 +260,9 @@ function CloseFlow({
   const [steps] = useState<CloseStep[]>(() =>
     closeSteps(preview.unresolved.length > 0),
   );
+  // So are the items left _à valider_: skipped in step 1 or left as they
+  // are, step 2 lists them as _Pas ce mois-ci_ rows (C3).
+  const [skipped] = useState(() => openSkipped(preview.unresolved));
   const [index, setIndex] = useState(0);
   const direction = useSharedValue(0);
   const step = steps[index] ?? "lines";
@@ -348,8 +354,9 @@ function CloseFlow({
         lines: data.lines,
         groups: data.groups,
         firstMonth: state.firstMonth,
+        skipped,
       }),
-    [preview, data.lines, data.groups, state.firstMonth],
+    [preview, data.lines, data.groups, state.firstMonth, skipped],
   );
 
   // Step 3.
@@ -432,7 +439,6 @@ function CloseFlow({
 
   const entering = moved ? stepEntering(direction, reduced) : undefined;
   const last = index === steps.length - 1;
-  const remaining = remainingDueText(dueRows.length);
 
   return (
     <View style={styles.root}>
@@ -496,7 +502,6 @@ function CloseFlow({
           closeLabel={closeLabel(month)}
           online={online}
           closing={closing || done}
-          remaining={step === "due" ? remaining : null}
           unsent={unsent}
           retry={retry}
           onContinue={() => go(index + 1)}
@@ -595,7 +600,8 @@ export function DueStepContent({
 }) {
   return (
     <>
-      <StepHeading title={C.steps.due} body={C.dueBody} />
+      {/* C5: one sentence, what closing does to them. */}
+      <StepHeading title={C.steps.due} body={dueBodyText(rows.length)} />
       {rows.map((row) => (
         <View key={row.item.lineId} testID="close-due-row">
           <View style={styles.dueBleed} testID="close-due-bleed">
@@ -656,30 +662,15 @@ export function LeftoverStepContent({
   return (
     <>
       <FormError message={online ? null : A.offline} icon="cloud_off" />
-      <View accessible accessibilityLabel={view.spoken} style={styles.leftover}>
-        <Text
-          accessibilityRole="header"
-          style={[
-            textStyle("labelLarge"),
-            { color: theme.colors.onSurfaceVariant },
-          ]}
-        >
-          {C.steps.leftover}
-        </Text>
-        <Text
-          style={[
-            amountTextStyle("display", "real"),
-            { color: theme.colors.onSurface },
-          ]}
-          testID="close-leftover"
-        >
-          {view.text}
-        </Text>
-      </View>
+      <LeftoverBlock
+        text={view.text}
+        spoken={view.spoken}
+        testID="close-leftover"
+      />
       <Text
         style={[textStyle("bodyMedium"), { color: theme.colors.onSurface }]}
       >
-        {view.explanation}
+        {widenSeparators(view.explanation, textStyle("bodyMedium"))}
       </Text>
       {view.already ? (
         <Text
@@ -717,17 +708,16 @@ export function LeftoverStepContent({
 }
 
 /**
- * The step's bottom button: _Continuer_ (with _Les [n] éléments restants ne
- * seront pas comptés._ under it in step 1), or _Clôturer novembre_ on the
- * last step, disabled offline with _Disponible en ligne_, and while ops are
- * still unsent (their note under it: the close waits for them).
+ * The step's bottom button: _Continuer_, nothing under it (step 1 says what
+ * the close does to the items left up front, C5), or _Clôturer novembre_ on
+ * the last step, disabled offline with _Disponible en ligne_, and while ops
+ * are still unsent (their note under it: the close waits for them).
  */
 export function CloseStepBar({
   last,
   closeLabel: label,
   online,
   closing,
-  remaining,
   unsent = null,
   retry = null,
   onContinue,
@@ -737,7 +727,6 @@ export function CloseStepBar({
   closeLabel: string;
   online: boolean;
   closing: boolean;
-  remaining: string | null;
   /** _[n] opérations pas encore envoyées…_, or null when none are. */
   unsent?: string | null;
   /** _Réessayer_ under the waiting button when one of them failed. */
@@ -746,12 +735,8 @@ export function CloseStepBar({
   onClose: () => void;
 }) {
   const { colors } = useTheme();
-  const note = last ? (online ? unsent : A.online) : remaining;
-  const noteId = !last
-    ? "close-remaining"
-    : online
-      ? "close-unsent"
-      : "close-online-only";
+  const note = last ? (online ? unsent : A.online) : null;
+  const noteId = online ? "close-unsent" : "close-online-only";
   return (
     <BottomBar>
       {last ? (
@@ -905,55 +890,19 @@ function ClosedSummary({
               </Text>
             </Pressable>
           ) : null}
-          <View
-            accessible
-            accessibilityLabel={`${view.leftoverSpoken}${view.choice ? ` ${view.choice}.` : ""}${view.ignored ? ` ${view.ignored}` : ""}`}
-            style={styles.summaryLeftover}
-          >
-            <View style={styles.summaryRow}>
-              <Text
-                style={[
-                  textStyle("labelLarge"),
-                  styles.grow,
-                  { color: theme.colors.onSurfaceVariant },
-                ]}
-              >
-                {C.steps.leftover}
-              </Text>
-              <Text
-                style={[
-                  amountTextStyle("title", "real"),
-                  { color: theme.colors.onSurface },
-                ]}
-                testID="close-summary-leftover"
-              >
-                {view.leftover}
-              </Text>
-            </View>
-            {view.choice ? (
-              <Text
-                style={[
-                  textStyle("bodyMedium"),
-                  { color: theme.colors.onSurfaceVariant },
-                ]}
-              >
-                {view.choice}
-              </Text>
-            ) : null}
-            {view.ignored ? (
-              // Its transfer ignored (round 2, item 9): the money wasn't
-              // moved; the month and its figures stand.
-              <Text
-                style={[
-                  textStyle("bodySmall"),
-                  { color: theme.colors.onSurfaceVariant },
-                ]}
-                testID="close-summary-ignored"
-              >
-                {view.ignored}
-              </Text>
-            ) : null}
-          </View>
+          {/* C1: step 3's block, the screen's one big figure; its transfer
+              ignored (round 2, item 9) says the money wasn't moved. */}
+          <LeftoverBlock
+            text={view.leftover}
+            spoken={`${view.leftoverSpoken}${view.choice ? ` ${view.choice}.` : ""}${view.ignored ? ` ${view.ignored}` : ""}`}
+            testID="close-summary-leftover"
+            sentence={view.choice}
+            note={
+              view.ignored
+                ? { text: view.ignored, testID: "close-summary-ignored" }
+                : null
+            }
+          />
           <LinesContent
             view={view.lines}
             expanded={expanded}
@@ -1024,7 +973,6 @@ export function ReopenDialog({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  grow: { flex: 1 },
   center: { textAlign: "center" },
   content: {
     paddingHorizontal: space[4],
@@ -1046,7 +994,6 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: space[2],
   },
-  leftover: { gap: space[1], paddingTop: space[2] },
   late: {
     flexDirection: "row",
     alignItems: "center",
@@ -1055,7 +1002,5 @@ const styles = StyleSheet.create({
   },
   unsent: { gap: space[1] },
   unsentRetry: { alignItems: "flex-start" },
-  summaryLeftover: { gap: space[1] },
-  summaryRow: { flexDirection: "row", alignItems: "baseline", gap: space[2] },
   dialogHost: { position: "absolute", width: 1, height: 1 },
 });

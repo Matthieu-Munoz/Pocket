@@ -7,7 +7,7 @@
 // (_Continuer_, _Clôturer novembre_, disabled offline with _Disponible en
 // ligne_). On the example world, today 10 December 2026.
 import { closePreview, type Id, type MonthKey } from "@pocket/shared";
-import { motion } from "@pocket/tokens";
+import { motion, type } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { monthInputFor } from "@/data/month-input";
@@ -371,6 +371,25 @@ describe("the route's states", () => {
     expect(plain(leftover?.text ?? "")).toBe("126,40 €");
     expect(hasText(tree, "Mis dans la poche Voyage")).toBe(true);
     expect(hasText(tree, "Hors plan")).toBe(true);
+    // C1: the screen's one big figure, step 3's block (amount.display), its
+    // sentence under it, one focus stop.
+    expect(leftover?.style).toMatchObject({
+      fontFamily: "PocketNum-SemiBold",
+      fontSize: type.amount.display.fontSize,
+    });
+    const block = tree.parentOf(leftover as never);
+    expect(block.props.accessible).toBe(true);
+    expect(plain(String(block.props.accessibilityLabel))).toBe(
+      "Reste du mois de novembre : 126 euros 40. Mis dans la poche Voyage.",
+    );
+    // C3: Hors plan reads like the kinds, and the table ends with its
+    // equation, which makes the leftover.
+    expect(hasText(tree, "rien de prévu")).toBe(true);
+    const equation = byId(tree, "close-equation");
+    expect(plain(String(equation?.props.accessibilityLabel))).toMatch(
+      /^Revenus 2580 euros, moins charges .*, reste du mois 126 euros 40\.$/,
+    );
+    expect(equation && leftover && leftover.id < equation.id).toBe(true);
     expect(hasText(tree, "30 € reportés sur décembre")).toBe(true);
     expect(byId(tree, "icon-button")?.props.accessibilityLabel).toBe(
       "Plus d’actions pour novembre",
@@ -496,7 +515,7 @@ describe("the route's states", () => {
     expect(step?.props.entering).toBeUndefined();
   });
 
-  it("step 1 with due items: each with _Pas ce mois-ci_ and _Valider_, and the remaining note", () => {
+  it("step 1 with due items: each with _Pas ce mois-ci_ and _Valider_, one sentence up front and nothing under _Continuer_ (C5)", () => {
     // Novembre reopened with Électricité's validation removed: it's due again.
     const data = reopened(NOV);
     const input = monthInputFor(data, NOV, TODAY);
@@ -522,8 +541,16 @@ describe("the route's states", () => {
     expect(hasText(tree, "Étape 1 sur 3")).toBe(true);
     expect(hasText(tree, "Toujours à valider")).toBe(true);
     expect(
-      hasText(tree, "Ces éléments comptent encore au montant prévu."),
+      hasText(
+        tree,
+        n === 1
+          ? "Pas encore confirmé. Si tu clôtures sans le valider, il compte pour 0 €."
+          : "Pas encore confirmés. Si tu clôtures sans les valider, ils comptent pour 0 €.",
+      ),
     ).toBe(true);
+    expect(
+      hasText(tree, "Ces éléments comptent encore au montant prévu."),
+    ).toBe(false);
     expect(
       tree.nodes.filter((x) => x.props.testID === "close-due-row"),
     ).toHaveLength(n);
@@ -537,11 +564,9 @@ describe("the route's states", () => {
     expect(hasText(tree, "Électricité")).toBe(true);
     expect(hasText(tree, "Pas ce mois-ci")).toBe(true);
     expect(hasText(tree, "Valider")).toBe(true);
-    expect(plain(byId(tree, "close-remaining")?.text ?? "")).toBe(
-      n === 1
-        ? "Le dernier élément restant ne sera pas compté."
-        : `Les ${n} éléments restants ne seront pas comptés.`,
-    );
+    // C5: no second line under _Continuer_ saying the opposite.
+    expect(byId(tree, "close-remaining")).toBeUndefined();
+    expect(texts(tree).some((t) => t.includes("restant"))).toBe(false);
   });
 
   // patterns.md § Month close: ops still queued when the flow opens.
@@ -781,22 +806,17 @@ describe("the bottom button", () => {
         closeLabel="Clôturer novembre"
         online
         closing={false}
-        remaining={null}
         onContinue={() => {}}
         onClose={() => {}}
         {...over}
       />,
     );
 
-  it("a step before the last: _Continuer_, always enabled, with the remaining note in step 1", () => {
-    const tree = bar({
-      remaining: "Les 2 éléments restants ne seront pas comptés.",
-      online: false,
-    });
+  it("a step before the last: _Continuer_, always enabled, with no line under it (C5)", () => {
+    const tree = bar({ online: false });
     expect(byId(tree, "close-continue")?.props.disabled).toBeUndefined();
-    expect(byId(tree, "close-remaining")?.text).toBe(
-      "Les 2 éléments restants ne seront pas comptés.",
-    );
+    expect(byId(tree, "close-remaining")).toBeUndefined();
+    expect(byId(tree, "close-online-only")).toBeUndefined();
   });
 
   it("the last step online: _Clôturer novembre_ enabled, no note", () => {

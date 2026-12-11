@@ -8,6 +8,7 @@
 // takes its own width and the figures wrap under it when they don't fit.
 
 import type { Id, LineKind } from "@pocket/shared";
+import { type } from "@pocket/tokens";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
 import type { CloseLinesView } from "./close-model";
@@ -30,7 +31,9 @@ vi.mock("../system/SelectField", () => ({ SelectField: () => null }));
 vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: () => null }));
 vi.mock("../home/Overspend", () => ({ OverTag: () => null }));
 
-const { LinesContent } = await import("./CloseParts");
+const { LeftoverBlock, LinesContent } = await import("./CloseParts");
+const { themeFor } = await import("../theme-map");
+const { NNBSP } = await import("../pocket/separator");
 
 const section = (
   kind: LineKind,
@@ -63,12 +66,28 @@ const view: CloseLinesView = {
         overTag: null,
         over: false,
         carry: false,
+        skipped: null,
         collapsed: false,
         spoken: "Courses",
       },
     ]),
   ],
-  unplanned: { real: "512,05 €", count: "6 dépenses", spoken: "Hors plan" },
+  unplanned: {
+    real: "512,05 €",
+    planned: "rien de prévu",
+    count: "6 dépenses",
+    spoken: "Hors plan",
+  },
+  equation: {
+    terms: [
+      { label: "Revenus", sign: null, amount: "2 580,00 €" },
+      { label: "Hors plan", sign: "−", amount: "512,05 €" },
+    ],
+    label: "Reste du mois",
+    result: "126,40 €",
+    spoken:
+      "Revenus 2580 euros, moins hors plan 512 euros 05, reste du mois 126 euros 40.",
+  },
   hidden: 0,
   note: null,
 };
@@ -135,5 +154,154 @@ describe.each([Math.fround(1.3), 2])("a kind header at %s", (scale) => {
       expect(top.style.flexDirection).toBe("column");
       expect(tree.parentOf(tree.text(real)).id).toBe(top.id);
     }
+  });
+});
+
+// Audit round, Task MM1 (month-close.md § Step 2, § Step 3, § Closed month
+// summary; audit C1, C3): an item skipped at close reads _Pas ce mois-ci_
+// with its usual amount in pencil, _Hors plan_ has the kinds' anatomy, the
+// table ends with its equation, and step 3 and the summary share one
+// leftover block.
+describe("step 2's rows, Hors plan and the equation (C3)", () => {
+  beforeEach(() => {
+    device.fontScale = 1;
+  });
+  const light = themeFor("light");
+  const skipped: CloseLinesView["sections"][number]["rows"][number] = {
+    lineId: "01939a00-0000-7000-8000-000000000402" as Id,
+    name: "Électricité",
+    group: null,
+    real: "0,00 €",
+    planned: "",
+    plannedAmount: "",
+    difference: "Pas ce mois-ci",
+    overTag: null,
+    over: false,
+    carry: false,
+    skipped: "68 € d’habitude",
+    collapsed: false,
+    spoken: "Électricité, pas ce mois-ci, 68 euros d’habitude.",
+  };
+  const withSkipped: CloseLinesView = {
+    ...view,
+    sections: [
+      ...view.sections,
+      section("bill", "Charges", "1 120,48 €", "1 120,48 €", [skipped]),
+    ],
+  };
+  const draw = (v: CloseLinesView) =>
+    render(
+      <LinesContent
+        view={v}
+        expanded={false}
+        onExpand={() => {}}
+        onLine={(_: Id) => {}}
+        onUnplanned={() => {}}
+      />,
+    );
+
+  it("a skipped item: 0,00 € in ink, its usual amount in pencil where _prévu_ goes, _Pas ce mois-ci_ in words", () => {
+    const tree = draw(withSkipped);
+    const row = tree.nodes.find(
+      (n) => n.props.testID === `close-line-${skipped.lineId}`,
+    );
+    expect(row?.props.accessibilityLabel).toBe(skipped.spoken);
+    expect(tree.text("68 € d’habitude").style.color).toBe(light.pocket.pencil);
+    expect(tree.text("Pas ce mois-ci").style.color).toBe(
+      light.colors.onSurfaceVariant,
+    );
+    expect(tree.text("0,00 €").style.color).toBe(light.colors.onSurface);
+    // No _prévu_ on it: its plan is the usual amount (Courses has one).
+    expect(tree.nodes.filter((n) => n.text.startsWith("prévu"))).toHaveLength(
+      1,
+    );
+  });
+
+  it("Hors plan: its real total, then _rien de prévu_ in pencil and its count under its name", () => {
+    const tree = draw(view);
+    const nothing = tree.text("rien de prévu");
+    expect(nothing.style.color).toBe(light.pocket.pencil);
+    expect(tree.parentOf(nothing).text).toContain("6 dépenses");
+    const name = tree.nodes.find((n) => n.text === "Hors plan");
+    expect(name && name.id < nothing.id).toBe(true);
+  });
+
+  it("ends with the equation: the terms on the amount column with their operator, a rule, then _Reste du mois_ at weight 600; one focus stop read as a list", () => {
+    const tree = draw(view);
+    const equation = tree.nodes.find(
+      (n) => n.props.testID === "close-equation",
+    );
+    expect(equation?.props.accessible).toBe(true);
+    expect(equation?.props.accessibilityLabel).toBe(view.equation.spoken);
+    // After the table: Hors plan's row comes first.
+    const unplanned = tree.nodes.find(
+      (n) => n.props.testID === "close-unplanned",
+    );
+    expect(unplanned && equation && unplanned.id < equation.id).toBe(true);
+    expect(tree.text("2 580,00 €").style.color).toBe(light.colors.onSurface);
+    // The operator before the amount, held to it (U+00A0).
+    const minus = tree.text("− 512,05 €");
+    expect(minus.style).toMatchObject({
+      fontFamily: "PocketNum-Medium",
+      color: light.colors.onSurface,
+    });
+    const label = tree.nodes.filter((n) => n.text === "Hors plan").at(-1);
+    if (!label) throw new Error("no term label");
+    expect(tree.commonParent(label, minus).style.flexDirection).toBe("row");
+    const rule = tree.nodes.find(
+      (n) => n.props.testID === "close-equation-rule",
+    );
+    expect(rule?.style.backgroundColor).toBe(light.colors.outlineVariant);
+    const result = tree.text("126,40 €");
+    expect(result.style.fontFamily).toBe("PocketNum-SemiBold");
+    expect(result.style.color).toBe(light.colors.onSurface);
+    const total = tree.nodes.filter((n) => n.text === "Reste du mois").at(-1);
+    expect(total?.style.fontFamily).toBe("PocketText-SemiBold");
+    expect(rule && rule.id < result.id).toBe(true);
+  });
+
+  it("widens the thousands separator in its amounts (03-typography § Money)", () => {
+    const tree = draw({
+      ...view,
+      equation: {
+        ...view.equation,
+        terms: [{ label: "Revenus", sign: null, amount: `2${NNBSP}580,00 €` }],
+      },
+    });
+    expect(tree.text("2580,00 €")).toBeTruthy();
+    expect(tree.nodes.some((n) => n.text === NNBSP)).toBe(true);
+  });
+});
+
+describe("the leftover block, step 3's and the summary's (C1)", () => {
+  const light = themeFor("light");
+  it("_Reste du mois_ above the figure in amount.display, ink; one focus stop with its sentence", () => {
+    const tree = render(
+      <LeftoverBlock
+        text="126,40 €"
+        spoken="Reste du mois de novembre : 126 euros 40. Mis dans la poche Voyage."
+        testID="leftover"
+        sentence="Mis dans la poche Voyage"
+      />,
+    );
+    const label = tree.text("Reste du mois");
+    expect(label.props.accessibilityRole).toBe("header");
+    const figure = tree.text("126,40 €");
+    expect(figure.props.testID).toBe("leftover");
+    expect(figure.style).toMatchObject({
+      fontFamily: "PocketNum-SemiBold",
+      fontSize: type.amount.display.fontSize,
+      color: light.colors.onSurface,
+    });
+    expect(label.id).toBeLessThan(figure.id);
+    expect(tree.commonParent(label, figure).style.flexDirection).not.toBe(
+      "row",
+    );
+    const block = tree.commonParent(
+      figure,
+      tree.text("Mis dans la poche Voyage"),
+    );
+    expect(block.props.accessible).toBe(true);
+    expect(block.props.accessibilityLabel).toContain("126 euros 40");
   });
 });
