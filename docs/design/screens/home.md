@@ -234,11 +234,11 @@ Rules:
 - Offline on Android is not a banner: queued operations are normal and shown by the sync segment in the header's range line only.
 - Offline on web is not a Home banner either: it's the app-level banner from [Offline and sync](../patterns.md#offline-and-sync), shown above every page.
 - Banners follow the [Home banner](../components/pocket-components.md#home-banner) anatomy: `surfaceContainerLow`, `corner.large`, a 24dp leading icon in `onSurfaceVariant`, headline and optional supporting line, a trailing text button in `primary` and a `close` icon button. No highlighter, no group color, no error red (even for sync failed, the icon carries it).
-- In the example (jeudi 10 décembre) novembre is already closed and it's not Sunday evening, so the banner is the pending transfer: `pending` _180 € à reprendre de la poche Voyage_, _Voir_.
+- In the example (jeudi 10 décembre) novembre is already closed and it's not Sunday evening, so the banner is the pending transfer: _180 € à reprendre de la poche Voyage_, settled on the banner with _Ignorer_ and _C’est fait_ (below; the wireframes above still draw the earlier `pending` and _Voir_).
 
 ### The pending-transfers banner, after Phase 5
 
-Approved in owner round 2 (item 9) and built once Phase 5 is in `main`, since Phase 5 rewrites the banner's markup. Until then the row above stands. The banner takes the [Pending transfer row](../components/pocket-components.md#pending-transfer-row)'s look instead of the neutral container: the 1.5dp dashed `pocket.pencilLine` outline, `corner.large`, the page showing through, so it reads as money still to move, not as an alert. Same place and priority as above.
+Approved in owner round 2 (item 9) and built on both apps once Phase 5 was in `main`; it replaces the row above's look and its _Voir_ for one transfer. The banner takes the [Pending transfer row](../components/pocket-components.md#pending-transfer-row)'s look instead of the neutral container: the 1.5dp dashed `pocket.pencilLine` outline, `corner.large`, the page showing through, so it reads as money still to move, not as an alert. Same place and priority as above; its `close` stays at the headline's end, as on every banner (the sketch leaves it out).
 
 ```
 One transfer                                   Two or more
@@ -251,9 +251,10 @@ One transfer                                   Two or more
 ╰┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄╯
 ```
 
-- **One transfer:** the source's avatar (dense, 32dp) in place of the icon; the existing sentence as the headline (_180 € à reprendre de la poche Voyage_; for a `leftoverToPot`, _126,40 € à mettre dans la poche Voyage_); the row's why line under it (`bodySmall`, `onSurfaceVariant`); then the row's two actions as **text buttons**, _Ignorer_ (`onSurfaceVariant`) and _C’est fait_ (`primary`), so it is settled without leaving Home. They behave as on the row ([Ignoring a pending transfer](../patterns.md#ignoring-a-pending-transfer)), with the same snackbars.
+- **One transfer:** the source's avatar (dense, 32dp) in place of the icon; the existing sentence as the headline (_180 € à reprendre de la poche Voyage_, also for a `coverFromPot`; for a `leftoverToPot`, _126,40 € à mettre dans la poche Voyage_); the row's why line under it (`bodySmall`, `onSurfaceVariant`); then the row's two actions as **text buttons**, _Ignorer_ (`onSurfaceVariant`) and _C’est fait_ (`primary`), so it is settled without leaving Home. They behave as on the row ([Ignoring a pending transfer](../patterns.md#ignoring-a-pending-transfer)), with the same snackbars.
 - **Two or more:** `pending`, _2 virements à faire · 306,40 €_ (the total in pencil), and _Voir_, which opens Comptes on the _Virements à faire_ section.
-- Spoken: a region labelled by its headline, read before the hero; with one transfer, the why line joins the label and _Ignorer_ and _C’est fait_ are its own buttons.
+- Spoken: a region read before the hero. With one transfer it is labelled as its row is (_Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Billets de train, depuis le 1er décembre._); on the web _Ignorer_ and _C’est fait_ are its own buttons, on Android the banner is one stop with the custom actions _C’est fait_, _Ignorer_ and _Fermer_. With several: _2 virements à faire, 306 euros 40 prévus_.
+- Offline on Android, _Ignorer_ writes nothing and says _Disponible en ligne_ (the delete is online only); _C’est fait_ is queued as on the row.
 
 ## States
 
