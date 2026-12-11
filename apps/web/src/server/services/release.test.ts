@@ -170,7 +170,10 @@ async function script(file: string, body: string): Promise<void> {
 type Run = { code: number; stderr: string };
 
 /** A fake SDK, ssh, curl and a logging mv, and a run of the script with them. */
-async function fakeWorld(name: string, opts: { cert?: string } = {}) {
+async function fakeWorld(
+  name: string,
+  opts: { cert?: string; publishedCode?: number } = {},
+) {
   const root = await folderWith(name);
   const bin = path.join(root, "bin");
   const tools = path.join(root, "sdk", "build-tools", "99.0.0");
@@ -195,7 +198,12 @@ async function fakeWorld(name: string, opts: { cert?: string } = {}) {
     path.join(bin, "curl"),
     [
       `echo "curl $*" >> "${log}"`,
-      `if [[ " $* " == *" -fsSI "* ]]; then printf 'HTTP/2 200\\r\\ncontent-length: 1\\r\\n'; else echo '{}'; fi`,
+      // The version check (-o FILE -w '%{http_code}'): by default nothing is
+      // published yet (404); with publishedCode, a record with that code.
+      opts.publishedCode === undefined
+        ? `if [[ " $* " == *" -w "* ]]; then printf 404;`
+        : `if [[ " $* " == *" -w "* ]]; then while [[ "$1" != "-o" ]]; do shift; done; echo '{"versionCode":${opts.publishedCode}}' > "$2"; printf 200;`,
+      `elif [[ " $* " == *" -fsSI "* ]]; then printf 'HTTP/2 200\\r\\ncontent-length: 1\\r\\n'; else echo '{}'; fi`,
     ].join("\n"),
   );
   await script(
@@ -230,6 +238,19 @@ async function fakeWorld(name: string, opts: { cert?: string } = {}) {
 }
 
 describe("deploy/publish-apk.sh", () => {
+  it("refuses an APK whose version code is lower than the published one, and uploads nothing", async () => {
+    const w = await fakeWorld("publish-lower", { publishedCode: 500 });
+    const result = await w.run();
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("lower than the published 500");
+    expect((await w.calls()).some((c) => c.startsWith("ssh"))).toBe(false);
+  });
+
+  it("publishes the same or a higher version code than the published one", async () => {
+    const w = await fakeWorld("publish-higher", { publishedCode: 413 });
+    expect((await w.run()).code).toBe(0);
+  });
+
   it("uploads the APK, then writes its release record beside it", async () => {
     const w = await fakeWorld("publish-ok");
     expect(await w.run()).toEqual({ code: 0, stderr: "" });
