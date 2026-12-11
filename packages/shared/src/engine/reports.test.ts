@@ -1,7 +1,8 @@
 // engine-close lane (Phase 5), reports.ts part. Figures from
 // docs/design/screens/reports.md#the-example (Entrées, Dépenses, Épargné).
 import { describe, expect, it } from "vitest";
-import type { Cents, MonthKey } from "../domain/primitives";
+import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
+import type { Transaction } from "../domain/transactions";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
 import {
@@ -13,7 +14,7 @@ import {
   worldWithNovembre,
 } from "./close.testkit";
 import { monthlyTotals, plannedByGroup, spendingByGroup } from "./reports";
-import type { MonthInput } from "./types";
+import type { MonthInput, PlanContext } from "./types";
 
 const G = X.groups;
 const L = X.lines;
@@ -284,5 +285,92 @@ describe("spendingByGroup and plannedByGroup", () => {
       groupId: G.transport,
       amount: 8000,
     });
+  });
+});
+
+describe("monthlyTotals on a closed month changed after its close (wave 5d)", () => {
+  const LATE_AT = "2026-12-09T10:00:00.000Z";
+  const template = W.transactions.find(
+    (t) => t.id === X.transactions.horsPlanApresCloture,
+  ) as Transaction;
+  /** A row of novembre (dated 3 décembre) added on 9 December, after the close. */
+  const late = (
+    n: number,
+    patch: Partial<Transaction> & Pick<Transaction, "type" | "amount">,
+  ): Transaction =>
+    ({
+      ...template,
+      id: `0000e2e0-0000-4000-8000-0000000000f${n}` as Id,
+      date: "2026-12-03" as IsoDate,
+      createdAt: LATE_AT,
+      updatedAt: LATE_AT,
+      ...patch,
+    }) as Transaction;
+
+  /** The world without the seed's late 12 €, with `rows` and their late change instead. */
+  function ctxWith(rows: Transaction[], lateChange: Cents | null): PlanContext {
+    return {
+      ...input,
+      transactions: [
+        ...input.transactions.filter(
+          (t) => t.id !== X.transactions.horsPlanApresCloture,
+        ),
+        ...rows,
+      ],
+      carried: [
+        ...input.carried.filter((c) => c.reason !== "lateChange"),
+        ...(lateChange === null
+          ? []
+          : [
+              {
+                id: "0000e2e0-0000-4000-8000-0000000000e1" as Id,
+                intoMonth: DEC,
+                amount: lateChange,
+                reason: "lateChange" as const,
+                fromMonth: NOV,
+                lineId: null,
+                createdAt: LATE_AT,
+                updatedAt: LATE_AT,
+              },
+            ]),
+      ],
+    } as PlanContext;
+  }
+  const nov = (ctx: PlanContext) => monthlyTotals(ctx, NOV, NOV)[0];
+  const quiet = nov(ctxWith([], null));
+
+  it("without late rows: the snapshot's 2 094,43 €", () => {
+    expect(quiet?.spending).toBe(209443);
+  });
+
+  it("a late income (+100 €) doesn't lower Dépenses; it counts in Entrées", () => {
+    const t = nov(
+      ctxWith([late(1, { type: "income", amount: 10000 })], 10000 as Cents),
+    );
+    expect(t?.spending).toBe(209443);
+    expect(t?.income).toBe((quiet?.income ?? 0) + 10000);
+  });
+
+  it("a late refund (5 €) lowers Dépenses", () => {
+    const t = nov(
+      ctxWith([late(2, { type: "refund", amount: 500 })], 500 as Cents),
+    );
+    expect(t?.spending).toBe(209443 - 500);
+    expect(t?.income).toBe(quiet?.income);
+  });
+
+  it("a late 12 € expense, with the income and the refund: only the spending moves Dépenses", () => {
+    const t = nov(
+      ctxWith(
+        [
+          late(1, { type: "income", amount: 10000 }),
+          late(2, { type: "refund", amount: 500 }),
+          late(3, { type: "expense", amount: 1200, lineId: L.courses as Id }),
+        ],
+        (10000 + 500 - 1200) as Cents,
+      ),
+    );
+    expect(t?.spending).toBe(209443 - 500 + 1200);
+    expect(t?.income).toBe((quiet?.income ?? 0) + 10000);
   });
 });
