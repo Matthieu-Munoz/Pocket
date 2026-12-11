@@ -57,6 +57,7 @@ export const SYMBOL_POINTS: Readonly<Record<string, number>> = {
   expand_less: 0xe5ce,
   expand_more: 0xe5cf,
   favorite: 0xe87d,
+  festival: 0xea68,
   fitness_center: 0xeb43,
   flight: 0xe539,
   function: 0xf866,
