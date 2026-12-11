@@ -142,7 +142,10 @@ const nameOf = (
 ) => (id === null ? null : (list.find((x) => x.id === id)?.name ?? null));
 
 /** The group colour of a pot's savings line (its avatar's fill). */
-export function potColor(pot: { id: Id }, data: AccountsData): GroupColor {
+export function potColor(
+  pot: { id: Id },
+  data: Pick<AccountsData, "lines" | "groups">,
+): GroupColor {
   const line = data.lines.find(
     (l) => l.kind === "savings" && l.potId === pot.id && active(l),
   );
@@ -163,17 +166,36 @@ export type PendingAvatar =
   | { kind: "pot"; icon: string; color: GroupColor }
   | { kind: "account"; account: AccountWithBalance["kind"] };
 
-export type PendingItem = {
+/**
+ * What a pending transfer looks like wherever it is settled: Comptes' row
+ * and, with one transfer, Home's banner (owner round 2, item 9).
+ */
+export type PendingLook = {
   transfer: PendingTransfer;
   view: PendingRowView;
   /** The source's avatar. */
   avatar: PendingAvatar;
   /** The destination's avatar, after the arrow (round 2, item 9). */
   target: PendingAvatar;
+};
+
+export type PendingItem = PendingLook & {
   /** The pot it draws on, for the amount's limit (`available + its own amount`). */
   pot: PotWithBalance | null;
   /** The pot-paid expense's amount, a `potRepay`'s ceiling. */
   expenseAmount: Cents | null;
+};
+
+/**
+ * The part of the stored world a pending transfer's row reads (Comptes has
+ * all of it; Home loads it for the banner's one transfer).
+ */
+export type PendingWorld = Pick<
+  AccountsData,
+  "current" | "lines" | "groups" | "expenses"
+> & {
+  accounts: readonly Pick<AccountWithBalance, "id" | "name" | "kind">[];
+  pots: readonly { id: Id; name: string; icon: string }[];
 };
 
 /**
@@ -183,7 +205,7 @@ export type PendingItem = {
  */
 export function pendingNames(
   p: PendingTransfer,
-  data: AccountsData,
+  data: PendingWorld,
 ): {
   pot: string;
   account: string;
@@ -213,11 +235,11 @@ export function pendingNames(
   };
 }
 
-export function pendingItem(
+/** A pending transfer's row view and its two avatars, source → destination. */
+export function pendingLook(
   p: PendingTransfer,
-  data: AccountsData,
-  expenseAmount: Cents | null = null,
-): PendingItem {
+  data: PendingWorld,
+): PendingLook {
   const potId = p.fromPotId ?? p.toPotId;
   const pot = data.pots.find((x) => x.id === potId) ?? null;
   const accountAvatar = (id: Id): PendingAvatar => ({
@@ -238,9 +260,19 @@ export function pendingItem(
       p.toPotId !== null && potAvatar
         ? potAvatar
         : accountAvatar(p.toAccountId),
-    pot: p.fromPotId !== null ? pot : null,
-    expenseAmount,
   };
+}
+
+export function pendingItem(
+  p: PendingTransfer,
+  data: AccountsData,
+  expenseAmount: Cents | null = null,
+): PendingItem {
+  const pot =
+    p.fromPotId === null
+      ? null
+      : (data.pots.find((x) => x.id === p.fromPotId) ?? null);
+  return { ...pendingLook(p, data), pot, expenseAmount };
 }
 
 // ---- Comptes ----

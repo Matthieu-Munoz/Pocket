@@ -78,6 +78,7 @@ Screen readers must hear amounts the way a person would say them. Every amount c
 | Line row _Carburant 50,00 € sur 80 €_ | _Carburant, 50 euros dépensés sur 80 prévus, reste 30 euros_                                                     |
 | Over line                             | _Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu_                                           |
 | Weekly line (Courses)                 | _Courses, cette semaine 22 euros dépensés sur 35 prévus, reste 13 euros. Ce mois-ci 64 euros 30 sur 155 prévus._ |
+| Home banner, transfers to make        | _2 virements à faire, 306 euros 40 prévus_ (with one transfer, the pending row's own label)                      |
 
 The visual slant of planned figures is invisible to a screen reader, so the word _prévus_ is always spoken for planned amounts.
 

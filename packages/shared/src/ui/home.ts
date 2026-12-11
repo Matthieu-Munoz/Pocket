@@ -758,6 +758,19 @@ export type HomeBanner = {
   action: string;
   /** The action's accessible name (_Clôturer novembre_). */
   actionLabel: string;
+  /**
+   * The pending transfers' banner only (owner round 2, item 9; home.md § The
+   * pending-transfers banner). With one transfer it is settled on the banner
+   * (_Ignorer_, _C’est fait_: `one`, whose row view gives the avatar, the why
+   * line and the spoken label); with several, the headline is followed by
+   * _ · _ and their `total` in pencil, and _Voir_ opens Comptes.
+   */
+  pending?: {
+    one: PendingTransfer | null;
+    total: { cents: Cents; text: string } | null;
+    /** The region's label: _2 virements à faire, 306 euros 40 prévus_; with one, the apps say the row's. */
+    spoken: string;
+  };
 };
 
 /** The one banner Home shows, by home.md § Banners' priority; null when none applies. */
@@ -797,33 +810,47 @@ export function bannerFor(input: BannerInput): HomeBanner | null {
       actionLabel: "Faire le point",
     };
   }
-  // One live undone pot payment names its pot; one of another kind (a month
-  // close's) or several are counted (09-content § Home banners).
+  // One live transfer names its pot and is settled on the banner; several
+  // are counted, with their total (09-content § Home banners).
   const transfers = input.pendingTransfers.filter(
     (p) => p.doneAt === null && p.deletedAt === null,
   );
-  if (transfers.length > 0) {
-    const [one] = transfers;
-    const potName =
-      transfers.length === 1 && one?.kind === "potRepay"
-        ? input.pots?.find((p) => p.id === one.fromPotId)?.name
-        : undefined;
+  if (transfers.length === 0) return null;
+  const base = {
+    kind: "pendingTransfers",
+    icon: "pending",
+    supporting: null,
+    action: "Voir",
+    actionLabel: "Voir",
+  } as const;
+  const [one] = transfers;
+  if (one !== undefined && transfers.length === 1) {
+    const potId = one.fromPotId ?? one.toPotId;
+    const potName = input.pots?.find((p) => p.id === potId)?.name;
+    const amount = formatMoney(one.amount);
     const headline =
-      one && potName !== undefined
-        ? `${formatMoney(one.amount)} à reprendre de la poche ${potName}`
-        : transfers.length === 1
-          ? "1 virement à faire"
-          : `${transfers.length} virements à faire`;
+      potName === undefined
+        ? "1 virement à faire"
+        : one.kind === "leftoverToPot"
+          ? `${amount} à mettre dans la poche ${potName}`
+          : `${amount} à reprendre de la poche ${potName}`;
     return {
-      kind: "pendingTransfers",
-      icon: "pending",
+      ...base,
       headline,
-      supporting: null,
-      action: "Voir",
-      actionLabel: "Voir",
+      pending: { one, total: null, spoken: headline },
     };
   }
-  return null;
+  const total = transfers.reduce((sum, p) => sum + p.amount, 0);
+  const headline = `${transfers.length} virements à faire`;
+  return {
+    ...base,
+    headline,
+    pending: {
+      one: null,
+      total: { cents: total, text: formatMoney(total) },
+      spoken: `${headline}, ${spokenMoney(total, { planned: true })}`,
+    },
+  };
 }
 
 // ---- snackbars ----

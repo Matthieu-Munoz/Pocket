@@ -49,8 +49,10 @@ import {
 } from "@pocket/shared";
 import { monthToCloseFor } from "@/data/close";
 import type { LocalData } from "@/data/view";
+import { type PendingItem, pendingItem } from "../accounts/comptes-model";
 import { potChipLabel } from "../add/pot-payment";
 import { closeLabel } from "../close/close-model";
+import { rulesOrDefault } from "../plan/plan-data";
 import { resumeTarget, rulesForSetup, setupStateOf } from "../setup/route";
 import { SETUP_PHASE_STEPS, setupSteps } from "../setup/steps";
 
@@ -300,9 +302,22 @@ export function setupPrompt(
  * pending one until the set of pending transfers changes. Each kind keeps
  * its own dismissed key (`BannersDismissed`), so closing one never brings
  * another back.
+ *
+ * With one pending transfer the banner carries its row (`row`, Comptes'
+ * `pendingItem`): it is settled on Home with the row's _Ignorer_ and _C’est
+ * fait_ (owner round 2, item 9).
  */
 export function homeBanner(
-  data: Pick<LocalData, "pendingTransfers" | "closes">,
+  data: Pick<
+    LocalData,
+    | "pendingTransfers"
+    | "closes"
+    | "pots"
+    | "accounts"
+    | "lines"
+    | "groups"
+    | "transactions"
+  >,
   ctx: Pick<HomeContext, "pots" | "rules" | "today">,
   state: { failed: number; dismissed: BannersDismissed },
 ): ShownBanner | null {
@@ -328,15 +343,33 @@ export function homeBanner(
   });
   if (!banner) return null;
   if (banner.kind === "syncFailed")
-    return { banner, slot: "syncFailed", dismissKey: failedKey, month: null };
+    return {
+      banner,
+      slot: "syncFailed",
+      dismissKey: failedKey,
+      month: null,
+      row: null,
+    };
   if (banner.kind === "monthToClose" && toClose !== null)
     return {
       banner,
       slot: "monthToClose",
       dismissKey: toClose,
       month: toClose,
+      row: null,
     };
-  return { banner, slot: "pending", dismissKey: pendingKey, month: null };
+  const one = banner.pending?.one ?? null;
+  const current = budgetMonthOf(
+    ctx.today,
+    rulesOrDefault(ctx.rules, ctx.today),
+  );
+  return {
+    banner,
+    slot: "pending",
+    dismissKey: pendingKey,
+    month: null,
+    row: one === null ? null : pendingItem(one, data, current),
+  };
 }
 
 /** Per banner kind, the state its ✕ was pressed on (null: never closed). */
@@ -361,6 +394,8 @@ export type ShownBanner = {
   dismissKey: string;
   /** The month to close, for _Clôturer_ (null on the other kinds). */
   month: MonthKey | null;
+  /** The one pending transfer, as its row reads (null on the other kinds and with several). */
+  row: PendingItem | null;
 };
 
 /** ✕ on the banner shown: only its own kind's key changes. */

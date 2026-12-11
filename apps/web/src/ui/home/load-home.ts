@@ -26,8 +26,10 @@ import {
 } from "@/server/services/months";
 import { listPots } from "@/server/services/pots";
 import { getSettingsResponse } from "@/server/services/settings";
+import { getTransaction } from "@/server/services/transactions";
 import { listPendingTransfers } from "@/server/services/transfers";
 import { serverToday } from "@/server/today";
+import { type PendingLook, pendingLook } from "@/ui/accounts/accounts-view";
 import { homeMonthToClose } from "@/ui/close/close-view";
 import { HERO_MOVE, type HomeData, type MoveOffer } from "./home-data";
 import { homeMonth } from "./home-view";
@@ -114,6 +116,34 @@ export async function loadHome(
     }
   }
 
+  // One transfer to make: the banner settles it, so it reads as its row does.
+  const [one] = pendingTransfers;
+  let pendingOne: PendingLook | null = null;
+  if (one !== undefined && pendingTransfers.length === 1) {
+    const [archivedAccounts, source] = await Promise.all([
+      listAccounts(db, { archived: true }),
+      one.sourceTransactionId === null
+        ? null
+        : getTransaction(db, one.sourceTransactionId as Id),
+    ]);
+    pendingOne = pendingLook(one, {
+      current,
+      lines,
+      groups: [...groups, ...archivedGroups],
+      accounts: [...accounts, ...archivedAccounts],
+      pots,
+      expenses: source
+        ? {
+            [source.id]: {
+              description: source.description,
+              lineId: source.lineId,
+              name: source.name,
+            },
+          }
+        : {},
+    });
+  }
+
   const provisionPots = new Set(
     lines.flatMap((l) => (l.paidFromPotId ? [l.paidFromPotId] : [])),
   );
@@ -137,6 +167,7 @@ export async function loadHome(
       available: potAvailable(p),
     })),
     pendingTransfers,
+    pendingOne,
     monthToClose: homeMonthToClose(months, rules, today),
     defaultAccountId: (settings.defaultAccountId ?? null) as Id | null,
     provisions: lines

@@ -1396,6 +1396,11 @@ describe("bannerFor, pending transfers (home.md § Banners)", () => {
       supporting: null,
       action: "Voir",
       actionLabel: "Voir",
+      pending: {
+        one: billets,
+        total: null,
+        spoken: `180${NB}€ à reprendre de la poche Voyage`,
+      },
     });
   });
 
@@ -1406,10 +1411,10 @@ describe("bannerFor, pending transfers (home.md § Banners)", () => {
     ).toBe("2 virements à faire");
   });
 
-  it("one from a month close: _1 virement à faire_", () => {
+  it("one from a month close names its pot too (owner round 2, item 9)", () => {
     expect(
       bannerFor({ ...none, pendingTransfers: [reste], pots })?.headline,
-    ).toBe("1 virement à faire");
+    ).toBe(`126,40${NB}€ à mettre dans la poche Voyage`);
   });
 
   it("a pot it can't name: _1 virement à faire_", () => {

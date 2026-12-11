@@ -70,22 +70,56 @@ function snackbar(page: Page): Locator {
   return page.getByRole("status").filter({ hasText: /\S/ }).last();
 }
 
+// One transfer: named as its row is (_Virement à faire, 180 euros prévus,
+// …_); several: _2 virements à faire, … prévus_ (owner round 2, item 9).
 const banner = (page: Page) =>
   page.getByRole("region", {
-    name: /à reprendre de la poche|virements? à faire/,
+    name: /à reprendre de la poche|virements? à faire/i,
   });
 
-test("the pending transfers' banner: Voir opens Comptes' Virements à faire", async ({
+test("one transfer is settled on the banner: Ignorer and C’est fait, each undone (round 2, item 9)", async ({
   page,
 }) => {
   await page.goto("/");
+  const one = banner(page);
+  await expect(one).toContainText("180 € à reprendre de la poche Voyage");
+  await expect(one).toContainText(
+    "Pour Billets de train, payé avec la poche · depuis le 1er déc.",
+  );
+  await expect(
+    page.getByRole("region", {
+      name: /^Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Billets de train, depuis le 1er décembre\.$/,
+    }),
+  ).toBeVisible();
+  // Settled without leaving Home: no Voir.
+  await expect(one.getByRole("link", { name: /Voir/ })).toHaveCount(0);
+  await expectAccessible(page, "Home, one pending transfer");
+  await shoot(page, "home-banner");
+
+  // Ignorer is the delete; Annuler the restore.
+  await one.getByRole("button", { name: "Ignorer" }).click();
+  await expect(snackbar(page)).toContainText(
+    "Virement ignoré. Billets de train compte dans novembre.",
+  );
+  await expect(banner(page)).toHaveCount(0);
+  await expectAccessible(page, "Home, transfer ignored");
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
   await expect(banner(page)).toContainText(
     "180 € à reprendre de la poche Voyage",
   );
-  await expectAccessible(page, "Home, pending banner");
-  await shoot(page, "home-banner");
-  await banner(page).getByRole("link", { name: /Voir/ }).click();
-  await expect(page).toHaveURL(/\/accounts#virements$/);
+  await page.reload();
+  await expect(banner(page)).toContainText(
+    "180 € à reprendre de la poche Voyage",
+  );
+
+  // C’est fait records it today; Annuler deletes that transfer.
+  await banner(page).getByRole("button", { name: "C’est fait" }).click();
+  await expect(snackbar(page)).toContainText("Virement noté");
+  await expect(banner(page)).toHaveCount(0);
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expect(banner(page)).toContainText(
+    "180 € à reprendre de la poche Voyage",
+  );
 });
 
 test("✕ closes the banner until the pending transfers change", async ({
@@ -139,6 +173,22 @@ test("pay 150 € from Provision assurance auto: the shortfall counts in the mon
   await expect(
     page.getByText("Aujourd’hui, 262 euros 22 dépensés.", { exact: true }),
   ).toBeAttached();
+});
+
+test("two transfers: counted with their total in pencil, Voir opens Comptes' Virements à faire", async ({
+  page,
+}) => {
+  // The 180 € to Voyage, and the 116,68 € Provision covered above.
+  await page.goto("/");
+  const several = page.getByRole("region", {
+    name: "2 virements à faire, 296 euros 68 prévus",
+  });
+  await expect(several).toContainText("2 virements à faire · 296,68 €");
+  await expect(several.getByRole("button", { name: "Ignorer" })).toHaveCount(0);
+  await expectAccessible(page, "Home, two pending transfers");
+  await shoot(page, "home-banner-several");
+  await several.getByRole("link", { name: /Voir/ }).click();
+  await expect(page).toHaveURL(/\/accounts#virements$/);
 });
 
 test("a pot-paid bill on Home, and its Valider", async ({ page }) => {

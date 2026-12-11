@@ -297,6 +297,35 @@ describe("pots on Home (Phase 4: pot-paid bills, the banner, the pot rule)", () 
     expect(again?.banner.headline).toBe("2 virements à faire");
   });
 
+  it("one transfer: the banner carries its row, to settle it on Home (round 2, item 9)", () => {
+    const data = local();
+    const shown = homeBanner(data, homeContext(data, TODAY), {
+      failed: 0,
+      dismissed: NONE_DISMISSED,
+    });
+    expect(shown?.row?.id).toBe(ids.pendingTransfers.voyageBilletsDeTrain);
+    expect(shown?.row?.avatar.kind).toBe("pot");
+    expect(shown?.row?.view.why).toBe(
+      "Pour Billets de train, payé avec la poche · depuis le 1er déc.",
+    );
+    expect(shown?.row?.view.spoken).toBe(
+      "Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Billets de train, depuis le 1er décembre.",
+    );
+  });
+
+  it("several: no row, the total in pencil after the count", () => {
+    const more = local(potPaid);
+    const shown = homeBanner(more, homeContext(more, TODAY), {
+      failed: 0,
+      dismissed: NONE_DISMISSED,
+    });
+    expect(shown?.row).toBeNull();
+    expect(shown?.banner.pending?.total?.text).toBe("430 €");
+    expect(shown?.banner.pending?.spoken).toBe(
+      "2 virements à faire, 430 euros prévus",
+    );
+  });
+
   it("each banner keeps its own ✕: closing one never brings the other back (review)", () => {
     // 2 failed ops and Billets de train pending.
     const data = local();

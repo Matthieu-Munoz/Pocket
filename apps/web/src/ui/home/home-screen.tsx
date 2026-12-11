@@ -267,6 +267,8 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         pending={data.pendingTransfers}
         pots={data.pots}
         monthToClose={data.monthToClose}
+        one={data.pendingOne}
+        today={data.today}
       />
 
       <div className="mt-2 flex flex-col gap-8 medium:mt-0 min-[68.75rem]:grid min-[68.75rem]:grid-cols-[minmax(0,40rem)_22.5rem] min-[68.75rem]:items-start large:grid-cols-[minmax(0,40rem)_25rem]">
