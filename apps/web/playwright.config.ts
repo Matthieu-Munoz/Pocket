@@ -20,6 +20,7 @@ const SEEDED = [
   "plan-rollover.spec.ts",
   "pot-flows.spec.ts",
   "reports.spec.ts",
+  "settings.spec.ts",
 ];
 
 // `next dev` takes one server per app directory: one worker at a time.

@@ -350,12 +350,8 @@ test.describe
         .click();
       await expect(page).toHaveURL("/setup/start-day");
 
-      // Unbuilt destinations say so in French (R5).
-      await page.goto("/settings");
-      await expect(
-        page.getByRole("heading", { name: "Cet écran arrive bientôt." }),
-      ).toBeVisible();
-      await expectAccessible(page, "placeholder page");
+      // Every destination is built (Réglages last, phase 6); an unknown
+      // page says so in French (R5).
       await page.goto("/nulle-part");
       await expect(
         page.getByRole("heading", { name: "Cette page n’existe pas." }),
