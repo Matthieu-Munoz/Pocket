@@ -190,6 +190,30 @@ function countedMonth(tx: Transaction, rules: BootstrapResponse["rules"]) {
 }
 
 /**
+ * The rows a queued edit moved to another budget month (a date or a
+ * _Compte pour_ changed), by id: the month their cached (server) version
+ * counts for. Activity's _Ajoutée après clôture_ lists a row moved out of a
+ * closed month after its close (it still changed that month). Once the edit
+ * is sent the server's row only knows its new month, so the entry goes.
+ */
+export function countedBefore(
+  cached: BootstrapResponse,
+  local: Pick<LocalData, "transactions">,
+): Record<Id, MonthKey> {
+  const { rules } = cached;
+  const out: Record<Id, MonthKey> = {};
+  if (rules.length === 0) return out;
+  const before = new Map(cached.transactions.map((t) => [t.id, t]));
+  for (const tx of local.transactions) {
+    const was = before.get(tx.id);
+    if (!was || was === tx) continue;
+    const from = countedMonth(was, rules);
+    if (from !== countedMonth(tx, rules)) out[tx.id] = from;
+  }
+  return out;
+}
+
+/**
  * The carried entries with the late changes of the queued ops: for each
  * closed month whose rows the queue changes, `lateChange` with the queue
  * minus without it, added to the month's one `lateChange` entry into the

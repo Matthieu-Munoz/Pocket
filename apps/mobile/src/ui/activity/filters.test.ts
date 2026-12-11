@@ -242,6 +242,38 @@ describe("_Ajoutée après clôture_ (wave 5d, decision 1)", () => {
     );
   });
 
+  it("an operation moved out of the closed month after its close still changed it: listed while the phone knows where it was", () => {
+    // Edited to décembre after the close, the edit still queued: the cache
+    // says it counted for novembre (LocalData.countedBefore).
+    const moved = like("6", {
+      description: "Déplacée",
+      date: d("2026-12-09"),
+      countsFor: m("2026-12"),
+      createdAt: "2026-11-20T10:00:00.000Z",
+      updatedAt: "2026-12-09T10:00:00.000Z",
+    });
+    const withMove = searchContext({
+      ...b,
+      countedBefore: { [moved.id]: m("2026-11") },
+    });
+    const f = afterCloseFilters(nov);
+    const found = filterTransactions([...all, moved], f, withMove).results.map(
+      (t) => t.id,
+    );
+    expect(found).toContain(moved.id);
+    // Without that knowledge (sent, or moved before the close) it isn't.
+    expect(
+      filterTransactions([...all, moved], f, ctx).results.map((t) => t.id),
+    ).not.toContain(moved.id);
+    expect(
+      filterTransactions(
+        [{ ...moved, updatedAt: "2026-12-01T10:00:00.000Z" }],
+        f,
+        withMove,
+      ).results,
+    ).toEqual([]);
+  });
+
   it("is a set chip like the others: it searches, counts, and clears", () => {
     const f = afterCloseFilters(nov);
     expect(isSearching(f)).toBe(true);

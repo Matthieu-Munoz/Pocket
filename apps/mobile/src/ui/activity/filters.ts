@@ -117,15 +117,23 @@ export function isSearching(f: ActivityFilters): boolean {
   return f.query.trim() !== "" || setFilterCount(f) > 0;
 }
 
-export type SearchContext = RowContext & { tags: Map<Id, Tag> };
+export type SearchContext = RowContext & {
+  tags: Map<Id, Tag>;
+  /** Rows a queued edit moved to another month: where they counted before (LocalData.countedBefore). */
+  countedBefore: Record<Id, MonthKey>;
+};
 
 export function searchContext(
-  data: Parameters<typeof rowContext>[0] & { tags: Tag[] },
+  data: Parameters<typeof rowContext>[0] & {
+    tags: Tag[];
+    countedBefore?: Record<Id, MonthKey>;
+  },
   today = data.today,
 ): SearchContext {
   return {
     ...rowContext(data, today),
     tags: new Map(data.tags.map((t) => [t.id, t])),
+    countedBefore: data.countedBefore ?? {},
   };
 }
 
@@ -201,7 +209,12 @@ function matchesChips(
       return false;
   }
   if (f.afterClose) {
-    if (countedMonth(tx, ctx.rules) !== f.afterClose.month) return false;
+    // Counted for the closed month, or moved out of it after the close (it
+    // still changed that month). The phone knows a move only while the edit
+    // is queued: the server's row keeps no earlier month.
+    const { month } = f.afterClose;
+    const moved = ctx.countedBefore[tx.id] === month;
+    if (countedMonth(tx, ctx.rules) !== month && !moved) return false;
     if (Date.parse(tx.updatedAt) <= Date.parse(f.afterClose.since))
       return false;
   }

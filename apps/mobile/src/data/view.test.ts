@@ -211,6 +211,42 @@ describe("applyQueue: transactions", () => {
     expect(view(b, q).delivery[cached.id]).toBe("queued");
   });
 
+  it("a queued edit that moves a row out of its month keeps the month it counted for (countedBefore)", () => {
+    const b = bootstrapFixture();
+    // An unplanned expense counted for novembre (added after its close).
+    const cached = byId(b.transactions, ids.transactions.horsPlanApresCloture);
+    const body = (over: Partial<Parameters<typeof upsertBody>[0]>) =>
+      upsertBody({
+        type: cached.type,
+        amount: cached.amount,
+        accountId: cached.accountId,
+        lineId: cached.lineId,
+        description: cached.description,
+        date: cached.date,
+        countsFor: cached.countsFor,
+        ...over,
+      });
+    const moved = enqueueUpsert(
+      emptyQueue(),
+      cached.id,
+      body({ date: date("2026-12-10"), countsFor: month("2026-12") }),
+      context(b),
+    );
+    expect(view(b, moved).countedBefore).toEqual({
+      [cached.id]: month("2026-11"),
+    });
+    // Edited within its month, or a new row: nothing moved.
+    const stayed = enqueueUpsert(
+      emptyQueue(),
+      cached.id,
+      body({ amount: cached.amount + 100 }),
+      context(b),
+    );
+    expect(view(b, stayed).countedBefore).toEqual({});
+    const created = enqueueUpsert(emptyQueue(), NEW, upsertBody(), context(b));
+    expect(view(b, created).countedBefore).toEqual({});
+  });
+
   it("a queued delete sets deletedAt; undo of a sent delete (restore) clears it", () => {
     const b = bootstrapFixture();
     const ctx = context(b);
