@@ -524,6 +524,29 @@ dialog::backdrop {
   }
 }
 
+/* A menu opened by a right-click (Menu's openAt) sits at the pointer: the
+   component sets left and top, kept inside the window. */
+.pocket-menu[data-at="pointer"] {
+  position-area: none;
+  inset: auto;
+  margin: 0;
+}
+
+/* The thousands separator inside running text (MoneyInText): Google Sans
+   Flex draws U+202F about 0.11em wide in proportional figures (0.126em at
+   bodySmall with its tracking), so "1 800" reads "1800". The added spacing
+   brings it to about 0.2em; the character stays U+202F (03-typography § Money). */
+.money-sep {
+  letter-spacing: 0.09em;
+}
+
+/* Result strip: a new figure or sentence fades in (spring.effects.default);
+   it never rolls (pocket-components § Result strip). */
+.pocket-strip-value {
+  animation: pocket-fade-in var(--duration-effects-default)
+    var(--easing-effects-default);
+}
+
 /*
  * Container motion (06-motion § Containers). Reduced motion is the default:
  * each container fades; movement (scale, rise, stagger) opts in under
