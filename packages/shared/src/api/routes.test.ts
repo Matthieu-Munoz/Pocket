@@ -22,6 +22,7 @@ const expected: [string, string, string][] = [
   ["potsCreate", "POST", "/api/pots"],
   ["potsPatch", "PATCH", "/api/pots/:id"],
   ["potsArchive", "POST", "/api/pots/:id/archive"],
+  ["potsUnarchive", "POST", "/api/pots/:id/unarchive"],
   // groups, lines
   ["groupsList", "GET", "/api/groups"],
   ["groupsCreate", "POST", "/api/groups"],
@@ -72,8 +73,11 @@ const expected: [string, string, string][] = [
   ["reportsGroups", "GET", "/api/reports/groups"],
   // check-in, export
   ["checkIn", "GET", "/api/check-in"],
+  ["checkInDone", "POST", "/api/check-in/done"],
   ["exportJson", "GET", "/api/export.json"],
   ["exportZip", "GET", "/api/export.zip"],
+  // app update
+  ["appRelease", "GET", "/api/app/release"],
 ];
 
 describe("apiRoutes", () => {

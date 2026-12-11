@@ -101,6 +101,17 @@ export const unplannedSummarySchema = z.object({
 });
 export type UnplannedSummary = z.infer<typeof unplannedSummarySchema>;
 
+/**
+ * Home's _Le point de la semaine_ banner (`bannerFor`'s `checkIn`): the week to
+ * review and what was spent in it, while the banner is due.
+ */
+export const checkInBannerSchema = z.object({
+  /** The week's Monday. */
+  week: isoDateSchema,
+  spent: centsSchema,
+});
+export type CheckInBanner = z.infer<typeof checkInBannerSchema>;
+
 /** GET months/:month/summary: the Home bundle. */
 export const monthSummarySchema = z.object({
   month: monthKeySchema,
@@ -118,6 +129,8 @@ export const monthSummarySchema = z.object({
   unplanned: unplannedSummarySchema,
   close: monthCloseSchema.nullable(),
   lateChange: centsSchema.nullable(),
+  /** Home's check-in banner while it is due, on any month's summary (Phase 6). */
+  checkIn: checkInBannerSchema.nullable().default(null),
 });
 export type MonthSummary = z.infer<typeof monthSummarySchema>;
 

@@ -3,6 +3,8 @@
 import {
   type Account,
   type CarriedEntry,
+  type CheckIn,
+  type ClosedMonthEdit,
   type Group,
   type Id,
   type Line,
@@ -87,6 +89,10 @@ describe("row types match the domain schemas field for field", () => {
     expectTypeOf<
       typeof s.monthCloses.$inferSelect
     >().toEqualTypeOf<MonthClose>();
+    expectTypeOf<typeof s.checkIns.$inferSelect>().toEqualTypeOf<CheckIn>();
+    expectTypeOf<
+      typeof s.closedMonthEdits.$inferSelect
+    >().toEqualTypeOf<ClosedMonthEdit>();
   });
 });
 

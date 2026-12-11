@@ -119,6 +119,8 @@ export function summaryFromInput(
     unplanned: unplannedOf(input),
     close,
     lateChange: lateChangeOf(input.carried, input.month),
+    // Home computes the check-in banner itself (Phase 6, mobile-checkin).
+    checkIn: null,
   };
 }
 

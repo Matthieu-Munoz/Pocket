@@ -168,6 +168,10 @@ async function readBundle(
           .from(carriedEntries)
           .orderBy(carriedEntries.intoMonth, carriedEntries.createdAt),
         closes: await tx.select().from(monthCloses).orderBy(monthCloses.month),
+        // Phase 6, lane api-habits: the last eight weeks' check-ins and the
+        // closed months' edit log. Empty until it lands (Phase 6 plan, K1).
+        checkIns: [],
+        closedMonthEdits: [],
       };
     },
     { isolationLevel: "repeatable read", accessMode: "read write" },

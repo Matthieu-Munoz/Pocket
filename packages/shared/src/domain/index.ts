@@ -2,6 +2,7 @@ export * from "./accounts";
 export * from "./common";
 export * from "./expense-emoji";
 export * from "./groups";
+export * from "./habits";
 export * from "./lines";
 export * from "./messages";
 export * from "./months";

@@ -3,10 +3,15 @@
 import { z } from "zod";
 import { timestampSchema } from "../domain/common";
 import { groupSchema } from "../domain/groups";
+import { checkInSchema, closedMonthEditSchema } from "../domain/habits";
 import { lineOverrideSchema, lineSchema } from "../domain/lines";
 import { carriedEntrySchema, monthCloseSchema } from "../domain/months";
 import { idSchema, isoDateSchema, monthKeySchema } from "../domain/primitives";
-import { monthStartRuleSchema, settingsSchema } from "../domain/settings";
+import {
+  monthStartRuleSchema,
+  remindersSchema,
+  settingsSchema,
+} from "../domain/settings";
 import {
   tagSchema,
   transactionSchema,
@@ -17,6 +22,7 @@ import {
   pendingTransferSchema,
 } from "../domain/transfers";
 import { accountWithBalanceSchema } from "./accounts";
+import { checkInDoneRequestSchema } from "./checkin";
 import { errorCodeSchema } from "./errors";
 import { dueSkipRequestSchema, dueValidateRequestSchema } from "./months";
 import { potWithBalanceSchema } from "./pots";
@@ -40,6 +46,10 @@ export const bootstrapResponseSchema = z.object({
   pendingTransfers: z.array(pendingTransferSchema),
   carried: z.array(carriedEntrySchema),
   closes: z.array(monthCloseSchema),
+  /** The last eight weeks' done check-ins (Phase 6). */
+  checkIns: z.array(checkInSchema).default([]),
+  /** Writes into the closed months among `months` (Phase 6). */
+  closedMonthEdits: z.array(closedMonthEditSchema).default([]),
 });
 export type BootstrapResponse = z.infer<typeof bootstrapResponseSchema>;
 
@@ -50,6 +60,8 @@ export const SYNC_OP_KINDS = [
   "due.validate",
   "due.skip",
   "transfer.done",
+  "checkIn.done",
+  "settings.reminders",
 ] as const;
 export const syncOpKindSchema = z.enum(SYNC_OP_KINDS);
 export type SyncOpKind = z.infer<typeof syncOpKindSchema>;
@@ -77,6 +89,16 @@ export const syncOpSchema = z.discriminatedUnion("kind", [
     kind: z.literal("transfer.done"),
     id: idSchema,
     body: pendingTransferDoneSchema,
+  }),
+  z.object({
+    ...op,
+    kind: z.literal("checkIn.done"),
+    body: checkInDoneRequestSchema,
+  }),
+  z.object({
+    ...op,
+    kind: z.literal("settings.reminders"),
+    body: remindersSchema.partial(),
   }),
 ]);
 export type SyncOp = z.infer<typeof syncOpSchema>;

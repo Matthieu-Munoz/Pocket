@@ -58,6 +58,8 @@ export function bootstrapFixture(): BootstrapResponse {
     pendingTransfers: W.pendingTransfers,
     carried: W.carried,
     closes: W.closes,
+    checkIns: [],
+    closedMonthEdits: [],
   };
   return structuredClone(bootstrap);
 }

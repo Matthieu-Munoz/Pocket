@@ -19,6 +19,7 @@
 import {
   ACCOUNT_KINDS,
   CARRIED_REASONS,
+  CLOSED_MONTH_EDIT_KINDS,
   type CloseEffects,
   DEFAULT_REMINDERS,
   FREQUENCIES,
@@ -120,6 +121,10 @@ export const pendingTransferKind = pgEnum(
   PENDING_TRANSFER_KINDS,
 );
 export const carriedReason = pgEnum("carried_reason", CARRIED_REASONS);
+export const closedMonthEditKind = pgEnum(
+  "closed_month_edit_kind",
+  CLOSED_MONTH_EDIT_KINDS,
+);
 
 // ---- settings and the calendar ----
 
@@ -424,6 +429,34 @@ export const monthCloses = pgTable("month_closes", {
     .default(
       sql`'{"skippedLineIds":[],"archivedLineIds":[],"archivedAccountIds":[]}'::jsonb`,
     ),
+});
+
+/**
+ * One write into a closed month (Phase 6): lets _Ajoutée après clôture_ list an
+ * operation that left the month. Written beside `carryLateChanges`; a reopen
+ * deletes the month's rows.
+ */
+export const closedMonthEdits = pgTable(
+  "closed_month_edits",
+  {
+    ...row(),
+    month: monthKey("month").notNull(),
+    /** Set null when the transaction is purged: the edit happened all the same. */
+    transactionId: ref("transaction_id").references(() => transactions.id, {
+      onDelete: "set null",
+    }),
+    kind: closedMonthEditKind("kind").notNull(),
+  },
+  (t) => [index("closed_month_edits_month_idx").on(t.month)],
+);
+
+// ---- habits ----
+
+/** A week's check-in marked done (Phase 6). One row per week, its Monday. */
+export const checkIns = pgTable("check_ins", {
+  ...row(),
+  week: isoDate("week").notNull().unique(),
+  doneAt: isoTimestamp("done_at").notNull(),
 });
 
 // ---- server-only ----

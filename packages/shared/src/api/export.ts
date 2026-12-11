@@ -4,6 +4,7 @@ import { z } from "zod";
 import { accountSchema } from "../domain/accounts";
 import { timestampSchema } from "../domain/common";
 import { groupSchema } from "../domain/groups";
+import { checkInSchema, closedMonthEditSchema } from "../domain/habits";
 import { lineOverrideSchema, lineSchema } from "../domain/lines";
 import { carriedEntrySchema, monthCloseSchema } from "../domain/months";
 import { potSchema } from "../domain/pots";
@@ -27,5 +28,8 @@ export const exportJsonSchema = z.object({
   pendingTransfers: z.array(pendingTransferSchema),
   carried: z.array(carriedEntrySchema),
   closes: z.array(monthCloseSchema),
+  /** Phase 6: done check-ins and the writes into closed months. */
+  checkIns: z.array(checkInSchema),
+  closedMonthEdits: z.array(closedMonthEditSchema),
 });
 export type ExportJson = z.infer<typeof exportJsonSchema>;

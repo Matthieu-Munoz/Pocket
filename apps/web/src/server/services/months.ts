@@ -289,6 +289,8 @@ export async function getMonthSummary(
         unplanned: unplannedOf(input),
         close,
         lateChange: lateChangeOf(input.carried, month),
+        // Phase 6, lane api-habits: the check-in banner while it is due.
+        checkIn: null,
       };
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },

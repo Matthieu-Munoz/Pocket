@@ -1,5 +1,6 @@
 export * from "./accounts";
 export * from "./ahead";
+export * from "./app";
 export * from "./checkin";
 export * from "./client";
 export * from "./close";

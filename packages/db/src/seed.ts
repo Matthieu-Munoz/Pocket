@@ -32,6 +32,8 @@ const DOMAIN_TABLES = [
   "pending_transfers",
   "carried_entries",
   "month_closes",
+  "closed_month_edits",
+  "check_ins",
   // Op ids replayed against a reseeded world must not be skipped as done.
   "sync_ops",
 ];

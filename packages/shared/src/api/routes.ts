@@ -13,6 +13,7 @@ import {
   groupPatchSchema,
   groupSchema,
 } from "../domain/groups";
+import { checkInSchema } from "../domain/habits";
 import {
   lineCreateSchema,
   lineOverridePutSchema,
@@ -39,7 +40,12 @@ import {
   aheadYearQuerySchema,
   aheadYearResponseSchema,
 } from "./ahead";
-import { checkInQuerySchema, weekReviewSchema } from "./checkin";
+import { appReleaseSchema } from "./app";
+import {
+  checkInDoneRequestSchema,
+  checkInQuerySchema,
+  weekReviewSchema,
+} from "./checkin";
 import {
   closePreviewSchema,
   closeRequestSchema,
@@ -215,6 +221,11 @@ export const apiRoutes = {
   potsArchive: route({
     method: "POST",
     path: "/api/pots/:id/archive",
+    response: potSchema,
+  }),
+  potsUnarchive: route({
+    method: "POST",
+    path: "/api/pots/:id/unarchive",
     response: potSchema,
   }),
 
@@ -466,6 +477,12 @@ export const apiRoutes = {
     query: checkInQuerySchema,
     response: weekReviewSchema,
   }),
+  checkInDone: route({
+    method: "POST",
+    path: "/api/check-in/done",
+    request: checkInDoneRequestSchema,
+    response: checkInSchema,
+  }),
   exportJson: route({
     method: "GET",
     path: "/api/export.json",
@@ -476,6 +493,13 @@ export const apiRoutes = {
     path: "/api/export.zip",
     response: z.unknown(),
     raw: true,
+  }),
+
+  // app update (Phase 6)
+  appRelease: route({
+    method: "GET",
+    path: "/api/app/release",
+    response: appReleaseSchema,
   }),
 } as const satisfies Record<string, ApiRoute>;
 

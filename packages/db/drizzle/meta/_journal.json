@@ -50,6 +50,13 @@
       "when": 1796906765298,
       "tag": "0006_close_effects_and_late_change_key",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796996244300,
+      "tag": "0007_habits",
+      "breakpoints": true
     }
   ]
 }

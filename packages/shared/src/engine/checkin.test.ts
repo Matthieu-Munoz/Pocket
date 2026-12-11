@@ -26,6 +26,18 @@ describe("check-in (Phase 6)", () => {
     "example week, with Électricité validated at 71,20 € and Téléphone 15,99 € on the 12th: Compte courant 1 395,16 € (139516)",
   );
   it.todo("assigning a line to an unplanned expense works offline");
+  it.todo(
+    "example week: monthReminder décembre, 76575 left, 3329 per day, monthEnd 2027-01-04",
+  );
+  it.todo(
+    "a week straddling décembre and janvier (with next): spending of both months, next week's due items of janvier, straddle set",
+  );
+  it.todo(
+    "the first week: firstWeek is the setup date, before-Pocket entries not listed",
+  );
+  it.todo(
+    "lateChanges lists the lateChange entries updated during the week; doneAt stays null (the caller fills it from check_ins)",
+  );
 
   it("is a stub until Phase 6", () => {
     expect(() => weekReview(input, weekOf(today), today)).toThrow(

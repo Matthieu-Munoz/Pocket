@@ -10,7 +10,7 @@ const w = exampleWorld;
 /** Empties the domain tables the world fills. */
 export async function clearWorld(db: Db): Promise<void> {
   await db.execute(
-    sql`truncate table ${schema.transactionTags}, ${schema.tags}, ${schema.pendingTransfers}, ${schema.carriedEntries}, ${schema.monthCloses}, ${schema.transactions}, ${schema.lineOverrides}, ${schema.lines}, ${schema.groups}, ${schema.pots}, ${schema.settings}, ${schema.monthStartRules}, ${schema.accounts}, ${schema.syncOps}`,
+    sql`truncate table ${schema.transactionTags}, ${schema.tags}, ${schema.pendingTransfers}, ${schema.carriedEntries}, ${schema.monthCloses}, ${schema.closedMonthEdits}, ${schema.checkIns}, ${schema.transactions}, ${schema.lineOverrides}, ${schema.lines}, ${schema.groups}, ${schema.pots}, ${schema.settings}, ${schema.monthStartRules}, ${schema.accounts}, ${schema.syncOps}`,
   );
 }
 
