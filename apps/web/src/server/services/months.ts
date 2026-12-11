@@ -41,6 +41,8 @@ import { conflict, type DbOrTx, listOrder, notFound } from "@/server/api";
 // automatic.ts reads month inputs from here too; both use the other only inside functions.
 import { ensureAutomaticLogged } from "./automatic";
 import { withPotBalances } from "./balances";
+// checkin.ts reads month inputs from here; both use the other only inside functions.
+import { checkInBannerOf } from "./checkin";
 import { requireRules } from "./settings";
 import { countedMonth, transactionsForMonths } from "./transactions";
 
@@ -261,12 +263,15 @@ function unplannedOf(input: MonthInput): UnplannedSummary {
 /**
  * GET months/:month/summary: the Home bundle. 404 for a month before the
  * first budget month; 409 `setupNotStarted` before setup's start day. Read
- * in one snapshot, so the figures agree with each other.
+ * in one snapshot, so the figures agree with each other. With `now` (the
+ * route, Home), `checkIn` is the check-in banner while it is due (Phase 6);
+ * without, null.
  */
 export async function getMonthSummary(
   db: Db,
   month: MonthKey,
   today: IsoDate,
+  opts: { now?: Date } = {},
 ): Promise<MonthSummary> {
   // Automatic entries due by today first, so the figures count them as logged.
   await ensureAutomaticLogged(db, today);
@@ -289,8 +294,9 @@ export async function getMonthSummary(
         unplanned: unplannedOf(input),
         close,
         lateChange: lateChangeOf(input.carried, month),
-        // Phase 6, lane api-habits: the check-in banner while it is due.
-        checkIn: null,
+        checkIn: opts.now
+          ? await checkInBannerOf(tx, rules, today, opts.now)
+          : null,
       };
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },

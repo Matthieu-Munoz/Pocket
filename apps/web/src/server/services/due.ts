@@ -47,6 +47,7 @@ import {
   validate,
 } from "@/server/api";
 import { carryLateChanges } from "./close";
+import { logClosedMonthEdits } from "./closed-month-edits";
 import { refuseClosedMonth } from "./months";
 import { requireRules } from "./settings";
 import { getTransaction, lockPots, planBillFromPot } from "./transactions";
@@ -159,6 +160,9 @@ export async function putDueValidation(
       if (row) {
         await payment.apply();
         await carryLateChanges(tx, [body.month], opts.today);
+        await logClosedMonthEdits(tx, id, [
+          { month: body.month, kind: "added" },
+        ]);
       }
       // Created by a concurrent identical request: answer that row.
       const transaction = row

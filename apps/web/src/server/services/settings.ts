@@ -14,6 +14,8 @@ import {
   type IsoDate,
   type MonthStartRule,
   monthOf,
+  type Reminders,
+  remindersSchema,
   type Settings,
   type SettingsResponse,
   settingsPatchSchema,
@@ -121,6 +123,40 @@ export async function patchSettings(
 }
 
 /**
+ * Sync kind `settings.reminders` (Phase 6): the fields given replace the
+ * stored ones, the rest stay; the settings row is locked, so queued changes
+ * land in the order they arrive (last write wins).
+ */
+export async function patchReminders(
+  db: DbOrTx,
+  input: Partial<Reminders>,
+): Promise<Reminders> {
+  const patch = validate(remindersSchema.partial(), input);
+  const current = await ensureSettings(db);
+  const [locked] = await db
+    .select({ reminders: settings.reminders })
+    .from(settings)
+    .where(sql`${settings.id} = ${current.id}`)
+    .for("update");
+  const reminders = { ...(locked?.reminders ?? current.reminders), ...patch };
+  await db
+    .update(settings)
+    .set({ reminders })
+    .where(sql`${settings.id} = ${current.id}`);
+  return reminders;
+}
+
+/**
+ * The rules without one that repeats the day of the rule before it (a change
+ * back to the current day before it applies): the first rule always stays.
+ */
+function withoutRepeats(rules: MonthStartRule[]): MonthStartRule[] {
+  return rules.filter(
+    (rule, i) => i === 0 || rules[i - 1]?.startDay !== rule.startDay,
+  );
+}
+
+/**
  * Sets the day budget months start on. During setup, replaces every rule with
  * one starting at the budget month `today` falls in under the new day (step 1
  * can be redone). After setup, the change takes effect from the month after
@@ -150,7 +186,7 @@ export async function setStartDay(
             startDay: day,
           },
         ]
-      : changeStartDay(stored, today, day);
+      : withoutRepeats(changeStartDay(stored, today, day));
 
     const keep = rules.map((r) => r.fromMonth);
     await tx.delete(monthStartRules).where(

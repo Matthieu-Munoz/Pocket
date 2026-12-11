@@ -1,0 +1,145 @@
+// GET check-in on the seed, with the real engine (Phase 6 plan, Task A1;
+// Review Focus 2): the design's example week (weekly-check-in.md § The
+// example), to the cent, equal to Task E1's figures. The test adds what the
+// example adds to the fixture: Courses 12,50 € on Friday 11 (meal-voucher
+// card), a _Boulangerie_ 4,20 € on Saturday 12 in Espèces, Électricité
+// validated at 71,20 €; Téléphone 15,99 € on the 12th is automatic.
+import { createTestDb, type TestDb } from "@pocket/db/testing";
+import {
+  type Cents,
+  type IsoDate,
+  type MonthKey,
+  newId,
+  type TransactionUpsert,
+} from "@pocket/shared";
+import { exampleIds } from "@pocket/shared/fixtures/example-world";
+import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { insertBaselineWorld } from "./baseline.fixture";
+import { getCheckIn, markCheckInDone } from "./checkin";
+import { validateDue } from "./due";
+import { getMonthSummary } from "./months";
+import { upsertTransaction } from "./transactions";
+
+const A = exampleIds.accounts;
+const L = exampleIds.lines;
+const T = exampleIds.transactions;
+const today = "2026-12-13" as IsoDate;
+
+let t: TestDb;
+
+beforeAll(async () => {
+  t = await createTestDb();
+});
+afterAll(async () => {
+  await t?.drop();
+});
+
+const expense = (fields: Partial<TransactionUpsert>): TransactionUpsert => ({
+  type: "expense",
+  amount: 0 as Cents,
+  date: today,
+  countsFor: null,
+  accountId: A.compteCourant,
+  potId: null,
+  toAccountId: null,
+  toPotId: null,
+  lineId: null,
+  description: null,
+  name: null,
+  emoji: null,
+  paidFromPotId: null,
+  tags: [],
+  ...fields,
+});
+
+const boulangerie = newId();
+
+beforeEach(async () => {
+  await insertBaselineWorld(t.db);
+  await validateDue(
+    t.db,
+    {
+      lineId: L.electricite,
+      month: "2026-12" as MonthKey,
+      amount: 7120 as Cents,
+      date: "2026-12-10" as IsoDate,
+      accountId: A.compteCourant,
+      transactionId: newId(),
+    },
+    { today },
+  );
+  await upsertTransaction(
+    t.db,
+    newId(),
+    expense({
+      amount: 1250 as Cents,
+      date: "2026-12-11" as IsoDate,
+      accountId: A.carteTitresRestaurant,
+      lineId: L.courses,
+    }),
+    { today },
+  );
+  await upsertTransaction(
+    t.db,
+    boulangerie,
+    expense({
+      amount: 420 as Cents,
+      date: "2026-12-12" as IsoDate,
+      accountId: A.especes,
+      name: "Boulangerie",
+    }),
+    { today },
+  );
+});
+
+// on after engine-checkin merges
+it.skip("the example week: 189,00 €, Courses 34,50 € sur 35 €, two hors plan, next week, the balance, the month", async () => {
+  const review = await getCheckIn(t.db, { week: today }, { today });
+  expect(review.week).toEqual({ start: "2026-12-07", end: "2026-12-13" });
+  expect(review.spent).toBe(18900);
+  expect(review.weeklyLines).toEqual([
+    { lineId: L.courses, planned: 3500, spent: 3450 },
+  ]);
+  expect(review.unplanned.map((tx) => [tx.id, tx.amount, tx.date])).toEqual([
+    [T.pharmacie, 740, "2026-12-09"],
+    [boulangerie, 420, "2026-12-12"],
+  ]);
+  expect(
+    review.dueNextWeek.map((d) => [
+      d.lineId,
+      d.planned,
+      d.dueDate,
+      d.automatic,
+    ]),
+  ).toEqual([
+    [L.netflix, 1349, "2026-12-15", true],
+    [L.pretEtudiant, 9500, "2026-12-15", true],
+  ]);
+  expect(review.balanceCheck).toEqual({
+    accountId: A.compteCourant,
+    balance: 139516,
+  });
+  expect(review.monthReminder).toEqual({
+    month: "2026-12",
+    leftToSpend: 76575,
+    perDay: 3329,
+    monthEnd: "2027-01-04",
+  });
+  expect(review.straddle).toBeNull();
+  expect(review.firstWeek).toBeNull();
+  expect(review.doneAt).toBeNull();
+});
+
+// on after engine-checkin merges
+it.skip("Home's banner on Sunday 19:05 carries the week's 189,00 €; gone once done", async () => {
+  const now = new Date("2026-12-13T18:05:00.000Z");
+  const summary = await getMonthSummary(t.db, "2026-12" as MonthKey, today, {
+    now,
+  });
+  expect(summary.checkIn).toEqual({ week: "2026-12-07", spent: 18900 });
+  await markCheckInDone(t.db, { week: today }, { now });
+  const after = await getMonthSummary(t.db, "2026-12" as MonthKey, today, {
+    now,
+  });
+  expect(after.checkIn).toBeNull();
+});
