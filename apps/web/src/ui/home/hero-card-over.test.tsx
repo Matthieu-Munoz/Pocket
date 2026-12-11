@@ -71,6 +71,67 @@ describe("HeroCard, negative", () => {
   });
 });
 
+// Audit round, lane web-months, Task WM2 (M1): the negative hero names its
+// biggest contributor, and that part is a link to Activity on it. The seed
+// with a 900 € expense outside the plan on 10 December (home.md § States).
+describe("HeroCard, negative, its biggest contributor named (M1)", () => {
+  const href =
+    "/activity?month=2026-12&from=2026-12-05&to=2027-01-04&unplanned=1";
+  const named: HeroView = {
+    ...negative,
+    amount: -11435,
+    text: `−114,35${NB}€`,
+    sentence: `114,35${NB}€ de plus que le plan ce mois-ci, dont 942,50${NB}€ hors plan.`,
+    shortfall: 11435,
+    contributor: {
+      target: "unplanned",
+      lead: `114,35${NB}€ de plus que le plan ce mois-ci, `,
+      text: `dont 942,50${NB}€ hors plan`,
+      spoken: "dont 942 euros 50 hors plan",
+    },
+  };
+  const card = renderToStaticMarkup(
+    <HeroCard
+      view={named}
+      breakdown={null}
+      month={"2026-12" as MonthKey}
+      announcement=""
+      onMove={() => {}}
+      contributorHref={href}
+    />,
+  )
+    .replaceAll("<!-- -->", "")
+    .replace(/[  ]/g, " ");
+
+  it("the sentence leads, then the named part as a link in onBrand, underlined", () => {
+    expect(card).toMatch(
+      /<p class="mt-5 text-body-large font-semibold text-on-brand">114,35 € de plus que le plan ce mois-ci, <a class="[^"]*text-on-brand[^"]*underline[^"]*" href="\/activity\?month=2026-12&amp;from=2026-12-05&amp;to=2027-01-04&amp;unplanned=1">/,
+    );
+    expect(card).toMatch(/<\/a>\.<\/p>/);
+  });
+
+  it("the link is its own focus stop, spoken as the shared words say", () => {
+    expect(card).toMatch(
+      /<a [^>]*><span aria-hidden="true">dont 942,50 € hors plan<\/span><span class="sr-only">dont 942 euros 50 hors plan<\/span><\/a>/,
+    );
+  });
+
+  it("without a contributor, or without its link, the sentence is plain", () => {
+    expect(html(negative)).not.toContain("<a ");
+    const unlinked = renderToStaticMarkup(
+      <HeroCard
+        view={named}
+        breakdown={null}
+        month={"2026-12" as MonthKey}
+        announcement=""
+        onMove={() => {}}
+      />,
+    ).replaceAll("<!-- -->", "");
+    expect(unlinked).not.toContain("<a ");
+    expect(unlinked).toContain("hors plan.</p>");
+  });
+});
+
 describe("HeroCard, zero and positive", () => {
   it("zero keeps its sentence in brandPencil, no hatch", () => {
     const card = html({

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { GROUP_COLOR_CLASSES } from "@/ui/plan/group-style";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { HIGHLIGHTED } from "@/ui/pocket/month-parts";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -19,19 +20,15 @@ import {
 import {
   type GroupBar,
   type GroupsReportView,
+  MONTHLY_COLUMNS,
   type MonthlyReportView,
   REPORTS_COPY,
   type ReportBar,
+  type ReportRow,
   SERIES,
+  SERIES_LOOK as SERIES_FILL,
   type Series,
 } from "./reports-view";
-
-/** 08-data-viz § Series colors: Entrées primary, Dépenses secondary, Épargné Mimosa accent. */
-const SERIES_FILL: Record<Series, string> = {
-  income: "bg-primary",
-  spending: "bg-secondary",
-  saved: "bg-group-mimosa-accent",
-};
 
 const SERIES_LABEL: Record<Series, string> = {
   income: REPORTS_COPY.income,
@@ -220,16 +217,16 @@ function MonthlyRows({ view }: { view: MonthlyReportView }) {
   const bars = new Map(view.months.map((m) => [m.month, m.bars]));
   const label = "text-label-medium text-on-surface-variant";
   const amount =
-    "inline-flex items-center gap-1 text-amount-small num-ink text-ink whitespace-nowrap";
+    "inline-flex items-center gap-1 num-ink text-ink whitespace-nowrap";
   return (
     <ul className="flex flex-col medium:hidden">
       {view.rows.map((r) => {
-        const figures = [
-          [REPORTS_COPY.income, r.income, null],
-          [REPORTS_COPY.spending, r.spending, null],
-          [REPORTS_COPY.saved, r.saved, null],
-          [REPORTS_COPY.leftover, r.leftover, r.lateChange],
-        ] as const;
+        // The answer first, heavier (R1), in the table's order.
+        const figures = MONTHLY_COLUMNS.map((c) => ({
+          ...c,
+          value: r[c.key],
+          note: c.key === "leftover" ? r.lateChange : null,
+        }));
         return (
           <li
             key={r.monthKey}
@@ -247,13 +244,13 @@ function MonthlyRows({ view }: { view: MonthlyReportView }) {
               <InlineBars bars={bars.get(r.monthKey) ?? []} />
             </span>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-              {figures.map(([name, value, note]) =>
-                value === null ? null : (
-                  <div key={name} className="flex flex-col">
-                    <dt className={label}>{name}</dt>
-                    <dd className={amount}>
-                      {value}
-                      {note ? <LateChange note={note} /> : null}
+              {figures.map((f) =>
+                f.value === null ? null : (
+                  <div key={f.key} className="flex flex-col">
+                    <dt className={label}>{f.label}</dt>
+                    <dd className={cx(amount, f.strong ? STRONG : WEAK)}>
+                      {f.value}
+                      {f.note ? <LateChange note={f.note} /> : null}
                     </dd>
                   </div>
                 ),
@@ -266,12 +263,47 @@ function MonthlyRows({ view }: { view: MonthlyReportView }) {
   );
 }
 
-/** Report 1's table: medium and up, under the chart, the accessible source. */
+/** _Épargné_ and _Reste du mois_: `amount.body` at weight 600 (R1). */
+const STRONG = "text-amount-body font-semibold";
+/** _Entrées_ and _Dépenses_: the usual weight. */
+const WEAK = "text-amount-small";
+
+/** A month's figure in the table: _Reste du mois_ carries its late change. */
+function MonthlyCell({
+  row,
+  column,
+}: {
+  row: ReportRow;
+  column: (typeof MONTHLY_COLUMNS)[number];
+}) {
+  const value = row[column.key];
+  return (
+    <td
+      className={cx(
+        "px-1 py-2 expanded:px-2 text-end num-ink text-ink whitespace-nowrap",
+        column.strong ? STRONG : WEAK,
+      )}
+    >
+      {column.key === "leftover" ? (
+        <span className="inline-flex items-center gap-1">
+          {value ?? ""}
+          {row.lateChange ? <LateChange note={row.lateChange} /> : null}
+        </span>
+      ) : (
+        value
+      )}
+    </td>
+  );
+}
+
+/**
+ * Report 1's table: medium and up, under the chart, the accessible source.
+ * At medium's narrowest (600px) the heavier first two columns (R1) leave
+ * the cells 4px of padding a side, so the table still fits whole.
+ */
 function MonthlyTable({ view }: { view: MonthlyReportView }) {
   const head =
-    "px-2 py-2 text-end text-label-large font-medium text-on-surface-variant";
-  const cellCls =
-    "px-2 py-2 text-end text-amount-small num-ink text-ink whitespace-nowrap";
+    "px-1 py-2 expanded:px-2 text-end text-label-large font-medium text-on-surface-variant";
   return (
     <div className="hidden medium:block">
       <table className="w-full border-collapse text-body-medium">
@@ -284,18 +316,11 @@ function MonthlyTable({ view }: { view: MonthlyReportView }) {
             >
               {REPORTS_COPY.month}
             </th>
-            <th scope="col" className={head}>
-              {REPORTS_COPY.income}
-            </th>
-            <th scope="col" className={head}>
-              {REPORTS_COPY.spending}
-            </th>
-            <th scope="col" className={head}>
-              {REPORTS_COPY.saved}
-            </th>
-            <th scope="col" className={head}>
-              {REPORTS_COPY.leftover}
-            </th>
+            {MONTHLY_COLUMNS.map((c) => (
+              <th key={c.key} scope="col" className={head}>
+                {c.label}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -303,7 +328,7 @@ function MonthlyTable({ view }: { view: MonthlyReportView }) {
             <tr key={r.monthKey} className="border-b border-outline-variant/60">
               <th
                 scope="row"
-                className="sticky start-0 z-10 bg-surface px-2 py-2 text-start font-normal text-on-surface"
+                className="sticky start-0 z-10 bg-surface px-1 py-2 expanded:px-2 text-start font-normal text-on-surface"
               >
                 {r.month}
                 {r.current ? (
@@ -312,15 +337,9 @@ function MonthlyTable({ view }: { view: MonthlyReportView }) {
                   </span>
                 ) : null}
               </th>
-              <td className={cellCls}>{r.income}</td>
-              <td className={cellCls}>{r.spending}</td>
-              <td className={cellCls}>{r.saved}</td>
-              <td className={cellCls}>
-                <span className="inline-flex items-center gap-1">
-                  {r.leftover ?? ""}
-                  {r.lateChange ? <LateChange note={r.lateChange} /> : null}
-                </span>
-              </td>
+              {MONTHLY_COLUMNS.map((c) => (
+                <MonthlyCell key={c.key} row={r} column={c} />
+              ))}
             </tr>
           ))}
         </tbody>
@@ -446,7 +465,7 @@ function GroupBarRow({ bar }: { bar: GroupBar }) {
           ) : null}
           {bar.over ? (
             <span className="w-full text-body-small text-on-surface-variant">
-              {bar.over}
+              <MoneyInText text={bar.over} />
             </span>
           ) : null}
         </span>
@@ -500,7 +519,7 @@ export function GroupsReport({
       </ul>
       <p className="text-body-medium text-on-surface">
         <span className="me-2 text-title-small">{REPORTS_COPY.total}</span>
-        {view.total}
+        <MoneyInText text={view.total} />
       </p>
     </section>
   );

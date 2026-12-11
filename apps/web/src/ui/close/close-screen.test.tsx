@@ -40,7 +40,9 @@ const voyage: ClosePot = {
   available: 167360 as Cents,
   targetAmount: 300000 as Cents,
 };
-const plain = (html: string) => html.replace(/[  ]/g, " ");
+/** Plain spaces, and no text-node markers (MoneyInText cuts text around its amounts). */
+const plain = (html: string) =>
+  html.replace(/[  ]/g, " ").replaceAll("<!-- -->", "");
 
 function openData(
   resolved: boolean,
@@ -88,10 +90,63 @@ describe("closing novembre on the web (month-close.md § Web layout)", () => {
     expect(html).toContain("Clôture de novembre");
     expect(html).toContain("5 nov. → 4 déc.");
     expect(html).toContain("Étape 1 sur 3 : </span>Toujours à valider");
-    expect(html).toContain("Ces éléments comptent encore au montant prévu.");
+    // One sentence, what closing does to them (C5); no second line under Continuer.
+    expect(html).toContain(
+      "Pas encore confirmé. Si tu clôtures sans le valider, il compte pour 0 €.",
+    );
+    expect(html).not.toContain("Ces éléments comptent encore");
+    expect(html).not.toContain("ne sera pas compté");
     expect(html).toContain("Électricité");
     expect(html).toContain("Pas ce mois-ci");
     expect(html).toContain("Étape 3 sur 3 : </span>Reste du mois");
+  });
+
+  it("step 2 keeps the item left à valider as a row of its kind: Pas ce mois-ci, 0 €, 68 € d’habitude (C3)", () => {
+    const html = render(<CloseScreen data={openData(false)} />);
+    expect(html).toMatch(
+      /Électricité<\/a><\/th><td[^>]*>0,00 €<\/td><td[^>]*>(<[^>]*>)*prévu (<[^>]*>)*0 €/,
+    );
+    expect(html).toMatch(
+      /Pas ce mois-ci · <span class="text-pencil"><span class="num-pencil">68 €<\/span> d’habitude/,
+    );
+  });
+
+  it("the table ends with its equation on the Réel column, read as one list (C3)", () => {
+    const html = render(<CloseScreen data={openData(true)} />);
+    const equation = html.slice(html.indexOf('<tbody aria-hidden="true"'));
+    for (const [label, amount] of [
+      ["Revenus", "2 580,00 €"],
+      ["Charges", "− 1 191,68 €"],
+      ["Dépenses courantes", "− 390,70 €"],
+      ["Épargne", "− 329,17 €"],
+      ["Hors plan", "− 512,05 €"],
+      ["Reporté sur décembre", "− 30,00 €"],
+    ]) {
+      expect(equation).toMatch(
+        new RegExp(
+          `>${label}</td><td[^>]*text-amount-body[^>]*>${amount}</td>`,
+        ),
+      );
+    }
+    // The result after a rule (outlineVariant), weight 600.
+    expect(equation).toMatch(
+      /<tr class="[^"]*border-outline-variant[^"]*"><td[^>]*font-semibold[^>]*>Reste du mois<\/td><td[^>]*font-semibold[^>]*>126,40 €<\/td>/,
+    );
+    expect(html).toContain(
+      '<p class="sr-only">Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.</p>',
+    );
+    // Hors plan reads like the kinds: rien de prévu in the Prévu column.
+    expect(html).toMatch(/text-pencil">rien de prévu<\/span>/);
+  });
+
+  it("step 3 says Reste du mois once: the step's heading is the figure's label (C7)", () => {
+    const html = render(<CloseScreen data={openData(true)} />);
+    const step3 = html.slice(html.indexOf('id="close-leftover"') - 200);
+    expect(step3).toMatch(
+      /<h2 id="close-leftover"[^>]*class="[^"]*text-label-large[^"]*"[^>]*><span class="sr-only">Étape 2 sur 2 : <\/span>Reste du mois<\/h2>/,
+    );
+    expect(step3.match(/>Reste du mois</g)).toHaveLength(1);
+    expect(step3).toMatch(/text-amount-display[^>]*>126,40 €/);
   });
 
   it("validated: two steps, the table, the leftover and its explanation, no option chosen", () => {
@@ -187,22 +242,44 @@ describe("a closed month's summary (month-close.md § Closed month summary)", ()
     expect(html).toContain("Mis dans la poche Voyage");
     expect(html).toContain("126,40 €");
     expect(html).toContain(">Différence</th>");
+    // The equation ends the summary's table too.
+    expect(html).toMatch(/>Reste du mois<\/td><td[^>]*>126,40 €<\/td>/);
     expect(html).toContain('aria-label="Plus d’actions pour novembre"');
     // The late change opens Activity on what changed (wave 5d, decision 1).
     expect(html).toContain('href="/activity?month=2026-11&amp;afterClose=1"');
   });
 
-  it("compact: the difference under the line's name, no Différence column (Close line row)", () => {
+  it("the summary leads with step 3's block: Reste du mois in amount.display, then where it went (C1)", () => {
     const html = render(<ClosedSummary data={data(NOV)} />);
+    expect(html).toMatch(
+      /<span aria-hidden="true" class="text-label-large text-on-surface-variant">Reste du mois<\/span><span aria-hidden="true" class="text-amount-display num-ink text-ink">126,40 €<\/span><span class="sr-only">Reste du mois de novembre : 126 euros 40.<\/span><\/p><p class="text-body-medium text-on-surface-variant">Mis dans la poche Voyage<\/p>/,
+    );
+    expect(html).not.toContain("text-amount-title");
+  });
+
+  it("compact: Android's stacked rows, prévu 68 € then the words, no columns (C4, Close line row)", () => {
+    const html = render(<ClosedSummary data={data(NOV)} />);
+    // Below 600 px the table, its row groups and rows stack; no headers.
+    expect(html).toMatch(/<table[^>]*class="[^"]*max-medium:block/);
+    expect(html).toMatch(/<thead class="max-medium:hidden">/);
+    expect(html).toMatch(
+      /<tr class="[^"]*max-medium:flex[^"]*max-medium:flex-wrap/,
+    );
+    // Électricité: its name and real amount, then prévu 68 € +3,20 € and
+    // the words on a line of their own, compact only.
+    expect(html).toMatch(
+      /Électricité<\/a><\/th><td[^>]*>71,20 €<\/td><td class="[^"]*max-medium:basis-full[^"]*">(<[^>]*>)*prévu (<[^>]*>)*68 €(.(?!<\/td>))*<span class="[^"]*medium:hidden[^"]*">(<[^>]*>)*3,20 € de plus que prévu/,
+    );
+    // From medium, the words in their own column.
     expect(html).toMatch(
       /<th scope="col" class="[^"]*max-medium:hidden[^"]*">Différence<\/th>/,
     );
-    // Under Électricité's name, compact only; its own column from medium.
-    expect(html).toMatch(
-      /Électricité<\/a><span class="[^"]*medium:hidden[^"]*">(<[^>]*>)*3,20 € de plus que prévu/,
-    );
     expect(html).toMatch(
       /<td class="[^"]*max-medium:hidden[^"]*">(<[^>]*>)*3,20 € de plus que prévu/,
+    );
+    // Hors plan: rien de prévu · 6 dépenses under its name, compact.
+    expect(html).toMatch(
+      /rien de prévu<\/span><span class="[^"]*medium:hidden[^"]*"> · 6 dépenses<\/span>/,
     );
   });
 

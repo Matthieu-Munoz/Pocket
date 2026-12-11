@@ -36,8 +36,8 @@ async function settle(page: Page) {
   await page.waitForTimeout(300);
 }
 
-async function shoot(page: Page, name: string) {
-  const dir = shotsDir("p3-web-home");
+async function shoot(page: Page, name: string, folder = "p3-web-home") {
+  const dir = shotsDir(folder);
   if (!dir) return skipShots(page, { width: 1280, height: 900 });
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -865,6 +865,60 @@ test("zero and negative", async ({ page }) => {
     await expect(take.first()).toBeVisible();
     await expectAccessible(page, "Home, negative");
     await shoot(page, "negative");
+  } finally {
+    await db.execute(
+      sql`delete from transaction_tags where transaction_id = ${id}`,
+    );
+    await db.execute(sql`delete from transactions where id = ${id}`);
+    await db.$client.end();
+  }
+});
+
+// Audit round, lane web-months, Task WM2 (M1): the negative hero names its
+// biggest contributor, and that part opens Activity on it (home.md § States,
+// Negative; the round's seed figures).
+test("negative: the hero names hors plan and links to it", async ({ page }) => {
+  const db = createDb(String(process.env.DATABASE_URL));
+  const id = "0000e2e0-0000-4000-8000-000000000002";
+  const { accounts } = (await (
+    await page.request.get("/api/accounts")
+  ).json()) as { accounts: { id: string; kind: string }[] };
+  const account = accounts.find((a) => a.kind === "current") ?? accounts[0];
+  try {
+    // 900 € outside the plan on 10 December: hors plan totals 942,50 €.
+    const put = await page.request.put(`/api/transactions/${id}`, {
+      data: {
+        type: "expense",
+        amount: 90000,
+        date: "2026-12-10",
+        accountId: account?.id,
+        description: "Imprévu",
+      },
+    });
+    expect(put.ok(), await put.text()).toBe(true);
+    await page.goto("/");
+    await expectHero(page, "114,35 €");
+    const card = hero(page);
+    // The drawn words (the link's spoken words follow them in the text).
+    await expect(
+      card.locator("p", { hasText: "de plus que le plan ce mois-ci" }),
+    ).toContainText(
+      "114,35 € de plus que le plan ce mois-ci, dont 942,50 € hors plan",
+    );
+    // The named part: its own focus stop, spoken as the shared words say.
+    const link = card.getByRole("link", {
+      name: "dont 942 euros 50 hors plan",
+    });
+    await expect(link).toBeVisible();
+    await expect(link.locator('[aria-hidden="true"]')).toHaveText(
+      "dont 942,50 € hors plan",
+    );
+    await expectAccessible(page, "Home, negative with its cause");
+    await shoot(page, "home-negative", "audit-web-months");
+    await link.click();
+    await expect(page).toHaveURL(
+      "/activity?month=2026-12&from=2026-12-05&to=2027-01-04&unplanned=1",
+    );
   } finally {
     await db.execute(
       sql`delete from transaction_tags where transaction_id = ${id}`,

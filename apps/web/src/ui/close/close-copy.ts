@@ -8,7 +8,6 @@ import {
   capitalize,
   type MonthKey,
   monthName,
-  remainingNotCounted,
 } from "@pocket/shared";
 
 /** The close's labels: the shared `CLOSE_COPY`, under the web's older name. */
@@ -39,5 +38,8 @@ export function summaryTitle(month: MonthKey): string {
   return capitalize(monthWord(month));
 }
 
-/** _Les 2 éléments restants ne seront pas comptés._; one: _Le dernier élément restant ne sera pas compté._ */
-export { remainingNotCounted };
+/**
+ * _Hors plan_'s plan in the table (09-content § Screen copy: _rien de
+ * prévu_, month close; C3), where a line has its planned figure.
+ */
+export const NOTHING_PLANNED = "rien de prévu";

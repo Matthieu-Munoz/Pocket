@@ -1,4 +1,6 @@
 import {
+  automaticToLog,
+  buildMonthInput,
   type Cents,
   closePreview,
   closeSnapshot,
@@ -19,6 +21,7 @@ import { describe, expect, it } from "vitest";
 import {
   inputOf,
   NOV,
+  tx,
   worldWithNovembre,
 } from "../../../../../packages/shared/src/engine/close.testkit";
 import {
@@ -34,8 +37,8 @@ import {
   keptOrSentText,
   lateChangeHref,
   leftoverChoiceView,
+  openSkipped,
   potsLastUsedFirst,
-  remainingNotCounted,
   reopenedHref,
   returnAfterClose,
   stepsOf,
@@ -84,9 +87,11 @@ describe("the close table (month-close.md § Web layout, Close line row)", () =>
       ["Dépenses courantes", "390,70 €", "475 €", 3],
       ["Épargne", "329,17 €", "329,17 €", 3],
     ]);
+    // Hors plan reads like the kinds (C3): rien de prévu where a plan goes.
     expect(s(table.unplanned)).toEqual({
       label: "Hors plan",
       real: "512,05 €",
+      planned: "rien de prévu",
       meta: "6 dépenses",
     });
   });
@@ -538,13 +543,163 @@ describe("the late change's link (wave 5d, decision 1)", () => {
   });
 });
 
-describe("remainingNotCounted on the web", () => {
-  it("reads the shared wording, the singular too", () => {
-    expect(remainingNotCounted(1)).toBe(
-      "Le dernier élément restant ne sera pas compté.",
-    );
-    expect(remainingNotCounted(2)).toBe(
-      "Les 2 éléments restants ne seront pas comptés.",
+// Audit round, lane web-months, Task WM1: the table ends with its equation
+// and keeps the items skipped at close as rows of their kind (C3, C5).
+// Figures from the round's Review Focus 2.
+describe("the close's equation (month-close.md § Step 2, § Web layout)", () => {
+  it("novembre: 2 580 − 1 191,68 − 390,70 − 329,17 − 512,05 − 30 = 126,40 €, in the Réel column", () => {
+    const { equation } = closeTable(closeSnapshot(preview), lines, NOV);
+    expect(s(equation.rows)).toEqual([
+      { label: "Revenus", amount: "2 580,00 €", result: false },
+      { label: "Charges", amount: "− 1 191,68 €", result: false },
+      { label: "Dépenses courantes", amount: "− 390,70 €", result: false },
+      { label: "Épargne", amount: "− 329,17 €", result: false },
+      { label: "Hors plan", amount: "− 512,05 €", result: false },
+      { label: "Reporté sur décembre", amount: "− 30,00 €", result: false },
+      { label: "Reste du mois", amount: "126,40 €", result: true },
+    ]);
+    expect(equation.spoken).toBe(
+      "Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
     );
   });
+
+  it("the seed's closed novembre adds up the same, and lists no skipped row", () => {
+    const novembre = exampleWorld.closes.find(
+      (c) => c.month === NOV,
+    ) as MonthClose;
+    const t = closeTable(novembre.snapshot, lines, NOV, novembre.effects);
+    expect(s(t.equation.rows.at(-1))).toEqual({
+      label: "Reste du mois",
+      amount: "126,40 €",
+      result: true,
+    });
+    expect(t.kinds.flatMap((k) => k.shown).some((r) => r.skipped)).toBe(false);
+  });
+
+  it("décembre on 6 January: + 18 € carried from novembre, the two items skipped at 0 €, 777,82 €", () => {
+    const dec = decembreOn6January();
+    const t = closeTable(closeSnapshot(dec), lines, DEC, skippedOf(dec));
+    expect(s(t.equation.rows)).toEqual([
+      { label: "Revenus", amount: "2 580,00 €", result: false },
+      { label: "Reporté de novembre", amount: "+ 18,00 €", result: false },
+      { label: "Charges", amount: "− 1 120,48 €", result: false },
+      { label: "Dépenses courantes", amount: "− 252,20 €", result: false },
+      { label: "Épargne", amount: "− 300,00 €", result: false },
+      { label: "Hors plan", amount: "− 42,50 €", result: false },
+      { label: "Reporté sur janvier", amount: "− 105,00 €", result: false },
+      { label: "Reste du mois", amount: "777,82 €", result: true },
+    ]);
+    expect(t.equation.spoken).toContain(
+      ", plus reporté de novembre 18 euros, ",
+    );
+    const skipped = t.kinds.flatMap((k) =>
+      k.shown
+        .filter((r) => r.skipped)
+        .map((r) => [
+          k.label,
+          r.name,
+          r.real,
+          r.planned,
+          r.difference,
+          r.usual,
+        ]),
+    );
+    expect(s(skipped)).toEqual([
+      [
+        "Charges",
+        "Électricité",
+        "0,00 €",
+        "0 €",
+        "Pas ce mois-ci",
+        "68 € d’habitude",
+      ],
+      [
+        "Épargne",
+        "Provision assurance auto",
+        "0,00 €",
+        "0 €",
+        "Pas ce mois-ci",
+        "29,17 € d’habitude",
+      ],
+    ]);
+    // Always shown, never folded under Toutes les lignes; no tag, no overspend.
+    expect(
+      t.kinds.flatMap((k) => k.hidden).some((r) => r.name === "Électricité"),
+    ).toBe(false);
+    const elec = t.kinds
+      .flatMap((k) => k.shown)
+      .find((r) => r.name === "Électricité");
+    expect(elec?.overTag).toBeNull();
+    expect(elec?.over).toBe(false);
+    expect(elec?.icon).toBeNull();
+  });
+
+  it("a skipped line keeps the usual amount its own override set (effects.replacedOverrides)", () => {
+    const dec = decembreOn6January();
+    const t = closeTable(closeSnapshot(dec), lines, DEC, {
+      skippedLineIds: [L.electricite as Id],
+      replacedOverrides: [
+        { lineId: L.electricite as Id, amount: 7500 as Cents },
+      ],
+    });
+    const elec = t.kinds
+      .flatMap((k) => k.shown)
+      .find((r) => r.name === "Électricité");
+    expect(s(elec?.usual)).toBe("75 € d’habitude");
+    // Not skipped: a plain row.
+    const provision = t.kinds
+      .flatMap((k) => [...k.shown, ...k.hidden])
+      .find((r) => r.name === "Provision assurance auto");
+    expect(provision?.skipped).toBe(false);
+    expect(provision?.usual).toBeNull();
+  });
+
+  it("an open month skips what is still à valider, at the month's plan", () => {
+    const dec = decembreOn6January();
+    expect(s(openSkipped(dec))).toEqual(s(skippedOf(dec)));
+    expect(openSkipped(dec).skippedLineIds).toEqual([
+      L.electricite,
+      L.provision,
+    ]);
+  });
 });
+
+const DEC = "2026-12" as MonthKey;
+
+/**
+ * Décembre's close opened on 6 January 2027: the automatic lines logged
+ * (Téléphone, Netflix, Prêt étudiant), Électricité and the provision left
+ * à valider, nothing resolved in step 1 (as the shared tests build it).
+ */
+function decembreOn6January() {
+  const input = buildMonthInput(exampleWorld, DEC);
+  const logged = automaticToLog(input, "2027-01-06" as IsoDate).map((e) =>
+    tx({
+      type: e.type,
+      amount: e.amount,
+      date: e.date,
+      lineId: e.lineId,
+      accountId: e.accountId ?? (exampleIds.accounts.compteCourant as Id),
+      toAccountId: e.toAccountId,
+      toPotId: e.toPotId,
+      paidFromPotId: e.paidFromPotId,
+      source: "automatic",
+      occurrenceMonth: e.occurrenceMonth,
+    }),
+  );
+  return closePreview(
+    { ...input, transactions: [...input.transactions, ...logged] },
+    [],
+  );
+}
+
+/** An open month's skipped items, as the test expects them. */
+function skippedOf(p: ReturnType<typeof closePreview>) {
+  return {
+    skippedLineIds: p.unresolved.map((u) => u.lineId as Id),
+    replacedOverrides: p.unresolved.map((u) => ({
+      lineId: u.lineId as Id,
+      amount: u.planned,
+    })),
+  };
+}

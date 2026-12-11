@@ -6,7 +6,8 @@
 // _Mettre dans une poche_ Voyage, the snackbar and the banner switching to
 // the transfers; reopened and closed again, keeping only the difference;
 // then a 12 € expense dated 3 décembre, added after the close. Axe on each
-// state, screenshots at 375 and 1280, light and dark.
+// state, screenshots at 390 and 1280, light and dark. Décembre's close on
+// 6 January is close-january.spec.ts (its own clock).
 //
 // The close is played on a novembre with none of its own operations (only
 // its stored close, and the 12 € hors plan dated 3 décembre): the seed
@@ -18,12 +19,14 @@ import type { Locator, Page } from "@playwright/test";
 import { createDb, sql } from "@pocket/db";
 import { exampleNovembreTransactions } from "@pocket/shared/fixtures/example-world";
 import {
-  expect,
-  expectAccessible,
-  shotsDir,
-  skipShots,
-  test,
-} from "./fixtures";
+  dueRow,
+  expectDueBody,
+  expectEquation,
+  expectNoSidewaysScroll,
+  expectStackedRows,
+  shoot,
+} from "./close-kit";
+import { expect, expectAccessible, test } from "./fixtures";
 
 const NOV = "/close/2026-11";
 
@@ -39,34 +42,6 @@ test.beforeAll(async () => {
     await db.$client.end();
   }
 });
-
-async function settle(page: Page) {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.addStyleTag({
-    content: "nextjs-portal { display: none !important; }",
-  });
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(300);
-}
-
-/** The screen as it stands at 375 and 1280, light and dark. */
-async function shoot(page: Page, name: string, fullPage = true) {
-  const dir = shotsDir("p5-web-close");
-  if (!dir) return skipShots(page, { width: 1280, height: 900 });
-  for (const width of [375, 1280]) {
-    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
-    for (const scheme of ["light", "dark"] as const) {
-      await page.emulateMedia({ colorScheme: scheme });
-      await settle(page);
-      await page.screenshot({
-        path: `${dir}/${name}-${width}-${scheme}.png`,
-        fullPage,
-      });
-    }
-  }
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.setViewportSize({ width: 1280, height: 900 });
-}
 
 function hero(page: Page, label = "Reste à dépenser"): Locator {
   return page
@@ -86,31 +61,6 @@ async function heroCents(page: Page): Promise<number> {
   return match[1] ? -cents : cents;
 }
 
-/**
- * At 375, and at 188 (375 px at 200 % zoom, 10-accessibility § Text size and
- * zoom), nothing reaches past the window's edge: the page never scrolls
- * sideways, and the table doesn't scroll in its own box either.
- */
-async function expectNoSidewaysScroll(page: Page) {
-  for (const width of [375, 188]) await expectNoSidewaysScrollAt(page, width);
-  await page.setViewportSize({ width: 1280, height: 900 });
-}
-
-async function expectNoSidewaysScrollAt(page: Page, width: number) {
-  await page.setViewportSize({ width, height: 812 });
-  const wide = await page.evaluate(() => {
-    const width = document.documentElement.clientWidth;
-    return [...document.querySelectorAll("body *")]
-      .filter((el) => {
-        if (el.closest("nextjs-portal")) return false;
-        // Inside a scroller of its own (none here) it would be fine.
-        return el.getBoundingClientRect().right > width + 0.5;
-      })
-      .map((el) => `${el.tagName}.${String(el.className).slice(0, 60)}`);
-  });
-  expect(wide, `at ${width} px`).toEqual([]);
-}
-
 function snackbar(page: Page): Locator {
   return page.getByRole("status").filter({ hasText: /\S/ }).last();
 }
@@ -128,13 +78,6 @@ async function pendingCount(page: Page): Promise<number> {
 
 const transfersText = (n: number) =>
   n === 1 ? "1 virement à faire" : `${n} virements à faire`;
-
-function dueRow(page: Page, name: string): Locator {
-  return page
-    .getByRole("region", { name: /Toujours à valider/ })
-    .getByRole("listitem")
-    .filter({ hasText: name });
-}
 
 /**
  * Step 1's rows (audit C6): below 600 px every row puts _Pas ce mois-ci_
@@ -181,23 +124,6 @@ async function expectDueRowLayouts(page: Page) {
     }
   }
   if (size) await page.setViewportSize(size);
-}
-
-/**
- * _Les [n] éléments restants ne seront pas comptés._ for the items step 1
- * lists (Home's specs before this one change some of novembre's plan).
- */
-async function expectRemainingNote(page: Page): Promise<number> {
-  const rows = page
-    .getByRole("region", { name: /Toujours à valider/ })
-    .getByRole("listitem");
-  await expect(rows.first()).toBeVisible();
-  const n = await rows.count();
-  expect(n).toBeGreaterThan(1);
-  await expect(
-    page.getByText(`Les ${n} éléments restants ne seront pas comptés.`),
-  ).toBeVisible();
-  return n;
 }
 
 /** _Valider_ a due item in step 1, at its planned amount or another. */
@@ -251,6 +177,14 @@ test("novembre's summary, as the seed closed it", async ({ page }) => {
     page.getByText("Reste du mois de novembre : 126 euros 40."),
   ).toBeAttached();
   await expect(page.getByText("Mis dans la poche Voyage")).toBeVisible();
+  // Step 3's block (C1): the month's one big figure, amount.display.
+  const figure = page.locator(".text-amount-display");
+  await expect(figure).toHaveText("126,40 €");
+  expect(
+    await figure.evaluate((el) =>
+      Number.parseFloat(getComputedStyle(el).fontSize),
+    ),
+  ).toBeGreaterThanOrEqual(36);
   const table = page.getByRole("table");
   for (const header of ["Ligne", "Réel", "Prévu", "Différence"]) {
     await expect(
@@ -263,6 +197,24 @@ test("novembre's summary, as the seed closed it", async ({ page }) => {
   await expect(
     table.getByRole("row").filter({ hasText: "Cadeaux" }),
   ).toContainText("30 € reportés sur décembre");
+  // Hors plan reads like the kinds (C3).
+  await expect(
+    table.getByRole("row").filter({ hasText: "Hors plan" }),
+  ).toContainText("rien de prévu");
+  await expectEquation(
+    page,
+    [
+      ["Revenus", "2 580,00 €"],
+      ["Charges", "− 1 191,68 €"],
+      ["Dépenses courantes", "− 390,70 €"],
+      ["Épargne", "− 329,17 €"],
+      ["Hors plan", "− 512,05 €"],
+      ["Reporté sur décembre", "− 30,00 €"],
+      ["Reste du mois", "126,40 €"],
+    ],
+    "Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
+  );
+  await expectStackedRows(page, "Électricité", "3,20 € de plus que prévu");
   await expectAccessible(page, "Close, novembre's summary");
   await expectNoSidewaysScroll(page);
   await shoot(page, "summary-seed");
@@ -355,7 +307,7 @@ test("reopen novembre: the steps, Home's banner and Clôturer novembre", async (
   await expect(dueRow(page, "Électricité")).toContainText(
     "Prévu le 10, à valider",
   );
-  await expectRemainingNote(page);
+  await expectDueBody(page);
   await expect(
     page.getByText("Déjà mis dans la poche Voyage : 126,40 €"),
   ).toBeVisible();
@@ -387,11 +339,11 @@ test("close novembre: Électricité at 71,20 €, the lines, Mettre dans une poc
   await page.goto("/?month=2026-11");
   await page.getByRole("link", { name: "Clôturer novembre" }).click();
   await expect(page).toHaveURL(new RegExp(`${NOV}$`));
-  const due = await expectRemainingNote(page);
+  const due = await expectDueBody(page);
   await validate(page, "Salaire");
   await validate(page, "Titres-restaurant");
   await validate(page, "Électricité", "71,20");
-  expect(await expectRemainingNote(page)).toBe(due - 3);
+  expect(await expectDueBody(page)).toBe(due - 3);
 
   const table = page.getByRole("table");
   await expect(
@@ -503,7 +455,7 @@ test("reopen and close again: the undone transfer goes, only the difference is c
   // The close's skips are undone: what wasn't validated is back in step 1.
   await expect(dueRow(page, "Loyer")).toBeVisible();
   await expect(dueRow(page, "Électricité")).toHaveCount(0);
-  await expectRemainingNote(page);
+  await expectDueBody(page);
 
   // Compact: one step at a time, Continuer and the back arrow.
   await page.setViewportSize({ width: 375, height: 812 });
