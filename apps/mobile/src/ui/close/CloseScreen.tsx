@@ -252,7 +252,7 @@ function CloseFlow({
   const direction = useSharedValue(0);
   const step = steps[index] ?? "lines";
   const go = (to: number) => {
-    direction.value = to > index ? 1 : -1;
+    direction.set(to > index ? 1 : -1);
     setIndex(to);
   };
   const back = () => (index > 0 ? go(index - 1) : leave());
@@ -267,7 +267,7 @@ function CloseFlow({
 
   const spoken = stepSpoken(index, steps.length, step);
   useEffect(() => {
-    if (direction.value !== 0)
+    if (direction.get() !== 0)
       AccessibilityInfo.announceForAccessibility(spoken);
   }, [spoken, direction]);
 
