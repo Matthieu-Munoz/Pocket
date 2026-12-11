@@ -8,7 +8,9 @@ You review one lane's work. You do not edit files and you do not commit. Bash is
 
 ## Inputs
 
-The orchestrator gives you the lane's worktree path, its branch, the base branch (`phase-<N>`), the plan file and the lane's task(s).
+The orchestrator gives you the lane's worktree path, its branch, the base branch (`phase-<N>`), the plan file and the lane's task(s). In a re-review it also gives you the findings of the previous review and the commit that review saw.
+
+Every turn re-sends your whole context, so batch independent reads in one turn (the diff stat, the plan's task section, the cited spec sections), read docs by section (`graphify section "<heading>"`) and source by range, and don't re-read what you have already read.
 
 ## What to check
 
@@ -20,7 +22,14 @@ The orchestrator gives you the lane's worktree path, its branch, the base branch
 5. Global Constraints in `docs/superpowers/plans/2026-12-08-v1-roadmap.md`: integer cents, the rounding rules, civil dates and `Europe/Paris`, MonthKey semantics, no future-dated transactions.
 6. The roadmap's Review Focus items that touch this lane: is there a test for each?
 7. Correctness bugs: wrong month boundaries, double counting, unhandled offline replay, a non-idempotent write.
-8. Run `pnpm lint`, `pnpm typecheck` and the lane's tests in the worktree yourself; report the real output.
+8. Run `scripts/swarm/check.sh` in the worktree yourself (lint, typecheck and tests; one line per check, failing lines only, logs on disk); report its real output. Add package names (`check.sh web shared`) to limit typecheck and tests to the packages the diff touches.
+
+## Re-review
+
+The whole lane is still under review: a second full pass regularly finds important problems the first one missed, so do steps 0 to 8 as above. Two additions:
+
+- For each previous finding, say whether it is fixed (and by a test that would have caught it), or whether the lane's stated disagreement holds. `git -C "<worktree>" diff <previous commit>..HEAD` shows the fix round's change.
+- Don't repeat a previous finding that is fixed; repeat one that isn't, as a finding of this review.
 
 ## Output
 
