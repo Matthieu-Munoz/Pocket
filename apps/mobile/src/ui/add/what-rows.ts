@@ -392,35 +392,6 @@ export function savedMessage(i: {
   }
 }
 
-/** The emoji sheet's _Récents_: the last 12 distinct emojis used, newest first. */
-export function recentEmojis(
-  transactions: Pick<
-    Transaction,
-    "date" | "createdAt" | "emoji" | "deletedAt"
-  >[],
-  max = 12,
-): string[] {
-  const used = transactions
-    .filter((t) => t.deletedAt === null && t.emoji)
-    .sort((a, b) =>
-      a.date !== b.date
-        ? a.date < b.date
-          ? 1
-          : -1
-        : a.createdAt < b.createdAt
-          ? 1
-          : a.createdAt > b.createdAt
-            ? -1
-            : 0,
-    );
-  const out: string[] = [];
-  for (const t of used) {
-    if (out.length === max) break;
-    if (t.emoji && !out.includes(t.emoji)) out.push(t.emoji);
-  }
-  return out;
-}
-
 /**
  * A save that runs once at a time (Review focus 3): a double tap on a row,
  * or a row and the keyboard's action key in the same moment, save one

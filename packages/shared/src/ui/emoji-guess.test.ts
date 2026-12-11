@@ -2,8 +2,9 @@
 // search (docs/superpowers/specs/2026-12-10-quick-add-design.md § Emoji).
 import { describe, expect, it } from "vitest";
 import { EXPENSE_EMOJIS } from "../domain/expense-emoji";
+import type { Transaction } from "../domain/transactions";
 import * as shared from "../index";
-import { guessEmoji, searchEmojis } from "./emoji-guess";
+import { guessEmoji, recentEmojis, searchEmojis } from "./emoji-guess";
 
 describe("guessEmoji", () => {
   it("the first emoji whose keyword is a word of the name", () => {
@@ -77,5 +78,42 @@ describe("searchEmojis", () => {
   it("is exported from @pocket/shared", () => {
     expect(shared.guessEmoji).toBe(guessEmoji);
     expect(shared.searchEmojis).toBe(searchEmojis);
+  });
+});
+
+describe("recentEmojis (the emoji sheet's Récents)", () => {
+  it("the last 12 distinct emojis used, newest first; deleted rows don't count", () => {
+    const row = (n: number, emoji: string | null, deleted = false) =>
+      ({
+        id: `01939a00-0000-7000-8000-${String(n).padStart(12, "0")}`,
+        date: `2026-11-${String(n).padStart(2, "0")}`,
+        createdAt: `2026-11-${String(n).padStart(2, "0")}T10:00:00.000Z`,
+        emoji,
+        deletedAt: deleted ? "2026-12-01T10:00:00.000Z" : null,
+      }) as Transaction;
+    const emojis = ["🥐", "🛒", "💊", "🍕", "⛽", "🎁", "🐶", "🚕", "🍷", "📚"];
+    const txs = [
+      ...emojis.map((e, i) => row(i + 1, e)),
+      row(11, "🥐"),
+      row(12, null),
+      row(13, "👔", true),
+      row(14, "🎬"),
+      row(15, "🧺"),
+      row(16, "☕"),
+    ];
+    expect(recentEmojis(txs)).toEqual([
+      "☕",
+      "🧺",
+      "🎬",
+      "🥐",
+      "📚",
+      "🍷",
+      "🚕",
+      "🐶",
+      "🎁",
+      "⛽",
+      "🍕",
+      "💊",
+    ]);
   });
 });

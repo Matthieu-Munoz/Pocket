@@ -3,6 +3,7 @@
 // sheet's search by keyword. Both read the set's French keywords, folded
 // with `searchKey`, so the phone and the web guess alike.
 import { EXPENSE_EMOJI_SET, type ExpenseEmoji } from "../domain/expense-emoji";
+import type { Transaction } from "../domain/transactions";
 import { searchKey } from "../format/search";
 
 /** Name words shorter than this guess nothing (_de_, _la_, _le_, _du_). */
@@ -69,4 +70,36 @@ export function searchEmojis(
       return queryWords.every((q) => keys.some((k) => k.startsWith(q)));
     })
     .map((e) => e.emoji);
+}
+
+/**
+ * The emoji sheet's _Récents_: the last 12 distinct emojis used, newest
+ * first (by date, then saved time), deleted rows left out. Both apps.
+ */
+export function recentEmojis(
+  transactions: Pick<
+    Transaction,
+    "date" | "createdAt" | "emoji" | "deletedAt"
+  >[],
+  max = 12,
+): string[] {
+  const used = transactions
+    .filter((t) => t.deletedAt === null && t.emoji)
+    .sort((a, b) =>
+      a.date !== b.date
+        ? a.date < b.date
+          ? 1
+          : -1
+        : a.createdAt < b.createdAt
+          ? 1
+          : a.createdAt > b.createdAt
+            ? -1
+            : 0,
+    );
+  const out: string[] = [];
+  for (const t of used) {
+    if (out.length === max) break;
+    if (t.emoji && !out.includes(t.emoji)) out.push(t.emoji);
+  }
+  return out;
 }

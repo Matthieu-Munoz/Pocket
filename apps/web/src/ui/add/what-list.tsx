@@ -56,6 +56,7 @@ export function WhatList({
   selectedKey,
   onPick,
   onEmoji,
+  recentEmojis = [],
   onLine,
   onAllLines,
   showAllLines,
@@ -73,6 +74,8 @@ export function WhatList({
   selectedKey: string | null;
   onPick: (row: WhatRow) => void;
   onEmoji: (row: WhatRow, emoji: string | null) => void;
+  /** The emoji picker's _Récents_, newest first. */
+  recentEmojis?: readonly string[];
   /** _Ligne…_ on _Créer « … »_. */
   onLine: (row: WhatRow) => void;
   onAllLines: () => void;
@@ -204,6 +207,7 @@ export function WhatList({
               {row.named ? (
                 <EmojiPicker
                   value={row.emoji}
+                  recent={recentEmojis}
                   disabled={disabled}
                   onChange={(emoji) => onEmoji(row, emoji)}
                 />

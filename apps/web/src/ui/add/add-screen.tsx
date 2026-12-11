@@ -14,6 +14,7 @@ import {
   monthName,
   newId,
   parseMonthKey,
+  recentEmojis,
   spendFromPot,
   type Transaction,
   type TransactionUpsert,
@@ -232,6 +233,11 @@ function AddForm({
   const edit: Transaction | null = data.edit ?? null;
   const limits = edit ? editLimits(edit) : null;
   const ctx = useMemo(() => addContext(data), [data]);
+  // The emoji picker's _Récents_ (add.md § The sheet Émoji).
+  const recent = useMemo(
+    () => recentEmojis(data.transactions),
+    [data.transactions],
+  );
   // Computed once when Add opens and frozen while it's open (patterns § Likely lines).
   const [frozen] = useState(() => ({
     likely: likelyByMode(data),
@@ -810,6 +816,7 @@ function AddForm({
         selectedKey={selecting ? selectedKey : null}
         onPick={(row) => choose(row.pick, row.key)}
         onEmoji={onEmoji}
+        recentEmojis={recent}
         onLine={(row) => setPicker({ kind: "create", row })}
         onAllLines={() => setPicker({ kind: "all" })}
         showAllLines={anyLine}
