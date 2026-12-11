@@ -71,7 +71,7 @@ All examples use the same data as the screen specs: **Thursday 10 December 2026*
 | [Schedule summary](#schedule-summary)         | Plan, line detail, Abonnements, upcoming rows (accessibility label)                                                                      |
 | [Subscription totals](#subscription-totals)   | Abonnements                                                                                                                              |
 | [Instalment progress](#instalment-progress)   | Plan (line detail), Comptes (in the loans section)                                                                                       |
-| [Result strip](#result-strip)                 | Instalment purchase, set-aside, setup steps 5 and 6 (Android)                                                                            |
+| [Result strip](#result-strip)                 | Instalment purchase, set-aside, the month override sheet, setup steps 5 and 6                                                            |
 | [Setup progress](#setup-progress)             | Premiers pas                                                                                                                             |
 | [Empty state](#empty-state)                   | Every list and screen that can be empty                                                                                                  |
 
@@ -1552,7 +1552,7 @@ Dernier paiement en février                        bodySmall
 
 ## Result strip
 
-**Purpose.** What a form will create, in view while it's being filled in: the instalment's payments, the set-aside's monthly amount, setup's margin and _Reste à dépenser_.
+**Purpose.** What a form will create, in view while it's being filled in: the instalment's payments, the set-aside's monthly amount, a month override's result, setup's margin and _Reste à dépenser_.
 
 **Why custom.** M3 has no pinned live summary above a form's button; a bottom app bar holds actions, not figures.
 
@@ -1570,7 +1570,7 @@ Dernier paiement en février                        bodySmall
 │  à février 2027                          │  schedule
 ```
 
-**Parts.** Label `bodyMedium`, `onSurfaceVariant`; figure in the style of what it previews: pencil `amount.title` for a plan figure (slanted, `onSurfaceVariant`), ink for a real one (_Reste à dépenser_ on setup's step 6). A sentence result is `bodyMedium` in pencil with pencil amounts. Up to two lines; money is never ellipsized.
+**Parts.** Label `bodyMedium`, `onSurfaceVariant`; figure in the style of what it previews: pencil `amount.title` for a plan figure (slanted, `onSurfaceVariant`), ink for a real one. Setup's step 6 is the one large strip: _Reste à dépenser aujourd’hui_ above its figure in `amount.display` ink, the size of the money it previews (it's what the Home hero will show). A sentence result is `bodyMedium` in pencil with pencil amounts. Up to two lines; money is never ellipsized.
 
 **Tokens.** It shares the pinned bottom area with the primary button ([Buttons](pocket-controls.md#buttons)), on the same background, with the button's `space.4` margins start and end, `space.3` above and `space.2` to the button. The web dialog puts it above its buttons, inside the dialog.
 

@@ -241,13 +241,13 @@ Rules:
 
 Full rules in [08-data-viz.md](08-data-viz.md). Color summary:
 
-| Series                | Fill                                      | Planned version                                          |
-| --------------------- | ----------------------------------------- | -------------------------------------------------------- |
-| Income (_Entrées_)    | `primary`                                 | Outline `pocket.pencilLine` + hatch `pocket.pencilHatch` |
-| Spending (_Dépenses_) | `secondary`                               | same pencil treatment                                    |
-| Saved (_Épargné_)     | Mimosa accent                             | same pencil treatment                                    |
-| By group              | that group's accent                       | same pencil treatment                                    |
-| Overspend             | hatch `pocket.over` on `pocket.overTrack` | n/a                                                      |
+| Series                | Fill                                                                  | Planned version                                          |
+| --------------------- | --------------------------------------------------------------------- | -------------------------------------------------------- |
+| Income (_Entrées_)    | `outlineVariant`, 1px `outline` edge (neutral: savings is the accent) | Outline `pocket.pencilLine` + hatch `pocket.pencilHatch` |
+| Spending (_Dépenses_) | `secondary`                                                           | same pencil treatment                                    |
+| Saved (_Épargné_)     | Mimosa accent                                                         | same pencil treatment                                    |
+| By group              | that group's accent                                                   | same pencil treatment                                    |
+| Overspend             | hatch `pocket.over` on `pocket.overTrack`                             | n/a                                                      |
 
 ## Interaction states
 

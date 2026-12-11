@@ -16,14 +16,14 @@ Route: web `/reports`, with `?month=2026-11` for the second report.
 
 Pocket in use since juillet 2026; juillet to novembre closed (novembre on samedi 5 décembre, then changed after close), décembre in progress (as of jeudi 10 décembre).
 
-| Month               | Entrées    | Dépenses     | Épargné  | Reste du mois |
-| ------------------- | ---------- | ------------ | -------- | ------------- |
-| Juillet             | 2 580,00 € | 2 140,00 €   | 440,00 € | 140,00 €      |
-| Août                | 2 580,00 € | 2 062,83 €   | 329,17 € | 188,00 €      |
-| Septembre           | 2 580,00 € | 2 343,83 €   | 424,17 € | 95,00 €       |
-| Octobre             | 2 580,00 € | 2 019,83 €   | 560,17 € | 231,00 €      |
-| Novembre            | 2 580,00 € | 2 106,43 € ✎ | 455,57 € | 126,40 €      |
-| Décembre (en cours) | 2 580,00 € | 1 290,70 €   | 300,00 € |               |
+| Month               | Épargné  | Reste du mois | Entrées    | Dépenses     |
+| ------------------- | -------- | ------------- | ---------- | ------------ |
+| Juillet             | 440,00 € | 140,00 €      | 2 580,00 € | 2 140,00 €   |
+| Août                | 329,17 € | 188,00 €      | 2 580,00 € | 2 062,83 €   |
+| Septembre           | 424,17 € | 95,00 €       | 2 580,00 € | 2 343,83 €   |
+| Octobre             | 560,17 € | 231,00 €      | 2 580,00 € | 2 019,83 €   |
+| Novembre            | 455,57 € | 126,40 €      | 2 580,00 € | 2 106,43 € ✎ |
+| Décembre (en cours) | 300,00 € |               | 2 580,00 € | 1 290,70 €   |
 
 _Épargné_ includes leftovers sent to a pot at close (juillet 140 €, septembre 95 €, octobre 231 €, novembre 126,40 €). Juillet saved 300 € through savings lines (the provision only started in août). Août's 188 € was kept for septembre, which is why septembre could spend more and still leave 95 €. Novembre's _Dépenses_ are the snapshot (2 094,43 €) plus the 12 € added after close; its _Reste du mois_ stays the snapshot's 126,40 € (the 12 € were carried into décembre). Décembre so far: the bills already paid (Loyer 780 € and Prêt auto 216 €) plus the 294,70 € spent; _Épargné_ 300 € (Voyage and Épargne générale, the provision is due on the 28th). The Ordinateur instalments are left out of these figures, as everywhere in the example.
 
@@ -39,18 +39,18 @@ Wide page (max 1440px). The two reports stack; no dashboard grid.
 │            │ ■ Entrées  ■ Dépenses  ■ Épargné                     [ 6 mois | 12 mois ]           │ legend + segmented
 │            │                                                                                     │
 │            │  2 580 ┤ ██          ██          ██          ██          ██          ██             │
-│            │        │ ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ┊▓▓┊        │ Entrées primary,
-│            │        │ ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ┊▓▓┊        │ Dépenses secondary,
-│            │        │ ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░       │ Épargné Mimosa accent;
+│            │        │ ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ┊▓▓┊        │ Entrées and Dépenses
+│            │        │ ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ▓▓       ██ ┊▓▓┊        │ neutral greys,
+│            │        │ ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░    ██ ▓▓ ░░       │ Épargné the accent;
 │            │      0 ┼──────────────────────────────────────────────────────────────────────      │ current month: real
 │            │          juil.       août        sept.       oct.        nov. ✎      déc.           │ fill + dashed outline
 │            │                                                                      en cours       │ to the planned figure
 │            │                                                                                     │
-│            │  Mois        Entrées      Dépenses     Épargné     Reste du mois                    │ table under the chart
-│            │  Juillet   2 580,00 €   2 140,00 €   440,00 €       140,00 €                        │ (the accessible source)
-│            │  Août      2 580,00 €   2 062,83 €   329,17 €       188,00 €                        │
+│            │  Mois        Épargné   Reste du mois     Entrées      Dépenses                      │ table under the chart: the
+│            │  Juillet    440,00 €        140,00 €  2 580,00 €   2 140,00 €                       │ answer first, weight 600
+│            │  Août       329,17 €        188,00 €  2 580,00 €   2 062,83 €                       │ (the accessible source)
 │            │  ...                                                                                │
-│            │  Novembre  2 580,00 €   2 106,43 €   455,57 €       126,40 €  ✎                     │ changed after close
+│            │  Novembre   455,57 €        126,40 €  2 580,00 €   2 106,43 € ✎                     │ changed after close
 │            │                                                                                     │
 │            │ Dépenses par groupe                               ‹  Novembre  ›                    │ titleMedium + switcher
 │            │                                                                                     │
@@ -78,7 +78,7 @@ Wide page (max 1440px). The two reports stack; no dashboard grid.
 
 ## Content hierarchy
 
-Report 1 answers the most important question (_did I save money?_), so it comes first. Report 2 drills into one month. Each chart has a title that says what it shows, in sentence case; no subtitles, no annotations beyond the month states (_à clôturer_, _en cours_). The highlighter appears only where it marks _now_: the current month's label in the charts, as on every chart and in the year grid ([The highlighter: where it's allowed](../02-color.md#the-highlighter-where-its-allowed); owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), R2). Nothing else on the page carries it.
+Report 1 answers the most important question (_did I save money?_), so it comes first, and inside it the answer leads (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), R1): the table puts _Épargné_ and _Reste du mois_ first, right after the month, in a heavier style (`amount.body` at weight 600), then _Entrées_ and _Dépenses_ at the usual weight; the chart draws _Entrées_ and _Dépenses_ in neutral greys and gives the accent color to _Épargné_ alone ([Series colors](../08-data-viz.md#series-colors)). Report 2 drills into one month. Each chart has a title that says what it shows, in sentence case; no subtitles, no annotations beyond the month states (_à clôturer_, _en cours_). The highlighter appears only where it marks _now_: the current month's label in the charts, as on every chart and in the year grid ([The highlighter: where it's allowed](../02-color.md#the-highlighter-where-its-allowed); owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), R2). Nothing else on the page carries it.
 
 ## Components
 

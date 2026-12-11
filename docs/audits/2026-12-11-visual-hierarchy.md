@@ -27,25 +27,32 @@ The test for every screen: on a first look (about 3 seconds, no tapping), can yo
 
 ### Owner decisions
 
-Answered on 11 December. Each decision is repeated as a **Decision** line on its finding, and the spec changes they imply are listed at the end ([Spec changes](#spec-changes-decided-not-made)).
+Answered on 11 December. Each decision is repeated as a **Decision** line on its finding, and the spec changes they imply are listed at the end ([Spec changes](#spec-changes-decided-and-made)).
 
-| Finding                 | Decision                                                                                                                                                                          |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P1 Plan summary         | _Marge prévue_ leads, written as an equation: income and expenses above it as a small receipt with a rule, the margin one or two steps bigger.                                    |
-| P2 Group order          | Band by kind with subtotals: _Revenus_, _Charges_, _Épargne_, _Dépenses courantes_, each with a subtotal that adds up to the summary. The owner's order is kept inside each band. |
-| P4 One-line groups      | A group with one line is one row, and splits into header and lines at two.                                                                                                        |
-| P6 _Ajouter une ligne_  | Keep it in every group, in a quieter style (`onSurfaceVariant` icon and label). Containers separate groups.                                                                       |
-| P5 Web Plan rollover    | A bug fix in its own session, now, separate from the redesign.                                                                                                                    |
-| A1 Pots on Accounts     | Pots nested under their account, with _Non attribué_, in the same balance style as accounts.                                                                                      |
-| C3 Close reconciliation | Yes: the equation at the end of the table, and _Hors plan_ gets the same row anatomy (_rien de prévu_).                                                                           |
-| R2 Reports highlighter  | Allowed on the current month in charts, everywhere, as in the year grid. `reports.md` changes to match `02-color.md`.                                                             |
-| M1 Overspent Home       | The hero sentence names the biggest contributor and links to it.                                                                                                                  |
-| P11 Editor field order  | Existing line: _Montant_ and _Fréquence_ first, _Genre_ collapsed to one row with _Changer_. A new line keeps the full radio group first.                                         |
-| D1 Add wording          | Keep _reste 13 €_. Overspend in words: _20 € de plus que prévu_.                                                                                                                  |
-| P12 Form results        | A live result strip pinned just above _Enregistrer_.                                                                                                                              |
-| P2 Mixed-kind group     | A group goes in the band of its first line's kind; an empty group in _Dépenses courantes_. (Asked when the spec was written.)                                                     |
-| M1 Biggest contributor  | The line with the largest overspend, or _hors plan_ if its total is larger; the link opens Activity filtered on it.                                                               |
-| C5 Close step 1         | One sentence replaces the two: _Pas encore confirmés. Si tu clôtures sans les valider, ils comptent pour 0 €._                                                                    |
+| Finding                 | Decision                                                                                                                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1 Plan summary         | _Marge prévue_ leads, written as an equation: income and expenses above it as a small receipt with a rule, the margin one or two steps bigger.                                      |
+| P2 Group order          | Band by kind with subtotals: _Revenus_, _Charges_, _Épargne_, _Dépenses courantes_, each with a subtotal that adds up to the summary. The owner's order is kept inside each band.   |
+| P4 One-line groups      | A group with one line is one row, and splits into header and lines at two.                                                                                                          |
+| P6 _Ajouter une ligne_  | Keep it in every group, in a quieter style (`onSurfaceVariant` icon and label). Containers separate groups.                                                                         |
+| P5 Web Plan rollover    | A bug fix in its own session, now, separate from the redesign.                                                                                                                      |
+| A1 Pots on Accounts     | Pots nested under their account, with _Non attribué_, in the same balance style as accounts.                                                                                        |
+| C3 Close reconciliation | Yes: the equation at the end of the table, and _Hors plan_ gets the same row anatomy (_rien de prévu_).                                                                             |
+| R2 Reports highlighter  | Allowed on the current month in charts, everywhere, as in the year grid. `reports.md` changes to match `02-color.md`.                                                               |
+| M1 Overspent Home       | The hero sentence names the biggest contributor and links to it.                                                                                                                    |
+| P11 Editor field order  | Existing line: _Montant_ and _Fréquence_ first, _Genre_ collapsed to one row with _Changer_. A new line keeps the full radio group first.                                           |
+| D1 Add wording          | Keep _reste 13 €_. Overspend in words: _20 € de plus que prévu_.                                                                                                                    |
+| P12 Form results        | A live result strip pinned just above _Enregistrer_.                                                                                                                                |
+| P2 Mixed-kind group     | A group goes in the band of its first line's kind; an empty group in _Dépenses courantes_. (Asked when the spec was written.)                                                       |
+| M1 Biggest contributor  | The line with the largest overspend, or _hors plan_ if its total is larger; the link opens Activity filtered on it.                                                                 |
+| C5 Close step 1         | One sentence replaces the two: _Pas encore confirmés. Si tu clôtures sans les valider, ils comptent pour 0 €._                                                                      |
+| P8 Web detail pane      | With no line selected, a quiet empty state: _Choisis une ligne pour la modifier_ and the text button _Nouvelle ligne_. No figures.                                                  |
+| P10 Editor sentence     | Names this month's amount and why when it differs from the usual one (rollover, override): _120 € tous les mois ; 150 € en décembre, dont 30 € reportés de novembre_.               |
+| S1 Setup previews       | Steps 5 and 6 pinned above the buttons on the web as on Android; step 6's figure in `amount.display`, ink, on both.                                                                 |
+| S3 Lines not due        | Yearly lines not due in the month stay listed in Setup step 5 and Plan, yearly amount in pencil with the month (_350 € · en juillet_), counted in neither the group nor the margin. |
+| P15 Override result     | A live result sentence in pencil, pinned above _Enregistrer_ (X9): _Courses : 175 € en janvier au lieu de 155 €_.                                                                   |
+| R1 Reports emphasis     | _Épargné_ and _Reste du mois_ first in the table, heavier; in the chart _Entrées_ and _Dépenses_ neutral, _Épargné_ the accent.                                                     |
+| P4 One-line group menu  | The group's actions go in a _Groupe_ section of the line editor's ⋮ menu; long-press (Android) or right-click (web) on the row opens it. No visible ⋮ on rows.                      |
 
 ---
 
@@ -111,7 +118,7 @@ _Should:_ "I plan to keep **552,35 €** this month: 2 580 € in, 2 027,65 € 
 - **What's wrong:** the summary splits _Revenus_ from _Dépenses_, but the list doesn't. _Revenus 2 580 €_ is the 10th of 11 groups, after _Épargne_ and before _Prêts_, in exactly the same style as a spending group. A reader scanning the column can't tell which amounts are coming in, and can't find the parts of _Dépenses prévues 2 027,65 €_: they're spread across 10 groups and no subtotal exists.
 - **Fix direction:** band the list by kind (_Revenus_ first, then _Charges_, _Épargne_, _Dépenses courantes_), each band with its subtotal on the same amount column as the summary, so the bands add up to the summary's figures.
 - **Spec:** **spec.** Groups are owner-ordered with no regard to kind ([plan.md § Android layout](../design/screens/plan.md#android-layout-lines)), and nothing groups kinds.
-- **Decision:** band by kind with subtotals; the owner's order is kept inside each band. Open point for the spec: a group whose lines are of different kinds (none in the example) needs a rule, for example the band of its first line's kind.
+- **Decision:** band by kind with subtotals; the owner's order is kept inside each band. A group whose lines are of different kinds (none in the example) goes in the band of its first line's kind; an empty group in _Dépenses courantes_.
 
 #### P3 · Blocks · Group totals are as weak as their lines and sit in a different column
 
@@ -128,7 +135,7 @@ _Should:_ "I plan to keep **552,35 €** this month: 2 580 € in, 2 027,65 € 
 - **What's wrong:** 7 of the 11 groups have exactly one line (_Courses / Courses 155 €_, _Sorties / Sorties 60 €_, _Animaux / Animaux 40 €_, _Cadeaux_, _Transport / Carburant_, _Santé / Coiffeur_, …). Each costs three rows (header, line, add link) to show one figure, and the figure appears twice. About a third of the amounts on Plan repeat the one above them, which is a large part of why the page feels like a wall of equal numbers.
 - **Fix direction:** a group with one line renders as a single row (group icon and name, the line's schedule as meta, one amount), and expands into header and lines only once it holds two or more.
 - **Spec:** **spec** (the header-and-lines structure is unconditional).
-- **Decision:** one row until the group holds two lines.
+- **Decision:** one row until the group holds two lines. Its group actions (rename, move, archive) go in a _Groupe_ section of the line editor's ⋮ menu, which a long-press (Android) or right-click (web) on the row also opens; rows gain no visible ⋮.
 
 #### P5 · Blocks · Web and Android show different plan figures for the same month
 
@@ -161,6 +168,7 @@ _Should:_ "I plan to keep **552,35 €** this month: 2 580 € in, 2 027,65 € 
 - **What's wrong:** it lists the eleven groups with their totals again. These are the same numbers as the group headers 400px to the left, in the same style, so the page shows every group total twice and the pane adds nothing.
 - **Fix direction:** use the pane for the equation P1 and P2 are missing (income, charges, savings and spending subtotals that sum to _Marge prévue_), or show an empty state (_Choisis une ligne pour la modifier_).
 - **Spec:** **build.** The spec says the detail is always an editor.
+- **Decision:** a quiet empty state, _Choisis une ligne pour la modifier_ with _Nouvelle ligne_, and no figures.
 
 #### P9 · Slows · On the web, the schedule sentence fights the name and gets cut off at compact width
 
@@ -177,6 +185,7 @@ _Should:_ "I plan to keep **552,35 €** this month: 2 580 € in, 2 027,65 € 
 - **What's wrong:** opening _Cadeaux_ from a row that says **150 €** shows _120 € tous les mois, à partir de juillet_, and 120 € in the amount field. The 30 € rollover that made it 150 € is nowhere. _Courses_ does it right (_35 € chaque semaine, soit 155 € en décembre_).
 - **Fix direction:** whenever this month's figure differs from the line's amount, add it to the sentence: _120 € tous les mois ; 150 € en décembre, dont 30 € reportés de novembre_.
 - **Spec:** **build.**
+- **Decision:** as the fix direction, for rollovers and month overrides alike; unchanged when the two amounts are equal.
 
 #### P11 · Polish · In the editor the amount sits below four radio rows
 
@@ -218,6 +227,7 @@ _Should:_ "I plan to keep **552,35 €** this month: 2 580 € in, 2 027,65 € 
 - **What's wrong:** both sheets label the field _Montant_. For Loyer it replaces the month's amount (type 820, janvier becomes 820 €). For Courses it's an amount **on top of** the weekly base (the spec's _+20 € en décembre_), and only the placeholder _0_ hints at that. Typing 20 could mean "20 € for the month" or "20 € more", and nothing on the sheet says which. Neither sheet shows the result before saving.
 - **Fix direction:** label the weekly field _En plus ou en moins en janvier_ with a signed placeholder (_+0 €_). Under the field on both kinds, a live sentence in pencil: _Courses : 175 € en janvier au lieu de 155 €_, _Loyer : 820 € en janvier au lieu de 780 €_ (the pinned result of X9).
 - **Spec:** **build** for the weekly label ([plan.md § Month overrides](../design/screens/plan.md#month-overrides) describes an extra amount); **spec** for the missing result sentence.
+- **Decision:** the weekly label was fixed as a quick build fix; the result sentence is a pinned result strip in pencil (X9).
 
 #### P16 · Polish · The override month picker offers 61 months
 
@@ -319,6 +329,7 @@ The real / planned / difference layout of the web table is good: ink and pencil 
 - **What's wrong:** the body reads _Ces éléments comptent encore au montant prévu._ and the line under _Continuer_ reads _Les 2 éléments restants ne seront pas comptés._ They're on the same screen on Android and compact web, and on the same page on expanded web. Both are true at different moments (now on Home, and after the close), but nothing says so, and the first sentence is the one in body size at the top. The table below already uses the second meaning: _Charges_ shows 1 120,48 € planned, the plan without Électricité, so the planned column silently changes too. The pencil _68 €_ in the row says "this will count".
 - **Fix direction:** one sentence that says what the button does: _Pas encore confirmés. Si tu clôtures sans les valider, ils comptent pour 0 €._ Keep _Pas ce mois-ci_ and _Valider_. In the table, list skipped items as rows (_Électricité · pas ce mois-ci · prévu 68 €_) so the planned column still adds up.
 - **Spec:** **spec.** Both sentences come from [month-close.md § Step 1](../design/screens/month-close.md#step-1-toujours-à-valider-only-when-needed) and [09-content.md](../design/09-content.md).
+- **Decision:** the one sentence above; skipped items listed as rows in step 2 (C3).
 
 #### C6 · Slows · At compact web width the first step-1 row collapses
 
@@ -356,6 +367,7 @@ Screenshot: [web/reports--expanded-light.png](2026-12-11-visual-hierarchy/web/re
 - The spec says report 1 answers _did I save money?_ In the chart, _Épargné_ is the smallest, darkest bar next to two tall ones, and in the table it's the third of four equal columns.
 - **Fix direction:** lead with _Épargné_ (and _Reste du mois_): put them first in the table in a heavier style, and make _Entrées_ and _Dépenses_ neutral in the chart with the savings series as the accent.
 - **Spec:** **spec** (it fixes the question but not the emphasis).
+- **Decision:** as the fix direction: _Épargné_ and _Reste du mois_ first and heavier in the table; _Entrées_ and _Dépenses_ neutral in the chart, savings the accent.
 
 #### R2 · Polish · Contradictory highlighter rule
 
@@ -412,7 +424,7 @@ Screenshots: [android/home-1.png](2026-12-11-visual-hierarchy/android/home-1.png
 - Overspent (−114,35 €): the hero and its sentence are clear, but the cause (_Hors plan 942,50 €_) is the last row of the side pane (web) or the last row of the page (Android), unstyled.
 - **Fix direction:** when the hero is negative, the sentence names the biggest contributor (_dont 900,00 € hors plan le 10 déc._), or links to it.
 - **Spec:** **spec** (the overspent hero is specified without a cause).
-- **Decision:** name the biggest contributor in the sentence, e.g. _114,35 € de plus que le plan ce mois-ci, dont 900,00 € hors plan_, and make it tappable: to the row, or to Activity filtered on it. The spec needs a rule for "biggest contributor" (largest overspent line, or hors plan if larger).
+- **Decision:** name the biggest contributor in the sentence, e.g. _114,35 € de plus que le plan ce mois-ci, dont 900,00 € hors plan_, and make it tappable. The biggest is the largest overspent line, or hors plan if larger; the link opens Activity filtered on it.
 
 #### M2 · Slows · _Valider_ buttons on their own rows break the À venir rhythm
 
@@ -484,6 +496,7 @@ The sums are right: with the example world entered by hand, step 5 shows _Marge 
 - **What's wrong:** on the web both sit at the end of the content, not pinned. Step 5's margin is below eleven groups, about 2 700px down at expanded width, so you add lines without seeing their effect. On step 6 the result _785,65 €_ is `titleMedium`-sized bold, smaller than the _276,70 €_ in the input above it, so the eye lands on the input, not the result. Android pins both above the buttons (good), but draws step 6's figure in pencil (it reads _1062,35 €_ because of how the Android walk was set up; its style is the point), while the web uses ink and Home, which the preview is meant to match, uses ink at hero size.
 - **Fix direction:** pin both previews above the buttons on the web, as Android does (X9). Give step 6's figure `amount.display` in ink on both platforms, with the sentence the spec implies: _C’est ce que l’accueil affichera._
 - **Spec:** **spec and build.** [setup.md § Content hierarchy](../design/screens/setup.md#content-hierarchy) calls the preview "the reward" but places it "at the bottom" and gives it no size.
+- **Decision:** both previews pinned above the buttons on the web as on Android; step 6's figure `amount.display` in ink on both platforms.
 
 #### S2 · Slows · Android step 6 prints the spoken label as the row text
 
@@ -500,6 +513,7 @@ The sums are right: with the example world entered by hand, step 5 shows _Marge 
 - **What's wrong:** the web shows them with _0 €_ in the amount column ([web/setup-lines--expanded-light.png](2026-12-11-visual-hierarchy/web/setup-lines--expanded-light.png)), as if they cost nothing. Android leaves them out of the list, so a line you've just saved disappears (_Abonnements_ shows _Téléphone_ and _Netflix_ only, [android/setup-lines-2.png](2026-12-11-visual-hierarchy/android/setup-lines-2.png)).
 - **Fix direction:** list them on both platforms, with the yearly amount in pencil and the month as meta: _350 € · en juillet_, without counting them in the month's margin. The same applies to Plan for a month where they're not due.
 - **Spec:** **spec** (setup and Plan show "amounts for the chosen month" and say nothing about lines at zero).
+- **Decision:** as the fix direction, in Setup step 5 and Plan on both platforms; they count in neither the group total nor the margin.
 
 #### S4 · Slows · Step 5 shows a negative margin as a signed number
 
@@ -569,16 +583,16 @@ The sums are right: with the example world entered by hand, step 5 shows _Marge 
 10. **Pencil levels for Plan and Ahead (X4, H1)**, then Reports' emphasis (R1), then the overspent sentence on Home (M1).
 11. **Polish:** the rest, in any order.
 
-### Spec changes (decided, not made)
+### Spec changes (decided and made)
 
-Decided by the owner on 11 December, except where marked _open_. Written into the design docs the same day, with the three later answers above (mixed-kind group, the biggest contributor, C5's sentence). Still open, and not in the docs: P8, P10, S1, S3, P15's result sentence and R1.
+All decided by the owner on 11 December (the twelve first, then the mixed-kind group, the biggest contributor and C5, then P8, P10, S1, S3, P15, R1 and the one-line group's menu) and written into the design docs the same day. Nothing below is open. The cross-screen patterns other than X9 (X1 to X8) were not put to the owner and are not in the docs.
 
-- [plan.md](../design/screens/plan.md) § Content hierarchy and layouts: _Marge prévue_ leads as a receipt (income, expenses, rule, margin); groups banded by kind with subtotals, the owner's order inside each band (_open_: where a mixed-kind group goes); a one-line group is one row; the editor puts _Montant_ and _Fréquence_ first for an existing line, with _Genre_ collapsed; instalment and set-aside results pinned above _Enregistrer_. Also, not yet decided: the web detail pane with no line selected (P8), the editor's summary naming this month's amount (P10), yearly lines shown with their month when not due (S3), the override sheet's weekly label and result sentence (P15).
+- [plan.md](../design/screens/plan.md) § Content hierarchy and layouts: _Marge prévue_ leads as a receipt (income, expenses, rule, margin); groups banded by kind with subtotals, the owner's order inside each band, a mixed-kind group with its first line; a one-line group is one row, its group actions in the line editor's ⋮ menu; the editor puts _Montant_ and _Fréquence_ first for an existing line, with _Genre_ collapsed; instalment and set-aside results pinned above _Enregistrer_; the web detail pane's empty state with no line selected (P8); the editor's sentence naming this month's amount (P10); yearly lines shown with their month when not due (S3); the override sheet's pinned result sentence (P15).
 - [README.md § Decisions](../design/screens/README.md#decisions) 11: _Ajouter une ligne_ stays in every group, in `onSurfaceVariant`; containers separate groups.
 - [accounts.md](../design/screens/accounts.md) § Content hierarchy: one balance style; pots nested under their account with _Non attribué_. [setup.md](../design/screens/setup.md) step 3 follows.
-- [month-close.md](../design/screens/month-close.md): the reconciliation at the end of the table, _Hors plan_ with the same row anatomy, skipped items listed as rows, the carry from the previous month as a line; step 1's two sentences replaced by one (C5, with [09-content.md](../design/09-content.md) and [patterns.md § Month close](../design/patterns.md#month-close)), _open_ for the wording.
-- [reports.md](../design/screens/reports.md): the highlighter is allowed on the current month in charts, matching [02-color.md](../design/02-color.md). Emphasise _Épargné_ (R1) is not decided.
-- [home.md](../design/screens/home.md): when the hero is negative, its sentence names the biggest contributor and links to it (_open_: the rule for "biggest").
+- [month-close.md](../design/screens/month-close.md): the reconciliation at the end of the table, _Hors plan_ with the same row anatomy, skipped items listed as rows, the carry from the previous month as a line; step 1's two sentences replaced by one (C5, with [09-content.md](../design/09-content.md) and [patterns.md § Month close](../design/patterns.md#month-close)): _Pas encore confirmés. Si tu clôtures sans les valider, ils comptent pour 0 €._
+- [reports.md](../design/screens/reports.md): the highlighter is allowed on the current month in charts, matching [02-color.md](../design/02-color.md); _Épargné_ and _Reste du mois_ lead the table, heavier, and savings is the chart's only accent (R1, with [08-data-viz.md](../design/08-data-viz.md) and 02-color.md).
+- [home.md](../design/screens/home.md): when the hero is negative, its sentence names the biggest contributor (the largest overspent line, or hors plan if larger) and links to Activity filtered on it.
 - [add.md](../design/screens/add.md) and [09-content.md](../design/09-content.md): the line picker keeps _reste_; overspend in words; record that Add and Home frame the budget differently on purpose.
-- [setup.md](../design/screens/setup.md): previews pinned above the buttons, step 6's figure at `amount.display` in ink (S1, not decided).
-- [patterns.md](../design/patterns.md) and [pocket-components.md](../design/components/pocket-components.md): a Total row, the amounts-last rule, a trailing-action slot, pencil levels, and the pinned result strip (X9, which the P12 decision implies).
+- [setup.md](../design/screens/setup.md): previews pinned above the buttons on both platforms, step 6's figure at `amount.display` in ink (S1); yearly lines not due stay listed in step 5 (S3).
+- [patterns.md](../design/patterns.md) and [pocket-components.md](../design/components/pocket-components.md): the pinned result strip (X9, which the P12 decision implies), used by instalment, set-aside, the override sheet and setup steps 5 and 6. A Total row, the amounts-last rule, a trailing-action slot and pencil levels (X1, X2, X8, X4) were not put to the owner and are not in the docs.
