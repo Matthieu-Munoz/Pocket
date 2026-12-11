@@ -166,6 +166,7 @@ Every step shares a frame: the top app bar (`arrow_back` to the previous step, f
 
 - _Ajouter une ligne_ is Plan's quiet text button, icon and label in `onSurfaceVariant` ([Decisions](README.md#decisions), 11). It opens the **quick line form** in a sheet: _Nom_, _Genre_ (pre-set from the group: _Revenus_ → Revenu, _Épargne_ → Épargne, otherwise Dépense courante, with Charge one tap away), _Montant_, _Fréquence_ (default _Tous les mois_), _Prélevé le_ / _Reçu le_ / _Versé le_ for dated kinds, _Plus d’options_ (opens the full [line editor](plan.md#line-editor)). Saving keeps the sheet open with a fresh form (_Enregistrer et ajouter_) so several lines go in quickly; _Enregistrer_ closes it.
 - The sticky footer is a [Result strip](../components/pocket-components.md#result-strip) and shows the plan's margin for the current month, updating as lines are added. It's the feedback that the plan adds up. With all the example's lines entered: 2 580 − 1 188,48 − 329,17 − 480 = 582,35 €. It's 30 € more than Plan's 552,35 € in the example world because a first month has no rollover: Cadeaux plans 120 €, not 150 €.
+- Yearly lines not due this month stay listed in their group on both platforms, as in Plan: the yearly amount in pencil with the month it falls in (_350 € · en juillet_ for Assurance auto, _29,99 € · en mars_ for Stockage en ligne), counted neither in the group nor in the margin (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), S3).
 - A yearly bill offers _Mettre de côté chaque mois_ right in the quick form (creates the set-aside, see [Set-aside](plan.md#set-aside-provision)).
 
 ### Step 6: already happened this month
@@ -190,22 +191,21 @@ Every step shares a frame: the top app bar (`arrow_back` to the previous step, f
 │  │ 276,70 €             │                │ one total
 │  └──────────────────────┘                │
 │  Détailler par ligne                  ▸  │ optional per-line fields
-│                                          │
-│  Reste à dépenser aujourd’hui            │ preview, amount.title, ink
-│  785,65 €                                │
-│                                          │
+├──────────────────────────────────────────┤
+│  Reste à dépenser aujourd’hui            │ Result strip, pinned: amount.display,
+│  785,65 €                                │ ink, like the Home hero it previews
 │  [ Passer ]              [ Commencer ]   │
 ```
 
 - Lines whose due day is before today are listed pre-checked; lines due today are listed unchecked (the owner checks them if the bank already shows them); lines due later aren't listed (they'll happen normally). Each checked line becomes a before-Pocket entry at the planned amount, editable ([First month after setup](../../spec/02-concepts.md#first-month-after-setup)). A checked savings line is recorded on its line and settles it for the month, so it isn't proposed again as a transfer to make.
 - The day-to-day total is one field; _Détailler par ligne_ reveals one field per spending line so line progress is right too. Without detail, the total counts as hors plan for the month (_Avant Pocket_).
-- The preview shows _Reste à dépenser_ as it will be on Home, so the owner can sanity-check it against the bank before finishing.
+- The preview shows _Reste à dépenser_ as it will be on Home, so the owner can sanity-check it against the bank before finishing. It is pinned above the buttons on both platforms, and its figure is `amount.display` in ink: it's real money, and it's the figure the Home hero will show, so it's bigger than the _276,70 €_ typed above it (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), S1).
 - Skipped automatically when setup happens on the first day of the budget month.
 - Before-Pocket entries have no account for the person: their rows show _Avant Pocket_ where other rows show an account. They are stored on the default account, flagged `beforePocket`, which never changes a balance. Afterwards only their amount and line can be edited, in Add's [edit mode](add.md#edit-mode).
 
 ## Web layout
 
-Reading page, 720px, same steps and frame, on the plain `surface`: no card around the content. The header carries the same lockup as the web sidebar (the pocket mark with its _Surligneur_ bar, then the wordmark in _Encre_, both 20px, [Web sidebar](../components/system-components.md#web-sidebar)) and _Terminer plus tard_. [Setup progress](../components/pocket-components.md#setup-progress) is the same component as on Android, at the top of the page (label above the bar); there is no vertical list of steps. The buttons sit at the bottom of the content, not sticky.
+Reading page, 720px, same steps and frame, on the plain `surface`: no card around the content. The header carries the same lockup as the web sidebar (the pocket mark with its _Surligneur_ bar, then the wordmark in _Encre_, both 20px, [Web sidebar](../components/system-components.md#web-sidebar)) and _Terminer plus tard_. [Setup progress](../components/pocket-components.md#setup-progress) is the same component as on Android, at the top of the page (label above the bar); there is no vertical list of steps. The buttons sit at the bottom of the content, not sticky, except on steps 5 and 6: there the preview and the buttons are pinned to the bottom of the window, as on Android, so each line added or amount typed shows its effect without scrolling (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), S1).
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
@@ -222,7 +222,8 @@ Reading page, 720px, same steps and frame, on the plain `surface`: no card aroun
 │  Titres-restaurant      180 €   reçu le 5                                │
 │  Ajouter une ligne                                                       │
 │  ...                                                                     │
-│  Marge prévue en décembre : 582,35 €                                     │
+├──────────────────────────────────────────────────────────────────────────┤ pinned to the window's bottom
+│  Marge prévue en décembre                                     582,35 €   │ Result strip, pencil, amount.title
 │                                                Passer   [ Continuer ]    │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
@@ -231,7 +232,7 @@ No sidebar during setup on web; the dock and the Add button hidden on Android (s
 
 ## Content hierarchy
 
-One step, one question, one title. The live preview at the bottom of steps 1, 5 and 6 (month range, margin, _Reste à dépenser_) is the reward: each step shows its effect.
+One step, one question, one title. The live preview of steps 1, 5 and 6 (month range, margin, _Reste à dépenser_) is the reward: each step shows its effect. On steps 5 and 6 it's a [Result strip](../components/pocket-components.md#result-strip) pinned above the buttons on both platforms, always in view: the margin in pencil `amount.title`, _Reste à dépenser aujourd’hui_ in ink `amount.display`, the size of the money it previews.
 
 ## Components
 

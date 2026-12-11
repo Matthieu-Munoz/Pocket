@@ -33,12 +33,12 @@ The hatch direction is always bottom-left to top-right. Planned values never use
 
 | Series                         | Color token             | Light                                       | Dark      |
 | ------------------------------ | ----------------------- | ------------------------------------------- | --------- |
-| Entrées (income)               | `primary`               | `#3A47E7`                                   | `#BEC2FF` |
+| Entrées (income)               | `outlineVariant`        | `#C5C5D6`                                   | `#444654` |
 | Dépenses (spending, all kinds) | `secondary`             | `#5E5D67`                                   | `#C7C5D0` |
 | Épargné (saved)                | `group.mimosa.*.accent` | `#A08000`                                   | `#D4AC22` |
 | A group                        | `group.<color>.accent`  | see [02-color.md](02-color.md#group-colors) |           |
 
-The three report series differ in lightness as well as hue (blue mid-dark, grey mid, yellow-brown mid-light), so they stay apart in greyscale and for the common color-vision deficiencies. They are also always labelled directly.
+Report 1 asks _did I save money?_, so _Épargné_ is the only colored series; _Entrées_ and _Dépenses_ are neutral (owner's decision on the [visual hierarchy audit](../audits/2026-12-11-visual-hierarchy.md), R1). The three still differ in lightness (light grey, dark grey, yellow-brown mid), so they stay apart in greyscale and for the common color-vision deficiencies; the light _Entrées_ bars carry a 1px `outline` edge so they hold 3:1 against the page. They are also always labelled directly.
 
 ### Axes, grid, labels
 
@@ -118,7 +118,7 @@ The sketch is novembre 2026 at its close (Électricité came in 3,20 € over, s
 
 ## Accessibility
 
-- Every chart has a text summary right under it (one sentence) and a **Voir en tableau** text button that swaps the chart for a table with the same data (_Mois_, _Entrées_, _Dépenses_, _Épargné_; planned values marked _prévu_ in their own column).
+- Every chart has a text summary right under it (one sentence) and a **Voir en tableau** text button that swaps the chart for a table with the same data (_Mois_, _Entrées_, _Dépenses_, _Épargné_; on Rapports' first report _Épargné_ and _Reste du mois_ come first, as in its table; planned values marked _prévu_ in their own column).
 - Screen readers get the chart as a list of its values, not as an image: each bar is announced _Novembre : entrées 2580 euros, dépenses 2106 euros 43, épargné 455 euros 57_.
 - No information is carried by color alone: series are labelled, planned is hatched as well as grey, overspend has the ink hatch and a sentence.
 - Bars and marks meet 3:1 against the page (group accents are 3.6:1 on light, 8.6:1 on dark).

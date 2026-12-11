@@ -53,7 +53,7 @@ A form that computes something shows the result where it can't be missed: in a *
 - The strip is drawn in the style of the figure it previews: pencil for a plan figure (_4 paiements de 300 €_, _29,17 € par mois_, _Marge prévue en décembre 582,35 €_), ink for a real one (_Reste à dépenser_).
 - It stays in view while the fields scroll under it, and rides above the keyboard with the button.
 - It's never an action and never an error: a result that can't be computed yet shows its label alone.
-- Uses: instalment purchase and set-aside ([plan.md](screens/plan.md#instalment-purchase)), setup's step 5 and 6 footers on Android ([setup.md](screens/setup.md#step-5-lines)), which were the model.
+- Uses: instalment purchase, set-aside and the month override sheet ([plan.md](screens/plan.md#instalment-purchase)), and setup's steps 5 and 6 on both platforms ([setup.md](screens/setup.md#step-5-lines); Android's footers were the model).
 
 ### Keyboard and IME
 
