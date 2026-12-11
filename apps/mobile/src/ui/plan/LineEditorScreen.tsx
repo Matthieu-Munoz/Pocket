@@ -100,6 +100,7 @@ import {
 import { newLineGroup } from "./new-line-group";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "./OverflowMenu";
 import { OverrideSheet } from "./OverrideSheet";
+import { overrideOffered } from "./override-sheet";
 import { ConfirmDialog, DeleteDialog } from "./PlanDialogs";
 import {
   countLineOperations,
@@ -640,15 +641,18 @@ function LineEditor({
                   />
                 </View>
               ))}
-              <View style={styles.textButton}>
-                <Button
-                  variant="text"
-                  icon="edit_calendar"
-                  label={C.changeForMonth}
-                  disabled={!online}
-                  onPress={() => setOverrideOpen(true)}
-                />
-              </View>
+              {/* Only when the line plans one of the sheet's months. */}
+              {overrideOffered(today, rules, data.closes, line) ? (
+                <View style={styles.textButton}>
+                  <Button
+                    variant="text"
+                    icon="edit_calendar"
+                    label={C.changeForMonth}
+                    disabled={!online}
+                    onPress={() => setOverrideOpen(true)}
+                  />
+                </View>
+              ) : null}
             </View>
           ) : null}
         </ScreenScrollView>

@@ -50,14 +50,28 @@ export function OverrideSheet({
   const { data } = useLocalData();
   const today = deviceToday();
   const rules = rulesOrDefault(data?.rules ?? [], today);
-  const [m, setM] = useState<MonthKey>(month);
+  // Only the months the line plans; opened on one it doesn't (a yearly bill
+  // from Plan's décembre), the sheet starts on the first it does.
+  const months = overrideSheetMonths(
+    today,
+    rules,
+    data?.closes ?? [],
+    month,
+    line,
+  );
+  const [start] = useState<MonthKey>(() =>
+    months.some((o) => o.value === month)
+      ? month
+      : (months[0]?.value ?? month),
+  );
+  const [m, setM] = useState<MonthKey>(start);
   const [amount, setAmount] = useState<Cents | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const lastClose = useRef<() => void>(() => {});
-  const dirty = m !== month || amount !== null;
+  const dirty = m !== start || amount !== null;
 
   const save = async (close: () => void) => {
     if (saving) return;
@@ -104,7 +118,7 @@ export function OverrideSheet({
       <SelectField<MonthKey>
         label={C.month}
         value={m}
-        options={overrideSheetMonths(today, rules, data?.closes ?? [], month)}
+        options={months}
         disabled={saving || fixed}
         onChange={setM}
       />

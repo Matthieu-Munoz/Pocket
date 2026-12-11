@@ -5,7 +5,9 @@
 // overrides: from anywhere but Plan it "opens the same sheet with the month
 // fixed"), so it always writes an override for that month. It is not the
 // plain editor, whose scope defaults to every month in the current month. A
-// closed month's amounts don't change, so it isn't offered there. Pure.
+// closed month's amounts don't change, and a month the line doesn't plan
+// (`plannedIn`: a yearly bill not due, a line not started or ended) has no
+// amount to change, so it isn't offered there. Pure.
 import { HOME_COPY, type MonthKey } from "@pocket/shared";
 import { PLAN_COPY } from "../plan/copy";
 
@@ -17,11 +19,13 @@ export type LineMenuAction =
 export function lineMenu(args: {
   month: MonthKey;
   closed: boolean;
+  /** `plannedIn(line, month, rules)`. */
+  planned: boolean;
   canMove: boolean;
 }): { label: string; action: LineMenuAction }[] {
   return [
     { label: HOME_COPY.editLine, action: { kind: "edit" } },
-    ...(args.closed
+    ...(args.closed || !args.planned
       ? []
       : [
           {

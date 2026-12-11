@@ -13,6 +13,7 @@ import {
   type MonthKey,
   monthSwitcherText,
   movedMessage,
+  plannedIn,
   type Transaction,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -285,7 +286,12 @@ function LineActivity({
         onClose={() => setMenu(false)}
         anchor={styles.menuAnchor}
         groups={[
-          lineMenu({ month, closed, canMove: Boolean(header?.move) }).map(
+          lineMenu({
+            month,
+            closed,
+            planned: line ? plannedIn(line, month, rules) : false,
+            canMove: Boolean(header?.move),
+          }).map(
             ({ label, action }) => ({
               label,
               onPress: () => actions.onMenu(action),
