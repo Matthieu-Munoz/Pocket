@@ -34,6 +34,7 @@ import { FormSheet, SheetButton } from "../../plan/FormSheet";
 import { IconGrid } from "../../plan/IconGrid";
 import { targetMonthOptions } from "../../plan/line-form";
 import { writeErrorMessage } from "../../plan/useOnline";
+import { widenSeparators } from "../../pocket/MoneyText";
 import { AmountField } from "../../system/AmountField";
 import { Button } from "../../system/Button";
 import { SelectField } from "../../system/SelectField";
@@ -110,7 +111,8 @@ export function PotsStep() {
         return (
           <View key={item.id} style={styles.section}>
             <View style={styles.list}>
-              <AccountRowItem item={item} />
+              {/* The header its pots sit under (setup.md § Step 3). */}
+              <AccountRowItem item={item} header />
               {item.inAccount ? (
                 <View accessibilityRole="list">
                   {item.inAccount.pots.map((pot) => (
@@ -132,7 +134,7 @@ export function PotsStep() {
                 accessibilityLiveRegion="polite"
                 style={[textStyle("titleSmall"), { color: colors.onSurface }]}
               >
-                {check.text}
+                {widenSeparators(check.text, textStyle("titleSmall"))}
               </Text>
             ) : null}
           </View>

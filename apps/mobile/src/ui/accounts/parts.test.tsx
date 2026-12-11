@@ -499,3 +499,50 @@ describe("SectionTitle's count", () => {
     expect(header.style).toMatchObject({ flexDirection: "row" });
   });
 });
+
+// 03-typography § Money (audit X3): an amount set in a row's text widens its
+// thousands separator on screen; the string keeps U+202F.
+describe("the pending transfer row's thousands separator", () => {
+  it("widens U+202F in the amount, the text unchanged", async () => {
+    const { NNBSP, separatorSpacing } = await import("../pocket/separator");
+    device.fontScale = 1;
+    const big = {
+      ...pending,
+      view: { ...pending.view, amount: `1${NNBSP}250,00 €` },
+    } as typeof pending;
+    const tree = render(
+      <PendingRow
+        item={big}
+        confirming={false}
+        onDone={noop}
+        onIgnore={noop}
+        onOpen={noop}
+      />,
+    );
+    const sep = tree.nodes.find((n) => n.type === "Text" && n.text === NNBSP);
+    if (!sep) throw new Error("no widened separator");
+    const amount = tree.parentOf(sep);
+    expect(amount.text).toBe("1250,00 €");
+    const style = amountTextStyle("title", "planned");
+    expect(sep.style.letterSpacing).toBeCloseTo(
+      separatorSpacing(Number(style.fontSize), Number(style.letterSpacing ?? 0)),
+    );
+  });
+});
+
+// Setup step 3 (setup.md § Step 3): each savings account is the header its
+// pots sit under.
+describe("an account row as a header", () => {
+  it("is a header when asked, one focus stop with its spoken label", () => {
+    const tree = render(<AccountRowItem item={account} header />);
+    const stop = tree.nodes.find(
+      (n) => n.props.accessibilityLabel === account.view.spoken,
+    );
+    expect(stop?.props.accessibilityRole).toBe("header");
+    expect(
+      render(<AccountRowItem item={account} />).nodes.some(
+        (n) => n.props.accessibilityRole === "header",
+      ),
+    ).toBe(false);
+  });
+});

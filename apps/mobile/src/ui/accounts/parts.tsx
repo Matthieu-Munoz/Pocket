@@ -439,6 +439,7 @@ export function AccountRowItem({
   onPress,
   trailing,
   muted,
+  header = false,
 }: {
   item: Pick<AccountItem, "view" | "icon">;
   onPress?: () => void;
@@ -446,6 +447,8 @@ export function AccountRowItem({
   trailing?: ReactNode;
   /** Archived: name and balance `onSurfaceVariant`. */
   muted?: boolean;
+  /** Not pressable: the header of the pots under it (setup step 3). */
+  header?: boolean;
 }) {
   const theme = useTheme();
   const ripple = useRipple();
@@ -492,6 +495,7 @@ export function AccountRowItem({
       <View style={styles.row}>
         <View
           accessible
+          accessibilityRole={header ? "header" : undefined}
           accessibilityLabel={view.spoken}
           style={styles.rowInner}
         >
@@ -888,15 +892,14 @@ function PendingCard({
           <Icon name="arrow_forward" size={size.iconInline} color={muted} />
           <SourceAvatar look={item.target} box={size.avatarDense} />
         </View>
-        <Text
+        <Money
+          text={view.amount}
           style={[
             amountTextStyle("title", confirming ? "real" : "planned"),
             styles.trailingAmount,
             { color: confirming ? theme.pocket.ink : theme.pocket.pencil },
           ]}
-        >
-          {view.amount}
-        </Text>
+        />
       </View>
       <Text style={[textStyle("bodyLarge"), { color: theme.colors.onSurface }]}>
         {view.heading}
