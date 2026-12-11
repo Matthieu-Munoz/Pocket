@@ -80,6 +80,45 @@ export function runCloseRequest(month: MonthKey, run: CloseRun): void {
   );
 }
 
+/**
+ * Leaving the flow at most once: after a close it leaves when the pause runs
+ * out, or at once on back, and the pause's timer is cleared then and when
+ * the screen goes (`dispose`).
+ */
+export function leavingOnce<T>(
+  leave: () => void,
+  timers: {
+    set: (run: () => void, ms: number) => T;
+    clear: (timer: T) => void;
+  },
+) {
+  let left = false;
+  let timer: { id: T } | null = null;
+  const dispose = () => {
+    if (timer) timers.clear(timer.id);
+    timer = null;
+  };
+  return {
+    leave: () => {
+      if (left) return;
+      left = true;
+      dispose();
+      leave();
+    },
+    later: (run: () => void, ms: number) => {
+      if (left) return;
+      dispose();
+      timer = {
+        id: timers.set(() => {
+          timer = null;
+          run();
+        }, ms),
+      };
+    },
+    dispose,
+  };
+}
+
 /** The closed summary's overflow item and its dialog's buttons. */
 export function closedSummaryActions(i: {
   month: MonthKey;

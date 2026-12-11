@@ -18,6 +18,7 @@ import { render, type Tree } from "@/test/native-host";
 const local = vi.hoisted(() => ({
   online: true,
   show: vi.fn<(r: { message: string }) => void>(),
+  sync: { state: "idle", queued: 0, failed: 0 },
 }));
 
 vi.mock("react-native", async () => {
@@ -90,6 +91,10 @@ vi.mock("@/data/mutations", () => ({
   validateDue: vi.fn(),
 }));
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
+vi.mock("@/data/sync", () => ({
+  useSyncStatus: () => local.sync,
+  syncNow: vi.fn(() => Promise.resolve()),
+}));
 vi.mock("../plan/useOnline", () => ({ useOnline: () => local.online }));
 vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: local.show }),
@@ -433,6 +438,35 @@ describe("the route's states", () => {
         : `Les ${n} éléments restants ne seront pas comptés.`,
     );
   });
+
+  // patterns.md § Month close: ops still queued when the flow opens.
+  const linesFirst = (data: LocalData) => {
+    const state = closeScreenState(data, NOV, TODAY);
+    if (state.kind !== "open") throw new Error(state.kind);
+    return { ...state, preview: { ...state.preview, unresolved: [] } };
+  };
+
+  it("ops still queued: step 2 shows _2 opérations pas encore envoyées seront comptées à l’envoi._", () => {
+    local.sync = { state: "offline", queued: 1, failed: 1 };
+    const data = reopened(NOV);
+    const tree = render(
+      <CloseStateView state={linesFirst(data)} data={data} param={NOV} />,
+    );
+    expect(hasText(tree, "Lignes")).toBe(true);
+    expect(plain(byId(tree, "close-unsent")?.text ?? "")).toBe(
+      "2 opérations pas encore envoyées seront comptées à l’envoi.",
+    );
+    local.sync = { state: "idle", queued: 0, failed: 0 };
+  });
+
+  it("nothing queued: no note in step 2", () => {
+    local.sync = { state: "idle", queued: 0, failed: 0 };
+    const data = reopened(NOV);
+    const tree = render(
+      <CloseStateView state={linesFirst(data)} data={data} param={NOV} />,
+    );
+    expect(byId(tree, "close-unsent")).toBeUndefined();
+  });
 });
 
 describe("step 3: Reste du mois", () => {
@@ -606,6 +640,27 @@ describe("the bottom button", () => {
     const tree = bar({ last: true, online: false });
     expect(byId(tree, "close-submit")?.props.disabled).toBe(true);
     expect(byId(tree, "close-online-only")?.text).toBe("Disponible en ligne");
+  });
+
+  it("the last step with ops still unsent: disabled, waiting for them, with their note", () => {
+    const unsent =
+      "2 opérations pas encore envoyées seront comptées à l’envoi.";
+    const tree = bar({ last: true, unsent });
+    expect(byId(tree, "close-submit")?.props.disabled).toBe(true);
+    expect(byId(tree, "close-unsent")?.text).toBe(unsent);
+    expect(byId(tree, "close-online-only")).toBeUndefined();
+    // Offline says so first.
+    const offline = bar({ last: true, online: false, unsent });
+    expect(byId(offline, "close-online-only")?.text).toBe(
+      "Disponible en ligne",
+    );
+  });
+
+  it("a step before the last with ops unsent: _Continuer_ stays enabled", () => {
+    const tree = bar({
+      unsent: "1 opération pas encore envoyée sera comptée à l’envoi.",
+    });
+    expect(byId(tree, "close-continue")?.props.disabled).toBeUndefined();
   });
 });
 

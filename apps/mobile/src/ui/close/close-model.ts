@@ -58,6 +58,7 @@ import {
   spokenMoney,
   withDe,
 } from "@pocket/shared";
+import { queuedAtCloseText } from "@/data/close";
 import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
 import { CLOSE_SCREEN_COPY as C } from "./copy";
@@ -187,6 +188,20 @@ export function remainingDueText(n: number): string | null {
   return n === 1
     ? "L’élément restant ne sera pas compté."
     : `Les ${n} éléments restants ne seront pas comptés.`;
+}
+
+/**
+ * Ops not sent yet when the flow is open (queued, or failed and waiting for
+ * _Réessayer_): _[n] opérations pas encore envoyées seront comptées à
+ * l’envoi._ in step 2, and the final button waits for them (patterns.md §
+ * Month close). Null when there are none.
+ */
+export function unsentText(status: {
+  queued: number;
+  failed: number;
+}): string | null {
+  const n = status.queued + status.failed;
+  return n > 0 ? queuedAtCloseText(n) : null;
 }
 
 // ---- step 2: the lines ----

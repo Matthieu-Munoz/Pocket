@@ -29,6 +29,7 @@ import {
   reopenTitle,
   stepSpoken,
   stepText,
+  unsentText,
 } from "./close-model";
 
 const TODAY = date("2026-12-10");
@@ -126,6 +127,17 @@ describe("the steps", () => {
       "Les 3 éléments restants ne seront pas comptés.",
     );
     expect(remainingDueText(0)).toBeNull();
+    // Queued and failed ops are both still unsent: the close counts them.
+    expect(plain(unsentText({ queued: 2, failed: 0 }))).toBe(
+      "2 opérations pas encore envoyées seront comptées à l’envoi.",
+    );
+    expect(plain(unsentText({ queued: 1, failed: 2 }))).toBe(
+      "3 opérations pas encore envoyées seront comptées à l’envoi.",
+    );
+    expect(plain(unsentText({ queued: 0, failed: 1 }))).toBe(
+      "1 opération pas encore envoyée sera comptée à l’envoi.",
+    );
+    expect(unsentText({ queued: 0, failed: 0 })).toBeNull();
     expect(stepText(0, 3)).toBe("Étape 1 sur 3");
     expect(stepText(0, 2)).toBe("Étape 1 sur 2");
     expect(plain(stepSpoken(1, 3, "lines"))).toBe("Étape 2 sur 3 : Lignes");

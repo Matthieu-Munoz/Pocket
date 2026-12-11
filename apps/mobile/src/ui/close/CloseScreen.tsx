@@ -40,6 +40,7 @@ import {
   undoSkip,
   validateDue,
 } from "@/data/mutations";
+import { syncNow, useSyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { potLookup } from "../add/pot-payment";
@@ -72,7 +73,11 @@ import {
   LinesContent,
   stepEntering,
 } from "./CloseParts";
-import { closedSummaryActions, runCloseRequest } from "./close-actions";
+import {
+  closedSummaryActions,
+  leavingOnce,
+  runCloseRequest,
+} from "./close-actions";
 import {
   type CloseScreenState,
   type CloseStep,
@@ -91,6 +96,7 @@ import {
   reopenTitle,
   stepSpoken,
   stepText,
+  unsentText,
 } from "./close-model";
 import { CLOSE_SCREEN_COPY as C } from "./copy";
 
@@ -252,7 +258,25 @@ function CloseFlow({
     direction.set(to > index ? 1 : -1);
     setIndex(to);
   };
-  const back = () => (index > 0 ? go(index - 1) : leave());
+  // After the close, the flow leaves once: when the pause runs out, or at
+  // once on back; the pause's timer goes with the screen.
+  const [leaving] = useState(() =>
+    leavingOnce(leave, {
+      set: (run, ms) => setTimeout(run, ms),
+      clear: (timer) => clearTimeout(timer),
+    }),
+  );
+  useEffect(() => leaving.dispose, [leaving]);
+  const [done, setDone] = useState(false);
+  const back = () => (done || index === 0 ? leaving.leave() : go(index - 1));
+
+  // Ops still unsent: sent now so the figures are final; until they are,
+  // step 2 says so and the final button waits (patterns.md § Month close).
+  const sync = useSyncStatus();
+  const unsent = unsentText(sync);
+  useEffect(() => {
+    if (online) void syncNow();
+  }, [online]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -311,7 +335,6 @@ function CloseFlow({
   const [potId, setPotId] = useState<Id | null>(null);
   const [choiceError, setChoiceError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
-  const [done, setDone] = useState(false);
   const chosenPotId = potId ?? leftover.pots[0]?.id ?? null;
   const chosenPot = data.pots.find((p) => p.id === chosenPotId) ?? null;
   const potNote =
@@ -339,8 +362,8 @@ function CloseFlow({
         haptic("confirm");
         setDone(true);
       },
-      leave,
-      later: (run, ms) => setTimeout(run, ms),
+      leave: leaving.leave,
+      later: leaving.later,
       pin: (on) => onClosing?.(on ? state : null),
       retry: runClose,
       settled: () => setClosing(false),
@@ -405,6 +428,7 @@ function CloseFlow({
             ) : step === "lines" ? (
               <>
                 <StepHeading title={C.steps.lines} body={lines.range} small />
+                {unsent ? <UnsentNote text={unsent} /> : null}
                 <LinesContent
                   view={lines}
                   expanded={expanded}
@@ -437,6 +461,7 @@ function CloseFlow({
           online={online}
           closing={closing || done}
           remaining={step === "due" ? remaining : null}
+          unsent={unsent}
           onContinue={() => go(index + 1)}
           onClose={runClose}
         />
@@ -482,6 +507,20 @@ function StepHeading({
         {body}
       </Text>
     </View>
+  );
+}
+
+/** Step 2's _[n] opérations pas encore envoyées seront comptées à l’envoi._ */
+function UnsentNote({ text }: { text: string }) {
+  const { colors } = useTheme();
+  return (
+    <Text
+      accessibilityLiveRegion="polite"
+      style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
+      testID="close-unsent"
+    >
+      {text}
+    </Text>
   );
 }
 
@@ -621,7 +660,8 @@ export function LeftoverStepContent({
 /**
  * The step's bottom button: _Continuer_ (with _Les [n] éléments restants ne
  * seront pas comptés._ under it in step 1), or _Clôturer novembre_ on the
- * last step, disabled offline with _Disponible en ligne_.
+ * last step, disabled offline with _Disponible en ligne_, and while ops are
+ * still unsent (their note under it: the close waits for them).
  */
 export function CloseStepBar({
   last,
@@ -629,6 +669,7 @@ export function CloseStepBar({
   online,
   closing,
   remaining,
+  unsent = null,
   onContinue,
   onClose,
 }: {
@@ -637,11 +678,18 @@ export function CloseStepBar({
   online: boolean;
   closing: boolean;
   remaining: string | null;
+  /** _[n] opérations pas encore envoyées…_, or null when none are. */
+  unsent?: string | null;
   onContinue: () => void;
   onClose: () => void;
 }) {
   const { colors } = useTheme();
-  const note = last ? (online ? null : C.online) : remaining;
+  const note = last ? (online ? unsent : C.online) : remaining;
+  const noteId = !last
+    ? "close-remaining"
+    : online
+      ? "close-unsent"
+      : "close-online-only";
   return (
     <BottomBar>
       {last ? (
@@ -650,7 +698,7 @@ export function CloseStepBar({
           label={label}
           fullWidth
           loading={closing}
-          disabled={!online}
+          disabled={!online || unsent !== null}
           onPress={onClose}
           testID="close-submit"
         />
@@ -670,7 +718,7 @@ export function CloseStepBar({
             styles.center,
             { color: colors.onSurfaceVariant },
           ]}
-          testID={last ? "close-online-only" : "close-remaining"}
+          testID={noteId}
         >
           {note}
         </Text>

@@ -17,6 +17,7 @@ import { bootstrapFixture, month } from "@/data/test-fixtures";
 import {
   CLOSED_PAUSE_MS,
   closedSummaryActions,
+  leavingOnce,
   runCloseRequest,
 } from "./close-actions";
 
@@ -220,5 +221,66 @@ describe("closedSummaryActions", () => {
       message: ERROR_MESSAGES.network,
     });
     expect(down.busy.current).toBe(false);
+  });
+});
+
+describe("leavingOnce", () => {
+  // The flow leaves 600 ms after its close, or sooner on back: once only, and
+  // the pause's timer goes with the screen.
+  const timers = () => {
+    const pending = new Map<number, () => void>();
+    let next = 0;
+    return {
+      pending,
+      set: vi.fn((run: () => void, _ms: number) => {
+        next += 1;
+        pending.set(next, run);
+        return next;
+      }),
+      clear: vi.fn((id: number) => {
+        pending.delete(id);
+      }),
+      fire: () => {
+        for (const [id, run] of [...pending]) {
+          pending.delete(id);
+          run();
+        }
+      },
+    };
+  };
+
+  it("the pause runs out: leaves once; a back afterwards leaves no more", () => {
+    const t = timers();
+    const leave = vi.fn();
+    const l = leavingOnce(leave, t);
+    l.later(l.leave, CLOSED_PAUSE_MS);
+    expect(t.set).toHaveBeenCalledWith(expect.any(Function), CLOSED_PAUSE_MS);
+    t.fire();
+    l.leave();
+    expect(leave).toHaveBeenCalledOnce();
+  });
+
+  it("back during the pause: leaves at once, the timer cleared, so it doesn't leave again", () => {
+    const t = timers();
+    const leave = vi.fn();
+    const l = leavingOnce(leave, t);
+    l.later(l.leave, CLOSED_PAUSE_MS);
+    l.leave();
+    expect(leave).toHaveBeenCalledOnce();
+    expect(t.clear).toHaveBeenCalledOnce();
+    expect(t.pending.size).toBe(0);
+    t.fire();
+    expect(leave).toHaveBeenCalledOnce();
+  });
+
+  it("the screen goes during the pause: the timer is cleared", () => {
+    const t = timers();
+    const leave = vi.fn();
+    const l = leavingOnce(leave, t);
+    l.later(l.leave, CLOSED_PAUSE_MS);
+    l.dispose();
+    expect(t.pending.size).toBe(0);
+    t.fire();
+    expect(leave).not.toHaveBeenCalled();
   });
 });
