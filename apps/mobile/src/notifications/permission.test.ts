@@ -37,7 +37,10 @@ describe("permissionOf", () => {
     expect(permissionRow(permissionOf(denied, true))?.does).toBe("settings");
     // Allowed later from Android's settings: granted, refusal or not.
     expect(
-      permissionOf({ status: "granted", granted: true, canAskAgain: true }, true),
+      permissionOf(
+        { status: "granted", granted: true, canAskAgain: true },
+        true,
+      ),
     ).toBe("granted");
   });
 });
