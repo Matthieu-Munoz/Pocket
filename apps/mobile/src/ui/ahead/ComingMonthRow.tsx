@@ -171,8 +171,11 @@ function PencilBar({
   const right = useSharedValue(first.right);
   const shown = useRef(false);
   const { left: toLeft, right: toRight } = barEdges(bar);
+  // The grow and its stagger start once the row is measured (barAnimation).
+  const measured = rowWidth > 0;
   useEffect(() => {
-    const how = barAnimation(!shown.current, reduced, index);
+    const how = barAnimation(!shown.current, reduced, index, measured);
+    if (how === "wait") return;
     shown.current = true;
     if (how === null) {
       left.value = toLeft;
@@ -181,7 +184,7 @@ function PencilBar({
     }
     left.value = withDelay(how.delay, withSpring(toLeft, GROW));
     right.value = withDelay(how.delay, withSpring(toRight, GROW));
-  }, [toLeft, toRight, reduced, index, left, right]);
+  }, [toLeft, toRight, reduced, index, measured, left, right]);
   const clip = useAnimatedStyle(
     () => barLayers(left.value, right.value, rowWidth).clip,
   );

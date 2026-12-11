@@ -177,13 +177,20 @@ describe("Coming month row", () => {
   });
 
   it("grows on first display after its stagger, morphs on a later change at once, never with reduced motion", () => {
-    expect(barAnimation(true, false, 3)).toEqual({
+    expect(barAnimation(true, false, 3, true)).toEqual({
       delay: 3 * motion.stagger.list,
     });
-    expect(barAnimation(false, false, 3)).toEqual({ delay: 0 });
-    expect(barAnimation(true, true, 3)).toBeNull();
-    expect(barAnimation(false, true, 3)).toBeNull();
+    expect(barAnimation(false, false, 3, true)).toEqual({ delay: 0 });
+    expect(barAnimation(true, true, 3, true)).toBeNull();
+    expect(barAnimation(false, true, 3, true)).toBeNull();
   });
+
+  it("waits for the row's measure before growing: a grow run while the bar is clipped to nothing is never seen (gate 5c)", () => {
+    expect(barAnimation(true, false, 3, false)).toBe("wait");
+    // Reduced motion sits at its value at once: nothing to wait for.
+    expect(barAnimation(true, true, 3, false)).toBeNull();
+  });
+
 
   it("the layers show exactly [left, right]: the clip from left, the bar ending at right, the cap back at left", () => {
     const l = barLayers(0.25, 0.75, 200);

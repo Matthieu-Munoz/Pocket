@@ -149,14 +149,19 @@ export function barFirstEdges(bar: BarGeometry, reduced: boolean): BarEdges {
 /**
  * How a bar moves to its edges: on first display it grows after its row's
  * stagger; a later change (a plan edit) morphs at once; reduced motion:
- * null, it sits at its value.
+ * null, it sits at its value. `"wait"`: the first grow waits for the row's
+ * measure (`measured`), since the bar stays clipped to nothing until then:
+ * started on mount, the grow ran out unseen and the bars popped in nearly
+ * grown (the gate's second pass, 11 December).
  */
 export function barAnimation(
   first: boolean,
   reduced: boolean,
   index: number,
-): { delay: number } | null {
+  measured: boolean,
+): { delay: number } | "wait" | null {
   if (reduced) return null;
+  if (first && !measured) return "wait";
   return { delay: first ? barGrowDelay(index) : 0 };
 }
 
