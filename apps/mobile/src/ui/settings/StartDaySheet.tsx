@@ -1,8 +1,9 @@
 // The start-day sheet and its confirmation (settings.md § Start day;
 // 09-content § Settings, § Confirmations; patterns § Computed results): _Le
 // 1er du mois_, _Le 5_, _Un autre jour_ with a day select, the live sentence
-// naming the transition month pinned above the one full-width _Enregistrer_
-// (D31, no _Annuler_). Saving a new day asks once: _Changer le début du
+// naming the transition month in the kit's result strip (ink: it names dates,
+// not money), pinned above the one full-width _Enregistrer_ (D31, no
+// _Annuler_). Saving a new day asks once: _Changer le début du
 // mois ?_ with the transition in its body, _Changer_ and _Annuler_ (Compose's
 // AlertDialog, its own text buttons). The sheet hides while it asks, and
 // _Annuler_ brings it back as it was.
@@ -11,10 +12,9 @@ import {
   Text as ComposeText,
   TextButton,
 } from "@expo/ui/jetpack-compose";
-import { space } from "@pocket/tokens";
-import { StyleSheet, Text, View } from "react-native";
-import { textStyle } from "../fonts";
+import { StyleSheet } from "react-native";
 import { FormSheet, SheetButton } from "../plan/FormSheet";
+import { ResultStrip } from "../pocket/ResultStrip";
 import { PocketHost } from "../system/PocketHost";
 import { RadioGroup } from "../system/RadioGroup";
 import { SelectField } from "../system/SelectField";
@@ -67,21 +67,6 @@ export function StartDayFields({
   );
 }
 
-/** The live sentence above _Enregistrer_ (Result strip, a sentence: `bodyMedium`). */
-export function StartDayResult({ sentence }: { sentence: string }) {
-  const { colors } = useTheme();
-  return (
-    <View accessibilityLiveRegion="polite" style={styles.result}>
-      <Text
-        testID="start-day-sentence"
-        style={[textStyle("bodyMedium"), { color: colors.onSurface }]}
-      >
-        {sentence}
-      </Text>
-    </View>
-  );
-}
-
 export function StartDaySheet({
   form,
   dirty,
@@ -106,7 +91,7 @@ export function StartDaySheet({
       onClose={onClose}
       action={(close) => (
         <>
-          <StartDayResult sentence={sentence} />
+          <ResultStrip sentence={sentence} kind="real" />
           <SheetButton label={C.save} onPress={() => onSave(close)} />
         </>
       )}
@@ -155,7 +140,5 @@ export function StartDayDialog({
 }
 
 const styles = StyleSheet.create({
-  // Result strip: `space.3` above, `space.2` to the button (the action's gap).
-  result: { paddingTop: space[1] },
   dialogHost: { position: "absolute", width: 1, height: 1 },
 });
