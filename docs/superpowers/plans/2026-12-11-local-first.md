@@ -1,6 +1,6 @@
 # Local-first, end-to-end encrypted, optional Cloud Sync: Implementation Plan
 
-> **DRAFT (11 December 2026), written in a side worktree while Phase 6 runs.** The owner approved the mockups, the copy, the spike decisions and the four open questions' recommendations on 11 December; the plan as a whole gets its review at kick-off. Its Decisions take in Phase 6's and the audit round's outcomes at kick-off ([To check at kick-off](#to-check-at-kick-off)); until then, file names in lanes that the audit round may rename are marked _(check)_. The two spikes and the design pass of wave K are done and recorded below.
+> **Kick-off (11 December 2026), waiting for the owner's review.** Drafted in a side worktree while Phase 6 ran (`local-first-prep`), where the owner approved its mockups, copy, spike decisions and four open questions. At kick-off `local-first` was cut from `main` at `adf2f9f` (Phase 6 and the audit round shipped), and the plan took in both rounds' outcomes ([Checked at kick-off](#checked-at-kick-off-11-december)). Wave K's other tasks, then wave LA, start on the owner's word.
 
 > **For agentic workers:** one lane per agent, in its own worktree, using the swarm protocol in [roadmap §3](2026-12-08-v1-roadmap.md#3-swarm-protocol) and `.claude/agents/pocket-lane.md`. Each lane implements only its own section below. Steps use checkbox (`- [ ]`) syntax. Orient with `graphify query` before reading code (CLAUDE.md § graphify), and put that rule in every subagent prompt that explores code.
 
@@ -16,13 +16,13 @@
 
 ## What this phase takes from earlier ones
 
-- **Order** (design §16.3): Phase 6 ships, then the audit's second half (its own round), then this phase, then Phase 7. This plan, the spikes and the design pass were done early in a side worktree (`local-first-prep`, from `main` at `dcc810c`); nothing else starts before kick-off.
+- **Order** (design §16.3): Phase 6 shipped (`b1b8828`, APK 1038), then the audit round (`bbed03e`, APK 1119), both on 11 December; then this phase, then Phase 7. `main` is at `adf2f9f`, production runs `bbed03e`. This plan, the spikes and the design pass were done early in a side worktree (`local-first-prep`, from `main` at `dcc810c`) and brought onto `local-first` at kick-off.
 - **Phases 0–5:** every figure comes from the pure engine (`packages/shared/src/engine`), the golden test is 785,65 € on the example world, and the phone already computes offline from `monthInputFor` over its cache. The services' integration tests (`apps/web/src/server/services/*.test.ts`, 40 files) are the spec of the write rules: each becomes a command's test. The phone's queue rules carry over as the outbox's: never wiped, `ops_unreadable` → quarantine, backoff 5 s / 30 s / 2 min, `SYNC_BATCH_MAX` 100 (the relay's push limit is 500 records / 1 MB), new fields `.nullable().default(null)` so an old cache parses (Phase 4's lesson), timings from release builds only.
 - **Phase 5:** close and reopen are online-only on the phone today; `carryLateChanges` stores late changes, which this phase replaces by derived late changes (design §5.3) and a frozen `lateChangesIn` in each close. The carried item "an operation moved out of a closed month stays in _Ajoutée après clôture_" is fixed for good by the closed-month log as records.
-- **Phase 6** (read on `phase-6` at `c7db190`, not yet in `main`; to confirm at kick-off): the export's builders are pure in `packages/shared/src/export` (`exportJsonText(data: ExportJson)`, `exportZip(data): Uint8Array`, `csvFiles(data)`, commit `8ca4eb0`); the closed-month log's rule is `closedMonthEditsFor(before, after, closedMonths, rules)` in `packages/shared/src/engine/closed-month-edits.ts` (`18541ae`); `weekReview`, `checkInWeek` and `checkInBanner` are in shared (`cb6e7ad`); the web keeps thin services `checkin.ts`, `closed-month-edits.ts`, `export.ts`, `release.ts` around them; the update dialog's _Tes données sont conservées._, `app.config.ts` with `plugins/release-signing.js` and the release key `~/.config/pocket/pocket-release.jks`, `versionCode` from `POCKET_VERSION_CODE`. The Phase 6 APK is the last one installed by hand: this phase's APK installs **over** it with the same key, so the phone keeps its queue for the migration.
-- **The audit round** (to confirm at kick-off): rebuilt Plan, Comptes, the close, Reports and Home's banner area. The rewire lanes (LC) own those screens' data paths, not their layouts.
+- **Phase 6** (confirmed on `main` at kick-off): the export's builders are pure in `packages/shared/src/export` (`exportJsonText(data: ExportJson)`, `exportZip(data): Uint8Array`, `csvFiles(data)`, commit `8ca4eb0`); the closed-month log's rule is `closedMonthEditsFor(before, after, closedMonths, rules)` in `packages/shared/src/engine/closed-month-edits.ts` (`18541ae`); `weekReview`, `checkInWeek` and `checkInBanner` are in shared (`cb6e7ad`); the web keeps thin services `checkin.ts`, `closed-month-edits.ts`, `export.ts`, `release.ts` around them; the update dialog's _Tes données sont conservées._, `app.config.ts` with `plugins/release-signing.js` and the release key `~/.config/pocket/pocket-release.jks`, `versionCode` from `POCKET_VERSION_CODE`. The Phase 6 APK (1038) was the last one installed by hand; the audit round's 1119 came through the in-app update, and this phase's APK installs **over** it the same way, with the same key, so the phone keeps its queue for the migration. Phase 6's follow-ups (the sync status's count and _Synchronisé à_, the check-in's stale balance, the export's formula cells) are on the Phase 7 card; the sync status's count is rebuilt here anyway (outbox and quarantine, Task MS2).
+- **The audit round** ([plan](2026-12-11-audit-round.md), _Outcome of wave B_ and _Gate_): Plan, setup steps 3, 5 and 6, Comptes, the close, Reports, Home's hero and Ahead were rebuilt on both apps with no schema, route or sync change. Every new piece of wording or arithmetic is a pure function in `packages/shared/src/ui/` over domain values (`plan-bands.ts`, `schedule.ts`'s `notDueLines`, `editorSummary`, `overrideResult`, `overrideMonths`; `close.ts`'s `closeEquation`, `skippedRows`; `home.ts`'s contributor; `accounts.ts`'s `nestedPotSpoken`), so they run unchanged on a local store. What changed shape is the loaders and the per-app view builders LC rewires (listed in [Checked at kick-off](#checked-at-kick-off-11-december), point 2). The rewire lanes own those screens' data paths, not their layouts; the gate's 13 design questions for the owner stay on Phase 7's card.
 - **Google accounts plan:** Task O4 is done (project `pocket-mnz`, OAuth publishing status _Testing_ with the owner as only test user; web client `320705654181-dfvu4v7t5t5hr2rkr2picutq3glvep6b.apps.googleusercontent.com`, Android release and debug clients recorded in that plan). Its O1 (tables), O2 (contracts), O3 (sessions, viewer), auth-server, web-auth and mobile-auth lanes are reused here; its tenancy lane, the wipe and G3's wipe deploy are dropped.
-- **Known bug carried:** `apps/web/src/app/(app)/plan/load-plan.ts` passes no `carried` (found by this session's code reading). The rewire replaces that loader with a shared view, which must pass it; Review Focus 3's figures catch it.
+- **`load-plan.ts`'s missing `carried`:** fixed before the audit round (`92a3010`, _Plan counts the entries carried into an open month_). The shared `planBundle` that replaces the loader must keep passing it (Task P3's test, and the audit's Cadeaux figure: 150 € in décembre, 30 € carried from novembre).
 
 ## Global Constraints
 
@@ -46,7 +46,7 @@ Everything in [roadmap § Global Constraints](2026-12-08-v1-roadmap.md#global-co
 2. **A server that lies.** It swaps two slots' blobs, replays an old version into a slot, relabels an epoch, drops a page, answers a pairing with its own key. Expected: decrypt fails and the record goes to quarantine (never a crash, never a wrong figure), the cursor doesn't advance past a missing page, and pairing without the optical secret fails. Tests: Task C1, Task C3, Task S2, Task MS2.
 3. **The migration, to the cent.** `export.json` of the seed plus a synthetic year (about 2 000 transactions) imported into the store: the engine's figures for every month and every account and pot balance equal the legacy server's, closed months included; export → `legacy:import` → export is identity. Tests: Task P4, Task B1, Task B2.
 4. **Never lose a write.** Kill during a push, a pull cut mid-page, the session expired with unsent changes, sync turned off elsewhere with unsent changes, sign-out on the data home, "store present, key missing", the clock set to 2030. Expected: the outbox survives and is sent once, or is listed with the plain export offered; nothing is deleted without a typed confirmation. Tests: Task S2, Task MS2, Task MA2, Task LO2, Task DS1.
-5. **Late changes and the close across devices.** Phone and web both write into a closed novembre offline; then décembre closes on the phone. Expected: both devices show the same _Modifié après clôture_ net, carried once into the first open month; décembre's close freezes it in `lateChangesIn` and a later edit to novembre carries only the difference; closing with sync on while not caught up shows _Disponible en ligne_. Tests: Task L3, Task P2, Task RM1.
+5. **Late changes and the close across devices.** Phone and web both write into a closed novembre offline; then décembre closes on the phone. Expected: both devices show the same _Modifié après clôture_ net, carried once into the first open month; décembre's close freezes it in `lateChangesIn` and a later edit to novembre carries only the difference; closing with sync on while not caught up shows _Disponible en ligne_. Tests: Task L3, Task P2, Task RMT1.
 
 ## Waves
 
@@ -55,10 +55,10 @@ Everything in [roadmap § Global Constraints](2026-12-08-v1-roadmap.md#global-co
 | K    | orchestrator: K0 (spikes and design pass, **done**), K1 (contracts), K2 (copy and docs), K3 (dependencies, stubs, tooling) | kick-off: `local-first` cut from `main`, Decisions updated, the owner's review of this plan and the mockups |
 | LA   | crypto, store-core, commands-ledger, commands-plan, relay-server, auth-server                                              | K1–K3 committed on `local-first`                                                                            |
 | LB   | mobile-store, web-store, mobile-auth, web-auth, legacy-bridge                                                              | LA merged and the between-waves step                                                                        |
-| LC   | web-rewire-today, web-rewire-plan, web-rewire-months, mobile-rewire, keys-ux                                               | LB merged and the between-waves step                                                                        |
+| LC   | web-rewire-today, web-rewire-plan, web-rewire-months, mobile-rewire-plan, mobile-rewire-today, keys-ux                     | LB merged and the between-waves step                                                                        |
 | LD   | local-only, device-safety, cleanup-docs                                                                                    | LC merged; local-only and device-safety are the cut line (below)                                            |
 
-Lane branches `lf/<lane>` from `local-first` (`scripts/swarm/lane.sh new lf <lane>`; Task K3 teaches `lane.sh` the `lf` phase), run with the `pocket-wave` workflow (`phase: lf`), merged into `local-first` by the orchestrator after review. Emulator lanes take the lock in turn: in LB mobile-store then mobile-auth; in LC mobile-rewire then keys-ux.
+Lane branches `lf/<lane>` from `local-first` (`scripts/swarm/lane.sh new lf <lane>`; Task K3 maps the round `lf` to the base `local-first`), run with the `pocket-wave` workflow by `scriptPath` (`.claude/workflows/pocket-wave.js`, `phase: "lf"`; the audit round's wave A ran a stale copy by name), merged into `local-first` by the orchestrator after review. Emulator lanes take the lock in turn: in LB mobile-store then mobile-auth; in LC mobile-rewire-plan, then mobile-rewire-today, then keys-ux. The LC lanes own disjoint files (their Owns lists); the kits (`apps/web/src/ui/{pocket,system}/**`, `apps/mobile/src/ui/{pocket,system}/**`) and `packages/shared/src/ui/**` belong to no LC lane, so a lane that needs a change there asks for it in its report.
 
 **Between waves** (orchestrator): merge, `pnpm verify` in a clean worktree, regenerate the graph, update this plan's Outcome, and check the cut line against the calendar (below).
 
@@ -66,7 +66,7 @@ Lane branches `lf/<lane>` from `local-first` (`scripts/swarm/lane.sh new lf <lan
 
 **Gate:** `pnpm verify --docker` green in a clean worktree. Web E2E with axe on the local store: every existing spec, plus pairing (two contexts, dev link), the popup in `local`, offline writes on the web, a conflict note, two tabs. Emulator scenarios of design §12 with the release build. Screenshots shown to the owner. Then, **on the owner's word**, the production migration of design §11, step by step, with a backup first and the figures checked to the cent on the phone and the web. Then a recovery rehearsal on a wiped emulator with a phrase written on paper (a test Pocket, not production). The legacy tables and routes go only on the owner's later word (design §11 step 6), after the first real close on the new store and at least 14 days.
 
-**Seed figures the lanes check against** (example world, today dimanche 2026-12-13 unless said): the golden figure _Reste à dépenser en décembre_ **78565** (785,65 €) from a store built by commands; Phase 6's check-in week (spent **18900**, Compte courant **139516**); a synthetic year = the example world plus 2 000 transactions spread over juillet 2026 → juin 2027 with closes through novembre (fixture `syntheticYear(seed)`, Task K1).
+**Seed figures the lanes check against** (example world, today dimanche 2026-12-13 unless said): the golden figure _Reste à dépenser en décembre_ **78565** (785,65 €) from a store built by commands; Phase 6's check-in week (spent **18900**, Compte courant **139516**); a synthetic year = the example world plus 2 000 transactions spread over juillet 2026 → juin 2027 with closes through novembre (fixture `syntheticYear(seed)`, Task K1). The audit round's figures, which the views and the LC lanes must reproduce from the store (today 2026-12-10 unless said): Plan's receipt for décembre _Revenus prévus_ 258000, _Dépenses prévues_ 202765, _Marge prévue_ 55235, bands 258000 / 118848 / 32917 / 51000; Cadeaux 150 € with 30 € carried from novembre; novembre's close equation 12640, décembre's on 2027-01-06 77782 with Électricité and Provision assurance auto skipped; Comptes' Livret A 620000 = Voyage 180000 + Épargne générale 408000 + Provision assurance auto 11668 + _Non attribué_ 20332; Home negative with a 900 € hors plan expense: _114,35 € de plus que le plan ce mois-ci, dont 942,50 € hors plan_.
 
 ## Decisions taken for this phase (orchestrator)
 
@@ -111,26 +111,51 @@ So the store keeps both (Tasks S2, MS1, WS1):
 
 ### Lanes and contracts
 
-- **Nineteen lanes in four waves**, as the card, with one change: the card's single "commands" lane was already two (ledger, plan); views go to commands-plan. No lane is split further: each LC lane already owns one area of screens, and Phase 3's lesson (screens coded against stubs cost a rerun) is why LC waits for LB's real stores.
+- **Twenty lanes in four waves**, as the card, with two changes: the card's single "commands" lane was already two (ledger, plan), with views in commands-plan; and, at kick-off, mobile-rewire splits into **mobile-rewire-plan** (Plan, setup, Comptes, pots, loans, the line editor) and **mobile-rewire-today** (Home, Activity, Add, the transaction, the close, Ahead, the check-in, _Réglages_, subscriptions), as the web's lanes are split. The audit round made Android's Plan files the heaviest of the phone (`plan-data.ts`, `editor-month.ts`, `override-sheet.ts`, `plan-actions.ts`, `PlanDialogs.tsx`), and one lane for every phone screen would have run alone long after the others. Phase 3's lesson (screens coded against stubs cost a rerun) is why LC waits for LB's real stores.
+- **`packages/shared/src/ui/` stays where it is.** The audit's pure view functions take only domain values and are already shared by both apps, so commands-plan doesn't move them into `views/`: that would only rewrite imports in files every LC lane owns. `views/` holds what replaces the loaders: `LocalState` → the inputs each app's own view builder takes today (web `buildPlanView`, `comptesView`, `closeTable`, `heroView`; Android `planView`, `comptes-model.ts`, `close-model.ts`, `home-model.ts`). Those builders stay in the apps, unchanged in shape.
 - **The crypto provider is narrow** (Task K1): `CryptoProvider` exposes the six operations the design needs (`aesGcmSeal`, `aesGcmOpen`, `hmacSha256`, `hkdfSha256`, `x25519`, `randomBytes`) over opaque key handles, with one implementation, `webCryptoProvider(crypto)`, used in browsers, Node and Android (over QuickCrypto's global `crypto`, spike 1). Every function in `crypto/` takes the provider as its first argument; nothing imports `crypto.subtle` directly.
 - **One store, two adapters:** `LocalStore` (shared) owns merge, outbox, quarantine, cursor and the serial command queue; `PersistenceAdapter` (per platform) only loads and writes encrypted rows in one transaction. The store keeps decrypted records in memory after open and loads them from a sealed snapshot plus the journal rows written since (spike 2); the adapters never see plaintext.
-- **Views replace loaders:** each web `load-*.ts` and the phone's `data/*` readers become one shared view (`views/<screen>.ts`) over `LocalState`; the web's server components that read services become client components reading the store (a server component can't see browser storage). `router.refresh()` calls (15 files at the last count) become store subscriptions.
+- **Views replace loaders:** each web `load-*.ts` and the phone's `data/*` readers become one shared bundle (`views/<screen>.ts`) over `LocalState`; the web's server components that read services become client components reading the store (a server component can't see browser storage). `router.refresh()` calls (18 files at kick-off) become store subscriptions.
 - **The web goes client-side for data:** the app shell and the routes stay server-rendered; every data read and write happens in the browser after unlock. Pages show the existing skeletons until the store is open.
 - **Auth reuses the accounts plan** (O1–O3, its auth-server, web-auth, mobile-auth lanes) minus tenancy. `Viewer` becomes `{ userId, pocketId, deviceId }`: every relay, key and pairing route needs a device, registered at first sign-in on that device (`POST devices`, public key and label). `POCKET_SIGNUP_ALLOWLIST` gates user creation (design §16.18).
 - **The legacy routes stay read-only** from the deploy that ships this phase until cleanup-docs removes them on the owner's word: writes answer 410 `migrated`, except `POST sync` for the owner's old queue, accepted once per device (design §11.3).
 - **Late changes derived** (design §5.3): `monthCloseSchema` gains `lateChangesIn: Record<MonthKey, Cents>` with `.default({})`; `carried_entries` of kind `lateChange` are no longer written; the import computes `lateChangesIn` for imported closes from the legacy rows so the figures don't move (Task P4).
 
-### To check at kick-off
+### Checked at kick-off (11 December)
 
-The orchestrator reads these before K1 and rewrites this section as Decisions:
+Read before K1: the roadmap; Phase 6's plan (its Outcomes, _Gate_ and _Shipped_); the audit round's plan (Decisions, _What this round hands on_, every _Outcome_, _Gate_, _Shipped_); `git log b1b8828..adf2f9f` (82 commits, all the audit round's); and the code where a point needed it.
 
-1. **Phase 6's Outcome and Gate** in its plan: the pure export builders' names and module (the import and the `legacy:import` bridge build on them); the closed-month rule's function; `check_ins`, `closed_month_edits`, `checkIn.done`, `settings.reminders` as built (each becomes a record kind or a command); `app.config.ts`, `release-signing.js` and how `publish-apk.sh` signs; the update dialog's wording; whether the owner's phone runs the release-key APK yet (if not, the migration can't install over it: the uninstall must happen first, with the queue empty, while the server still holds everything).
-2. **The audit round's Outcome:** which screens were rebuilt, their new files (the LC lanes' Owns lists marked _(check)_), any new route or service (each needs a command and a view), any new string, the money-formatting helpers.
-3. **The record kinds** against the final schema (`packages/db/src/schema.ts` after both rounds): every domain table has a kind, every unique key a deterministic id rule.
-4. **The service tests to port:** the list of `apps/web/src/server/services/*.test.ts` at kick-off, split between commands-ledger and commands-plan (Tasks L1–L4, P1–P5 name today's 40 files).
-5. **Dependencies:** Expo SDK patch level (re-run spike 1's vectors if `react-native-quick-crypto` or Nitro moved), Dependabot alerts, `pnpm audit --prod`.
-6. **Owner gates:** the mockups approved (or changed: K2 follows them); ANSSI unanswered → the allowlist stays the owner's address; a test Google account for the emulator (mobile-auth); the OAuth consent screen still _Testing_; production row counts at the migration (by SSH, on the owner's word).
-7. **`load-plan.ts`'s missing `carried`:** fixed by the audit round or not (web-rewire-plan's view must pass it either way).
+1. **Phase 6, as built.** The names this plan uses are on `main` unchanged: `exportJsonText`, `exportZip`, `csvFiles` in `packages/shared/src/export/index.ts`; `closedMonthEditsFor` in `engine/closed-month-edits.ts`; `weekReview`, `checkInWeek`, `checkInBanner` in `engine/checkin.ts`. `check_ins` (unique `week`) becomes `checkIn` with `idFor("checkIn", [week])`; `settings.reminders` is a field of the `settings` record. **One correction:** `closed_month_edits` is an append-only log. It has no unique key, `logClosedMonthEdits` inserts a fresh row for each write, and `closedMonthEditsOf` reads them in `createdAt` order, so a transaction edited twice has two rows. A `closedMonthEdit` record therefore gets a random id, not `idFor([month, transactionId])`, which would fold two real edits into one. The legacy import keeps each row's id. A reopen tombstones the month's rows, and the reader ignores a row created before the month's live close, such as an offline device's row for a month reopened elsewhere (Task L3). Signing: `app.config.ts` with `plugins/release-signing.js`; `deploy/publish-apk.sh` builds from a clean worktree; the certificate `759dd0bb…` is pinned. **The owner's phone:** Phase 6's _Shipped_ asked the owner to uninstall once and install 1038 by hand, and 1119 was offered to 1038 through the in-app update. The docs don't say which build the phone runs now (question 6).
+2. **The audit round, as built.** No new route, write service, schema or sync kind. Two new reads the views must provide: the month's overrides, which `load-close.ts` now returns through `listMonthOverrides` (`server/services/months.ts`) so the open close lists skipped lines with their usual amount; and `LineHeaderData.planned` (`plannedIn` for the month). The shapes the views feed, from _Outcome of wave B_:
+   - **Web:** `buildPlanView` (`bands`, rows with `notDue`) and `closedPlanView` (band totals from the snapshot); `comptesView` (pots nested in their account); `closeTable(snapshot, lines, month, skipped?)` with `openSkipped(preview, overrides)`; the home loader's `HeroInput` (`lines`, `unplanned`, `lineNames`).
+   - **Android:** `planView` (bands, rows with the not-due lines); `editorMonth(view, lineId, ctx)`, which reads older months from the server summary today and reads them from the store after the rewire; `comptes-model.ts`'s `inAccount`; `close-model.ts`'s `stepLinesView`, `openSkipped` and `equationView`; `heroView`.
+
+   The strings are all in 09-content (the audit's K2). The money helpers are the web's `MoneyInText` and Android's `MoneyText` and `widenSeparators`; LC changes no rendering. The LC Owns lists below now name the real files. The web's screens live in `apps/web/src/ui/<area>/` as well as `app/(app)/<area>/`, and four loaders live in `ui/`: `load-home.ts`, `load-close.ts`, `load-checkin.ts` and `load-line-header.ts`. All 22 E2E specs are assigned to the three web lanes; `close-january.spec.ts` is new.
+3. **Record kinds.** `main` has 16 tables; the audit round added none. Each has its kind in Task K1's list, except `transaction_tags` (folded into `transaction.tags`) and `sync_ops` (server only). Unique keys become id rules:
+   - `settings` is a singleton: `idFor("settings", [])`.
+   - `month_start_rules.from_month`.
+   - `line_overrides (line_id, month)`.
+   - `transactions`' automatic occurrence.
+   - `tags` `lower(name)`.
+   - `month_closes.month`.
+   - `check_ins.week`.
+   - `carried_entries`' late-change key is no longer written: late changes are derived.
+
+   `pending_transfers` and `closed_month_edits` have no unique key, so they get random ids.
+4. **Service tests.** There are 36 files at kick-off, not 40. The plan's tasks named 27 of them; the other 9 are placed:
+   - `pots-unarchive` and `start-day-guards` go to P1, `export` to P4, `checkin.figures` to P5.
+   - `sync`, `offline-online` and `bootstrap` test the legacy sync path, which stays read-only until cleanup-docs. They aren't ported: B1 keeps `sync`'s accept-once case, and the outbox's rules have their own tests in S2 and MS2.
+   - `release` stays with its server route; `seed` stays for the legacy seed, and K1's `stateFromWorld` gets its own test.
+5. **Dependencies.**
+   - Expo SDK 58.1.2 and React Native 0.88.2 are as they were at the spike. Phase 6 added `expo-application`, `expo-file-system`, `expo-intent-launcher` and `expo-notifications`.
+   - `react-native-quick-crypto` is now 1.1.11 (the spike ran 1.1.10); Nitro is still 0.37.2. K3 re-runs spike 1's 17 vectors with whatever `npx expo install` picks.
+   - `pnpm audit --prod` finds no known vulnerabilities, and Dependabot has 0 open alerts.
+6. **Owner gates.**
+   - The mockups and copy are approved (settled below).
+   - ANSSI, the test Google account, the phone's build and the plan's review are kick-off questions below.
+   - The consent screen is _Testing_, as the accounts plan's O4 left it; mobile-auth checks it again.
+   - Production row counts are taken at the migration, on the owner's word. The audit's backup held 16 transactions, 10 lines, 3 accounts, 1 pot, 0 closes, 24 `sync_ops` and 0 check-ins.
+7. **`load-plan.ts`'s `carried`:** fixed in `92a3010`, before the audit round. P3 keeps the test.
 
 ### Open questions for the owner
 
@@ -140,6 +165,22 @@ The orchestrator reads these before K1 and rewrites this section as Decisions:
 2. **The spikes' choices** (above): accept.
 3. **Measuring "mid-range":** the shared emulator runs on an Apple M2 Max with one vCPU, faster per core than a mid-range phone, and slowing it would affect every session sharing it. Recommended: the lanes check cold start ≤ 150 ms on the emulator (the snapshot does 74–78 ms), and the gate measures once on the owner's phone with the release APK.
 4. **The cut line** stays where the card puts it (local-only and device-safety)?
+
+**At kick-off (11 December), open:**
+
+5. **The plan as updated.** Changes since the approval:
+   - mobile-rewire is split in two (20 lanes);
+   - `packages/shared/src/ui/` stays put, and `views/` replaces only the loaders;
+   - closed-month edits get random ids;
+   - the 36 service tests are placed;
+   - the LC Owns lists name the real files;
+   - the audit's seed figures are added to the lanes' checks;
+   - K3 maps `lf` to `local-first` and re-runs the vectors on quick-crypto 1.1.11.
+
+   Recommended: proceed. That runs K1, then K2, then K3 (its Step 1 installs the native and npm packages listed there, which this answer approves), then wave LA.
+6. **Your phone's build.** _Réglages_ › _Version_ should read _(1119)_. If the phone still runs a build older than 1038 (the old key), this phase's APK can't install over it: you'd uninstall first, after the phone's queue is sent, while the server still holds everything. Needed before the migration, not before LA.
+7. **ANSSI:** if no answer has come, the allowlist stays your address only (the plan as written).
+8. **A test Google account** for the emulator (mobile-auth, wave LB), added as a test user on the consent screen. Needed before LB, not before LA.
 
 ### What this phase hands on
 
@@ -211,14 +252,15 @@ Routes in `apiRoutes` (zod request and response for each, design §5.4): `authGo
 
 - [ ] **Step 1:** 09-content gains the copy deck's strings as approved (glossary first), and every string the boards show; the copy deck then points to 09-content.
 - [ ] **Step 2:** screen docs from the design pass's README, one per new screen family, in the house format (purpose, layout, states, routes, accessibility): `screens/sign-in.md` (replaces `login.md`), `screens/recovery-phrase.md`, `screens/pairing.md`, `screens/devices.md`, `screens/sync.md` (section and flows, data home), `screens/app-lock.md`, `screens/backup.md`; settings.md gains _Compte_, _Appareils_, _Synchronisation_, _Sécurité_; home.md's banner order gains the phrase banner first; patterns.md § Offline and sync: both apps offline, the outbox, the conflict note, _Disponible en ligne_ only for the close with sync on.
-- [ ] **Step 3:** commit `docs(content): local-first strings` and `docs(design): local-first screens`.
+- [ ] **Step 3:** the roadmap's local-first card: this plan's link, the lane table's mobile-rewire split in two (Checked at kick-off), and _Shipped_ left for the ship.
+- [ ] **Step 4:** commit `docs(content): local-first strings`, `docs(design): local-first screens` and `docs(plan): local-first on the roadmap`.
 
 ### Task K3: dependencies, stubs, tooling
 
 - [ ] **Step 1 (on the owner's word):** from `apps/mobile`, `npx expo install expo-secure-store expo-camera expo-local-authentication expo-document-picker` and the spike 1 packages; `app.config.ts`: `android.allowBackup: false`, `CAMERA` permission with its rationale string, the camera and local-authentication plugins, `USE_BIOMETRIC`. `pnpm --filter @pocket/shared add @scure/bip39 uqr`, `-D fast-check`; `pnpm --filter @pocket/web add -D fake-indexeddb`. Recheck Dependabot and `pnpm audit --prod`.
 - [ ] **Step 2:** stubs other lanes render: `apps/mobile/src/keys/index.ts` (`PhraseBanner`, `PairingScanner`, `DevicesSection`, `SyncSection` render nothing), `apps/web/src/keys/index.ts` (the same names), `apps/mobile/src/safety/index.ts` (`LockGate` renders children, `BackupRow` nothing), `apps/web/src/local/index.ts` (`useStore` throwing until web-store).
-- [ ] **Step 3:** `scripts/swarm/lane.sh` accepts `lf` as a phase (branch `lf/<lane>`, its own database and port); `pocket-wave` accepts `phase: lf`; tests of `lane.sh` updated.
-- [ ] **Step 4:** a new dev build on `emulator-5554` (lock); the release build signed with Phase 6's key installs over the Phase 6 APK with data kept (checked on the emulator with a seeded queue). Commit `chore(deps): local-first native modules and tooling`.
+- [ ] **Step 3:** `scripts/swarm/lane.sh`, `enter.sh` and `.claude/workflows/pocket-wave.js` already take a named round (the audit round's K1: `audit` → base `audit-round`, branches `audit/<lane>`). Add one mapping: the round `lf` has the base `local-first` (branches `lf/<lane>`; a round named `local-first` would want branches `local-first/<lane>`, which git can't keep beside a branch `local-first`). Check it as the audit did: `lane.sh new lf probe`, `enter.sh lf probe lf/probe`, then remove both and the probe branch.
+- [ ] **Step 4:** a new dev build on `emulator-5554` (lock); spike 1's 17 vectors run again on the installed `react-native-quick-crypto` (1.1.11 at kick-off, the spike ran 1.1.10) and still pass byte for byte; the release build signed with Phase 6's key installs over APK 1119 through the in-app update with data kept (checked on the emulator with a seeded queue, the audit's IF2 path: a local `pocket.apk.json`). Commit `chore(deps): local-first native modules and tooling`.
 
 ---
 
@@ -275,7 +317,7 @@ Routes in `apiRoutes` (zod request and response for each, design §5.4): `authGo
 
 **Reads:** the matching services and their tests in `apps/web/src/server/services/` (the spec), design §5.3, 02-concepts § Late changes.
 
-**Interfaces:** consumes `LocalState`, `Command`, `idFor`, Phase 6's `closedMonthEditsFor(before, after, closedMonths, rules)` (unchanged; the command turns its answer into `closedMonthEdit` records with `idFor("closedMonthEdit", [month, transactionId])`). Produces each command's `run` for `transaction.*`, `due.*`, `transfer.*`, `account.correct`, `beforePocket.*`; `materializeAutomatic(state, today): RecordWrite[]` (zero clock); `lateChangeCarries(state, firstOpenMonth): CarriedEntry[]` (derived).
+**Interfaces:** consumes `LocalState`, `Command`, `idFor`, Phase 6's `closedMonthEditsFor(before, after, closedMonths, rules)` (unchanged; the command turns its answer into `closedMonthEdit` records with random ids: the log is append-only, one row per write, Checked at kick-off point 1). Produces each command's `run` for `transaction.*`, `due.*`, `transfer.*`, `account.correct`, `beforePocket.*`; `materializeAutomatic(state, today): RecordWrite[]` (zero clock); `lateChangeCarries(state, firstOpenMonth): CarriedEntry[]` (derived).
 
 ### Task L1: transactions and due
 
@@ -289,7 +331,7 @@ Routes in `apiRoutes` (zod request and response for each, design §5.4): `authGo
 
 ### Task L3: closed-month edits and derived late changes
 
-- [ ] **Step 1:** port `late-changes.test.ts` with expectations moved from stored carries to `lateChangeCarries`; add Review Focus 5: two devices' offline writes into novembre merged → one net, carried into the first open month; after décembre's close freezes `lateChangesIn.novembre`, a further edit carries only the difference; reopen of décembre releases it.
+- [ ] **Step 1:** port `late-changes.test.ts` with expectations moved from stored carries to `lateChangeCarries`, and `closed-month-edits.test.ts` (Phase 6's log; `closed-edits.ts` is this lane's): a transaction edited twice in a closed month logs two records; two devices' edits of the same transaction both stay; a reopen tombstones the month's records, and a record created before the month's live close is not listed; add Review Focus 5: two devices' offline writes into novembre merged → one net, carried into the first open month; after décembre's close freezes `lateChangesIn.novembre`, a further edit carries only the difference; reopen of décembre releases it.
 - [ ] **Step 2:** implement. Commit `feat(shared): late changes derived from closes`.
 
 ## Lane commands-plan (wave LA)
@@ -298,11 +340,11 @@ Routes in `apiRoutes` (zod request and response for each, design §5.4): `authGo
 
 **Reads:** the matching services and tests; Phase 6's export builders; design §5.3, §7.5.
 
-**Interfaces:** produces the remaining commands; `close.run` and `reopen.run` (one write set each, `lateChangesIn` frozen); `exportDataFrom(state): ExportJson` (the loader; Phase 6's `exportJsonText`, `exportZip` and `csvFiles` are reused as they are); `importLegacy(json: ExportJson, ctx): RecordWrite[]` (ids kept, `lateChangesIn` reconstructed); views `monthInputFor(state, month)`, `searchTransactions(state, query)` (the server's accent folding), and one bundle per screen (`homeView`, `planView`, `activityView`, `accountsView`, `closeView`, `aheadView`, `reportsView`, `checkInView`, `settingsView`) with the shapes today's `load-*.ts` return.
+**Interfaces:** produces the remaining commands; `close.run` and `reopen.run` (one write set each, `lateChangesIn` frozen); `exportDataFrom(state): ExportJson` (the loader; Phase 6's `exportJsonText`, `exportZip` and `csvFiles` are reused as they are); `importLegacy(json: ExportJson, ctx): RecordWrite[]` (ids kept, `lateChangesIn` reconstructed); views `monthInputFor(state, month)`, `searchTransactions(state, query)` (the server's accent folding), and one bundle per screen with the shape today's loader returns: `homeBundle` (`load-home.ts`: `HeroInput` with `lines`, `unplanned`, `lineNames`), `planBundle` (`load-plan.ts`, `carried` included), `setupBundle`, `activityBundle`, `lineHeaderBundle` (`load-line-header.ts`, with `planned`), `addBundle`, `accountsBundle`, `closeBundle` (`load-close.ts`, with the month's `overrides`), `aheadBundle`, `reportsBundle`, `checkInBundle`, `settingsBundle`, `subscriptionsBundle`. They are named `*Bundle`, not `*View`, because each app keeps its own view builder on top (web `buildPlanView`, `comptesView`, `closeTable`, `heroView`; Android `planView`, `editorMonth`, `comptes-model.ts`, `close-model.ts`, `home-model.ts`) and the audit's pure functions in `packages/shared/src/ui/` stay where they are (Decisions, Lanes and contracts). The phone's bundles are the same functions: Android's readers in `apps/mobile/src/data/` (`view.ts`, `month-input.ts`, `accounts-data.ts`, `close.ts`, `checkin.ts`) are what they replace there.
 
 ### Task P1: plan, accounts, pots, groups, setup, settings
 
-- [ ] **Step 1:** port `lines.test.ts`, `groups.test.ts`, `pots.test.ts`, `pots-and-accounts.test.ts`, `accounts.test.ts`, `instalments-set-asides.test.ts`, `move.test.ts`, `setup.test.ts`, `settings.test.ts`, `subscriptions.test.ts`; FK RESTRICT cases refuse with the same message; SET NULL and CASCADE cases read tolerantly (design §7.3).
+- [ ] **Step 1:** port `lines.test.ts`, `groups.test.ts`, `pots.test.ts`, `pots-unarchive.test.ts`, `pots-and-accounts.test.ts`, `accounts.test.ts`, `instalments-set-asides.test.ts`, `move.test.ts`, `setup.test.ts`, `settings.test.ts`, `start-day-guards.test.ts`, `subscriptions.test.ts`; the audit round's group moves stay inside a band (`groupMovePatches` swaps two groups' `sortOrder`), and a move writes both groups in one command; FK RESTRICT cases refuse with the same message; SET NULL and CASCADE cases read tolerantly (design §7.3).
 - [ ] **Step 2:** implement. Commit `feat(shared): plan, accounts and setup commands`.
 
 ### Task P2: close and reopen
@@ -312,17 +354,17 @@ Routes in `apiRoutes` (zod request and response for each, design §5.4): `authGo
 
 ### Task P3: views
 
-- [ ] **Step 1:** tests: each view on `stateFromWorld(exampleWorld)` equals today's loader output on the seeded database for the same `today` (snapshot of the server's JSON taken in the test from the existing services, run once by the lane and committed as fixtures); the golden 78565; `planView` passes `carried` (the known `load-plan.ts` bug); search folds accents as `searchTransactions` on the server does (port the server's cases).
-- [ ] **Step 2:** implement. Commit `feat(shared): screen views over the local state`.
+- [ ] **Step 1:** tests: each bundle on `stateFromWorld(exampleWorld)` equals today's loader output on the seeded database for the same `today` (snapshot of the server's JSON taken in the test from the existing services, run once by the lane and committed as fixtures); the golden 78565; `planBundle` passes `carried`; fed to the apps' builders, the bundles give the audit's seed figures (receipt, bands, the two close equations, Comptes, the hero's contributor: Seed figures above); search folds accents as `searchTransactions` on the server does (port the server's cases).
+- [ ] **Step 2:** implement. Commit `feat(shared): screen bundles over the local state`.
 
 ### Task P4: export and import
 
-- [ ] **Step 1:** tests: `exportDataFrom(importLegacy(x))` = `x` for the seed and for `syntheticYear` (ids, cents, soft-deleted rows, closes with effects); the engine's figures for every month of the synthetic year from the imported state equal the legacy services' (Review Focus 3); a legacy close's stored `lateChange` carries become `lateChangesIn` with no figure moving.
+- [ ] **Step 1:** port `export.test.ts` (Phase 6's service: the same JSON, CSV and zip from `exportDataFrom(state)` as from the database); tests: `exportDataFrom(importLegacy(x))` = `x` for the seed and for `syntheticYear` (ids, cents, soft-deleted rows, closes with effects); the engine's figures for every month of the synthetic year from the imported state equal the legacy services' (Review Focus 3); a legacy close's stored `lateChange` carries become `lateChangesIn` with no figure moving.
 - [ ] **Step 2:** implement. Commit `feat(shared): export from and import into the local store`.
 
 ### Task P5: check-in, reports, ahead, months
 
-- [ ] **Step 1:** port `months.test.ts`, `reports.test.ts`, `checkin.test.ts` and `closed-month-edits.test.ts` (Phase 6's services); `checkIn.done` writes the deterministic check-in record.
+- [ ] **Step 1:** port `months.test.ts` (with the audit round's `listMonthOverrides`), `reports.test.ts`, `checkin.test.ts` and `checkin.figures.test.ts` (Phase 6's services); `checkIn.done` writes the deterministic check-in record.
 - [ ] **Step 2:** implement. Commit `feat(shared): the remaining reads and writes`.
 
 ## Lane relay-server (wave LA)
@@ -357,7 +399,7 @@ Routes in `apiRoutes` (zod request and response for each, design §5.4): `authGo
 
 ## Lane mobile-store (wave LB)
 
-**Owns:** `apps/mobile/src/data/**` (the store adapter, key storage, sync runner, first-run migration from the old cache), `apps/mobile/src/data/legacy/**` (the old cache readers, kept for the migration).
+**Owns:** `apps/mobile/src/data/**` (the store adapter, key storage, sync runner, first-run migration from the old cache), `apps/mobile/src/data/legacy/**` (the old cache readers, kept for the migration), `apps/mobile/src/ui/sync/**` (the sync status and its sheet: the outbox and quarantine counts, which also closes Phase 6's follow-up on the queue count and _Synchronisé à_). Android's readers `data/view.ts`, `month-input.ts`, `accounts-data.ts`, `close.ts` and `checkin.ts` give way to commands-plan's bundles here.
 
 **Reads:** spike 2's decision; design §6.2, §7.2, §8.6, §11.3; Phase 2–6's data layer.
 
@@ -378,7 +420,7 @@ Routes in `apiRoutes` (zod request and response for each, design §5.4): `authGo
 ### Task WS1: adapter, leader tab, key
 
 - [ ] **Step 1:** tests (fake-indexeddb): the IndexedDB adapter commits atomically and keeps the snapshot as Task S2 says; one leader tab per origin (Web Locks) runs sync and writes, the others send commands over BroadcastChannel and receive state changes; the leader closing hands over; the key remembered as a data key wrapped by a non-extractable AES-GCM key in IndexedDB, or kept in memory only (_Se souvenir de ce navigateur_ off); `POCKET_DEV_KEY` unlocks in E2E and is refused in production.
-- [ ] **Step 2:** `useStore()` and `useView(viewFn)` hooks; a `seedEncrypted(pocket, key)` E2E helper in `apps/web/e2e/world.ts`. Commit `feat(web): the browser's local store`.
+- [ ] **Step 2:** `useStore()` and `useBundle(bundleFn)` hooks; a `seedEncrypted(pocket, key)` E2E helper in `apps/web/e2e/world.ts`. Commit `feat(web): the browser's local store`.
 
 ## Lane mobile-auth (wave LB)
 
@@ -413,35 +455,53 @@ Routes in `apiRoutes` (zod request and response for each, design §5.4): `authGo
 
 ## Lane web-rewire-today (wave LC)
 
-**Owns:** `apps/web/src/app/(app)/page.tsx`, `activity/**`, `add/**`, `subscriptions/**`, `@modal/**`, their `load-*` (deleted) _(check)_.
+**Owns:** `apps/web/src/app/(app)/{page.tsx,activity,add,subscriptions,@modal}/**`, `apps/web/src/ui/{home,activity,add,subscriptions,bars}/**` (with `load-home.ts`, `load-line-header.ts`, `home/move-dialog.tsx`), their `load-*.ts` (deleted).
+
+**Reads:** the audit round's _Outcome of wave B_ (Home: `heroView` with `lines`, `unplanned`, `lineNames`, the contributor's link; Activity: `LineHeaderData.planned`).
 
 ### Task WT1
 
-- [ ] Home, Activity (search included), Add, transaction detail and subscriptions read `useView(homeView)` etc. and write through `store.run`; every `router.refresh()` in these files goes; skeletons until the store opens. Existing specs (`home`, `activity`, `activity-pages`, `add`, `subscriptions`, `press`, `bars`, `open`) green on `seedEncrypted`; a new offline save on the web (context offline, save, back online, synced). Commit `feat(web): today's screens on the local store`.
+- [ ] Home, Activity (search included), Add, transaction detail and subscriptions read `useBundle(homeBundle)` etc. and write through `store.run`; every `router.refresh()` in these files goes (`activity-screen.tsx`, `line-header.tsx`, `add-screen.tsx`, `home-screen.tsx`, `move-dialog.tsx`); skeletons until the store opens. Existing specs (`home`, `activity`, `activity-pages`, `add`, `subscriptions`, `press`, `bars`, `open`) green on `seedEncrypted`, Home negative's _dont 942,50 € hors plan_ included; a new offline save on the web (context offline, save, back online, synced). Commit `feat(web): today's screens on the local store`.
 
 ## Lane web-rewire-plan (wave LC)
 
-**Owns:** `apps/web/src/app/(app)/plan/**`, `apps/web/src/app/setup/**`, `accounts/**` _(check)_.
+**Owns:** `apps/web/src/app/(app)/{plan,accounts}/**`, `apps/web/src/app/setup/**`, `apps/web/src/ui/{plan,accounts}/**` (with `plan-view.ts`, `group-moves.ts`, `overrides-section.tsx`, `accounts-view.ts`, `pending.tsx`, `dialogs.tsx`).
+
+**Reads:** the audit round's _Outcome of wave B_ (web Plan and Comptes).
 
 ### Task WP1
 
-- [ ] Plan, setup, Comptes and pending transfers on the store; `plan`, `plan-rollover`, `plan-instalments`, `accounts`, `pot-flows`, `compact-width` specs green; the plan's carried figures right (the `load-plan.ts` bug). Commit `feat(web): plan and accounts on the local store`.
+- [ ] Plan (the receipt, bands, one-line rows, the override sheet's months), setup, Comptes (pots nested in their account) and pending transfers on the store; `buildPlanView` and `comptesView` keep their shapes and take `planBundle` and `accountsBundle`; every `router.refresh()` here goes (`plan-screen.tsx`, `overrides-section.tsx`, the four setup steps, `accounts-screen.tsx`, `dialogs.tsx`, `pending.tsx`). Specs `plan`, `plan-rollover`, `plan-instalments`, `accounts`, `pot-flows`, `compact-width` green; the receipt 2 580 / 2 027,65 / 552,35 € and Cadeaux's 30 € carried. Commit `feat(web): plan and accounts on the local store`.
 
 ## Lane web-rewire-months (wave LC)
 
-**Owns:** `apps/web/src/app/(app)/{close,ahead,reports,check-in,settings}/**` except the sections keys-ux and local-only own _(check)_.
+**Owns:** `apps/web/src/app/(app)/{close,ahead,reports,check-in,settings}/**`, `apps/web/src/ui/{close,ahead,reports,checkin,settings}/**` (with `load-close.ts`, `load-checkin.ts`, `close-view.ts`), `apps/web/e2e/close-kit.ts`, except the _Réglages_ sections keys-ux, local-only and device-safety own.
+
+**Reads:** the audit round's _Outcome of wave B_ (the close: `closeTable`, `openSkipped`, the month's overrides; Reports; Ahead's `margin-first.ts`).
 
 ### Task WM1
 
-- [ ] Close (refused when not caught up with sync on: _Disponible en ligne_), Ahead, year grid, Reports, check-in, _Réglages_ and export from the store; `close`, `ahead`, `reports`, `gate`, `shots` specs green; a close spec with the page offline. Commit `feat(web): months, reports and settings on the local store`.
+- [ ] Close (refused when not caught up with sync on: _Disponible en ligne_; the equation and skipped rows from `closeBundle`), Ahead, year grid, Reports, check-in, _Réglages_ and export from the store; every `router.refresh()` here goes (`close-screen.tsx`, `checkin-screen.tsx`, `settings-screen.tsx`, `start-day-dialog.tsx`). Specs `close`, `close-january`, `ahead`, `reports`, `check-in`, `settings`, `gate`, `shots` green (novembre 126,40 €, décembre on 6 January 777,82 €); a close spec with the page offline. Commit `feat(web): months, reports and settings on the local store`.
 
-## Lane mobile-rewire (wave LC)
+## Lane mobile-rewire-plan (wave LC)
 
-**Owns:** `apps/mobile/src/ui/**` write paths, `apps/mobile/src/app/(tabs)/**`, `apps/mobile/src/app/{plan,setup,accounts,pots,close,line,loans,transaction}/**` data hooks _(check)_.
+**Owns:** `apps/mobile/src/ui/{plan,setup,accounts}/**` (with `plan-data.ts`, `editor-month.ts`, `override-sheet.ts`, `plan-actions.ts`, `PlanDialogs.tsx`, `comptes-model.ts`, `detail-model.ts`, `sheets-model.ts`, `archived-model.ts`), `apps/mobile/src/app/{plan,setup,accounts,pots,loans,line}/**`.
 
-### Task RM1
+**Reads:** the audit round's _Outcome of wave B_ (Android Plan and Comptes).
 
-- [ ] Every online-only write becomes a command; _Disponible en ligne_ stays only on close and reopen with sync on and not caught up; older months and search from the store. Emulator (lock): plan edit, setup and move money offline; figures equal the web's on the same seed. Commit `feat(mobile): every write works offline`.
+### Task RMP1
+
+- [ ] Every online-only write in these screens becomes a command (plan edits, overrides, group moves, setup, accounts, pots, loans, instalments, set-aside, move money); `planView` and `editorMonth` read `planBundle` (older months from the store, not the server summary). Emulator (lock, first in LC): plan edit, setup and move money in airplane mode; figures equal the web's on the same seed (receipt, bands, Cadeaux, Comptes). Commit `feat(mobile): plan and accounts work offline`.
+
+## Lane mobile-rewire-today (wave LC)
+
+**Owns:** `apps/mobile/src/ui/{home,activity,add,close,ahead,checkin,settings,subscriptions}/**` (with `home-model.ts`, `line-header-model.ts`, `close-model.ts`, `ahead-model.ts`, `checkin-model.ts`, `settings-model.ts`), `apps/mobile/src/app/{(tabs),transaction,close,after-close}/**`, `apps/mobile/src/app/{add,check-in,settings,subscriptions}.tsx`, except the _Réglages_ sections keys-ux, local-only and device-safety own.
+
+**Reads:** the audit round's _Outcome of wave B_ (Android close and Home).
+
+### Task RMT1
+
+- [ ] Every online-only write here becomes a command; _Disponible en ligne_ stays only on close and reopen with sync on and not caught up; older months and search from the store; `stepLinesView` and `equationView` read `closeBundle`. Emulator (lock, after mobile-rewire-plan): add, edit and delete offline, the close of décembre on 6 January (777,82 €), Home negative; figures equal the web's. Commit `feat(mobile): every write works offline`.
 
 ## Lane keys-ux (wave LC)
 
