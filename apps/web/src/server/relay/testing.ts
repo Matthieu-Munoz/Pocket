@@ -23,6 +23,12 @@ const MODULES = {
   pocketHome: () => import("@/app/api/pocket/home/route"),
   syncPull: () => import("@/app/api/sync/changes/route"),
   syncPush: () => import("@/app/api/sync/changes/route"),
+  keysEnvelopeGet: () => import("@/app/api/keys/envelope/route"),
+  keysEnvelopePut: () => import("@/app/api/keys/envelope/route"),
+  keysRotate: () => import("@/app/api/keys/rotate/route"),
+  pairingsCreate: () => import("@/app/api/pairings/route"),
+  pairingsApprove: () => import("@/app/api/pairings/[id]/route"),
+  pairingsPoll: () => import("@/app/api/pairings/[id]/route"),
 } satisfies Partial<Record<ApiRouteName, () => Promise<unknown>>>;
 
 /** The routes this lane serves. */
