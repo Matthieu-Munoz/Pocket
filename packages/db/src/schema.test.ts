@@ -821,14 +821,12 @@ describe("local-first tables against Postgres", () => {
       blob: bytes(1, 2),
       size: 2,
     });
-    await t.db
-      .insert(s.keyEnvelopes)
-      .values({
-        pocketId: pocket.id,
-        kind: "recovery",
-        epoch: 1,
-        blob: bytes(1),
-      });
+    await t.db.insert(s.keyEnvelopes).values({
+      pocketId: pocket.id,
+      kind: "recovery",
+      epoch: 1,
+      blob: bytes(1),
+    });
     await t.db.insert(s.pairings).values({
       pocketId: pocket.id,
       createdByDevice: device.id,
