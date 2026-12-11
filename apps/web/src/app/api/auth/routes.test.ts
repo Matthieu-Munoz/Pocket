@@ -179,6 +179,16 @@ describe("POST /api/auth/google/token", () => {
     }
   });
 
+  it("refuses a phone token whose aud is an Android client id: aud is the web client id", async () => {
+    for (const aud of [TEST_ANDROID_RELEASE_ID, TEST_ANDROID_DEBUG_ID]) {
+      const refused = await googleToken(
+        tokenRequest({ sub: "google-sub-owner", aud, azp: aud }),
+      );
+      expect(refused.status).toBe(401);
+      expect((await errorOf(refused)).code).toBe("unauthorized");
+    }
+  });
+
   it("refuses an email outside the allowlist with not_allowed, storing nothing but the attempt", async () => {
     const users = await count("users");
     const attempts = await count("auth_attempts");

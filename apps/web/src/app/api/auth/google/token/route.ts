@@ -8,13 +8,14 @@ import { verifyGoogleIdToken } from "@/server/auth/google";
 import { signInRoute } from "@/server/auth/sign-in-route";
 import { env } from "@/server/env";
 
+/** `aud` is always the web client id (Credential Manager asks with it as serverClientId). */
 function audienceFor(client: SessionClient) {
   const web = env.GOOGLE_CLIENT_ID;
-  if (client === "mobile") {
-    const android = env.GOOGLE_ANDROID_CLIENT_IDS;
-    return { audience: [web, ...android], authorizedParties: android };
-  }
-  return { audience: web, authorizedParties: [web] };
+  return {
+    audience: web,
+    authorizedParties:
+      client === "mobile" ? env.GOOGLE_ANDROID_CLIENT_IDS : [web],
+  };
 }
 
 export async function POST(request: Request) {
