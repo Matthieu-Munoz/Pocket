@@ -32,27 +32,28 @@ async function deleteOrphanPockets(tx: Tx): Promise<number> {
   return deleted.length;
 }
 
-/** Deletes users who asked more than 30 days before `now`, journals them, then their Pockets. */
+/**
+ * Deletes users who asked more than 30 days before `now`, journals them, then
+ * their Pockets. Only the ids the delete returned are journaled: a sign-in
+ * that clears the request while the purge runs keeps its row (the delete
+ * re-checks it), and must not be deleted later by `applyDeletionJournal`.
+ */
 export async function purgeDeletedUsers(
   db: Db,
   now: Date = new Date(),
 ): Promise<PurgeCounts> {
   const cutoff = new Date(now.getTime() - DELETION_GRACE_MS);
   return db.transaction(async (tx) => {
-    const due = await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(sql`${users.deletionRequestedAt} < ${at(cutoff)}`);
-    if (due.length > 0) {
-      await tx
-        .insert(deletionJournal)
-        .values(due.map((u) => ({ userId: u.id, purgedAt: now })))
-        .onConflictDoNothing();
-    }
     const deleted = await tx
       .delete(users)
       .where(sql`${users.deletionRequestedAt} < ${at(cutoff)}`)
       .returning({ id: users.id });
+    if (deleted.length > 0) {
+      await tx
+        .insert(deletionJournal)
+        .values(deleted.map((u) => ({ userId: u.id, purgedAt: now })))
+        .onConflictDoNothing();
+    }
     return { users: deleted.length, pockets: await deleteOrphanPockets(tx) };
   });
 }

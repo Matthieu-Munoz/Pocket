@@ -134,6 +134,46 @@ describe("purgeDeletedUsers", () => {
   });
 });
 
+describe("purgeDeletedUsers against a sign-in at the same moment", () => {
+  it("journals only the users it deleted: a sign-in that cancels between its read and its delete keeps the account", async () => {
+    const back = await fullAccount();
+    await requestDeletion(back, daysAgo(31));
+    const journalBefore = await readJournal(t.db);
+
+    // signIn's update, not yet committed: it holds the row, so the purge
+    // reads the old deletion date and its delete waits for this commit.
+    let purge: Promise<unknown> | undefined;
+    await t.db.transaction(async (tx) => {
+      await tx
+        .update(schema.users)
+        .set({ deletionRequestedAt: null })
+        .where(sql`${schema.users.id} = ${back.userId}`);
+      purge = purgeDeletedUsers(t.db, NOW);
+      await waitForLockWait();
+    });
+    expect(await purge).toEqual({ users: 0, pockets: 0 });
+
+    expect(await rowsOf(back)).toEqual(ALL);
+    expect(await readJournal(t.db)).toEqual(journalBefore);
+    // The purge script's next run starts by re-applying the journal.
+    await applyDeletionJournal(t.db);
+    expect(await rowsOf(back)).toEqual(ALL);
+  });
+});
+
+/** Until a statement in this database waits on a row lock. */
+async function waitForLockWait() {
+  for (let i = 0; i < 200; i++) {
+    const [row] = await t.db.execute<{ n: number }>(
+      sql`select count(*)::int as n from pg_stat_activity
+        where datname = current_database() and wait_event_type = 'Lock'`,
+    );
+    if ((row?.n ?? 0) > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error("the purge never waited on the row lock");
+}
+
 describe("applyDeletionJournal", () => {
   it("deletes again a purged user a restored dump brought back", async () => {
     const gone = await fullAccount();
