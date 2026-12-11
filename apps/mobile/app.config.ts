@@ -1,7 +1,8 @@
 // The Expo config: app.json, plus what depends on the build (Phase 6, K3).
 // app.json stays the static part (tests read it); this file adds the version
-// code, the install permission for the in-app update, notifications and the
-// release signing.
+// code, the install permission for the in-app update, notifications, the
+// release signing, and local-first's native modules (no Android backup of the
+// encrypted store, the camera for pairing, the app lock).
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 /** Android `versionCode`: `git rev-list --count HEAD` from publish-apk.sh, 1 in dev. */
@@ -20,10 +21,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     ...config.android,
     versionCode: versionCode(),
-    // The in-app update hands the downloaded APK to Android's installer.
+    // The data lives on the device, encrypted; Android's own backup would copy
+    // the store without its key (design §16, allowBackup: false).
+    allowBackup: false,
+    // The in-app update hands the downloaded APK to Android's installer; the
+    // camera scans a pairing QR code; the app lock asks for the fingerprint.
     permissions: [
       ...(config.android?.permissions ?? []),
       "android.permission.REQUEST_INSTALL_PACKAGES",
+      "android.permission.CAMERA",
+      "android.permission.USE_BIOMETRIC",
     ],
   },
   plugins: [
@@ -37,5 +44,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     "./plugins/release-signing",
+    "expo-secure-store",
+    "react-native-quick-crypto",
+    [
+      "expo-camera",
+      {
+        // 09-content (local-first copy deck, Adding a device).
+        cameraPermission:
+          "Pocket a besoin de l’appareil photo pour scanner le code.",
+        recordAudioAndroid: false,
+      },
+    ],
+    "expo-local-authentication",
   ],
 });
