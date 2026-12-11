@@ -16,6 +16,9 @@ coverage/
 !.env.example
 !.env.*.example
 
+# Google OAuth client secrets downloaded from the Cloud console (never commit)
+client_secret_*.json
+
 # Expo / Android
 .expo/
 web-build/
