@@ -19,8 +19,8 @@ import {
   type MonthKey,
 } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
-import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -260,8 +260,13 @@ function CloseFlow({
   const [index, setIndex] = useState(0);
   const direction = useSharedValue(0);
   const step = steps[index] ?? "lines";
+  // Whether a step move was made: the step the flow opens on doesn't slide,
+  // so it gets no entering animation at all (a layout animation registered
+  // for it left step 1 blank once on the device, gate 5c).
+  const [moved, setMoved] = useState(false);
   const go = (to: number) => {
     direction.set(to > index ? 1 : -1);
+    setMoved(true);
     setIndex(to);
   };
   // After the close, the flow leaves once: when the pause runs out, or at
@@ -297,13 +302,20 @@ function CloseFlow({
     if (online) void syncNow();
   }, [online]);
 
-  useEffect(() => {
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      back();
-      return true;
-    });
-    return () => sub.remove();
-  });
+  // Hardware back is the flow's own only while it is the focused screen: a
+  // line opened from step 2 pops itself (RN calls the newest listener first,
+  // so one left registered under a pushed screen took its back).
+  const backRef = useRef(back);
+  backRef.current = back;
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        backRef.current();
+        return true;
+      });
+      return () => sub.remove();
+    }, []),
+  );
 
   const spoken = stepSpoken(index, steps.length, step);
   useEffect(() => {
@@ -418,7 +430,7 @@ function CloseFlow({
     });
   };
 
-  const entering = stepEntering(direction, reduced);
+  const entering = moved ? stepEntering(direction, reduced) : undefined;
   const last = index === steps.length - 1;
   const remaining = remainingDueText(dueRows.length);
 
@@ -437,7 +449,12 @@ function CloseFlow({
         }
       >
         <ScreenScrollView ref={scroller} contentContainerStyle={styles.content}>
-          <Animated.View key={step} entering={entering} style={styles.step}>
+          <Animated.View
+            key={step}
+            entering={entering}
+            style={styles.step}
+            testID="close-step"
+          >
             {step === "due" ? (
               <DueStepContent
                 rows={dueRows}

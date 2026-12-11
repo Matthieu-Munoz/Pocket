@@ -84,6 +84,7 @@ vi.mock("expo-router", () => ({
     navigate: vi.fn(),
     canGoBack: () => true,
   },
+  useFocusEffect: () => {},
 }));
 vi.mock("@/data/accounts", () => ({ useAccounts: () => ({ pots: [] }) }));
 vi.mock("@/data/local", () => ({
@@ -427,6 +428,17 @@ describe("the route's states", () => {
     expect(byId(tree, "screen")?.props.navIcon).toBe("close");
     expect(byId(tree, "close-continue")).toBeDefined();
     expect(byId(tree, "close-submit")).toBeUndefined();
+  });
+
+  it("the first step shows at once: no entering animation is registered for it (gate 5c's blank step 1)", () => {
+    const state = closeScreenState(reopened(NOV), NOV, TODAY);
+    if (state.kind !== "open") throw new Error(state.kind);
+    const tree = render(
+      <CloseStateView state={state} data={reopened(NOV)} param={NOV} />,
+    );
+    const step = byId(tree, "close-step");
+    expect(step).toBeDefined();
+    expect(step?.props.entering).toBeUndefined();
   });
 
   it("step 1 with due items: each with _Pas ce mois-ci_ and _Valider_, and the remaining note", () => {
