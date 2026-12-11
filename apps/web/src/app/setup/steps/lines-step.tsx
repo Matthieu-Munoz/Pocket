@@ -45,6 +45,17 @@ export function marginStrip(
 }
 
 /**
+ * The step's groups in the owner's order (sortOrder): setup.md § Step 5
+ * draws no band headings, so a group stays where it is when its first line
+ * is saved instead of moving to its band's place (`buildPlanView`'s order).
+ */
+export function stepGroups(
+  view: ReturnType<typeof buildPlanView>,
+): ReturnType<typeof buildPlanView>["groups"] {
+  return [...view.groups].sort((a, b) => a.group.sortOrder - b.group.sortOrder);
+}
+
+/**
  * Step 5, _Lignes_: the groups with their lines (the yearly ones not due
  * this month listed with their month, S3), _Ajouter une ligne_ opening the
  * quick line form; the margin of the current month pinned underneath with
@@ -125,7 +136,7 @@ export function LinesStep(props: StepData) {
     <>
       {errorBox}
       <div className="flex flex-col gap-6">
-        {view.groups.map(({ group, rows }) => (
+        {stepGroups(view).map(({ group, rows }) => (
           <section key={group.id} aria-labelledby={`group-${group.id}`}>
             <h2
               id={`group-${group.id}`}
