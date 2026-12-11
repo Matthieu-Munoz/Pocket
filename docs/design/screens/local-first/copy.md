@@ -1,4 +1,6 @@
-# Local-first: copy for the new screens (approved, for 09-content)
+# Local-first: copy for the new screens (approved, moved to 09-content)
+
+> **The source is now [09-content.md](../../09-content.md).** Task K2 moved these strings there on 12 December 2026: the glossary, the copy library (Home banners, snackbars, confirmation dialogs) and Flow copy's _Setup_, _Month close_, _Offline and sync_, _Settings: Synchronisation, Appareils, Sécurité_, _Sign-in_, _Keys_, _Sync mode_, _Backups_ and _Account_. Lanes take strings from 09-content and change them there. This file stays as the design pass's record, unchanged below except for K2's line in the last paragraph.
 
 Approved by the owner on 11 December 2026; wave K's design pass of the [local-first phase](../../../superpowers/plans/2026-12-11-local-first.md). Every string the new screens show, approved with the [mockups](README.md). At kick-off the orchestrator moves the approved strings into [09-content.md](../../09-content.md) (its sections in brackets below), and only then do lanes use them. 09-content is not edited here: Phase 6 owns it while it runs.
 
@@ -289,4 +291,4 @@ Strings the boards needed that this deck didn't have. Approved by the owner with
 | Web dialog for turning sync off, back arrow        | _Retour_ (existing accessible name)                                                                                                           | Icon-only                                                                          |
 | Revoked browser page                               | _Se déconnecter_ (existing)                                                                                                                   | Reused from the locked page                                                        |
 
-System UI, not Pocket copy (check against Android's French at build time): the save dialog's _Téléchargements_, _Enregistrer_, _Nom du fichier_; the BiometricPrompt's _Annuler_. The conflict note's icon: the boards use `history`, patterns.md § Conflicts says `info`; K2 settles it.
+System UI, not Pocket copy (check against Android's French at build time): the save dialog's _Téléchargements_, _Enregistrer_, _Nom du fichier_; the BiometricPrompt's _Annuler_. The conflict note's icon: the boards use `history`, patterns.md § Conflicts says `info`; K2 settles it. Settled by K2: `info` (`history` already marks _Avant Pocket_ entries, [07-iconography](../../07-iconography.md#transaction-types)), and the restore button is _Restaurer_.
