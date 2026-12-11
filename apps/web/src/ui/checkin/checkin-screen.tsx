@@ -111,7 +111,22 @@ export function CheckInScreen({ data }: { data: Data }) {
   const online = useOnline();
   const [assigned, setAssigned] = useState<Record<string, Assigned>>({});
   const [picking, setPicking] = useState<Transaction | null>(null);
-  const [announcement, setAnnouncement] = useState("");
+  // Keyed by count: every assignment adds its own node to the polite
+  // region, so _Rangée dans Courses._ twice is said twice.
+  const [announcement, setAnnouncement] = useState({ text: "", n: 0 });
+  const announce = (text: string) =>
+    setAnnouncement((a) => ({ text, n: a.n + 1 }));
+  // The row whose controls swap on this render (chips ⇄ _Annuler_): focus
+  // goes to what replaces them. After the dialogs' own effects (a child's
+  // effects run first), so it wins over the picker's focus return.
+  const refocus = useRef<string | null>(null);
+  const unplannedHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const id = refocus.current;
+    if (id === null) return;
+    refocus.current = null;
+    rowControl(id)?.focus();
+  });
   const [finishing, setFinishing] = useState(false);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   // Every hors plan row seen: one assigned stays until its window ends,
@@ -160,34 +175,39 @@ export function CheckInScreen({ data }: { data: Data }) {
   ].sort((a, b) =>
     a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? -1 : 1,
   );
-  const live = rows.filter((tx) => !assigned[tx.id]?.gone);
 
+  // A row collapsing with the focus: the next row still listed takes it
+  // (the one before, at the end), else the section's heading.
   const focusAfter = (id: string) => {
-    const order: string[] = live.map((tx) => tx.id);
-    const next = order[order.indexOf(id) + 1] ?? order[order.indexOf(id) - 1];
-    const target = next
-      ? document.querySelector<HTMLElement>(
-          `[data-checkin-row="${next}"] [role="toolbar"] button`,
-        )
-      : null;
-    target?.focus();
+    const order = [
+      ...document.querySelectorAll<HTMLElement>("[data-checkin-row]"),
+    ]
+      .filter((row) => !row.inert || row.dataset.checkinRow === id)
+      .map((row) => row.dataset.checkinRow ?? "");
+    const at = order.indexOf(id);
+    const next = order[at + 1] ?? order[at - 1];
+    const target = next ? rowControl(next) : null;
+    (target ?? unplannedHeading.current)?.focus();
   };
 
   const assign = async (tx: Transaction, line: { id: Id; name: string }) => {
     if (!online) return;
     const text = checkInAssigned(line.name);
+    refocus.current = tx.id;
     setAssigned((s) => ({
       ...s,
       [tx.id]: { lineId: line.id, lineName: line.name, gone: false },
     }));
-    setAnnouncement(text.announcement);
+    announce(text.announcement);
     try {
       await api.transactionsUpsert({
         params: { id: tx.id },
         body: assignUpsert(tx, line.id),
       });
     } catch (problem) {
+      refocus.current = tx.id;
       setAssigned(({ [tx.id]: _, ...rest }) => rest);
+      announce("");
       snackbar.show(apiErrorMessage(problem));
       return;
     }
@@ -202,6 +222,8 @@ export function CheckInScreen({ data }: { data: Data }) {
           const a = s[tx.id];
           return a ? { ...s, [tx.id]: { ...a, gone: true } } : s;
         });
+        // The window over, the region empties (the next assignment adds anew).
+        setAnnouncement((a) => ({ text: "", n: a.n }));
         // The weekly lines and the month take the assignment in.
         router.refresh();
       }, UNDO_MS),
@@ -217,8 +239,9 @@ export function CheckInScreen({ data }: { data: Data }) {
         params: { id: tx.id },
         body: assignUpsert(tx, null),
       });
+      refocus.current = tx.id;
       setAssigned(({ [tx.id]: _, ...rest }) => rest);
-      setAnnouncement("");
+      announce("");
       router.refresh();
     } catch (problem) {
       snackbar.show(apiErrorMessage(problem));
@@ -363,7 +386,10 @@ export function CheckInScreen({ data }: { data: Data }) {
         ))}
       </Section>
 
-      <Section title={CHECKIN_COPY.sections.unplanned}>
+      <Section
+        title={CHECKIN_COPY.sections.unplanned}
+        headingRef={unplannedHeading}
+      >
         {rows.length === 0 ? (
           <p className="text-body-large text-on-surface-variant">
             {CHECKIN_COPY.nothingToTidy}
@@ -391,7 +417,9 @@ export function CheckInScreen({ data }: { data: Data }) {
           </>
         )}
         <p className="sr-only" aria-live="polite">
-          {announcement}
+          {announcement.text === "" ? null : (
+            <span key={announcement.n}>{announcement.text}</span>
+          )}
         </p>
       </Section>
 
@@ -464,17 +492,38 @@ export function CheckInScreen({ data }: { data: Data }) {
   );
 }
 
+/**
+ * A row's control that takes the focus: its chip with the tab stop, else
+ * its _Annuler_; null once it has collapsed (inert).
+ */
+function rowControl(id: string): HTMLElement | null {
+  const row = document.querySelector<HTMLElement>(`[data-checkin-row="${id}"]`);
+  if (!row || row.inert) return null;
+  return (
+    row.querySelector<HTMLElement>('[role="toolbar"] [tabindex="0"]') ??
+    row.querySelector<HTMLElement>("[data-checkin-undo]")
+  );
+}
+
 function Section({
   title,
+  headingRef,
   children,
 }: {
   title: string;
+  /** Lets the heading take the focus (tabIndex −1), by this ref. */
+  headingRef?: React.Ref<HTMLHeadingElement>;
   children: React.ReactNode;
 }) {
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4">
-      <h2 id={id} className="text-title-medium text-on-surface">
+      <h2
+        id={id}
+        ref={headingRef}
+        tabIndex={headingRef ? -1 : undefined}
+        className="text-title-medium text-on-surface focus:outline-none"
+      >
         {title}
       </h2>
       {children}
@@ -558,7 +607,7 @@ function UnplannedRow({
               <span className="text-body-medium text-on-surface">
                 {checkInAssigned(assigned.lineName).text}
               </span>
-              <Button variant="text" writes onClick={onUndo}>
+              <Button variant="text" writes data-checkin-undo onClick={onUndo}>
                 {CHECKIN_COPY.undo}
               </Button>
             </span>

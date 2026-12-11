@@ -289,6 +289,103 @@ test("a chip gives Pharmacie a line from the keyboard, Annuler takes it back; a 
   expect(put.ok(), await put.text()).toBe(true);
 });
 
+test("from the keyboard, focus follows the rows and every assignment is announced", async ({
+  page,
+}) => {
+  await page.goto("/check-in");
+  // What the polite region adds, each time it changes (weekly-check-in.md
+  // § Accessibility: _Rangée dans Courses._ for every assignment).
+  await page.evaluate(() => {
+    const heading = [...document.querySelectorAll("h2")].find(
+      (h) => h.textContent === "Hors plan à ranger",
+    );
+    const region = heading
+      ?.closest("section")
+      ?.querySelector('[aria-live="polite"]');
+    if (!region) throw new Error("no live region");
+    const said: string[] = [];
+    (window as { said?: string[] }).said = said;
+    new MutationObserver((records) => {
+      for (const r of records)
+        for (const node of r.addedNodes) {
+          const words = node.textContent?.trim() ?? "";
+          if (words !== "") said.push(words);
+        }
+    }).observe(region, { childList: true, subtree: true });
+  });
+  const said = () =>
+    page.evaluate(() => (window as { said?: string[] }).said ?? []);
+
+  const pharmacie = unplannedRow(page, "Pharmacie");
+  const boulangerie = unplannedRow(page, "Boulangerie");
+  const boulangerieId = await boulangerie.getAttribute("data-checkin-row");
+  const toolbar = (row: Locator) =>
+    row.getByRole("toolbar", { name: "Ranger dans" });
+
+  // Enter on a chip: the chips give way to Annuler, which takes the focus.
+  await toolbar(pharmacie).getByRole("button", { name: "Courses" }).focus();
+  await page.keyboard.press("Enter");
+  const annuler = pharmacie.getByRole("button", { name: "Annuler" });
+  await expect(annuler).toBeFocused();
+  // Annuler gives the chips back, focused where they were left.
+  await page.keyboard.press("Enter");
+  await expect(
+    toolbar(pharmacie).getByRole("button", { name: "Courses" }),
+  ).toBeFocused();
+  await expect.poll(() => lineIdOf(T.pharmacie)).toBeNull();
+
+  // Filed for good: when the row collapses, focus moves to the next row.
+  await page.keyboard.press("Enter");
+  await expect(annuler).toBeFocused();
+  await expect(pharmacie).toHaveCount(0, { timeout: 6_000 });
+  await expect(
+    toolbar(boulangerie).getByRole("button", { name: "Courses" }),
+  ).toBeFocused();
+
+  // The same line again is said again.
+  await page.keyboard.press("Enter");
+  await expect(
+    boulangerie.getByRole("button", { name: "Annuler" }),
+  ).toBeFocused();
+  await expect(boulangerie).toHaveCount(0, { timeout: 6_000 });
+  expect(await said()).toEqual([
+    "Rangée dans Courses.",
+    "Rangée dans Courses.",
+    "Rangée dans Courses.",
+  ]);
+  // The last row gone, focus stays in the section, on its heading.
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Hors plan à ranger" }),
+  ).toBeFocused();
+
+  // Back to the example for what follows.
+  for (const [id, data] of [
+    [
+      T.pharmacie,
+      {
+        type: "expense",
+        amount: 740,
+        date: "2026-12-09",
+        accountId: A.compteCourant,
+        description: "Pharmacie",
+      },
+    ],
+    [
+      boulangerieId,
+      {
+        type: "expense",
+        amount: 420,
+        date: "2026-12-12",
+        accountId: A.especes,
+        name: "Boulangerie",
+      },
+    ],
+  ] as const) {
+    const put = await page.request.put(`/api/transactions/${id}`, { data });
+    expect(put.ok(), await put.text()).toBe(true);
+  }
+});
+
 test("C’est le même solde records the check", async ({ page }) => {
   await page.goto("/check-in");
   const balance = section(page, "Solde du compte courant");
