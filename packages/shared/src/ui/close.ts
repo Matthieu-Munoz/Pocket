@@ -15,7 +15,12 @@
 // - Every "next month" is the month after the closed one: that is where
 //   rollovers, a kept leftover and a short pot's rest go.
 import type { Milestone, YearGridColumn } from "../api/ahead";
-import type { MonthClose, MonthSnapshot } from "../domain/months";
+import type { Line } from "../domain/lines";
+import type {
+  MonthClose,
+  MonthSnapshot,
+  ReplacedOverride,
+} from "../domain/months";
 import {
   type Cents,
   type Id,
@@ -33,10 +38,10 @@ import {
   type MonthStartRule,
 } from "../engine/calendar";
 import { capitalize, formatDayMonth, monthName } from "../format/dates";
-import { formatMoney, NARROW_NBSP, NBSP } from "../format/money";
+import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
 import { accountPhrase } from "./accounts";
 import { overTag } from "./overspend";
-import { withDe } from "./schedule";
+import { usualMeta, withDe } from "./schedule";
 
 /**
  * The close's fixed strings (09-content § Month close, § Screen copy), once
@@ -54,6 +59,10 @@ export const CLOSE_COPY = {
     lines: "Lignes",
     leftover: "Reste du mois",
   },
+  /**
+   * @deprecated Wave 5d's first sentence, still drawn by both apps until the
+   * audit round's wave B moves them to {@link dueBodyText} (C5).
+   */
   dueBody: "Ces éléments comptent encore au montant prévu.",
   skip: "Pas ce mois-ci",
   validate: "Valider",
@@ -106,9 +115,26 @@ export function closeMenuLabel(month: MonthKey): string {
 }
 
 /**
+ * Step 1's one sentence, what the close does to the items left (owner's
+ * decision on the visual hierarchy audit, C5): _Pas encore confirmés. Si tu
+ * clôtures sans les valider, ils comptent pour 0 €._; one item: _Pas encore
+ * confirmé. Si tu clôtures sans le valider, il compte pour 0 €._
+ */
+export function dueBodyText(count: number): string {
+  const zero = formatMoney(0 as Cents);
+  return count === 1
+    ? `Pas encore confirmé. Si tu clôtures sans le valider, il compte pour ${zero}.`
+    : `Pas encore confirmés. Si tu clôtures sans les valider, ils comptent pour ${zero}.`;
+}
+
+/**
  * Step 1, continuing with items left: _Les 2 éléments restants ne seront
  * pas comptés._; one: _Le dernier élément restant ne sera pas compté._;
  * null with none.
+ *
+ * @deprecated C5 dropped this second sentence: step 1 says it once, up
+ * front, with {@link dueBodyText}. Kept only so both apps still compile
+ * until the audit round's wave B removes their callers.
  */
 export function remainingNotCounted(n: number): string | null {
   if (n <= 0) return null;
@@ -241,6 +267,128 @@ export function closeLineOverTag(
 ): string | null {
   if (row.kind === "income") return null;
   return overTag((row.actual - row.planned) as Cents);
+}
+
+export type EquationTerm = {
+  /** _Revenus_, _Reporté de novembre_, _Charges_, …, _Reporté sur décembre_. */
+  label: string;
+  /** Unsigned: the operator says which way it goes. */
+  amount: Cents;
+  /** The equation's operator, shown before the amount (U+2212 for minus). */
+  sign: "+" | "−";
+};
+
+export type CloseEquation = {
+  terms: EquationTerm[];
+  /** _Reste du mois_: the snapshot's leftover, which the terms add up to. */
+  result: Cents;
+  /**
+   * The list read in its order, the operator spoken (month-close.md
+   * § Accessibility): _Revenus 2580 euros, moins charges 1191 euros 68, …,
+   * reste du mois 126 euros 40._
+   */
+  spoken: string;
+};
+
+/**
+ * The equation that ends the close's table and the closed month's summary
+ * (month-close.md § Step 2, § Data; audit C3), all real figures:
+ * _Revenus_ (+ _Reporté de [mois]_, what the previous month carried in) −
+ * _Charges_ − _Dépenses courantes_ − _Épargne_ − _Hors plan_ − _Reporté sur
+ * [mois]_ (the rollover carries out) = _Reste du mois_. The kinds always
+ * show; the two carries only when they aren't 0. A negative carry in, or an
+ * overspent carry out, turns its operator around rather than signing its
+ * amount. `month` is the month closed.
+ */
+export function closeEquation(
+  snapshot: MonthSnapshot,
+  month: MonthKey,
+): CloseEquation {
+  const K = CLOSE_COPY.kinds;
+  const add = (label: string, cents: number): EquationTerm => ({
+    label,
+    amount: Math.abs(cents) as Cents,
+    sign: cents < 0 ? "−" : "+",
+  });
+  const sub = (label: string, cents: number): EquationTerm => ({
+    label,
+    amount: Math.abs(cents) as Cents,
+    sign: cents < 0 ? "+" : "−",
+  });
+  const terms: EquationTerm[] = [{ ...add(K.income, snapshot.income) }];
+  if (snapshot.carriedIn !== 0) {
+    terms.push(
+      add(
+        `Reporté ${withDe(monthOnly(addMonths(month, -1)))}`,
+        snapshot.carriedIn,
+      ),
+    );
+  }
+  terms.push(
+    sub(K.bill, snapshot.bills),
+    sub(K.spending, snapshot.spending),
+    sub(K.savings, snapshot.savings),
+    sub(K.unplanned, snapshot.unplanned),
+  );
+  if (snapshot.rolloverCarried !== 0) {
+    terms.push(
+      sub(`Reporté sur ${nextMonthName(month)}`, snapshot.rolloverCarried),
+    );
+  }
+  const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+  const spokenTerms = terms.map((t, i) => {
+    if (i === 0) {
+      const money = spokenMoney(
+        (t.sign === "−" ? -t.amount : t.amount) as Cents,
+      );
+      return `${t.label} ${money}`;
+    }
+    const op = t.sign === "+" ? "plus" : "moins";
+    return `${op} ${lower(t.label)} ${spokenMoney(t.amount)}`;
+  });
+  return {
+    terms,
+    result: snapshot.leftover,
+    spoken: `${[...spokenTerms, `${lower(CLOSE_COPY.steps.leftover)} ${spokenMoney(snapshot.leftover)}`].join(", ")}.`,
+  };
+}
+
+export type SkippedRow = {
+  lineId: Id;
+  name: string;
+  /** What the line plans in a usual month: the override the skip replaced, else its amount. */
+  usual: Cents;
+  /** _68 € d’habitude_, pencil, beside _Pas ce mois-ci_. */
+  meta: string;
+};
+
+/**
+ * The items left _à valider_ and skipped at close, which stay in step 2's
+ * table as rows of their kind, _Pas ce mois-ci_ with their usual amount
+ * (month-close.md § Step 2; audit C3). `lineIds`: a closed month's
+ * `effects.skippedLineIds` (none for a close made before Phase 5's effects),
+ * or an open month's unresolved and skipped items. `replacedOverrides`: the
+ * owner's own overrides a skip replaced (`effects.replacedOverrides`), whose
+ * amount is the usual one for that month. A line no longer known is left out.
+ */
+export function skippedRows({
+  lineIds,
+  lines,
+  replacedOverrides,
+}: {
+  lineIds: readonly Id[];
+  lines: readonly Pick<Line, "id" | "name" | "amount">[];
+  replacedOverrides: readonly ReplacedOverride[];
+}): SkippedRow[] {
+  const rows: SkippedRow[] = [];
+  for (const lineId of lineIds) {
+    const line = lines.find((l) => l.id === lineId);
+    if (!line) continue;
+    const usual =
+      replacedOverrides.find((o) => o.lineId === lineId)?.amount ?? line.amount;
+    rows.push({ lineId, name: line.name, usual, meta: usualMeta(usual) });
+  }
+  return rows;
 }
 
 /** Step 3's title: _Que faire des 126,40 € ?_, _Comment couvrir ces 150 € ?_, _Rien à reporter._ */

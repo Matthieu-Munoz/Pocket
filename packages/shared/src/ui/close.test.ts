@@ -4,18 +4,28 @@
 // home.md § Banners and 09-content § Month close.
 import { describe, expect, it } from "vitest";
 import type { Milestone, YearGridColumn } from "../api/ahead";
-import type { MonthClose, MonthSnapshot } from "../domain/months";
+import {
+  type MonthClose,
+  type MonthSnapshot,
+  monthCloseSchema,
+} from "../domain/months";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { PendingTransfer } from "../domain/transfers";
+import { closePreview, closeSnapshot } from "../engine/close";
+import { tx } from "../engine/close.testkit";
+import { automaticToLog } from "../engine/month";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
+import { buildMonthInput } from "../fixtures/month-input";
 import {
   alreadySentText,
   CLOSE_COPY,
   closedOnText,
+  closeEquation,
   closeFirstText,
   closeLineOverTag,
   closeMenuLabel,
   closeSnackbar,
+  dueBodyText,
   ignoredCloseTransferText,
   lateChangeNote,
   leftoverExplanation,
@@ -27,6 +37,7 @@ import {
   remainingNotCounted,
   reopenFirstText,
   rolloverCarryText,
+  skippedRows,
   snapshotPlanned,
   yearColumnLabel,
 } from "./close";
@@ -591,3 +602,189 @@ describe("closeLineOverTag (owner round 2, item 7: the close's step 2)", () => {
     expect(closeLineOverTag(line("income"))).toBeNull();
   });
 });
+
+// Audit round, lane shared-views, Task SV3: the table ends with its
+// equation (C3), the items skipped at close stay as rows of their kind, and
+// step 1 says what the close does to them in one sentence (C5). Figures from
+// the audit round's Review Focus 2.
+describe("closeEquation (month-close.md § Step 2, § Data)", () => {
+  it("novembre: 2 580 − 1 191,68 − 390,70 − 329,17 − 512,05 − 30 = 126,40 €", () => {
+    const eq = closeEquation(novembre.snapshot, M("2026-11"));
+    expect(eq.terms).toEqual([
+      { label: "Revenus", amount: 258000, sign: "+" },
+      { label: "Charges", amount: 119168, sign: "−" },
+      { label: "Dépenses courantes", amount: 39070, sign: "−" },
+      { label: "Épargne", amount: 32917, sign: "−" },
+      { label: "Hors plan", amount: 51205, sign: "−" },
+      { label: "Reporté sur décembre", amount: 3000, sign: "−" },
+    ]);
+    expect(eq.result).toBe(12640);
+    expect(eq.result).toBe(novembre.snapshot.leftover);
+    expect(sum(eq.terms)).toBe(eq.result);
+  });
+
+  it("is read as a list, the operator spoken", () => {
+    expect(closeEquation(novembre.snapshot, M("2026-11")).spoken).toBe(
+      "Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 5, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
+    );
+  });
+
+  it("décembre on 6 January, Électricité and the provision skipped: 2 580 + 18 − 1 120,48 − 252,20 − 300 − 42,50 − 105 = 777,82 €", () => {
+    const { snapshot } = decembre();
+    expect(snapshot.leftToSpend).toBe(88282);
+    const eq = closeEquation(snapshot, M("2026-12"));
+    expect(eq.terms).toEqual([
+      { label: "Revenus", amount: 258000, sign: "+" },
+      { label: "Reporté de novembre", amount: 1800, sign: "+" },
+      { label: "Charges", amount: 112048, sign: "−" },
+      { label: "Dépenses courantes", amount: 25220, sign: "−" },
+      { label: "Épargne", amount: 30000, sign: "−" },
+      { label: "Hors plan", amount: 4250, sign: "−" },
+      { label: "Reporté sur janvier", amount: 10500, sign: "−" },
+    ]);
+    expect(eq.result).toBe(77782);
+    expect(eq.result).toBe(snapshot.leftover);
+    expect(sum(eq.terms)).toBe(eq.result);
+    expect(eq.spoken).toContain(", plus reporté de novembre 18 euros, ");
+  });
+
+  it("signs a negative carry in and an overspent carry out by what they do", () => {
+    const snapshot = {
+      ...novembre.snapshot,
+      carriedIn: -1200,
+      rolloverCarried: -500,
+      leftToSpend: novembre.snapshot.leftToSpend - 1200,
+      leftover: novembre.snapshot.leftToSpend - 1200 + 500,
+    };
+    const eq = closeEquation(snapshot, M("2026-11"));
+    expect(eq.terms[1]).toEqual({
+      label: "Reporté d’octobre",
+      amount: 1200,
+      sign: "−",
+    });
+    expect(eq.terms.at(-1)).toEqual({
+      label: "Reporté sur décembre",
+      amount: 500,
+      sign: "+",
+    });
+    expect(sum(eq.terms)).toBe(eq.result);
+  });
+});
+
+describe("skippedRows (month-close.md § Step 2: _Pas ce mois-ci_, _68 € d’habitude_)", () => {
+  it("décembre's two items left à valider, at their usual amount", () => {
+    const { unresolved } = decembre();
+    const rows = skippedRows({
+      lineIds: unresolved,
+      lines: W.lines,
+      replacedOverrides: [],
+    });
+    expect(rows).toEqual([
+      {
+        lineId: X.lines.electricite,
+        name: "Électricité",
+        usual: 6800,
+        meta: `68${NB}€ d’habitude`,
+      },
+      {
+        lineId: X.lines.provision,
+        name: "Provision assurance auto",
+        usual: 2917,
+        meta: `29,17${NB}€ d’habitude`,
+      },
+    ]);
+  });
+
+  it("a skip that replaced the owner's own override shows that amount", () => {
+    expect(
+      skippedRows({
+        lineIds: [X.lines.electricite],
+        lines: W.lines,
+        replacedOverrides: [{ lineId: X.lines.electricite, amount: 7500 }],
+      }),
+    ).toEqual([
+      {
+        lineId: X.lines.electricite,
+        name: "Électricité",
+        usual: 7500,
+        meta: `75${NB}€ d’habitude`,
+      },
+    ]);
+  });
+
+  it("a close from before Phase 5's effects lists none, and its equation still adds up", () => {
+    const { effects: _effects, ...stored } = novembre;
+    const parsed = monthCloseSchema.parse(stored);
+    expect(
+      skippedRows({
+        lineIds: parsed.effects.skippedLineIds,
+        lines: W.lines,
+        replacedOverrides: parsed.effects.replacedOverrides,
+      }),
+    ).toEqual([]);
+    const eq = closeEquation(parsed.snapshot, M("2026-11"));
+    expect(eq.result).toBe(parsed.snapshot.leftover);
+    expect(sum(eq.terms)).toBe(eq.result);
+  });
+
+  it("a line no longer known is left out", () => {
+    expect(
+      skippedRows({
+        lineIds: [id("99")],
+        lines: W.lines,
+        replacedOverrides: [],
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("dueBodyText (step 1's one sentence, C5)", () => {
+  it("several items", () => {
+    expect(dueBodyText(2)).toBe(
+      `Pas encore confirmés. Si tu clôtures sans les valider, ils comptent pour 0${NB}€.`,
+    );
+  });
+  it("one item, in the singular", () => {
+    expect(dueBodyText(1)).toBe(
+      `Pas encore confirmé. Si tu clôtures sans le valider, il compte pour 0${NB}€.`,
+    );
+  });
+});
+
+function sum(terms: { amount: number; sign: "+" | "−" }[]): number {
+  return terms.reduce(
+    (total, t) => total + (t.sign === "+" ? t.amount : -t.amount),
+    0,
+  );
+}
+
+/**
+ * Décembre's close opened on 6 January 2027: the automatic lines logged
+ * (Téléphone, Netflix, Prêt étudiant), Électricité and the provision left
+ * à valider, nothing resolved in step 1.
+ */
+function decembre(): { snapshot: MonthSnapshot; unresolved: Id[] } {
+  const input = buildMonthInput(W, M("2026-12"));
+  const logged = automaticToLog(input, "2027-01-06" as IsoDate).map((e) =>
+    tx({
+      type: e.type,
+      amount: e.amount,
+      date: e.date,
+      lineId: e.lineId,
+      accountId: e.accountId ?? X.accounts.compteCourant,
+      toAccountId: e.toAccountId,
+      toPotId: e.toPotId,
+      paidFromPotId: e.paidFromPotId,
+      source: "automatic",
+      occurrenceMonth: e.occurrenceMonth,
+    }),
+  );
+  const preview = closePreview(
+    { ...input, transactions: [...input.transactions, ...logged] },
+    [],
+  );
+  return {
+    snapshot: closeSnapshot(preview),
+    unresolved: preview.unresolved.map((u) => u.lineId),
+  };
+}
