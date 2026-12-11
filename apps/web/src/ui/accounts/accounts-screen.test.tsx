@@ -79,7 +79,7 @@ describe("Comptes (accounts.md § Web layout)", () => {
 
   it("shows the seed's pending transfer with C’est fait", () => {
     expect(flat).toContain(
-      "Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Hors plan, depuis le 1er décembre.",
+      "Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Billets de train, depuis le 1er décembre.",
     );
     expect(flat).toContain("C’est fait");
   });
@@ -87,7 +87,7 @@ describe("Comptes (accounts.md § Web layout)", () => {
   it("reads the row as round 2 drew it: direction as title, why, Ignorer then C’est fait", () => {
     expect(flat).toContain("Poche Voyage vers Compte courant");
     expect(flat).toContain(
-      "Pour Hors plan, payé avec la poche · depuis le 1er déc.",
+      "Pour Billets de train, payé avec la poche · depuis le 1er déc.",
     );
     expect(flat).not.toContain("De la poche Voyage vers le compte courant");
     const names = buttons(html).map((b) => b.name);

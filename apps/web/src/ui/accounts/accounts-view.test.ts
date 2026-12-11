@@ -35,7 +35,7 @@ describe("comptesView (accounts.md § Android layout, § Web layout)", () => {
     expect(item?.target).toEqual({ kind: "account", account: "current" });
     expect(item?.view.heading).toBe("Poche Voyage vers Compte courant");
     expect(item?.view.why).toBe(
-      "Pour Hors plan, payé avec la poche · depuis le 1er déc.",
+      "Pour Billets de train, payé avec la poche · depuis le 1er déc.",
     );
   });
 
@@ -132,27 +132,28 @@ describe("pendingNames", () => {
       pot: "Voyage",
       account: "Compte courant",
       expense: "Billets de train",
-      // Billets de train has a description only: Activity titles it Hors plan.
-      rowName: "Hors plan",
+      forExpense: "Billets de train",
     });
   });
 
-  it("the row name (round 2, item 9) is Activity's: the line, else the name, else Hors plan", () => {
+  it("the why's name (round 2, item 9): the name, else the description, else the line, else none", () => {
     const [p] = data.pending;
     if (!p?.sourceTransactionId) throw new Error("no pending transfer");
     const id = p.sourceTransactionId;
     const named = (expense: AccountsData["expenses"][Id]) =>
-      pendingNames(p, { ...data, expenses: { [id]: expense } }).rowName;
+      pendingNames(p, { ...data, expenses: { [id]: expense } }).forExpense;
     const L = X.lines;
     expect(
       named({ description: "Resto", lineId: L.sorties, name: "Pharmacie" }),
-    ).toBe("Sorties");
-    expect(named({ description: "Resto", lineId: null, name: "Pharmacie" })).toBe(
-      "Pharmacie",
+    ).toBe("Pharmacie");
+    expect(named({ description: "Resto", lineId: L.sorties, name: null })).toBe(
+      "Resto",
     );
-    expect(
-      pendingNames(p, { ...data, expenses: {} }).rowName,
-    ).toBeNull();
+    expect(named({ description: null, lineId: L.sorties, name: null })).toBe(
+      "Sorties",
+    );
+    expect(named({ description: null, lineId: null, name: null })).toBeNull();
+    expect(pendingNames(p, { ...data, expenses: {} }).forExpense).toBeNull();
   });
 
   it("an expense with no description: its line, else its own name, else Hors plan", () => {

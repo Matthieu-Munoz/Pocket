@@ -704,16 +704,33 @@ export type PendingRowView = {
 /** 09-content § Pending transfer row: _Virement ignoré._ leads each dismiss snackbar. */
 const IGNORED = "Virement ignoré.";
 
+/** 09-content: an expense with no line. */
+const UNPLANNED = "Hors plan";
+
+/**
+ * What a pending row's why and its dismiss snackbar call the pot-paid
+ * expense (owner round 2, item 9): its name, else its description, else its
+ * line's name; null when it has none (or isn't on hand).
+ */
+export function pendingExpenseName(
+  tx: { name?: string | null; description?: string | null } | null | undefined,
+  lineName: string | null,
+): string | null {
+  if (!tx) return null;
+  return tx.name || tx.description || lineName || null;
+}
+
 /**
  * A _virement à faire_. `names.pot` is the pot on either side, `names.account`
  * the account on the other side (a `potRepay`'s paying account, a leftover's
  * current account); `names.expense` the pot-paid expense, for its detail;
- * `names.rowName` that expense's row name (`rowName(…).primary`, as Activity
- * titles it), for the row's why and the dismiss snackbar. `current` is the
- * current budget month, as for `loanRowView`.
+ * `names.forExpense` its `pendingExpenseName`, for the row's why and the
+ * dismiss snackbar. `current` is the current budget month, as for
+ * `loanRowView`.
  *
- * A `potRepay` whose expense isn't on hand reads _Payé avec la poche_ and
- * _La dépense_; a transfer with no `sourceMonth` says only its age.
+ * A `potRepay` with no `forExpense` drops _Pour …_ (the why is its age) and
+ * its snackbar says _Hors plan_; a transfer with no `sourceMonth` says only
+ * its age.
  */
 export function pendingRowView(
   p: PendingTransfer,
@@ -721,7 +738,7 @@ export function pendingRowView(
     pot: string;
     account: string;
     expense?: string | null;
-    rowName?: string | null;
+    forExpense?: string | null;
   },
   current: MonthKey,
 ): PendingRowView {
@@ -738,7 +755,7 @@ export function pendingRowView(
   const created = parisDate(p.createdAt);
   const month = p.sourceMonth === null ? null : monthText(p.sourceMonth, ref);
   const amount = formatMoney(p.amount);
-  const expense = names.rowName ?? null;
+  const expense = names.forExpense || null;
 
   let origin: string | null = null;
   let deleteNote: string | null = null;
@@ -749,14 +766,13 @@ export function pendingRowView(
   let ignoredMessage = IGNORED;
   if (p.kind === "potRepay") {
     origin = names.expense ?? null;
-    reason =
-      expense === null
-        ? "payé avec la poche"
-        : `pour ${expense}, payé avec la poche`;
-    spokenReason = expense === null ? reason : `pour ${expense}`;
+    if (expense !== null) {
+      reason = `pour ${expense}, payé avec la poche`;
+      spokenReason = `pour ${expense}`;
+    }
     if (month !== null) {
       deleteNote = `La dépense comptera dans le budget ${withDe(month)}.`;
-      ignoredMessage = `${IGNORED} ${expense ?? "La dépense"} compte dans ${month}.`;
+      ignoredMessage = `${IGNORED} ${expense ?? UNPLANNED} compte dans ${month}.`;
     }
   } else {
     if (month !== null) {

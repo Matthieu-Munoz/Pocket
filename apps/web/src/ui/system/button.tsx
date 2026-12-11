@@ -110,9 +110,11 @@ export function buttonClasses({
       : variant === "text" && tone === "muted" && !destructive
         ? MUTED
         : cx(
-          destructive && variant === "text" ? "text-error" : VARIANTS[variant],
-          DISABLED[variant],
-        ),
+            destructive && variant === "text"
+              ? "text-error"
+              : VARIANTS[variant],
+            DISABLED[variant],
+          ),
     // The press base carries the 48px touch target; the rest get their own.
     press || "touch-target",
     fullWidth && "w-full",

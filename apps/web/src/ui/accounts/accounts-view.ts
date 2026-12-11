@@ -32,9 +32,9 @@ import {
   type PotTileView,
   type PotWithBalance,
   parseMonthKey,
+  pendingExpenseName,
   pendingRowView,
   potTileView,
-  rowName,
   scheduleSummary,
   type Transaction,
 } from "@pocket/shared";
@@ -178,8 +178,8 @@ export type PendingItem = {
 
 /**
  * The words a pending transfer's row needs: the pot, the other side, the
- * expense (its detail's name) and its row name (Activity's title, the row's
- * why), null when the expense isn't loaded.
+ * expense (its detail's name) and what the row's why calls it
+ * (`pendingExpenseName`: its name, description or line), null when none.
  */
 export function pendingNames(
   p: PendingTransfer,
@@ -188,7 +188,7 @@ export function pendingNames(
   pot: string;
   account: string;
   expense: string | null;
-  rowName: string | null;
+  forExpense: string | null;
 } {
   const potId = p.fromPotId ?? p.toPotId;
   const otherAccount = p.fromPotId !== null ? p.toAccountId : p.fromAccountId;
@@ -206,12 +206,10 @@ export function pendingNames(
     pot: nameOf(data.pots, potId) ?? "",
     account: nameOf(data.accounts, otherAccount) ?? "",
     expense,
-    rowName: source
-      ? rowName(
-          { lineId: source.lineId, name: source.name, emoji: null },
-          nameOf(data.lines, source.lineId),
-        ).primary
-      : null,
+    forExpense: pendingExpenseName(
+      source,
+      source ? nameOf(data.lines, source.lineId) : null,
+    ),
   };
 }
 
@@ -237,7 +235,9 @@ export function pendingItem(
         ? potAvatar
         : accountAvatar(p.fromAccountId),
     target:
-      p.toPotId !== null && potAvatar ? potAvatar : accountAvatar(p.toAccountId),
+      p.toPotId !== null && potAvatar
+        ? potAvatar
+        : accountAvatar(p.toAccountId),
     pot: p.fromPotId !== null ? pot : null,
     expenseAmount,
   };

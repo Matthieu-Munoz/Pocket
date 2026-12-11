@@ -78,7 +78,10 @@ function SectionHeading({
   return (
     <div className="flex items-baseline justify-between gap-3">
       {heading}
-      <span aria-hidden className="px-1 text-body-small text-on-surface-variant">
+      <span
+        aria-hidden
+        className="px-1 text-body-small text-on-surface-variant"
+      >
         {count}
       </span>
     </div>
@@ -209,9 +212,7 @@ export function AccountsScreen({
           item={item}
           state={rowStates[item.transfer.id] ?? "idle"}
           onDone={() => void markDone(item)}
-          onIgnore={() =>
-            void deletePending(item, item.view.ignoredMessage)
-          }
+          onIgnore={() => void deletePending(item, item.view.ignoredMessage)}
           onOpen={() => setOpened(item)}
         />
       ))}
