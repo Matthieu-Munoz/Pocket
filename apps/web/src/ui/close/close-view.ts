@@ -7,6 +7,8 @@ import {
   addMonths,
   alreadySentText,
   type Cents,
+  type ClosePreview,
+  closeEquation,
   closeLineOverTag,
   formatMoney,
   type HomeBanner,
@@ -27,8 +29,10 @@ import {
   type PendingTransfer,
   partialCoverText,
   potAfterMoveText,
+  type ReplacedOverride,
   rolloverCarryText,
   type SnapshotLine,
+  skippedRows,
   snapshotPlanned,
 } from "@pocket/shared";
 import { PENDING_HREF } from "@/ui/activity/detail";
@@ -38,7 +42,7 @@ import {
   CLOSE_TEXT,
   closeAction,
   monthWord,
-  remainingNotCounted,
+  NOTHING_PLANNED,
 } from "./close-copy";
 
 const ALWAYS = { centsMode: "always" } as const;
@@ -168,6 +172,13 @@ export type CloseRowView = {
   over: boolean;
   icon: "redo" | null;
   href: string;
+  /**
+   * Left _à valider_ and skipped at close (C3): _Pas ce mois-ci_ at 0 € in
+   * both columns, always shown, with its usual amount beside the words.
+   */
+  skipped: boolean;
+  /** Pencil, after _Pas ce mois-ci_: _68 € d’habitude_; null on other rows. */
+  usual: string | null;
 };
 
 export type CloseKindView = {
@@ -184,13 +195,83 @@ export type CloseKindView = {
   hidden: CloseRowView[];
 };
 
+/** One line of the equation that ends the table, on the _Réel_ column. */
+export type EquationRowView = {
+  label: string;
+  /** Ink, the operator before it: _− 1 191,68 €_; the first term and the result unsigned. */
+  amount: string;
+  /** _Reste du mois_, after the rule, weight 600. */
+  result: boolean;
+};
+
 export type CloseTableView = {
   kinds: CloseKindView[];
-  unplanned: { label: string; real: string; meta: string };
+  /**
+   * Hors plan reads like the kinds (C3): its real total, _rien de prévu_
+   * (pencil) where a plan goes, its count where the words go.
+   */
+  unplanned: { label: string; real: string; planned: string; meta: string };
   unplannedHref: string;
   /** Lines waiting under _Toutes les lignes_ (0: no toggle). */
   hiddenCount: number;
+  /**
+   * How the kinds, _Hors plan_ and the carries make _Reste du mois_
+   * (month-close.md § Step 2, C3), read as one list (`spoken`).
+   */
+  equation: { rows: EquationRowView[]; spoken: string };
 };
+
+/**
+ * The items a close skipped: a closed month's `effects` (none for a close
+ * made before Phase 5's effects), or an open month's {@link openSkipped}.
+ */
+export type CloseSkipped = {
+  skippedLineIds: readonly Id[];
+  replacedOverrides: readonly ReplacedOverride[];
+};
+
+const NONE_SKIPPED: CloseSkipped = {
+  skippedLineIds: [],
+  replacedOverrides: [],
+};
+
+/**
+ * An open month's skipped items: those still _à valider_, which the close
+ * counts as _Pas ce mois-ci_ (C5), at the month's plan (an override of the
+ * owner's included), as a closed month's `effects` keeps them.
+ */
+export function openSkipped(
+  preview: Pick<ClosePreview, "unresolved">,
+): CloseSkipped {
+  return {
+    skippedLineIds: preview.unresolved.map((u) => u.lineId as Id),
+    replacedOverrides: preview.unresolved.map((u) => ({
+      lineId: u.lineId as Id,
+      amount: u.planned,
+    })),
+  };
+}
+
+/** The equation's figures (`closeEquation`), formatted for the _Réel_ column. */
+function equationView(
+  snapshot: MonthSnapshot,
+  month: MonthKey,
+): CloseTableView["equation"] {
+  const eq = closeEquation(snapshot, month);
+  const rows: EquationRowView[] = eq.terms.map((term, i) => {
+    const money = formatMoney(term.amount, ALWAYS);
+    // The first term starts the sum: no operator unless it takes away.
+    const signed =
+      i === 0 && term.sign === "+" ? money : `${term.sign}${NBSP}${money}`;
+    return { label: term.label, amount: signed, result: false };
+  });
+  rows.push({
+    label: CLOSE_TEXT.steps.leftover,
+    amount: formatMoney(eq.result, ALWAYS),
+    result: true,
+  });
+  return { rows, spoken: eq.spoken };
+}
 
 const KIND_ORDER = ["income", "bill", "spending", "savings"] as const;
 
@@ -208,8 +289,16 @@ export function closeTable(
   snapshot: MonthSnapshot,
   lines: readonly Line[],
   month: MonthKey,
+  skipped: CloseSkipped = NONE_SKIPPED,
 ): CloseTableView {
   const range = snapshot.range;
+  const skips = new Map(
+    skippedRows({
+      lineIds: skipped.skippedLineIds,
+      lines,
+      replacedOverrides: skipped.replacedOverrides,
+    }).map((r) => [r.lineId, r]),
+  );
   const totals: Record<(typeof KIND_ORDER)[number], [Cents, Cents]> = {
     income: [snapshot.income, snapshot.planned.income],
     bill: [snapshot.bills, snapshot.planned.bills],
@@ -223,6 +312,11 @@ export function closeTable(
     for (const row of snapshot.lines) {
       if (row.kind !== kind) continue;
       const line = lines.find((l) => l.id === row.lineId);
+      const skip = skips.get(row.lineId as Id);
+      if (skip) {
+        shown.push(skippedRow(skip, month, range));
+        continue;
+      }
       const diff = differenceText(row, month);
       const view: CloseRowView = {
         lineId: row.lineId as Id,
@@ -235,6 +329,8 @@ export function closeTable(
         over: row.actual > row.planned,
         icon: diff.icon,
         href: lineActivityHref(row.lineId as Id, month, range),
+        skipped: false,
+        usual: null,
       };
       const always =
         kind === "spending" ||
@@ -259,10 +355,33 @@ export function closeTable(
     unplanned: {
       label: CLOSE_TEXT.kinds.unplanned,
       real: formatMoney(snapshot.unplanned, ALWAYS),
+      planned: NOTHING_PLANNED,
       meta: expensesCount(snapshot.unplannedCount),
     },
     unplannedHref: unplannedActivityHref(month, range),
     hiddenCount,
+    equation: equationView(snapshot, month),
+  };
+}
+
+/** A skipped item's row: 0 € in both columns, _Pas ce mois-ci_, its usual amount. */
+function skippedRow(
+  skip: ReturnType<typeof skippedRows>[number],
+  month: MonthKey,
+  range: MonthSnapshot["range"],
+): CloseRowView {
+  return {
+    lineId: skip.lineId,
+    name: skip.name,
+    real: formatMoney(0, ALWAYS),
+    planned: formatMoney(0),
+    overTag: null,
+    difference: CLOSE_TEXT.skip,
+    over: false,
+    icon: null,
+    href: lineActivityHref(skip.lineId, month, range),
+    skipped: true,
+    usual: skip.meta,
   };
 }
 
@@ -273,8 +392,6 @@ export function stepsOf(dueCount: number): string[] {
   const { due, lines, leftover } = CLOSE_TEXT.steps;
   return dueCount > 0 ? [due, lines, leftover] : [lines, leftover];
 }
-
-export { remainingNotCounted };
 
 // ---- the leftover choice ----
 

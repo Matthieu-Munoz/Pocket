@@ -8,6 +8,7 @@ import {
   closeSnackbar,
   closeSnapshot,
   type DueItem,
+  dueBodyText,
   dueSkippedMessage,
   dueValidatedMessage,
   formatMoney,
@@ -34,6 +35,7 @@ import {
   type ValidateTarget,
 } from "@/ui/home/validate-dialog";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -60,7 +62,7 @@ import {
   keptOrSentText,
   lateChangeHref,
   leftoverChoiceView,
-  remainingNotCounted,
+  openSkipped,
   reopenedHref,
   returnAfterClose,
   stepsOf,
@@ -227,7 +229,8 @@ export function CloseScreen({ data }: { data: OpenData }) {
 
   const steps = stepsOf(preview.unresolved.length);
   const snapshot = closeSnapshot(preview);
-  const table = closeTable(snapshot, data.lines, month);
+  // Items still à valider count as Pas ce mois-ci: rows of their kind (C3).
+  const table = closeTable(snapshot, data.lines, month, openSkipped(preview));
   const choice = leftoverChoiceView({
     leftover: preview.leftover,
     alreadySent: preview.alreadySent,
@@ -368,22 +371,22 @@ export function CloseScreen({ data }: { data: OpenData }) {
         aria-labelledby={headingIds.leftover}
         className={stepClass(shown(CLOSE_TEXT.steps.leftover), "gap-4")}
       >
-        <StepTitle
-          id={headingIds.leftover}
-          step={stepLabel(CLOSE_TEXT.steps.leftover)}
-          name={CLOSE_TEXT.steps.leftover}
-        />
-        <LeftoverFigure
-          month={month}
-          amount={preview.leftover}
-          size="display"
-        />
+        {/* The step's heading is the figure's label: Reste du mois once (C7). */}
+        <div className="flex flex-col">
+          <StepTitle
+            id={headingIds.leftover}
+            step={stepLabel(CLOSE_TEXT.steps.leftover)}
+            name={CLOSE_TEXT.steps.leftover}
+            look="label"
+          />
+          <LeftoverFigure month={month} amount={preview.leftover} />
+        </div>
         <p className="text-body-medium text-on-surface">
-          {explanation(snapshot, data.lines)}
+          <MoneyInText text={explanation(snapshot, data.lines)} />
         </p>
         {choice.alreadySent ? (
           <p className="text-body-medium text-on-surface-variant">
-            {choice.alreadySent}
+            <MoneyInText text={choice.alreadySent} />
           </p>
         ) : null}
         {choice.options.length > 0 ? (
@@ -418,21 +421,32 @@ export function CloseScreen({ data }: { data: OpenData }) {
   );
 }
 
-/** h2 with the step's position spoken first: _Étape 2 sur 3 : Lignes_. */
+/**
+ * h2 with the step's position spoken first: _Étape 2 sur 3 : Lignes_.
+ * `label`: _Reste du mois_ drawn as its figure's label (`labelLarge`), as
+ * on Android's step 3, so the page doesn't say it twice (audit C7).
+ */
 function StepTitle({
   id,
   step,
   name,
+  look = "title",
 }: {
   id: string;
   step: string;
   name: string;
+  look?: "title" | "label";
 }) {
   return (
     <h2
       id={id}
       tabIndex={-1}
-      className="text-title-large text-on-surface focus:outline-none"
+      className={cx(
+        look === "title"
+          ? "text-title-large text-on-surface"
+          : "text-label-large text-on-surface-variant",
+        "focus:outline-none",
+      )}
     >
       <span className="sr-only">{`${step} : `}</span>
       {name}
@@ -440,30 +454,30 @@ function StepTitle({
   );
 }
 
-/** _Reste du mois_ and its figure, ink, never highlighted. */
+/**
+ * The month's one big figure, _Reste du mois_ in `amount.display`, ink,
+ * never highlighted: step 3's block, which the closed summary reuses
+ * (audit C1). `label`: its own _Reste du mois_ above it (the summary; step
+ * 3's heading is that label).
+ */
 function LeftoverFigure({
   month,
   amount,
-  size,
+  label = false,
 }: {
   month: OpenData["month"];
   amount: number;
-  size: "display" | "title";
+  label?: boolean;
 }) {
   const spoken = `${CLOSE_TEXT.steps.leftover} de ${monthWord(month)} : ${spokenMoney(amount)}.`;
   return (
     <p className="flex flex-col">
-      <span aria-hidden className="text-label-large text-on-surface-variant">
-        {CLOSE_TEXT.steps.leftover}
-      </span>
-      <span
-        aria-hidden
-        className={
-          size === "display"
-            ? "text-amount-display num-ink text-ink"
-            : "text-amount-title num-ink text-ink"
-        }
-      >
+      {label ? (
+        <span aria-hidden className="text-label-large text-on-surface-variant">
+          {CLOSE_TEXT.steps.leftover}
+        </span>
+      ) : null}
+      <span aria-hidden className="text-amount-display num-ink text-ink">
         {formatMoney(amount, { centsMode: "always" })}
       </span>
       <span className="sr-only">{spoken}</span>
@@ -545,12 +559,12 @@ function DueSection({
     });
   };
 
-  const left = remainingNotCounted(items.length);
   return (
     <section aria-labelledby={id} className={className}>
       <StepTitle id={id} step={step} name={CLOSE_TEXT.steps.due} />
+      {/* What closing does to them, said once, up front (audit C5). */}
       <p className="text-body-medium text-on-surface-variant">
-        {CLOSE_TEXT.dueBody}
+        {dueBodyText(items.length)}
       </p>
       <ul className="-mx-2 flex flex-col">
         {items.map((item) => {
@@ -629,9 +643,6 @@ function DueSection({
         })}
       </ul>
       {next}
-      {left ? (
-        <p className="text-body-medium text-on-surface-variant">{left}</p>
-      ) : null}
       <ValidateDialog
         target={validating}
         today={data.today}
@@ -663,7 +674,7 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
   const [, startTransition] = useTransition();
   const [asking, setAsking] = useState(false);
   const [reopening, setReopening] = useState(false);
-  const table = closeTable(close.snapshot, data.lines, month);
+  const table = closeTable(close.snapshot, data.lines, month, close.effects);
   const late = lateChangeNote(data.lateChange);
   const where = keptOrSentText(close, data.pots, data.transfers);
   const ignored = ignoredCloseTransferText(close, data.transfers, data);
@@ -732,14 +743,13 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
           </Link>
         </p>
       ) : null}
+      {/* Step 3's block, the month's one big figure (audit C1). */}
       <div className="flex flex-col gap-1">
-        <LeftoverFigure
-          month={month}
-          amount={close.snapshot.leftover}
-          size="title"
-        />
+        <LeftoverFigure month={month} amount={close.snapshot.leftover} label />
         {where ? (
-          <p className="text-body-medium text-on-surface-variant">{where}</p>
+          <p className="text-body-medium text-on-surface-variant">
+            <MoneyInText text={where} />
+          </p>
         ) : null}
         {ignored ? (
           // Its transfer ignored (round 2, item 9): the money wasn't moved;

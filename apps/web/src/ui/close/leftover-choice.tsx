@@ -2,6 +2,7 @@
 
 import type { Id } from "@pocket/shared";
 import { type Ref, useId } from "react";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -53,7 +54,7 @@ export function LeftoverChoice({
       className="flex flex-col gap-3"
     >
       <h3 id={titleId} className="text-title-medium text-on-surface">
-        {view.title}
+        <MoneyInText text={view.title} />
       </h3>
       <p
         id={errorId}
@@ -122,7 +123,7 @@ export function LeftoverChoice({
                   {option.label}
                 </span>
                 <span className="text-body-medium">
-                  {option.note ?? option.consequence}
+                  <MoneyInText text={option.note ?? option.consequence} />
                 </span>
               </span>
             </label>
@@ -157,7 +158,9 @@ export function LeftoverChoice({
                     {view.amount < 0 ? (
                       <Icon name="info" size={18} className="mt-0.5" />
                     ) : null}
-                    {potLine}
+                    <span>
+                      <MoneyInText text={potLine} />
+                    </span>
                   </p>
                 ) : null}
               </div>
