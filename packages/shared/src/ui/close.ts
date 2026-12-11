@@ -72,6 +72,11 @@ export const CLOSE_COPY = {
     unplanned: "Hors plan",
   },
   allLines: "Toutes les lignes",
+  /**
+   * Before a planned figure where there is no _Prévu_ column (Android, the
+   * web table stacked at 200 %): _prévu 150 €_ on a line, _sur 475 €_ on a kind.
+   */
+  plannedBefore: { line: "prévu", kind: "sur" },
   next: "Continuer",
   asPlanned: "Comme prévu",
   nothingSpent: "Rien dépensé",

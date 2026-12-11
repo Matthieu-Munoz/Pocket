@@ -126,8 +126,10 @@ function Snackbar({
       onPointerLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="pocket-snackbar pointer-events-auto flex min-h-snackbar-one-line w-full max-w-snackbar-max-width items-center gap-2 rounded-small bg-inverse-surface ps-4 pe-2 py-1 text-body-medium text-inverse-on-surface shadow-level3 medium:w-auto data-leaving:pointer-events-none"
+      className="pocket-snackbar pointer-events-auto flex flex-wrap justify-end min-h-snackbar-one-line w-full max-w-snackbar-max-width items-center gap-2 rounded-small bg-inverse-surface ps-4 pe-2 py-1 text-body-medium text-inverse-on-surface shadow-level3 medium:w-auto data-leaving:pointer-events-none"
     >
+      {/* At 200 % (188 px) the action goes under the message when the two
+          don't fit side by side (WCAG 1.4.10), at the end of the line. */}
       {/* Two lines and 60 characters are a copy limit (09-content), not a
           clamp: text spacing overrides must not cut it (WCAG 1.4.12). */}
       <p className="flex-1 py-2">{item.message}</p>

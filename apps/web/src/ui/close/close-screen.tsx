@@ -148,7 +148,7 @@ function Header({
   onBack?: (() => void) | null;
 }) {
   return (
-    <header className="flex items-start gap-1">
+    <header className="flex min-w-0 items-start gap-1">
       {onBack ? (
         <span className="-ms-3 medium:hidden">
           <IconButton icon="arrow_back" label="Retour" onClick={onBack} />
@@ -158,7 +158,7 @@ function Header({
         <h1
           id={titleId}
           tabIndex={-1}
-          className="flex items-center gap-2 text-headline-large text-on-surface focus:outline-none"
+          className="flex flex-wrap items-center gap-x-2 text-headline-large text-on-surface focus:outline-none"
         >
           {title}
         </h1>
@@ -584,7 +584,8 @@ function DueSection({
                 <span aria-hidden>{view.amount}</span>
                 <span className="sr-only">{view.spoken}</span>
               </span>
-              <span className="flex gap-1">
+              {/* At 200 % (188 px) the two buttons go one under the other. */}
+              <span className="ms-auto flex flex-wrap justify-end gap-1">
                 <Button
                   variant="text"
                   writes
@@ -699,7 +700,9 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
 
   return (
     <ClosePage>
-      <div className="flex items-start justify-between gap-2">
+      {/* At 200 % zoom the name and its menu may not share a row: the menu
+          wraps under, still at the end (10-accessibility § Text size and zoom). */}
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <Header
           title={
             <>
@@ -710,7 +713,7 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
           sub={closedOnText(close)}
         />
         {/* At the window's end edge: the tooltip opens end-aligned. */}
-        <span className={cx("shrink-0", TOOLTIPS_END)}>
+        <span className={cx("ms-auto shrink-0", TOOLTIPS_END)}>
           <Menu items={items} label={closeMenuLabel(month)} />
         </span>
       </div>

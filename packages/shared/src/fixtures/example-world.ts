@@ -803,6 +803,84 @@ const transactions = [
   }),
 ];
 
+// ---- novembre's rows (the dev seed and the close tests) ----
+
+/** Stable ids for novembre's rows: 0620 onwards. */
+const novId = (i: number) => uid((0x620 + i).toString(16));
+
+const settledNov = (
+  lineId: Id,
+  type: "income" | "expense" | "transfer",
+  amount: number,
+  date: string,
+  extra: Partial<TxInput> = {},
+): Omit<TxInput, "id"> => ({
+  type,
+  amount,
+  date,
+  accountId: A.compteCourant,
+  lineId,
+  source: "due",
+  ...extra,
+});
+const savingsNov = (lineId: Id, potId: Id, amount: number, date: string) =>
+  settledNov(lineId, "transfer", amount, date, {
+    toAccountId: A.livretA,
+    toPotId: potId,
+  });
+const spentNov = (
+  amount: number,
+  date: string,
+  lineId: Id | null = null,
+): Omit<TxInput, "id"> => ({
+  type: "expense",
+  amount,
+  date,
+  accountId: A.compteCourant,
+  lineId,
+});
+
+/**
+ * Novembre's rows (5 nov. → 4 déc.) behind month-close.md § The example: the
+ * world keeps novembre as its stored close; these let the server and the
+ * engine recompute it to the same figures, so a late change in novembre
+ * carries its net (−12 €) and not the whole month. Income, bills and savings
+ * at plan except Électricité (71,20 €, validated at the close), the spending
+ * lines' real figures, and six hors plan expenses for 512,05 €. Billets de
+ * train (pot-paid, dated 1 December) is in the world already and counts for
+ * novembre at 0. Dated before the accounts' starting date (1 December), so no
+ * balance moves. `pnpm db:seed` stores them; the close tests add them.
+ */
+export const exampleNovembreTransactions = z.array(transactionSchema).parse(
+  [
+    settledNov(L.salaire, "income", 240000, "2026-11-05"),
+    settledNov(L.titresRestaurant, "income", 18000, "2026-11-05", {
+      accountId: A.carteTitresRestaurant,
+    }),
+    settledNov(L.loyer, "expense", 78000, "2026-11-05"),
+    settledNov(L.electricite, "expense", 7120, "2026-11-10"),
+    settledNov(L.pretAuto, "expense", 21600, "2026-11-10"),
+    settledNov(L.telephone, "expense", 1599, "2026-11-12"),
+    settledNov(L.netflix, "expense", 1349, "2026-11-15"),
+    settledNov(L.pretEtudiant, "expense", 9500, "2026-11-15"),
+    savingsNov(L.voyage, P.voyage, 20000, "2026-11-05"),
+    savingsNov(L.epargneGenerale, P.epargneGenerale, 10000, "2026-11-05"),
+    savingsNov(L.provision, P.provision, 2917, "2026-11-28"),
+    spentNov(8000, "2026-11-08", L.courses),
+    spentNov(6130, "2026-11-22", L.courses),
+    spentNov(7200, "2026-11-20", L.carburant),
+    spentNov(4850, "2026-11-20", L.sorties),
+    spentNov(3890, "2026-11-20", L.animaux),
+    spentNov(9000, "2026-11-20", L.cadeaux),
+    ...[20000, 12000, 9000, 5000, 3205, 2000].map((amount) =>
+      spentNov(amount, "2026-11-25"),
+    ),
+  ].map((t, i) => tx({ id: novId(i), ...t })),
+);
+
+/** Électricité's novembre row: left out while novembre's bill is still _à valider_. */
+export const exampleNovembreElectricite = novId(3);
+
 const tags = [
   {
     id: exampleIds.tags.anniversaireLea,

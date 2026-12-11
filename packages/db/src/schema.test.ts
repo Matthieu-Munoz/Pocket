@@ -28,7 +28,7 @@ import {
 } from "vitest";
 import { sql } from "./index";
 import * as s from "./schema";
-import { seedExampleWorld } from "./seed";
+import { devWorld, seedExampleWorld } from "./seed";
 import { createTestDb, type TestDb } from "./testing";
 
 let t: TestDb;
@@ -53,7 +53,8 @@ const RESTRICT_VIOLATION = "23001";
 const CHECK_VIOLATION = "23514";
 
 const excluded = new Set<string>(W.baselineExcludes);
-const baselineTransactions = W.transactions.filter(
+// The seed stores the world with novembre's rows (`devWorld`).
+const baselineTransactions = devWorld.transactions.filter(
   (tx) => !(tx.lineId && excluded.has(tx.lineId)),
 );
 const byId = <T extends { id: string }>(xs: T[]) =>
@@ -112,9 +113,9 @@ describe("seedExampleWorld", () => {
     expect(await count(s.pendingTransfers)).toBe(W.pendingTransfers.length);
     expect(await count(s.carriedEntries)).toBe(W.carried.length);
     expect(await count(s.monthCloses)).toBe(W.closes.length);
-    // Ordinateur and its two payments are left out.
+    // Ordinateur and its two payments are left out; novembre's 23 rows are in.
     expect(W.lines.length - excluded.size).toBe(19);
-    expect(baselineTransactions.length).toBe(19);
+    expect(baselineTransactions.length).toBe(19 + 23);
   });
 
   it("reads back exactly the fixture objects", async () => {

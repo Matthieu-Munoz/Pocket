@@ -38,7 +38,7 @@ Pocket uses the Material 3 type-scale **roles** with Pocket's values. Sizes are 
 | `bodyLarge`      | 16 / 24            | 400    | 0        | List row primary text, form values, paragraphs                                                                                   |
 | `bodyMedium`     | 14 / 20            | 400    | 0.1      | Secondary row text, descriptions, helper text                                                                                    |
 | `bodySmall`      | 12 / 16            | 400    | 0.2      | Meta (account, date, tag), the header's range line, chart axis labels                                                            |
-| `labelLarge`     | 14 / 20            | 500    | 0.1      | Buttons, tabs, chips, segmented buttons, the back-to-now accessory                                                               |
+| `labelLarge`     | 14 / 20            | 500    | 0.1      | Buttons, tabs, chips, segmented buttons, the back-to-now accessory (Android: font scale capped at 1.15)                          |
 | `labelMedium`    | 12 / 16            | 500    | 0.3      | The dock's selected-tab label (emphasized, 600, font scale capped at 1.15), rail labels, badges, small chips                     |
 | `labelSmall`     | 11 / 16            | 500    | 0.4      | Chart annotations, the "modifié après clôture" note. Never smaller.                                                              |
 

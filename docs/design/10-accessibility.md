@@ -126,7 +126,7 @@ Pocket has no custom keyboard shortcuts (spec: _Never_), but everything must wor
 
 ## Text size and zoom
 
-- Android: supports system font scale up to 200% (Android 14 nonlinear scaling). Rows reflow: amount drops under the label at 130%+; nothing truncates an amount; buttons grow in height. The bars keep one layout ([bars spec](../superpowers/specs/2026-12-09-bars-design.md)): Accueil's header splits into two rows above 1.15, the month strip wraps the capsule under the name, and the dock's selected label is capped at 1.15 (a deliberate cap: every tab's name is also its spoken label and its long-press tooltip).
+- Android: supports system font scale up to 200% (Android 14 nonlinear scaling). Rows reflow: amount drops under the label at 130%+; nothing truncates an amount; buttons grow in height. The bars keep one layout ([bars spec](../superpowers/specs/2026-12-09-bars-design.md)): Accueil's header splits into two rows above 1.15, the month strip wraps the capsule under the name, the dock's selected label is capped at 1.15 (a deliberate cap: every tab's name is also its spoken label and its long-press tooltip), and so is the back-to-now accessory's label (its spoken label is the same words). Floating chrome may cover the bottom of the content at rest; scrolling clears it.
 - Web: works at 200% browser zoom and at 320 CSS px width (reflow, WCAG 1.4.10) without horizontal scrolling, except the year grid which scrolls horizontally inside its own container with sticky first column.
 - Text spacing overrides (WCAG 1.4.12) must not clip text: no fixed heights on text containers.
 

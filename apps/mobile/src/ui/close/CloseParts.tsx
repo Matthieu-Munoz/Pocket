@@ -6,12 +6,19 @@
 // never a color.
 import { CLOSE_COPY as C, type Id } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import type {
   EntryAnimationsValues,
   SharedValue,
 } from "react-native-reanimated";
 import { ReduceMotion, withSpring } from "react-native-reanimated";
+import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { OverTag } from "../home/Overspend";
 import { springFor } from "../motion";
@@ -80,20 +87,29 @@ export function CloseBarTitle({
 
 // ---- step 2 ----
 
-/** A kind header (Group header, progress variant): real (ink) sur planned (pencil). */
+/**
+ * A kind header (Group header, progress variant): real (ink) sur planned
+ * (pencil). The title takes its own width and the figures wrap under it
+ * when they don't fit; from 130 % (`stacksAt`) they always go under it, so
+ * the title has the row's width and breaks only between words.
+ */
 function KindHeader({ section }: { section: CloseKindSection }) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
   return (
     <View
       accessible
       accessibilityRole="header"
       accessibilityLabel={section.spoken}
-      style={styles.kindHeader}
+      style={[
+        styles.kindHeader,
+        stacksAt(fontScale) ? styles.kindHeaderStacked : null,
+      ]}
     >
       <Text
         style={[
           textStyle("titleSmall"),
-          styles.grow,
+          styles.kindTitle,
           { color: theme.colors.onSurface },
         ]}
       >
@@ -129,6 +145,17 @@ function KindHeader({ section }: { section: CloseKindSection }) {
   );
 }
 
+/**
+ * A row's name and real amount: side by side, the amount under the name
+ * from 130 % (`stacksAt`; 10-accessibility § Text size and zoom).
+ */
+function useRowTop() {
+  const { fontScale } = useWindowDimensions();
+  return stacksAt(fontScale)
+    ? [styles.rowTop, styles.rowTopStacked]
+    : styles.rowTop;
+}
+
 /** The pressed state layer of the app's tappable rows (HomeRows, ComingMonthRow). */
 function useRowPress() {
   const theme = useTheme();
@@ -150,6 +177,7 @@ export function CloseLineRow({
   const theme = useTheme();
   const muted = theme.colors.onSurfaceVariant;
   const rowPress = useRowPress();
+  const rowTop = useRowTop();
   return (
     <Pressable
       accessibilityRole="button"
@@ -165,7 +193,7 @@ export function CloseLineRow({
         <View style={styles.avatarFallback} />
       )}
       <View style={styles.rowText}>
-        <View style={styles.rowTop}>
+        <View style={rowTop}>
           <Text
             style={[
               textStyle("bodyLarge"),
@@ -247,6 +275,7 @@ export function LinesContent({
   const theme = useTheme();
   const muted = theme.colors.onSurfaceVariant;
   const rowPress = useRowPress();
+  const rowTop = useRowTop();
   return (
     <View style={styles.lines}>
       {view.sections.map((section) => (
@@ -271,7 +300,7 @@ export function LinesContent({
         style={styles.unplanned}
         testID="close-unplanned"
       >
-        <View style={styles.rowTop}>
+        <View style={rowTop}>
           <Text
             style={[
               textStyle("titleSmall"),
@@ -483,6 +512,9 @@ const styles = StyleSheet.create({
     paddingTop: space[4],
     paddingBottom: space[1],
   },
+  kindHeaderStacked: { flexDirection: "column", alignItems: "flex-start" },
+  // Its own width (not `flex: 1`, a zero basis that never lets the row wrap).
+  kindTitle: { flexGrow: 1, flexShrink: 1 },
   kindFigures: { flexShrink: 1 },
   row: {
     flexDirection: "row",
@@ -494,6 +526,7 @@ const styles = StyleSheet.create({
   avatarFallback: { width: size.avatar, height: size.avatar },
   rowText: { flex: 1, gap: space[1] },
   rowTop: { flexDirection: "row", alignItems: "baseline", gap: space[2] },
+  rowTopStacked: { flexDirection: "column", alignItems: "flex-start", gap: 0 },
   rowMeta: {
     flexDirection: "row",
     flexWrap: "wrap",

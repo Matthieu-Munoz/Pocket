@@ -16,8 +16,9 @@ vi.mock("react-native-reanimated", async () => {
   const chain: Record<string, () => unknown> = {};
   for (const name of [
     "springify",
-    "dampingRatio",
+    "damping",
     "stiffness",
+    "mass",
     "reduceMotion",
     "duration",
   ])
