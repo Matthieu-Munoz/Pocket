@@ -76,8 +76,8 @@ Up to three steps, one per screen, in the order of [Month close](../patterns.md#
 │  Revenus         2 580,00 € sur 2 580 €  │ kind header: real (ink) sur planned (pencil)
 │  Charges      1 191,68 € sur 1 188,48 €  │
 │  (◎) Électricité                71,20 €  │ Close line row (72dp min)
-│      prévu 68 €                          │
-│      3,20 € de plus que prévu            │ difference in words, onSurfaceVariant
+│      prévu 68 € [+3,20 €]                │ over its plan: Line row's tag
+│      3,20 € de plus que prévu            │ difference in words, onSurfaceVariant; over: pocket.over (ink)
 │  Dépenses courantes  390,70 € sur 475 €  │
 │  (◎) Courses                   141,30 €  │
 │      prévu 150 €                         │
@@ -108,6 +108,7 @@ Up to three steps, one per screen, in the order of [Month close](../patterns.md#
 - Kinds in plan order (_Revenus_, _Charges_, _Dépenses courantes_, _Épargne_), then _Hors plan_. Each kind header is a [Group header](../components/pocket-components.md#group-header) (progress variant) with the real total in ink, then the planned total in pencil ([Visual principles](../01-direction.md#visual-principles)).
 - Bills and savings that matched their plan exactly are collapsed under _Toutes les lignes_; lines that differ, all spending lines and rollover lines are always shown. Most months, the step fits a screen and a half.
 - Differences are words ([Close line row](../components/pocket-components.md#close-line-row)): _3,20 € de plus que prévu_, _8,70 € de moins que prévu_, _Rien dépensé_, never a signed number or a color. When the words don't fit beside _prévu_, they wrap to a third line.
+- A bill, spending or savings line over its plan (an overspent rollover line too) adds the [Line row](../components/pocket-components.md#line-row)'s `+3,20 €` tag `space.1half` after _prévu 68 €_, and its words turn `pocket.over` (ink, a tone step). The tag isn't spoken: the row's label already says _3 euros 20 de plus que prévu_. Income over plan keeps its calm words and gets no tag.
 
 ### Step 3: Reste du mois
 
@@ -160,11 +161,16 @@ Same content as step 2 on one page, read-only, with a header:
 │                                          │
 │  Reste du mois        126,40 €           │ amount.title
 │  Mis dans la poche Voyage                │ or Gardé pour décembre : 126,40 €
+│  Mis dans la poche Voyage, virement      │ its transfer ignored only:
+│  ignoré : l’argent est resté sur le      │ bodySmall, onSurfaceVariant
+│  compte courant.                         │
 │                                          │
 │  (step 2 content)                        │
 ```
 
 _Modifié après clôture_ shows when operations were added, edited or deleted after close; its value is the net change to the month's leftover, already carried into the current open month ([Month close](../../spec/02-concepts.md#month-close)). It is the first line of the content, as under the [Month switcher](../components/pocket-components.md#month-switcher). Tapping it filters Activity to those operations (_Ajoutée après clôture_).
+
+**Its transfer ignored.** When the pending transfer this close created (`leftoverToPot` or `coverFromPot`) is ignored from _Virements à faire_ ([Ignoring a pending transfer](../patterns.md#ignoring-a-pending-transfer)), the money simply isn't moved: the month isn't reopened and its figures don't change. The summary keeps its choice (_Mis dans la poche Voyage_) and adds under it, `bodySmall` `onSurfaceVariant`: _Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant._, or for a cover _Couvert par la poche Voyage, virement ignoré : la poche a gardé son argent._ It reads the transfer both apps already hold, deleted ones included (the soft delete of `DELETE /api/transfers/pending/[id]`); _Annuler_ restores the transfer and the line goes. A transfer an earlier close made, removed when the month was reopened, isn't "ignored".
 
 ## Web layout
 
@@ -181,7 +187,7 @@ Reading page, 720px, all steps as sections of one scrolling page at medium and u
 │              │   Ligne                    Réel      Prévu   Différence                  │ table, 40px rows
 │              │   Revenus            2 580,00 €    2 580 €                               │
 │              │   Charges            1 191,68 € 1 188,48 €                               │
-│              │     Électricité         71,20 €       68 €   3,20 € de plus que prévu    │
+│              │     Électricité         71,20 €       68 €   3,20 € de plus que prévu    │ Prévu: 68 € then the +3,20 € tag
 │              │   Dépenses courantes   390,70 €      475 €                               │
 │              │     Courses            141,30 €      150 €   8,70 € de moins que prévu   │
 │              │     ...                                                                  │
@@ -204,7 +210,7 @@ Reading page, 720px, all steps as sections of one scrolling page at medium and u
 ```
 
 - The leftover uses `amount.display` on web as on Android ([Leftover choice](../components/pocket-components.md#leftover-choice)).
-- The table follows the web [Close line row](../components/pocket-components.md#close-line-row): _Ligne_, _Réel_, _Prévu_, _Différence_.
+- The table follows the web [Close line row](../components/pocket-components.md#close-line-row): _Ligne_, _Réel_, _Prévu_, _Différence_. A line over its plan shows the `+3,20 €` tag in the _Prévu_ column after the figure (hidden from screen readers, the difference says it) and its _Différence_ in `pocket.over`.
 - _Clôturer novembre_ stays enabled; without a leftover choice (when one is needed) it shows _Choisis quoi faire du reste_ on the choice group.
 - Step 1 items appear at the top of the page as a section _Toujours à valider_.
 
@@ -247,6 +253,7 @@ After closing novembre in this example, Home's décembre changes: _Cadeaux_ read
 | **No pots**                             | _Mettre dans une poche_ is disabled with _Crée d’abord une poche_ and a text button _Créer une poche_.                                                                                                                                                                                                                                                                                                                                    |
 | **First month**                         | Normal; before-Pocket entries are counted in the real figures, and a note under step 2 says _Inclut ce qui s’est passé avant Pocket._                                                                                                                                                                                                                                                                                                     |
 | **Closed**                              | Read-only summary with _Rouvrir_ in the overflow.                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Its transfer ignored**                | The choice stays, with _Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant._ (or the cover's line) under it. Not reopened; figures unchanged.                                                                                                                                                                                                                                                           |
 | **Changed after close**                 | `edit_calendar` _Modifié après clôture : −12 €_ as the first line under the header.                                                                                                                                                                                                                                                                                                                                                       |
 | **Reopen**                              | Dialog _Rouvrir novembre ?_ / _Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé._ / _Rouvrir_, _Annuler_. The pending transfer created at close, if not yet done, is removed; if already done, it stays (it really happened) and the next close shows it as _Déjà mis dans la poche Voyage : 126,40 €_. Only the latest closed month can be reopened: an older one's _Rouvrir_ reads _Rouvre d’abord décembre._ instead. |
 | **Offline (Android)**                   | Closing needs the server: _Clôturer novembre_ is disabled with _Disponible en ligne_; queued operations are sent first. The steps are readable from local data.                                                                                                                                                                                                                                                                           |
@@ -282,6 +289,6 @@ Steps slide in from the right (shared axis X). The closed moment: a filled `task
 
 ## Copy
 
-From [09-content.md](../09-content.md): _Clôture_, _Clôturer novembre_, _Clôturé_, _Reste du mois_, _Mettre dans une poche_, _Garder pour décembre_, _Couvrir avec une poche_, _Rouvrir_, _Rouvrir novembre ?_ dialog, _Modifié après clôture : −12 €_, _Novembre clôturé_, _Novembre clôturé. Virement à faire : 126,40 €._, _Novembre est terminé_, _Clôture-le en 10 secondes._, _Étape 1 sur 3_, _Toujours à valider_, _Ces éléments comptent encore au montant prévu._, _Les [n] éléments restants ne seront pas comptés._, _Pas ce mois-ci_, _3,20 € de plus que prévu_, _8,70 € de moins que prévu_, _Rien dépensé_, _Comme prévu_, _30 € reportés sur décembre_, _Ligne_, _Réel_, _Prévu_, _Différence_, _Que faire des 126,40 € ?_, _Comment couvrir ces 150 € ?_, _Un virement à faire du compte courant vers la poche._, _Un virement à faire de la poche vers le compte courant._, _126,40 € de plus à dépenser en décembre._, _150 € de moins à dépenser en décembre._, _Rien à reporter._, _Choisis quoi faire du reste_, _Déjà mis dans la poche Voyage : 126,40 €_, _Clôture d’abord octobre._, _Disponible en ligne_, _Hors plan_, _Valider_, _Continuer_.
+From [09-content.md](../09-content.md): _Clôture_, _Clôturer novembre_, _Clôturé_, _Reste du mois_, _Mettre dans une poche_, _Garder pour décembre_, _Couvrir avec une poche_, _Rouvrir_, _Rouvrir novembre ?_ dialog, _Modifié après clôture : −12 €_, _Novembre clôturé_, _Novembre clôturé. Virement à faire : 126,40 €._, _Novembre est terminé_, _Clôture-le en 10 secondes._, _Étape 1 sur 3_, _Toujours à valider_, _Ces éléments comptent encore au montant prévu._, _Les [n] éléments restants ne seront pas comptés._, _Pas ce mois-ci_, _3,20 € de plus que prévu_, _8,70 € de moins que prévu_, _Rien dépensé_, _Comme prévu_, _30 € reportés sur décembre_, _Ligne_, _Réel_, _Prévu_, _Différence_, _Que faire des 126,40 € ?_, _Comment couvrir ces 150 € ?_, _Un virement à faire du compte courant vers la poche._, _Un virement à faire de la poche vers le compte courant._, _126,40 € de plus à dépenser en décembre._, _150 € de moins à dépenser en décembre._, _Rien à reporter._, _Choisis quoi faire du reste_, _Déjà mis dans la poche Voyage : 126,40 €_, _Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant._, _Couvert par la poche Voyage, virement ignoré : la poche a gardé son argent._, _Clôture d’abord octobre._, _Disponible en ligne_, _Hors plan_, _Valider_, _Continuer_.
 
 Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Clôture de novembre_, _Lignes_, _Toutes les lignes_, _156,40 € restaient le 4 décembre, moins 30 € reportés sur Cadeaux._, _Voyage : 1 800,00 € sur 3 000 €_, _Clôturé le 5 déc._, _Mis dans la poche Voyage_, _Calcul du mois…_, _Décembre se termine le 4 janvier._, _Crée d’abord une poche_, _Inclut ce qui s’est passé avant Pocket._, _Reporté de novembre_.

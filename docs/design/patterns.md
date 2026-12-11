@@ -853,7 +853,7 @@ Nothing moves: the money simply stays where it is. What that means depends on th
 | `leftoverToPot` | The month's leftover stays on the account it was on. The closed month isn't reopened and its figures don't change                                               | _Virement ignoré. Les [montant] restent sur [compte]._   |
 | `coverFromPot`  | The pot keeps its money; the deficit stays on the account. The closed month isn't reopened and its figures don't change                                         | _Virement ignoré. La poche [poche] garde ses [montant]._ |
 
-For a close's transfer, the closed month's summary keeps the choice and adds, in `bodySmall` `onSurfaceVariant`: _Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant._ or _Couvert par la poche Voyage, virement ignoré : la poche a gardé son argent._ (built once Phase 5's close is in `main`).
+For a close's transfer, the closed month's summary keeps the choice and adds, in `bodySmall` `onSurfaceVariant`: _Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant._ or _Couvert par la poche Voyage, virement ignoré : la poche a gardé son argent._ ([Closed month summary](screens/month-close.md#closed-month-summary)).
 
 The swipe follows [Swipe to delete](#deleting), with a neutral reveal: `surfaceContainerHigh` behind the row, `do_not_disturb_on` and _Ignorer_ in `onSurface`, same 40% threshold and haptics. Never red: ignoring is a choice, not a failure. The web has no swipe; the button is always there, and on Android the row's custom action _Ignorer_ means the gesture is never needed.
 

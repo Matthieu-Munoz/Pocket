@@ -653,7 +653,8 @@ const ARTICLED: Record<string, { to: string; from: string }> = {
   espèces: { to: "les espèces", from: "des espèces" },
 };
 
-function accountPhrase(name: string): { to: string; from: string } {
+/** An account in running text: _le compte courant_ / _du compte courant_, else its name as it is. */
+export function accountPhrase(name: string): { to: string; from: string } {
   const known = ARTICLED[name.trim().toLocaleLowerCase("fr-FR")];
   return known ?? { to: name, from: withDe(name) };
 }

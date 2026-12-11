@@ -138,6 +138,50 @@ describe("yearGridView: rows and cells", () => {
     expect(total?.cells[6]?.tooltip[0]).toBe(`Marge prévue 582,35${NBSP}€`);
   });
 
+  it("a cell whose real is over its plan is marked over (round 2, item 7): Électricité in novembre, and its group", () => {
+    const electricite = rowOf(`line-${X.lines.electricite}`);
+    expect(electricite?.cells[NOV]?.over).toBe(true);
+    expect(electricite?.cells[NOV]?.label).toContain("de plus que prévu");
+    expect(rowOf(`group-${X.groups.logement}`)?.cells[NOV]?.over).toBe(true);
+    // Under or equal, due, future, real only, the totals row: not over.
+    expect(rowOf(`line-${X.lines.courses}`)?.cells[NOV]?.over).toBe(false);
+    expect(rowOf(`line-${X.lines.salaire}`)?.cells[NOV]?.over).toBe(false);
+    expect(electricite?.cells[DEC]?.over).toBe(false);
+    expect(electricite?.cells[6]?.over).toBe(false);
+    expect(rowOf("unplanned")?.cells[NOV]?.over).toBe(false);
+    expect(rowOf("total")?.cells.some((c) => c.over)).toBe(false);
+  });
+
+  it("more income than planned isn't overspending: no over mark", () => {
+    const more = years.map((y) => ({
+      ...y,
+      rows: y.rows.map((r) =>
+        r.lineId === X.lines.salaire || r.groupId === X.groups.revenus
+          ? {
+              ...r,
+              cells: r.cells.map((c) =>
+                c.month === "2026-11" && c.actual !== null
+                  ? { ...c, actual: c.actual + 10000 }
+                  : c,
+              ),
+            }
+          : r,
+      ),
+    }));
+    const v = yearGridView(more, {
+      groups: world.groups,
+      lines: world.lines,
+      closes: world.closes,
+    });
+    const salaire = v.rows.find((r) => r.key === `line-${X.lines.salaire}`);
+    expect(salaire?.cells[NOV]?.label).toContain("de plus que prévu");
+    expect(salaire?.cells[NOV]?.over).toBe(false);
+    expect(
+      v.rows.find((r) => r.key === `group-${X.groups.revenus}`)?.cells[NOV]
+        ?.over,
+    ).toBe(false);
+  });
+
   it("cell names use exact values; future: _… prévus_", () => {
     const courses = rowOf(`line-${X.lines.courses}`);
     expect(courses?.cells[6]?.label).toBe(

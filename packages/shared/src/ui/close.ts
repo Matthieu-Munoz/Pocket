@@ -26,6 +26,7 @@ import {
   parseMonthKey,
   todayIn,
 } from "../domain/primitives";
+import type { PendingTransfer } from "../domain/transfers";
 import {
   addMonths,
   budgetMonthOf,
@@ -33,6 +34,8 @@ import {
 } from "../engine/calendar";
 import { capitalize, formatDayMonth, monthName } from "../format/dates";
 import { formatMoney, NARROW_NBSP, NBSP } from "../format/money";
+import { accountPhrase } from "./accounts";
+import { overTag } from "./overspend";
 import { withDe } from "./schedule";
 
 /**
@@ -220,6 +223,21 @@ export function rolloverCarryText(
     : `${amount} en moins sur ${next}`;
 }
 
+/**
+ * Step 2 (and the closed summary), a line over its plan (owner round 2,
+ * item 7): Home's `+20 €` tag (`overTag`) after _prévu 60 €_ (web: in the
+ * _Prévu_ column, after the figure). Bills, spending and savings lines, an
+ * overspent rollover line too; never income, where more than planned isn't
+ * overspending (its words stay the same calm _de plus que prévu_). Null when
+ * nothing is over.
+ */
+export function closeLineOverTag(
+  row: Pick<MonthSnapshot["lines"][number], "kind" | "planned" | "actual">,
+): string | null {
+  if (row.kind === "income") return null;
+  return overTag((row.actual - row.planned) as Cents);
+}
+
 /** Step 3's title: _Que faire des 126,40 € ?_, _Comment couvrir ces 150 € ?_, _Rien à reporter._ */
 export function leftoverTitle(leftover: Cents): string {
   if (leftover === 0) return CLOSE_COPY.nothingToCarry;
@@ -286,6 +304,50 @@ export function closeSnackbar(month: MonthKey, transfer: Cents | null): string {
 export function lateChangeNote(amount: Cents | null): string | null {
   if (!amount) return null;
   return `Modifié après clôture${NBSP}: ${formatMoney(amount, { sign: "ledger" })}`;
+}
+
+/**
+ * A closed month whose own leftover transfer was ignored (owner round 2,
+ * item 9: `DELETE` on the pending transfer, its soft delete): the money
+ * simply wasn't moved, the month isn't reopened and its figures stand. Its
+ * summary keeps the choice and adds _Mis dans la poche Voyage, virement
+ * ignoré : l’argent est resté sur le compte courant._ (`leftoverToPot`) or
+ * _Couvert par la poche Voyage, virement ignoré : la poche a gardé son
+ * argent._ (`coverFromPot`).
+ *
+ * `transfers` are the stored pending transfers, deleted ones included (both
+ * apps already hold them: the bootstrap and the close page read them all).
+ * The close's own transfer is its latest leftover transfer created at or
+ * after `closedAt`, as the server's close answer reads it; one an earlier
+ * close made was removed by the reopen, not ignored. Null when that transfer
+ * is waiting, done or restored, when the close was reopened, or when the pot
+ * or the account can't be named.
+ */
+export function ignoredCloseTransferText(
+  close: Pick<MonthClose, "month" | "closedAt" | "reopenedAt">,
+  transfers: readonly PendingTransfer[],
+  names: { pots: readonly Named[]; accounts: readonly Named[] },
+): string | null {
+  if (close.reopenedAt !== null) return null;
+  const at = Date.parse(close.closedAt);
+  const own = transfers
+    .filter(
+      (t) =>
+        t.sourceMonth === close.month &&
+        (t.kind === "leftoverToPot" || t.kind === "coverFromPot") &&
+        Date.parse(t.createdAt) >= at,
+    )
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
+  if (!own || own.deletedAt === null || own.doneAt !== null) return null;
+  const potId = own.kind === "leftoverToPot" ? own.toPotId : own.fromPotId;
+  const pot = names.pots.find((p) => p.id === potId);
+  if (!pot) return null;
+  if (own.kind === "coverFromPot") {
+    return `Couvert par la poche ${pot.name}, virement ignoré${NBSP}: la poche a gardé son argent.`;
+  }
+  const account = names.accounts.find((a) => a.id === own.fromAccountId);
+  if (!account) return null;
+  return `Mis dans la poche ${pot.name}, virement ignoré${NBSP}: l’argent est resté sur ${accountPhrase(account.name).to}.`;
 }
 
 /** _Clôturé le 5 déc._: the day of the close, in Paris time. */

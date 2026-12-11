@@ -45,6 +45,22 @@ export function OverSwatch({ className }: { className?: string }) {
 }
 
 /**
+ * The year grid's over mark (round 2, item 7): a 4px band of the same ink
+ * hatch under a cell's figures. Decorative: the cell's name says _… de plus
+ * que prévu_.
+ */
+export function OverBand({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-over-band=""
+      className={cx("block h-1 bg-over-track", className)}
+      style={STRIPES}
+    />
+  );
+}
+
+/**
  * The overspend tag: `amount.small` weight 600 in `pocket.over` on
  * `surfaceContainerHigh`, `corner.small`, 1px × 6px. Home's line row:
  * `+20 €` before _sur 60 €_. Add's line choice: led by the swatch,

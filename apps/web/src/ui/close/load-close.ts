@@ -56,8 +56,10 @@ export type CloseData =
       kind: "closed";
       close: MonthClose;
       lateChange: number | null;
-      /** The month's leftover transfers, done ones too: what was kept. */
+      /** The month's leftover transfers, done and ignored ones too: what was kept. */
       transfers: PendingTransfer[];
+      /** Account names, archived ones too: where an ignored transfer's money stayed. */
+      accounts: { id: Id; name: string }[];
       /** The latest closed month: only it can be reopened. */
       latestClosed: MonthKey;
     });
@@ -104,10 +106,13 @@ export async function loadClose(param: string): Promise<CloseData> {
     const summary = await getMonthSummary(db, month, today);
     if (!summary.close) return { kind: "notFound" };
     // Names of pots archived since still read in the summary's status.
-    const [archivedPots, transfers] = await Promise.all([
-      listPots(db, { archived: true }),
-      allPendingTransfers(db),
-    ]);
+    const [archivedPots, transfers, accounts, archivedAccounts] =
+      await Promise.all([
+        listPots(db, { archived: true }),
+        allPendingTransfers(db),
+        listAccounts(db, {}),
+        listAccounts(db, { archived: true }),
+      ]);
     return {
       kind: "closed",
       month,
@@ -126,6 +131,10 @@ export async function loadClose(param: string): Promise<CloseData> {
       close: summary.close,
       lateChange: summary.lateChange,
       transfers: transfers.filter((t) => t.sourceMonth === month),
+      accounts: [...accounts, ...archivedAccounts].map((a) => ({
+        id: a.id as Id,
+        name: a.name,
+      })),
       latestClosed: closed.sort().at(-1) ?? month,
     };
   }

@@ -6,14 +6,17 @@ import { describe, expect, it } from "vitest";
 import type { Milestone, YearGridColumn } from "../api/ahead";
 import type { MonthClose, MonthSnapshot } from "../domain/months";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import type { PendingTransfer } from "../domain/transfers";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import {
   alreadySentText,
   CLOSE_COPY,
   closedOnText,
   closeFirstText,
+  closeLineOverTag,
   closeMenuLabel,
   closeSnackbar,
+  ignoredCloseTransferText,
   lateChangeNote,
   leftoverExplanation,
   leftoverTitle,
@@ -452,5 +455,139 @@ describe("alreadySentText", () => {
 describe("closeMenuLabel", () => {
   it("names the month: Plus d’actions pour novembre", () => {
     expect(closeMenuLabel(M("2026-11"))).toBe("Plus d’actions pour novembre");
+  });
+});
+
+describe("ignoredCloseTransferText (owner round 2, item 9)", () => {
+  const names = {
+    pots: W.pots.map((p) => ({ id: p.id, name: p.name })),
+    accounts: W.accounts.map((a) => ({ id: a.id, name: a.name })),
+  };
+  const reste = W.pendingTransfers.find(
+    (p) => p.kind === "leftoverToPot",
+  ) as PendingTransfer;
+  /** Novembre's own transfer, not done; `deletedAt` set when ignored. */
+  const own = (over: Partial<PendingTransfer> = {}): PendingTransfer => ({
+    ...reste,
+    doneAt: null,
+    transferTransactionId: null,
+    deletedAt: null,
+    ...over,
+  });
+  const IGNORED_AT = "2026-12-08T10:00:00.000Z";
+
+  it("a leftover put in a pot, its transfer ignored: the money stayed on the account", () => {
+    expect(
+      ignoredCloseTransferText(
+        novembre,
+        [own({ deletedAt: IGNORED_AT })],
+        names,
+      ),
+    ).toBe(
+      `Mis dans la poche Voyage, virement ignoré${NB}: l’argent est resté sur le compte courant.`,
+    );
+  });
+
+  it("a deficit covered by a pot, its transfer ignored: the pot kept its money", () => {
+    const cover = own({
+      kind: "coverFromPot",
+      fromAccountId: reste.toAccountId,
+      fromPotId: reste.toPotId,
+      toAccountId: reste.fromAccountId,
+      toPotId: null,
+      deletedAt: IGNORED_AT,
+    });
+    expect(ignoredCloseTransferText(novembre, [cover], names)).toBe(
+      `Couvert par la poche Voyage, virement ignoré${NB}: la poche a gardé son argent.`,
+    );
+  });
+
+  it("nothing when the transfer is waiting, done, or restored by _Annuler_", () => {
+    expect(ignoredCloseTransferText(novembre, [own()], names)).toBeNull();
+    expect(ignoredCloseTransferText(novembre, [reste], names)).toBeNull();
+    expect(ignoredCloseTransferText(novembre, [], names)).toBeNull();
+  });
+
+  it("nothing for a transfer an earlier close made (removed by the reopen), nor for a pot payment's", () => {
+    const earlier = own({
+      createdAt: "2026-12-04T09:00:00.000Z",
+      deletedAt: IGNORED_AT,
+    });
+    expect(ignoredCloseTransferText(novembre, [earlier], names)).toBeNull();
+    const repay = W.pendingTransfers.find(
+      (p) => p.kind === "potRepay",
+    ) as PendingTransfer;
+    expect(
+      ignoredCloseTransferText(
+        novembre,
+        [{ ...repay, createdAt: reste.createdAt, deletedAt: IGNORED_AT }],
+        names,
+      ),
+    ).toBeNull();
+  });
+
+  it("nothing on a reopened close, another month's transfer, or a pot it can't name", () => {
+    const ignored = own({ deletedAt: IGNORED_AT });
+    expect(
+      ignoredCloseTransferText(
+        { ...novembre, reopenedAt: "2026-12-09T09:00:00.000Z" },
+        [ignored],
+        names,
+      ),
+    ).toBeNull();
+    expect(
+      ignoredCloseTransferText(
+        novembre,
+        [{ ...ignored, sourceMonth: M("2026-10") }],
+        names,
+      ),
+    ).toBeNull();
+    expect(
+      ignoredCloseTransferText(novembre, [ignored], { ...names, pots: [] }),
+    ).toBeNull();
+  });
+
+  it("an account with its own name reads as it is", () => {
+    expect(
+      ignoredCloseTransferText(novembre, [own({ deletedAt: IGNORED_AT })], {
+        ...names,
+        accounts: names.accounts.map((a) =>
+          a.id === reste.fromAccountId ? { ...a, name: "Boursorama" } : a,
+        ),
+      }),
+    ).toBe(
+      `Mis dans la poche Voyage, virement ignoré${NB}: l’argent est resté sur Boursorama.`,
+    );
+  });
+});
+
+describe("closeLineOverTag (owner round 2, item 7: the close's step 2)", () => {
+  const line = (kind: "income" | "bill" | "spending" | "savings") => ({
+    kind,
+    planned: 6000,
+    actual: 8000,
+    rolloverCarry: 0,
+  });
+  it("a bill, a spending or a savings line over its plan: `+20 €`", () => {
+    expect(closeLineOverTag(line("spending"))).toBe(`+20${NB}€`);
+    expect(closeLineOverTag(line("bill"))).toBe(`+20${NB}€`);
+    expect(closeLineOverTag(line("savings"))).toBe(`+20${NB}€`);
+    expect(
+      closeLineOverTag({ ...line("bill"), planned: 6800, actual: 7120 }),
+    ).toBe(`+3,20${NB}€`);
+  });
+  it("an overspent rollover line carries the tag too; a zero plan with spending is all over", () => {
+    const cadeaux = { ...line("spending"), rolloverCarry: -1250 };
+    expect(
+      closeLineOverTag({ ...cadeaux, planned: 12000, actual: 13250 }),
+    ).toBe(`+12,50${NB}€`);
+    expect(closeLineOverTag({ ...line("spending"), planned: 0 })).toBe(
+      `+80${NB}€`,
+    );
+  });
+  it("none at or under plan, nor on income (more income isn't overspending)", () => {
+    expect(closeLineOverTag({ ...line("spending"), actual: 6000 })).toBeNull();
+    expect(closeLineOverTag({ ...line("spending"), actual: 4850 })).toBeNull();
+    expect(closeLineOverTag(line("income"))).toBeNull();
   });
 });

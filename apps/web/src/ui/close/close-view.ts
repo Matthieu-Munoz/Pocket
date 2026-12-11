@@ -7,6 +7,7 @@ import {
   addMonths,
   alreadySentText,
   type Cents,
+  closeLineOverTag,
   formatMoney,
   type HomeBanner,
   type HomeMonthKind,
@@ -157,7 +158,14 @@ export type CloseRowView = {
   real: string;
   /** Pencil: _150 €_. */
   planned: string;
+  /**
+   * Over its plan (round 2, item 7): Home's `+20 €` tag after the planned
+   * figure, not spoken (the difference says it); null when not over or income.
+   */
+  overTag: string | null;
   difference: string;
+  /** The words say an overspend: ink (`pocket.over`), a tone step, never a color. */
+  over: boolean;
   icon: "redo" | null;
   href: string;
 };
@@ -222,7 +230,9 @@ export function closeTable(
         // Nothing spent reads 0,00 € with _Rien dépensé_ (wave 5d, decision 6).
         real: formatMoney(row.actual, ALWAYS),
         planned: formatMoney(row.planned),
+        overTag: closeLineOverTag(row),
         difference: diff.text,
+        over: row.actual > row.planned,
         icon: diff.icon,
         href: lineActivityHref(row.lineId as Id, month, range),
       };
