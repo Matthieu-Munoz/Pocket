@@ -3,9 +3,12 @@
 import Link from "next/link";
 import {
   type CSSProperties,
+  Fragment,
   type KeyboardEvent,
+  type Ref,
   useEffect,
   useId,
+  useImperativeHandle,
   useRef,
   useState,
 } from "react";
@@ -15,7 +18,7 @@ import { cx } from "./cx";
 import { Icon } from "./icon";
 import { iconButtonClasses } from "./icon-button";
 import type { IconName } from "./icon-names";
-import { menuOrder, menuTypeAhead, nextMenuIndex } from "./menu-logic";
+import { nextMenuIndex, typeAheadIndex } from "./menu-logic";
 import { PlainTooltip } from "./tooltip";
 
 export type MenuItem = {
@@ -33,8 +36,31 @@ export type MenuItem = {
   writes?: boolean;
 };
 
+/**
+ * A run of items, after a divider when another section comes before it;
+ * `title` heads it (the line editor's _Groupe_, plan.md).
+ */
+export type MenuSection = { title?: string; items: readonly MenuItem[] };
+
+/** Where a right-click (or the context-menu key) asked for the menu. */
+export type MenuPointerEvent = {
+  clientX: number;
+  clientY: number;
+  /** The row: the keyboard's context-menu key opens under it, focus returns to it. */
+  currentTarget?: EventTarget | null;
+  preventDefault?: () => void;
+};
+
+export type MenuHandle = {
+  /** Opens the menu at the pointer, from a `contextmenu` event. */
+  openAt: (event: MenuPointerEvent) => void;
+};
+
 export type MenuProps = {
-  items: readonly MenuItem[];
+  /** The items of a menu with one section (every menu before the audit round). */
+  items?: readonly MenuItem[];
+  /** Sections, drawn after `items`. */
+  sections?: readonly MenuSection[];
   /** The trigger's accessible name; _Plus d’actions_ for `more_vert`. */
   label?: string;
   icon?: IconName;
@@ -44,21 +70,113 @@ export type MenuProps = {
    * open, as on a select trigger (accounts.md § Web layout, _+ Ajouter ▾_).
    */
   text?: string;
+  /**
+   * No trigger: the menu opens only from `ref.openAt` (a one-line group's
+   * row on right-click, plan.md); `label` names the menu.
+   */
+  contextOnly?: boolean;
+  ref?: Ref<MenuHandle>;
   className?: string;
 };
 
+type Layout = {
+  /** Non-empty sections, regular items only. */
+  sections: { title?: string; items: MenuItem[] }[];
+  /** Every destructive item, last, after one divider. */
+  destructive: MenuItem[];
+  /** All items in drawn order: what the arrow keys and type-ahead walk. */
+  drawn: MenuItem[];
+};
+
+/**
+ * The order a menu draws its items: each section's regular items, sections
+ * in order, then every destructive item after the divider
+ * (system-components § Menus: _Supprimer_ always last).
+ */
+export function menuLayout({
+  items,
+  sections = [],
+}: Pick<MenuProps, "items" | "sections">): Layout {
+  const all: readonly MenuSection[] = items
+    ? [{ items }, ...sections]
+    : sections;
+  const drawnSections = all
+    .map((s) => ({
+      title: s.title,
+      items: s.items.filter((i) => !i.destructive),
+    }))
+    .filter((s) => s.items.length > 0);
+  const destructive = all.flatMap((s) => s.items.filter((i) => i.destructive));
+  return {
+    sections: drawnSections,
+    destructive,
+    drawn: [...drawnSections.flatMap((s) => s.items), ...destructive],
+  };
+}
+
+export type MenuKeyAction =
+  | { kind: "move"; index: number }
+  | { kind: "close"; returnFocus: boolean };
+
+/**
+ * What a key does inside an open menu whose items read `labels` in drawn
+ * order: arrows, Home and End move (wrapping, across sections), a letter
+ * jumps to the next label starting with it, Escape closes and returns focus
+ * to what opened the menu, Tab closes and lets focus move on.
+ */
+export function menuKeyAction(
+  key: string,
+  current: number,
+  labels: readonly string[],
+  mods: { ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean } = {},
+): MenuKeyAction | null {
+  if (key === "Escape") return { kind: "close", returnFocus: true };
+  if (key === "Tab") return { kind: "close", returnFocus: false };
+  const index =
+    nextMenuIndex(key, current, labels.length) ??
+    (mods.ctrlKey || mods.metaKey || mods.altKey
+      ? null
+      : typeAheadIndex(key, current, labels));
+  return index === null ? null : { kind: "move", index };
+}
+
+const EDGE = 8;
+
+/**
+ * Where a menu `size` big opens from `point` in a window `view` big: at the
+ * pointer, shifted back in at the end edge, above the pointer when there is
+ * no room below, never closer than 8px to an edge.
+ */
+export function menuPointerPosition(
+  point: { x: number; y: number },
+  size: { width: number; height: number },
+  view: { width: number; height: number },
+): { left: number; top: number } {
+  const left = Math.max(
+    EDGE,
+    Math.min(point.x, view.width - size.width - EDGE),
+  );
+  const below = point.y + size.height <= view.height - EDGE;
+  const top = below ? point.y : Math.max(EDGE, point.y - size.height);
+  return { left, top };
+}
+
 /**
  * Overflow actions in a popover menu anchored to an icon button (or, with
- * `text`, a labelled tonal button)
+ * `text`, a labelled tonal button), or opened at the pointer by `openAt`
  * (system-components § Menus and selects). Arrow keys, Home/End and the
- * first letter (type-ahead) move; Escape and outside clicks close
- * (popover="auto"). Items fade in `stagger-menu` apart (`.pocket-menu`).
+ * first letter (type-ahead) move across sections; Escape closes and returns
+ * focus; outside clicks close (popover="auto"). Items fade in `stagger-menu`
+ * apart (`.pocket-menu`).
  */
 export function Menu({
   items,
+  sections,
   label = "Plus d’actions",
   icon = "more_vert",
   text,
+  contextOnly = false,
+  ref,
   className,
 }: MenuProps) {
   const id = useId();
@@ -68,12 +186,14 @@ export function Menu({
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const enterOnOpen = useRef(false);
+  /** Set while the menu was opened at the pointer: focus goes back there. */
+  const returnTo = useRef<HTMLElement | null>(null);
+  const atPointer = useRef(false);
   const [open, setOpen] = useState(false);
   const online = useOnline();
 
-  const ordered = menuOrder(items);
-  const regular = ordered.filter((i) => !i.destructive);
-  const destructive = ordered.filter((i) => i.destructive);
+  const layout = menuLayout({ items, sections });
+  const labels = layout.drawn.map((i) => i.label);
 
   const menuItems = () =>
     Array.from(
@@ -83,19 +203,84 @@ export function Menu({
   useEffect(() => {
     const menu = menuRef.current;
     if (!menu) return;
+    const onBeforeToggle = (event: Event) => {
+      // Opened from the trigger: back under it.
+      if ((event as ToggleEvent).newState !== "open" || atPointer.current)
+        return;
+      delete menu.dataset.at;
+      menu.style.removeProperty("left");
+      menu.style.removeProperty("top");
+      returnTo.current = null;
+    };
     const onToggle = (event: Event) => {
       const isOpen = (event as ToggleEvent).newState === "open";
       setOpen(isOpen);
       if (isOpen && enterOnOpen.current) menuItems()[0]?.focus();
       enterOnOpen.current = false;
+      atPointer.current = false;
     };
+    menu.addEventListener("beforetoggle", onBeforeToggle);
     menu.addEventListener("toggle", onToggle);
-    return () => menu.removeEventListener("toggle", onToggle);
+    return () => {
+      menu.removeEventListener("beforetoggle", onBeforeToggle);
+      menu.removeEventListener("toggle", onToggle);
+    };
   });
 
+  useImperativeHandle(ref, () => ({
+    openAt(event) {
+      const menu = menuRef.current;
+      if (!menu) return;
+      event.preventDefault?.();
+      const target =
+        event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+      let { clientX: x, clientY: y } = event;
+      // The context-menu key (or Shift+F10) gives no pointer: under the row.
+      if (x === 0 && y === 0 && target) {
+        const box = target.getBoundingClientRect();
+        x = box.left;
+        y = box.bottom;
+      }
+      if (menu.matches(":popover-open")) menu.hidePopover();
+      returnTo.current =
+        target ??
+        (document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null);
+      atPointer.current = true;
+      enterOnOpen.current = true;
+      menu.dataset.at = "pointer";
+      menu.style.left = `${x}px`;
+      menu.style.top = `${y}px`;
+      menu.showPopover();
+      // offsetWidth/Height: the size before the opening scale.
+      const at = menuPointerPosition(
+        { x, y },
+        { width: menu.offsetWidth, height: menu.offsetHeight },
+        {
+          width: document.documentElement.clientWidth,
+          height: window.innerHeight,
+        },
+      );
+      menu.style.left = `${at.left}px`;
+      menu.style.top = `${at.top}px`;
+    },
+  }));
+
+  /** Back to the row that opened it at the pointer, else to the trigger. */
+  const returnFocus = () =>
+    (returnTo.current ?? triggerRef.current)?.focus({
+      focusVisible: false,
+    } as FocusOptions);
+
+  const hide = () => {
+    const menu = menuRef.current;
+    if (menu?.matches(":popover-open")) menu.hidePopover();
+  };
+
   const close = () => {
-    menuRef.current?.hidePopover();
-    triggerRef.current?.focus({ focusVisible: false } as FocusOptions);
+    hide();
+    returnFocus();
   };
 
   const onTriggerKeyDown = (event: KeyboardEvent) => {
@@ -113,16 +298,16 @@ export function Menu({
   const onMenuKeyDown = (event: KeyboardEvent) => {
     const all = menuItems();
     const current = all.indexOf(document.activeElement as HTMLElement);
-    const next =
-      nextMenuIndex(event.key, current, all.length) ??
-      (event.ctrlKey || event.metaKey || event.altKey
-        ? null
-        : menuTypeAhead(event.key, current, items));
-    if (next !== null) {
+    const action = menuKeyAction(event.key, current, labels, event);
+    if (!action) return;
+    if (action.kind === "move") {
       event.preventDefault();
-      all[next]?.focus();
-    } else if (event.key === "Tab") {
-      menuRef.current?.hidePopover();
+      all[action.index]?.focus();
+    } else if (action.returnFocus) {
+      event.preventDefault();
+      close();
+    } else {
+      hide();
     }
   };
 
@@ -136,7 +321,9 @@ export function Menu({
           ? "text-error"
           : "text-on-surface",
     );
-    const style = { "--i": ordered.indexOf(item) } as CSSProperties;
+    const index = layout.drawn.indexOf(item);
+    const style = { "--i": index } as CSSProperties;
+    const key = `${index}-${item.label}`;
     const content = (
       <>
         {item.icon ? (
@@ -157,20 +344,20 @@ export function Menu({
     );
     return item.href ? (
       <Link
-        key={item.label}
+        key={key}
         href={item.href}
         role="menuitem"
         tabIndex={-1}
         className={classes}
         style={style}
-        onClick={() => menuRef.current?.hidePopover()}
+        onClick={hide}
         onPointerMove={(e) => e.currentTarget.focus()}
       >
         {content}
       </Link>
     ) : (
       <button
-        key={item.label}
+        key={key}
         type="button"
         role="menuitem"
         tabIndex={-1}
@@ -191,57 +378,78 @@ export function Menu({
 
   return (
     <>
-      <button
-        ref={triggerRef}
-        id={triggerId}
-        type="button"
-        aria-label={text ? undefined : label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        popoverTarget={menuId}
-        onKeyDown={onTriggerKeyDown}
-        className={
-          text
-            ? buttonClasses({ variant: "tonal", className })
-            : iconButtonClasses("standard", className)
-        }
-        style={{ anchorName: anchor } as CSSProperties}
-      >
-        {text ? (
-          <>
-            <Icon name={icon} size={20} />
-            {text}
-            <Icon
-              name="expand_more"
-              size={20}
-              className={cx(
-                "motion-safe:transition-transform motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-spatial-fast",
-                open && "rotate-180",
-              )}
-            />
-          </>
-        ) : (
-          <>
-            <Icon name={icon} />
-            <PlainTooltip label={label} />
-          </>
-        )}
-      </button>
+      {contextOnly ? null : (
+        <button
+          ref={triggerRef}
+          id={triggerId}
+          type="button"
+          aria-label={text ? undefined : label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          popoverTarget={menuId}
+          onKeyDown={onTriggerKeyDown}
+          className={
+            text
+              ? buttonClasses({ variant: "tonal", className })
+              : iconButtonClasses("standard", className)
+          }
+          style={{ anchorName: anchor } as CSSProperties}
+        >
+          {text ? (
+            <>
+              <Icon name={icon} size={20} />
+              {text}
+              <Icon
+                name="expand_more"
+                size={20}
+                className={cx(
+                  "motion-safe:transition-transform motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-spatial-fast",
+                  open && "rotate-180",
+                )}
+              />
+            </>
+          ) : (
+            <>
+              <Icon name={icon} />
+              <PlainTooltip label={label} />
+            </>
+          )}
+        </button>
+      )}
       <div
         ref={menuRef}
         id={menuId}
         popover="auto"
         role="menu"
-        aria-labelledby={triggerId}
+        aria-label={contextOnly ? label : undefined}
+        aria-labelledby={contextOnly ? undefined : triggerId}
         onKeyDown={onMenuKeyDown}
         className="pocket-menu min-w-menu-min-width max-w-menu-max-width rounded-medium bg-surface-container p-1 text-on-surface shadow-level2"
         style={{ positionAnchor: anchor } as CSSProperties}
       >
-        {regular.map(renderItem)}
-        {destructive.length > 0 && regular.length > 0 ? (
+        {layout.sections.map((section, i) => (
+          <Fragment key={`${section.title ?? ""}:${section.items[0]?.label}`}>
+            {i > 0 ? <hr className="my-1 border-divider" /> : null}
+            {section.title ? (
+              // biome-ignore lint/a11y/useSemanticElements: a group of menu items (ARIA menu pattern), not form fields
+              <div role="group" aria-label={section.title}>
+                <div
+                  aria-hidden
+                  className="flex h-8 items-end px-3 pb-1 text-on-surface-variant text-title-small"
+                >
+                  {section.title}
+                </div>
+                {section.items.map(renderItem)}
+              </div>
+            ) : (
+              section.items.map(renderItem)
+            )}
+          </Fragment>
+        ))}
+        {layout.destructive.length > 0 && layout.sections.length > 0 ? (
           <hr className="my-1 border-divider" />
         ) : null}
-        {destructive.map(renderItem)}
+        {layout.destructive.map(renderItem)}
       </div>
     </>
   );

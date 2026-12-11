@@ -88,3 +88,76 @@ export function MoneyText({
     </span>
   );
 }
+
+/**
+ * An amount as `formatMoney` writes it: an optional sign, digits grouped by
+ * U+202F, optional cents, then U+00A0 €.
+ */
+const MONEY = /[−+]?\d{1,3}(?: \d{3})*(?:,\d{2})? €/g;
+const SEPARATOR = /( )/;
+
+export type MoneyInTextPart = { text: string; money: boolean };
+
+/** Running text cut into its amounts and the words between them, in order. */
+export function moneyInTextParts(text: string): MoneyInTextPart[] {
+  const parts: MoneyInTextPart[] = [];
+  let at = 0;
+  for (const match of text.matchAll(MONEY)) {
+    const start = match.index ?? 0;
+    if (start > at) parts.push({ text: text.slice(at, start), money: false });
+    parts.push({ text: match[0], money: true });
+    at = start + match[0].length;
+  }
+  if (at < text.length) parts.push({ text: text.slice(at), money: false });
+  return parts;
+}
+
+/**
+ * Each U+202F in its own `.money-sep` span (globals.css), the character
+ * kept; `at` is where `text` starts in the whole string (the keys).
+ */
+function widened(text: string, at: number) {
+  let offset = at;
+  return text.split(SEPARATOR).map((piece) => {
+    const start = offset;
+    offset += piece.length;
+    return piece === " " ? (
+      <span key={start} className="money-sep">
+        {piece}
+      </span>
+    ) : (
+      piece
+    );
+  });
+}
+
+/**
+ * Text with amounts in it (a meta line, a result sentence), from strings
+ * `formatMoney` built. Google Sans Flex draws U+202F 0,12 em wide in running
+ * text's proportional figures, so _1 800,00 €_ reads _1800,00 €_; each
+ * separator is widened to about 0,2 em on screen and stays U+202F in the
+ * text (03-typography § Money). `pencil`: the amounts are slanted
+ * (`num-pencil`, whose tabular figures already draw it 0,16 em wide), the
+ * words stay upright; the colour comes from the parent.
+ */
+export function MoneyInText({
+  text,
+  pencil = false,
+}: {
+  text: string;
+  pencil?: boolean;
+}) {
+  let offset = 0;
+  return moneyInTextParts(text).map((part) => {
+    const at = offset;
+    offset += part.text.length;
+    if (!part.money) return part.text;
+    if (pencil)
+      return (
+        <span key={at} className="num-pencil">
+          {part.text}
+        </span>
+      );
+    return widened(part.text, at);
+  });
+}

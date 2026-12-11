@@ -24,6 +24,8 @@ import {
 import { api, apiErrorMessage } from "@/lib/api";
 import { FormError } from "@/ui/plan/form-feedback";
 import { Button, buttonClasses } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
+import { useKeyboardInset } from "@/ui/system/dialog";
 import {
   nextStep,
   previousStep,
@@ -108,9 +110,12 @@ export function useSetupNav(step: SetupPhaseStep) {
 }
 
 /**
- * The buttons at the bottom of a step (setup.md § Web layout, not sticky):
- * _Retour_ from step 2, _Passer_ where the step is optional, _Continuer_ (on
- * the last step, _Commencer_).
+ * The buttons at the bottom of a step (setup.md § Web layout): _Retour_ from
+ * step 2, _Passer_ where the step is optional, _Continuer_ (on the last step,
+ * _Commencer_). At the bottom of the content, not sticky, except with
+ * `pinned` (steps 5 and 6): `before` (the Result strip) and the buttons stay
+ * at the window's bottom while the step scrolls under them, above the
+ * on-screen keyboard.
  */
 export function StepButtons({
   step,
@@ -119,22 +124,37 @@ export function StepButtons({
   onSkip,
   continueDisabled = false,
   before,
+  pinned = false,
 }: {
   step: SetupPhaseStep;
   busy: "continue" | "skip" | null;
   onContinue: () => void;
   onSkip?: () => void;
   continueDisabled?: boolean;
-  /** Above the buttons (step 5's margin). */
+  /** Above the buttons (step 5's margin, step 6's _Reste à dépenser_). */
   before?: ReactNode;
+  /** Pinned to the window's bottom with `before` (steps 5 and 6). */
+  pinned?: boolean;
 }) {
   const steps = useContext(StepsContext);
   const back = previousStep(step, steps);
   const last = nextStep(step, steps) === null;
+  const ref = useRef<HTMLDivElement>(null);
+  useKeyboardInset(ref, pinned);
   return (
-    <div className="mt-10 flex flex-col gap-4">
+    <div
+      ref={ref}
+      data-pinned={pinned ? "" : undefined}
+      className={
+        pinned
+          ? "sticky bottom-[var(--keyboard-inset,0px)] z-10 -mx-4 mt-10 flex flex-col border-divider border-t bg-surface px-4 pb-4 medium:-mx-6 medium:px-6 expanded:-mx-8 expanded:px-8"
+          : "mt-10 flex flex-col gap-4"
+      }
+    >
       {before}
-      <div className="flex flex-wrap items-center gap-2">
+      <div
+        className={cx(pinned && "mt-2", "flex flex-wrap items-center gap-2")}
+      >
         {back ? (
           <Link
             href={`/setup/${back}`}
