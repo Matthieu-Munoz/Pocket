@@ -1,14 +1,14 @@
 // Rapports on the example world (Phase 5, Task WA4), the clock pinned to
 // Thursday 10 December 2026 by scripts/e2e.ts's second pass, before any
 // other spec of that pass changes the seed: report 1 to the cent of
-// reports.md § The example, and report 2 on décembre (the seed's novembre
-// has its snapshot but no rows, so its groups read nearly empty), with axe
-// and the screenshots.
+// reports.md § The example, report 2 on décembre (real so far, from the
+// rows) and on novembre (closed: from its snapshot, wave 5d decision 3),
+// with axe and the screenshots.
 import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
-const SHOTS = "/private/tmp/pocket-shots/p5-web-ahead";
+const SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/p5-web-ahead";
 
 test.describe.configure({ mode: "serial" });
 
@@ -21,10 +21,10 @@ async function settle(page: Page) {
   await page.waitForTimeout(300);
 }
 
-/** The screen as it stands at 375 and 1280, light and dark. */
+/** The screen as it stands at 375, 600 and 1280, light and dark. */
 async function shoot(page: Page, name: string) {
   mkdirSync(SHOTS, { recursive: true });
-  for (const width of [375, 1280]) {
+  for (const width of [375, 600, 1280]) {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
@@ -159,10 +159,16 @@ test("report 1: juillet to décembre, to the cent of reports.md", async ({
     ),
   ).toBe(true);
   await expectAccessible(page, "Rapports, compact");
-  // Medium's narrowest: the table, whole.
+  // Medium's narrowest: the table, whole, and the page doesn't scroll
+  // sideways (report 2's hidden _Mois suivant_ tooltip stays inside).
   await page.setViewportSize({ width: 600, height: 900 });
   const table = monthly.getByRole("table");
   await expect(table).toBeInViewport({ ratio: 1 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
   await expectAccessible(page, "Rapports, medium");
   await page.setViewportSize({ width: 1280, height: 900 });
 
@@ -220,4 +226,59 @@ test("report 2 on décembre: groups by real amount, Hors plan last", async ({
   await expect(page).toHaveURL(/\/activity\?/);
   expect(new URL(page.url()).searchParams.get("month")).toBe("2026-12");
   expect(new URL(page.url()).searchParams.get("unplanned")).toBe("1");
+});
+
+test("report 2 on novembre, closed: its snapshot, the late 12 € in Hors plan", async ({
+  page,
+}) => {
+  await page.goto("/reports?month=2026-11");
+  const groups = report(page, "Dépenses par groupe");
+  await expect(groups).toContainText("Novembre");
+
+  // Each group's real and plan from the snapshot's lines; Hors plan is the
+  // snapshot's 512,05 € plus the 12 € added after close, as report 1.
+  const spoken = [
+    "Logement, 851 euros 20 sur 848 euros prévus, 3 euros 20 de plus que prévu.",
+    "Prêts, 311 euros sur 311 euros prévus.",
+    "Courses, 141 euros 30 sur 150 euros prévus.",
+    "Cadeaux, 90 euros sur 120 euros prévus.",
+    "Transport, 72 euros sur 80 euros prévus.",
+    "Sorties, 48 euros 50 sur 60 euros prévus.",
+    "Animaux, 38 euros 90 sur 40 euros prévus.",
+    "Abonnements, 29 euros 48 sur 29 euros 48 prévus.",
+    "Santé, 0 euro sur 25 euros prévus.",
+  ];
+  await expect(bars(page)).toHaveCount(spoken.length + 1);
+  for (const [i, name] of spoken.entries()) {
+    await expect(bars(page).nth(i)).toHaveAccessibleName(name);
+  }
+  const unplanned = bars(page).last();
+  await expect(unplanned).toHaveAccessibleName(/^Hors plan, 524 euros/);
+  await expect(unplanned).toContainText("524,05 €");
+  // Changed after close: the late change lands in Hors plan.
+  await expect(unplanned).toContainText("edit_calendar");
+  // The total equals report 1's novembre.
+  await expect(groups).toContainText(
+    "2 106,43 € sur 1 663,48 € prévus, hors plan compris",
+  );
+
+  for (const width of [375, 600, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+      `no sideways scroll at ${width}`,
+    ).toBe(true);
+    // Every bar has the same track, an over-plan row's longer text included
+    // (Logement's track collapsed at 600).
+    const tracks = await bars(page)
+      .locator("span.h-3")
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+    expect(new Set(tracks).size, `one track width at ${width}`).toBe(1);
+    expect(tracks[0], `a visible track at ${width}`).toBeGreaterThan(80);
+    await expectAccessible(page, `Rapports, novembre, ${width}`);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await shoot(page, "reports-november");
 });

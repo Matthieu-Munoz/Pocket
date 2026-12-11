@@ -5,7 +5,11 @@ import { HIGHLIGHTED } from "@/ui/pocket/month-parts";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
-import { PlainTooltip, TOOLTIP_TRIGGER } from "@/ui/system/tooltip";
+import {
+  PlainTooltip,
+  TOOLTIP_TRIGGER,
+  TOOLTIPS_END,
+} from "@/ui/system/tooltip";
 import {
   OVER_STRIPES,
   PENCIL_HATCH,
@@ -376,8 +380,11 @@ function GroupBarRow({ bar }: { bar: GroupBar }) {
           aria-label would leave the visible figures out (WCAG 2.5.3). */}
       <Link
         href={bar.href}
-        className="state-layer grid grid-cols-[8rem_1fr] items-center gap-x-4 gap-y-1 rounded-small px-2 py-2 medium:grid-cols-[10rem_1fr_auto]"
+        className="state-layer grid grid-cols-[8rem_1fr] items-center gap-x-4 gap-y-1 rounded-small px-2 py-2 expanded:grid-cols-[10rem_1fr_14rem]"
       >
+        {/* Expanded: the figures' column has one width on every row, so
+            the bars share one track (and the scale) whatever the text;
+            below, the figures go under the bar. */}
         <span className="sr-only">{bar.spoken}</span>
         <span aria-hidden className="truncate text-body-medium text-on-surface">
           {bar.name}
@@ -419,7 +426,7 @@ function GroupBarRow({ bar }: { bar: GroupBar }) {
         </span>
         <span
           aria-hidden
-          className="col-start-2 inline-flex flex-wrap items-center gap-x-2 text-body-medium medium:col-start-3"
+          className="col-start-2 inline-flex flex-wrap items-center gap-x-2 text-body-medium expanded:col-start-3"
         >
           <span className="text-amount-small num-ink text-ink">{bar.real}</span>
           {bar.planned !== null ? (
@@ -438,7 +445,7 @@ function GroupBarRow({ bar }: { bar: GroupBar }) {
             />
           ) : null}
           {bar.over ? (
-            <span className="w-full text-body-small text-on-surface-variant medium:w-auto">
+            <span className="w-full text-body-small text-on-surface-variant">
               {bar.over}
             </span>
           ) : null}
@@ -466,7 +473,9 @@ export function GroupsReport({
         <h2 id="report-groups" className="text-title-medium text-on-surface">
           {REPORTS_COPY.groups}
         </h2>
-        <div className="inline-flex items-center gap-1">
+        {/* At the row's end edge: the buttons' tooltips open end-aligned,
+            so _Mois suivant_'s never widens the page (600 px). */}
+        <div className={cx("inline-flex items-center gap-1", TOOLTIPS_END)}>
           <IconButton
             icon="chevron_left"
             label="Mois précédent"
