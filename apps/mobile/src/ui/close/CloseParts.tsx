@@ -311,12 +311,12 @@ export function LinesContent({
 // ---- step 3 ----
 
 /**
- * The Leftover choice: Pocket's radio group (pocket-controls § Radio
- * button), nothing pre-selected, named by the title; the pot select under
- * it once a pot option is chosen, with the pot after the move or what a
- * short pot covers. With no pot, the pot option is disabled with _Crée
- * d’abord une poche_ and _Créer une poche_ follows. (The spec's cards around
- * each option need a card variant of `ui/system`'s RadioGroup: reported.)
+ * The Leftover choice: Pocket's radio group as outlined cards
+ * (pocket-components § Leftover choice), nothing pre-selected, named by the
+ * title; the pot select inside the chosen pot card, with the pot after the
+ * move or, `info` first, what a short pot covers. With no pot, the pot
+ * option is disabled with _Crée d’abord une poche_ and _Créer une poche_
+ * follows.
  */
 export function LeftoverChoice({
   view,
@@ -342,6 +342,8 @@ export function LeftoverChoice({
   onCreatePot: () => void;
 }) {
   const { colors } = useTheme();
+  // A deficit's pot note is the partial cover, an information line.
+  const covering = view.toChoose < 0;
   return (
     <View style={styles.choice} testID="leftover-choice">
       <Text
@@ -353,6 +355,7 @@ export function LeftoverChoice({
       <RadioGroup
         legend={view.titleSpoken}
         legendHidden
+        variant="card"
         disabled={disabled}
         value={choice}
         onChange={onChoice}
@@ -362,6 +365,44 @@ export function LeftoverChoice({
           label: o.label,
           description: o.note ?? o.description,
           disabled: o.disabled,
+          // The pot select inside the chosen card (month-close.md step 3).
+          content:
+            o.value === "pot" && !view.noPots ? (
+              <>
+                <SelectField
+                  label={C.pot}
+                  value={potId}
+                  options={view.pots.map((p) => ({
+                    value: p.id,
+                    label: p.name,
+                  }))}
+                  onChange={onPot}
+                  disabled={disabled}
+                  testID="leftover-pot"
+                />
+                {potNote ? (
+                  <View style={styles.potNote}>
+                    {covering ? (
+                      <Icon
+                        name="info"
+                        size={size.iconInline}
+                        color={colors.onSecondaryContainer}
+                      />
+                    ) : null}
+                    <Text
+                      style={[
+                        textStyle("bodyMedium"),
+                        styles.grow,
+                        { color: colors.onSecondaryContainer },
+                      ]}
+                      testID="leftover-pot-note"
+                    >
+                      {potNote}
+                    </Text>
+                  </View>
+                ) : null}
+              </>
+            ) : undefined,
         }))}
       />
       {view.noPots && view.options.length > 0 ? (
@@ -372,29 +413,6 @@ export function LeftoverChoice({
             onPress={onCreatePot}
             testID="leftover-create-pot"
           />
-        </View>
-      ) : null}
-      {choice === "pot" && !view.noPots ? (
-        <View style={styles.choiceExtra}>
-          <SelectField
-            label={C.pot}
-            value={potId}
-            options={view.pots.map((p) => ({ value: p.id, label: p.name }))}
-            onChange={onPot}
-            disabled={disabled}
-            testID="leftover-pot"
-          />
-          {potNote ? (
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                { color: colors.onSurfaceVariant },
-              ]}
-              testID="leftover-pot-note"
-            >
-              {potNote}
-            </Text>
-          ) : null}
         </View>
       ) : null}
     </View>
@@ -475,4 +493,5 @@ const styles = StyleSheet.create({
   },
   choice: { gap: space[3] },
   choiceExtra: { gap: space[2], paddingLeft: space[2] },
+  potNote: { flexDirection: "row", alignItems: "flex-start", gap: space[1] },
 });

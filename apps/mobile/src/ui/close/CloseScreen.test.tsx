@@ -176,18 +176,27 @@ vi.mock("../system/RadioGroup", async () => {
       legend: string;
       value: string | null;
       errorText: string | null;
+      variant?: string;
       options: {
         value: string;
         label: string;
         description: string;
         disabled?: boolean;
+        content?: ReactNode;
       }[];
     }) => (
-      <View testID="radio-group" accessibilityLabel={p.legend} value={p.value}>
+      <View
+        testID="radio-group"
+        accessibilityLabel={p.legend}
+        value={p.value}
+        variant={p.variant}
+      >
         {p.options.map((o) => (
           <View key={o.value} testID={`radio-${o.value}`} disabled={o.disabled}>
             <Text>{o.label}</Text>
             <Text>{o.description}</Text>
+            {/* A card's content shows inside it once chosen. */}
+            {p.value === o.value ? o.content : null}
           </View>
         ))}
         {p.errorText ? <Text testID="radio-error">{p.errorText}</Text> : null}
@@ -601,7 +610,15 @@ describe("step 3: Reste du mois", () => {
       .filter((n) => String(n.props.testID).startsWith("radio-"))
       .map((n) => n.props.testID);
     expect(labels).toEqual(["radio-group", "radio-pot", "radio-carry"]);
-    expect(byId(tree, "pot-select")?.props.value).toBe("p");
+    // Outlined cards, the pot select inside the chosen one (month-close.md step 3).
+    expect(byId(tree, "radio-group")?.props.variant).toBe("card");
+    const select = byId(tree, "pot-select");
+    const potCard = byId(tree, "radio-pot");
+    const carryCard = byId(tree, "radio-carry");
+    expect(select?.props.value).toBe("p");
+    const inside = (n?: { id: number }) => n?.id ?? -1;
+    expect(inside(select) > inside(potCard)).toBe(true);
+    expect(inside(select) < inside(carryCard)).toBe(true);
     expect(plain(byId(tree, "leftover-pot-note")?.text ?? "")).toBe(
       "Voyage : 1 800,00 € sur 3 000 €",
     );
