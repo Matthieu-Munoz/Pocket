@@ -166,7 +166,7 @@ Four cues that agree, all neutral, so an over line reads as over at arm's length
 
 - [x] Mock every place overspend shows, in light, dark and greyscale, with option (a) and, if the owner asks, option (b): Home's line row and hero, a weekly line over its week, Activity filtered by a line, quick-add's row trailing text, the close's step 2, the year grid's cells.
 - [x] Owner approves. Update 02-color, 08-data-viz, home.md (_Overspent line_), pocket-components (Line row, Hero amount), 09-content, 10-accessibility (the greyscale check stays); with (b), 01-direction principle 5 and 01-vision point 8.
-- [ ] Build on both apps, test first (the row's trailing text and spoken label in `@pocket/shared` if both apps show it). Screenshots against the mockups.
+- [x] Build on both apps, test first (the row's trailing text and spoken label in `@pocket/shared` if both apps show it). Screenshots against the mockups. (The close's step 2 and the year grid wait for Phase 5.)
 
 ## Item 8. The month capsule (design first)
 
@@ -213,7 +213,7 @@ Branch `claude/owner-round-2-9ae93f`, not pushed. `main` (quick add shipped, 41a
 
 **Built, both apps, test first:**
 
-- **Item 7, overspend in ink.** Home's line row (ink hatch past the plan mark, `+20 €` tag, _20 € de plus que prévu_ with its swatch), the hero when the month is negative (hatched figure, _… de plus que le plan ce mois-ci._), Activity filtered by a line (the sentence under the summary; Android shows no tag there, the web reuses Home's row with it). A weekly line under its week but over its month shows the sentence and no tag (the tag says what the figures beside it are over).
+- **Item 7, overspend in ink.** Home's line row (ink hatch past the plan mark, `+20 €` tag, _20 € de plus que prévu_ with its swatch), the hero when the month is negative (hatched figure, _… de plus que le plan ce mois-ci._), Activity filtered by a line (the sentence under the summary; Android shows no tag there, the web reuses Home's row with it), Add's line choice (the tag with its swatch, _20 € de plus_, in place of _−20 €_; spoken label unchanged). A weekly line under its week but over its month shows the sentence and no tag (the tag says what the figures beside it are over).
 - **Item 8, two month keys** on the keypad's press base; `pocket.fieldRaised` for a scrolled header (above).
 - **Item 9, _Virements à faire_.** The new row (source → destination, pencil amount, direction, why), _Ignorer_ (Android also by swipe) = the existing delete, _Annuler_ = the existing restore, a snackbar per kind. On Android _Ignorer_ needs the network (item 9's note).
 - **Item 4** reproduced: _du mois_ was cut by the pinned _Enregistrer_ (half at 100 %, almost all at 200 %). Fixed (`fieldClearance` + `supportingRoom`, patterns § Keyboard and IME); checked on the emulator at 100 % and 200 %.
@@ -231,7 +231,7 @@ Activité → Plan still holds about 200 ms: Plan mounts on the same frames. The
 
 **Item 11, the hero flash.** Cause: the splash's springs had no `mass`, so Reanimated 4 used 4 and the damping halved: the flight overshot 25 % and came back into the fade, a second translucent card about 0.7 s later; the fade also started at 85 % of the flight. Fix (`splash/exit.ts`): mass-1 springs, fade from 95 %, flight by transform; a test fails with the mass left out. Recorded again on the final build: the card appears once from the icon (two cold starts); the Add shortcut and a warm start don't flash. Phase 5 doesn't change the mechanism.
 
-**Recordings and screenshots** (owner's notes folder, `owner-round-2/`): `recordings/dock-{before,after}*.mp4` with the gfxinfo files, `recordings/hero-{before,after}-{cold1,cold2,add,warm}.mp4`; `android/` (Home light and dark, the negative hero, Activity by Sorties, Comptes with _Ignorer_ and its undo, the scrolled header before and after the `fieldRaised` fix, item 4 at 100 % and 200 %); `web/item7`, `web/item8`, `web/item9` at 390 and 1280 px, light and dark.
+**Recordings and screenshots** (owner's notes folder, `owner-round-2/`): `recordings/dock-{before,after}*.mp4` with the gfxinfo files, `recordings/hero-{before,after}-{cold1,cold2,add,warm}.mp4`; `android/` (Home light and dark, the negative hero, Activity by Sorties, Comptes with _Ignorer_ and its undo, the scrolled header before and after the `fieldRaised` fix, item 4 at 100 % and 200 %); `web/item7`, `web/item7-add`, `web/item8`, `web/item9` at 390 and 1280 px, light and dark.
 
 **Checks.** `pnpm verify --docker` passed on be003d4 in a clean worktree (unit 1398 mobile, 1254 web, 830 shared, 24 db, 44 tokens; E2E 47 + 47; Metro bundle; both Docker images migrated and answered `/api/health`). After `main` and the later fixes, `check.sh` passes (3765 tests); `verify --docker` runs again before the owner's word.
 
