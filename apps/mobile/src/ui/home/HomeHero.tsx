@@ -49,7 +49,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { springFor, springLayout } from "../motion";
 import { swipeReveal } from "../pocket/highlight";
 import { useSplashTarget, type ViewInstance } from "../splash/target";
 import { Button } from "../system/Button";
@@ -65,10 +65,10 @@ const HERO = type.amount.hero;
 const CENTS = type.amount.heroCents;
 const ROLL = springFor(motion.expressive.spatialDefault);
 /** Cross-fades are opacity only: they play under reduced motion too. */
-const FADE_IN = FadeIn.springify()
-  .dampingRatio(motion.expressive.effectsDefault.dampingRatio)
-  .stiffness(motion.expressive.effectsDefault.stiffness)
-  .reduceMotion(ReduceMotion.Never);
+const FADE_IN = springLayout(
+  FadeIn,
+  motion.expressive.effectsDefault,
+).reduceMotion(ReduceMotion.Never);
 const SLOW = {
   ...springFor(motion.expressive.effectsSlow),
   reduceMotion: ReduceMotion.Never,
@@ -299,9 +299,7 @@ export function HomeHero({
             layout={
               reduced
                 ? undefined
-                : LinearTransition.springify()
-                    .dampingRatio(motion.standard.spatialFast.dampingRatio)
-                    .stiffness(motion.standard.spatialFast.stiffness)
+                : springLayout(LinearTransition, motion.standard.spatialFast)
             }
             onLayout={(e) => setFigureWidth(e.nativeEvent.layout.width)}
             style={styles.figure}

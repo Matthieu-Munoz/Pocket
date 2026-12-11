@@ -60,7 +60,7 @@ import { MonthStripHeader } from "../bars/Headers";
 import { MonthNote } from "../bars/MonthNote";
 import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
-import { springFor } from "../motion";
+import { springFor, springLayout } from "../motion";
 import { EmptyState } from "../pocket/EmptyState";
 import { resumeTarget, rulesForSetup, setupStateOf } from "../setup/route";
 import { setupSteps } from "../setup/steps";
@@ -340,17 +340,15 @@ const EFFECTS = springFor(motion.expressive.effectsDefault);
 const REDUCED_EFFECTS = { ...EFFECTS, reduceMotion: ReduceMotion.Never };
 const HEIGHT = motion.standard.spatialDefault;
 
-const ROWS_IN = FadeIn.springify()
-  .dampingRatio(motion.expressive.effectsDefault.dampingRatio)
-  .stiffness(motion.expressive.effectsDefault.stiffness)
-  .reduceMotion(ReduceMotion.Never);
-const ROWS_OUT = FadeOut.springify()
-  .dampingRatio(motion.expressive.effectsDefault.dampingRatio)
-  .stiffness(motion.expressive.effectsDefault.stiffness)
-  .reduceMotion(ReduceMotion.Never);
-const GROUPS_MOVE = LinearTransition.springify()
-  .dampingRatio(HEIGHT.dampingRatio)
-  .stiffness(HEIGHT.stiffness);
+const ROWS_IN = springLayout(
+  FadeIn,
+  motion.expressive.effectsDefault,
+).reduceMotion(ReduceMotion.Never);
+const ROWS_OUT = springLayout(
+  FadeOut,
+  motion.expressive.effectsDefault,
+).reduceMotion(ReduceMotion.Never);
+const GROUPS_MOVE = springLayout(LinearTransition, HEIGHT);
 
 /**
  * Shared axis X (06 § Transitions, Month switching): the new month's content

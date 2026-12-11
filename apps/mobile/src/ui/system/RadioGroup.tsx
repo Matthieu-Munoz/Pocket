@@ -16,7 +16,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { amountTextStyle, textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { springFor, springLayout } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
@@ -340,9 +340,7 @@ const CARD_FILL = springFor(motion.expressive.effectsFast);
 
 /** The chosen card's content expanding: `spring.standard.spatial.default` (Leftover choice, Behavior). */
 function cardExpand() {
-  return LinearTransition.springify()
-    .dampingRatio(motion.standard.spatialDefault.dampingRatio)
-    .stiffness(motion.standard.spatialDefault.stiffness);
+  return springLayout(LinearTransition, motion.standard.spatialDefault);
 }
 
 const styles = StyleSheet.create({

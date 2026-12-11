@@ -29,7 +29,7 @@ import { SwipeAction } from "../activity/SwipeRow";
 import { TransactionRow } from "../activity/TransactionRow";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { springFor, springLayout } from "../motion";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { PocketShape } from "../system/PocketShape";
@@ -802,7 +802,11 @@ export function PendingRow({
       // Collapses as it leaves (the others move up on the standard spring);
       // reduced motion: the row only fades.
       exiting={FadeOut.duration(motion.web.exit.duration)}
-      layout={reduced ? undefined : LinearTransition.springify()}
+      layout={
+        reduced
+          ? undefined
+          : springLayout(LinearTransition, motion.standard.spatialDefault)
+      }
       style={styles.pendingOuter}
     >
       <SwipeAction
