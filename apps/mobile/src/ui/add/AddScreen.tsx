@@ -750,6 +750,14 @@ export function AddScreen({ params }: { params: AddParams }) {
       editing,
     },
     pinned,
+    current: editing
+      ? {
+          name: draft.name,
+          emoji: draft.emoji,
+          lineId: draft.lineId,
+          accountId: draft.accountId,
+        }
+      : undefined,
     selectedKey: editing
       ? choiceKey({
           name: draft.name,

@@ -456,6 +456,73 @@ describe("screenRows: the list (add.md § Screen 2, § Edit mode)", () => {
     );
   });
 
+  it("edit mode: a line picked in Toutes les lignes shows, selected, under the original", () => {
+    const editing = { ...opts, editing: true };
+    const rows = screenRows({
+      suggestions: two,
+      query: "",
+      progress,
+      groups: W.groups,
+      opts: editing,
+      pinned: {
+        name: "Boulangerie",
+        emoji: "🥐",
+        lineId: null,
+        accountId: A.compteCourant,
+      },
+      current: {
+        name: "",
+        emoji: null,
+        lineId: L.cadeaux,
+        accountId: A.compteCourant,
+      },
+      selectedKey: `line:${L.cadeaux}`,
+    });
+    expect(rows.map((r) => r.key)).toEqual([
+      "name:boulangerie",
+      `line:${L.cadeaux}`,
+      `line:${L.courses}`,
+      "none",
+    ]);
+    expect(rows.filter((r) => r.selected).map((r) => r.key)).toEqual([
+      `line:${L.cadeaux}`,
+    ]);
+    const among = screenRows({
+      suggestions: two,
+      query: "",
+      progress,
+      groups: W.groups,
+      opts: editing,
+      current: {
+        name: "",
+        emoji: null,
+        lineId: L.courses,
+        accountId: A.compteCourant,
+      },
+      selectedKey: `line:${L.courses}`,
+    });
+    expect(among.map((r) => r.key)).toEqual([
+      "name:boulangerie",
+      `line:${L.courses}`,
+      "none",
+    ]);
+    const searched = screenRows({
+      suggestions: [boulangerie],
+      query: "boul",
+      progress,
+      groups: W.groups,
+      opts: editing,
+      current: {
+        name: "",
+        emoji: null,
+        lineId: L.cadeaux,
+        accountId: A.compteCourant,
+      },
+      selectedKey: `line:${L.cadeaux}`,
+    });
+    expect(searched.map((r) => r.key)).not.toContain(`line:${L.cadeaux}`);
+  });
+
   it("edit mode: a line not among the suggestions, or none, still shows first", () => {
     const editing = { ...opts, editing: true };
     const lined = screenRows({

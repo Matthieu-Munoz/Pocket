@@ -218,6 +218,12 @@ export function whatRows(input: {
   suggestions: readonly WhatSuggestion[];
   action: WhatAction;
   first?: readonly WhatPick[];
+  /**
+   * Selecting: the draft's choice now (a line from _Toutes les lignes_, a
+   * name picked from a search since cleared), under the first rows when no
+   * other row is it.
+   */
+  current?: WhatPick;
   emojis?: ReadonlyMap<string, string | null>;
 }): WhatRow[] {
   const { data, draft, action, emojis } = input;
@@ -330,7 +336,14 @@ export function whatRows(input: {
     const own = rowOf(pick);
     if (typed === "" || searchKey(own.title).includes(typed)) push(own);
   }
-  for (const s of input.suggestions) push(rowOf(pickOf(s)));
+  const suggested = input.suggestions.map((s) => rowOf(pickOf(s)));
+  if (input.current) {
+    const now = rowOf(input.current);
+    const listed = suggested.some((r) => r.key === now.key);
+    const matches = typed === "" || searchKey(now.title).includes(typed);
+    if (!listed && matches) push(now);
+  }
+  for (const row of suggested) push(row);
   if (typed !== "" && !seen.has(`name:${typed}`)) {
     push(
       createRow(

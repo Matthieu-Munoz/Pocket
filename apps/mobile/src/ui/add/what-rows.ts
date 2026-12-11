@@ -338,6 +338,12 @@ export function screenRows(i: {
   opts: RowsOptions;
   /** Edit mode: the original's choice, pinned first. */
   pinned?: CurrentChoice;
+  /**
+   * Edit mode: the draft's choice now (a line picked in _Toutes les lignes_,
+   * a name picked from a search since cleared), shown under the pinned row
+   * when no other row is it.
+   */
+  current?: CurrentChoice;
   /** Edit mode: the key of the draft's choice (`choiceKey`). */
   selectedKey?: string | null;
 }): WhatRow[] {
@@ -352,14 +358,25 @@ export function screenRows(i: {
     pinnedKey = parts.key;
     rows.push(at(parts));
   }
-  for (const s of i.suggestions) {
-    const parts = partsOf(s);
-    if (parts.key !== pinnedKey) rows.push(at(parts));
-  }
-
+  const suggested = i.suggestions.map(partsOf);
   // The name a save keeps: at most `EXPENSE_NAME_MAX` characters.
   const name = i.query.trim().slice(0, EXPENSE_NAME_MAX).trim();
   const key = searchKey(name);
+  if (i.current) {
+    const parts = currentParts(i.current, opts.lines);
+    const shown =
+      parts.key === "none" ||
+      parts.key === pinnedKey ||
+      (name !== "" && parts.key === `name:${key}`) ||
+      suggested.some((p) => p.key === parts.key);
+    // Searching, it shows only when it matches, like the pinned row.
+    const matches = key === "" || searchKey(parts.title).includes(key);
+    if (!shown && matches) rows.push(at(parts));
+  }
+  for (const parts of suggested) {
+    if (parts.key !== pinnedKey) rows.push(at(parts));
+  }
+
   if (
     name !== "" &&
     `name:${key}` !== pinnedKey &&

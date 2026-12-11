@@ -384,6 +384,7 @@ function AddForm({
           suggestions,
           action: selecting ? "select" : "save",
           first: firstPicks.flatMap((p) => fitFirst(p, mode, data.lines) ?? []),
+          current: selecting ? editRowFor(draft) : undefined,
           emojis,
         }).filter(
           // A before-Pocket entry changes its amount and line only.
@@ -1139,7 +1140,8 @@ function AddForm({
         <Keypad
           onKey={onKey}
           onSave={onNext}
-          saveLabel={known ? "Enregistrer" : "Suivant"}
+          // In an edit, ✓ goes back to screen 2: _OK_, as on the phone.
+          saveLabel={known ? "Enregistrer" : edit ? "OK" : "Suivant"}
           saveIcon={known || edit ? "check" : "arrow_forward"}
           saveDisabled={known && !online}
           saving={saving}

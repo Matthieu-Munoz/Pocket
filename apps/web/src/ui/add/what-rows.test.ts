@@ -452,3 +452,58 @@ describe("fitFirst: edit mode's own row after a type switch (add.md § Edit mode
     });
   });
 });
+
+describe("whatRows: edit mode's choice now (add.md § Edit mode)", () => {
+  const data = dataWith(carrefour, boulangerie);
+  const base = {
+    data,
+    draft: newDraft(data),
+    mode: "expense" as const,
+    action: "select" as const,
+  };
+  const cadeaux = {
+    kind: "line",
+    lineId: L.cadeaux,
+    due: false,
+    planned: 0,
+  } as const;
+
+  it("a pick no row shows (a line from Toutes les lignes) comes under the first rows", () => {
+    const rows = whatRows({
+      ...base,
+      query: "",
+      suggestions: [],
+      first: [editRowFor({ ...base.draft, name: "Boulangerie", lineId: null })],
+      current: cadeaux,
+    });
+    expect(rows.map((r) => r.key)).toEqual([
+      "name:boulangerie",
+      `line:${L.cadeaux}`,
+      "none",
+    ]);
+  });
+
+  it("already in the list, it stays in its place; searching, it shows only when it matches", () => {
+    const suggestions = whatSuggestionsFor(data, "expense", "");
+    const keys = whatRows({ ...base, query: "", suggestions }).map(
+      (r) => r.key,
+    );
+    const carrefourPick = editRowFor({
+      ...base.draft,
+      name: "Carrefour",
+      lineId: L.courses,
+    });
+    expect(
+      whatRows({ ...base, query: "", suggestions, current: carrefourPick }).map(
+        (r) => r.key,
+      ),
+    ).toEqual(keys);
+    const searched = whatRows({
+      ...base,
+      query: "boul",
+      suggestions: whatSuggestionsFor(data, "expense", "boul"),
+      current: cadeaux,
+    });
+    expect(searched.map((r) => r.key)).not.toContain(`line:${L.cadeaux}`);
+  });
+});
