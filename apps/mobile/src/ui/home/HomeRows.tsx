@@ -8,9 +8,16 @@
 import { type Group, HOME_COPY, type UnplannedView } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { ActivityAvatar } from "../activity/ActivityAvatar";
+import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { Button } from "../system/Button";
@@ -64,6 +71,22 @@ function Avatar({
   );
 }
 
+/**
+ * A row's name and figures: side by side, the figures under the name from
+ * 130 % (`stacksAt`; 10-accessibility § Text size and zoom), so the name
+ * has the row's width and never breaks mid-word (_Coiffeu/r_ at 200 %).
+ */
+function useRowTop() {
+  const { fontScale } = useWindowDimensions();
+  return stacksAt(fontScale)
+    ? {
+        top: [styles.top, styles.topStacked],
+        name: null,
+        amounts: [styles.amounts, styles.amountsStacked],
+      }
+    : { top: styles.top, name: styles.nameColumn, amounts: styles.amounts };
+}
+
 /** A spending line (Line row, Home variants: monthly, weekly, future). */
 export function LineRow({
   row,
@@ -77,6 +100,7 @@ export function LineRow({
   const theme = useTheme();
   const { view } = row;
   const press = useRowPress();
+  const rowTop = useRowTop();
   const accent = row.group
     ? theme.group(row.group.color).accent
     : theme.colors.primary;
@@ -123,8 +147,8 @@ export function LineRow({
     >
       <Avatar group={row.group} />
       <View style={styles.text}>
-        <View style={styles.top}>
-          <View style={styles.nameColumn}>
+        <View style={rowTop.top}>
+          <View style={rowTop.name}>
             <Text
               style={[
                 textStyle("bodyLarge"),
@@ -139,7 +163,7 @@ export function LineRow({
               </Text>
             ) : null}
           </View>
-          <View style={styles.amounts}>
+          <View style={rowTop.amounts}>
             {trailing}
             {view.plan ? (
               <View style={styles.planRow}>
@@ -219,6 +243,7 @@ export function UpcomingRow({
   const theme = useTheme();
   const { view } = row;
   const press = useRowPress();
+  const rowTop = useRowTop();
   const muted = theme.colors.onSurfaceVariant;
   return (
     <Pressable
@@ -242,11 +267,11 @@ export function UpcomingRow({
     >
       <Avatar group={row.group} ring={view.ring} />
       <View style={styles.text}>
-        <View style={styles.top}>
+        <View style={rowTop.top}>
           <Text
             style={[
               textStyle("bodyLarge"),
-              styles.nameColumn,
+              rowTop.name,
               { color: theme.colors.onSurface },
             ]}
           >
@@ -316,6 +341,7 @@ export function UnplannedRow({
 }) {
   const theme = useTheme();
   const press = useRowPress();
+  const rowTop = useRowTop();
   return (
     <Pressable
       accessible
@@ -329,11 +355,11 @@ export function UnplannedRow({
         <ActivityAvatar avatar={{ kind: "unplanned", emoji: null }} />
       </View>
       <View style={styles.text}>
-        <View style={styles.top}>
+        <View style={rowTop.top}>
           <Text
             style={[
               textStyle("bodyLarge"),
-              styles.nameColumn,
+              rowTop.name,
               { color: theme.colors.onSurface },
             ]}
           >
@@ -404,6 +430,8 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: space[1] },
   top: { flexDirection: "row", alignItems: "flex-start", gap: space[2] },
   nameColumn: { flex: 1 },
+  topStacked: { flexDirection: "column", gap: 0 },
+  amountsStacked: { alignItems: "flex-start" },
   amounts: { alignItems: "flex-end", flexShrink: 0 },
   planRow: { flexDirection: "row", alignItems: "center", gap: space[1] },
   bar: { marginTop: space[1] },

@@ -8,11 +8,15 @@
 // then a 12 € expense dated 3 décembre, added after the close. Axe on each
 // state, screenshots at 375 and 1280, light and dark.
 //
-// The seed has none of novembre's own operations (only its stored close,
-// and the 12 € hors plan dated 3 décembre): reopened, every bill, income
-// and saving of novembre is still to validate, and the done 126,40 € to
-// Voyage is subtracted first (_Déjà mis dans la poche Voyage : 126,40 €_).
+// The close is played on a novembre with none of its own operations (only
+// its stored close, and the 12 € hors plan dated 3 décembre): the seed
+// stores novembre's rows (so a late change recomputes to −12 €), and this
+// file removes them first. Reopened, every bill, income and saving of
+// novembre is then still to validate, and the done 126,40 € to Voyage is
+// subtracted first (_Déjà mis dans la poche Voyage : 126,40 €_).
 import type { Locator, Page } from "@playwright/test";
+import { createDb, sql } from "@pocket/db";
+import { exampleNovembreTransactions } from "@pocket/shared/fixtures/example-world";
 import {
   expect,
   expectAccessible,
@@ -24,6 +28,17 @@ import {
 const NOV = "/close/2026-11";
 
 test.describe.configure({ mode: "serial" });
+
+// The seed's novembre rows out: the scenario below starts from an empty novembre.
+test.beforeAll(async () => {
+  const db = createDb(String(process.env.DATABASE_URL));
+  try {
+    for (const { id } of exampleNovembreTransactions)
+      await db.execute(sql`delete from transactions where id = ${id}`);
+  } finally {
+    await db.$client.end();
+  }
+});
 
 async function settle(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -71,9 +86,18 @@ async function heroCents(page: Page): Promise<number> {
   return match[1] ? -cents : cents;
 }
 
-/** At 375 nothing reaches past the window's edge (the page never scrolls sideways). */
+/**
+ * At 375, and at 188 (375 px at 200 % zoom, 10-accessibility § Text size and
+ * zoom), nothing reaches past the window's edge: the page never scrolls
+ * sideways, and the table doesn't scroll in its own box either.
+ */
 async function expectNoSidewaysScroll(page: Page) {
-  await page.setViewportSize({ width: 375, height: 812 });
+  for (const width of [375, 188]) await expectNoSidewaysScrollAt(page, width);
+  await page.setViewportSize({ width: 1280, height: 900 });
+}
+
+async function expectNoSidewaysScrollAt(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 812 });
   const wide = await page.evaluate(() => {
     const width = document.documentElement.clientWidth;
     return [...document.querySelectorAll("body *")]
@@ -84,8 +108,7 @@ async function expectNoSidewaysScroll(page: Page) {
       })
       .map((el) => `${el.tagName}.${String(el.className).slice(0, 60)}`);
   });
-  expect(wide).toEqual([]);
-  await page.setViewportSize({ width: 1280, height: 900 });
+  expect(wide, `at ${width} px`).toEqual([]);
 }
 
 function snackbar(page: Page): Locator {

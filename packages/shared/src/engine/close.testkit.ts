@@ -7,6 +7,8 @@ import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
 import {
   type ExampleWorld,
+  exampleNovembreElectricite,
+  exampleNovembreTransactions,
   exampleWorld as W,
   exampleIds as X,
 } from "../fixtures/example-world";
@@ -83,72 +85,17 @@ export function potRepay(
   };
 }
 
-const settled = (
-  lineId: Id,
-  type: Transaction["type"],
-  amount: number,
-  date: string,
-  extra: Partial<Transaction> = {},
-) =>
-  tx({
-    lineId,
-    type,
-    amount: amount as Cents,
-    date: date as IsoDate,
-    source: "due",
-    occurrenceMonth: NOV,
-    ...extra,
-  });
-
 /**
- * Novembre's rows (5 nov. → 4 déc.) behind the month-close example: income,
- * bills and savings at plan except Électricité (71,20 €, left out with
- * `electricite: false`: still _à valider_), the spending lines' real figures
- * and six hors plan expenses for 512,05 €. Billets de train (pot-paid, dated
- * 1 December) is already in the world and counts for novembre at 0.
+ * Novembre's rows (5 nov. → 4 déc.) behind the month-close example, the
+ * fixture's `exampleNovembreTransactions` (the dev seed stores the same
+ * rows): Électricité left out with `electricite: false` (still _à valider_).
  */
 export function novembreTransactions(
   opts: { electricite?: boolean } = {},
 ): Transaction[] {
-  const savings = (lineId: Id, potId: Id, amount: number, date: string) =>
-    settled(lineId, "transfer", amount, date, {
-      toAccountId: A.livretA,
-      toPotId: potId,
-    });
-  return [
-    settled(L.salaire, "income", 240000, "2026-11-05"),
-    settled(L.titresRestaurant, "income", 18000, "2026-11-05", {
-      accountId: A.carteTitresRestaurant,
-    }),
-    settled(L.loyer, "expense", 78000, "2026-11-05"),
-    ...(opts.electricite === false
-      ? []
-      : [settled(L.electricite, "expense", 7120, "2026-11-10")]),
-    settled(L.pretAuto, "expense", 21600, "2026-11-10"),
-    settled(L.telephone, "expense", 1599, "2026-11-12"),
-    settled(L.netflix, "expense", 1349, "2026-11-15"),
-    settled(L.pretEtudiant, "expense", 9500, "2026-11-15"),
-    savings(L.voyage, P.voyage, 20000, "2026-11-05"),
-    savings(L.epargneGenerale, P.epargneGenerale, 10000, "2026-11-05"),
-    savings(L.provision, P.provision, 2917, "2026-11-28"),
-    tx({
-      lineId: L.courses,
-      amount: 8000 as Cents,
-      date: "2026-11-08" as IsoDate,
-    }),
-    tx({
-      lineId: L.courses,
-      amount: 6130 as Cents,
-      date: "2026-11-22" as IsoDate,
-    }),
-    tx({ lineId: L.carburant, amount: 7200 as Cents }),
-    tx({ lineId: L.sorties, amount: 4850 as Cents }),
-    tx({ lineId: L.animaux, amount: 3890 as Cents }),
-    tx({ lineId: L.cadeaux, amount: 9000 as Cents }),
-    ...[20000, 12000, 9000, 5000, 3205, 2000].map((amount) =>
-      tx({ amount: amount as Cents, date: "2026-11-25" as IsoDate }),
-    ),
-  ];
+  return exampleNovembreTransactions.filter(
+    (t) => opts.electricite !== false || t.id !== exampleNovembreElectricite,
+  );
 }
 
 /**

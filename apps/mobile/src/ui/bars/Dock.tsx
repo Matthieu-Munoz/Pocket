@@ -39,7 +39,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useAccounts } from "@/data/accounts";
 import { textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { springFor, springLayout } from "../motion";
 import { usePlainTooltip } from "../system/Tooltip";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
@@ -364,7 +364,9 @@ function CountBadge({ label, reduced }: { label: string; reduced: boolean }) {
   return (
     <Animated.View
       key={label}
-      entering={reduced ? FadeIn : ZoomIn.springify()}
+      entering={
+        reduced ? FadeIn : springLayout(ZoomIn, motion.expressive.spatialFast)
+      }
       accessible={false}
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"

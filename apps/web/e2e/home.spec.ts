@@ -4,6 +4,7 @@
 // screenshots of every Phase 3 state.
 import type { Locator, Page } from "@playwright/test";
 import { createDb, sql } from "@pocket/db";
+import { exampleNovembreTransactions } from "@pocket/shared/fixtures/example-world";
 import {
   expect,
   expectAccessible,
@@ -902,7 +903,8 @@ test("before setup: Prépare ton premier mois", async ({ page }) => {
 
 test("a past month not closed yet", async ({ page }) => {
   // The seed closes every month up to novembre: reopen novembre for the shot,
-  // then put the close back and drop what the automatic loop logged into it.
+  // its seeded rows set aside so its bills are still to validate; then put
+  // the close and the rows back and drop what the automatic loop logged.
   const db = createDb(String(process.env.DATABASE_URL));
   const ids = async () =>
     new Set(
@@ -911,7 +913,19 @@ test("a past month not closed yet", async ({ page }) => {
       ),
     );
   const before = await ids();
+  const novembre = exampleNovembreTransactions.map((t) => t.id);
+  const setAside = (aside: boolean) =>
+    Promise.all(
+      novembre.map((id) =>
+        db.execute(
+          aside
+            ? sql`update transactions set deleted_at = now() where id = ${id}`
+            : sql`update transactions set deleted_at = null where id = ${id}`,
+        ),
+      ),
+    );
   try {
+    await setAside(true);
     await db.execute(
       sql`update month_closes set reopened_at = now() where month = '2026-11'`,
     );
@@ -933,6 +947,7 @@ test("a past month not closed yet", async ({ page }) => {
     await db.execute(
       sql`update month_closes set reopened_at = null where month = '2026-11'`,
     );
+    await setAside(false);
     for (const id of await ids()) {
       if (before.has(id)) continue;
       await db.execute(

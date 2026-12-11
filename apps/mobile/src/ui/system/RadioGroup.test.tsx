@@ -5,6 +5,7 @@
 import { motion } from "@pocket/tokens";
 import { describe, expect, it, vi } from "vitest";
 import { render, Text } from "@/test/native-host";
+import { springFor } from "../motion";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -16,7 +17,7 @@ const anim = vi.hoisted(() => ({
 vi.mock("react-native-reanimated", async () => {
   const { View } = await import("@/test/native-host");
   const chain: Record<string, (v?: unknown) => unknown> = {};
-  for (const name of ["springify", "dampingRatio", "stiffness"])
+  for (const name of ["springify", "damping", "stiffness", "mass"])
     chain[name] = (v?: unknown) => {
       anim.calls.push([name, v]);
       return chain;
@@ -77,9 +78,10 @@ describe("RadioGroup card variant", () => {
       motion.standard.spatialDefault.stiffness,
     ]);
     expect(anim.calls).toContainEqual([
-      "dampingRatio",
-      motion.standard.spatialDefault.dampingRatio,
+      "damping",
+      springFor(motion.standard.spatialDefault).damping,
     ]);
+    expect(anim.calls).toContainEqual(["mass", 1]);
   });
 
   it("reduced motion: the content shows at once", () => {

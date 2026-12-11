@@ -288,6 +288,7 @@ Switching destinations uses fade-through, no slide, no haptic ([../06-motion-hap
 - Only on Accueil, Activité and Plan, while they show a month other than the current one. It rises in on `spring.spatial.fast` (fade and 10dp up) and leaves the same way. Tapping it returns to the current month (`SEGMENT_TICK`, content slides with shared axis X).
 - It replaces Home's `today` icon button and the switcher's _Ce mois-ci_ ([Decisions](#decisions), 17, superseded). Web medium+ has no dock: the month row ends with the text button _Revenir à décembre_ instead.
 - [Snackbars](#snackbars) stack above it, or above the dock when it's hidden.
+- Large text (Android): the label's font scale is capped at 1.15, like the dock's selected label, so at 200 % the pill stays about 200dp wide (the spoken label is unchanged). At rest it may cover the bottom of the content above the dock, as floating chrome does; scrolling clears it.
 
 ### Scroll-edge fade
 

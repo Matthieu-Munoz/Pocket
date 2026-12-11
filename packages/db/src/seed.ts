@@ -3,11 +3,15 @@
 //
 // The lines in `exampleWorld.baselineExcludes` (Ordinateur) and everything that
 // points at them are left out, so the dev database reproduces the golden
-// figures (left to spend 785,65 € on 2026-12-10).
+// figures (left to spend 785,65 € on 2026-12-10). Novembre's rows are added
+// to the world's (`exampleNovembreTransactions`), so a write that recomputes
+// novembre carries its late change (−12 €), not the whole month. Dev only:
+// production is never seeded.
 import { fileURLToPath } from "node:url";
 import { type Id, newId } from "@pocket/shared";
 import {
   type ExampleWorld,
+  exampleNovembreTransactions,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { createDb, type Db, sql } from "./index";
@@ -78,9 +82,15 @@ export function baselineWorld(world: ExampleWorld) {
   };
 }
 
+/** The example world as `pnpm db:seed` stores it: with novembre's rows. */
+export const devWorld: ExampleWorld = {
+  ...exampleWorld,
+  transactions: [...exampleWorld.transactions, ...exampleNovembreTransactions],
+};
+
 export async function seedExampleWorld(
   db: Db,
-  world: ExampleWorld = exampleWorld,
+  world: ExampleWorld = devWorld,
 ): Promise<void> {
   const w = baselineWorld(world);
   await db.transaction(async (tx) => {

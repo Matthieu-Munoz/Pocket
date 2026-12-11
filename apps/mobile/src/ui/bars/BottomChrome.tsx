@@ -7,27 +7,18 @@
 // the root stack, above all of this. Add always opens a new expense (B3) and
 // comes after the dock in the focus order.
 
-import { corner, elevation, motion, size, space } from "@pocket/tokens";
+import { size, space } from "@pocket/tokens";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  type EntryAnimationsValues,
-  type ExitAnimationsValues,
-  withSpring,
-} from "react-native-reanimated";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { openAdd } from "../activity/routes";
-import { textStyle } from "../fonts";
-import { springFor } from "../motion";
 import { useSessionStore } from "../session-store";
 import { AddButton } from "../system/AddButton";
 import { haptic } from "../system/haptics";
-import { Icon } from "../system/Icon";
-import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
-import { withOpacity } from "../theme-map";
+import { BackToNowAccessory } from "./BackToNowAccessory";
 import {
   accessoryFor,
   backHandlers,
@@ -46,10 +37,6 @@ import {
 
 /** 09-content § Navigation and titles: the Add button's name. */
 const ADD_LABEL = "Ajouter une dépense";
-/** The accessory's rise: fade and 10dp up (no token; the spec's number). */
-const RISE = 10;
-const SPATIAL_FAST = springFor(motion.expressive.spatialFast);
-const EFFECTS = springFor(motion.expressive.effectsDefault);
 
 const isTab = (name: string): name is TabName =>
   DOCK_TABS.some((t) => t.name === name);
@@ -92,7 +79,7 @@ export function BottomChrome({
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <ScrollEdgeFade />
       {accessory ? (
-        <Accessory
+        <BackToNowAccessory
           label={accessory}
           bottom={accessoryBottom(insets.bottom)}
           onPress={() => {
@@ -145,84 +132,6 @@ function ScrollEdgeFade() {
   );
 }
 
-/**
- * _Revenir à décembre_ (bars spec § Back-to-now accessory): a 40dp tonal
- * pill centred on the screen, rising in on `spring.spatial.fast` (fade and
- * 10dp up) and leaving the same way; under reduced motion, the fade alone.
- */
-function Accessory({
-  label,
-  bottom,
-  onPress,
-}: {
-  label: string;
-  bottom: number;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  const reduced = useReducedMotion();
-  const rise = reduced ? 0 : RISE;
-  const entering = (_v: EntryAnimationsValues) => {
-    "worklet";
-    return {
-      initialValues: { opacity: 0, transform: [{ translateY: rise }] },
-      animations: {
-        opacity: withSpring(1, EFFECTS),
-        transform: [{ translateY: withSpring(0, SPATIAL_FAST) }],
-      },
-    };
-  };
-  const exiting = (_v: ExitAnimationsValues) => {
-    "worklet";
-    return {
-      initialValues: { opacity: 1, transform: [{ translateY: 0 }] },
-      animations: {
-        opacity: withSpring(0, EFFECTS),
-        transform: [{ translateY: withSpring(rise, SPATIAL_FAST) }],
-      },
-    };
-  };
-  return (
-    <Animated.View
-      entering={entering}
-      exiting={exiting}
-      pointerEvents="box-none"
-      style={[styles.accessoryRow, { bottom }]}
-    >
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        // 40dp tall: 4dp more each way makes the 48dp target.
-        hitSlop={(size.touchTarget - size.monthCapsule) / 2}
-        android_ripple={{
-          color: withOpacity(
-            colors.onPrimaryContainer,
-            motion.stateLayer.pressed,
-          ),
-          foreground: true,
-        }}
-        style={[styles.accessory, { backgroundColor: colors.primaryContainer }]}
-      >
-        <Icon
-          name="undo"
-          color={colors.onPrimaryContainer}
-          size={size.iconDense}
-        />
-        <Text
-          numberOfLines={1}
-          style={[
-            textStyle("labelLarge"),
-            { color: colors.onPrimaryContainer },
-          ]}
-        >
-          {label}
-        </Text>
-      </Pressable>
-    </Animated.View>
-  );
-}
-
 const styles = StyleSheet.create({
   fade: {
     position: "absolute",
@@ -233,21 +142,4 @@ const styles = StyleSheet.create({
   },
   dock: { position: "absolute", left: space[4] },
   add: { position: "absolute", right: space[4] },
-  accessoryRow: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    alignItems: "center",
-  },
-  accessory: {
-    height: size.monthCapsule,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space["1half"],
-    paddingStart: space[3],
-    paddingEnd: space[4],
-    borderRadius: corner.full,
-    overflow: "hidden",
-    elevation: elevation.level1,
-  },
 });

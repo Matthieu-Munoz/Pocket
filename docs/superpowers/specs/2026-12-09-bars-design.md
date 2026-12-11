@@ -142,6 +142,7 @@ At 360 dp the dock is 264 dp wide (360 − 2 × 16 − 56 − 8). The selected p
 - It is centred horizontally on the screen, `space.3` (12 dp) above the dock's top edge.
 - It shows only on Accueil, Activité and Plan while they show a month other than the current one. It rises in on `spring.spatial.fast` (fade and 10 dp up) and goes back the same way.
 - Snackbars stack above it, or above the dock when it's hidden.
+- **Large text (Android):** the label's font scale is capped at 1.15, as the dock's is, so at 200 % the pill stays about 200 dp wide; the spoken label is unchanged. At rest it may still cover the bottom of the content above the dock, like any floating bar; scrolling clears it (owner, 11 December 2026, [gaps after round 2](../plans/2026-12-11-owner-test-round-2.md#gaps-closed-after-the-ship-11-december)).
 
 ### Scroll-edge fade
 
