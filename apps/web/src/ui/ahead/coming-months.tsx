@@ -1,3 +1,4 @@
+import { formatMoney } from "@pocket/shared";
 import Link from "next/link";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
@@ -146,8 +147,9 @@ function ProjectionChip({ text, icon }: { text: string; icon: string }) {
 }
 
 /**
- * The margin per month as pencil columns (expanded only): a repeat of the
- * table's _Marge prévue_ row, hidden from screen readers.
+ * The margin per month as pencil columns (expanded only), each with its
+ * value above it, rounded to the euro as in the table (audit H1): a repeat
+ * of the table's _Marge prévue_ row, hidden from screen readers.
  */
 export function MarginStrip({ rows }: { rows: ComingRow[] }) {
   const negative = rows.some((r) => r.margin < 0);
@@ -160,6 +162,9 @@ export function MarginStrip({ rows }: { rows: ComingRow[] }) {
             key={row.month}
             className="flex min-w-0 flex-1 flex-col items-center gap-1"
           >
+            <span className="num-pencil text-amount-caption font-(--pencil-amount-caption-font-weight) whitespace-nowrap text-pencil">
+              {formatMoney(row.margin, { centsMode: "euro" })}
+            </span>
             <div className="relative w-full flex-1">
               {negative ? (
                 <span
@@ -250,60 +255,67 @@ export function AheadTable({
             ))}
           </tr>
         </thead>
-        {sections.map((section) => (
-          <tbody key={section.title ?? "figures"}>
-            {section.title ? (
-              <tr>
-                <th
-                  scope="rowgroup"
-                  colSpan={columns.length + 1}
-                  className="sticky start-0 bg-surface pt-4 pb-1 text-start text-title-small font-medium text-on-surface"
+        {sections.map((section) => {
+          // Under the section's emphasised row (_Marge prévue_, first), the
+          // other rows are its detail, indented (ahead.md § Content
+          // hierarchy, audit H1).
+          const led = section.rows.some((r) => r.emphasis);
+          return (
+            <tbody key={section.title ?? "figures"}>
+              {section.title ? (
+                <tr>
+                  <th
+                    scope="rowgroup"
+                    colSpan={columns.length + 1}
+                    className="sticky start-0 bg-surface pt-4 pb-1 text-start text-title-small font-medium text-on-surface"
+                  >
+                    {section.title}
+                  </th>
+                </tr>
+              ) : null}
+              {section.rows.map((row) => (
+                <tr
+                  key={row.key}
+                  id={row.anchor ?? undefined}
+                  className="scroll-mt-24"
                 >
-                  {section.title}
-                </th>
-              </tr>
-            ) : null}
-            {section.rows.map((row) => (
-              <tr
-                key={row.key}
-                id={row.anchor ?? undefined}
-                className="scroll-mt-24"
-              >
-                <th
-                  scope="row"
-                  className={cx(
-                    "sticky start-0 z-10 max-w-48 truncate bg-surface py-2 pe-4 text-start font-normal",
-                    row.emphasis
-                      ? "text-title-small font-medium text-on-surface"
-                      : "text-on-surface-variant",
-                  )}
-                >
-                  {row.label}
-                </th>
-                {row.cells.map((cell, i) => (
-                  <td
-                    key={columns[i]?.month ?? i}
+                  <th
+                    scope="row"
                     className={cx(
-                      "relative min-w-16 px-2 py-2 text-end whitespace-nowrap num-pencil text-pencil",
+                      "sticky start-0 z-10 max-w-48 truncate bg-surface py-2 pe-4 text-start font-normal",
                       row.emphasis
-                        ? "text-amount-small font-(--pencil-amount-small-font-weight)"
-                        : "text-amount-caption font-(--pencil-amount-caption-font-weight)",
-                      cell.exact && TOOLTIP_TRIGGER,
+                        ? "text-title-small font-medium text-on-surface"
+                        : "text-on-surface-variant",
+                      led && !row.emphasis && "ps-4",
                     )}
                   >
-                    {cell.exact ? (
-                      <>
-                        <span aria-hidden>{cell.text}</span>
-                        <span className="sr-only">{cell.exact}</span>
-                        <PlainTooltip label={cell.exact} />
-                      </>
-                    ) : null}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        ))}
+                    {row.label}
+                  </th>
+                  {row.cells.map((cell, i) => (
+                    <td
+                      key={columns[i]?.month ?? i}
+                      className={cx(
+                        "relative min-w-16 px-2 py-2 text-end whitespace-nowrap num-pencil text-pencil",
+                        row.emphasis
+                          ? "text-amount-small font-(--pencil-amount-small-font-weight)"
+                          : "text-amount-caption font-(--pencil-amount-caption-font-weight)",
+                        cell.exact && TOOLTIP_TRIGGER,
+                      )}
+                    >
+                      {cell.exact ? (
+                        <>
+                          <span aria-hidden>{cell.text}</span>
+                          <span className="sr-only">{cell.exact}</span>
+                          <PlainTooltip label={cell.exact} />
+                        </>
+                      ) : null}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          );
+        })}
       </table>
     </div>
   );
