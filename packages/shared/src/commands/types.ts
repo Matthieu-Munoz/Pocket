@@ -1,0 +1,291 @@
+// Commands: every write, as data (local-first plan, Task K1; design §5.3).
+// Orchestrator-owned: a lane that needs a new command asks.
+//
+// One variant per write the web services expose today (the write routes of
+// `apiRoutes` and the phone's sync kinds), named `${area}.${verb}`, plus two
+// the store runs itself (`automatic.materialize`, `legacy.import`). Each
+// variant carries the route's path parameters and, as `body`, the route's
+// existing request schema. A command is pure: `run(state, command, ctx)`
+// reads only `state` and `ctx` (never the clock, randomness or the network)
+// and returns the records to write; the store stamps, seals and persists
+// them in one transaction.
+import { z } from "zod";
+import type {
+  AccountCorrectResponse,
+  BeforePocketResponse,
+  CloseResponse,
+  DueSkipResponse,
+  DueValidateResponse,
+  ErrorCode,
+  InstalmentResponse,
+  PendingTransferResponse,
+  PlanMoveResponse,
+  ReopenResponse,
+  SetAsideResponse,
+  SettingsResponse,
+  SetupState,
+  StartDayResponse,
+  TransactionResponse,
+  TransferDoneResponse,
+} from "../api";
+import { accountCorrectRequestSchema } from "../api/accounts";
+import { checkInDoneRequestSchema } from "../api/checkin";
+import { closeRequestSchema } from "../api/close";
+import { exportJsonSchema } from "../api/export";
+import { instalmentRequestSchema, setAsideRequestSchema } from "../api/lines";
+import {
+  dueSkipRequestSchema,
+  dueValidateRequestSchema,
+  planMoveRequestSchema,
+} from "../api/months";
+import { startDayRequestSchema } from "../api/settings";
+import { beforePocketRequestSchema, setupPatchSchema } from "../api/setup";
+import {
+  type Account,
+  accountCreateSchema,
+  accountPatchSchema,
+} from "../domain/accounts";
+import {
+  type Group,
+  groupCreateSchema,
+  groupPatchSchema,
+} from "../domain/groups";
+import type { CheckIn } from "../domain/habits";
+import {
+  type Line,
+  type LineOverride,
+  lineCreateSchema,
+  lineOverridePutSchema,
+  linePatchSchema,
+} from "../domain/lines";
+import { type Pot, potCreateSchema, potPatchSchema } from "../domain/pots";
+import {
+  type Id,
+  type IsoDate,
+  idSchema,
+  type MonthKey,
+  monthKeySchema,
+} from "../domain/primitives";
+import { settingsPatchSchema } from "../domain/settings";
+import { transactionUpsertSchema } from "../domain/transactions";
+import {
+  pendingTransferDoneSchema,
+  pendingTransferPatchSchema,
+} from "../domain/transfers";
+import type { DataOf } from "../local/records";
+import type { IsoDateTime, LocalState, RecordKind } from "../local/types";
+
+const command = <T extends string, S extends z.ZodRawShape>(
+  type: T,
+  shape: S,
+) => z.object({ type: z.literal(type), ...shape });
+
+const id = { id: idSchema };
+
+/** Every command, parsed by the store before it runs (a failure is `invalid`). */
+export const commandSchema = z.discriminatedUnion("type", [
+  // settings, setup (settings.ts, start-day.ts, setup.ts; before-pocket.ts)
+  command("settings.patch", { body: settingsPatchSchema }),
+  command("settings.startDay", { body: startDayRequestSchema }),
+  command("setup.patch", { body: setupPatchSchema }),
+  command("beforePocket.set", { body: beforePocketRequestSchema }),
+
+  // accounts (accounts.ts; correct.ts)
+  command("account.create", { body: accountCreateSchema }),
+  command("account.patch", { ...id, body: accountPatchSchema }),
+  command("account.archive", id),
+  command("account.unarchive", id),
+  command("account.correct", { ...id, body: accountCorrectRequestSchema }),
+
+  // pots (pots.ts)
+  command("pot.create", { body: potCreateSchema }),
+  command("pot.patch", { ...id, body: potPatchSchema }),
+  command("pot.archive", id),
+  command("pot.unarchive", id),
+
+  // groups (groups.ts)
+  command("group.create", { body: groupCreateSchema }),
+  command("group.patch", { ...id, body: groupPatchSchema }),
+  command("group.archive", id),
+  command("group.unarchive", id),
+  command("group.delete", id),
+
+  // lines and month overrides (lines.ts, overrides.ts, instalment.ts, set-aside.ts)
+  command("line.create", { body: lineCreateSchema }),
+  command("line.patch", { ...id, body: linePatchSchema }),
+  command("line.delete", id),
+  command("line.archive", id),
+  command("line.unarchive", id),
+  command("lineOverride.put", {
+    lineId: idSchema,
+    month: monthKeySchema,
+    body: lineOverridePutSchema,
+  }),
+  command("lineOverride.delete", { lineId: idSchema, month: monthKeySchema }),
+  command("instalment.create", { body: instalmentRequestSchema }),
+  command("setAside.create", { body: setAsideRequestSchema }),
+
+  // transactions (transactions.ts), due items (due.ts), move money (move.ts)
+  command("transaction.upsert", { ...id, body: transactionUpsertSchema }),
+  command("transaction.delete", id),
+  command("transaction.restore", id),
+  command("due.validate", { body: dueValidateRequestSchema }),
+  command("due.skip", { body: dueSkipRequestSchema }),
+  command("plan.move", { body: planMoveRequestSchema }),
+
+  // pending transfers (transfers.ts)
+  command("transfer.done", { ...id, body: pendingTransferDoneSchema }),
+  command("transfer.update", { ...id, body: pendingTransferPatchSchema }),
+  command("transfer.delete", id),
+  command("transfer.restore", id),
+
+  // close (close.ts)
+  command("month.close", { month: monthKeySchema, body: closeRequestSchema }),
+  command("month.reopen", { month: monthKeySchema }),
+
+  // check-in (checkin.ts)
+  command("checkIn.done", { body: checkInDoneRequestSchema }),
+
+  // run by the store, not a screen (automatic.ts, import.ts)
+  /** `ensureAutomaticLogged`'s successor: at launch, on foreground, after each pull. */
+  command("automatic.materialize", {}),
+  /** The first-run migration: the legacy server's `export.json` as records, ids kept. */
+  command("legacy.import", { body: exportJsonSchema }),
+]);
+
+/** A command as the store runs it (defaults applied). */
+export type Command = z.output<typeof commandSchema>;
+/** A command as a screen builds it (defaults optional). */
+export type CommandInput = z.input<typeof commandSchema>;
+export type CommandType = Command["type"];
+export type CommandOf<T extends CommandType> = Extract<Command, { type: T }>;
+
+export const COMMAND_TYPES = commandSchema.options.map(
+  (o) => o.shape.type.value,
+) as readonly CommandType[];
+
+/** `{ ok: true }`, as the routes that only acknowledge. */
+export type Ok = { ok: true };
+
+/** What each command returns: the matching route's response. */
+export type CommandResults = {
+  "settings.patch": SettingsResponse;
+  "settings.startDay": StartDayResponse;
+  "setup.patch": SetupState;
+  "beforePocket.set": BeforePocketResponse;
+  "account.create": Account;
+  "account.patch": Account;
+  "account.archive": Account;
+  "account.unarchive": Account;
+  "account.correct": AccountCorrectResponse;
+  "pot.create": Pot;
+  "pot.patch": Pot;
+  "pot.archive": Pot;
+  "pot.unarchive": Pot;
+  "group.create": Group;
+  "group.patch": Group;
+  "group.archive": Group;
+  "group.unarchive": Group;
+  "group.delete": Ok;
+  "line.create": Line;
+  "line.patch": Line;
+  "line.delete": Ok;
+  "line.archive": Line;
+  "line.unarchive": Line;
+  "lineOverride.put": LineOverride;
+  "lineOverride.delete": Ok;
+  "instalment.create": InstalmentResponse;
+  "setAside.create": SetAsideResponse;
+  "transaction.upsert": TransactionResponse;
+  "transaction.delete": TransactionResponse;
+  "transaction.restore": TransactionResponse;
+  "due.validate": DueValidateResponse;
+  "due.skip": DueSkipResponse;
+  "plan.move": PlanMoveResponse;
+  "transfer.done": TransferDoneResponse;
+  "transfer.update": PendingTransferResponse;
+  "transfer.delete": PendingTransferResponse;
+  "transfer.restore": PendingTransferResponse;
+  "month.close": CloseResponse;
+  "month.reopen": ReopenResponse;
+  "checkIn.done": CheckIn;
+  /** How many automatic entries it wrote (0: nothing due). */
+  "automatic.materialize": { logged: number };
+  /** How many records the import wrote. */
+  "legacy.import": { records: number };
+};
+// Every command has a result, and nothing else does.
+type _ResultsCover = [CommandType] extends [keyof CommandResults]
+  ? [keyof CommandResults] extends [CommandType]
+    ? true
+    : never
+  : never;
+const _resultsCover: _ResultsCover = true;
+void _resultsCover;
+
+export type ResultOf<T extends CommandType> = CommandResults[T];
+
+/**
+ * What a command may read besides the state. `newId` is the only source of a
+ * new random id (UUID v7 on a device, a counter in tests), so a command stays
+ * pure and a test replays it exactly; natural keys use `idFor`.
+ */
+export type CommandContext = {
+  /** Today in Europe/Paris. */
+  today: IsoDate;
+  now: IsoDateTime;
+  deviceId: Id;
+  newId: () => Id;
+};
+
+/**
+ * One record to write, distributive over its kind.
+ *
+ * - `data`: the whole new row (the store parses it with its kind's schema);
+ *   null writes a tombstone, which keeps the record's last data until the
+ *   30-day wipe (a soft delete: restore writes the row again).
+ * - `deletedAt`: a tombstone that carries its own data and deletion time:
+ *   only for a row already soft-deleted elsewhere (the legacy import).
+ * - `zeroClock`: stamped `hlcZero(deviceId)` instead of the next clock, so
+ *   any real write beats it (automatic materialization, design §5.3).
+ */
+export type RecordWrite<K extends RecordKind = RecordKind> =
+  K extends RecordKind
+    ? {
+        kind: K;
+        id: Id;
+        data: DataOf<K> | null;
+        deletedAt?: IsoDateTime;
+        zeroClock?: true;
+      }
+    : never;
+
+/** Something the screen tells the person after a write or a merge. */
+export type Note =
+  /** The transaction's line was deleted (here or, after a merge, elsewhere): it reads as _Hors plan_. */
+  | { code: "lineGone"; transactionId: Id }
+  /** The write landed in a closed month: a late change, carried into the first open month. */
+  | { code: "closedMonth"; month: MonthKey }
+  /** _Modifiée ailleurs, puis remplacée par cette version._ (added by the store after a superseded push). */
+  | { code: "conflict"; kind: RecordKind; id: Id };
+
+/** The refusals a command can answer, with the services' French messages. */
+export type CommandErrorCode = "invalid" | "not_found" | "conflict";
+const _errorCodes: CommandErrorCode extends ErrorCode ? true : never = true;
+void _errorCodes;
+
+export type CommandOutcome<R> =
+  | { writes: RecordWrite[]; result: R; notes: Note[] }
+  | { error: CommandErrorCode; message: string };
+
+/** One command's rule. */
+export type CommandHandler<T extends CommandType> = (
+  state: LocalState,
+  command: CommandOf<T>,
+  ctx: CommandContext,
+) => CommandOutcome<ResultOf<T>>;
+
+/** A file's rules, one per command it owns. */
+export type CommandHandlers<T extends CommandType> = {
+  [K in T]: CommandHandler<K>;
+};
