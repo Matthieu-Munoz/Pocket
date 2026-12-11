@@ -28,6 +28,7 @@ import {
   potAfterText,
   remainingDueText,
   reopenTitle,
+  spentSpoken,
   stepSpoken,
   stepText,
   unsentNote,
@@ -258,6 +259,23 @@ describe("closeLinesView (step 2 and the summary)", () => {
     expect(plain(row("Cadeaux")?.spoken)).toBe(
       "Cadeaux, 90 euros dépensés, 120 euros prévus, 30 euros reportés sur décembre.",
     );
+  });
+
+  it("says what a line spent with the participle agreeing: rien dépensé, 1 euro dépensé, 2 euros dépensés", () => {
+    expect(spentSpoken(0)).toBe("rien dépensé");
+    expect(plain(spentSpoken(100))).toBe("1 euro dépensé");
+    expect(plain(spentSpoken(1))).toBe("1 centime dépensé");
+    expect(plain(spentSpoken(50))).toBe("50 centimes dépensés");
+    expect(plain(spentSpoken(150))).toBe("1 euro 50 dépensés");
+    expect(plain(spentSpoken(200))).toBe("2 euros dépensés");
+    expect(plain(spentSpoken(14130))).toBe("141 euros 30 dépensés");
+  });
+
+  it("a line with nothing spent says _rien dépensé_ once, never _0 euro dépensés_", () => {
+    const rows = view().sections.flatMap((s) => s.rows);
+    const coiffeur = rows.find((r) => r.name === "Coiffeur");
+    expect(plain(coiffeur?.spoken)).toMatch(/^Coiffeur, rien dépensé, \d+ euros prévus\.$/);
+    expect(plain(coiffeur?.spoken)).not.toContain("0 euro");
   });
 
   it("lines neither planned nor spent in the month don't show; the first month carries its note", () => {

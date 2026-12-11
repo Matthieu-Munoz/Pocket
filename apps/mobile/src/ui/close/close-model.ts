@@ -312,6 +312,21 @@ function difference(
   };
 }
 
+/**
+ * What a line spent, spoken (09-content § Month close): _rien dépensé_ for
+ * nothing, the participle agreeing with the amount as French does (singular
+ * under 2: _1 euro dépensé_, _1 centime dépensé_; plural from 2, and with
+ * cents after the euros: _1 euro 50 dépensés_, _141 euros 30 dépensés_).
+ */
+export function spentSpoken(cents: number): string {
+  if (cents === 0) return "rien dépensé";
+  const abs = Math.abs(cents);
+  const euros = Math.floor(abs / 100);
+  const rest = abs % 100;
+  const plural = euros === 0 ? rest > 1 : euros > 1 || rest > 0;
+  return `${spokenMoney(cents)} ${plural ? "dépensés" : "dépensé"}`;
+}
+
 /** Step 2's content, and the closed summary's: kinds, lines and hors plan. */
 export function closeLinesView(
   snapshot: MonthSnapshot,
@@ -327,7 +342,13 @@ export function closeLinesView(
         const line = lineById.get(r.lineId);
         if (!line) return [];
         const diff = difference(r, snapshot.month);
-        const verb = kind === "income" ? "" : " dépensés";
+        const real =
+          kind === "income" ? spokenMoney(r.actual) : spentSpoken(r.actual);
+        // _rien dépensé_ already says it: no _Rien dépensé_ again after.
+        const said =
+          kind !== "income" && r.actual === 0 && diff.spoken === C.nothingSpent
+            ? ""
+            : `, ${diff.spoken}`;
         return [
           {
             lineId: r.lineId,
@@ -340,7 +361,7 @@ export function closeLinesView(
             carry: diff.carry,
             collapsed:
               kind !== "spending" && !line.rollover && r.actual === r.planned,
-            spoken: `${line.name}, ${spokenMoney(r.actual)}${verb}, ${spokenMoney(r.planned, { planned: true })}, ${diff.spoken}.`,
+            spoken: `${line.name}, ${real}, ${spokenMoney(r.planned, { planned: true })}${said}.`,
           },
         ];
       });
