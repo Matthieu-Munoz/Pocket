@@ -183,12 +183,17 @@ export function stepSpoken(
   return `${stepText(index, total)} : ${C.steps[step]}`;
 }
 
-/** _Les [n] éléments restants ne seront pas comptés._ (singular from its plural). */
+/** _Les [n] éléments restants ne seront pas comptés._; one: _Le dernier élément restant ne sera pas compté._ */
 export function remainingDueText(n: number): string | null {
   if (n === 0) return null;
   return n === 1
-    ? "L’élément restant ne sera pas compté."
+    ? "Le dernier élément restant ne sera pas compté."
     : `Les ${n} éléments restants ne seront pas comptés.`;
+}
+
+/** The summary's overflow: _Plus d’actions pour novembre_ (09-content § Accessibility labels). */
+export function moreActionsLabel(month: MonthKey): string {
+  return `Plus d’actions pour ${monthOnly(month)}`;
 }
 
 /**
@@ -203,6 +208,34 @@ export function unsentText(status: {
 }): string | null {
   const n = status.queued + status.failed;
   return n > 0 ? queuedAtCloseText(n) : null;
+}
+
+export type UnsentNote = {
+  text: string;
+  /**
+   * _Réessayer_ when one of the waiting ops failed (wave 5d, decision 2):
+   * the close never waits on something out of sight. It retries as the sync
+   * sheet does: the failed rows, then the rest of the queue.
+   */
+  retry: { label: string; failedIds: Id[] } | null;
+};
+
+/** Step 2's note (and the last step's, under the waiting button). */
+export function unsentNote(
+  status: { queued: number; failed: number },
+  delivery: Record<Id, "sent" | "queued" | "failed"> | undefined,
+): UnsentNote | null {
+  const text = unsentText(status);
+  if (text === null) return null;
+  const states = delivery ?? {};
+  const failedIds = (Object.keys(states) as Id[]).filter(
+    (id) => states[id] === "failed",
+  );
+  const failed = status.failed > 0 || failedIds.length > 0;
+  return {
+    text,
+    retry: failed ? { label: C.retry, failedIds } : null,
+  };
 }
 
 // ---- step 2: the lines ----
@@ -559,9 +592,19 @@ function closedChoiceText(
   // Nothing moved this time: the transfer already done was the whole leftover.
   if (own.length === 0 && chosen === 0 && sentBefore > 0)
     return `Déjà mis dans la poche ${pot.name} : ${formatMoney(sentBefore, ALWAYS)}`;
+  // A pot that held less than the deficit: it covered what it had and the
+  // rest was kept for next month (a negative `leftover` carry).
+  const ownCover = own.filter((p) => p.kind === "coverFromPot");
+  const rest = ctx.carried
+    .filter((c) => c.reason === "leftover" && c.fromMonth === month)
+    .reduce((s, c) => s + c.amount, 0);
+  if (ownCover.length > 0 && rest < 0) {
+    const coveredAmount = ownCover.reduce((s, p) => s + p.amount, 0);
+    return partialCoverText(pot.name, coveredAmount, -rest, month);
+  }
   const covered =
     own.length > 0
-      ? own.some((p) => p.kind === "coverFromPot")
+      ? ownCover.length > 0
       : chosen < 0 || (chosen === 0 && sentBefore < 0);
   // 09-content has no summary form for a cover: the hero's status.
   return covered

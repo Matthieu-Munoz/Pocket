@@ -76,6 +76,7 @@ vi.mock("expo-router", () => ({
     push: vi.fn(),
     replace: vi.fn(),
     back: vi.fn(),
+    navigate: vi.fn(),
     canGoBack: () => true,
   },
 }));
@@ -86,6 +87,7 @@ vi.mock("@/data/local", () => ({
 vi.mock("@/data/mutations", () => ({
   closeMonth: vi.fn(),
   reopenMonth: vi.fn(),
+  retryFailed: vi.fn(() => Promise.resolve()),
   skipDue: vi.fn(),
   undoSkip: vi.fn(),
   validateDue: vi.fn(),
@@ -94,6 +96,7 @@ vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
 vi.mock("@/data/sync", () => ({
   useSyncStatus: () => local.sync,
   syncNow: vi.fn(() => Promise.resolve()),
+  retrySync: vi.fn(() => Promise.resolve()),
 }));
 vi.mock("../plan/useOnline", () => ({ useOnline: () => local.online }));
 vi.mock("../system/snackbar", () => ({
@@ -173,18 +176,27 @@ vi.mock("../system/RadioGroup", async () => {
       legend: string;
       value: string | null;
       errorText: string | null;
+      variant?: string;
       options: {
         value: string;
         label: string;
         description: string;
         disabled?: boolean;
+        content?: ReactNode;
       }[];
     }) => (
-      <View testID="radio-group" accessibilityLabel={p.legend} value={p.value}>
+      <View
+        testID="radio-group"
+        accessibilityLabel={p.legend}
+        value={p.value}
+        variant={p.variant}
+      >
         {p.options.map((o) => (
           <View key={o.value} testID={`radio-${o.value}`} disabled={o.disabled}>
             <Text>{o.label}</Text>
             <Text>{o.description}</Text>
+            {/* A card's content shows inside it once chosen. */}
+            {p.value === o.value ? o.content : null}
           </View>
         ))}
         {p.errorText ? <Text testID="radio-error">{p.errorText}</Text> : null}
@@ -343,11 +355,21 @@ describe("the route's states", () => {
     expect(hasText(tree, "Hors plan")).toBe(true);
     expect(hasText(tree, "30 € reportés sur décembre")).toBe(true);
     expect(byId(tree, "icon-button")?.props.accessibilityLabel).toBe(
-      "Plus d’options",
+      "Plus d’actions pour novembre",
     );
     // Read-only: no step button.
     expect(byId(tree, "close-submit")).toBeUndefined();
     expect(byId(tree, "close-continue")).toBeUndefined();
+  });
+
+  it("_Modifié après clôture_ opens Activity on _Ajoutée après clôture_ (decision 1)", async () => {
+    const tree = screen(seed(), NOV);
+    const late = byId(tree, "close-late-change");
+    expect(late?.props.accessibilityRole).toBe("button");
+    const open = late?.props.onPress as () => void;
+    open();
+    const { router } = await import("expo-router");
+    expect(router.navigate).toHaveBeenCalledWith("/activity");
   });
 
   it("the summary's tappable rows draw the pressed state layer like the app's other rows", () => {
@@ -434,7 +456,7 @@ describe("the route's states", () => {
     expect(hasText(tree, "Valider")).toBe(true);
     expect(plain(byId(tree, "close-remaining")?.text ?? "")).toBe(
       n === 1
-        ? "L’élément restant ne sera pas compté."
+        ? "Le dernier élément restant ne sera pas compté."
         : `Les ${n} éléments restants ne seront pas comptés.`,
     );
   });
@@ -456,6 +478,36 @@ describe("the route's states", () => {
     expect(plain(byId(tree, "close-unsent")?.text ?? "")).toBe(
       "2 opérations pas encore envoyées seront comptées à l’envoi.",
     );
+    local.sync = { state: "idle", queued: 0, failed: 0 };
+  });
+
+  it("queued only: no _Réessayer_ (the queue goes by itself)", () => {
+    local.sync = { state: "sending", queued: 2, failed: 0 };
+    const data = reopened(NOV);
+    const tree = render(
+      <CloseStateView state={linesFirst(data)} data={data} param={NOV} />,
+    );
+    expect(byId(tree, "close-unsent-retry")).toBeUndefined();
+    local.sync = { state: "idle", queued: 0, failed: 0 };
+  });
+
+  it("a failed op waiting: the note's _Réessayer_ retries it, as the sync sheet does (decision 2)", async () => {
+    local.sync = { state: "failed", queued: 0, failed: 1 };
+    const data = reopened(NOV);
+    const failedId = data.transactions[0]?.id as Id;
+    data.delivery = { [failedId]: "failed" };
+    const tree = render(
+      <CloseStateView state={linesFirst(data)} data={data} param={NOV} />,
+    );
+    const retry = byId(tree, "close-unsent-retry");
+    expect(retry).toBeDefined();
+    expect(hasText(tree, "Réessayer")).toBe(true);
+    const again = retry?.props.onPress as () => void;
+    again();
+    await new Promise((r) => setTimeout(r, 0));
+    const sync = await import("@/data/sync");
+    expect(mutations.retryFailed).toHaveBeenCalledWith(failedId);
+    expect(sync.retrySync).toHaveBeenCalled();
     local.sync = { state: "idle", queued: 0, failed: 0 };
   });
 
@@ -558,7 +610,15 @@ describe("step 3: Reste du mois", () => {
       .filter((n) => String(n.props.testID).startsWith("radio-"))
       .map((n) => n.props.testID);
     expect(labels).toEqual(["radio-group", "radio-pot", "radio-carry"]);
-    expect(byId(tree, "pot-select")?.props.value).toBe("p");
+    // Outlined cards, the pot select inside the chosen one (month-close.md step 3).
+    expect(byId(tree, "radio-group")?.props.variant).toBe("card");
+    const select = byId(tree, "pot-select");
+    const potCard = byId(tree, "radio-pot");
+    const carryCard = byId(tree, "radio-carry");
+    expect(select?.props.value).toBe("p");
+    const inside = (n?: { id: number }) => n?.id ?? -1;
+    expect(inside(select) > inside(potCard)).toBe(true);
+    expect(inside(select) < inside(carryCard)).toBe(true);
     expect(plain(byId(tree, "leftover-pot-note")?.text ?? "")).toBe(
       "Voyage : 1 800,00 € sur 3 000 €",
     );

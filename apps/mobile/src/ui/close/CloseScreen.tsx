@@ -17,13 +17,14 @@ import {
   type IsoDate,
   type MonthKey,
 } from "@pocket/shared";
-import { size, space } from "@pocket/tokens";
+import { motion, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
   BackHandler,
+  Pressable,
   type ScrollViewInstance,
   StyleSheet,
   Text,
@@ -36,13 +37,15 @@ import { useLocalData } from "@/data/local";
 import {
   closeMonth,
   reopenMonth,
+  retryFailed,
   skipDue,
   undoSkip,
   validateDue,
 } from "@/data/mutations";
-import { syncNow, useSyncStatus } from "@/data/sync";
+import { retrySync, syncNow, useSyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
+import { openAfterClose } from "../activity/routes";
 import { potLookup } from "../add/pot-payment";
 import { amountTextStyle, textStyle } from "../fonts";
 import { UpcomingRow } from "../home/HomeRows";
@@ -67,6 +70,7 @@ import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
 import {
   CloseBarTitle,
   LeftoverChoice,
@@ -76,6 +80,7 @@ import {
 import {
   closedSummaryActions,
   leavingOnce,
+  retryUnsent,
   runCloseRequest,
 } from "./close-actions";
 import {
@@ -91,12 +96,13 @@ import {
   coverNote,
   type LeftoverView,
   leftoverView,
+  moreActionsLabel,
   potAfterText,
   remainingDueText,
   reopenTitle,
   stepSpoken,
   stepText,
-  unsentText,
+  unsentNote,
 } from "./close-model";
 import { CLOSE_SCREEN_COPY as C } from "./copy";
 
@@ -272,8 +278,19 @@ function CloseFlow({
 
   // Ops still unsent: sent now so the figures are final; until they are,
   // step 2 says so and the final button waits (patterns.md § Month close).
+  // A failed one adds _Réessayer_ to the note (wave 5d, decision 2).
   const sync = useSyncStatus();
-  const unsent = unsentText(sync);
+  const note = unsentNote(sync, data.delivery);
+  const unsent = note?.text ?? null;
+  const retry = note?.retry
+    ? {
+        label: note.retry.label,
+        onPress: () => {
+          const ids = note.retry?.failedIds ?? [];
+          settle(retryUnsent(ids, { retryFailed, retrySync }));
+        },
+      }
+    : null;
   useEffect(() => {
     if (online) void syncNow();
   }, [online]);
@@ -428,7 +445,7 @@ function CloseFlow({
             ) : step === "lines" ? (
               <>
                 <StepHeading title={C.steps.lines} body={lines.range} small />
-                {unsent ? <UnsentNote text={unsent} /> : null}
+                {unsent ? <UnsentNote text={unsent} retry={retry} /> : null}
                 <LinesContent
                   view={lines}
                   expanded={expanded}
@@ -462,6 +479,7 @@ function CloseFlow({
           closing={closing || done}
           remaining={step === "due" ? remaining : null}
           unsent={unsent}
+          retry={retry}
           onContinue={() => go(index + 1)}
           onClose={runClose}
         />
@@ -510,17 +528,34 @@ function StepHeading({
   );
 }
 
-/** Step 2's _[n] opérations pas encore envoyées seront comptées à l’envoi._ */
-function UnsentNote({ text }: { text: string }) {
+type RetryAction = { label: string; onPress: () => void } | null;
+
+/**
+ * Step 2's _[n] opérations pas encore envoyées seront comptées à l’envoi._,
+ * with _Réessayer_ when one of them failed (the sync sheet's action).
+ */
+function UnsentNote({ text, retry }: { text: string; retry: RetryAction }) {
   const { colors } = useTheme();
   return (
-    <Text
-      accessibilityLiveRegion="polite"
-      style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
-      testID="close-unsent"
-    >
-      {text}
-    </Text>
+    <View style={styles.unsent}>
+      <Text
+        accessibilityLiveRegion="polite"
+        style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
+        testID="close-unsent"
+      >
+        {text}
+      </Text>
+      {retry ? (
+        <View style={styles.unsentRetry}>
+          <Button
+            variant="text"
+            label={retry.label}
+            onPress={retry.onPress}
+            testID="close-unsent-retry"
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -670,6 +705,7 @@ export function CloseStepBar({
   closing,
   remaining,
   unsent = null,
+  retry = null,
   onContinue,
   onClose,
 }: {
@@ -680,6 +716,8 @@ export function CloseStepBar({
   remaining: string | null;
   /** _[n] opérations pas encore envoyées…_, or null when none are. */
   unsent?: string | null;
+  /** _Réessayer_ under the waiting button when one of them failed. */
+  retry?: RetryAction;
   onContinue: () => void;
   onClose: () => void;
 }) {
@@ -722,6 +760,14 @@ export function CloseStepBar({
         >
           {note}
         </Text>
+      ) : null}
+      {last && online && unsent !== null && retry ? (
+        <Button
+          variant="text"
+          label={retry.label}
+          onPress={retry.onPress}
+          testID="close-bar-retry"
+        />
       ) : null}
     </BottomBar>
   );
@@ -784,14 +830,26 @@ function ClosedSummary({
         actions={
           <IconButton
             icon="more_vert"
-            label={C.moreActions}
+            label={moreActionsLabel(close.month)}
             onPress={() => setMenu(true)}
           />
         }
       >
         <ScreenScrollView contentContainerStyle={styles.content}>
           {view.lateChange ? (
-            <View style={styles.late} testID="close-late-change">
+            // Opens Activity on _Ajoutée après clôture_ (decision 1).
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => openAfterClose(close)}
+              android_ripple={{
+                color: withOpacity(
+                  theme.colors.onSurface,
+                  motion.stateLayer.pressed,
+                ),
+              }}
+              style={styles.late}
+              testID="close-late-change"
+            >
               <Icon
                 name="edit_calendar"
                 size={size.iconInline}
@@ -805,7 +863,7 @@ function ClosedSummary({
               >
                 {view.lateChange}
               </Text>
-            </View>
+            </Pressable>
           ) : null}
           <View
             accessible
@@ -936,7 +994,14 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   leftover: { gap: space[1], paddingTop: space[2] },
-  late: { flexDirection: "row", alignItems: "center", gap: space[1] },
+  late: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[1],
+    minHeight: size.touchTarget,
+  },
+  unsent: { gap: space[1] },
+  unsentRetry: { alignItems: "flex-start" },
   summaryLeftover: { gap: space[1] },
   summaryRow: { flexDirection: "row", alignItems: "baseline", gap: space[2] },
   dialogHost: { position: "absolute", width: 1, height: 1 },

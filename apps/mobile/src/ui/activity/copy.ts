@@ -90,6 +90,8 @@ export const ACTIVITY_COPY = {
   loggedItself: "Enregistrée toute seule le",
   /** _Ajoutée le [date] à [heure]_. */
   addedOn: "Ajoutée le",
+  /** The filter a closed month's _Modifié après clôture_ opens (wave 5d). */
+  addedAfterClose: "Ajoutée après clôture",
   // § Errors
   sectionFailed: "Impossible de charger cette partie.",
 } as const;

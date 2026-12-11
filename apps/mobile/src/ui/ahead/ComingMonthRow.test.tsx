@@ -29,12 +29,38 @@ vi.mock("../system/Icon", async () => {
     Icon: ({ name }: { name: string }) => <View testID={`icon-${name}`} />,
   };
 });
+// Reanimated as plain values: a spring lands at once, a delay is recorded.
+const anim = vi.hoisted(() => ({
+  reduced: false,
+  delays: [] as number[],
+  springs: 0,
+}));
+vi.mock("react-native-reanimated", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    default: { View },
+    useSharedValue: (value: unknown) => ({ value }),
+    useAnimatedStyle: (fn: () => unknown) => fn(),
+    useReducedMotion: () => anim.reduced,
+    withSpring: (value: unknown) => {
+      anim.springs++;
+      return value;
+    },
+    withDelay: (ms: number, value: unknown) => {
+      anim.delays.push(ms);
+      return value;
+    },
+  };
+});
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
 
 const { ComingMonthRow } = await import("./ComingMonthRow");
+const { barFillStyle, barGrowDelay, barGrowStyle, barTarget } = await import(
+  "./ahead-model"
+);
 const { themeFor, withOpacity } = await import("../theme-map");
 const theme = themeFor("light");
 
@@ -45,8 +71,6 @@ const JAN: ComingMonthRowView = {
   income: 258000,
   expenses: 199765,
   marginText: "582,35 €",
-  incomeText: "Revenus 2 580 €",
-  expensesText: "Dépenses prévues 1 997,65 €",
   bar: { start: 0, width: 0.74, zero: null },
   chips: [],
   more: 0,
@@ -55,8 +79,8 @@ const JAN: ComingMonthRowView = {
     "Janvier 2027, marge prévue 582 euros 35, revenus 2580 euros prévus, dépenses prévues 1997 euros 65.",
 };
 
-const show = (row: ComingMonthRowView, onOpen = vi.fn()) =>
-  render(<ComingMonthRow row={row} onOpen={onOpen} />);
+const show = (row: ComingMonthRowView, onOpen = vi.fn(), index = 0) =>
+  render(<ComingMonthRow row={row} index={index} onOpen={onOpen} />);
 
 const byTestId = (tree: Tree, id: string): HostNode | undefined =>
   tree.nodes.find((n) => n.props.testID === id);
@@ -114,6 +138,70 @@ describe("Coming month row", () => {
     const bar = byTestId(tree, "coming-bar");
     expect(bar?.props.importantForAccessibility).toBe("no-hide-descendants");
     expect(bar?.style.backgroundColor).toBeUndefined();
+  });
+
+  it("the fill sits at its value and clips the bar, hidden until measured (ahead.md § Motion)", () => {
+    anim.reduced = false;
+    const tree = show(JAN, vi.fn(), 3);
+    const fill = byTestId(tree, "coming-bar-fill");
+    expect(fill?.style.left).toBe("0%");
+    expect(fill?.style.width).toBe("74%");
+    expect(fill?.style.overflow).toBe("hidden");
+    expect(byTestId(tree, "coming-bar-grow")?.style.opacity).toBe(0);
+  });
+
+  it("the outline is a view border sliding with the hatch, not an SVG sized in percent", () => {
+    const outline = byTestId(show(JAN), "coming-bar-outline");
+    expect(outline?.style.borderWidth).toBe(1.5);
+    expect(outline?.style.borderRadius).toBe(3);
+  });
+
+  it("the bar slides out from its anchor: rightwards, or leftwards for a negative month", () => {
+    expect(barGrowStyle(0, 200, -1, false)).toEqual({
+      opacity: 1,
+      transform: [{ translateX: -200 }],
+    });
+    expect(barGrowStyle(0.5, 200, 1, false).transform).toEqual([
+      { translateX: 100 },
+    ]);
+    expect(barGrowStyle(1, 200, -1, false).transform[0]?.translateX).toBe(0);
+    expect(barGrowStyle(0, 0, -1, false).opacity).toBe(0);
+    expect(barGrowStyle(1, 0, -1, true).opacity).toBe(1);
+  });
+
+  it("reduced motion: the bar shows at its value, nothing grows", () => {
+    anim.reduced = true;
+    const tree = show(JAN, vi.fn(), 2);
+    expect(byTestId(tree, "coming-bar-fill")?.style.width).toBe("74%");
+    expect(byTestId(tree, "coming-bar-grow")?.style.opacity).toBe(1);
+    expect(byTestId(tree, "coming-bar-grow")?.style.transform).toEqual([
+      { translateX: 0 },
+    ]);
+    anim.reduced = false;
+  });
+
+  it("rows grow stagger-list apart, capped at the eighth; the fill follows the geometry", () => {
+    expect(barGrowDelay(0)).toBe(0);
+    expect(barGrowDelay(3)).toBe(3 * motion.stagger.list);
+    expect(barGrowDelay(11)).toBe(
+      (motion.stagger.cap - 1) * motion.stagger.list,
+    );
+    const jan = barTarget(JAN.bar);
+    expect(barFillStyle(jan.anchor, jan.extent)).toEqual({
+      left: "0%",
+      width: "74%",
+    });
+    const neg = barTarget({ start: 0, width: 0.25, zero: 0.25 });
+    expect(neg).toEqual({ anchor: 0.25, extent: -0.25 });
+    expect(barFillStyle(neg.anchor, neg.extent)).toEqual({
+      left: "0%",
+      width: "25%",
+    });
+    // A positive month beside a negative one starts at the zero line.
+    expect(barTarget({ start: 0.25, width: 0.5, zero: 0.25 })).toEqual({
+      anchor: 0.25,
+      extent: 0.5,
+    });
   });
 
   it("chips a milestone as a dashed pencil label with its icon, +n past three", () => {

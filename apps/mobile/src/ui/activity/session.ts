@@ -14,6 +14,11 @@ export function useSessionFilters() {
   return useSessionStore(filters);
 }
 
+/** Activity opened on these filters from elsewhere (a closed month's late change). */
+export function showFilters(next: ActivityFilters): void {
+  filters.set(next);
+}
+
 /** The search view is open (the `search` icon). */
 export function useSessionSearchOpen() {
   return useSessionStore(searchOpen);

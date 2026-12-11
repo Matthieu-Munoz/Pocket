@@ -10,17 +10,40 @@
 // a tap opens the month on Home.
 import { formatMoney, type MonthKey } from "@pocket/shared";
 import { corner, motion, space } from "@pocket/tokens";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from "react-native-reanimated";
 import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
 import { amountTextStyle, textStyle } from "../fonts";
+import { springFor } from "../motion";
 import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import {
   AHEAD_COPY,
   type BarGeometry,
+  barFillStyle,
+  barGrowDelay,
+  barGrowStyle,
+  barTarget,
   type ComingMonthRowView,
 } from "./ahead-model";
+
+/** Bars grow and morph on the standard spatial spring (no overshoot). */
+const GROW = springFor(motion.standard.spatialDefault);
 
 const BAR = 6;
 const OUTLINE = 1.5;
@@ -28,9 +51,12 @@ const CHIP_ICON = 18;
 
 export function ComingMonthRow({
   row,
+  index = 0,
   onOpen,
 }: {
   row: ComingMonthRowView;
+  /** The row's place in the list: its bar grows `stagger-list` after the one above. */
+  index?: number;
   onOpen: (month: MonthKey) => void;
 }) {
   const theme = useTheme();
@@ -61,7 +87,7 @@ export function ComingMonthRow({
           </Text>
         </View>
       </View>
-      <PencilBar bar={row.bar} month={row.month} />
+      <PencilBar bar={row.bar} month={row.month} index={index} />
       {row.notes.map((note) => (
         <Text key={note} style={[textStyle("bodyMedium"), { color: muted }]}>
           {note}
@@ -120,11 +146,44 @@ export function ComingMonthRow({
 /**
  * The pencil bar: 1.5dp `pencilLine` outline, `pencilHatch` 45° hatch, no
  * fill, no track; with a negative month somewhere, a 1px `outline` zero line.
+ * It grows from zero on first display (`standard.spatial.default`, rows
+ * `stagger-list` apart) and morphs to a changed plan; reduced motion: at its
+ * value at once (ahead.md § Motion).
  */
-function PencilBar({ bar, month }: { bar: BarGeometry; month: MonthKey }) {
+function PencilBar({
+  bar,
+  month,
+  index,
+}: {
+  bar: BarGeometry;
+  month: MonthKey;
+  index: number;
+}) {
   const theme = useTheme();
+  const reduced = useReducedMotion();
+  const window = useWindowDimensions();
   const id = `hatch-${month}`;
   const pct = (n: number) => `${(n * 100).toFixed(4)}%`;
+  const target = barTarget(bar);
+  // The fill sits at its value; the bar inside slides out of it from the
+  // anchor. A transform, not an animated width: Android drew a width
+  // animated on the UI thread at its first frames' size.
+  const [width, setWidth] = useState(0);
+  const progress = useSharedValue(reduced ? 1 : 0);
+  const grown = useRef(reduced);
+  useEffect(() => {
+    if (reduced) {
+      progress.value = 1;
+    } else if (!grown.current) {
+      grown.current = true;
+      progress.value = withDelay(barGrowDelay(index), withSpring(1, GROW));
+    }
+  }, [reduced, index, progress]);
+  const fill = barFillStyle(target.anchor, target.extent);
+  const side = target.extent < 0 ? 1 : -1;
+  const grow = useAnimatedStyle(() =>
+    barGrowStyle(progress.value, width, side, reduced),
+  );
   return (
     <View
       testID="coming-bar"
@@ -133,36 +192,47 @@ function PencilBar({ bar, month }: { bar: BarGeometry; month: MonthKey }) {
       style={styles.bar}
     >
       {bar.width > 0 ? (
-        <Svg width="100%" height={BAR}>
-          <Defs>
-            <Pattern
-              id={id}
-              patternUnits="userSpaceOnUse"
-              width={4}
-              height={4}
-              patternTransform="rotate(45)"
-            >
-              <Line
-                x1={0}
-                y1={0}
-                x2={0}
-                y2={4}
-                stroke={theme.pocket.pencilHatch}
-                strokeWidth={OUTLINE}
+        <View
+          testID="coming-bar-fill"
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          style={[styles.fill, fill as ViewStyle]}
+        >
+          <Animated.View testID="coming-bar-grow" style={[styles.grow, grow]}>
+            {/* The hatch spans the window and the fill clips it. */}
+            <Svg width={window.width} height={BAR} style={styles.hatch}>
+              <Defs>
+                <Pattern
+                  id={id}
+                  patternUnits="userSpaceOnUse"
+                  width={4}
+                  height={4}
+                  patternTransform="rotate(45)"
+                >
+                  <Line
+                    x1={0}
+                    y1={0}
+                    x2={0}
+                    y2={4}
+                    stroke={theme.pocket.pencilHatch}
+                    strokeWidth={OUTLINE}
+                  />
+                </Pattern>
+              </Defs>
+              <Rect
+                x={0}
+                y={0}
+                width={window.width}
+                height={BAR}
+                fill={`url(#${id})`}
               />
-            </Pattern>
-          </Defs>
-          <Rect
-            x={pct(bar.start)}
-            y={OUTLINE / 2}
-            width={pct(bar.width)}
-            height={BAR - OUTLINE}
-            rx={(BAR - OUTLINE) / 2}
-            fill={`url(#${id})`}
-            stroke={theme.pocket.pencilLine}
-            strokeWidth={OUTLINE}
-          />
-        </Svg>
+            </Svg>
+            <View
+              testID="coming-bar-outline"
+              pointerEvents="none"
+              style={[styles.outline, { borderColor: theme.pocket.pencilLine }]}
+            />
+          </Animated.View>
+        </View>
       ) : null}
       {bar.zero !== null ? (
         <View
@@ -199,6 +269,24 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   bar: { height: BAR, justifyContent: "center" },
+  fill: {
+    position: "absolute",
+    top: 0,
+    height: BAR,
+    borderRadius: BAR / 2,
+    overflow: "hidden",
+  },
+  grow: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+  hatch: { position: "absolute", top: 0, left: 0 },
+  outline: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderWidth: OUTLINE,
+    borderRadius: BAR / 2,
+  },
   zero: {
     position: "absolute",
     top: -space[1],

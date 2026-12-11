@@ -29,6 +29,7 @@ import {
 } from "@pocket/shared";
 import { aheadFor, comingMonthsInput } from "@/data/close";
 import type { LocalData } from "@/data/view";
+import { arrivalDelay } from "../plan/choreography";
 import type { SymbolName } from "../system/Icon";
 
 export const AHEAD_COPY = {
@@ -63,8 +64,6 @@ export type ComingMonthRowView = {
   /** Charges, épargne and dépenses courantes planned. */
   expenses: Cents;
   marginText: string;
-  incomeText: string;
-  expensesText: string;
   bar: BarGeometry;
   chips: ProjectionChip[];
   /** Chips not shown (_+2_); 0 when all fit. */
@@ -115,6 +114,58 @@ export function barGeometry(
   };
 }
 
+/**
+ * A bar as it grows (ahead.md § Motion): from its anchor, the zero line (or
+ * the start, with no negative month), by a signed extent: leftwards for a
+ * negative month. Growing from zero is the extent from 0.
+ */
+export function barTarget(bar: BarGeometry): {
+  anchor: number;
+  extent: number;
+} {
+  const negative = bar.zero !== null && bar.start < bar.zero;
+  return negative
+    ? { anchor: bar.start + bar.width, extent: -bar.width }
+    : { anchor: bar.start, extent: bar.width };
+}
+
+/** The fill's left and width, in percent of the row, for an anchor and extent. */
+export function barFillStyle(
+  anchor: number,
+  extent: number,
+): { left: string; width: string } {
+  "worklet";
+  const left = extent < 0 ? anchor + extent : anchor;
+  return {
+    left: `${Number((left * 100).toFixed(4))}%`,
+    width: `${Number((Math.abs(extent) * 100).toFixed(4))}%`,
+  };
+}
+
+/**
+ * The bar sliding out of its fill from the anchor: `side` -1 grows rightwards,
+ * 1 leftwards (a negative month). Hidden until the fill is measured, unless
+ * reduced motion shows it at once.
+ */
+export function barGrowStyle(
+  progress: number,
+  width: number,
+  side: 1 | -1,
+  reduced: boolean,
+): { opacity: number; transform: { translateX: number }[] } {
+  "worklet";
+  const offset = side * (1 - progress) * width;
+  return {
+    opacity: reduced || width > 0 ? 1 : 0,
+    transform: [{ translateX: offset === 0 ? 0 : offset }],
+  };
+}
+
+/** Bars grow `stagger-list` apart, rows after the eighth with the eighth. */
+export function barGrowDelay(index: number): number {
+  return arrivalDelay(index);
+}
+
 function chipIcon(m: Milestone, names: AheadNames): SymbolName {
   if (m.kind === "loanEnd") {
     const line = names.lines.find((l) => l.id === m.lineId);
@@ -163,8 +214,6 @@ export function comingMonthRows(
       income: m.income,
       expenses,
       marginText: planned(m.margin),
-      incomeText: `Revenus ${planned(m.income)}`,
-      expensesText: `Dépenses prévues ${planned(expenses)}`,
       bar: barGeometry(m.margin, largest, deepest),
       chips,
       more: allChips.length - chips.length,

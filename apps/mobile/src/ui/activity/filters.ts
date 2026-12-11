@@ -8,11 +8,17 @@
 // - Filters combine with AND across chips and OR within one. _Hors plan_ is
 //   an expense or refund without a line; _Avant Pocket_ is its own type.
 // - _Période_ scopes by the month an operation counts for; unset is _Tout_.
+// - _Ajoutée après clôture_ (wave 5d, decision 1): a closed month's
+//   operations created or edited after its close (`updatedAt` after
+//   `closedAt`). A deleted one can't be listed; the late change still counts
+//   it. It has no picker: the closed summary's _Modifié après clôture_ sets
+//   it, and its chip's `close` clears it.
 import {
   addMonths,
   amountQuery,
   budgetMonthOf,
   type Id,
+  type MonthClose,
   type MonthKey,
   searchKey,
   type Tag,
@@ -44,6 +50,8 @@ export type ActivityFilters = {
   accounts: Id[];
   pots: Id[];
   types: TypeFilter[];
+  /** _Ajoutée après clôture_: the closed month and when it was closed. */
+  afterClose: { month: MonthKey; since: string } | null;
 };
 
 export const NO_FILTERS: ActivityFilters = {
@@ -54,7 +62,21 @@ export const NO_FILTERS: ActivityFilters = {
   accounts: [],
   pots: [],
   types: [],
+  afterClose: null,
 };
+
+/** The chip's label (09-content § Operation details and meta). */
+export const AFTER_CLOSE_CHIP = C.addedAfterClose;
+
+/** Activity on a closed month's operations added or edited after its close. */
+export function afterCloseFilters(
+  close: Pick<MonthClose, "month" | "closedAt">,
+): ActivityFilters {
+  return {
+    ...NO_FILTERS,
+    afterClose: { month: close.month, since: close.closedAt },
+  };
+}
 
 export const PERIODS: readonly Period[] = [
   "thisMonth",
@@ -86,6 +108,7 @@ export function setFilterCount(f: ActivityFilters): number {
     f.tags.length > 0,
     f.accounts.length + f.pots.length > 0,
     f.types.length > 0,
+    f.afterClose !== null,
   ].filter(Boolean).length;
 }
 
@@ -175,6 +198,11 @@ function matchesChips(
   }
   if (f.types.length > 0) {
     if (!f.types.includes(tx.beforePocket ? "beforePocket" : tx.type))
+      return false;
+  }
+  if (f.afterClose) {
+    if (countedMonth(tx, ctx.rules) !== f.afterClose.month) return false;
+    if (Date.parse(tx.updatedAt) <= Date.parse(f.afterClose.since))
       return false;
   }
   return inPeriod(tx, f.period, ctx);

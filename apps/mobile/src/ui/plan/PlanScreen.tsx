@@ -52,6 +52,7 @@ import { useLocalData } from "@/data/local";
 import { useMonthFigures } from "@/data/month";
 import { refresh } from "@/data/sync";
 import { PlanViewSegment } from "../ahead/PlanViewSegment";
+import { takeViewSwitch, viewEntering } from "../ahead/view-switch";
 import { useBackToNow } from "../bars/chrome";
 import { MonthStripHeader } from "../bars/Headers";
 import { MonthNote } from "../bars/MonthNote";
@@ -407,6 +408,8 @@ function PlanContent({
   layout: PlanLayoutEvents;
 }) {
   const reduced = useReducedMotion();
+  // Back from À venir: the lines come in from the left (shared axis X).
+  const [viewEnter] = useState(() => viewEntering(takeViewSwitch(), reduced));
   const { data } = useLocalData();
   const guard = useGuard();
   const snackbar = useSnackbar();
@@ -594,124 +597,140 @@ function PlanContent({
         />
       ) : null}
       <PlanViewSegment value="lines" />
-      <ArrivalScope>
-        <Animated.View
-          key={month}
-          entering={slides.current ? slide.entering : undefined}
-          exiting={slide.exiting}
-          onLayout={(e) => layout.top(month, e.nativeEvent.layout.y)}
-        >
-          {resume ? (
-            <View style={styles.resume}>
-              <Button
-                variant="text"
-                icon="arrow_forward"
-                label={PLAN_COPY.resumeSetup}
-                onPress={() => router.push(resume as `/setup/${string}`)}
-              />
-            </View>
-          ) : null}
-          {online ? (
-            <Arrive index={1}>
-              <EmptyState variant="section" title={PLAN_COPY.onlineOnly} />
-            </Arrive>
-          ) : (
-            <Arrive index={1}>
-              {text.note ? <MonthNote note={text.note} /> : null}
-              <PlanSummaryFigures
-                summary={view.summary}
-                month={month}
-                currentMonth={bounds.current}
-              />
-            </Arrive>
-          )}
-          {(online ? [] : view.sections).map((section) => {
-            const expanded = !collapsed.has(section.group.id);
-            return (
-              <Animated.View
-                key={section.group.id}
-                layout={reduced ? undefined : GROUPS_MOVE}
-                onLayout={(e) =>
-                  layout.header(month, section.group.id, e.nativeEvent.layout.y)
-                }
-              >
-                <Arrive index={order.get(section.group.id) ?? 0}>
-                  <GroupHeader
-                    section={section}
-                    expanded={expanded}
-                    onToggle={() => toggle(section.group.id)}
-                    trailing={
-                      section.group.archivedAt === null ? (
-                        <GroupMenuButton
-                          group={section.group}
-                          items={groupMenu(section.group)}
-                        />
-                      ) : null
-                    }
-                  />
-                </Arrive>
-                {expanded ? (
-                  <Animated.View
-                    entering={opened === section.group.id ? ROWS_IN : undefined}
-                    exiting={ROWS_OUT}
-                  >
-                    {section.lines.length === 0 ? (
-                      <EmptyGroup text={PLAN_COPY.emptyGroup} />
-                    ) : null}
-                    {section.lines.map((p, j) => (
-                      <Arrive key={p.line.id} index={order.get(p.line.id) ?? 0}>
-                        <PlanLineRow
-                          planned={p}
-                          group={section.group}
-                          options={options}
-                          instalment={
-                            data
-                              ? instalmentViewOf(p.line, data, today, "compact")
-                              : null
+      <Animated.View entering={viewEnter}>
+        <ArrivalScope>
+          <Animated.View
+            key={month}
+            entering={slides.current ? slide.entering : undefined}
+            exiting={slide.exiting}
+            onLayout={(e) => layout.top(month, e.nativeEvent.layout.y)}
+          >
+            {resume ? (
+              <View style={styles.resume}>
+                <Button
+                  variant="text"
+                  icon="arrow_forward"
+                  label={PLAN_COPY.resumeSetup}
+                  onPress={() => router.push(resume as `/setup/${string}`)}
+                />
+              </View>
+            ) : null}
+            {online ? (
+              <Arrive index={1}>
+                <EmptyState variant="section" title={PLAN_COPY.onlineOnly} />
+              </Arrive>
+            ) : (
+              <Arrive index={1}>
+                {text.note ? <MonthNote note={text.note} /> : null}
+                <PlanSummaryFigures
+                  summary={view.summary}
+                  month={month}
+                  currentMonth={bounds.current}
+                />
+              </Arrive>
+            )}
+            {(online ? [] : view.sections).map((section) => {
+              const expanded = !collapsed.has(section.group.id);
+              return (
+                <Animated.View
+                  key={section.group.id}
+                  layout={reduced ? undefined : GROUPS_MOVE}
+                  onLayout={(e) =>
+                    layout.header(
+                      month,
+                      section.group.id,
+                      e.nativeEvent.layout.y,
+                    )
+                  }
+                >
+                  <Arrive index={order.get(section.group.id) ?? 0}>
+                    <GroupHeader
+                      section={section}
+                      expanded={expanded}
+                      onToggle={() => toggle(section.group.id)}
+                      trailing={
+                        section.group.archivedAt === null ? (
+                          <GroupMenuButton
+                            group={section.group}
+                            items={groupMenu(section.group)}
+                          />
+                        ) : null
+                      }
+                    />
+                  </Arrive>
+                  {expanded ? (
+                    <Animated.View
+                      entering={
+                        opened === section.group.id ? ROWS_IN : undefined
+                      }
+                      exiting={ROWS_OUT}
+                    >
+                      {section.lines.length === 0 ? (
+                        <EmptyGroup text={PLAN_COPY.emptyGroup} />
+                      ) : null}
+                      {section.lines.map((p, j) => (
+                        <Arrive
+                          key={p.line.id}
+                          index={order.get(p.line.id) ?? 0}
+                        >
+                          <PlanLineRow
+                            planned={p}
+                            group={section.group}
+                            options={options}
+                            instalment={
+                              data
+                                ? instalmentViewOf(
+                                    p.line,
+                                    data,
+                                    today,
+                                    "compact",
+                                  )
+                                : null
+                            }
+                            divider={j < section.lines.length - 1}
+                            onPress={() =>
+                              router.push({
+                                pathname: "/plan/line/[id]",
+                                params: { id: p.line.id },
+                              })
+                            }
+                          />
+                        </Arrive>
+                      ))}
+                      {section.group.archivedAt === null ? (
+                        <View
+                          style={
+                            section.lines.length > 0
+                              ? styles.addLine
+                              : styles.addLineEmpty
                           }
-                          divider={j < section.lines.length - 1}
-                          onPress={() =>
-                            router.push({
-                              pathname: "/plan/line/[id]",
-                              params: { id: p.line.id },
-                            })
-                          }
-                        />
-                      </Arrive>
-                    ))}
-                    {section.group.archivedAt === null ? (
-                      <View
-                        style={
-                          section.lines.length > 0
-                            ? styles.addLine
-                            : styles.addLineEmpty
-                        }
-                      >
-                        <Button
-                          variant="text"
-                          icon="add"
-                          label={PLAN_COPY.addLine}
-                          accessibilityLabel={addLineIn(section.group.name)}
-                          onPress={guard(() => newLine(section.group.id))}
-                        />
-                      </View>
-                    ) : null}
-                  </Animated.View>
-                ) : null}
-              </Animated.View>
-            );
-          })}
-          {footer ? (
-            <View style={styles.footer}>
-              <Button
-                variant="text"
-                label={footer}
-                onPress={() => setRevealed(month)}
-              />
-            </View>
-          ) : null}
-        </Animated.View>
-      </ArrivalScope>
+                        >
+                          <Button
+                            variant="text"
+                            icon="add"
+                            label={PLAN_COPY.addLine}
+                            accessibilityLabel={addLineIn(section.group.name)}
+                            onPress={guard(() => newLine(section.group.id))}
+                          />
+                        </View>
+                      ) : null}
+                    </Animated.View>
+                  ) : null}
+                </Animated.View>
+              );
+            })}
+            {footer ? (
+              <View style={styles.footer}>
+                <Button
+                  variant="text"
+                  label={footer}
+                  onPress={() => setRevealed(month)}
+                />
+              </View>
+            ) : null}
+          </Animated.View>
+        </ArrivalScope>
+      </Animated.View>
     </ScreenScrollView>
   );
 }

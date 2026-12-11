@@ -35,11 +35,15 @@ describe("aheadView on the seed", () => {
     const [jan, feb, mar] = rowsOf(seed());
     expect(jan?.margin).toBe(58235);
     expect(jan?.marginText).toBe("582,35 €");
-    expect(jan?.incomeText).toBe("Revenus 2 580 €");
-    expect(jan?.expensesText).toBe("Dépenses prévues 1 997,65 €");
-    expect(feb?.expensesText).toBe("Dépenses prévues 1 982,65 €");
     expect(mar?.margin).toBe(55236);
-    expect(mar?.expensesText).toBe("Dépenses prévues 2 027,64 €");
+    // The row draws each label and its pencil figure itself: no joined
+    // texts in the view (wave 5d: they were unused).
+    expect(jan?.income).toBe(258000);
+    expect(jan?.expenses).toBe(199765);
+    expect(feb?.expenses).toBe(198265);
+    expect(mar?.expenses).toBe(202764);
+    expect(jan && "incomeText" in jan).toBe(false);
+    expect(jan && "expensesText" in jan).toBe(false);
     expect(
       rowsOf(seed())
         .map((r) => r.margin)

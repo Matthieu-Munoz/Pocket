@@ -8,6 +8,7 @@ import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
+  interpolateColor,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
@@ -19,7 +20,7 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
-import { checkLook } from "./selection-look";
+import { checkLook, choiceCardLook } from "./selection-look";
 import { useReducedMotion } from "./useReducedMotion";
 
 const DOT_SPRING = springFor(motion.expressive.spatialFast);
@@ -45,6 +46,11 @@ export type RadioOption<V extends string> = {
   /** The option's spoken label when the visible one isn't enough. */
   spoken?: string;
   disabled?: boolean;
+  /**
+   * The card variant only: what shows inside the card once it is chosen
+   * (the leftover choice's pot select), under the consequence line.
+   */
+  content?: ReactNode;
 };
 
 export type RadioGroupProps<V extends string> = {
@@ -62,6 +68,11 @@ export type RadioGroupProps<V extends string> = {
   value: V | null;
   onChange: (value: V) => void;
   errorText?: string | null;
+  /**
+   * `card`: each option an outlined card, the whole card the target
+   * (pocket-components § Leftover choice); `list` (default): plain rows.
+   */
+  variant?: "list" | "card";
   testID?: string;
 };
 
@@ -74,15 +85,17 @@ export function RadioGroup<V extends string>({
   value,
   onChange,
   errorText,
+  variant = "list",
   testID,
 }: RadioGroupProps<V>) {
   const theme = useTheme();
+  const Option = variant === "card" ? RadioCard : Radio;
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={legend}
       testID={testID}
-      style={styles.group}
+      style={[styles.group, variant === "card" && styles.cards]}
     >
       {legendHidden ? null : (
         <Text
@@ -104,7 +117,7 @@ export function RadioGroup<V extends string>({
         </Text>
       ) : null}
       {options.map((option) => (
-        <Radio
+        <Option
           key={option.value}
           option={disabled ? { ...option, disabled: true } : option}
           selected={option.value === value}
@@ -141,25 +154,7 @@ function Radio<V extends string>({
   onSelect: () => void;
 }) {
   const theme = useTheme();
-  const reducedMotion = useReducedMotion();
   const disabled = option.disabled === true;
-  const look = checkLook(selected, disabled, theme);
-  const scale = useSharedValue(selected ? 1 : 0);
-  const fade = useSharedValue(selected ? 1 : 0);
-  useEffect(() => {
-    const target = selected ? 1 : 0;
-    if (reducedMotion) {
-      scale.value = 1;
-      fade.value = withSpring(target, DOT_FADE);
-    } else {
-      scale.value = withSpring(target, selected ? DOT_SPRING : DOT_OUT);
-      fade.value = target;
-    }
-  }, [selected, reducedMotion, scale, fade]);
-  const dot = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-    opacity: reducedMotion ? fade.value : scale.value > 0 ? 1 : 0,
-  }));
   const text = disabled
     ? withOpacity(theme.colors.onSurface, motion.stateLayer.disabledContent)
     : theme.colors.onSurface;
@@ -176,18 +171,7 @@ function Radio<V extends string>({
       }}
       style={styles.row}
     >
-      <View style={styles.target}>
-        <View
-          style={[
-            styles.ring,
-            { borderColor: look.mark, backgroundColor: theme.pocket.field },
-          ]}
-        >
-          <Animated.View
-            style={[styles.dot, { backgroundColor: look.mark }, dot]}
-          />
-        </View>
-      </View>
+      <RadioRing selected={selected} disabled={disabled} />
       {option.icon ? (
         <Icon name={option.icon} color={theme.colors.onSurfaceVariant} />
       ) : null}
@@ -222,8 +206,154 @@ function Radio<V extends string>({
   );
 }
 
+/** The 20dp ring in its 48dp target, the dot scaling in when chosen. */
+function RadioRing({
+  selected,
+  disabled,
+}: {
+  selected: boolean;
+  disabled: boolean;
+}) {
+  const theme = useTheme();
+  const reducedMotion = useReducedMotion();
+  const look = checkLook(selected, disabled, theme);
+  const scale = useSharedValue(selected ? 1 : 0);
+  const fade = useSharedValue(selected ? 1 : 0);
+  useEffect(() => {
+    const target = selected ? 1 : 0;
+    if (reducedMotion) {
+      scale.value = 1;
+      fade.value = withSpring(target, DOT_FADE);
+    } else {
+      scale.value = withSpring(target, selected ? DOT_SPRING : DOT_OUT);
+      fade.value = target;
+    }
+  }, [selected, reducedMotion, scale, fade]);
+  const dot = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+    opacity: reducedMotion ? fade.value : scale.value > 0 ? 1 : 0,
+  }));
+  return (
+    <View style={styles.target}>
+      <View
+        style={[
+          styles.ring,
+          { borderColor: look.mark, backgroundColor: theme.pocket.field },
+        ]}
+      >
+        <Animated.View
+          style={[styles.dot, { backgroundColor: look.mark }, dot]}
+        />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * One option as an outlined card (pocket-components § Leftover choice): the
+ * whole card is the target; selected, its fill turns `secondaryContainer`
+ * (`spring.effects.fast`; at once under reduced motion) and the option's
+ * `content` shows inside it, under the consequence line.
+ */
+function RadioCard<V extends string>({
+  option,
+  selected,
+  onSelect,
+}: {
+  option: RadioOption<V>;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const theme = useTheme();
+  const reducedMotion = useReducedMotion();
+  const disabled = option.disabled === true;
+  const look = choiceCardLook(selected, disabled, theme);
+  const rest = choiceCardLook(false, disabled, theme);
+  const chosen = choiceCardLook(true, disabled, theme);
+  const progress = useSharedValue(selected ? 1 : 0);
+  useEffect(() => {
+    const target = selected ? 1 : 0;
+    progress.value = reducedMotion ? target : withSpring(target, CARD_FILL);
+  }, [selected, reducedMotion, progress]);
+  const restBorder = rest.border ?? rest.fill;
+  const card = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [rest.fill, chosen.fill],
+    ),
+    // No border once chosen: it fades into the fill, so nothing moves.
+    borderColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [restBorder, chosen.fill],
+    ),
+  }));
+  return (
+    <Animated.View style={[styles.card, card]}>
+      <Pressable
+        onPress={onSelect}
+        disabled={disabled}
+        accessibilityRole="radio"
+        accessibilityLabel={option.spoken ?? option.label}
+        accessibilityHint={option.description}
+        accessibilityState={{ checked: selected, disabled }}
+        android_ripple={{
+          color: withOpacity(look.content, motion.stateLayer.pressed),
+        }}
+        style={styles.cardRow}
+      >
+        <RadioRing selected={selected} disabled={disabled} />
+        <View style={styles.text}>
+          <Text
+            style={[
+              textStyle("bodyLarge"),
+              styles.cardTitle,
+              { color: look.content },
+            ]}
+          >
+            {option.label}
+          </Text>
+          {option.description ? (
+            <Text style={[textStyle("bodyMedium"), { color: look.muted }]}>
+              {option.description}
+            </Text>
+          ) : null}
+        </View>
+      </Pressable>
+      {selected && option.content ? (
+        <View style={styles.cardContent}>{option.content}</View>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+const CARD_FILL = springFor(motion.expressive.effectsFast);
+
 const styles = StyleSheet.create({
   group: { gap: space[1], alignSelf: "stretch" },
+  cards: { gap: space[3] },
+  card: {
+    borderWidth: 1,
+    borderRadius: corner.large,
+    overflow: "hidden",
+  },
+  cardRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: space[1],
+    paddingVertical: space[2],
+    paddingRight: space[4],
+    paddingLeft: space[1],
+  },
+  cardTitle: { fontWeight: "500" },
+  // Lined up with the title, past the ring's 48dp target.
+  cardContent: {
+    gap: space[2],
+    paddingLeft: space[1] + size.touchTarget + space[1],
+    paddingRight: space[4],
+    paddingBottom: space[4],
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",

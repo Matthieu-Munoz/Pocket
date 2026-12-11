@@ -12,6 +12,7 @@ import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalData } from "@/data/local";
 import { deviceToday } from "@/data/today";
@@ -25,11 +26,13 @@ import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
+import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { AHEAD_COPY, aheadView } from "./ahead-model";
 import { ComingMonthRow } from "./ComingMonthRow";
 import { openComingMonth } from "./open-month";
 import { PlanViewSegment } from "./PlanViewSegment";
+import { takeViewSwitch, viewEntering } from "./view-switch";
 
 /** One skeleton row per coming month (12), keyed by position. */
 const SKELETON_ROWS = Array.from({ length: 12 }, (_, i) => `skeleton-${i}`);
@@ -54,6 +57,9 @@ export function AheadScreen() {
   const { data } = useLocalData();
   const today = deviceToday();
   const [menuOpen, setMenuOpen] = useState(false);
+  // From Lignes: the months come in from the right (shared axis X).
+  const reduced = useReducedMotion();
+  const [enter] = useState(() => viewEntering(takeViewSwitch(), reduced));
   const view = useMemo(
     () => (data ? aheadView(data, today) : null),
     [data, today],
@@ -80,50 +86,53 @@ export function AheadScreen() {
       >
         <ScreenScrollView>
           <PlanViewSegment value="ahead" />
-          {view === null ? (
-            <AheadSkeleton />
-          ) : view.kind === "empty" ? (
-            <EmptyState
-              icon="calendar_view_month"
-              title={AHEAD_COPY.empty}
-              action={
-                <Button
-                  variant="tonal"
-                  label={AHEAD_COPY.addLine}
-                  onPress={guard(newLine)}
-                />
-              }
-            />
-          ) : (
-            <View style={styles.list}>
-              <View style={styles.heading}>
-                <Text
-                  accessibilityRole="header"
-                  style={[
-                    textStyle("titleMedium"),
-                    { color: theme.colors.onSurface },
-                  ]}
-                >
-                  {AHEAD_COPY.title}
-                </Text>
-                <Text
-                  style={[
-                    textStyle("bodySmall"),
-                    { color: theme.pocket.pencil },
-                  ]}
-                >
-                  {AHEAD_COPY.subtitle}
-                </Text>
+          <Animated.View entering={enter}>
+            {view === null ? (
+              <AheadSkeleton />
+            ) : view.kind === "empty" ? (
+              <EmptyState
+                icon="calendar_view_month"
+                title={AHEAD_COPY.empty}
+                action={
+                  <Button
+                    variant="tonal"
+                    label={AHEAD_COPY.addLine}
+                    onPress={guard(newLine)}
+                  />
+                }
+              />
+            ) : (
+              <View style={styles.list}>
+                <View style={styles.heading}>
+                  <Text
+                    accessibilityRole="header"
+                    style={[
+                      textStyle("titleMedium"),
+                      { color: theme.colors.onSurface },
+                    ]}
+                  >
+                    {AHEAD_COPY.title}
+                  </Text>
+                  <Text
+                    style={[
+                      textStyle("bodySmall"),
+                      { color: theme.pocket.pencil },
+                    ]}
+                  >
+                    {AHEAD_COPY.subtitle}
+                  </Text>
+                </View>
+                {view.rows.map((row, index) => (
+                  <ComingMonthRow
+                    key={row.month}
+                    row={row}
+                    index={index}
+                    onOpen={openComingMonth}
+                  />
+                ))}
               </View>
-              {view.rows.map((row) => (
-                <ComingMonthRow
-                  key={row.month}
-                  row={row}
-                  onOpen={openComingMonth}
-                />
-              ))}
-            </View>
-          )}
+            )}
+          </Animated.View>
         </ScreenScrollView>
       </Screen>
       <OverflowMenu

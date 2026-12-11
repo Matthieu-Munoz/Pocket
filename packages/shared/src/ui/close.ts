@@ -1,6 +1,6 @@
 // The wording of a month close and of the months ahead, once for both apps
 // (Phase 5, lane close-shared): the close's steps and snackbar, a closed
-// month's status and late-change note, the projection chips, the year grid's
+// month's close date and late-change note, the projection chips, the year grid's
 // column headers, a closed month's planned amounts, and which month Home's
 // banner asks to close. Every string comes from docs/design/09-content.md
 // (§ Month close, § Months, sync, ahead, grid, § Month close and moving
@@ -292,24 +292,6 @@ export function lateChangeNote(amount: Cents | null): string | null {
 export function closedOnText(close: Pick<MonthClose, "closedAt">): string {
   const day = todayIn(POCKET_TIME_ZONE, new Date(close.closedAt));
   return `Clôturé le ${formatDayMonth(day)}`;
-}
-
-/**
- * A closed month's status line: _Clôturé, envoyé à la poche Voyage_ (a
- * negative leftover: _Clôturé, couvert par la poche Voyage_), _Clôturé,
- * gardé pour décembre_; without a choice (leftover 0) or an unknown pot,
- * _Clôturé le 5 déc._
- */
-export function closedMonthStatus(close: MonthClose, pots: Named[]): string {
-  const choice = close.leftoverChoice;
-  if (choice?.kind === "carry") {
-    return `Clôturé, gardé pour ${nextMonthName(close.month)}`;
-  }
-  const pot = choice ? pots.find((p) => p.id === choice.potId) : undefined;
-  if (!pot) return closedOnText(close);
-  return close.snapshot.leftover < 0
-    ? `Clôturé, couvert par la poche ${pot.name}`
-    : `Clôturé, envoyé à la poche ${pot.name}`;
 }
 
 /**

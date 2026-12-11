@@ -39,5 +39,4 @@ export const CLOSE_SCREEN_COPY = {
     "Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé.",
   cancel: "Annuler",
   retry: "Réessayer",
-  moreActions: "Plus d’options",
 } as const;

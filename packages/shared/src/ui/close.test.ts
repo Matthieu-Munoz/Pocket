@@ -10,7 +10,6 @@ import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import {
   alreadySentText,
   CLOSE_COPY,
-  closedMonthStatus,
   closedOnText,
   closeFirstText,
   closeMenuLabel,
@@ -177,28 +176,13 @@ describe("lateChangeNote", () => {
   });
 });
 
-describe("closedMonthStatus and closedOnText", () => {
-  it("names the pot the leftover went to", () => {
-    expect(closedMonthStatus(novembre, pots)).toBe(
-      "Clôturé, envoyé à la poche Voyage",
-    );
-  });
-  it("names the month a kept leftover goes to", () => {
-    const kept = { ...novembre, leftoverChoice: { kind: "carry" as const } };
-    expect(closedMonthStatus(kept, pots)).toBe("Clôturé, gardé pour décembre");
-  });
-  it("names the pot that covered a negative leftover", () => {
-    const covered = {
-      ...novembre,
-      snapshot: { ...novembre.snapshot, leftover: -15000 },
-    };
-    expect(closedMonthStatus(covered, pots)).toBe(
-      "Clôturé, couvert par la poche Voyage",
-    );
-  });
-  it("falls back to the close date when there was no choice", () => {
-    const none = { ...novembre, leftoverChoice: null };
-    expect(closedMonthStatus(none, pots)).toBe("Clôturé le 5 déc.");
+describe("closedOnText", () => {
+  // `closedMonthStatus` is gone (wave 5d): nothing used it, and it worded a
+  // reclose's cover wrong; Home's status is `home.ts`'s, each app's close
+  // summary its own.
+  it("has no closed-month status of its own any more", async () => {
+    const close = await import("./close");
+    expect("closedMonthStatus" in close).toBe(false);
   });
   it("dates the close in Paris time", () => {
     expect(closedOnText(novembre)).toBe("Clôturé le 5 déc.");
