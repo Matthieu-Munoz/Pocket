@@ -696,18 +696,41 @@ dialog::backdrop {
   transition: opacity var(--duration-exit) var(--easing-exit);
 }
 
-/* Plain tooltip: fades in and scales from scale-tooltip-enter, on the
-   trigger's (group/tooltip) hover after 500ms (system-components § Tooltips;
-   no token yet) and at once on keyboard focus. Reduced: a fade. */
 /* A screen with nothing to add to yet (Home before setup, home.md § States)
    marks itself data-no-add: the shell's Add buttons step aside meanwhile. */
 :root:has([data-no-add]) [data-add-button] {
   display: none;
 }
 
+/* Plain tooltip: fades in and scales from scale-tooltip-enter, on the
+   trigger's (group/tooltip) hover after 500ms (system-components § Tooltips;
+   no token yet) and at once on keyboard focus. Reduced: a fade.
+   While hidden it is display: none, not just transparent: laid out, a
+   tooltip near the window's end edge stuck out past it and made a phone's
+   page scroll sideways (audit S5). `display` transitions discretely, so the
+   tooltip stays laid out until its fade-out ends; it fades in from
+   @starting-style. In a layer below Tailwind's utilities, so a utility that
+   hides a tooltip (the year grid's `[&_.pocket-tooltip]:hidden`) still wins. */
+@layer components {
+  .pocket-tooltip {
+    display: none;
+  }
+
+  :where(.group\/tooltip):is(:hover, :focus-visible) .pocket-tooltip {
+    display: block;
+  }
+}
+
 .pocket-tooltip {
   opacity: 0;
-  transition: opacity var(--duration-effects-fast) var(--easing-effects-fast);
+  transition:
+    opacity var(--duration-effects-fast) var(--easing-effects-fast),
+    display var(--duration-effects-fast);
+  transition-behavior: allow-discrete;
+
+  @starting-style {
+    opacity: 0;
+  }
 }
 
 :where(.group\/tooltip):hover .pocket-tooltip {
@@ -853,7 +876,13 @@ dialog::backdrop {
     scale: var(--scale-tooltip-enter);
     transition:
       opacity var(--duration-effects-fast) var(--easing-effects-fast),
-      scale var(--duration-spatial-fast) var(--easing-spatial-fast);
+      scale var(--duration-spatial-fast) var(--easing-spatial-fast),
+      display var(--duration-spatial-fast);
+    transition-behavior: allow-discrete;
+
+    @starting-style {
+      scale: var(--scale-tooltip-enter);
+    }
   }
 
   :where(.group\/tooltip):hover .pocket-tooltip,

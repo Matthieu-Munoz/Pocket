@@ -126,7 +126,8 @@ export function AlreadyStep() {
               return (
                 <View key={id}>
                   <Checkbox
-                    label={rowLabel(row)}
+                    label={row.line.name}
+                    accessibilityLabel={rowLabel(row)}
                     checked={on}
                     disabled={saving}
                     error={errors.has(id)}

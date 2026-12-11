@@ -27,6 +27,8 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 export type CheckboxProps = {
   label: string;
+  /** What TalkBack reads, when it says more than the visible label. */
+  accessibilityLabel?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
@@ -48,6 +50,7 @@ const CHECK_SPRING = {
 
 export function Checkbox({
   label,
+  accessibilityLabel,
   checked,
   onChange,
   disabled = false,
@@ -82,7 +85,7 @@ export function Checkbox({
         onPress={() => onChange(!checked)}
         disabled={disabled}
         accessibilityRole="checkbox"
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel ?? label}
         accessibilityHint={supportingText}
         accessibilityState={{ checked, disabled }}
         android_ripple={{

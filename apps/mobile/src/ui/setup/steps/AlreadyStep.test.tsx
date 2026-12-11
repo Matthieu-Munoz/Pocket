@@ -1,0 +1,90 @@
+// Step 6's _Revenus et charges_ rows (audit S2, 2026-12-11): each row shows
+// the line's name, its amount beside it, and TalkBack reads the name with
+// the planned amount (_Salaire, 2400 euros prévus_, setup.md §
+// Accessibility). The spoken label once showed as the row's text, so every
+// amount appeared twice. On the example world, today 10 December 2026.
+import type { IsoDate, PlanContext } from "@pocket/shared";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { render } from "@/test/native-host";
+
+vi.mock("react-native", () =>
+  import("@/test/native-host").then((m) => m.reactNative),
+);
+vi.mock("react-native-reanimated", async () => {
+  const { View, Text } = await import("@/test/native-host");
+  return {
+    default: { View, Text, createAnimatedComponent: () => () => null },
+    ReduceMotion: { Never: "never" },
+    interpolateColor: () => "",
+    useAnimatedProps: () => ({}),
+    useAnimatedStyle: () => ({}),
+    useSharedValue: (value: unknown) => ({ value }),
+    withSpring: (value: unknown) => value,
+  };
+});
+vi.mock("react-native-svg", () => ({ default: () => null, Path: () => null }));
+vi.mock("@/data/api", () => ({ api: {} }));
+vi.mock("../../system/useReducedMotion", () => ({
+  useReducedMotion: () => false,
+}));
+vi.mock("../../theme", async () => {
+  const { themeFor } = await import("../../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+// What the rows sit in, and what they hold beside the checkbox, as stubs.
+vi.mock("../../pocket/MoneyText", () => ({ MoneyText: () => null }));
+vi.mock("../../system/AmountField", () => ({ AmountField: () => null }));
+vi.mock("../../system/Button", () => ({ Button: () => null }));
+vi.mock("../../system/IconButton", () => ({ IconButton: () => null }));
+
+const excluded = new Set<string>(exampleWorld.baselineExcludes);
+const ctx: PlanContext = {
+  rules: exampleWorld.rules,
+  groups: exampleWorld.groups,
+  lines: exampleWorld.lines.filter((l) => !excluded.has(l.id)),
+  overrides: [],
+  transactions: [],
+  carried: [],
+  pendingTransfers: [],
+  pots: exampleWorld.pots.map((p) => ({ ...p, balance: 0, owedBack: 0 })),
+  accounts: exampleWorld.accounts,
+  closes: [],
+};
+const today = "2026-12-10" as IsoDate;
+
+vi.mock("../frame", () => ({
+  useSetup: () => ({ ctx, today }),
+  useSetupNav: () => ({ busy: null, advance: () => {}, errorBox: null }),
+  StepLayout: ({ children }: { children: ReactNode }) => children,
+  StepButtons: () => null,
+}));
+
+const { AlreadyStep } = await import("./AlreadyStep");
+
+describe("Step 6's check rows (audit S2)", () => {
+  it("show the line's name, and TalkBack reads it with the planned amount", () => {
+    const tree = render(<AlreadyStep />);
+    const salaire = tree.nodes.find(
+      (n) =>
+        n.props.accessibilityRole === "checkbox" &&
+        n.props.accessibilityLabel === "Salaire, 2400 euros prévus",
+    );
+    if (!salaire) throw new Error("no Salaire checkbox");
+    const inside = (id: number | null): boolean =>
+      id !== null &&
+      (id === salaire.id ||
+        inside(tree.nodes.find((x) => x.id === id)?.parent ?? null));
+    const words = tree.nodes
+      .filter((n) => n.type === "Text" && inside(n.parent))
+      .map((n) => n.text);
+    expect(words).toEqual(["Salaire"]);
+    // No row prints a spoken label.
+    expect(
+      tree.nodes.filter(
+        (n) => n.type === "Text" && /euros? prévus?/.test(n.text),
+      ),
+    ).toEqual([]);
+  });
+});

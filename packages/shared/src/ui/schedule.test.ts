@@ -13,6 +13,8 @@ import {
   joinSegments,
   lineMeta,
   maxDrop,
+  OVERRIDE_EXTRA_PLACEHOLDER,
+  overrideAmountLabel,
   type PlanLineText,
   scheduleSegments,
   scheduleSummary,
@@ -564,5 +566,25 @@ describe("spokenLineLabel (plan.md § Accessibility, R27)", () => {
     expect(spokenLineLabel(row(byId(X.lines.assuranceAuto)), at)).toBe(
       "Assurance auto, 350 euros prévus, tous les ans, en juillet, prélevé le 30, automatique.",
     );
+  });
+});
+
+// The override sheet's amount (plan.md § Month overrides; audit P15): a
+// weekly line's is an extra on top of its month base, and says so.
+describe("overrideAmountLabel", () => {
+  const DEC = "2026-12" as MonthKey;
+  it("a monthly line: the month's amount", () => {
+    expect(overrideAmountLabel(false, "2027-01" as MonthKey, DEC)).toBe(
+      "Montant",
+    );
+  });
+  it("a weekly line: an extra for that month, signed", () => {
+    expect(overrideAmountLabel(true, DEC, DEC)).toBe(
+      "En plus ou en moins en décembre",
+    );
+    expect(overrideAmountLabel(true, "2027-01" as MonthKey, DEC)).toBe(
+      "En plus ou en moins en janvier 2027",
+    );
+    expect(OVERRIDE_EXTRA_PLACEHOLDER).toBe("+0");
   });
 });

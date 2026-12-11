@@ -584,7 +584,10 @@ function DueSection({
                 <span aria-hidden>{view.amount}</span>
                 <span className="sr-only">{view.spoken}</span>
               </span>
-              <span className="flex gap-1">
+              {/* Below 600 px the buttons take their own line, end-aligned,
+                  as on Android: kept inline they crushed the meta to a
+                  word per line (audit C6). */}
+              <span className="flex basis-full justify-end gap-1 medium:basis-auto">
                 <Button
                   variant="text"
                   writes

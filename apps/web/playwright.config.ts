@@ -14,6 +14,7 @@ const SEEDED = [
   "ahead.spec.ts",
   "bars.spec.ts",
   "close.spec.ts",
+  "compact-width.spec.ts",
   "home.spec.ts",
   "plan-instalments.spec.ts",
   "plan-rollover.spec.ts",
