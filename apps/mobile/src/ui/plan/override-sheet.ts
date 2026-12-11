@@ -66,12 +66,15 @@ export function overrideStripSentence({
   month,
   amount,
   rules,
+  current,
 }: {
   line: Pick<Line, "name" | "amount" | "frequency" | "weekDay">;
   month: MonthKey;
   /** What the field holds: the month's amount, or a weekly line's extra. */
   amount: Cents | null;
   rules: MonthStartRule[];
+  /** The current month: another year's month is named with its year. */
+  current?: MonthKey;
 }): string {
   const usual =
     line.frequency === "weekly"
@@ -86,5 +89,11 @@ export function overrideStripSentence({
       : line.frequency === "weekly"
         ? usual + amount
         : amount;
-  return overrideResult({ name: line.name, month, amount: typed, usual });
+  return overrideResult({
+    name: line.name,
+    month,
+    amount: typed,
+    usual,
+    current,
+  });
 }

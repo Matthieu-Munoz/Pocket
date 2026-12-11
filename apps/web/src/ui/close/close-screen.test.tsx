@@ -77,6 +77,7 @@ function openData(
     groups: exampleWorld.groups,
     accounts: [],
     defaultAccountId: null,
+    overrides: [],
   };
 }
 

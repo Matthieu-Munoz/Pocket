@@ -21,6 +21,7 @@ import {
   type CarriedEntry,
   type Cents,
   dueItems,
+  type Id,
   type IsoDate,
   leftToSpend,
   lineProgress,
@@ -56,6 +57,25 @@ const {
   carriedEntries,
   monthCloses,
 } = schema;
+
+/**
+ * The owner's overrides for one month (the close's skipped rows read the
+ * usual amount a skip replaced from them, as Android reads its cache).
+ */
+export async function listMonthOverrides(
+  db: DbOrTx,
+  month: MonthKey,
+): Promise<{ lineId: Id; month: MonthKey; amount: Cents }[]> {
+  const rows = await db
+    .select()
+    .from(lineOverrides)
+    .where(sql`${lineOverrides.month} = ${month}`);
+  return rows.map((r) => ({
+    lineId: r.lineId as Id,
+    month: r.month as MonthKey,
+    amount: r.amount,
+  }));
+}
 
 /** The first budget month: the earliest rule's (rules come oldest first). */
 export function firstBudgetMonth(rules: MonthStartRule[]): MonthKey {

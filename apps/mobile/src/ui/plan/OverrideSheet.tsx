@@ -98,7 +98,13 @@ export function OverrideSheet({
       action={(close) => (
         <>
           <ResultStrip
-            sentence={overrideStripSentence({ line, month: m, amount, rules })}
+            sentence={overrideStripSentence({
+              line,
+              month: m,
+              amount,
+              rules,
+              current,
+            })}
             kind="planned"
           />
           <SheetButton

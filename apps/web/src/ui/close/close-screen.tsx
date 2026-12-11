@@ -230,7 +230,12 @@ export function CloseScreen({ data }: { data: OpenData }) {
   const steps = stepsOf(preview.unresolved.length);
   const snapshot = closeSnapshot(preview);
   // Items still à valider count as Pas ce mois-ci: rows of their kind (C3).
-  const table = closeTable(snapshot, data.lines, month, openSkipped(preview));
+  const table = closeTable(
+    snapshot,
+    data.lines,
+    month,
+    openSkipped(preview, data.overrides),
+  );
   const choice = leftoverChoiceView({
     leftover: preview.leftover,
     alreadySent: preview.alreadySent,

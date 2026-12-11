@@ -237,14 +237,23 @@ const NONE_SKIPPED: CloseSkipped = {
  * owner's included), as a closed month's `effects` keeps them.
  */
 export function openSkipped(
-  preview: Pick<ClosePreview, "unresolved">,
+  preview: Pick<ClosePreview, "month" | "unresolved">,
+  overrides: readonly { lineId: Id; month: MonthKey; amount: Cents }[] = [],
 ): CloseSkipped {
+  // As the server records it (and Android shows it): each line once; its
+  // usual amount the owner's own non-zero override, else the line's amount.
+  const skippedLineIds = [
+    ...new Set(preview.unresolved.map((u) => u.lineId as Id)),
+  ].sort();
+  const skipped = new Set<Id>(skippedLineIds);
   return {
-    skippedLineIds: preview.unresolved.map((u) => u.lineId as Id),
-    replacedOverrides: preview.unresolved.map((u) => ({
-      lineId: u.lineId as Id,
-      amount: u.planned,
-    })),
+    skippedLineIds,
+    replacedOverrides: overrides
+      .filter(
+        (o) =>
+          o.month === preview.month && skipped.has(o.lineId) && o.amount !== 0,
+      )
+      .map((o) => ({ lineId: o.lineId, amount: o.amount })),
   };
 }
 
@@ -463,7 +472,8 @@ export function leftoverChoiceView(input: {
     disabled: false,
     note: null,
   });
-  const abs = formatMoney(Math.abs(amount));
+  // A real amount always shows its cents (the money sweep), as on Android.
+  const abs = formatMoney(Math.abs(amount), ALWAYS);
   const options: LeftoverOption[] =
     amount > 0
       ? [

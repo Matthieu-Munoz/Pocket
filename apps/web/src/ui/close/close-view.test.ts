@@ -254,7 +254,7 @@ describe("the leftover choice (pocket-components § Leftover choice)", () => {
       "Couvrir avec une poche",
     ]);
     expect(s(view.options[0]?.consequence)).toBe(
-      "150 € de moins à dépenser en décembre.",
+      "150,00 € de moins à dépenser en décembre.",
     );
     expect(s(view.potLine(provision))).toBe(
       "La poche Provision assurance auto couvre 116,68 €, les 33,32 € restants sont gardés pour décembre.",
@@ -654,12 +654,28 @@ describe("the close's equation (month-close.md § Step 2, § Web layout)", () =>
     expect(provision?.usual).toBeNull();
   });
 
-  it("an open month skips what is still à valider, at the month's plan", () => {
+  it("an open month skips what is still à valider, each line once, sorted as the server records it", () => {
     const dec = decembreOn6January();
-    expect(s(openSkipped(dec))).toEqual(s(skippedOf(dec)));
-    expect(openSkipped(dec).skippedLineIds).toEqual([
-      L.electricite,
-      L.provision,
+    expect(openSkipped(dec).skippedLineIds).toEqual(
+      [L.electricite, L.provision].sort(),
+    );
+    // No override of the owner's: the usual amount is the line's (skippedRows).
+    expect(openSkipped(dec).replacedOverrides).toEqual([]);
+  });
+
+  it("a skipped line's usual amount is the owner's own override for the month, as on Android", () => {
+    const dec = decembreOn6January();
+    const overrides = [
+      { lineId: L.electricite as Id, month: DEC, amount: 7500 },
+      { lineId: L.provision as Id, month: DEC, amount: 0 },
+      {
+        lineId: L.electricite as Id,
+        month: "2026-11" as MonthKey,
+        amount: 9900,
+      },
+    ];
+    expect(openSkipped(dec, overrides).replacedOverrides).toEqual([
+      { lineId: L.electricite, amount: 7500 },
     ]);
   });
 });

@@ -4,6 +4,7 @@
 // the names, pots and accounts its sections need. Server only.
 import "server-only";
 import {
+  type Cents,
   type ClosePreview,
   type Group,
   type Id,
@@ -22,7 +23,11 @@ import { listAccounts } from "@/server/services/accounts";
 import { getClosePreview, monthNotOverText } from "@/server/services/close";
 import { listGroups } from "@/server/services/groups";
 import { listLines } from "@/server/services/lines";
-import { getMonthSummary, listMonths } from "@/server/services/months";
+import {
+  getMonthSummary,
+  listMonthOverrides,
+  listMonths,
+} from "@/server/services/months";
 import { listPots } from "@/server/services/pots";
 import { getSettingsResponse } from "@/server/services/settings";
 import { allPendingTransfers } from "@/server/services/transfers";
@@ -51,6 +56,8 @@ export type CloseData =
       groups: Group[];
       accounts: { id: Id; name: string }[];
       defaultAccountId: Id | null;
+      /** The month's overrides: a skipped line's usual amount (C3). */
+      overrides: { lineId: Id; month: MonthKey; amount: Cents }[];
     })
   | (Common & {
       kind: "closed";
@@ -156,10 +163,11 @@ export async function loadClose(param: string): Promise<CloseData> {
     (lastClose?.leftoverChoice?.kind === "pot"
       ? lastClose.leftoverChoice.potId
       : null);
-  const [groups, archivedGroups, accounts] = await Promise.all([
+  const [groups, archivedGroups, accounts, overrides] = await Promise.all([
     listGroups(db, {}),
     listGroups(db, { archived: true }),
     listAccounts(db, {}),
+    listMonthOverrides(db, month),
   ]);
   return {
     kind: "open",
@@ -175,5 +183,6 @@ export async function loadClose(param: string): Promise<CloseData> {
       .filter((a) => a.kind !== "loan")
       .map((a) => ({ id: a.id as Id, name: a.name })),
     defaultAccountId: (settings.defaultAccountId ?? null) as Id | null,
+    overrides,
   };
 }

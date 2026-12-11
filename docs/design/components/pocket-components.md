@@ -1367,7 +1367,7 @@ Que faire des 126,40 € ?                         titleMedium
 | -------- | --------------------------------------- | --------------------------------------------------------- |
 | Positive | _Mettre dans une poche_ (+ pot select)  | _Un virement à faire du compte courant vers la poche._    |
 | Positive | _Garder pour décembre_                  | _126,40 € de plus à dépenser en décembre._                |
-| Negative | _Garder pour décembre_                  | _150 € de moins à dépenser en décembre._                  |
+| Negative | _Garder pour décembre_                  | _150,00 € de moins à dépenser en décembre._               |
 | Negative | _Couvrir avec une poche_ (+ pot select) | _Un virement à faire de la poche vers le compte courant._ |
 | Zero     | no choice; the close button alone       |                                                           |
 
