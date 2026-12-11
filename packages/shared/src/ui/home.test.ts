@@ -725,7 +725,8 @@ describe("bannerFor (home.md § Banners)", () => {
   // cases themselves are in accounts.test.ts).
   const voyage = W.pendingTransfers.filter((p) => p.doneAt === null);
 
-  it("pending transfers: one pot payment names its pot", () => {
+  it("pending transfers: one pot payment names its pot and is settled on the banner", () => {
+    const [one] = voyage;
     expect(bannerFor({ ...none, pendingTransfers: voyage, pots })).toEqual({
       kind: "pendingTransfers",
       icon: "pending",
@@ -733,7 +734,73 @@ describe("bannerFor (home.md § Banners)", () => {
       supporting: null,
       action: "Voir",
       actionLabel: "Voir",
+      pending: {
+        one,
+        total: null,
+        spoken: `180${NB}€ à reprendre de la poche Voyage`,
+      },
     });
+  });
+
+  // Owner round 2, item 9 (home.md § The pending-transfers banner).
+  const [repay] = voyage;
+  if (!repay) throw new Error("no pot payment in the example world");
+  const leftover = {
+    ...repay,
+    id: "pt-leftover" as Id,
+    kind: "leftoverToPot" as const,
+    fromAccountId: repay.toAccountId,
+    fromPotId: null,
+    toAccountId: repay.fromAccountId,
+    toPotId: repay.fromPotId,
+    amount: 12640,
+    sourceTransactionId: null,
+  };
+  const cover = {
+    ...repay,
+    id: "pt-cover" as Id,
+    kind: "coverFromPot" as const,
+    amount: 5000,
+    sourceTransactionId: null,
+  };
+
+  it("one leftover sent to a pot: _126,40 € à mettre dans la poche Voyage_", () => {
+    const banner = bannerFor({ ...none, pendingTransfers: [leftover], pots });
+    expect(banner?.headline).toBe(`126,40${NB}€ à mettre dans la poche Voyage`);
+    expect(banner?.pending?.one).toBe(leftover);
+  });
+
+  it("one pot covering a month takes money back from it", () => {
+    const banner = bannerFor({ ...none, pendingTransfers: [cover], pots });
+    expect(banner?.headline).toBe(`50${NB}€ à reprendre de la poche Voyage`);
+    expect(banner?.pending?.one).toBe(cover);
+  });
+
+  it("two or more: counted, with their total in pencil, and Voir", () => {
+    expect(
+      bannerFor({ ...none, pendingTransfers: [repay, leftover], pots }),
+    ).toEqual({
+      kind: "pendingTransfers",
+      icon: "pending",
+      headline: "2 virements à faire",
+      supporting: null,
+      action: "Voir",
+      actionLabel: "Voir",
+      pending: {
+        one: null,
+        total: { cents: 30640, text: `306,40${NB}€` },
+        spoken: "2 virements à faire, 306 euros 40 prévus",
+      },
+    });
+  });
+
+  it("done or deleted transfers don't count", () => {
+    const done = { ...leftover, doneAt: "2026-12-07T18:00:00.000Z" };
+    const deleted = { ...cover, deletedAt: "2026-12-07T18:00:00.000Z" };
+    expect(
+      bannerFor({ ...none, pendingTransfers: [repay, done, deleted], pots })
+        ?.pending?.one,
+    ).toBe(repay);
   });
 
   it("follows the priority: sync, month to close, check-in, transfers", () => {
