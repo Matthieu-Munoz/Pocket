@@ -339,7 +339,7 @@ test.describe
       await expect(page).toHaveURL("/setup/start-day");
 
       // Unbuilt destinations say so in French (R5).
-      await page.goto("/reports");
+      await page.goto("/settings");
       await expect(
         page.getByRole("heading", { name: "Cet écran arrive bientôt." }),
       ).toBeVisible();

@@ -169,6 +169,9 @@ function History({
   );
 }
 
+/** Opens Les mois à venir at the pot's or loan's row (ahead.md § Entry points). */
+const SEE_PROJECTION = "Voir la projection";
+
 /** The detail's one big figure (`amount.display`) with its lines under it. */
 function Figure({
   cents,
@@ -360,6 +363,13 @@ export function PotDetailPane({
           </p>
         ) : null}
         {v.fact ? <p className="text-on-surface">{v.fact.text}</p> : null}
+        <Button
+          variant="text"
+          className="-ms-3 self-start"
+          href={`/ahead#pot-${pot.id}`}
+        >
+          {SEE_PROJECTION}
+        </Button>
         {v.fact?.kind === "needed" && detail.savingsLineId ? (
           <Button
             variant="text"
@@ -520,6 +530,15 @@ export function LoanDetailPane({
       {v.mismatch ? (
         <p className="mt-4 text-body-medium text-on-surface">{v.mismatch}</p>
       ) : null}
+      {v.count === ACCOUNTS_COPY.paidOff ? null : (
+        <Button
+          variant="text"
+          className="-ms-3 mt-2 self-start"
+          href={`/ahead#loan-${loan.id}`}
+        >
+          {SEE_PROJECTION}
+        </Button>
+      )}
       <div className="mt-6">
         <Button
           variant="tonal"

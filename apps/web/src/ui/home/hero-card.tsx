@@ -96,6 +96,9 @@ function SummaryFigure({ figure, label }: { figure: string; label: string }) {
   );
 }
 
+/** Home on a future month (09-content § Buttons and actions). */
+const AHEAD_LINK = "Voir les mois à venir";
+
 /** A breakdown row's destination (rows tap through to Plan or Activity). */
 function rowHref(
   target: "plan" | "activity" | "close" | null,
@@ -121,6 +124,7 @@ export function HeroCard({
   announcement,
   onMove,
   link = null,
+  aheadLink = false,
 }: {
   view: HeroView;
   /**
@@ -134,6 +138,8 @@ export function HeroCard({
   /** What the live region says: the new figure after the user's change, else empty. */
   announcement: string;
   onMove: () => void;
+  /** A future month: _Voir les mois à venir_ under the figure (home.md § States). */
+  aheadLink?: boolean;
 }) {
   const id = useId();
   const popoverId = `${id}-detail`;
@@ -242,6 +248,17 @@ export function HeroCard({
           className="-ms-3 mt-2"
         >
           {link.label}
+        </Button>
+      ) : null}
+      {aheadLink ? (
+        <Button
+          variant="text"
+          tone="onBrand"
+          icon="calendar_view_month"
+          href="/ahead"
+          className="-ms-3 mt-2"
+        >
+          {AHEAD_LINK}
         </Button>
       ) : null}
       <p className="sr-only" role="status" aria-live="polite">
