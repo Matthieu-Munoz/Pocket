@@ -238,9 +238,9 @@ Merge A (shared-views first), run `scripts/swarm/check.sh shared web mobile`, co
 
 **Reads:** plan.md in full; setup.md § Step 5, § Step 6; ahead.md § Content hierarchy; pocket-components.md (Group header, Result strip); the shared-views and web-kit interfaces.
 
-- [ ] **Task WP1, the list:** `buildPlanView` returns `bands` (from `planBands`) and rows with `notDue` (from `notDueLines`), and `closedPlanView` bands from the snapshot; `plan-screen.tsx` renders the receipt (`plan-summary.tsx`), band headings (h2) and groups (h3) in `surfaceContainerLow` containers, one-line rows, quiet adds (`Button tone="muted"`), keyboard order and _Monter_/_Descendre_ inside a band; P8's empty detail pane; P9's two-line rows below 600 px. Tests: `plan-view.test.ts`, `line-row.test.tsx`, `group-header.test.tsx`; `e2e/plan.spec.ts` updated (summary text with its operator, one-line groups' menus through the row), with the seed's figures unchanged.
-- [ ] **Task WP2, the editor:** P10 (the selected row's month amount into `editorSummary`), P11 (existing line: _Montant_, _Fréquence_, then _Nom_, the collapsed _Genre_ with _Changer_, _Groupe_; `FIELD_ORDER` follows), P4's _Groupe_ section in the ⋮ menu and the row's right-click; P15's strip in the override dialog (`overrides-section.tsx`, also used from Activity's line header), P16's months; instalment and set-aside with the strip in the pinned footer (P12). Tests: `line-editor.test.tsx`, `override-dialog.test.tsx`, the form tests, `plan-instalments.spec.ts`.
-- [ ] **Task WP3, setup and Ahead:** steps 5 and 6 with `StepButtons pinned` and the strip (step 6 `display`, ink), step 5's not-due rows and quiet adds, S4 per point 3; H1 on Ahead. `plan.spec.ts`'s setup run and `ahead.spec.ts`. Screenshots per the Gate. Commit per task.
+- [x] **Task WP1, the list:** `buildPlanView` returns `bands` (from `planBands`) and rows with `notDue` (from `notDueLines`), and `closedPlanView` bands from the snapshot; `plan-screen.tsx` renders the receipt (`plan-summary.tsx`), band headings (h2) and groups (h3) in `surfaceContainerLow` containers, one-line rows, quiet adds (`Button tone="muted"`), keyboard order and _Monter_/_Descendre_ inside a band; P8's empty detail pane; P9's two-line rows below 600 px. Tests: `plan-view.test.ts`, `line-row.test.tsx`, `group-header.test.tsx`; `e2e/plan.spec.ts` updated (summary text with its operator, one-line groups' menus through the row), with the seed's figures unchanged.
+- [x] **Task WP2, the editor:** P10 (the selected row's month amount into `editorSummary`), P11 (existing line: _Montant_, _Fréquence_, then _Nom_, the collapsed _Genre_ with _Changer_, _Groupe_; `FIELD_ORDER` follows), P4's _Groupe_ section in the ⋮ menu and the row's right-click; P15's strip in the override dialog (`overrides-section.tsx`, also used from Activity's line header), P16's months; instalment and set-aside with the strip in the pinned footer (P12). Tests: `line-editor.test.tsx`, `override-dialog.test.tsx`, the form tests, `plan-instalments.spec.ts`.
+- [x] **Task WP3, setup and Ahead:** steps 5 and 6 with `StepButtons pinned` and the strip (step 6 `display`, ink), step 5's not-due rows and quiet adds, S4 per point 3; H1 on Ahead. `plan.spec.ts`'s setup run and `ahead.spec.ts`. Screenshots per the Gate. Commit per task.
 
 ## Lane web-accounts (wave B)
 
@@ -248,7 +248,7 @@ Merge A (shared-views first), run `scripts/swarm/check.sh shared web mobile`, co
 
 **Reads:** accounts.md in full; setup.md § Step 3; pocket-components.md (Nested pots).
 
-- [ ] **Task WA1:** `comptesView` returns accounts with nested `pots` and `unassigned` (reuse `accountDetail`'s `inside`); one nested pot row in `parts.tsx` (`amount.body`, `bodySmall` bar and lines) with or without a selection; the _Poches_ section gone, its empty state under the savings account; A2's pot detail as accounts.md § Pot detail draws it; setup step 3 with the same rows. Tests: `accounts-view.test.ts`, `accounts-screen.test.tsx`, `pot-tile.test.tsx`; E2E updated, figures unchanged. Screenshots. Commit `feat(web): pots nested under their account`.
+- [x] **Task WA1:** `comptesView` returns accounts with nested `pots` and `unassigned` (reuse `accountDetail`'s `inside`); one nested pot row in `parts.tsx` (`amount.body`, `bodySmall` bar and lines) with or without a selection; the _Poches_ section gone, its empty state under the savings account; A2's pot detail as accounts.md § Pot detail draws it; setup step 3 with the same rows. Tests: `accounts-view.test.ts`, `accounts-screen.test.tsx`, `pot-tile.test.tsx`; E2E updated, figures unchanged. Screenshots. Commit `feat(web): pots nested under their account`.
 
 ## Lane web-months (wave B)
 
@@ -256,8 +256,8 @@ Merge A (shared-views first), run `scripts/swarm/check.sh shared web mobile`, co
 
 **Reads:** month-close.md in full; reports.md; 08-data-viz.md § Series colors; home.md § States, § Interactions, § Accessibility.
 
-- [ ] **Task WM1, the close:** C1 (the summary reuses step 3's block); C3 (`closeTable` gains the equation and skipped rows; Hors plan with _rien de prévu_; the equation in the _Réel_ column at the table's end, in the open step 2 and the summary); C5 (the one sentence, `remainingNotCounted` gone); C4 (stacked rows below 600 px in the summary); C7. Tests: `close-view.test.ts`, `close-screen.test.tsx`; `close.spec.ts` with novembre and décembre on 6 January (Review Focus 2).
-- [ ] **Task WM2, Reports and Home:** R1 (column order, weight 600 on the first two, `outlineVariant` income with its `outline` edge; the compact rows in the same order); M1 (the home loader passes `lines` and `unplanned`; the hero's named part a link to `unplannedActivityHref` / `lineActivityHref`). Tests: `reports-view.test.ts`, `hero-card-over.test.tsx`; `reports.spec.ts`, `home.spec.ts` (the 900 € expense). Screenshots. Commit per task.
+- [x] **Task WM1, the close:** C1 (the summary reuses step 3's block); C3 (`closeTable` gains the equation and skipped rows; Hors plan with _rien de prévu_; the equation in the _Réel_ column at the table's end, in the open step 2 and the summary); C5 (the one sentence, `remainingNotCounted` gone); C4 (stacked rows below 600 px in the summary); C7. Tests: `close-view.test.ts`, `close-screen.test.tsx`; `close.spec.ts` with novembre and décembre on 6 January (Review Focus 2).
+- [x] **Task WM2, Reports and Home:** R1 (column order, weight 600 on the first two, `outlineVariant` income with its `outline` edge; the compact rows in the same order); M1 (the home loader passes `lines` and `unplanned`; the hero's named part a link to `unplannedActivityHref` / `lineActivityHref`). Tests: `reports-view.test.ts`, `hero-card-over.test.tsx`; `reports.spec.ts`, `home.spec.ts` (the 900 € expense). Screenshots. Commit per task.
 
 ## Lane mobile-plan (wave B)
 
@@ -265,9 +265,9 @@ Merge A (shared-views first), run `scripts/swarm/check.sh shared web mobile`, co
 
 **Reads:** as web-plan; `apps/mobile/AGENTS.md`.
 
-- [ ] **Task MP1, the list:** `planView` returns bands and not-due rows; `PlanSummaryFigures` the receipt (operator, rule, `display` margin; stacking at large font kept); `PlanScreen` band headers, containers, one-line rows (`PlanLineRow` with the group's name, `onLongPress` opening the editor's menu), quiet adds; `PlanSkeleton`; P13 (dark segmented button tonal), P14 (_· hors ligne_, dimmed adds). Tests: `plan-data.test.ts` (the yearly-line test becomes the not-due row), `PlanSummaryFigures.test.tsx`.
-- [ ] **Task MP2, the editor and forms:** P10 (the editor computes the month's `PlannedLine` from the cache, or the summary for months older than the cache, as Plan does), P11 (`LineFields` `order: "existing" | "new"`; the setup sheet passes `"new"`; `line-form.ts`'s `FIELDS` follows), the _Groupe_ section (one menu builder shared by PlanScreen and the editor, in `plan-actions.ts`); P15 (`OverrideSheet` gets `rules` for the weekly base, the strip in `FormSheet`'s action), P16, P17; `PlanFormScreen`'s strip above the button for instalment and set-aside (P12). Tests: `LineFields.test.tsx`, `line-form.test.ts`, `OverrideSheet.test.tsx`, the form tests.
-- [ ] **Task MP3, setup:** step 5's not-due rows and quiet adds, its margin through `ResultStrip`, S4 per point 3; step 6 `real`, `display`. Emulator (lock): Plan, the editor on Cadeaux and Loyer, a long-press on a one-line group, the override and both forms, setup 5 and 6; 100 % and 200 %, light and dark, offline. Commit per task.
+- [x] **Task MP1, the list:** `planView` returns bands and not-due rows; `PlanSummaryFigures` the receipt (operator, rule, `display` margin; stacking at large font kept); `PlanScreen` band headers, containers, one-line rows (`PlanLineRow` with the group's name, `onLongPress` opening the editor's menu), quiet adds; `PlanSkeleton`; P13 (dark segmented button tonal), P14 (_· hors ligne_, dimmed adds). Tests: `plan-data.test.ts` (the yearly-line test becomes the not-due row), `PlanSummaryFigures.test.tsx`.
+- [x] **Task MP2, the editor and forms:** P10 (the editor computes the month's `PlannedLine` from the cache, or the summary for months older than the cache, as Plan does), P11 (`LineFields` `order: "existing" | "new"`; the setup sheet passes `"new"`; `line-form.ts`'s `FIELDS` follows), the _Groupe_ section (one menu builder shared by PlanScreen and the editor, in `plan-actions.ts`); P15 (`OverrideSheet` gets `rules` for the weekly base, the strip in `FormSheet`'s action), P16, P17; `PlanFormScreen`'s strip above the button for instalment and set-aside (P12). Tests: `LineFields.test.tsx`, `line-form.test.ts`, `OverrideSheet.test.tsx`, the form tests.
+- [x] **Task MP3, setup:** step 5's not-due rows and quiet adds, its margin through `ResultStrip`, S4 per point 3; step 6 `real`, `display`. Emulator (lock): Plan, the editor on Cadeaux and Loyer, a long-press on a one-line group, the override and both forms, setup 5 and 6; 100 % and 200 %, light and dark, offline. Commit per task.
 
 ## Lane mobile-accounts (wave B)
 
@@ -275,7 +275,7 @@ Merge A (shared-views first), run `scripts/swarm/check.sh shared web mobile`, co
 
 **Reads:** as web-accounts.
 
-- [ ] **Task MA1:** `comptes-model.ts` nests pots and `unassigned` in each account (extract `inAccount` from `detail-model.ts`); `ComptesScreen` without the _Poches_ section; `PotTile` → a nested pot row in `amount.body` (`PotBar` reused); `ComptesSkeleton`; setup step 3 with the same rows; A2 checked against accounts.md § Pot detail. Tests: `comptes-model.test.ts`, `parts.test.tsx`, `ComptesScreen.test.tsx`. Emulator (lock, after mobile-plan): Comptes and step 3 at 100 % and 200 %, light and dark. Commit `feat(mobile): pots nested under their account`.
+- [x] **Task MA1:** `comptes-model.ts` nests pots and `unassigned` in each account (extract `inAccount` from `detail-model.ts`); `ComptesScreen` without the _Poches_ section; `PotTile` → a nested pot row in `amount.body` (`PotBar` reused); `ComptesSkeleton`; setup step 3 with the same rows; A2 checked against accounts.md § Pot detail. Tests: `comptes-model.test.ts`, `parts.test.tsx`, `ComptesScreen.test.tsx`. Emulator (lock, after mobile-plan): Comptes and step 3 at 100 % and 200 %, light and dark. Commit `feat(mobile): pots nested under their account`.
 
 ## Lane mobile-months (wave B)
 
@@ -283,12 +283,40 @@ Merge A (shared-views first), run `scripts/swarm/check.sh shared web mobile`, co
 
 **Reads:** month-close.md; home.md § States, § Interactions; 03-typography § Money.
 
-- [ ] **Task MM1, the close:** C1 (one leftover block for step 3 and `ClosedSummary`), C3 (`closeLinesView` gains the equation and skipped rows from `effects.skippedLineIds` / the preview; Hors plan's anatomy; `LinesContent` renders them), C5 (`remainingDueText` and its step-bar line gone). Tests: `close-model.test.ts`, `CloseParts.test.tsx`, `CloseScreen.test.tsx`.
-- [ ] **Task MM2, Home and the money sweep:** M1 (`home-model.ts` passes `lines` and `unplanned`; `HomeHero` renders the named part as a pressable, its own focus stop, wired to `openLine`); the separator in the hero's odometer; D2 (_450,00 €_) and V2 (day totals with cents), plus any real amount still formatted without `centsMode: "always"` (`ui/activity/copy.ts`). Tests: `HomeHero.test.tsx`, `days.test.ts`. Emulator (lock, last): the close on 6 January and novembre's summary, Home negative and its link, 100 % and 200 %, light and dark. Commit per task.
+- [x] **Task MM1, the close:** C1 (one leftover block for step 3 and `ClosedSummary`), C3 (`closeLinesView` gains the equation and skipped rows from `effects.skippedLineIds` / the preview; Hors plan's anatomy; `LinesContent` renders them), C5 (`remainingDueText` and its step-bar line gone). Tests: `close-model.test.ts`, `CloseParts.test.tsx`, `CloseScreen.test.tsx`.
+- [x] **Task MM2, Home and the money sweep:** M1 (`home-model.ts` passes `lines` and `unplanned`; `HomeHero` renders the named part as a pressable, its own focus stop, wired to `openLine`); the separator in the hero's odometer; D2 (_450,00 €_) and V2 (day totals with cents), plus any real amount still formatted without `centsMode: "always"` (`ui/activity/copy.ts`). Tests: `HomeHero.test.tsx`, `days.test.ts`. Emulator (lock, last): the close on 6 January and novembre's summary, Home negative and its link, 100 % and 200 %, light and dark. Commit per task.
 
-### Outcome of wave B
+### Outcome of wave B (11 December)
 
-_(written after the merge: for each lane, which components and loaders moved and the shape of their output, for local-first's LC wave)_
+Six lanes, one review and one fix round each: five ready, web-plan with one important finding left (the override sheet still offered months where the line plans nothing), fixed after the merge. Merged into `audit-round` in plan order with no conflict. Cost: `wave-cost.py wf_10e12f3b-26d`, weighted 32,37 M tokens (cache read 226,71 M, cache write 3,99 M, output 0,94 M), 18 agents, 57 minutes. Lanes removed.
+
+**What changed in shape (for local-first's LC wave, which rewires these loaders and views onto the local store):**
+
+- **Web Plan** (`apps/web/src/ui/plan/plan-view.ts`): `buildPlanView` returns `bands` (`planBands`) and each group's rows with `notDue` (`notDueLines`); `groups` is the bands flattened (setup step 5 re-sorts by `sortOrder` with `stepGroups`). `closedPlanView` takes band totals from the snapshot. New: `plan-band.tsx` (`BandHeading`, `NoLineSelected`), `group-moves.ts` (`bandNeighbour`, `groupMovePatches`: moves stay inside a band; the two groups swap their `sortOrder`), `use-open-key.ts`. `plan-summary.tsx` is the receipt. The override sheet (`overrides-section.tsx`: `dueMonths`, `overrideSheetMonths`) offers only months where `plannedIn` is true and hides _Changer pour un mois_ when none is; `overrideResult` takes `current` and names another year's month with its year.
+- **Web Activity** (`load-line-header.ts`): `LineHeaderData.planned` (`plannedIn` for the month); `lineHeaderMenu` drops _Changer pour ce mois seulement_ when false.
+- **Web Comptes** (`apps/web/src/ui/accounts/accounts-view.ts`): `comptesView` nests pots under each account (`hasPots`, `emptyPotsUnder`, `unassignedOf`); the flat `pots` list is gone; `potItem.nestedSpoken` (shared `nestedPotSpoken`). `PotTile`/`PotRow` deleted; `pot-tile.tsx` now holds setup step 3's `setupPots`/`SavingsPots`. A2: no _Voir le virement à faire_ link in the pot detail.
+- **Web close** (`apps/web/src/ui/close/`): `closeTable(snapshot, lines, month, skipped?)` adds Hors plan's _rien de prévu_, skipped rows and the equation; `openSkipped(preview, overrides)`; the open-close loader (`load-close.ts`) now returns the month's `overrides` (new `listMonthOverrides` in `server/services/months.ts`). New e2e `close-january.spec.ts` and `close-kit.ts`.
+- **Web Reports/Home/Ahead**: `MONTHLY_COLUMNS`, `SERIES_LOOK` in `reports-view.ts`; `heroView` gets `lines`, `unplanned`, `lineNames` from the home loader, the contributor a link (`heroContributorHref`); Ahead's `margin-first.ts`, its rows indented under _Marge prévue_, bar values shown.
+- **Android Plan** (`apps/mobile/src/ui/plan/plan-data.ts`): `planView` returns `bands` and each group's `rows` with not-due lines; the app's `meta-parts.ts` deleted for shared `metaParts`. New `editor-month.ts` (`editorMonth(view, lineId, ctx)`: the month's amount from the cache, the server summary for older months; a closed month's carry read from its rollover entries), `PlanDialogs.tsx`, `override-sheet.ts` (`overrideSheetMonths`, `overrideOffered`, `overrideStripSentence`), `lineMenu` in `plan-actions.ts` (the Groupe section; Activity's _Changer pour ce mois seulement_ only when `plannedIn`). `LineFields` takes `order: "existing" | "new"`; `PlanFormScreen` a `strip` slot; `OverflowMenu` titled sections; `RadioGroup` `focusOnMount`; `Checkbox` a `detail` slot.
+- **Android Comptes** (`comptes-model.ts`): `inAccount(account, pots)` (moved from `detail-model.ts`) shared by the account detail and Comptes; each account item carries its pots; the flat `pots` replaced by `hasPots`. Comptes and the detail screens sit in a gesture-handler root (the pending row's swipe crashed a dev build without it).
+- **Android close and Home** (`close-model.ts`): `equationView`, `stepLinesView(preview, {lines, groups, firstMonth, overrides})` (step 2 built from the live preview, so it lists what the close will record), `openSkipped(preview, overrides)`, `LeftoverBlock`; `remainingDueText` and `CloseStepBar`'s `remaining` gone. `heroView` gets lines, hors plan and names; `HomeScreen` passes `onContributor`.
+- **Shared**: `remainingNotCounted` and `CLOSE_COPY.dueBody` deleted; `CLOSE_COPY.nothingPlanned`; `nestedPotSpoken`, `unassignedSpoken` (`ui/accounts.ts`); `skippedRows` takes a close stored without `replacedOverrides`.
+
+**Decided between wave B and the gate (orchestrator):**
+
+1. **A skipped line's usual amount** is the owner's own non-zero override for the month, else the line's amount, on both apps (the server's rule; the web used the month's plan, carry included).
+2. **The keep option's amount has its cents** (_150,00 € de moins à dépenser en décembre._): X3, a real amount always shows its cents; month-close.md and pocket-components examples changed. The title _Comment couvrir ces 150 € ?_ is unchanged.
+3. **Setup step 5 lists groups in the owner's order**, no bands (setup.md draws none).
+4. **Docs drawn as built**: accounts.md's web list pane (the nested row, also narrow), pocket-components § Pot tile (no web link, A2), month-close.md's summary figure (`amount.display`, C1), setup.md step 3 (Comptes' nested row: bar, target line).
+
+**Follow-ups (not this round):**
+
+- After a font-scale change Android rows don't restack until the app restarts (font scale isn't read live); seen by two lanes, existing behaviour.
+- Android `RadioGroup` option descriptions don't widen U+202F (the close's keep sentence once over 1 000 €).
+- Three validations made inside the close stayed _pas encore envoyées_ on the emulator with today pinned (likely dated after the pinned day); checked again at the gate.
+- `unassignedOf` shows a negative _Non attribué_ when the pots hold more than the account; both apps agree and the parts still add up; setup hides it behind its over-balance sentence.
+- An archived group's band in its archive month (wave A's nit).
+- TalkBack's focus after _Changer_ (Genre) is unit-tested only.
 
 ## Gate
 
