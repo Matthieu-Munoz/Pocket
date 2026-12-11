@@ -3,11 +3,14 @@
 // notification settings), the scheduler run against what Android has
 // scheduled, and the taps routed through the reminders' links.
 //
-// The weekly notification shows money figures, so the _Rappels_ channel is
-// private on the lock screen. expo-notifications 58 can't give a
-// notification its own public version (Android's `publicVersion`), so a
-// redacted lock screen shows Android's own _Contenu masqué_ rather than the
-// title alone; no figure either way.
+// The weekly notification shows money figures. Android posts every
+// notification as private on the lock screen (`VISIBILITY_PRIVATE`, the
+// default, which expo-notifications keeps): a lock screen set to hide
+// sensitive content shows Android's own _Contenu masqué_. Two gaps, both
+// Android's or expo-notifications 58's: no notification can carry its own
+// public version (the title alone), and an app can't set its channel's
+// lock-screen visibility (Android keeps that for the person), so a phone
+// left on "show all content" shows the figures when locked.
 import {
   NOTIFICATIONS_COPY,
   type NotificationText,
@@ -45,7 +48,6 @@ export async function ensureChannels(): Promise<void> {
   await Notifications.setNotificationChannelAsync("reminders", {
     name: NOTIFICATIONS_COPY.channels.reminders,
     importance: Notifications.AndroidImportance.DEFAULT,
-    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
     showBadge: false,
   });
   await Notifications.setNotificationChannelAsync("close", {

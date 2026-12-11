@@ -11,13 +11,20 @@ import {
 
 describe("permissionOf", () => {
   it("reads Android's answer", () => {
-    expect(permissionOf({ status: "granted", granted: true })).toBe("granted");
-    expect(permissionOf({ status: "undetermined", granted: false })).toBe(
-      "undetermined",
-    );
-    expect(permissionOf({ status: "denied", granted: false })).toBe("denied");
-    // Below Android 13 nothing is asked: notifications are on.
-    expect(permissionOf({ status: "granted", granted: true })).toBe("granted");
+    expect(
+      permissionOf({ status: "granted", granted: true, canAskAgain: true }),
+    ).toBe("granted");
+    expect(
+      permissionOf({ status: "undetermined", granted: false, canAskAgain: true }),
+    ).toBe("undetermined");
+    // Android 13+ answers `denied` before it has ever asked: while it can
+    // still ask, Pocket counts it as not asked yet.
+    expect(
+      permissionOf({ status: "denied", granted: false, canAskAgain: true }),
+    ).toBe("undetermined");
+    expect(
+      permissionOf({ status: "denied", granted: false, canAskAgain: false }),
+    ).toBe("denied");
   });
 });
 

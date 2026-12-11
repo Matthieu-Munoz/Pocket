@@ -12,13 +12,22 @@ import {
 } from "@pocket/shared";
 import type { NotificationPermission } from "./scheduler";
 
-/** Android's answer (`getPermissionsAsync`); below Android 13 it is `granted`. */
+/**
+ * Android's answer (`getPermissionsAsync`); below Android 13 it is
+ * `granted`. Android 13+ answers `denied` before it has ever asked, so
+ * while it can still ask (`canAskAgain`) it counts as not asked yet:
+ * _Autoriser_ opens the system prompt; once Android won't ask any more,
+ * _Ouvrir les réglages_.
+ */
 export function permissionOf(response: {
   status: string;
   granted: boolean;
+  canAskAgain: boolean;
 }): NotificationPermission {
   if (response.granted) return "granted";
-  return response.status === "undetermined" ? "undetermined" : "denied";
+  return response.status === "undetermined" || response.canAskAgain
+    ? "undetermined"
+    : "denied";
 }
 
 export function shouldExplain(s: {
