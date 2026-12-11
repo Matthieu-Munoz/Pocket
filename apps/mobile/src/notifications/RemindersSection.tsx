@@ -16,7 +16,7 @@ import {
   reminderRowText,
   WEEK_DAY_OPTIONS,
 } from "@pocket/shared";
-import { corner, size, space } from "@pocket/tokens";
+import { corner, motion, size, space } from "@pocket/tokens";
 import { useState, useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalData } from "@/data/local";
@@ -28,6 +28,7 @@ import { Button } from "@/ui/system/Button";
 import { SelectField, type SelectOption } from "@/ui/system/SelectField";
 import { Switch } from "@/ui/system/Switch";
 import { useTheme } from "@/ui/theme";
+import { withOpacity } from "@/ui/theme-map";
 import {
   askPermission,
   openNotificationSettings,
@@ -36,6 +37,7 @@ import {
 import {
   enabledOf,
   permissionRow,
+  shownReminders,
   switchChecked,
   toggleReminder,
 } from "./permission";
@@ -70,6 +72,7 @@ export function RemindersSectionContent({
 }) {
   const { colors } = useTheme();
   const row = permissionRow(permission);
+  const shown = shownReminders(reminders, permission);
   const divider = (
     <View
       style={[styles.divider, { backgroundColor: colors.outlineVariant }]}
@@ -124,11 +127,16 @@ export function RemindersSectionContent({
                 testID={`reminder:${kind}`}
                 onPress={() => onEdit(kind)}
                 accessibilityRole="button"
-                accessibilityLabel={reminderRowSpoken(kind, reminders)}
+                accessibilityLabel={reminderRowSpoken(kind, shown)}
                 accessibilityHint={
                   kind === "daily" ? COPY.timePicker : COPY.rows.weekly
                 }
-                android_ripple={{ color: colors.onSurface }}
+                android_ripple={{
+                  color: withOpacity(
+                    colors.onSurface,
+                    motion.stateLayer.pressed,
+                  ),
+                }}
                 style={styles.value}
               >
                 <Text

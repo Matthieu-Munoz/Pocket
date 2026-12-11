@@ -184,6 +184,30 @@ describe("RemindersSectionContent", () => {
     expect(calls.toggle).toEqual([["weekly", true]]);
   });
 
+  it("not allowed: the rows say off, as their switches show", () => {
+    for (const permission of ["undetermined", "denied"] as const) {
+      const { tree } = section(permission);
+      expect(byTestId(tree, "reminder:daily").props.accessibilityLabel).toBe(
+        "Rappel du soir, désactivé.",
+      );
+      expect(byTestId(tree, "reminder:weekly").props.accessibilityLabel).toBe(
+        "Point de la semaine, désactivé.",
+      );
+      // What they're set to still shows.
+      expect(texts(tree)).toContain("À 20:30, si rien n’est noté");
+    }
+  });
+
+  it("the value row's ripple is the pressed state layer", async () => {
+    const { motion } = await import("@pocket/tokens");
+    const { themeFor, withOpacity } = await import("@/ui/theme-map");
+    const { colors } = themeFor("light");
+    const { tree } = section("granted");
+    expect(byTestId(tree, "reminder:daily").props.android_ripple).toEqual({
+      color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
+    });
+  });
+
   it("refused: Ouvrir les réglages", () => {
     const { tree, calls } = section("denied");
     expect(texts(tree).slice(1, 3)).toEqual([

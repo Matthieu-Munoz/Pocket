@@ -90,6 +90,24 @@ export function enabledOf(kind: ReminderKind, reminders: Reminders): boolean {
   return reminders[FIELD[kind]];
 }
 
+/**
+ * The reminders as their switches show them: each one off while
+ * notifications aren't allowed, so a row's spoken value says what its
+ * switch shows (patterns.md § Permission, step 3).
+ */
+export function shownReminders(
+  reminders: Reminders,
+  permission: NotificationPermission,
+): Reminders {
+  if (permission === "granted") return reminders;
+  return {
+    ...reminders,
+    dailyEnabled: false,
+    weeklyEnabled: false,
+    closeEnabled: false,
+  };
+}
+
 /** A switch tapped to `on`: what to store, then what to open. */
 export function toggleReminder(
   kind: ReminderKind,
