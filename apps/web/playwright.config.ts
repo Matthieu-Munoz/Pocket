@@ -25,7 +25,7 @@ export default defineConfig({
   // the example plan behind; the other specs run on that plan, after it.
   // home.spec.ts, bars.spec.ts and Phase 4's pot specs run in a second pass (scripts/e2e.ts sets
   // E2E_HOME) on the seeded example world with the clock pinned to 10
-  // December 2026.
+  // December 2026; close.spec.ts last in that pass, after them.
   projects: process.env.E2E_HOME
     ? [
         {
@@ -37,6 +37,14 @@ export default defineConfig({
             "plan-instalments.spec.ts",
             "pot-flows.spec.ts",
           ],
+          use: { ...devices["Desktop Chrome"] },
+        },
+        // Closes novembre again, which moves décembre's figures: after
+        // Home's specs, on what they leave.
+        {
+          name: "close",
+          testMatch: ["close.spec.ts"],
+          dependencies: ["home"],
           use: { ...devices["Desktop Chrome"] },
         },
       ]
@@ -56,6 +64,7 @@ export default defineConfig({
             "bars.spec.ts",
             "plan-instalments.spec.ts",
             "pot-flows.spec.ts",
+            "close.spec.ts",
           ],
           dependencies: ["first-run"],
           use: { ...devices["Desktop Chrome"] },
