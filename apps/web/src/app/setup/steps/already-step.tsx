@@ -1,10 +1,11 @@
 "use client";
 
-import { type Cents, formatMoney, type Id } from "@pocket/shared";
+import type { Cents, Id } from "@pocket/shared";
 import { useId, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { planContext } from "@/ui/plan/plan-view";
 import { MoneyText } from "@/ui/pocket/money-text";
+import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { IconButton } from "@/ui/system/icon-button";
@@ -230,26 +231,23 @@ export function AlreadyStep(props: StepData) {
         ) : null}
       </section>
 
-      <section
-        aria-labelledby={`${uid}-preview`}
-        className="flex flex-col gap-1"
-      >
-        <h2
-          id={`${uid}-preview`}
-          className="text-title-small text-on-surface-variant"
-        >
-          Reste à dépenser aujourd’hui
-        </h2>
-        <p className="text-amount-title num-ink text-ink">
-          {formatMoney(preview, { centsMode: "always" })}
-        </p>
-      </section>
-
+      {/* _Reste à dépenser aujourd’hui_ as Home will show it: a Result
+          strip pinned with the buttons, ink amount.display (setup.md § Step
+          6, audit S1). */}
       <StepButtons
         step="already"
         busy={busy}
+        pinned
         onSkip={() => void advance("skip")}
         onContinue={start}
+        before={
+          <ResultStrip
+            label="Reste à dépenser aujourd’hui"
+            amount={preview}
+            kind="real"
+            size="display"
+          />
+        }
       />
     </div>
   );

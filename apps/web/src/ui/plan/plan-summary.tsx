@@ -42,7 +42,7 @@ export function PlanSummaryFigures({
       <p className="sr-only">{planReceiptLabel(summary)}</p>
       <div
         aria-hidden="true"
-        className="grid grid-cols-[minmax(0,auto)_auto] items-baseline gap-x-8 gap-y-1"
+        className="grid grid-cols-[minmax(0,auto)_auto] items-baseline gap-x-4 gap-y-1 medium:gap-x-8"
       >
         <span className="text-body-large text-on-surface-variant">
           Revenus prévus

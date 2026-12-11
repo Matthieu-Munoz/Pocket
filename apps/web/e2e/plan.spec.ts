@@ -513,11 +513,23 @@ test.describe
       await expect(
         page.getByText("Sans revenu prévu, le reste à dépenser sera négatif."),
       ).toBeVisible();
+      // The margin is a Result strip pinned with the buttons (S1); below
+      // zero it says so in words, never a minus on money (S4).
+      const strip = page.locator("[data-pinned]");
+      await expect(strip).toContainText(/^Marge prévue en /);
+      await expect(strip).toContainText("de plus que les revenus prévus");
+      await expect(strip).not.toContainText("−");
+      await shoot(page, "setup-step-5-negative", [390, 1280]);
       for (const line of LINES) await addLine(page, line);
       await expect(
         page.getByText("Sans revenu prévu, le reste à dépenser sera négatif."),
       ).toBeHidden();
-      await expect(page.getByText(/^Marge prévue en /)).toBeVisible();
+      await expect(strip).toContainText(/^Marge prévue en [^\d]+\d/);
+      await expect(strip).not.toContainText("de plus que les revenus prévus");
+      // A yearly line not due this month stays listed with its month (S3).
+      await expect(setupRowOf(page, "Stockage en ligne")).toContainText(
+        "29,99 € · en mars",
+      );
       await expectAccessible(page, "setup step 5");
       await expectNoSidewaysScroll(page, "setup step 5");
       await shoot(page, "setup-step-5");
@@ -535,9 +547,14 @@ test.describe
             name: /^Étape 6 sur 6, Ce qui s’est déjà passé ce mois-ci$/,
           }),
         ).toBeVisible();
-        await expect(
-          page.getByRole("heading", { name: "Reste à dépenser aujourd’hui" }),
-        ).toBeVisible();
+        // _Reste à dépenser aujourd’hui_ pinned with the buttons, ink
+        // amount.display, the figure Home will show (S1).
+        // (Step 5 stays in the DOM, hidden, while step 6 shows.)
+        const strip6 = page
+          .locator("[data-pinned]")
+          .filter({ hasText: "Reste à dépenser aujourd’hui" });
+        await expect(strip6).toContainText(/^Reste à dépenser aujourd’hui/);
+        await expect(strip6.locator(".text-amount-display")).toBeVisible();
         await expectAccessible(page, "setup step 6");
         await expectNoSidewaysScroll(page, "setup step 6");
         await shoot(page, "setup-step-6");

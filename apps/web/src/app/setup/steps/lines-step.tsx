@@ -1,6 +1,14 @@
 "use client";
 
-import { type Group, type Line, monthWords } from "@pocket/shared";
+import {
+  type Cents,
+  formatMoney,
+  type Group,
+  type Line,
+  monthWords,
+  NBSP,
+  spokenMoney,
+} from "@pocket/shared";
 import { useMemo, useState } from "react";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { kindForGroup } from "@/ui/plan/group-style";
@@ -8,7 +16,7 @@ import { LineEditor } from "@/ui/plan/line-editor";
 import { emptyLineForm, lineFormFromLine } from "@/ui/plan/line-form";
 import { LineRow } from "@/ui/plan/line-row";
 import { buildPlanView, planContext } from "@/ui/plan/plan-view";
-import { MoneyText } from "@/ui/pocket/money-text";
+import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
@@ -18,9 +26,30 @@ type Editing =
   | { kind: "line"; line: Line };
 
 /**
- * Step 5, _Lignes_: the groups with their lines, _Ajouter une ligne_ opening
- * the quick line form; the margin of the current month underneath, updating
- * as lines go in. Optional, but without income the note says what follows.
+ * The step's pinned margin (setup.md § Step 5, Result strip): the figure in
+ * pencil; below zero in words, _311 € de plus que les revenus prévus_, never
+ * a minus on money (audit S4), spoken with the amount's _prévus_.
+ */
+export function marginStrip(
+  margin: Cents,
+  monthText: string,
+): { label: string; amount?: Cents; sentence?: string; spoken?: string } {
+  const label = `Marge prévue en ${monthText}`;
+  if (margin >= 0) return { label, amount: margin };
+  const over = -margin;
+  return {
+    label,
+    sentence: `${formatMoney(over)} de plus que les revenus prévus`,
+    spoken: `${label}${NBSP}: ${spokenMoney(over, { planned: true })} de plus que les revenus prévus.`,
+  };
+}
+
+/**
+ * Step 5, _Lignes_: the groups with their lines (the yearly ones not due
+ * this month listed with their month, S3), _Ajouter une ligne_ opening the
+ * quick line form; the margin of the current month pinned underneath with
+ * the buttons, updating as lines go in. Optional, but without income the
+ * note says what follows.
  */
 export function LinesStep(props: StepData) {
   const { current, groups, lines } = props;
@@ -122,6 +151,7 @@ export function LinesStep(props: StepData) {
             ) : null}
             <Button
               variant="text"
+              tone="muted"
               icon="add"
               // The icon on the line names (16 + 32 + 12), or on the group
               // name (16 + 24 + 8) with no lines; 12px padding before it.
@@ -153,27 +183,24 @@ export function LinesStep(props: StepData) {
       <StepButtons
         step="lines"
         busy={busy}
+        pinned
         onSkip={() => void advance("skip")}
         onContinue={() => void advance("continue")}
         before={
-          <div
-            aria-live="polite"
-            className="sticky bottom-0 -mx-4 flex flex-col gap-1 border-t border-divider bg-surface px-4 py-3"
-          >
-            <p className="flex items-baseline justify-between gap-4 text-body-large text-on-surface">
-              <span>{`Marge prévue en ${monthWords(current, current)}`}</span>
-              <MoneyText
-                cents={view.summary.margin}
-                style="pencil"
-                size="title"
-              />
-            </p>
+          <>
+            <ResultStrip
+              {...marginStrip(
+                view.summary.margin,
+                monthWords(current, current),
+              )}
+              kind="planned"
+            />
             {hasIncome ? null : (
-              <p className="text-body-medium text-on-surface-variant">
+              <p className="pb-1 text-body-medium text-on-surface-variant">
                 Sans revenu prévu, le reste à dépenser sera négatif.
               </p>
             )}
-          </div>
+          </>
         }
       />
     </>

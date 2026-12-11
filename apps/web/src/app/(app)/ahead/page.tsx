@@ -9,12 +9,14 @@ import {
   MarginStrip,
 } from "@/ui/ahead/coming-months";
 import { aheadNames, loadComingMonths } from "./load-ahead";
+import { marginFirst } from "./margin-first";
 
 export const metadata: Metadata = { title: AHEAD_COPY.title };
 
 /**
  * Les mois à venir (ahead.md § Web layout: coming months): compact, the
- * Android list; medium, the table; expanded, the margin strip over it.
+ * Android list; medium, the table, _Marge prévue_ its first row (H1);
+ * expanded, the margin strip over it.
  * `#pot-<id>` / `#loan-<id>` scroll to a pot's or loan's row (_Voir la
  * projection_).
  */
@@ -38,7 +40,9 @@ async function ComingContent() {
   return (
     <section aria-labelledby="ahead-coming" className="flex flex-col gap-4">
       <div>
-        <h2 id="ahead-coming" className="text-title-medium text-on-surface">
+        {/* The section's name for assistive tech only: on screen it would
+            repeat the selected segment (audit H1). */}
+        <h2 id="ahead-coming" className="sr-only">
           {AHEAD_COPY.coming}
         </h2>
         <p className="text-body-small text-pencil">{AHEAD_COPY.computed}</p>
@@ -48,7 +52,10 @@ async function ComingContent() {
       </div>
       <div className="hidden flex-col gap-6 medium:flex">
         <MarginStrip rows={rows} />
-        <AheadTable columns={table.columns} sections={table.sections} />
+        <AheadTable
+          columns={table.columns}
+          sections={marginFirst(table.sections)}
+        />
       </div>
     </section>
   );

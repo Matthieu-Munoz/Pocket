@@ -854,7 +854,7 @@ export function PlanScreen(props: PlanScreenProps) {
         // The icon on the text above: the line names (16 + 32 + 12) or, with
         // no lines, the group name (16 + 24 + 8); the button's 12px padding
         // comes before its icon.
-        className={hasRows ? "ms-12" : "ms-9"}
+        className={cx("self-start", hasRows ? "ms-12" : "ms-9")}
         onClick={() => navigate(href({ line: "new", group: group.id }))}
       >
         Ajouter une ligne

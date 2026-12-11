@@ -113,6 +113,10 @@ test("Les mois à venir: the table to the cent, pots and loans", async ({
     "/plan?month=2027-01",
   );
 
+  // The margin per month is the figure: the first row (H1).
+  await expect(table(page).getByRole("rowheader").first()).toHaveText(
+    "Marge prévue",
+  );
   await expect.poll(() => exact(cells(page, "Marge prévue"))).toEqual(MARGINS);
   await expect
     .poll(() => exact(cells(page, "Revenus")))
