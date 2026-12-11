@@ -261,6 +261,53 @@ The owner answered the six open questions with every recommendation and said "St
 
 - [ ] A release build with code N installed; a local web server serving a record with N+1 and an APK built with N+1: the launch dialog, _Plus tard_ (quiet at the next launch), _Réglages_' row, download with progress, the check, the system installer's prompt, the app relaunched on N+1. Then a record whose `sha256` doesn't match: refused, nothing installed. Screenshots. Commit `feat(mobile): install a newer APK from inside the app`.
 
+### Outcome of wave 6a (11 December)
+
+The owner said "Start wave 6a". `main` had nothing new. Five lanes ran with the `pocket-wave` workflow (16 agents, about 44 minutes, one fix round). All five came back ready to merge, with nits only, and merged in the plan's order: engine-checkin, api-habits, api-export, mobile-habits-data, apk-update.
+
+- **engine-checkin:** `weekReview` with the example week's figures to the cent (18900, Courses 3450 of 3500, 740 and 420 hors plan, Netflix and Prêt étudiant, 139516, 76575 and 3329 to 4 January, late change −1200), the straddling week with and without `next`, the start-day change, the first week. `checkInWeek` and `checkInBanner` (Paris time, until the end of Monday, the weekly switch ignored). `ui/checkin.ts` and `ui/notifications.ts`, with the reminder rows' text and spoken forms.
+- **api-habits:**
+  - `GET check-in` and `POST check-in/done`; the sync kinds `checkIn.done` and `settings.reminders`.
+  - The bootstrap's `checkIns` and `closedMonthEdits`, and the summary's banner.
+  - The closed-month edit log, Activity's _Ajoutée après clôture_ reading it, the start-day guards, archived pots with `POST pots/[id]/unarchive`.
+- **api-export:** `GET export.json` and `GET export.zip` (12 CSV files, one snapshot), `GET app/release` from `pocket.apk.json`, and `publish-apk.sh` writing the record after the APK.
+- **mobile-habits-data:**
+  - The check-in input from the cache, with `next`; the queued `checkIn.done` and `settings.reminders`; `checkIns` and `closedMonthEdits` in the cache.
+  - The export download through the folder picker; the events the notifications will listen to.
+- **apk-update:**
+  - The update as one pure reducer, `useUpdateCheck` (it now returns the launch dialog, which `_layout.tsx` renders after the splash), and `VersionRow` (no props: the 6b settings screen gives the block).
+  - Download, SHA-256 check, install. Android 17's installer answers _Canceled_ either way, so the install permission is checked first with `expo-device`.
+  - `publish-apk.sh` sets `versionCode` to the commit count and refuses a code lower than the published one.
+  - Emulator run: release builds 2 → 3 → 4, debug-signed, served locally.
+- **The orchestrator, at the merges:**
+  - `publish-apk.sh` merged with both parts kept (`aapt2` found once; the published record's temp file named apart from the new record), and the release test taught the version check, with two new tests (a lower code refused, nothing uploaded).
+  - The skipped figures tests are turned on and pass with the real engine, on the server and in the phone's parity test.
+  - Local-first changes, all done:
+    - 1, the export builders, now `@pocket/shared`'s `export/` with `exportJsonText`, `exportZip`, `csvFiles` and the cells; the group colors' names also moved to shared.
+    - 2, `closedMonthEditsFor(before, after, closedMonths, rules)` in `engine/closed-month-edits.ts`.
+    - 3, the wording.
+    - The `device.ts` bug: `deferredStorage` in `storage.ts`, tested.
+  - A follow-up agent on api-habits' files replaced the web's copy of the banner rule with the shared `checkInWeek` and `checkInBanner`. A Monday reminder now reviews the week before, from Monday's reminder time to the end of Monday, as the Decisions say.
+  - That agent also tested the reviewed week's own rows (they were already loaded), made the balance check use `settings.defaultAccountId` and the balances service, and logged the pending transfers' delete and restore (`edited`).
+  - `client_secret_*.json` is in `.gitignore` (the owner's word).
+- **Settled here:**
+  - A transaction moved into another closed month logs `edited` for that month, as Task A2 and the tests say, not `added`.
+  - The weekly notification leaves out _… restent jusqu’au …_ when nothing is left to spend, so it never states a negative amount (kept unless the owner says otherwise).
+- **Carried to 6b:**
+  - **mobile-checkin:** the phone's balance step must use the bootstrap's default account and balance, as the server now does; the engine's guess is only a fallback.
+  - **engine-checkin's review nits, for the 6b lanes and Phase 7:**
+    - On a Monday that starts a new budget month, the reviewed week falls in the previous month and its weekly lines are planned from the new month's plan.
+    - `checkInWeek` doesn't know the setup day (a check-in opened on setup Monday shows the week before Pocket).
+    - No test of the week of 28 December → 3 January.
+    - The setup day is taken as the earliest account `startingDate`.
+  - **Smaller items:**
+    - `updatePendingTransfer` (a repay's amount) carries the late change but writes no log row.
+    - The pot-unarchive 409 shows the generic message.
+    - A queued `checkIn.done` is stamped when the server applies it, not when it was tapped.
+    - Export cells starting with `=`, `+`, `-` or `@` aren't neutralised (Phase 7 security pass).
+    - TalkBack announces every percent of the download.
+- **Checks:** `pnpm verify` ✓ on `fca5bf6` in a clean worktree, 157 s: install, design tokens, schema drift, Biome (the two existing warnings), typecheck, web build, unit and integration tests, the Android bundle and 118 E2E tests. Not run: `--docker` (no deploy), an emulator check of the merged phase (apk-update's U3 ran on its own branch).
+
 ---
 
 ## Orchestrator, between waves
@@ -293,7 +340,7 @@ After 6a merges (api-export before apk-update for `publish-apk.sh`), with the lo
 
 **Owns:** `apps/mobile/src/app/check-in.tsx`, `apps/mobile/src/ui/checkin/**` (new); Home's banner on Android (`checkIn` in `home-model.ts`); Activity's overflow _Faire le point_.
 
-**Reads:** weekly-check-in.md § Android layout and every state, patterns.md § Weekly check-in, engine-checkin's helpers, mobile-habits-data's check-in input.
+**Reads:** weekly-check-in.md § Android layout and every state, patterns.md § Weekly check-in, engine-checkin's helpers, mobile-habits-data's check-in input. From wave 6a: the balance step answers the bootstrap's default account (`settings.defaultAccountId`) and its balance, as `GET check-in` does; the engine's own pick is only a fallback.
 
 - [ ] **Task MCI1:** the page from the cache (offline included), the four sections, chips with inline _Annuler_ and the collapse, _Autre…_ opening the line picker, the balance step (online only), _Terminer_ (queued) / _Fermer_, `?week=`; motion per weekly-check-in.md § Motion through `springLayout`.
 - [ ] **Task MCI2:** Home's banner and Activity's overflow item; component tests per state.
