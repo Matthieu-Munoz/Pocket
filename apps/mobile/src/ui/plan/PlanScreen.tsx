@@ -5,7 +5,8 @@
 // lines. A line opens its editor; each group ends with _Ajouter une ligne_
 // and has its own overflow (_Modifier le groupe_, _Ajouter une ligne_,
 // _Archiver le groupe_, _Supprimer_ when it holds no line); the bar's
-// overflow has _Nouvelle ligne_ and _Nouveau groupe_. Offline, Plan is read
+// overflow has _Nouvelle ligne_ and _Nouveau groupe_, then _Lignes
+// archivées_ (`/plan/archived`). Offline, Plan is read
 // only: write controls answer with _Pas de connexion. Le plan se modifie en
 // ligne._ While setup is unfinished, _Reprendre les premiers pas_ sits above
 // the groups (Home takes it over later). The bar's `autorenew` opens
@@ -73,6 +74,7 @@ import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { ArrivalScope, Arrive } from "./Arrival";
+import { ARCHIVED_LINES_COPY } from "./archived-lines";
 import {
   firstArrival,
   monthDirection,
@@ -290,6 +292,13 @@ export function PlanScreen() {
             {
               label: PLAN_COPY.newGroup,
               onPress: guard(() => openGroup("new")),
+            },
+          ],
+          // Readable offline: the list reads the cache (its writes are online).
+          [
+            {
+              label: ARCHIVED_LINES_COPY.title,
+              onPress: () => router.push("/plan/archived"),
             },
           ],
         ]}

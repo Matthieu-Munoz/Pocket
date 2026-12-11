@@ -65,11 +65,13 @@ import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { useOnline } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
 import { useSessionStore } from "../session-store";
+import { SETTINGS_COPY } from "../settings/copy";
 import { settle } from "../settle";
 import { sharedMonth } from "../shared-month";
 import { syncCounts } from "../sync/sync-status";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
+import { IconButton } from "../system/IconButton";
 import { PocketHost } from "../system/PocketHost";
 import { PocketShape } from "../system/PocketShape";
 import { Screen, ScreenScrollView } from "../system/Screen";
@@ -328,6 +330,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
               onChange: setPicked,
               sync: data,
             }}
+            actions={<SettingsAction />}
           />
         }
       >
@@ -612,6 +615,17 @@ function RetryButton() {
           .catch(() => {})
           .finally(() => setBusy(false));
       }}
+    />
+  );
+}
+
+/** _Réglages_ in Accueil's header (bars spec § Header; settings.md § Entry points). */
+function SettingsAction() {
+  return (
+    <IconButton
+      icon="settings"
+      label={SETTINGS_COPY.title}
+      onPress={() => router.push("/settings")}
     />
   );
 }
