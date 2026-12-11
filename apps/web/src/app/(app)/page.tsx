@@ -34,7 +34,11 @@ async function HomeContent({
 function HomeSkeleton() {
   return (
     <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:px-8">
-      <div aria-hidden className="flex flex-col gap-8 pt-6 medium:pt-10">
+      <div
+        aria-hidden
+        data-skeleton=""
+        className="flex flex-col gap-8 pt-6 medium:pt-10"
+      >
         <div className="h-10 w-56 rounded-small bg-surface-container-high" />
         <div className="h-56 rounded-large bg-surface-container-high" />
         <div className="flex flex-col gap-4">

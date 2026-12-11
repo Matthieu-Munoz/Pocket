@@ -190,7 +190,11 @@ export function YearGrid({ view }: { view: YearGridView }) {
                   colSpan={y.span}
                   className="border-s border-outline-variant px-2 pt-2 text-start text-label-large font-medium text-on-surface-variant"
                 >
-                  {y.year}
+                  {/* Sticky within its year's span, just past the sticky
+                    line column: whichever months show, their year shows. */}
+                  <span className="sticky start-[calc(var(--spacing-year-grid-label-column)+--spacing(2))] inline-block">
+                    {y.year}
+                  </span>
                 </th>
               ))}
             </tr>

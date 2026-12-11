@@ -122,7 +122,7 @@ function PlanSkeleton() {
   return (
     <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8">
       <PageMonthHeader title="Plan" />
-      <div aria-hidden className="flex flex-col gap-6">
+      <div aria-hidden data-skeleton="" className="flex flex-col gap-6">
         <div className="flex gap-6">
           {[0, 1, 2].map((i) => (
             <div

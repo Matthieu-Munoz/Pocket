@@ -324,3 +324,53 @@ test("Vue année on compact: the note, and décembre in view beside the lines", 
     .toBe(0);
   await expectAccessible(page, "Vue année, compact");
 });
+
+/**
+ * Whether `year`'s label shows: the middle of its text is the label itself,
+ * not the sticky line column over it nor outside the scroller.
+ */
+function yearShows(page: Page, year: string) {
+  return grid(page)
+    .getByRole("columnheader", { name: year, exact: true })
+    .evaluate((th) => {
+      const text = document
+        .createTreeWalker(th, NodeFilter.SHOW_TEXT)
+        .nextNode();
+      if (!text) return false;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const r = range.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        r.x + r.width / 2,
+        r.y + r.height / 2,
+      );
+      return hit !== null && th.contains(hit);
+    });
+}
+
+test("Vue année: the visible months always show their year", async ({
+  page,
+}) => {
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+    await page.goto("/ahead/year");
+    await expect(grid(page)).toBeVisible();
+    const scroller = grid(page).locator("xpath=..");
+    // Each month first beside the line column: juillet, septembre (juillet
+    // and août under the column), décembre, then the end of 2027.
+    for (const month of [0, 2, 5, 17]) {
+      await scroller.evaluate((el, index) => {
+        const label = el.querySelector("[data-label-column]");
+        const col = el.querySelector(`[data-month-index="${index}"]`);
+        if (!(label instanceof HTMLElement) || !(col instanceof HTMLElement))
+          throw new Error("no column");
+        el.scrollLeft = col.offsetLeft - label.offsetWidth;
+      }, month);
+      await expect
+        .poll(() => yearShows(page, month < 6 ? "2026" : "2027"), {
+          message: `${width}: the year over month ${month}`,
+        })
+        .toBe(true);
+    }
+  }
+});

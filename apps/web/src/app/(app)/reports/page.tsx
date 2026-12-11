@@ -125,6 +125,7 @@ function ReportsSkeleton() {
     <div className="flex flex-col gap-10">
       <div
         aria-hidden
+        data-skeleton=""
         className="h-60 rounded-medium bg-surface-container-high"
       />
       <div
