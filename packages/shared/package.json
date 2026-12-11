@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./fixtures/example-world": "./src/fixtures/example-world.ts"
+    "./fixtures/example-world": "./src/fixtures/example-world.ts",
+    "./fixtures/state-from-world": "./src/fixtures/state-from-world.ts",
+    "./fixtures/synthetic-year": "./src/fixtures/synthetic-year.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
