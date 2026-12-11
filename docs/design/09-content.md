@@ -185,51 +185,51 @@ Rich tooltips (the ⓘ next to derived numbers; _par jour_ and _cette semaine_ h
 
 ### Snackbars (confirmations)
 
-| Event                                            | Text                                                    | Action    |
-| ------------------------------------------------ | ------------------------------------------------------- | --------- |
-| Expense saved from Activity or anywhere but Home | _Dépense enregistrée_                                   | _Annuler_ |
-| Expense deleted                                  | _Dépense supprimée_                                     | _Annuler_ |
-| Line archived                                    | _Ligne archivée_                                        | _Annuler_ |
-| Due item confirmed                               | _Électricité validée : 71,20 €_                         | _Annuler_ |
-| Transfer confirmed                               | _Virement noté_                                         | _Annuler_ |
-| Pending transfer deleted                         | _Virement supprimé_                                     | _Annuler_ |
-| Pending transfer ignored, from a pot payment     | _Virement ignoré. [dépense] compte dans [mois]._        | _Annuler_ |
-| Pending transfer ignored, leftover to a pot      | _Virement ignoré. Les [montant] restent sur [compte]._  | _Annuler_ |
+| Event                                            | Text                                                     | Action    |
+| ------------------------------------------------ | -------------------------------------------------------- | --------- |
+| Expense saved from Activity or anywhere but Home | _Dépense enregistrée_                                    | _Annuler_ |
+| Expense deleted                                  | _Dépense supprimée_                                      | _Annuler_ |
+| Line archived                                    | _Ligne archivée_                                         | _Annuler_ |
+| Due item confirmed                               | _Électricité validée : 71,20 €_                          | _Annuler_ |
+| Transfer confirmed                               | _Virement noté_                                          | _Annuler_ |
+| Pending transfer deleted                         | _Virement supprimé_                                      | _Annuler_ |
+| Pending transfer ignored, from a pot payment     | _Virement ignoré. [dépense] compte dans [mois]._         | _Annuler_ |
+| Pending transfer ignored, leftover to a pot      | _Virement ignoré. Les [montant] restent sur [compte]._   | _Annuler_ |
 | Pending transfer ignored, pot covering a month   | _Virement ignoré. La poche [poche] garde ses [montant]._ | _Annuler_ |
-| Balance corrected                                | _Solde corrigé : ajustement de −12,40 €_                | _Annuler_ |
-| Month closed                                     | _Juillet clôturé_                                       | none      |
-| Month closed, leftover sent to a pot             | _Novembre clôturé. Virement à faire : 126,40 €._        | none      |
-| Saved offline                                    | _Enregistrée sur le téléphone. Envoi dès que possible._ | none      |
-| Export ready                                     | _Export prêt_                                           | _Ouvrir_  |
+| Balance corrected                                | _Solde corrigé : ajustement de −12,40 €_                 | _Annuler_ |
+| Month closed                                     | _Juillet clôturé_                                        | none      |
+| Month closed, leftover sent to a pot             | _Novembre clôturé. Virement à faire : 126,40 €._         | none      |
+| Saved offline                                    | _Enregistrée sur le téléphone. Envoi dès que possible._  | none      |
+| Export ready                                     | _Export prêt_                                            | _Ouvrir_  |
 
 On Home, saving an expense shows **no snackbar**: the number settling is the confirmation (see [06-motion-haptics.md](06-motion-haptics.md#the-signature-moment-the-number-settles)). An undo is still available from the transaction in _Activité_.
 
 ### Overspend and calm states
 
-| State                            | Copy                                                                          |
-| -------------------------------- | ----------------------------------------------------------------------------- |
-| Line over plan                   | _20 € de plus que prévu_                                                      |
-| Weekly line over its week        | _8 € de plus cette semaine_                                                   |
-| Line over plan, tag before the plan | `+20 €` (`+[montant]`), before _sur 60 €_; not spoken                         |
+| State                                      | Copy                                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------- |
+| Line over plan                             | _20 € de plus que prévu_                                                      |
+| Weekly line over its week                  | _8 € de plus cette semaine_                                                   |
+| Line over plan, tag before the plan        | `+20 €` (`+[montant]`), before _sur 60 €_; not spoken                         |
 | Line over plan, in quick-add's line choice | _20 € de plus_ (_[montant] de plus_), after the hatch swatch                  |
-| Left to spend at zero            | _Plus rien à dépenser jusqu’au 4 janvier._                                    |
-| Left to spend negative           | _48 € de plus que le plan ce mois-ci._ + action _Prendre sur une autre ligne_ |
-| Past month, not closed, negative | _48 € de plus que le plan en novembre._ + action _Clôturer novembre_          |
-| Line exactly on plan             | _Tout est dépensé_                                                            |
-| Line unused                      | _Rien dépensé_                                                                |
+| Left to spend at zero                      | _Plus rien à dépenser jusqu’au 4 janvier._                                    |
+| Left to spend negative                     | _48 € de plus que le plan ce mois-ci._ + action _Prendre sur une autre ligne_ |
+| Past month, not closed, negative           | _48 € de plus que le plan en novembre._ + action _Clôturer novembre_          |
+| Line exactly on plan                       | _Tout est dépensé_                                                            |
+| Line unused                                | _Rien dépensé_                                                                |
 
 ### Home banners
 
 One at a time, above the hero ([home.md](screens/home.md#banners)). Headlines have no final period, like notification titles.
 
-| Banner            | Icon              | Headline                                                                                                                                            | Supporting line                 | Action                                           |
-| ----------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------ |
-| Sync failed       | `sync_problem`    | _3 opérations n’ont pas pu être envoyées._                                                                                                          | none                            | _Réessayer_                                      |
-| Month to close    | `event_available` | _Novembre est terminé_                                                                                                                              | _Clôture-le en 10 secondes._    | _Clôturer_ (accessible name _Clôturer novembre_) |
-| Check-in due      | `checklist`       | _Le point de la semaine_                                                                                                                            | _189 € dépensés cette semaine._ | _Faire le point_                                 |
-| Pending transfers | `pending`         | _180 € à reprendre de la poche Voyage_ (one, from a pot payment) / _1 virement à faire_ (one, from a month close) / _2 virements à faire_ (several) | none                            | _Voir_                                           |
-| Pending transfers, one (after Phase 5) | source avatar     | _180 € à reprendre de la poche Voyage_ / for a leftover sent to a pot: _126,40 € à mettre dans la poche Voyage_ (_[montant] à mettre dans la poche [poche]_) | the row's why line: _Pour Billets de train, payé avec la poche · depuis le 1er déc._ | _Ignorer_, _C’est fait_                          |
-| Pending transfers, several (after Phase 5) | `pending`         | _2 virements à faire · 306,40 €_ (_[n] virements à faire · [montant]_, the total in pencil)                                                         | none                            | _Voir_                                           |
+| Banner                                     | Icon              | Headline                                                                                                                                                     | Supporting line                                                                      | Action                                           |
+| ------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| Sync failed                                | `sync_problem`    | _3 opérations n’ont pas pu être envoyées._                                                                                                                   | none                                                                                 | _Réessayer_                                      |
+| Month to close                             | `event_available` | _Novembre est terminé_                                                                                                                                       | _Clôture-le en 10 secondes._                                                         | _Clôturer_ (accessible name _Clôturer novembre_) |
+| Check-in due                               | `checklist`       | _Le point de la semaine_                                                                                                                                     | _189 € dépensés cette semaine._                                                      | _Faire le point_                                 |
+| Pending transfers                          | `pending`         | _180 € à reprendre de la poche Voyage_ (one, from a pot payment) / _1 virement à faire_ (one, from a month close) / _2 virements à faire_ (several)          | none                                                                                 | _Voir_                                           |
+| Pending transfers, one (after Phase 5)     | source avatar     | _180 € à reprendre de la poche Voyage_ / for a leftover sent to a pot: _126,40 € à mettre dans la poche Voyage_ (_[montant] à mettre dans la poche [poche]_) | the row's why line: _Pour Billets de train, payé avec la poche · depuis le 1er déc._ | _Ignorer_, _C’est fait_                          |
+| Pending transfers, several (after Phase 5) | `pending`         | _2 virements à faire · 306,40 €_ (_[n] virements à faire · [montant]_, the total in pencil)                                                                  | none                                                                                 | _Voir_                                           |
 
 The sync-failure headline keeps its period: it's the same sentence as the error, word for word.
 
@@ -547,33 +547,33 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 
 #### Pots, accounts, loans, transfers
 
-| French                                                                                             | Where                                                                           |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| _{montant} par mois_, _{montant} par an_, _{montant} par semaine_                                  | pot tile, loans, subscriptions; weekly line meta in Plan (_35 € par semaine_)   |
-| _à ce rythme {montant} en {mois}_                                                                  | pot projection                                                                  |
-| _à ce rythme objectif atteint en {mois}_                                                           | pot projection, ahead                                                           |
-| _Objectif atteint_                                                                                 | pot tile                                                                        |
-| _({montant} sur {montant}) (prélevé en {mois})_ pattern: _116,68 € sur 350 € (prélevé en juillet)_ | provision tile                                                                  |
-| _Voir le virement à faire_                                                                         | pot tile action                                                                 |
-| _par défaut_ (_Compte courant, par défaut_)                                                        | default account meta                                                            |
-| _{n} poches_                                                                                       | savings account meta                                                            |
-| _Plus d’actions pour {nom}_                                                                        | overflow menu label                                                             |
-| _fin en {mois année}_ (as a standalone segment)                                                    | loan meta                                                                       |
-| _{n} paiements restants_                                                                           | loan with unknown start                                                         |
-| _Dernier paiement en {mois}_                                                                       | instalment (its own line)                                                       |
-| _dernier paiement en {mois}_                                                                       | loan meta in its last payment month: _216 € par mois, dernier paiement en mars_ |
-| _Remboursé_                                                                                        | paid-off loan                                                                   |
-| _Terminé en {mois}_                                                                                | finished instalment                                                             |
-| _Déjà payé_                                                                                        | instalment                                                                      |
-| _De la poche {nom} vers le compte courant_, _Du compte courant vers la poche {nom}_                | pending transfer direction, spoken                                              |
-| _Depuis le {jour} {mois court}_                                                                    | pending transfer age                                                            |
-| _Poche {poche} vers {compte}_, _{compte} vers Poche {poche}_                                       | pending transfer row, title (_Poche Voyage vers Compte courant_)                |
-| _Pour {dépense}, payé avec la poche_                                                               | pending transfer row, why: from a pot payment (`{dépense}` is the expense's row name) |
-| _Reste de {mois}, mis de côté à la clôture_                                                        | pending transfer row, why: leftover sent to a pot                               |
-| _Pour couvrir {mois}_                                                                              | pending transfer row, why: a pot covering a month                               |
-| _{pourquoi} · depuis le {jour} {mois court}_                                                       | pending transfer row, why then age, lower case after the dot                    |
-| _Ignorer_                                                                                          | pending transfer row and Home banner button; Android swipe reveal               |
-| _Virement à faire, {montant} prévus, de {source} vers {destination}, pour {dépense}, depuis le {date}._ | pending transfer row, spoken (adds the why)                                     |
+| French                                                                                                  | Where                                                                                 |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| _{montant} par mois_, _{montant} par an_, _{montant} par semaine_                                       | pot tile, loans, subscriptions; weekly line meta in Plan (_35 € par semaine_)         |
+| _à ce rythme {montant} en {mois}_                                                                       | pot projection                                                                        |
+| _à ce rythme objectif atteint en {mois}_                                                                | pot projection, ahead                                                                 |
+| _Objectif atteint_                                                                                      | pot tile                                                                              |
+| _({montant} sur {montant}) (prélevé en {mois})_ pattern: _116,68 € sur 350 € (prélevé en juillet)_      | provision tile                                                                        |
+| _Voir le virement à faire_                                                                              | pot tile action                                                                       |
+| _par défaut_ (_Compte courant, par défaut_)                                                             | default account meta                                                                  |
+| _{n} poches_                                                                                            | savings account meta                                                                  |
+| _Plus d’actions pour {nom}_                                                                             | overflow menu label                                                                   |
+| _fin en {mois année}_ (as a standalone segment)                                                         | loan meta                                                                             |
+| _{n} paiements restants_                                                                                | loan with unknown start                                                               |
+| _Dernier paiement en {mois}_                                                                            | instalment (its own line)                                                             |
+| _dernier paiement en {mois}_                                                                            | loan meta in its last payment month: _216 € par mois, dernier paiement en mars_       |
+| _Remboursé_                                                                                             | paid-off loan                                                                         |
+| _Terminé en {mois}_                                                                                     | finished instalment                                                                   |
+| _Déjà payé_                                                                                             | instalment                                                                            |
+| _De la poche {nom} vers le compte courant_, _Du compte courant vers la poche {nom}_                     | pending transfer direction, spoken                                                    |
+| _Depuis le {jour} {mois court}_                                                                         | pending transfer age                                                                  |
+| _Poche {poche} vers {compte}_, _{compte} vers Poche {poche}_                                            | pending transfer row, title (_Poche Voyage vers Compte courant_)                      |
+| _Pour {dépense}, payé avec la poche_                                                                    | pending transfer row, why: from a pot payment (`{dépense}` is the expense's row name) |
+| _Reste de {mois}, mis de côté à la clôture_                                                             | pending transfer row, why: leftover sent to a pot                                     |
+| _Pour couvrir {mois}_                                                                                   | pending transfer row, why: a pot covering a month                                     |
+| _{pourquoi} · depuis le {jour} {mois court}_                                                            | pending transfer row, why then age, lower case after the dot                          |
+| _Ignorer_                                                                                               | pending transfer row and Home banner button; Android swipe reveal                     |
+| _Virement à faire, {montant} prévus, de {source} vers {destination}, pour {dépense}, depuis le {date}._ | pending transfer row, spoken (adds the why)                                           |
 
 #### Months, sync, ahead, grid
 
@@ -592,22 +592,22 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 
 #### Month close and moving money
 
-| French                                                                                 | Where                                    |
-| -------------------------------------------------------------------------------------- | ---------------------------------------- |
-| _{montant} de moins que prévu_                                                         | close line row                           |
-| _Comme prévu_                                                                          | close line row                           |
-| _{montant} reportés sur {mois}_                                                        | rollover at close                        |
-| _{montant} en moins sur {mois}_                                                        | overspent rollover at close              |
-| _Différence_                                                                           | close table column (web)                 |
-| _Que faire des {montant} ?_                                                            | leftover choice title                    |
-| _Comment couvrir ces {montant} ?_                                                      | leftover choice title, negative leftover |
-| _Un virement à faire du compte courant vers la poche._                                 | leftover option                          |
-| _Un virement à faire de la poche vers le compte courant._                              | leftover option                          |
-| _{montant} de plus à dépenser en {mois}._                                              | keep, positive                           |
-| _{montant} de moins à dépenser en {mois}._                                             | keep, negative                           |
-| _La poche {nom} contient {montant}. Les {montant} restants seront gardés pour {mois}._ | cover with a short pot                   |
+| French                                                                                 | Where                                           |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| _{montant} de moins que prévu_                                                         | close line row                                  |
+| _Comme prévu_                                                                          | close line row                                  |
+| _{montant} reportés sur {mois}_                                                        | rollover at close                               |
+| _{montant} en moins sur {mois}_                                                        | overspent rollover at close                     |
+| _Différence_                                                                           | close table column (web)                        |
+| _Que faire des {montant} ?_                                                            | leftover choice title                           |
+| _Comment couvrir ces {montant} ?_                                                      | leftover choice title, negative leftover        |
+| _Un virement à faire du compte courant vers la poche._                                 | leftover option                                 |
+| _Un virement à faire de la poche vers le compte courant._                              | leftover option                                 |
+| _{montant} de plus à dépenser en {mois}._                                              | keep, positive                                  |
+| _{montant} de moins à dépenser en {mois}._                                             | keep, negative                                  |
+| _La poche {nom} contient {montant}. Les {montant} restants seront gardés pour {mois}._ | cover with a short pot                          |
 | _Mis dans la poche {poche}, virement ignoré : l’argent est resté sur {compte}._        | closed month summary, leftover transfer ignored |
-| _Couvert par la poche {poche}, virement ignoré : la poche a gardé son argent._         | closed month summary, cover transfer ignored |
+| _Couvert par la poche {poche}, virement ignoré : la poche a gardé son argent._         | closed month summary, cover transfer ignored    |
 
 #### Schedules, subscriptions, setup
 
