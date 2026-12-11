@@ -15,7 +15,11 @@ describe("permissionOf", () => {
       permissionOf({ status: "granted", granted: true, canAskAgain: true }),
     ).toBe("granted");
     expect(
-      permissionOf({ status: "undetermined", granted: false, canAskAgain: true }),
+      permissionOf({
+        status: "undetermined",
+        granted: false,
+        canAskAgain: true,
+      }),
     ).toBe("undetermined");
     // Android 13+ answers `denied` before it has ever asked: while it can
     // still ask, Pocket counts it as not asked yet.
