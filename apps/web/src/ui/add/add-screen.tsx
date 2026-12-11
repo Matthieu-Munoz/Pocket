@@ -121,6 +121,7 @@ import { TagsField } from "./tags-field";
 import { oneAtATime, WhatList } from "./what-list";
 import {
   editRowFor,
+  emojiKeyOf,
   fitFirst,
   keyOf,
   type WhatRow,
@@ -573,7 +574,7 @@ function AddForm({
   };
 
   const onEmoji = (row: WhatRow, emoji: string | null) => {
-    setEmojis((map) => new Map(map).set(row.key, emoji));
+    setEmojis((map) => new Map(map).set(emojiKeyOf(row.key, query), emoji));
     if (selecting && row.key === selectedKey) update(setEmoji(draft, emoji));
   };
 

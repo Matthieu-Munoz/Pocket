@@ -158,6 +158,7 @@ import {
 import { WhatStep } from "./WhatStep";
 import {
   choiceKey,
+  emojiKeyOf,
   leftAfterSave,
   onceAtATime,
   pinnedOf,
@@ -757,9 +758,10 @@ export function AddScreen({ params }: { params: AddParams }) {
           accountId: draft.accountId,
         })
       : null,
-  }).map((row) =>
-    row.key in emojis ? withEmoji(row, emojis[row.key] ?? null) : row,
-  );
+  }).map((row) => {
+    const k = emojiKeyOf(row.key, query);
+    return k in emojis ? withEmoji(row, emojis[k] ?? null) : row;
+  });
 
   const sectionsInput = {
     type: draft.type,
@@ -1072,7 +1074,10 @@ export function AddScreen({ params }: { params: AddParams }) {
             recent,
             onPick: (emoji: string | null) => {
               const row = sheet.row;
-              setEmojis((all) => ({ ...all, [row.key]: emoji }));
+              setEmojis((all) => ({
+                ...all,
+                [emojiKeyOf(row.key, query)]: emoji,
+              }));
               // In an edit the row with its new emoji is the choice.
               if (editing) answer(withEmoji(row, emoji).pick);
             },

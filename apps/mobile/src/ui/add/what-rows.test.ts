@@ -28,6 +28,7 @@ import {
 } from "./draft";
 import {
   choiceKey,
+  emojiKeyOf,
   leftAfterSave,
   noneRow,
   onceAtATime,
@@ -280,6 +281,18 @@ describe("withEmoji (long-press, Changer l’émoji)", () => {
   });
 });
 
+describe("emojiKeyOf: an emoji picked before saving, by row", () => {
+  it("Créer keeps it for the name typed (Pressing), not the next one", () => {
+    expect(emojiKeyOf("create", " Pressing ")).toBe(
+      emojiKeyOf("create", "pressing"),
+    );
+    expect(emojiKeyOf("create", "Pressing")).not.toBe(
+      emojiKeyOf("create", "Pharmacie"),
+    );
+    expect(emojiKeyOf("name:boulangerie", "x")).toBe("name:boulangerie");
+  });
+});
+
 describe("pinnedOf: edit mode's own row after a type switch (add.md § Edit mode)", () => {
   const carrefour = {
     type: "expense",
@@ -365,6 +378,21 @@ describe("screenRows: the list (add.md § Screen 2, § Edit mode)", () => {
       pick: { kind: "none" },
       named: false,
     });
+  });
+
+  it("Créer shows the name a save keeps: at most 60 characters", () => {
+    const long = `Pressing ${"x".repeat(70)}`;
+    const rows = screenRows({
+      suggestions: [],
+      query: long,
+      progress,
+      groups: W.groups,
+      opts,
+    });
+    const create = rows.find((r) => r.key === "create");
+    expect(create?.pick).toMatchObject({ name: long.slice(0, 60) });
+    expect(create?.title).toContain(long.slice(0, 60));
+    expect(create?.title).not.toContain(long.slice(0, 61));
   });
 
   it("a search adds Créer « Pressing » with 👔, before Sans nom", () => {

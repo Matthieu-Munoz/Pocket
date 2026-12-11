@@ -100,6 +100,14 @@ export function keyOf(pick: WhatPick): string {
 }
 
 /**
+ * Where an emoji changed before saving is kept: by row key, and a _Créer_
+ * row's by the name typed, so it doesn't follow on to the next name.
+ */
+export function emojiKeyOf(rowKey: string, query: string): string {
+  return rowKey === "create" ? `create:${searchKey(query.trim())}` : rowKey;
+}
+
+/**
  * A first row (edit mode's own choice, a line picked in the sheet) as far as
  * it still fits the mode after a type switch: a name or a new name keeps
  * itself without a line that doesn't fit, which is what a save keeps; a bare
@@ -324,7 +332,14 @@ export function whatRows(input: {
   }
   for (const s of input.suggestions) push(rowOf(pickOf(s)));
   if (typed !== "" && !seen.has(`name:${typed}`)) {
-    push(createRow(input.query, action, emojis?.get("create"), refund));
+    push(
+      createRow(
+        input.query,
+        action,
+        emojis?.get(emojiKeyOf("create", input.query)),
+        refund,
+      ),
+    );
   }
   push(rowOf({ kind: "none" }));
   return rows;

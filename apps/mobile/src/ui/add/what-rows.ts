@@ -5,6 +5,7 @@
 import {
   type Account,
   type Cents,
+  EXPENSE_NAME_MAX,
   formatMoney,
   type Group,
   guessEmoji,
@@ -240,6 +241,14 @@ export type CurrentChoice = {
 };
 
 /**
+ * Where an emoji changed before saving is kept: by row key, and a _Créer_
+ * row's by the name typed, so it doesn't follow on to the next name.
+ */
+export function emojiKeyOf(rowKey: string, query: string): string {
+  return rowKey === "create" ? `create:${searchKey(query.trim())}` : rowKey;
+}
+
+/**
  * Edit mode's pinned row: the original's choice, as far as it still fits
  * the type on screen. After a switch whose line doesn't fit (Dépense to
  * Revenu), a name stays without its line, which is what a save keeps; a bare
@@ -348,7 +357,8 @@ export function screenRows(i: {
     if (parts.key !== pinnedKey) rows.push(at(parts));
   }
 
-  const name = i.query.trim();
+  // The name a save keeps: at most `EXPENSE_NAME_MAX` characters.
+  const name = i.query.trim().slice(0, EXPENSE_NAME_MAX).trim();
   const key = searchKey(name);
   if (
     name !== "" &&

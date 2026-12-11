@@ -83,6 +83,8 @@ type Ranked = {
   sortKey: string;
   /** Due lines: their place in `likelyLines` (by due date, then plan order); else null. */
   dueOrder: number | null;
+  /** Searching: the title is the query itself (folded), so it comes first. */
+  exact: boolean;
 };
 
 /**
@@ -98,7 +100,8 @@ type Ranked = {
  * 0.05. A line counts only its rows without a name, so "Carrefour · Courses"
  * and "Courses" don't count the same row twice.
  *
- * Order: due lines first (as in `likelyLines`), then weight, then the most
+ * Order: searching, the name or line titled exactly as typed first; then due
+ * lines (as in `likelyLines`), then weight, then the most
  * recent use, then plan order between lines, then alphabetical. At most
  * `WHAT_MAX`, with or without a query. A query (trimmed, `searchKey`) keeps
  * the names and lines whose folded title contains it; a query of spaces is
@@ -185,6 +188,7 @@ export function whatSuggestions(input: {
       rank: null,
       sortKey: key,
       dueOrder: null,
+      exact: query !== "" && key === query,
     });
   }
   for (const [i, { line, due, planned }] of likely.entries()) {
@@ -200,6 +204,7 @@ export function whatSuggestions(input: {
       rank: planRank.get(line.id) ?? null,
       sortKey,
       dueOrder: due ? i : null,
+      exact: query !== "" && sortKey === query,
     });
   }
 
@@ -215,6 +220,7 @@ function later(a: Transaction, b: Transaction): boolean {
 }
 
 function compare(a: Ranked, b: Ranked): number {
+  if (a.exact !== b.exact) return a.exact ? -1 : 1;
   if (a.dueOrder !== b.dueOrder) {
     if (a.dueOrder === null) return 1;
     if (b.dueOrder === null) return -1;

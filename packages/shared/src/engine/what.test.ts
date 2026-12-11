@@ -209,6 +209,20 @@ describe("whatSuggestions: weights", () => {
     expect(titles(what("expense", rows, "vieu"))).toEqual(["Vieux"]);
   });
 
+  it("searching, the name typed in full comes first, even when 8 longer matches outweigh it", () => {
+    const longer = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) =>
+      tx({ name: `Pharmacie ${n}` }),
+    );
+    const rows = {
+      transactions: [...longer, tx({ name: "Pharmacie", date: ago(100) })],
+    };
+    const found = what("expense", rows, "pharmacie");
+    expect(found).toHaveLength(WHAT_MAX);
+    expect(titles(found)[0]).toBe("Pharmacie");
+    expect(titles(what("expense", rows, " PHARMACIÉ "))[0]).toBe("Pharmacie");
+    expect(titles(what("expense", rows, "pharma"))).not.toContain("Pharmacie");
+  });
+
   it("with fewer than 8 used, unused lines follow in plan order", () => {
     const result = what("expense", {
       transactions: [tx({ name: "Boulangerie" })],

@@ -21,6 +21,7 @@ import { applyWhat, newDraft } from "./draft";
 import {
   createRow,
   editRowFor,
+  emojiKeyOf,
   fitFirst,
   NONE_TITLE,
   nextActive,
@@ -102,7 +103,11 @@ const boulangerie = tx({
 
 function rowsOf(
   data: AddData,
-  opts: { query?: string; mode?: "expense" | "income" | "refund" } = {},
+  opts: {
+    query?: string;
+    mode?: "expense" | "income" | "refund";
+    emojis?: ReadonlyMap<string, string | null>;
+  } = {},
 ): WhatRow[] {
   const mode = opts.mode ?? "expense";
   const draft = newDraft(data, mode === "income" ? { type: "income" } : {});
@@ -113,6 +118,7 @@ function rowsOf(
     query: opts.query ?? "",
     suggestions: whatSuggestionsFor(data, mode, opts.query ?? ""),
     action: "save",
+    emojis: opts.emojis,
   });
 }
 
@@ -185,6 +191,18 @@ describe("whatRows (add.md § Screen 2)", () => {
       avatar: { kind: "unplanned", emoji: "🥐" },
       spoken: "Boulangerie, Hors plan, enregistrer",
     });
+  });
+
+  it("an emoji picked on Créer « Pressing » stays with Pressing, not the next name typed", () => {
+    const picked = new Map([[emojiKeyOf("create", " pressing "), "🧺"]]);
+    const pressing = rowsOf(dataWith(), { query: "Pressing", emojis: picked });
+    expect(pressing[0]?.pick).toMatchObject({ kind: "create", emoji: "🧺" });
+    const pharmacie = rowsOf(dataWith(), {
+      query: "Pharmacie",
+      emojis: picked,
+    });
+    expect(pharmacie[0]?.pick).toMatchObject({ kind: "create", emoji: "💊" });
+    expect(emojiKeyOf("name:boulangerie", "x")).toBe("name:boulangerie");
   });
 
   it("a bare line has no name: no emoji button", () => {
