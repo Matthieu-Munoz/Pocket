@@ -1,14 +1,17 @@
 // One amount of money from integer cents (pocket-components § Money): ink for
-// real amounts, pencil for planned ones, tabular figures, a spoken label.
+// real amounts, pencil for planned ones, tabular figures, a spoken label. The
+// thousands separator is widened on screen in its own span (separator.ts).
 import {
   type Cents,
   type CentsMode,
   formatMoney,
   type SignMode,
 } from "@pocket/shared";
-import { Text, type TextProps } from "react-native";
+import type { ReactNode } from "react";
+import { StyleSheet, Text, type TextProps } from "react-native";
 import { type AmountKind, amountTextStyle, type MoneyStyle } from "../fonts";
 import { useTheme } from "../theme";
+import { separatorPieces, separatorSpacing } from "./separator";
 import { spokenAmount } from "./spoken";
 
 export type MoneyTextProps = Omit<TextProps, "children"> & {
@@ -42,17 +45,45 @@ export function MoneyText({
 }: MoneyTextProps) {
   const theme = useTheme();
   const mode = centsMode ?? (kind === "planned" ? "hideZero" : "always");
+  const own = [
+    amountTextStyle(amountStyle, kind),
+    { color: kind === "planned" ? theme.pocket.pencil : theme.pocket.ink },
+    style,
+  ];
   return (
     <Text
       accessibilityLabel={spokenAmount(cents, kind, { sign, centsMode: mode })}
       {...rest}
-      style={[
-        amountTextStyle(amountStyle, kind),
-        { color: kind === "planned" ? theme.pocket.pencil : theme.pocket.ink },
-        style,
-      ]}
+      style={own}
     >
-      {formatMoney(cents, { sign, centsMode: mode })}
+      {widenSeparators(formatMoney(cents, { sign, centsMode: mode }), own)}
     </Text>
+  );
+}
+
+/**
+ * `text` with each U+202F in a span of its own, letter-spaced to about 0,2 em
+ * at the size `style` sets (03-typography § Money). Text without one comes
+ * back as it is. For money set inside another text (a result sentence).
+ */
+export function widenSeparators(text: string, style: unknown): ReactNode {
+  const pieces = separatorPieces(text);
+  if (pieces.length < 2) return text;
+  const flat = StyleSheet.flatten(style as TextProps["style"]) ?? {};
+  const spacing = {
+    letterSpacing: separatorSpacing(
+      Number(flat.fontSize ?? 14),
+      Number(flat.letterSpacing ?? 0),
+    ),
+  };
+  return pieces.map((piece, i) =>
+    piece.widen ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: fixed pieces
+      <Text key={i} style={spacing}>
+        {piece.text}
+      </Text>
+    ) : (
+      piece.text
+    ),
   );
 }

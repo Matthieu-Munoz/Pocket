@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { type HostNode, render, type Tree } from "@/test/native-host";
+import { themeFor } from "../theme-map";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -83,6 +84,23 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
     ),
   };
 });
+vi.mock("react-native-reanimated", async () => {
+  const { View, Text } = await import("@/test/native-host");
+  const chain: Record<string, () => unknown> = {};
+  for (const name of [
+    "springify",
+    "damping",
+    "stiffness",
+    "mass",
+    "reduceMotion",
+  ])
+    chain[name] = () => chain;
+  return {
+    default: { View, Text },
+    FadeIn: chain,
+    ReduceMotion: { Never: "never" },
+  };
+});
 vi.mock("../system/PocketHost", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -148,9 +166,18 @@ describe("StartDaySheet", () => {
     const action = byTestId(tree, "action");
     const sentence = tree.text(SENTENCE);
     expect(within(tree, sentence, action)).toBe(true);
-    expect(tree.parentOf(sentence).props.accessibilityLiveRegion).toBe(
-      "polite",
+    // The kit's result strip: ink `bodyMedium`, spoken by its polite live region.
+    expect(sentence.style).toMatchObject({
+      fontFamily: "PocketText-Regular",
+      fontSize: 14,
+      lineHeight: 20,
+      color: themeFor("light").colors.onSurface,
+    });
+    const live = tree.nodes.find(
+      (n) => n.props.accessibilityLiveRegion === "polite",
     );
+    expect(live?.props.accessibilityLabel).toBe(SENTENCE);
+    expect(live && within(tree, live, action)).toBe(true);
     const button = byTestId(tree, "sheet-button");
     expect(within(tree, button, action)).toBe(true);
     expect(sentence.id).toBeLessThan(button.id);
