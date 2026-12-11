@@ -306,7 +306,7 @@ export async function retryPending(
 /**
  * A _Réessayer_ button's tap: busy (`setBusy(true)`, the button's loading
  * state) until the retry settles; a tap while one runs does nothing. A
- * failure goes to `report` and frees the button.
+ * failure is reported (`settle`) and frees the button.
  */
 export function retryRunner(
   run: (action: PendingRetry) => Promise<unknown>,
