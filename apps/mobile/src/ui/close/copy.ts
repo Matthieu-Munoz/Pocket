@@ -12,4 +12,10 @@ export const CLOSE_ANDROID_COPY = {
    * filter's words).
    */
   lateChangeHint: "Voir les opérations ajoutées après clôture",
+  /**
+   * _Hors plan_'s plan in step 2 (09-content § Screen copy: _rien de
+   * prévu_, month close; audit C3). The web says it too: it belongs in
+   * `CLOSE_COPY` (asked for in the audit round's report).
+   */
+  nothingPlanned: "rien de prévu",
 } as const;

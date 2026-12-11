@@ -8,7 +8,7 @@
 // negative and short sentences under the bar. The row is one focus stop with
 // button role and the pressed state layer of the app's other tappable rows;
 // a tap opens the month on Home.
-import { formatMoney, type MonthKey } from "@pocket/shared";
+import type { MonthKey } from "@pocket/shared";
 import { corner, motion, space } from "@pocket/tokens";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
@@ -28,6 +28,7 @@ import Animated, {
 import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
 import { amountTextStyle, textStyle } from "../fonts";
 import { springFor } from "../motion";
+import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -83,7 +84,10 @@ export function ComingMonthRow({
           <Text
             style={[amountTextStyle("title", "planned"), { color: pencil }]}
           >
-            {row.marginText}
+            {widenSeparators(
+              row.marginText,
+              amountTextStyle("title", "planned"),
+            )}
           </Text>
         </View>
       </View>
@@ -98,21 +102,13 @@ export function ComingMonthRow({
           <Text style={[textStyle("bodySmall"), { color: muted }]}>
             {AHEAD_COPY.income}
           </Text>
-          <Text
-            style={[amountTextStyle("small", "planned"), { color: pencil }]}
-          >
-            {formatMoney(row.income)}
-          </Text>
+          <MoneyText cents={row.income} kind="planned" amountStyle="small" />
         </View>
         <View style={styles.pair}>
           <Text style={[textStyle("bodySmall"), { color: muted }]}>
             {AHEAD_COPY.expenses}
           </Text>
-          <Text
-            style={[amountTextStyle("small", "planned"), { color: pencil }]}
-          >
-            {formatMoney(row.expenses)}
-          </Text>
+          <MoneyText cents={row.expenses} kind="planned" amountStyle="small" />
         </View>
       </View>
       {row.chips.length > 0 ? (

@@ -199,6 +199,48 @@ describe("homeModel", () => {
   });
 });
 
+// Audit round, Task MM2 (home.md § States _Negative_; audit M1): a negative
+// current month names its biggest contributor, the line most over its plan
+// or hors plan when its total is larger, through the shared `heroView`.
+describe("the negative hero's biggest contributor (M1)", () => {
+  const spend =
+    (lineId: (typeof ids.lines)[keyof typeof ids.lines] | null) =>
+    (b: BootstrapResponse) =>
+      enqueueUpsert(
+        emptyQueue(),
+        tid(1),
+        upsertBody({ amount: 90000, lineId, description: null }),
+        context(b),
+      );
+  const plain = (s: string | null | undefined) =>
+    s?.replace(/[  ]/g, " ") ?? null;
+
+  it("900 € hors plan on 10 December: _114,35 € de plus que le plan ce mois-ci, dont 942,50 € hors plan._", () => {
+    const { hero } = model(local(spend(null)));
+    expect(plain(hero.text)).toBe("−114,35 €");
+    expect(plain(hero.sentence)).toBe(
+      "114,35 € de plus que le plan ce mois-ci, dont 942,50 € hors plan.",
+    );
+    expect(hero.contributor?.target).toBe("unplanned");
+    expect(plain(hero.contributor?.text)).toBe("dont 942,50 € hors plan");
+    expect(plain(hero.contributor?.spoken)).toBe("dont 942 euros 50 hors plan");
+  });
+
+  it("900 € on Sorties: Sorties is named, its own line", () => {
+    const { hero } = model(local(spend(ids.lines.sorties)));
+    expect(hero.contributor?.target).toBe(ids.lines.sorties);
+    expect(plain(hero.contributor?.text)).toMatch(
+      /^dont .+ € de plus que prévu sur Sorties$/,
+    );
+  });
+
+  it("positive, past and future months name none", () => {
+    expect(model(local()).hero.contributor).toBeNull();
+    expect(model(local(spend(null)), JAN).hero.contributor).toBeNull();
+    expect(model(local(), NOV).hero.contributor).toBeNull();
+  });
+});
+
 describe("pots on Home (Phase 4: pot-paid bills, the banner, the pot rule)", () => {
   const potPaid = (b: BootstrapResponse) =>
     enqueueUpsert(

@@ -306,18 +306,24 @@ describe("chip labels", () => {
 });
 
 describe("the summary row", () => {
+  /** Real amounts always show their cents (03-typography § Money). */
+  const ALWAYS = { centsMode: "always" } as const;
+
   it("says the count and the spending total, or de dépenses when others are mixed in", () => {
     const tag = search({ tags: [ids.tags.anniversaireLea] }).results;
+    expect(summaryText(activitySummary(tag)).replace(/[  ]/g, " ")).toBe(
+      "1 opération, 42,00 € au total",
+    );
     expect(summaryText(activitySummary(tag))).toBe(
-      `1 opération, ${formatMoney(4200)} au total`,
+      `1 opération, ${formatMoney(4200, ALWAYS)} au total`,
     );
     const mixed = search({ accounts: [A.carteTitresRestaurant] }).results;
     expect(summaryText(activitySummary(mixed))).toBe(
-      `3 opérations, ${formatMoney(6430)} de dépenses`,
+      `3 opérations, ${formatMoney(6430, ALWAYS)} de dépenses`,
     );
     const income = search({ types: ["income"] }).results;
     expect(summaryText(activitySummary(income))).toBe(
-      `2 opérations, ${formatMoney(258000, { sign: "ledger" })} au total`,
+      `2 opérations, ${formatMoney(258000, { sign: "ledger", ...ALWAYS })} au total`,
     );
   });
 });

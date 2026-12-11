@@ -986,7 +986,7 @@ export function AddScreen({ params }: { params: AddParams }) {
       </>
     ) : (
       <WhatStep
-        amount={formatMoney(cents)}
+        amount={formatMoney(cents, { centsMode: "always" })}
         amountSpoken={amountLabel({
           text: draft.amount,
           prefill: draft.prefill,

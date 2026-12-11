@@ -135,8 +135,11 @@ describe("Coming month row", () => {
     expect(tree.text("Revenus").style.color).toBe(
       theme.colors.onSurfaceVariant,
     );
-    expect(tree.text("2 580 €").style.color).toBe(theme.pocket.pencil);
-    expect(tree.text("1 997,65 €").style.color).toBe(theme.pocket.pencil);
+    // The thousands separator in a span of its own, widened (03-typography
+    // § Money; audit X3): the digits' text reads without it.
+    expect(tree.text("2580 €").style.color).toBe(theme.pocket.pencil);
+    expect(tree.text("1997,65 €").style.color).toBe(theme.pocket.pencil);
+    expect(tree.nodes.filter((n) => n.text === " ")).toHaveLength(2);
   });
 
   it("hides the bar from TalkBack and draws no track", () => {

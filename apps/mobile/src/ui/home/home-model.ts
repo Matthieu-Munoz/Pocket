@@ -226,6 +226,10 @@ export function homeModel(summary: MonthSummary, ctx: HomeContext): HomeModel {
     lateChange: summary.lateChange,
     kind,
     pots: ctx.pots,
+    // A negative current month names its biggest contributor (M1).
+    lines: summary.lines,
+    unplanned: summary.unplanned,
+    lineNames: ctx.lines.map((l) => ({ id: l.id, name: l.name })),
   });
 
   const lines: HomeLineRow[] = [];

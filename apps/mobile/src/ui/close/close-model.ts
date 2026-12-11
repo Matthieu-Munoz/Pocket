@@ -25,9 +25,11 @@ import {
   type ClosePreview,
   capitalize,
   closedOnText,
+  closeEquation,
   closeFirstText,
   closeLineOverTag,
   closePreview,
+  type DueItem,
   formatDayMonth,
   formatMoney,
   type Group,
@@ -55,15 +57,18 @@ import {
   partialCoverText,
   potAfterMoveText,
   potAvailable,
+  type ReplacedOverride,
   reopenFirstText,
   rolloverCarryText,
   type SnapshotLine,
+  skippedRows,
   spokenMoney,
   withDe,
 } from "@pocket/shared";
 import { queuedAtCloseText } from "@/data/close";
 import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
+import { CLOSE_ANDROID_COPY as A } from "./copy";
 
 const C = CLOSE_COPY;
 
@@ -186,14 +191,6 @@ export function stepSpoken(
   return `${stepText(index, total)} : ${C.steps[step]}`;
 }
 
-/** _Les [n] éléments restants ne seront pas comptés._; one: _Le dernier élément restant ne sera pas compté._ */
-export function remainingDueText(n: number): string | null {
-  if (n === 0) return null;
-  return n === 1
-    ? "Le dernier élément restant ne sera pas compté."
-    : `Les ${n} éléments restants ne seront pas comptés.`;
-}
-
 /** The summary's overflow: _Plus d’actions pour novembre_ (09-content § Accessibility labels). */
 export function moreActionsLabel(month: MonthKey): string {
   return `Plus d’actions pour ${monthOnly(month)}`;
@@ -266,6 +263,12 @@ export type CloseLineView = {
   over: boolean;
   /** A rollover carry: the `redo` icon before the words. */
   carry: boolean;
+  /**
+   * Left _à valider_ and skipped at close (C3): _68 € d’habitude_, pencil,
+   * where a line has _prévu 68 €_; its difference reads _Pas ce mois-ci_
+   * and it counts 0 €. Null on every other row.
+   */
+  skipped: string | null;
   /** Under _Toutes les lignes_ until expanded. */
   collapsed: boolean;
   spoken: string;
@@ -282,11 +285,43 @@ export type CloseKindSection = {
   rows: CloseLineView[];
 };
 
+/** One term of the equation that ends the table (C3), real figures in ink. */
+export type CloseEquationRow = {
+  /** _Revenus_, _Reporté de novembre_, _Charges_, …, _Reporté sur décembre_. */
+  label: string;
+  /** The operator before the amount (U+2212 for minus); none on the first term. */
+  sign: "+" | "−" | null;
+  /** _1 191,68 €_, unsigned, with cents. */
+  amount: string;
+};
+
+export type CloseEquationView = {
+  terms: CloseEquationRow[];
+  /** _Reste du mois_, after the rule, weight 600. */
+  label: string;
+  /** _126,40 €_ (U+2212 when negative). */
+  result: string;
+  /** The list read in its order, the operator spoken (one focus stop). */
+  spoken: string;
+};
+
+/** The items skipped at close: a closed month's `effects`, or `openSkipped`. */
+export type SkippedInput = {
+  lineIds: readonly Id[];
+  replacedOverrides: readonly ReplacedOverride[];
+};
+
 export type CloseLinesView = {
   /** _5 nov. → 4 déc._ */
   range: string;
   sections: CloseKindSection[];
-  unplanned: { real: string; count: string; spoken: string };
+  /**
+   * _Hors plan_ with the kinds' anatomy (C3): its real total in ink, then
+   * under its name _rien de prévu_ in pencil and its count.
+   */
+  unplanned: { real: string; planned: string; count: string; spoken: string };
+  /** The equation that ends the table: the parts make _Reste du mois_. */
+  equation: CloseEquationView;
   /** How many rows _Toutes les lignes_ expands. */
   hidden: number;
   /** _Inclut ce qui s’est passé avant Pocket._ (the first month). */
@@ -336,18 +371,108 @@ export function spentSpoken(cents: number): string {
   return `${spokenMoney(cents)} ${plural ? "dépensés" : "dépensé"}`;
 }
 
-/** Step 2's content, and the closed summary's: kinds, lines and hors plan. */
+/**
+ * An open month's items skipped at close (C3): the due items still _à
+ * valider_ (the close skips them), each at the amount it planned that month
+ * (the owner's override, if any, else the line's). An item skipped before
+ * (in step 1, or on Home) is resolved already: the close doesn't record it,
+ * so neither step 2 nor the closed summary lists it.
+ */
+export function openSkipped(unresolved: readonly DueItem[]): SkippedInput {
+  return {
+    lineIds: unresolved.map((u) => u.lineId),
+    replacedOverrides: unresolved.map((u) => ({
+      lineId: u.lineId,
+      amount: u.planned,
+    })),
+  };
+}
+
+/**
+ * Step 2 of an open month: its lines with the items the close will skip,
+ * from the live preview (the server's `skippedLineIds` are its unresolved
+ * items at close time), so step 2 and the closed summary list the same rows.
+ */
+export function stepLinesView(
+  preview: ClosePreview,
+  ctx: { lines: Line[]; groups: Group[]; firstMonth: boolean },
+): CloseLinesView {
+  return closeLinesView(preview, {
+    ...ctx,
+    skipped: openSkipped(preview.unresolved),
+  });
+}
+
+/** The equation's view from the shared `closeEquation` (C3). */
+function equationView(snapshot: MonthSnapshot): CloseEquationView {
+  const eq = closeEquation(snapshot, snapshot.month);
+  return {
+    terms: eq.terms.map((t, i) => ({
+      label: t.label,
+      sign: i === 0 && t.sign === "+" ? null : t.sign,
+      amount: formatMoney(t.amount, ALWAYS),
+    })),
+    label: C.steps.leftover,
+    result: formatMoney(eq.result, ALWAYS),
+    spoken: eq.spoken,
+  };
+}
+
+/**
+ * Step 2's content, and the closed summary's: kinds, lines, the items
+ * skipped at close, hors plan and the equation.
+ */
 export function closeLinesView(
   snapshot: MonthSnapshot,
-  ctx: { lines: Line[]; groups: Group[]; firstMonth: boolean },
+  ctx: {
+    lines: Line[];
+    groups: Group[];
+    firstMonth: boolean;
+    /** The items skipped at close; none when absent (a close before Phase 5). */
+    skipped?: SkippedInput;
+  },
 ): CloseLinesView {
   const lineById = new Map(ctx.lines.map((l) => [l.id, l]));
   const groupById = new Map(ctx.groups.map((g) => [g.id, g]));
-  const rowsOf = (kind: LineKind): CloseLineView[] =>
-    snapshot.lines
+  const skipped = new Map(
+    skippedRows({
+      lineIds: ctx.skipped?.lineIds ?? [],
+      lines: ctx.lines,
+      replacedOverrides: ctx.skipped?.replacedOverrides ?? [],
+    }).map((r) => [r.lineId, r]),
+  );
+  // A skipped item counts 0 €: one with a real amount was validated since.
+  const isSkipped = (r: SnapshotLine) =>
+    skipped.has(r.lineId) && r.actual === 0;
+  const skippedRow = (lineId: Id): CloseLineView[] => {
+    const line = lineById.get(lineId);
+    const item = skipped.get(lineId);
+    if (!line || !item) return [];
+    return [
+      {
+        lineId,
+        name: line.name,
+        group: groupById.get(line.groupId) ?? null,
+        real: formatMoney(0, ALWAYS),
+        planned: "",
+        plannedAmount: "",
+        difference: C.skip,
+        overTag: null,
+        over: false,
+        carry: false,
+        skipped: item.meta,
+        collapsed: false,
+        spoken: `${line.name}, ${C.skip.toLowerCase()}, ${spokenMoney(item.usual)} d’habitude.`,
+      },
+    ];
+  };
+  const listed = new Set(snapshot.lines.map((r) => r.lineId));
+  const rowsOf = (kind: LineKind): CloseLineView[] => [
+    ...snapshot.lines
       .filter((r) => r.kind === kind)
-      .filter((r) => r.planned !== 0 || r.actual !== 0)
+      .filter((r) => r.planned !== 0 || r.actual !== 0 || isSkipped(r))
       .flatMap((r) => {
+        if (isSkipped(r)) return skippedRow(r.lineId);
         const line = lineById.get(r.lineId);
         if (!line) return [];
         const diff = difference(r, snapshot.month);
@@ -368,6 +493,7 @@ export function closeLinesView(
             plannedAmount: formatMoney(r.planned),
             difference: diff.text,
             carry: diff.carry,
+            skipped: null,
             overTag: closeLineOverTag(r),
             over: r.actual > r.planned,
             collapsed:
@@ -375,7 +501,12 @@ export function closeLinesView(
             spoken: `${line.name}, ${real}, ${spokenMoney(r.planned, { planned: true })}${said}.`,
           },
         ];
-      });
+      }),
+    // A skipped line the snapshot doesn't list: last in its kind.
+    ...[...skipped.keys()]
+      .filter((id) => !listed.has(id) && lineById.get(id)?.kind === kind)
+      .flatMap(skippedRow),
+  ];
   const totals: Record<LineKind, [number, number]> = {
     income: [snapshot.income, snapshot.planned.income],
     bill: [snapshot.bills, snapshot.planned.bills],
@@ -401,9 +532,11 @@ export function closeLinesView(
     sections,
     unplanned: {
       real: formatMoney(snapshot.unplanned, ALWAYS),
+      planned: A.nothingPlanned,
       count,
-      spoken: `${C.kinds.unplanned}, ${spokenMoney(snapshot.unplanned)}, ${count}.`,
+      spoken: `${C.kinds.unplanned}, ${spentSpoken(snapshot.unplanned)}, ${A.nothingPlanned}, ${count}.`,
     },
+    equation: equationView(snapshot),
     hidden: sections.flatMap((s) => s.rows).filter((r) => r.collapsed).length,
     note: ctx.firstMonth ? C.firstMonth : null,
   };
@@ -626,7 +759,7 @@ function closedChoiceText(
     );
     const amount =
       kept.length > 0 ? kept.reduce((s, c) => s + c.amount, 0) : chosen;
-    return `Gardé pour ${monthOnly(nextMonthOf(month))} : ${formatMoney(amount)}`;
+    return `Gardé pour ${monthOnly(nextMonthOf(month))} : ${formatMoney(amount, ALWAYS)}`;
   }
   const pot = ctx.pots.find((p) => p.id === choice.potId);
   if (!pot) return closedOnText(close);
@@ -684,7 +817,14 @@ export function closedSummaryView(
     leftoverSpoken: `Reste du mois ${withDe(monthOnly(month))} : ${spokenMoney(snapshot.leftover)}.`,
     choice: choiceText,
     ignored: ignoredCloseTransferText(close, ctx.pendingTransfers, ctx),
-    lines: closeLinesView(snapshot, ctx),
+    // What the close skipped (none for a close from before Phase 5's effects).
+    lines: closeLinesView(snapshot, {
+      ...ctx,
+      skipped: {
+        lineIds: close.effects.skippedLineIds,
+        replacedOverrides: close.effects.replacedOverrides,
+      },
+    }),
     reopen: {
       label: blockedBy ? reopenFirstText(blockedBy) : C.reopen,
       blockedBy,

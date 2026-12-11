@@ -44,6 +44,9 @@ import {
 import type { Delivery } from "@/data/local";
 import { ACTIVITY_COPY as C } from "./copy";
 
+/** Real amounts always show their cents (03-typography § Money; audit V2). */
+const ALWAYS = { centsMode: "always" } as const;
+
 const WEEKDAYS = [
   "lundi",
   "mardi",
@@ -238,8 +241,9 @@ export function dayHeader(
   if (spends) parts.push(`${spokenMoney(spent)} ${C.spentSpoken}`);
   if (income > 0) parts.push(`${spokenMoney(income)} ${C.incomeWord}`);
   return {
-    total: spends ? formatMoney(spent) : null,
-    income: income > 0 ? `${formatMoney(income)} ${C.incomeWord}` : null,
+    total: spends ? formatMoney(spent, ALWAYS) : null,
+    income:
+      income > 0 ? `${formatMoney(income, ALWAYS)} ${C.incomeWord}` : null,
     spoken: `${parts.join(", ")}.`,
   };
 }

@@ -29,7 +29,8 @@ const byId = (id: string) => {
 };
 const d = (s: string) => s as IsoDate;
 const m = (s: string) => s as MonthKey;
-const money = (cents: number) => formatMoney(cents);
+/** Real amounts always show their cents (audit V2): _64,00 €_, not _64 €_. */
+const money = (cents: number) => formatMoney(cents, { centsMode: "always" });
 
 /** A transaction like the croquettes one, changed. */
 function like(id: string, changes: Partial<Transaction>): Transaction {
@@ -103,6 +104,7 @@ describe("groupByDay (décembre, today Thursday 10)", () => {
     expect(header[0]).toMatchObject({ total: money(22890), income: null });
     expect(header[1]).toMatchObject({ total: money(9540), income: null });
     expect(header[2]).toMatchObject({ total: money(6400) });
+    expect(header[2]?.total?.replace(/[  ]/g, " ")).toBe("64,00 €");
     expect(header[4]).toMatchObject({ total: money(12240) });
     expect(header[5]).toMatchObject({
       total: money(78000),

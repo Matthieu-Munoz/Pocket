@@ -565,6 +565,10 @@ function MonthContent({
         onMove={onMoveHero}
         action={heroButton?.label ?? null}
         onAction={() => heroButton && onHeroAction(heroButton.target)}
+        // M1: the same Activity as the line's or Hors plan's row.
+        onContributor={(target) =>
+          target === "unplanned" ? onUnplanned() : onLine(target)
+        }
         splashTarget={model.kind === "current"}
       />
       {items}
