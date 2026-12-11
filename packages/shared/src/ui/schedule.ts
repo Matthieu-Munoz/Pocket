@@ -13,9 +13,15 @@
 // - The mode segment belongs to dated kinds (bill, income, savings) even
 //   while a draft has no day yet; the day segment needs the day.
 import type { Frequency, Line, LineKind } from "../domain/lines";
-import { type MonthKey, parseMonthKey } from "../domain/primitives";
+import type { MonthClose } from "../domain/months";
+import {
+  type IsoDate,
+  type MonthKey,
+  parseMonthKey,
+} from "../domain/primitives";
 import {
   addMonths,
+  budgetMonthOf,
   budgetMonthRange,
   type MonthStartRule,
   occurrencesOfWeekday,
@@ -27,7 +33,7 @@ import {
   monthName,
   weekDayName,
 } from "../format/dates";
-import { formatMoney, spokenMoney } from "../format/money";
+import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
 import type { Cents } from "../money";
 
 /** The schedule fields the sentence reads (a saved line or the editor's draft). */
@@ -275,10 +281,66 @@ export function scheduleSummary(
  * décembre_), and count their day when they have one (_35 € chaque mercredi,
  * soit 140 € en décembre (4 mercredis)_); a set-aside bill says
  * _350 € tous les ans en juillet, payé par la provision_.
+ *
+ * With `monthAmount` (the month selected in Plan, as `PlannedLine` gives it)
+ * and a month whose amount differs from the usual one because of a rollover
+ * or an override, the sentence names that month's amount and why after a
+ * semicolon (plan.md § Line editor, audit P10): _120 € tous les mois ; 150 €
+ * en décembre, dont 30 € reportés de novembre_; _780 € tous les mois,
+ * prélevé le 5 ; 820 € en juillet 2027, montant différent pour ce mois_.
+ * The usual part then leaves out its mode and bounds, as plan.md's two
+ * examples do, so the month's part stays in view. Unchanged when the two
+ * amounts are equal, or when nothing explains a difference (an instalment's
+ * last payment is its schedule, not an exception).
  */
 export function editorSummary(
   line: ScheduleLine,
   ctx: ScheduleContext & { rules: MonthStartRule[] },
+  monthAmount?: EditorMonthAmount,
+): string {
+  if (!monthAmount) return usualSentence(line, ctx, false);
+  const { month, planned, carried, override } = monthAmount;
+  const total = planned + carried;
+  const usual =
+    line.frequency === "weekly"
+      ? weeklyBase(
+          { amount: line.amount, weekDay: weeklyDay(line) },
+          budgetMonthRange(month, ctx.rules),
+        )
+      : line.amount;
+  if ((carried === 0 && override === null) || total === usual) {
+    return usualSentence(line, ctx, false);
+  }
+  const inMonth = `${formatMoney(total)} en ${monthWords(month, ctx.current)}`;
+  let why: string;
+  if (carried !== 0) {
+    const from = withDe(monthWords(addMonths(month, -1), ctx.current));
+    why =
+      carried > 0
+        ? `dont ${formatMoney(carried)} reportés ${from}`
+        : `${formatMoney(Math.abs(carried))} en moins, reportés ${from}`;
+  } else {
+    why = "montant différent pour ce mois";
+  }
+  return `${usualSentence(line, ctx, true)}${NARROW_NBSP}; ${inMonth}, ${why}`;
+}
+
+/** The month the editor's sentence names, from `PlannedLine` (P10). */
+export type EditorMonthAmount = {
+  month: MonthKey;
+  /** `PlannedLine.planned`: after the override, carry not included. */
+  planned: Cents;
+  /** `PlannedLine.carried`: the rollover carry into the month (signed). */
+  carried: Cents;
+  /** `PlannedLine.override`: the month's override (an extra on a weekly line), or null. */
+  override: Cents | null;
+};
+
+/** The editor's sentence for the usual schedule; `short` leaves out the mode and bounds. */
+function usualSentence(
+  line: ScheduleLine,
+  ctx: ScheduleContext & { rules: MonthStartRule[] },
+  short: boolean,
 ): string {
   const amount = formatMoney(line.amount);
   const frequency = frequencyLabel(line).toLowerCase();
@@ -299,8 +361,58 @@ export function editorSummary(
   }
   const rest = scheduleSegments(line, ctx, { alwaysStart: true })
     .slice(1)
+    .filter((s) => !short || (s.kind !== "mode" && s.kind !== "bounds"))
     .map((s) => s.text);
   return [`${amount} ${frequency}`, ...rest].join(", ");
+}
+
+/**
+ * The override sheet's result strip (plan.md § Month overrides, audit P15):
+ * what the month becomes against what it would have been, _Loyer : 820 € en
+ * janvier au lieu de 780 €_; with the field empty or equal to the usual
+ * amount, the usual amount alone, _Loyer : 780 € en janvier_. A weekly
+ * line's caller passes its month base plus the extra as `amount` and the
+ * base as `usual` (_Courses : 175 € en janvier au lieu de 155 €_). The
+ * month is named without its year: the sheet's months span a year at most
+ * (`overrideMonths`) and its picker shows the year.
+ */
+export function overrideResult({
+  name,
+  month,
+  amount,
+  usual,
+}: {
+  name: string;
+  month: MonthKey;
+  amount: Cents;
+  usual: Cents;
+}): string {
+  const [, m] = parseMonthKey(month);
+  const head = `${name}${NBSP}: ${formatMoney(amount)} en ${monthName(m, "long")}`;
+  return amount === usual ? head : `${head} au lieu de ${formatMoney(usual)}`;
+}
+
+/**
+ * The override sheet's months (audit P16): the past budget months still
+ * open (none closed, or reopened), from the first month rule, then the
+ * current month and the eleven after it; oldest first.
+ */
+export function overrideMonths(
+  today: IsoDate,
+  rules: MonthStartRule[],
+  closes: readonly Pick<MonthClose, "month" | "reopenedAt">[],
+): MonthKey[] {
+  const current = budgetMonthOf(today, rules);
+  const first = rules.map((r) => r.fromMonth).sort()[0] ?? current;
+  const closed = new Set(
+    closes.filter((c) => c.reopenedAt === null).map((c) => c.month),
+  );
+  const months: MonthKey[] = [];
+  for (let m = first; m < current; m = addMonths(m, 1)) {
+    if (!closed.has(m)) months.push(m);
+  }
+  for (let i = 0; i < 12; i += 1) months.push(addMonths(current, i));
+  return months;
 }
 
 /** _35 € par semaine_: a weekly line's meta in Plan. */

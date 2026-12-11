@@ -4,7 +4,7 @@
 // pocket-components-05, web-screens-23, content-copy-16, R27).
 import { describe, expect, it } from "vitest";
 import type { Line } from "../domain/lines";
-import type { MonthKey } from "../domain/primitives";
+import type { IsoDate, MonthKey } from "../domain/primitives";
 import { exampleIds, exampleWorld as W } from "../fixtures/example-world";
 import {
   editorSummary,
@@ -16,6 +16,8 @@ import {
   metaParts,
   OVERRIDE_EXTRA_PLACEHOLDER,
   overrideAmountLabel,
+  overrideMonths,
+  overrideResult,
   type PlanLineText,
   scheduleSegments,
   scheduleSummary,
@@ -705,5 +707,172 @@ describe("metaParts: the mode icon right after its words, no space before the co
       lead: "Voyage, tous les mois, versé le 5, à valider",
       rest: ", jusqu’à juin 2027",
     });
+  });
+});
+
+// Audit round, lane shared-views, Task SV2: the editor names this month's
+// amount (P10), the override sheet's result (P15) and its months (P16).
+describe("editorSummary with this month's amount (plan.md § Line editor, P10)", () => {
+  const editor = { month: DEC, current: DEC, rules: RULES };
+
+  it("a rollover: _120 € tous les mois ; 150 € en décembre, dont 30 € reportés de novembre_", () => {
+    const sentence = editorSummary(byId(X.lines.cadeaux), editor, {
+      month: DEC,
+      planned: 12000,
+      carried: 3000,
+      override: null,
+    });
+    expect(plain(sentence)).toBe(
+      "120 € tous les mois ; 150 € en décembre, dont 30 € reportés de novembre",
+    );
+    // French typography: a narrow no-break space before the semicolon.
+    expect(sentence).toContain(" ; ");
+  });
+
+  it("an override: _780 € tous les mois, prélevé le 5 ; 820 € en juillet 2027, montant différent pour ce mois_", () => {
+    const jul = m("2027-07");
+    expect(
+      plain(
+        editorSummary(
+          byId(X.lines.loyer),
+          { ...editor, month: jul },
+          { month: jul, planned: 82000, carried: 0, override: 82000 },
+        ),
+      ),
+    ).toBe(
+      "780 € tous les mois, prélevé le 5 ; 820 € en juillet 2027, montant différent pour ce mois",
+    );
+  });
+
+  it("an overspent carry: the part in words, never a minus", () => {
+    expect(
+      plain(
+        editorSummary(byId(X.lines.cadeaux), editor, {
+          month: DEC,
+          planned: 12000,
+          carried: -1000,
+          override: null,
+        }),
+      ),
+    ).toBe(
+      "120 € tous les mois ; 110 € en décembre, 10 € en moins, reportés de novembre",
+    );
+  });
+
+  it("a weekly extra, against the month's base", () => {
+    expect(
+      plain(
+        editorSummary(byId(X.lines.courses), editor, {
+          month: DEC,
+          planned: 17500,
+          carried: 0,
+          override: 2000,
+        }),
+      ),
+    ).toBe(
+      "35 € chaque semaine, soit 155 € en décembre ; 175 € en décembre, montant différent pour ce mois",
+    );
+  });
+
+  it("unchanged when the month's amount is the usual one, or has no reason to differ", () => {
+    const loyer = byId(X.lines.loyer);
+    const usual = editorSummary(loyer, editor);
+    expect(
+      editorSummary(loyer, editor, {
+        month: DEC,
+        planned: 78000,
+        carried: 0,
+        override: 78000,
+      }),
+    ).toBe(usual);
+    // An instalment's last payment differs with no override and no carry.
+    expect(
+      editorSummary(loyer, editor, {
+        month: DEC,
+        planned: 70000,
+        carried: 0,
+        override: null,
+      }),
+    ).toBe(usual);
+    const courses = byId(X.lines.courses);
+    expect(
+      editorSummary(courses, editor, {
+        month: DEC,
+        planned: 15500,
+        carried: 0,
+        override: 0,
+      }),
+    ).toBe(editorSummary(courses, editor));
+  });
+});
+
+describe("overrideResult (plan.md § Month overrides, P15)", () => {
+  const JAN = m("2027-01");
+
+  it("what the month becomes against what it would have been", () => {
+    expect(
+      plain(
+        overrideResult({
+          name: "Loyer",
+          month: JAN,
+          amount: 82000,
+          usual: 78000,
+        }),
+      ),
+    ).toBe("Loyer : 820 € en janvier au lieu de 780 €");
+  });
+
+  it("a weekly line: its month base plus the extra, against the base", () => {
+    expect(
+      plain(
+        overrideResult({
+          name: "Courses",
+          month: JAN,
+          amount: 15500 + 2000,
+          usual: 15500,
+        }),
+      ),
+    ).toBe("Courses : 175 € en janvier au lieu de 155 €");
+  });
+
+  it("the usual amount alone when the field is empty or equal to it", () => {
+    const sentence = overrideResult({
+      name: "Loyer",
+      month: JAN,
+      amount: 78000,
+      usual: 78000,
+    });
+    expect(plain(sentence)).toBe("Loyer : 780 € en janvier");
+    expect(sentence).toContain("Loyer : ");
+  });
+});
+
+describe("overrideMonths (plan.md § Month overrides, P16)", () => {
+  const TODAY = "2026-12-10" as IsoDate;
+
+  it("on 10 décembre with novembre closed: décembre first, then 11 more", () => {
+    const months = overrideMonths(TODAY, RULES, W.closes);
+    expect(months[0]).toBe("2026-12");
+    expect(months).toHaveLength(12);
+    expect(months.at(-1)).toBe("2027-11");
+    for (const c of W.closes) expect(months).not.toContain(c.month);
+  });
+
+  it("past open months first when there are some (novembre reopened)", () => {
+    const closes = W.closes.map((c) =>
+      c.month === "2026-11"
+        ? { ...c, reopenedAt: "2026-12-08T10:00:00.000Z" }
+        : c,
+    );
+    const months = overrideMonths(TODAY, RULES, closes);
+    expect(months.slice(0, 2)).toEqual(["2026-11", "2026-12"]);
+    expect(months).toHaveLength(13);
+  });
+
+  it("no month before the first rule", () => {
+    expect(overrideMonths(TODAY, RULES, [])[0]).toBe("2026-07");
+    expect(
+      overrideMonths(TODAY, [{ fromMonth: DEC, startDay: 5 }], [])[0],
+    ).toBe("2026-12");
   });
 });

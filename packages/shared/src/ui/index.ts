@@ -34,6 +34,7 @@ export {
 export { type RowName, rowName } from "./row-name";
 export {
   dayLabel,
+  type EditorMonthAmount,
   editorSummary,
   FREQUENCY_LABELS,
   fitMeta,
@@ -49,6 +50,8 @@ export {
   monthWords,
   OVERRIDE_EXTRA_PLACEHOLDER,
   overrideAmountLabel,
+  overrideMonths,
+  overrideResult,
   type PlanLineText,
   type ScheduleContext,
   type ScheduleLine,
