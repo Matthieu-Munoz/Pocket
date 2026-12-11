@@ -23,6 +23,7 @@ import {
   lineProgress,
   newId,
   recentEmojis,
+  spendFromPot,
   type Transaction,
   type TransactionUpsert,
   type WhatSuggestion,
@@ -554,10 +555,19 @@ export function AddScreen({ params }: { params: AddParams }) {
     });
     // Where the money went, read before the save moves the figures.
     const saved = asSaved(id, r.body);
+    // The figure of the month on screen only: another month's would go
+    // unnamed, so that save says what it was instead.
     const input =
-      data && r.body.countsFor
+      data && r.body.countsFor === budgetMonthOf(now, ctx.rules)
         ? monthInputFor(data, r.body.countsFor, now)
         : null;
+    // Paid from a pot: the pot covers part of it, the line the rest.
+    const pot = r.body.paidFromPotId
+      ? potItems.find((c) => c.id === r.body.paidFromPotId)
+      : undefined;
+    const fromPot = pot
+      ? spendFromPot(pot.available, r.body.amount).fromPot
+      : 0;
     // A line still due before this save is confirmed by it (add.md § States).
     const due =
       !editing &&
@@ -576,7 +586,7 @@ export function AddScreen({ params }: { params: AddParams }) {
         saved.lineId === null
           ? null
           : (data?.lines.find((l) => l.id === saved.lineId)?.name ?? null),
-      left: input ? leftAfterSave(input, saved, now) : null,
+      left: input ? leftAfterSave(input, saved, now, fromPot) : null,
       due,
     });
     try {

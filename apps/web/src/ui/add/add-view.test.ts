@@ -165,17 +165,20 @@ describe("leftAfterSave (the snackbar's figure)", () => {
     expect(leftAfterSave(sorties, { ...saved, amount: 240 }, DEC)).toBe(-2240);
   });
 
-  it("outside the period shown, the figure doesn't move", () => {
+  it("outside the week shown, the figure doesn't move", () => {
     expect(
       leftAfterSave(courses, { ...saved, date: "2026-12-01" as IsoDate }, DEC),
     ).toBe(1300);
+  });
+
+  it("counting for another month: no figure, the snackbar says what was saved", () => {
     expect(
       leftAfterSave(
         courses,
         { ...saved, countsFor: "2027-01" as MonthKey },
         DEC,
       ),
-    ).toBe(1300);
+    ).toBeNull();
   });
 });
 

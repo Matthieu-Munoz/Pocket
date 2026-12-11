@@ -647,6 +647,26 @@ describe("the snackbar after a save from screen 2 (add.md § Entry points)", () 
     );
   });
 
+  it("paid from a pot: only what the pot doesn't cover comes off the line", () => {
+    const saved = tx({ amount: 1540, paidFromPotId: X.pots.voyage });
+    expect(leftAfterSave(input, saved, TODAY, 1000)).toBe(760);
+  });
+
+  it("real money shows its cents (D12): Électricité validée : 68,00 €, reste 13,00 €", () => {
+    const bill = tx({ amount: 6800, lineId: L.electricite });
+    expect(
+      savedMessage({
+        tx: bill,
+        lineName: "Électricité",
+        left: null,
+        due: true,
+      }),
+    ).toBe(`Électricité validée${NBSP}: 68,00${NBSP}€`);
+    expect(savedMessage({ tx: tx({}), lineName: "Courses", left: 1300 })).toBe(
+      `Courses${NBSP}: reste 13,00${NBSP}€`,
+    );
+  });
+
   it("a name with no line: Boulangerie enregistrée; on income, enregistré", () => {
     const bread = tx({ lineId: null, name: "Boulangerie" });
     expect(leftAfterSave(input, bread, TODAY)).toBeNull();

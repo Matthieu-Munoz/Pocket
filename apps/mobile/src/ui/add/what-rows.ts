@@ -412,6 +412,8 @@ export function leftAfterSave(
   input: MonthInput,
   tx: Transaction,
   today: IsoDate,
+  /** Paid from a pot: the part the pot covers, which the line doesn't carry. */
+  fromPot: Cents = 0,
 ): Cents | null {
   if (tx.lineId === null) return null;
   const transactions = [
@@ -421,8 +423,11 @@ export function leftAfterSave(
   const progress = lineProgress({ ...input, transactions }, today).find(
     (p) => p.lineId === tx.lineId,
   );
-  return progress ? lineLeft(progress) : null;
+  return progress ? lineLeft(progress) + fromPot : null;
 }
+
+/** The snackbar's money is real money: its cents always show (D12). */
+const ALWAYS = { centsMode: "always" } as const;
 
 /**
  * The snackbar after a save from screen 2 (add.md § Entry points): the line
@@ -439,11 +444,11 @@ export function savedMessage(i: {
   due?: boolean;
 }): string {
   if (i.due && i.lineName !== null)
-    return ADD_COPY.savedDue(i.lineName, formatMoney(i.tx.amount));
+    return ADD_COPY.savedDue(i.lineName, formatMoney(i.tx.amount, ALWAYS));
   if (i.lineName !== null && i.left !== null)
     return i.left >= 0
-      ? ADD_COPY.savedLeft(i.lineName, formatMoney(i.left))
-      : ADD_COPY.savedOver(i.lineName, formatMoney(-i.left));
+      ? ADD_COPY.savedLeft(i.lineName, formatMoney(i.left, ALWAYS))
+      : ADD_COPY.savedOver(i.lineName, formatMoney(-i.left, ALWAYS));
   const name = i.tx.name?.trim() ?? "";
   if (name !== "") return ADD_COPY.savedName(name, i.tx.type === "income");
   switch (i.tx.type) {

@@ -142,8 +142,9 @@ export function savedMessage(
 /**
  * What's left on a line once a save lands, in the period its row showed
  * (`lineLeft`: this week for a weekly line, else the month): an expense
- * takes away what its pot doesn't cover, a refund gives back; a save
- * counting for another month, or dated outside the week shown, leaves it.
+ * takes away what its pot doesn't cover, a refund gives back; a save dated
+ * outside the week shown leaves it; one counting for another month has none
+ * (null).
  */
 export function leftAfterSave(
   progress: LineProgress,
@@ -155,9 +156,10 @@ export function leftAfterSave(
   },
   month: MonthKey,
   fromPot: Cents = 0,
-): Cents {
+): Cents | null {
+  // Another month's figure isn't the one shown: say what was saved instead.
+  if (saved.countsFor !== month) return null;
   const left = lineLeft(progress);
-  if (saved.countsFor !== month) return left;
   const week = progress.week;
   if (week && (saved.date < week.start || saved.date > week.end)) return left;
   if (saved.type === "expense") return left - (saved.amount - fromPot);
