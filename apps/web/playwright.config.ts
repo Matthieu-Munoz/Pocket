@@ -26,10 +26,18 @@ export default defineConfig({
   // home.spec.ts, bars.spec.ts and Phase 4's pot specs run in a second pass (scripts/e2e.ts sets
   // E2E_HOME) on the seeded example world with the clock pinned to 10
   // December 2026.
+  // ahead.spec.ts and reports.spec.ts check the seed's own figures, so they
+  // run first, before the home pass's other specs add expenses and lines.
   projects: process.env.E2E_HOME
     ? [
         {
+          name: "seed-figures",
+          testMatch: ["ahead.spec.ts", "reports.spec.ts"],
+          use: { ...devices["Desktop Chrome"] },
+        },
+        {
           name: "home",
+          dependencies: ["seed-figures"],
           testMatch: [
             "accounts.spec.ts",
             "bars.spec.ts",
@@ -52,10 +60,12 @@ export default defineConfig({
             "open.spec.ts",
             "plan.spec.ts",
             "accounts.spec.ts",
+            "ahead.spec.ts",
             "home.spec.ts",
             "bars.spec.ts",
             "plan-instalments.spec.ts",
             "pot-flows.spec.ts",
+            "reports.spec.ts",
           ],
           dependencies: ["first-run"],
           use: { ...devices["Desktop Chrome"] },

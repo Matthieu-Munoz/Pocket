@@ -1,0 +1,199 @@
+// Rapports on the example world (Phase 5, Task WA4), the clock pinned to
+// Thursday 10 December 2026 by scripts/e2e.ts's second pass, before any
+// other spec of that pass changes the seed: report 1 to the cent of
+// reports.md § The example, and report 2 on décembre (the seed's novembre
+// has its snapshot but no rows, so its groups read nearly empty), with axe
+// and the screenshots.
+import { mkdirSync } from "node:fs";
+import type { Locator, Page } from "@playwright/test";
+import { expect, expectAccessible, test } from "./fixtures";
+
+const SHOTS = "/private/tmp/pocket-shots/p5-web-ahead";
+
+test.describe.configure({ mode: "serial" });
+
+async function settle(page: Page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addStyleTag({
+    content: "nextjs-portal { display: none !important; }",
+  });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+}
+
+/** The screen as it stands at 375 and 1280, light and dark. */
+async function shoot(page: Page, name: string) {
+  mkdirSync(SHOTS, { recursive: true });
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await settle(page);
+      await page.screenshot({
+        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        fullPage: true,
+      });
+    }
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+}
+
+const main = (page: Page) => page.locator("main");
+
+const report = (page: Page, name: string) =>
+  main(page).getByRole("region", { name, exact: true });
+
+const MONTHLY = "Entrées, dépenses et épargne par mois";
+
+/** Report 1's table row of a month. */
+function tableRow(page: Page, month: string): Locator {
+  return report(page, MONTHLY)
+    .getByRole("table")
+    .getByRole("row")
+    .filter({
+      has: page.getByRole("rowheader", { name: new RegExp(`^${month}`) }),
+    });
+}
+
+/** A month's figures in report 1's table: each cell's amount (its first line). */
+async function figures(page: Page, month: string): Promise<string[]> {
+  const texts = await tableRow(page, month).getByRole("cell").allInnerTexts();
+  return texts.map((t) => t.split("\n")[0]?.replace(/[  ]/g, " ").trim() ?? "");
+}
+
+/** Report 2's bars (one link each), in order. */
+function bars(page: Page): Locator {
+  return report(page, "Dépenses par groupe")
+    .getByRole("listitem")
+    .getByRole("link");
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+test("report 1: juillet to décembre, to the cent of reports.md", async ({
+  page,
+}) => {
+  await page.goto("/reports");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Rapports" }),
+  ).toBeVisible();
+  const monthly = report(page, MONTHLY);
+  await expect(
+    monthly.getByRole("heading", { level: 2, name: MONTHLY }),
+  ).toBeVisible();
+
+  expect(await figures(page, "Juillet")).toEqual([
+    "2 580,00 €",
+    "2 140,00 €",
+    "440,00 €",
+    "140,00 €",
+  ]);
+  expect(await figures(page, "Août")).toEqual([
+    "2 580,00 €",
+    "2 062,83 €",
+    "329,17 €",
+    "188,00 €",
+  ]);
+  expect(await figures(page, "Septembre")).toEqual([
+    "2 580,00 €",
+    "2 343,83 €",
+    "424,17 €",
+    "95,00 €",
+  ]);
+  expect(await figures(page, "Octobre")).toEqual([
+    "2 580,00 €",
+    "2 019,83 €",
+    "560,17 €",
+    "231,00 €",
+  ]);
+  // Novembre: the snapshot's 2 094,43 € plus the 12 € added after close;
+  // its leftover stays the close day's, marked changed after close.
+  expect(await figures(page, "Novembre")).toEqual([
+    "2 580,00 €",
+    "2 106,43 €",
+    "455,57 €",
+    "126,40 €",
+  ]);
+  await expect(
+    tableRow(page, "Novembre")
+      .getByText("Modifié après clôture : −12 €", { exact: true })
+      .first(),
+  ).toBeAttached();
+  // Décembre so far: Loyer, Prêt auto and the 294,70 € spent; Voyage and
+  // Épargne générale saved.
+  expect(await figures(page, "Décembre")).toEqual([
+    "2 580,00 €",
+    "1 290,70 €",
+    "300,00 €",
+    "",
+  ]);
+  await expect(
+    monthly.getByRole("rowheader", { name: /^Décembre/ }),
+  ).toContainText("en cours");
+
+  // The chart: one link per month, named with its figures, to report 2.
+  await expect(
+    monthly.getByRole("link", { name: /^Juillet/ }),
+  ).toHaveAccessibleName(
+    /^Juillet : entrées 2580 euros, dépenses 2140 euros, épargné 440 euros/,
+  );
+
+  await expectAccessible(page, "Rapports");
+  await shoot(page, "reports");
+
+  // 12 mois: still juillet first (no month before Pocket's first).
+  await monthly.getByRole("radio", { name: "12 mois" }).click();
+  await expect(page).toHaveURL(/range=12/);
+  const months = monthly.getByRole("table").getByRole("rowheader");
+  await expect(months).toHaveCount(6);
+  await expect(months.first()).toHaveText("Juillet");
+});
+
+test("report 2 on décembre: groups by real amount, Hors plan last", async ({
+  page,
+}) => {
+  await page.goto("/reports");
+  // A month of report 1 sets report 2 to it.
+  await report(page, MONTHLY)
+    .getByRole("link", { name: /^Décembre/ })
+    .click();
+  await expect(page).toHaveURL(/month=2026-12/);
+  const groups = report(page, "Dépenses par groupe");
+  await expect(groups).toContainText("Décembre");
+
+  // Sorted by real amount, Hors plan last; Cadeaux's plan includes the
+  // +30 € carried from novembre. The total equals report 1's décembre.
+  const spoken = [
+    "Logement, 780 euros sur 848 euros prévus.",
+    "Prêts, 216 euros sur 311 euros prévus.",
+    "Sorties, 80 euros sur 60 euros prévus, 20 euros de plus que prévu.",
+    "Courses, 64 euros 30 sur 155 euros prévus.",
+    "Transport, 50 euros sur 80 euros prévus.",
+    "Cadeaux, 45 euros sur 150 euros prévus.",
+    "Animaux, 12 euros 90 sur 40 euros prévus.",
+    "Abonnements, 0 euro sur 29 euros 48 prévus.",
+    "Santé, 0 euro sur 25 euros prévus.",
+    "Hors plan, 42 euros 50.",
+  ];
+  await expect(bars(page)).toHaveCount(spoken.length);
+  for (const [i, name] of spoken.entries()) {
+    await expect(bars(page).nth(i)).toHaveAccessibleName(name);
+  }
+  // Over plan: the stripes are written out too.
+  await expect(bars(page).nth(2)).toContainText("20,00 € de plus que prévu");
+  await expect(groups).toContainText(
+    "1 290,70 € sur 1 698,48 € prévus, hors plan compris",
+  );
+
+  await expectAccessible(page, "Rapports, décembre");
+  await shoot(page, "reports-december");
+
+  // A bar opens Activity on the month: Hors plan, filtered to hors plan.
+  await bars(page).last().click();
+  await expect(page).toHaveURL(/\/activity\?/);
+  expect(new URL(page.url()).searchParams.get("month")).toBe("2026-12");
+  expect(new URL(page.url()).searchParams.get("unplanned")).toBe("1");
+});
