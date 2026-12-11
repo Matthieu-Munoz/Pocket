@@ -172,7 +172,9 @@ Four cues that agree, all neutral, so an over line reads as over at arm's length
 
 - [x] Mock the capsule with Pocket's own controls (press base, pocket shapes, pocket-controls.md): header expanded and compressed, disabled ends, pressed, focus, dark, 200 % font, the web header from 600 px.
 - [x] Owner approves. Update pocket-components § Month switcher, system-components § bars and the bars spec; tokens if a size changes.
-- [ ] Build on both apps; targets ≥ 44 dp wide. Screenshots against the mockups.
+- [x] Build on both apps; targets ≥ 44 dp wide. Screenshots against the mockups.
+
+  **Found on the emulator, 11 December.** The mockup drew the compressed header on `surface`, but a header content scrolls under turns `surfaceContainer`, which is `pocket.field` in dark: the keys' faces vanished, only their bases showed (Android, and the web's compact header). New token `pocket.fieldRaised` (`surfaceContainerLowest` / `surfaceContainerHigh`): the faces move to it once the header is scrolled (e4cd80a). The header at rest is unchanged.
 
 ## Item 9. _Virements à faire_ (design first)
 
@@ -204,3 +206,35 @@ Four cues that agree, all neutral, so an over line reads as over at arm's length
 ## Gate
 
 `pnpm verify --docker` green in a clean worktree; for items 7 to 9, screenshots against the approved mockups on both apps, light and dark; for items 10 and 11, the before and after recordings; the owner tries the APK on their phone. Then, on the owner's word only: push, merge into `main`, back up production, deploy, publish the APK.
+
+## Outcome (11 December)
+
+Branch `claude/owner-round-2-9ae93f`, not pushed. `main` (quick add shipped, 41a7add in production) merged in on 11 December; Phase 5 is not in `main` yet.
+
+**Built, both apps, test first:**
+
+- **Item 7, overspend in ink.** Home's line row (ink hatch past the plan mark, `+20 €` tag, _20 € de plus que prévu_ with its swatch), the hero when the month is negative (hatched figure, _… de plus que le plan ce mois-ci._), Activity filtered by a line (the sentence under the summary; Android shows no tag there, the web reuses Home's row with it). A weekly line under its week but over its month shows the sentence and no tag (the tag says what the figures beside it are over).
+- **Item 8, two month keys** on the keypad's press base; `pocket.fieldRaised` for a scrolled header (above).
+- **Item 9, _Virements à faire_.** The new row (source → destination, pencil amount, direction, why), _Ignorer_ (Android also by swipe) = the existing delete, _Annuler_ = the existing restore, a snackbar per kind. On Android _Ignorer_ needs the network (item 9's note).
+- **Item 4** reproduced: _du mois_ was cut by the pinned _Enregistrer_ (half at 100 %, almost all at 200 %). Fixed (`fieldClearance` + `supportingRoom`, patterns § Keyboard and IME); checked on the emulator at 100 % and 200 %.
+- **Item 5** not reproduced (Plan ⋮ › Nouvelle ligne). **Item 6** closed by the owner (all correct).
+
+**Item 10, the dock.** Cause: the pill animated `left`/`width` and each tab re-measured its label, so every frame needed a layout pass while the next screen mounted. Now the pill, icons and label move by transform on the UI thread (`pillParts`, `iconStart`), label by opacity; reduced motion sets values directly. gfxinfo on a release build, emulator, host load 14–24 (noisy):
+
+|                            | Before                             | After                 |
+| -------------------------- | ---------------------------------- | --------------------- |
+| Warm tab switches, janky   | 20 % (p90 73, p95 117, p99 250 ms) | 6 % (31, 34, 53 ms)   |
+| Fast taps, janky           | 10 % (p90 57 ms)                   | 16 % (p90 53 ms)      |
+| Pill's worst hold per move | median 128, max 618 ms             | median 85, max 217 ms |
+
+Activité → Plan still holds about 200 ms: Plan mounts on the same frames. The web dock under 600 px doesn't animate the pill (it snaps); switches stay under 17 ms after a tab's first visit.
+
+**Item 11, the hero flash.** Cause: the splash's springs had no `mass`, so Reanimated 4 used 4 and the damping halved: the flight overshot 25 % and came back into the fade, a second translucent card about 0.7 s later; the fade also started at 85 % of the flight. Fix (`splash/exit.ts`): mass-1 springs, fade from 95 %, flight by transform; a test fails with the mass left out. Recorded again on the final build: the card appears once from the icon (two cold starts); the Add shortcut and a warm start don't flash. Phase 5 doesn't change the mechanism.
+
+**Recordings and screenshots** (owner's notes folder, `owner-round-2/`): `recordings/dock-{before,after}*.mp4` with the gfxinfo files, `recordings/hero-{before,after}-{cold1,cold2,add,warm}.mp4`; `android/` (Home light and dark, the negative hero, Activity by Sorties, Comptes with _Ignorer_ and its undo, the scrolled header before and after the `fieldRaised` fix, item 4 at 100 % and 200 %); `web/item7`, `web/item8`, `web/item9` at 390 and 1280 px, light and dark.
+
+**Checks.** `pnpm verify --docker` passed on be003d4 in a clean worktree (unit 1398 mobile, 1254 web, 830 shared, 24 db, 44 tokens; E2E 47 + 47; Metro bundle; both Docker images migrated and answered `/api/health`). After `main` and the later fixes, `check.sh` passes (3765 tests); `verify --docker` runs again before the owner's word.
+
+**Waits on Phase 5 merging into `main`:** overspend in the close's step 2 and the year grid; the Home banner's way into _Virements à faire_; the close summary's _virement ignoré_ lines; month-close.md (the dismissed close transfer, lines about 80, 110, 162, 184). Merging Phase 5: `apps/web/src/ui/system/icon-names.ts` may conflict (keep all names); regenerate `symbol-points.ts`.
+
+**Follow-ups, not this round:** a queued (offline) _Ignorer_ on Android needs a sync op kind (Phase 7); the Add keypad's `springify()` also leaves `mass` out, so its damping is probably halved too.
