@@ -267,6 +267,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         pending={data.pendingTransfers}
         pots={data.pots}
         monthToClose={data.monthToClose}
+        checkIn={summary.checkIn}
         one={data.pendingOne}
         today={data.today}
       />

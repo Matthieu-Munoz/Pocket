@@ -23,6 +23,10 @@ const SEEDED = [
   "settings.spec.ts",
 ];
 
+// On the example world, the date pinned to Sunday 13 December 2026, the
+// example check-in's (weekly-check-in.md § The example; Phase 6 gate).
+const SEEDED_SUNDAY = ["check-in.spec.ts"];
+
 // `next dev` takes one server per app directory: one worker at a time.
 const dev = process.env.E2E_DEV === "1";
 
@@ -58,7 +62,7 @@ export default defineConfig<WorldOptions>({
     // Every other spec runs on the example plan plan.spec.ts entered.
     {
       name: "on-plan",
-      testIgnore: ["open.spec.ts", "plan.spec.ts", ...SEEDED],
+      testIgnore: ["open.spec.ts", "plan.spec.ts", ...SEEDED, ...SEEDED_SUNDAY],
       dependencies: ["plan"],
       use: { ...chrome, world: "plan" },
     },
@@ -66,6 +70,11 @@ export default defineConfig<WorldOptions>({
       name: "seeded",
       testMatch: SEEDED,
       use: { ...chrome, world: "seeded", today: "2026-12-10" },
+    },
+    {
+      name: "seeded-sunday",
+      testMatch: SEEDED_SUNDAY,
+      use: { ...chrome, world: "seeded", today: "2026-12-13" },
     },
   ],
 });

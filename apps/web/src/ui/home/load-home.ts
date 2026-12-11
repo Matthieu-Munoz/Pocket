@@ -70,7 +70,8 @@ export async function loadHome(
     pots,
     { transfers: pendingTransfers },
   ] = await Promise.all([
-    getMonthSummary(db, info.month, today),
+    // With the clock: the check-in banner's hour is Paris's (Phase 6).
+    getMonthSummary(db, info.month, today, { now: new Date() }),
     listGroups(db, {}),
     listGroups(db, { archived: true }),
     listLines(db, {}),

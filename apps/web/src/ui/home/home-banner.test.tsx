@@ -4,7 +4,7 @@
 // landed on the banner). Owner round 2, item 9: the pending transfers' banner
 // takes the pending row's dashed outline; one transfer is settled on it
 // (_Ignorer_, _C’est fait_), several are counted with their total and _Voir_.
-import type { Id, MonthKey, PendingTransfer } from "@pocket/shared";
+import type { Id, IsoDate, MonthKey, PendingTransfer } from "@pocket/shared";
 import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -119,5 +119,31 @@ describe("the pending transfers' banner (owner round 2, item 9)", () => {
     );
     expect(html).toContain('href="/accounts#virements"');
     expect(text(html)).not.toContain("Ignorer");
+  });
+});
+
+describe("the check-in banner (Phase 6, Task WC2; home.md § Banners, priority 3)", () => {
+  const checkIn = { week: "2026-12-07" as IsoDate, spent: 18900 };
+
+  it("Le point de la semaine, what the week spent, Faire le point → the check-in", () => {
+    const html = render({ checkIn });
+    expect(text(html)).toContain(
+      "Le point de la semaine 189 € dépensés cette semaine. Faire le point",
+    );
+    expect(html).toContain('href="/check-in"');
+    expect(html).toContain("bg-surface-container-low");
+    expect(text(html)).not.toContain("à reprendre de la poche Voyage");
+  });
+
+  it("the month to close comes first", () => {
+    const html = render({ checkIn, monthToClose: "2026-11" as MonthKey });
+    expect(html).toContain("Novembre est terminé");
+    expect(html).not.toContain("Le point de la semaine");
+  });
+
+  it("not due: the pending transfers' banner", () => {
+    const html = render({ checkIn: null });
+    expect(html).not.toContain("Le point de la semaine");
+    expect(html).toContain("à reprendre de la poche Voyage");
   });
 });

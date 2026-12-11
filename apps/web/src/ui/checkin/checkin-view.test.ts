@@ -1,0 +1,216 @@
+// The check-in page's pure parts (weekly-check-in.md; Phase 6, Task WC1):
+// the chips' two lines, a hors plan row, a weekly line over its week, the
+// upsert a chip writes, the month that ended in the week, the banner's
+// target.
+import {
+  type Cents,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  NBSP,
+  type Transaction,
+} from "@pocket/shared";
+import {
+  exampleWorld as W,
+  exampleIds as X,
+} from "@pocket/shared/fixtures/example-world";
+import { describe, expect, it } from "vitest";
+import type { ActivityWorld } from "@/ui/activity/rows";
+import {
+  assignUpsert,
+  checkInBannerTarget,
+  chipLines,
+  monthEndedInWeek,
+  unplannedRowView,
+  weeklyLineView,
+} from "./checkin-view";
+
+const today = "2026-12-13" as IsoDate;
+const plain = (s: string) => s.replace(/[  ]/g, " ");
+
+const world: ActivityWorld = {
+  today,
+  rules: W.rules,
+  lines: W.lines,
+  groups: W.groups,
+  accounts: W.accounts,
+  pots: W.pots,
+  defaultAccountId: X.accounts.compteCourant as Id,
+};
+
+const pharmacie = W.transactions.find(
+  (t) => t.id === X.transactions.pharmacie,
+) as Transaction;
+const boulangerie: Transaction = {
+  ...pharmacie,
+  id: "01939a00-0000-7000-8000-00000000b001" as Id,
+  amount: 420 as Cents,
+  date: "2026-12-12" as IsoDate,
+  accountId: X.accounts.especes as Id,
+  description: null,
+  name: "Boulangerie",
+  emoji: "🥖",
+};
+
+describe("chipLines", () => {
+  it("offers the two most used spending lines, never a bill or the description's guess", () => {
+    const chips = chipLines(
+      {
+        rules: W.rules,
+        groups: W.groups,
+        lines: W.lines,
+        overrides: W.overrides,
+        transactions: W.transactions,
+        carried: [],
+        pendingTransfers: W.pendingTransfers,
+        pots: W.pots.map((p) => ({ ...p, balance: 0, owedBack: 0 })),
+        accounts: W.accounts,
+        closes: [],
+      },
+      today,
+    );
+    expect(chips).toHaveLength(2);
+    expect(chips.map((c) => c.name)).toEqual(["Sorties", "Courses"]);
+    for (const chip of chips) {
+      expect(W.lines.find((l) => l.id === chip.id)?.kind).toBe("spending");
+    }
+  });
+});
+
+describe("unplannedRowView", () => {
+  it("Pharmacie on the default account: its description, the day, no account", () => {
+    const row = unplannedRowView(pharmacie, world, ["Courses", "Sorties"]);
+    expect(row.title).toBe("Pharmacie");
+    expect(row.meta).toBe("Mercredi 9 décembre");
+    expect(row.amount).toBe(740);
+    expect(row.avatar).toEqual({ kind: "unplanned" });
+    expect(plain(row.spoken)).toBe(
+      "Pharmacie, 7 euros 40, mercredi 9 décembre, hors plan. Ranger dans : Courses, Sorties, Autre.",
+    );
+  });
+
+  it("a named expense paid in Espèces: its name and emoji, then the account", () => {
+    const row = unplannedRowView(boulangerie, world, ["Courses", "Sorties"]);
+    expect(row.title).toBe("Boulangerie");
+    expect(row.meta).toBe("Samedi 12 décembre, Espèces");
+    expect(row.avatar).toEqual({ kind: "unplanned", emoji: "🥖" });
+  });
+});
+
+describe("assignUpsert", () => {
+  it("gives the line and keeps everything else, the name and emoji included", () => {
+    const body = assignUpsert(boulangerie, X.lines.courses as Id);
+    expect(body).toMatchObject({
+      type: "expense",
+      amount: 420,
+      date: "2026-12-12",
+      accountId: X.accounts.especes,
+      lineId: X.lines.courses,
+      name: "Boulangerie",
+      emoji: "🥖",
+      description: null,
+      tags: boulangerie.tags,
+    });
+    expect(assignUpsert(boulangerie, null).lineId).toBeNull();
+  });
+});
+
+describe("weeklyLineView", () => {
+  const week = { start: "2026-12-07" as IsoDate, end: "2026-12-13" as IsoDate };
+  const courses = { name: "Courses" };
+
+  it("Courses 34,50 € sur 35 €: the week only, no month line", () => {
+    const view = weeklyLineView(
+      {
+        lineId: X.lines.courses as Id,
+        planned: 3500 as Cents,
+        spent: 3450 as Cents,
+      },
+      courses,
+      week,
+      "2026-12" as MonthKey,
+    );
+    expect(plain(view.trailing.text)).toBe("34,50 €");
+    expect(plain(view.plan ?? "")).toBe("sur 35 €");
+    expect(view.monthLine).toBeNull();
+    expect(view.weekLabel).toBeNull();
+    expect(view.sentence).toBeNull();
+    expect(view.overTag).toBeNull();
+    expect(view.move).toBeNull();
+    expect(view.bar).toEqual({ spent: 3450, planned: 3500, carried: 0 });
+    expect(view.spoken.startsWith("Courses, cette semaine")).toBe(true);
+    expect(view.spoken).not.toContain("mois");
+  });
+
+  it("over its week: 8 € de plus cette semaine and the +8 € tag", () => {
+    const view = weeklyLineView(
+      {
+        lineId: X.lines.courses as Id,
+        planned: 3500 as Cents,
+        spent: 4300 as Cents,
+      },
+      courses,
+      week,
+      "2026-12" as MonthKey,
+    );
+    expect(view.sentence).toEqual({
+      text: `8${NBSP}€ de plus cette semaine`,
+      tone: "over",
+    });
+    expect(plain(view.overTag ?? "")).toBe("+8 €");
+    expect(view.move).toBeNull();
+  });
+
+  it("nothing spent: Rien dépensé", () => {
+    const view = weeklyLineView(
+      { lineId: X.lines.courses as Id, planned: 3500 as Cents, spent: 0 },
+      courses,
+      week,
+      "2026-12" as MonthKey,
+    );
+    expect(view.trailing).toEqual({ text: "Rien dépensé", kind: "words" });
+  });
+});
+
+describe("monthEndedInWeek", () => {
+  const rules = W.rules;
+  it("novembre ended on Friday 4 December: shown in the week of 30 November", () => {
+    expect(
+      monthEndedInWeek(
+        "2026-11" as MonthKey,
+        rules,
+        { start: "2026-11-30" as IsoDate, end: "2026-12-06" as IsoDate },
+        "2026-12-06" as IsoDate,
+      ),
+    ).toBe("2026-11");
+  });
+
+  it("not in a later week, and not while the month runs", () => {
+    expect(
+      monthEndedInWeek(
+        "2026-11" as MonthKey,
+        rules,
+        { start: "2026-12-07" as IsoDate, end: "2026-12-13" as IsoDate },
+        today,
+      ),
+    ).toBeNull();
+    expect(
+      monthEndedInWeek(
+        null,
+        rules,
+        { start: "2026-11-30" as IsoDate, end: "2026-12-06" as IsoDate },
+        "2026-12-06" as IsoDate,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("checkInBannerTarget", () => {
+  it("opens the check-in; ✕ hides that week's banner for the session", () => {
+    expect(checkInBannerTarget("2026-12-07" as IsoDate)).toEqual({
+      href: "/check-in",
+      key: "checkIn:2026-12-07",
+      storage: "checkIn",
+    });
+  });
+});
