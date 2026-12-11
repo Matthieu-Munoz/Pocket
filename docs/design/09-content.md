@@ -331,12 +331,12 @@ Title is the question, body says the consequence, buttons are verbs.
 
 ### Notifications (Android, local)
 
-| Notification                                      | Title                       | Text                                                                                                | Tap opens       |
-| ------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------- | --------------- |
-| Daily log reminder (only if nothing logged today) | _Une dépense aujourd’hui ?_ | _Note-la en 5 secondes._                                                                            | Add             |
-| Weekly check-in                                   | _Le point de la semaine_    | _189 € dépensés cette semaine, 765,75 € restent jusqu’au 4 janvier. 2 dépenses hors plan à ranger._ | Weekly check-in |
-| Month close                                       | _Novembre est terminé_      | _Clôture-le en 10 secondes._                                                                        | Month close     |
-| Due item today (no separate notification in v1)   | n/a                         | n/a                                                                                                 | n/a             |
+| Notification                                      | Title                       | Text                                                                                                                                                                             | Tap opens       |
+| ------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Daily log reminder (only if nothing logged today) | _Une dépense aujourd’hui ?_ | _Note-la en 5 secondes._                                                                                                                                                         | Add             |
+| Weekly check-in                                   | _Le point de la semaine_    | _Fais le point sur ta semaine. Des dépenses hors plan sont à ranger._ (no amount, no count: nothing private on a lock screen; the second sentence only with something hors plan) | Weekly check-in |
+| Month close                                       | _Novembre est terminé_      | _Clôture-le en 10 secondes._                                                                                                                                                     | Month close     |
+| Due item today (no separate notification in v1)   | n/a                         | n/a                                                                                                                                                                              | n/a             |
 
 Notification channels (Android settings): _Rappels_ (daily and weekly) and _Clôture du mois_. Small icon: the pocket glyph, monochrome.
 

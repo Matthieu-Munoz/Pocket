@@ -14,7 +14,7 @@ import {
   weeklyReminder,
 } from "./notifications";
 
-const eur = (s: string) => s.replace(/ €/g, `${NBSP}€`);
+const _eur = (s: string) => s.replace(/ €/g, `${NBSP}€`);
 const month = {
   month: "2026-12" as MonthKey,
   leftToSpend: 76575,
@@ -35,32 +35,22 @@ describe("the reminders' words", () => {
     });
   });
 
-  it("the weekly reminder with hors plan: the design's example", () => {
+  it("the weekly reminder carries no figures (nothing to read on a lock screen)", () => {
     expect(weeklyReminder(review(18900, 2))).toEqual({
       title: "Le point de la semaine",
-      body: eur(
-        "189 € dépensés cette semaine, 765,75 € restent jusqu’au 4 janvier. 2 dépenses hors plan à ranger.",
-      ),
+      body: "Fais le point sur ta semaine. Des dépenses hors plan sont à ranger.",
     });
+    for (const r of [review(18900, 1), review(0, 3, -1200)]) {
+      expect(weeklyReminder(r).body).not.toMatch(/\d/);
+    }
   });
 
-  it("the weekly reminder: one hors plan, then none (the second sentence dropped)", () => {
-    expect(weeklyReminder(review(18900, 1)).body).toBe(
-      eur(
-        "189 € dépensés cette semaine, 765,75 € restent jusqu’au 4 janvier. 1 dépense hors plan à ranger.",
-      ),
-    );
+  it("the weekly reminder with nothing hors plan: the first sentence alone", () => {
     expect(weeklyReminder(review(18900, 0)).body).toBe(
-      eur("189 € dépensés cette semaine, 765,75 € restent jusqu’au 4 janvier."),
+      "Fais le point sur ta semaine.",
     );
-  });
-
-  it("the weekly reminder with nothing left: no remaining clause", () => {
     expect(weeklyReminder(review(18900, 0, -1200)).body).toBe(
-      eur("189 € dépensés cette semaine."),
-    );
-    expect(weeklyReminder(review(18900, 0, 0)).body).toBe(
-      eur("189 € dépensés cette semaine."),
+      "Fais le point sur ta semaine.",
     );
   });
 

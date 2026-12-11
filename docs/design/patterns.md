@@ -966,7 +966,7 @@ _Point de la semaine_: a short weekly review that replaces envelope rituals ([..
 
 ### Entry
 
-- The weekly notification (default Sunday 19:00, set in _Réglages_): _Le point de la semaine_ / _189 € dépensés cette semaine, 765,75 € restent jusqu’au 4 janvier. 2 dépenses hors plan à ranger._
+- The weekly notification (default Sunday 19:00, set in _Réglages_): _Le point de la semaine_ / _Fais le point sur ta semaine. Des dépenses hors plan sont à ranger._
 - Home's banner _Le point de la semaine_ / _189 € dépensés cette semaine._ with _Faire le point_, from the reminder time until the end of Monday if not done.
 - _Faire le point_ in Activité's `more_vert` menu (Android) and its page header (web), any day.
 - Nothing nags if it's skipped. No streaks, no "you missed last week".
@@ -1076,7 +1076,7 @@ No notification for due items, overspending, sync state or pending transfers in 
 
 - Scheduled with `expo-notifications` as local notifications, inexact (no exact-alarm permission): they can arrive a few minutes late, which is fine for reminders.
 - Today's _Rappel du soir_ is cancelled as soon as something is logged, and rescheduled for tomorrow.
-- The weekly notification's text has numbers (_189 € dépensés cette semaine, 765,75 € restent jusqu’au 4 janvier. 2 dépenses hors plan à ranger._). Local notifications freeze their content when scheduled, so it's rescheduled after each sync and each local save, with the figures at that moment. If there's nothing unplanned, the second sentence is dropped.
+- The weekly notification's text carries no figures (_Fais le point sur ta semaine. Des dépenses hors plan sont à ranger._): Android shows a notification in full on a lock screen left at its default, and neither the app's channel nor expo-notifications can hide it there. Local notifications freeze their content when scheduled, so it's rescheduled after each sync and each local save; if there's nothing unplanned, the second sentence is dropped.
 - The month-close notification is scheduled when the month starts and cancelled if the month is closed first (from the web, say).
 - Changing a reminder's time or day in _Réglages_ reschedules at once.
 

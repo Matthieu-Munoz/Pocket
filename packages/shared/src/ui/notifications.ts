@@ -1,16 +1,3 @@
-// The reminders' words (Android, local notifications) and Réglages' reminder
-// rows (Phase 6, lane engine-checkin). Every string comes from
-// docs/design/09-content.md (§ Notifications (Android, local), § Settings,
-// § Notifications, export, web) and patterns.md § Notifications, in French
-// typography. Pure: no clock, no React. The scheduler (apps/mobile
-// src/notifications/) decides when; this decides what they say.
-//
-// Rules the book leaves implicit, settled here:
-// - The weekly text drops its second sentence with nothing hors plan
-//   (patterns.md), and its _restent_ clause when nothing is left to spend:
-//   a reminder never states a negative remainder.
-// - Amounts drop `,00` (_189 €_), as in the book's example.
-import type { WeekReview } from "../api/checkin";
 import {
   type IsoDate,
   type MonthKey,
@@ -19,7 +6,7 @@ import {
 } from "../domain/primitives";
 import type { Reminders } from "../domain/settings";
 import { capitalize, monthName, weekDayName } from "../format/dates";
-import { formatMoney, NARROW_NBSP } from "../format/money";
+import { NARROW_NBSP } from "../format/money";
 
 /** A notification's two lines. */
 export type NotificationText = { title: string; body: string };
@@ -66,25 +53,16 @@ export function dailyReminder(): NotificationText {
 }
 
 /**
- * The weekly check-in's notification, its text frozen at scheduling: _189 €
- * dépensés cette semaine, 765,75 € restent jusqu’au 4 janvier. 2 dépenses
- * hors plan à ranger._ Opens the check-in. Its lock-screen (public) version
- * is the title alone.
+ * The weekly check-in's notification: _Le point de la semaine_ / _Fais le
+ * point sur ta semaine. Des dépenses hors plan sont à ranger._ No amount
+ * and no count, so a lock screen shows nothing private. Opens the check-in.
  */
-export function weeklyReminder(
-  review: Pick<WeekReview, "spent" | "monthReminder"> & {
-    unplanned: readonly unknown[];
-  },
-): NotificationText {
-  const { leftToSpend, monthEnd } = review.monthReminder;
-  let body = `${formatMoney(review.spent)} dépensés cette semaine`;
-  if (leftToSpend > 0) {
-    body += `, ${formatMoney(leftToSpend)} restent jusqu’au ${dayMonth(monthEnd)}`;
-  }
-  body += ".";
-  const n = review.unplanned.length;
-  if (n > 0) {
-    body += ` ${n} ${n === 1 ? "dépense" : "dépenses"} hors plan à ranger.`;
+export function weeklyReminder(review: {
+  unplanned: readonly unknown[];
+}): NotificationText {
+  let body = "Fais le point sur ta semaine.";
+  if (review.unplanned.length > 0) {
+    body += " Des dépenses hors plan sont à ranger.";
   }
   return { title: "Le point de la semaine", body };
 }
@@ -99,7 +77,7 @@ export function closeReminder(month: MonthKey): NotificationText {
 }
 
 /** _4 janvier_, _1er février_. */
-function dayMonth(date: IsoDate): string {
+function _dayMonth(date: IsoDate): string {
   const [, month, day] = parseIsoDate(date);
   return `${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
 }

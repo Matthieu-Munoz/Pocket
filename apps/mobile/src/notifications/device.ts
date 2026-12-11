@@ -3,19 +3,13 @@
 // notification settings), the scheduler run against what Android has
 // scheduled, and the taps routed through the reminders' links.
 //
-// The weekly notification shows money figures. Android posts every
-// notification as private on the lock screen (`VISIBILITY_PRIVATE`, the
-// default, which expo-notifications keeps): a lock screen set to hide
-// sensitive content shows Android's own _Contenu masqué_. Two gaps, both
-// Android's or expo-notifications 58's: no notification can carry its own
-// public version (the title alone), and an app can't set its channel's
-// lock-screen visibility (Android keeps that for the person), so a phone
-// left on "show all content" shows the figures when locked (checked on
-// Android 17: a channel created with secret visibility reads back as no
-// override in `dumpsys notification`). A public version alone wouldn't help
-// there either: Android shows a private notification in full when the lock
-// screen shows all content. Only a notification posted as secret hides it,
-// which needs native code (the lane's contract change request).
+// No notification carries a figure (owner, 11 December): Android shows a
+// notification in full on a lock screen left at "show all content", and
+// nothing here can hide it. expo-notifications 58 sets no per-notification
+// visibility or public version, and Android 17 ignores an app's channel
+// lock-screen visibility (a channel created secret reads back as no override
+// in `dumpsys notification`). So the weekly text names no amount
+// (`weeklyReminder`, @pocket/shared).
 import {
   NOTIFICATIONS_COPY,
   type NotificationText,
