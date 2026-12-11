@@ -34,13 +34,19 @@ import Animated, { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccounts } from "@/data/accounts";
 import { useLocalData } from "@/data/local";
-import { closeMonth, reopenMonth, skipDue, undoSkip, validateDue } from "@/data/mutations";
+import {
+  closeMonth,
+  reopenMonth,
+  skipDue,
+  undoSkip,
+  validateDue,
+} from "@/data/mutations";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
-import { amountTextStyle, textStyle } from "../fonts";
 import { potLookup } from "../add/pot-payment";
-import { ValidateSheet } from "../home/HomeSheets";
+import { amountTextStyle, textStyle } from "../fonts";
 import { UpcomingRow } from "../home/HomeRows";
+import { ValidateSheet } from "../home/HomeSheets";
 import {
   type HomeUpcomingRow,
   homeContext,
@@ -62,6 +68,12 @@ import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import {
+  CloseBarTitle,
+  LeftoverChoice,
+  LinesContent,
+  stepEntering,
+} from "./CloseParts";
+import {
   type CloseScreenState,
   type CloseStep,
   closedSummaryView,
@@ -72,6 +84,7 @@ import {
   closeSteps,
   closeTitle,
   coverNote,
+  type LeftoverView,
   leftoverView,
   potAfterText,
   remainingDueText,
@@ -79,12 +92,6 @@ import {
   stepSpoken,
   stepText,
 } from "./close-model";
-import {
-  CloseBarTitle,
-  LeftoverChoice,
-  LinesContent,
-  stepEntering,
-} from "./CloseParts";
 import { CLOSE_SCREEN_COPY as C } from "./copy";
 
 /** Back to where the close was opened (Home in most cases). */
@@ -97,14 +104,30 @@ function openLine(lineId: Id | "unplanned", month: MonthKey) {
   router.push({ pathname: "/line/[id]", params: { id: lineId, month } });
 }
 
+type OpenState = Extract<CloseScreenState, { kind: "open" }>;
+
+/** After a close, the header's `task_alt` shows this long before leaving. */
+const CLOSED_PAUSE_MS = 600;
+
 export function CloseScreen({ month }: { month: string }) {
   const { data } = useLocalData();
   const today = deviceToday();
-  const state = useMemo(
+  const live = useMemo(
     () => closeScreenState(data, month, today),
     [data, month, today],
   );
-  return <CloseStateView state={state} data={data} param={month} />;
+  // The store writes the close into the cache before its answer returns:
+  // the flow stays on screen while its own close lands, instead of the
+  // summary flashing in before the screen leaves.
+  const [pinned, setPinned] = useState<OpenState | null>(null);
+  return (
+    <CloseStateView
+      state={pinned ?? live}
+      data={data}
+      param={month}
+      onClosing={setPinned}
+    />
+  );
 }
 
 /** The screen for a state (split out so tests can render each one). */
@@ -112,10 +135,13 @@ export function CloseStateView({
   state,
   data,
   param,
+  onClosing,
 }: {
   state: CloseScreenState;
   data: LocalData | null;
   param: string;
+  /** The flow's close started (its state, kept on screen) or failed (null). */
+  onClosing?: (state: OpenState | null) => void;
 }) {
   const title = /^\d{4}-\d{2}$/.test(param)
     ? closeTitle(param as MonthKey)
@@ -168,11 +194,11 @@ export function CloseStateView({
         </Screen>
       );
     case "closed":
-      return data ? (
-        <ClosedSummary state={state} data={data} />
-      ) : null;
+      return data ? <ClosedSummary state={state} data={data} /> : null;
     case "open":
-      return data ? <CloseFlow state={state} data={data} /> : null;
+      return data ? (
+        <CloseFlow state={state} data={data} onClosing={onClosing} />
+      ) : null;
   }
 }
 
@@ -203,13 +229,14 @@ function Loading() {
 function CloseFlow({
   state,
   data,
+  onClosing,
 }: {
-  state: Extract<CloseScreenState, { kind: "open" }>;
+  state: OpenState;
   data: LocalData;
+  onClosing?: (state: OpenState | null) => void;
 }) {
   const { preview } = state;
   const month = preview.month;
-  const theme = useTheme();
   const online = useOnline();
   const snackbar = useSnackbar();
   const reduced = useReducedMotion();
@@ -240,7 +267,8 @@ function CloseFlow({
 
   const spoken = stepSpoken(index, steps.length, step);
   useEffect(() => {
-    if (direction.value !== 0) AccessibilityInfo.announceForAccessibility(spoken);
+    if (direction.value !== 0)
+      AccessibilityInfo.announceForAccessibility(spoken);
   }, [spoken, direction]);
 
   // Step 1.
@@ -301,19 +329,18 @@ function CloseFlow({
       return;
     }
     setClosing(true);
+    onClosing?.(state);
     settle(closeMonth(month, request), {
       done: (answer) => {
         haptic("confirm");
         setDone(true);
         snackbar.show({
-          message: closeSnackbar(
-            month,
-            answer.pendingTransfer?.amount ?? null,
-          ),
+          message: closeSnackbar(month, answer.pendingTransfer?.amount ?? null),
         });
-        leave();
+        setTimeout(leave, CLOSED_PAUSE_MS);
       },
       failed: (e) => {
+        onClosing?.(null);
         const retryable =
           !(e instanceof ApiError) ||
           e.code === "network" ||
@@ -323,9 +350,7 @@ function CloseFlow({
             e instanceof ApiError && !retryable
               ? e.message
               : ERROR_MESSAGES.network,
-          action: retryable
-            ? { label: C.retry, onPress: runClose }
-            : undefined,
+          action: retryable ? { label: C.retry, onPress: runClose } : undefined,
         });
       },
       always: () => setClosing(false),
@@ -382,31 +407,11 @@ function CloseFlow({
         <ScreenScrollView contentContainerStyle={styles.content}>
           <Animated.View key={step} entering={entering} style={styles.step}>
             {step === "due" ? (
-              <>
-                <StepHeading title={C.steps.due} body={C.dueBody} />
-                {dueRows.map((row) => (
-                  <View key={row.item.lineId} testID="close-due-row">
-                    <UpcomingRow
-                      row={{ ...row, view: { ...row.view, validate: false } }}
-                      onPress={() => setValidating(row)}
-                      onLongPress={() => setValidating(row)}
-                      onValidate={() => setValidating(row)}
-                    />
-                    <View style={styles.dueActions}>
-                      <Button
-                        variant="text"
-                        label={C.skip}
-                        onPress={() => skip(row)}
-                      />
-                      <Button
-                        variant="text"
-                        label={C.validate}
-                        onPress={() => setValidating(row)}
-                      />
-                    </View>
-                  </View>
-                ))}
-              </>
+              <DueStepContent
+                rows={dueRows}
+                onValidate={setValidating}
+                onSkip={skip}
+              />
             ) : step === "lines" ? (
               <>
                 <StepHeading title={C.steps.lines} body={lines.range} small />
@@ -419,130 +424,32 @@ function CloseFlow({
                 />
               </>
             ) : (
-              <>
-                <FormError
-                  message={online ? null : C.offline}
-                  icon="cloud_off"
-                />
-                <View
-                  accessible
-                  accessibilityLabel={leftover.spoken}
-                  style={styles.leftover}
-                >
-                  <Text
-                    style={[
-                      textStyle("labelLarge"),
-                      { color: theme.colors.onSurfaceVariant },
-                    ]}
-                  >
-                    {C.steps.leftover}
-                  </Text>
-                  <Text
-                    style={[
-                      amountTextStyle("display", "real"),
-                      { color: theme.colors.onSurface },
-                    ]}
-                    testID="close-leftover"
-                  >
-                    {leftover.text}
-                  </Text>
-                </View>
-                <Text
-                  style={[
-                    textStyle("bodyMedium"),
-                    { color: theme.colors.onSurface },
-                  ]}
-                >
-                  {leftover.explanation}
-                </Text>
-                {leftover.already ? (
-                  <Text
-                    style={[
-                      textStyle("bodyMedium"),
-                      { color: theme.colors.onSurfaceVariant },
-                    ]}
-                    testID="close-already"
-                  >
-                    {leftover.already}
-                  </Text>
-                ) : null}
-                {leftover.options.length > 0 ? (
-                  <LeftoverChoice
-                    view={leftover}
-                    choice={choice}
-                    potId={chosenPotId}
-                    potNote={potNote}
-                    error={choiceError}
-                    disabled={closing}
-                    onChoice={(value) => {
-                      setChoice(value);
-                      setChoiceError(null);
-                    }}
-                    onPot={setPotId}
-                    onCreatePot={() => router.push("/pots/new")}
-                  />
-                ) : (
-                  <Text
-                    style={[
-                      textStyle("titleMedium"),
-                      { color: theme.colors.onSurface },
-                    ]}
-                  >
-                    {leftover.title}
-                  </Text>
-                )}
-              </>
+              <LeftoverStepContent
+                view={leftover}
+                online={online}
+                choice={choice}
+                potId={chosenPotId}
+                potNote={potNote}
+                error={choiceError}
+                closing={closing}
+                onChoice={(value) => {
+                  setChoice(value);
+                  setChoiceError(null);
+                }}
+                onPot={setPotId}
+              />
             )}
           </Animated.View>
         </ScreenScrollView>
-        <BottomBar>
-          {last ? (
-            <>
-              <Button
-                variant="primary"
-                label={closeLabel(month)}
-                fullWidth
-                loading={closing}
-                disabled={!online}
-                onPress={runClose}
-                testID="close-submit"
-              />
-              {online ? null : (
-                <Text
-                  style={[
-                    textStyle("bodySmall"),
-                    styles.center,
-                    { color: theme.colors.onSurfaceVariant },
-                  ]}
-                  testID="close-online-only"
-                >
-                  {C.online}
-                </Text>
-              )}
-            </>
-          ) : (
-            <>
-              <Button
-                variant="primary"
-                label={C.continue}
-                fullWidth
-                onPress={() => go(index + 1)}
-                testID="close-continue"
-              />
-              {step === "due" && remaining ? (
-                <Text
-                  style={[
-                    textStyle("bodySmall"),
-                    styles.center,
-                    { color: theme.colors.onSurfaceVariant },
-                  ]}
-                >
-                  {remaining}
-                </Text>
-              ) : null}
-            </>
-          )}
-        </BottomBar>
+        <CloseStepBar
+          last={last}
+          closeLabel={closeLabel(month)}
+          online={online}
+          closing={closing || done}
+          remaining={step === "due" ? remaining : null}
+          onContinue={() => go(index + 1)}
+          onClose={runClose}
+        />
       </Screen>
       {validating ? (
         <ValidateSheet
@@ -585,6 +492,198 @@ function StepHeading({
         {body}
       </Text>
     </View>
+  );
+}
+
+/** Step 1: _Toujours à valider_, each due item with _Pas ce mois-ci_ and _Valider_. */
+export function DueStepContent({
+  rows,
+  onValidate,
+  onSkip,
+}: {
+  rows: HomeUpcomingRow[];
+  onValidate: (row: HomeUpcomingRow) => void;
+  onSkip: (row: HomeUpcomingRow) => void;
+}) {
+  return (
+    <>
+      <StepHeading title={C.steps.due} body={C.dueBody} />
+      {rows.map((row) => (
+        <View key={row.item.lineId} testID="close-due-row">
+          <UpcomingRow
+            row={{ ...row, view: { ...row.view, validate: false } }}
+            onPress={() => onValidate(row)}
+            onLongPress={() => onValidate(row)}
+            onValidate={() => onValidate(row)}
+          />
+          <View style={styles.dueActions}>
+            <Button
+              variant="text"
+              label={C.skip}
+              onPress={() => onSkip(row)}
+              testID="close-due-skip"
+            />
+            <Button
+              variant="text"
+              label={C.validate}
+              onPress={() => onValidate(row)}
+              testID="close-due-validate"
+            />
+          </View>
+        </View>
+      ))}
+    </>
+  );
+}
+
+/**
+ * Step 3: _Reste du mois_ (amount.display, ink, no highlighter), how it's
+ * computed, what a previous close already sent, then the choice (or _Rien
+ * à reporter._). Offline, the note that the close happens online.
+ */
+export function LeftoverStepContent({
+  view,
+  online,
+  choice,
+  potId,
+  potNote,
+  error,
+  closing,
+  onChoice,
+  onPot,
+}: {
+  view: LeftoverView;
+  online: boolean;
+  choice: "pot" | "carry" | null;
+  potId: Id | null;
+  potNote: string | null;
+  error: string | null;
+  closing: boolean;
+  onChoice: (value: "pot" | "carry") => void;
+  onPot: (id: Id) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <>
+      <FormError message={online ? null : C.offline} icon="cloud_off" />
+      <View accessible accessibilityLabel={view.spoken} style={styles.leftover}>
+        <Text
+          accessibilityRole="header"
+          style={[
+            textStyle("labelLarge"),
+            { color: theme.colors.onSurfaceVariant },
+          ]}
+        >
+          {C.steps.leftover}
+        </Text>
+        <Text
+          style={[
+            amountTextStyle("display", "real"),
+            { color: theme.colors.onSurface },
+          ]}
+          testID="close-leftover"
+        >
+          {view.text}
+        </Text>
+      </View>
+      <Text
+        style={[textStyle("bodyMedium"), { color: theme.colors.onSurface }]}
+      >
+        {view.explanation}
+      </Text>
+      {view.already ? (
+        <Text
+          style={[
+            textStyle("bodyMedium"),
+            { color: theme.colors.onSurfaceVariant },
+          ]}
+          testID="close-already"
+        >
+          {view.already}
+        </Text>
+      ) : null}
+      {view.options.length > 0 ? (
+        <LeftoverChoice
+          view={view}
+          choice={choice}
+          potId={potId}
+          potNote={potNote}
+          error={error}
+          disabled={closing}
+          onChoice={onChoice}
+          onPot={onPot}
+          onCreatePot={() => router.push("/pots/new")}
+        />
+      ) : (
+        <Text
+          style={[textStyle("titleMedium"), { color: theme.colors.onSurface }]}
+          testID="close-nothing"
+        >
+          {view.title}
+        </Text>
+      )}
+    </>
+  );
+}
+
+/**
+ * The step's bottom button: _Continuer_ (with _Les [n] éléments restants ne
+ * seront pas comptés._ under it in step 1), or _Clôturer novembre_ on the
+ * last step, disabled offline with _Disponible en ligne_.
+ */
+export function CloseStepBar({
+  last,
+  closeLabel: label,
+  online,
+  closing,
+  remaining,
+  onContinue,
+  onClose,
+}: {
+  last: boolean;
+  closeLabel: string;
+  online: boolean;
+  closing: boolean;
+  remaining: string | null;
+  onContinue: () => void;
+  onClose: () => void;
+}) {
+  const { colors } = useTheme();
+  const note = last ? (online ? null : C.online) : remaining;
+  return (
+    <BottomBar>
+      {last ? (
+        <Button
+          variant="primary"
+          label={label}
+          fullWidth
+          loading={closing}
+          disabled={!online}
+          onPress={onClose}
+          testID="close-submit"
+        />
+      ) : (
+        <Button
+          variant="primary"
+          label={C.continue}
+          fullWidth
+          onPress={onContinue}
+          testID="close-continue"
+        />
+      )}
+      {note ? (
+        <Text
+          style={[
+            textStyle("bodySmall"),
+            styles.center,
+            { color: colors.onSurfaceVariant },
+          ]}
+          testID={last ? "close-online-only" : "close-remaining"}
+        >
+          {note}
+        </Text>
+      ) : null}
+    </BottomBar>
   );
 }
 
@@ -774,7 +873,11 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   grow: { flex: 1 },
   center: { textAlign: "center" },
-  content: { paddingHorizontal: space[4], paddingBottom: space[6], gap: space[3] },
+  content: {
+    paddingHorizontal: space[4],
+    paddingBottom: space[6],
+    gap: space[3],
+  },
   step: { gap: space[3] },
   heading: { gap: space[1], paddingTop: space[2] },
   loading: {
