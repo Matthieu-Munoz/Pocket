@@ -1,5 +1,6 @@
 // The vectors agree with themselves and with the rest of the contract (Task
 // K1). The crypto lane's tests check its functions against them (C1–C3).
+import { wordlist as french } from "@scure/bip39/wordlists/french.js";
 import { describe, expect, it } from "vitest";
 import { idSchema } from "../domain/primitives";
 import { hlcSchema, parseRecord, recordVersionsKey } from "../local/records";
@@ -93,6 +94,14 @@ describe("CRYPTO_VECTORS", () => {
       V.recovery.aad,
     );
     expect(plain).toEqual(bytes(V.dataKey));
+  });
+
+  it("the recovery phrase's French words are the BIP39 French list's at the word indices", () => {
+    expect(V.recovery.words).toEqual(
+      V.recovery.wordIndices.map((i) => french[i]),
+    );
+    // BIP39's form: accents decomposed (_dégrafer_ is d, e, U+0301, …).
+    expect(V.recovery.words.every((w) => w === w.normalize("NFKD"))).toBe(true);
   });
 
   it("the pairing answer opens to the data key, its QR fits a version 5 code", async () => {

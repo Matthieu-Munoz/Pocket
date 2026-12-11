@@ -21,7 +21,13 @@
 //   kind, ...key])`, first 16 bytes, version 8 and the RFC 9562 variant; a
 //   tag's name is folded first (NFC, lower case, accents kept).
 // - The pairing key: HKDF over `X25519 shared ‖ S`.
+// - The recovery phrase's words: the BIP39 French wordlist as @scure/bip39
+//   ships it, from the library's `entropyToMnemonic`. Its accents are
+//   decomposed (NFKD, as BIP39 hashes a phrase): compare typed words after
+//   `normalize("NFKD")`.
 import { webcrypto } from "node:crypto";
+import { entropyToMnemonic } from "@scure/bip39";
+import { wordlist as french } from "@scure/bip39/wordlists/french.js";
 
 const subtle = webcrypto.subtle;
 const enc = new TextEncoder();
@@ -328,6 +334,7 @@ const out = {
   recovery: {
     entropy: hex(entropy),
     wordIndices: await wordIndices(entropy),
+    words: entropyToMnemonic(entropy, french).split(" "),
     recoveryKey: hex(recoveryKey),
     nonce: hex(envelopeNonce),
     aad: envelopeAad,
