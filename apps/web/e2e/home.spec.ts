@@ -279,8 +279,23 @@ async function expectSettingsOnSwitcherRow(page: Page) {
   expect(Math.abs(middle(a) - middle(b))).toBeLessThanOrEqual(1);
 }
 
-test("D’où vient ce chiffre", async ({ page }) => {
+/**
+ * Home with its layout final. The banner (_180 € à reprendre de la poche
+ * Voyage_) renders only once the page is hydrated (the server can't know
+ * what ✕ closed, home-banner.tsx) and pushes everything under it down by
+ * its height (96 px at 1280): a click aimed before that lands on whatever
+ * then sits there, the banner itself for the hero. So a test that clicks
+ * first waits for the banner.
+ */
+async function openHome(page: Page) {
   await page.goto("/");
+  await expect(
+    page.getByRole("region", { name: /à reprendre de la poche/ }),
+  ).toBeVisible();
+}
+
+test("D’où vient ce chiffre", async ({ page }) => {
+  await openHome(page);
   await page.getByRole("button", { name: /^Reste à dépenser/ }).click();
   const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
   await expect(detail).toBeVisible();
@@ -455,7 +470,7 @@ test("a validated row stays collapsed only in its own month", async ({
 });
 
 test("skip Provision assurance auto, then Annuler", async ({ page }) => {
-  await page.goto("/");
+  await openHome(page);
   const provision = row(page, "À venir ce mois-ci", "Provision assurance auto");
   await provision.getByRole("button", { name: "Plus d’actions" }).click();
   await expectAccessible(page, "Home, row menu");
