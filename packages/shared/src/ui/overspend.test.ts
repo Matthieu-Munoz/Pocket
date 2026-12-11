@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cents } from "../money";
-import {
-  OVER_HATCH,
-  OVER_HERO_HATCH,
-  overChoice,
-  overTag,
-} from "./overspend";
+import { OVER_HATCH, OVER_HERO_HATCH, overChoice, overTag } from "./overspend";
 
 /** U+00A0, before `€`. */
 const NB = " ";

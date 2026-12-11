@@ -16,6 +16,7 @@ import {
   lineLeft,
   lineProgress,
   type MonthInput,
+  overChoice,
   searchKey,
   spokenMoney,
   type Transaction,
@@ -37,9 +38,9 @@ export type WhatRow = {
    */
   subtitle: string | null;
   /**
-   * What's left on the line this period (_reste 13 €_), in pencil when over
-   * (`over`: _−20 €_); a due line's planned amount (`planned`, pencil).
-   * Null with no line.
+   * What's left on the line this period (_reste 13 €_); over its plan
+   * (`over`), the overspend tag's _20 € de plus_ (round 2, item 7); a due
+   * line's planned amount (`planned`, pencil). Null with no line.
    */
   trailing: { text: string; over: boolean; planned?: true } | null;
   avatar: RowAvatar;
@@ -118,14 +119,12 @@ function rowOf(
     trailingSpoken = spokenMoney(p.due.planned, { planned: true });
   } else if (lineProgressOf) {
     const left = lineLeft(lineProgressOf);
-    trailing =
-      left >= 0
-        ? { text: ADD_COPY.left(formatMoney(left)), over: false }
-        : { text: formatMoney(left), over: true };
-    trailingSpoken =
-      left >= 0
-        ? ADD_COPY.left(spokenMoney(left))
-        : ADD_COPY.over(spokenMoney(-left));
+    // Over its plan: the overspend tag, _20 € de plus_ (round 2, item 7).
+    const over = overChoice(-left);
+    trailing = over
+      ? { text: over.text, over: true }
+      : { text: ADD_COPY.left(formatMoney(left)), over: false };
+    trailingSpoken = over ? over.spoken : ADD_COPY.left(spokenMoney(left));
   }
 
   const avatar: RowAvatar = group

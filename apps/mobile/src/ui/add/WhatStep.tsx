@@ -20,6 +20,7 @@ import {
 import { ActivityAvatar } from "../activity/ActivityAvatar";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
+import { OverTag } from "../home/Overspend";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -169,11 +170,17 @@ function Row({
 }) {
   const theme = useTheme();
   const { colors, pocket } = theme;
-  const pencil = row.trailing?.over === true || row.trailing?.planned === true;
+  const pencil = row.trailing?.planned === true;
   // From 130 % font, what's left goes under the texts and nothing is cut
   // (font-scale.ts, as Plan's rows do).
   const stacked = stacksAt(useWindowDimensions().fontScale);
-  const trailing = row.trailing ? (
+  const trailing = row.trailing?.over ? (
+    // Over its plan: the overspend tag, the swatch then _20 € de plus_
+    // (round 2, item 7). Not spoken on its own: the row's label says it.
+    <View style={stacked ? styles.tagStacked : null}>
+      <OverTag text={row.trailing.text} swatch />
+    </View>
+  ) : row.trailing ? (
     <Text
       style={[
         textStyle("bodyMedium"),
@@ -302,6 +309,8 @@ const styles = StyleSheet.create({
   },
   texts: { flex: 1 },
   trailing: { flexShrink: 0, textAlign: "right" },
+  // Under the texts at 130 % font and up: the tag keeps its own width.
+  tagStacked: { alignItems: "flex-start", marginTop: space.half },
   line: { paddingEnd: space[2] },
   allLines: { paddingHorizontal: space[2], paddingVertical: space[1] },
   bottom: { paddingTop: space[2] },

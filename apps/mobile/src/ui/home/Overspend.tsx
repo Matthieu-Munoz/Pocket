@@ -4,13 +4,17 @@
 // swatch draw `pocket.over` on `pocket.overTrack` (`OVER_HATCH`, 2dp every
 // 5dp); the hero's negative swipe draws `pocket.onBrand` at 38 % on the blue
 // (`OVER_HERO_HATCH`, 2.5dp every 7dp). Decorative. And the overspend
-// sentence, ink weight 600 led by the swatch.
-import { OVER_HATCH, OVER_SWATCH_CORNER } from "@pocket/shared";
-import { space } from "@pocket/tokens";
+// sentence, ink weight 600 led by the swatch, and the overspend tag.
+import {
+  OVER_HATCH,
+  OVER_SWATCH_CORNER,
+  OVER_TAG_PADDING_Y,
+} from "@pocket/shared";
+import { corner, space } from "@pocket/tokens";
 import { useId } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Defs, Pattern, Rect } from "react-native-svg";
-import { textStyle } from "../fonts";
+import { amountTextStyle, textStyle } from "../fonts";
 import { useTheme } from "../theme";
 
 export function Hatch({
@@ -97,7 +101,57 @@ export function OverSentence({ text }: { text: string }) {
   );
 }
 
+/**
+ * The overspend tag: `amount.small` weight 600 in `pocket.over` on
+ * `surfaceContainerHigh`, `corner.small`, 1dp × 6dp. Home's line row:
+ * `+20 €` before _sur 60 €_. Add's line choice: led by the swatch,
+ * _20 € de plus_ (`swatch`: 4dp before it, as drawn). Not spoken on its
+ * own: the row's label says it.
+ */
+export function OverTag({
+  text,
+  swatch = false,
+}: {
+  text: string;
+  swatch?: boolean;
+}) {
+  const { colors, pocket } = useTheme();
+  return (
+    <View
+      style={[
+        styles.tag,
+        swatch ? styles.tagSwatch : null,
+        { backgroundColor: colors.surfaceContainerHigh },
+      ]}
+    >
+      {swatch ? <OverSwatch /> : null}
+      <Text
+        numberOfLines={1}
+        style={[
+          amountTextStyle("small", "real"),
+          styles.semiBoldAmount,
+          { color: pocket.over },
+        ]}
+      >
+        {text}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  tag: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[1],
+    borderRadius: corner.small,
+    paddingVertical: OVER_TAG_PADDING_Y,
+    paddingHorizontal: space["1half"],
+    flexShrink: 0,
+  },
+  tagSwatch: { paddingStart: space[1], paddingEnd: space["1half"] },
+  // `amount.small` at weight 600: the static instance.
+  semiBoldAmount: { fontFamily: "PocketNum-SemiBold" },
   sentence: { flexDirection: "row", alignItems: "center", gap: space[2] },
   sentenceText: { flexShrink: 1 },
   // `bodyMedium` at weight 600: the static instance, no synthesized weight.
