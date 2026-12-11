@@ -19,6 +19,12 @@
 # "pocket-release-keystore". Every APK, built here or given, must carry the
 # certificate pinned below. The key is never changed: losing it means every
 # phone has to uninstall Pocket once to take a new one.
+#
+# Release record (Phase 6): after the APK, the script writes pocket.apk.json
+# beside it ({ versionCode, versionName, commit, sha256, size, publishedAt }),
+# which the web serves as GET /api/app/release for the app's update check.
+# POCKET_APK_COMMIT names the commit of an APK given on the command line
+# (default HEAD).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -71,11 +77,37 @@ if [[ "$signed" != "$CERT_SHA256" ]]; then
   exit 1
 fi
 
-echo "Uploading $apk ($(du -h "$apk" | cut -f1)) to $HOST:$DIR/downloads"
-# One SSH connection (the VPS rate-limits them). Upload beside, then rename: a
-# download in progress keeps reading the old file.
-ssh "$HOST" "set -e; d='$DIR/downloads'; mkdir -p \"\$d\"; cat > \"\$d/pocket.apk.new\";
-  chmod 644 \"\$d/pocket.apk.new\"; mv \"\$d/pocket.apk.new\" \"\$d/pocket.apk\"" < "$apk"
+# The release record (Phase 6, in-app update): pocket.apk.json beside the APK,
+# served as GET /api/app/release. The version is read from the APK itself; the
+# commit is HEAD (the deployed commit when building), or POCKET_APK_COMMIT for
+# an APK built elsewhere.
+aapt2="$(dirname "$apksigner")/aapt2"
+[[ -x "$aapt2" ]] || { echo "No aapt2 beside $apksigner" >&2; exit 1; }
+# sed reads to the end: an early close (head) would fail aapt2 under pipefail.
+badging="$("$aapt2" dump badging "$apk" | sed -n '/^package: /p')"
+version_code="$(sed -n "s/.* versionCode='\([0-9]*\)'.*/\1/p" <<<"$badging")"
+version_name="$(sed -n "s/.* versionName='\([^']*\)'.*/\1/p" <<<"$badging")"
+commit="${POCKET_APK_COMMIT:-$(git rev-parse HEAD)}"
+sha256="$(shasum -a 256 "$apk" | cut -d' ' -f1)"
+size="$(wc -c <"$apk" | tr -d ' ')"
+[[ "$version_code" =~ ^[1-9][0-9]*$ ]] || { echo "No versionCode in $apk" >&2; exit 1; }
+[[ "$version_name" =~ ^[0-9A-Za-z._+-]+$ ]] || { echo "No usable versionName in $apk" >&2; exit 1; }
+[[ "$commit" =~ ^[0-9a-f]{7,40}$ ]] || { echo "Not a commit: $commit" >&2; exit 1; }
+record="$(node -e 'const [code, name, commit, sha256, size] = process.argv.slice(1);
+  console.log(JSON.stringify({ versionCode: Number(code), versionName: name, commit, sha256,
+    size: Number(size), publishedAt: new Date().toISOString() }))' \
+  "$version_code" "$version_name" "$commit" "$sha256" "$size")"
 
-echo "Checking $URL/pocket.apk"
+echo "Uploading $apk ($(du -h "$apk" | cut -f1), versionCode $version_code) to $HOST:$DIR/downloads"
+# One SSH connection (the VPS rate-limits them). Upload beside, then rename: a
+# download in progress keeps reading the old file. The record goes last, so a
+# reader never sees a record ahead of its file (it holds no single quote: the
+# checks above).
+ssh "$HOST" "set -e; d='$DIR/downloads'; mkdir -p \"\$d\"; cat > \"\$d/pocket.apk.new\";
+  chmod 644 \"\$d/pocket.apk.new\"; mv \"\$d/pocket.apk.new\" \"\$d/pocket.apk\";
+  printf '%s\n' '$record' > \"\$d/pocket.apk.json.new\";
+  chmod 644 \"\$d/pocket.apk.json.new\"; mv \"\$d/pocket.apk.json.new\" \"\$d/pocket.apk.json\"" < "$apk"
+
+echo "Checking $URL/pocket.apk and $URL/api/app/release"
 curl -fsSI "$URL/pocket.apk" | grep -iE '^(HTTP|content-length|content-type)'
+curl -fsS "$URL/api/app/release"; echo
