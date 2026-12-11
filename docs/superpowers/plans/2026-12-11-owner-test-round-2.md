@@ -209,7 +209,7 @@ Four cues that agree, all neutral, so an over line reads as over at arm's length
 
 ## Outcome (11 December)
 
-Branch `claude/owner-round-2-9ae93f`, not pushed. `main` (quick add shipped, 41a7add in production) merged in on 11 December; Phase 5 is not in `main` yet.
+Branch `claude/owner-round-2-9ae93f`, not pushed. `main` merged in twice on 11 December: quick add (41a7add), then Phase 5 (670cf0f, the merge was clean; `symbol-points.ts` regenerated). So nothing in this round waits any more.
 
 **Built, both apps, test first:**
 
@@ -231,10 +231,16 @@ Activité → Plan still holds about 200 ms: Plan mounts on the same frames. The
 
 **Item 11, the hero flash.** Cause: the splash's springs had no `mass`, so Reanimated 4 used 4 and the damping halved: the flight overshot 25 % and came back into the fade, a second translucent card about 0.7 s later; the fade also started at 85 % of the flight. Fix (`splash/exit.ts`): mass-1 springs, fade from 95 %, flight by transform; a test fails with the mass left out. Recorded again on the final build: the card appears once from the icon (two cold starts); the Add shortcut and a warm start don't flash. Phase 5 doesn't change the mechanism.
 
-**Recordings and screenshots** (owner's notes folder, `owner-round-2/`): `recordings/dock-{before,after}*.mp4` with the gfxinfo files, `recordings/hero-{before,after}-{cold1,cold2,add,warm}.mp4`; `android/` (Home light and dark, the negative hero, Activity by Sorties, Comptes with _Ignorer_ and its undo, the scrolled header before and after the `fieldRaised` fix, item 4 at 100 % and 200 %); `web/item7`, `web/item7-add`, `web/item8`, `web/item9` at 390 and 1280 px, light and dark.
+**Recordings and screenshots** (owner's notes folder, `owner-round-2/`): `recordings/dock-{before,after}*.mp4` with the gfxinfo files, `recordings/hero-{before,after}-{cold1,cold2,add,warm}.mp4`; `android/` (Home light and dark, the negative hero, Activity by Sorties, Comptes with _Ignorer_ and its undo, the scrolled header before and after the `fieldRaised` fix, item 4 at 100 % and 200 %); `web/item7`, `web/item7-add`, `web/item8`, `web/item9`, `web/phase5-close`, `web/banner` at 390 and 1280 px, light and dark.
 
-**Checks.** `pnpm verify --docker` passed on be003d4 in a clean worktree (unit 1398 mobile, 1254 web, 830 shared, 24 db, 44 tokens; E2E 47 + 47; Metro bundle; both Docker images migrated and answered `/api/health`). After `main` and the later fixes, `check.sh` passes (3765 tests); `verify --docker` runs again before the owner's word.
+**Checks.** `pnpm verify --docker` passed in a clean worktree on be003d4, on 82beb95 (after quick add) and on **22d01b7** (after Phase 5 and everything above): lint, typecheck, unit and integration tests, web build, E2E (114 passed), the Android bundle, and both Docker images migrated and answering `/api/health`.
 
-**Waits on Phase 5 merging into `main`:** overspend in the close's step 2 and the year grid; the Home banner's way into _Virements à faire_; the close summary's _virement ignoré_ lines; month-close.md (the dismissed close transfer, lines about 80, 110, 162, 184). Merging Phase 5: `apps/web/src/ui/system/icon-names.ts` may conflict (keep all names); regenerate `symbol-points.ts`.
+**Built after Phase 5 and quick-add landed:**
+
+- **Add's line choice**: a line over its plan shows the tag with its swatch, _20 € de plus_, in place of _−20 €_ (both apps; the spoken label is unchanged). Home's `+20 €` and this tag are one component per app (`OverTag`).
+- **The close's step 2**: an over line gets the `+20 €` tag after _prévu 60 €_ (the close row reads _prévu_, per pocket-components § Close line row), and its difference words are ink. Income lines get no tag (more income isn't overspending).
+- **The year grid** (web only; Android has none): a cell whose real is over its plan gets a 4dp ink hatch in its bottom padding (rows keep 48px) and the real in weight 600. Income lines aren't marked.
+- **A close's transfer ignored**: the summary keeps the choice and adds _Mis dans la poche [poche], virement ignoré : l’argent est resté sur [compte]._ or _Couvert par la poche [poche], virement ignoré : la poche a gardé son argent._ Both apps learn it from data they already hold (the deleted pending transfer, which the bootstrap and the web's close page already carry): the close's own transfer, the latest of its kind created at or after `closedAt`, deleted and not done, and the close not reopened. No schema, endpoint, sync op or migration. month-close.md and ahead.md updated.
+- **Home's banner**: dashed outline, `corner.large`. One transfer: its source avatar, the sentence (_126,40 € à mettre dans la poche Voyage_ for a leftover; a single `coverFromPot` now names its pot too, _50 € à reprendre de la poche Voyage_), the why line, and _Ignorer_ / _C’est fait_ as text buttons that settle it on Home (same paths as Comptes). Several: _2 virements à faire · 306,40 €_ (the total in pencil) and _Voir_ to Comptes' section. The ✕ stays (closing hides the banner until the set changes, which isn't ignoring). Spoken: the row's label; on Android custom actions _C’est fait_, _Ignorer_, _Fermer_. At 390px on the web, several wrap after the dot.
 
 **Follow-ups, not this round:** a queued (offline) _Ignorer_ on Android needs a sync op kind (Phase 7); the Add keypad's `springify()` also leaves `mass` out, so its damping is probably halved too.
