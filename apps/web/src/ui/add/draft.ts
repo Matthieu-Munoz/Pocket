@@ -32,6 +32,7 @@ import {
   type TransactionUpsert,
   tooLong,
   VALIDATION_MESSAGES,
+  type WhatMemory,
 } from "@pocket/shared";
 import { rawCents, rawFromCents, readAddAmount } from "./amount";
 
@@ -81,8 +82,8 @@ export type AddDraft = {
   toPotId: Id | null;
   description: string;
   /**
-   * An expense's own name, as typed (_Nom_; empty: none). Shown only while
-   * no line is chosen, kept while one is (owner round, Settled point 1).
+   * The operation's own name (empty: none): set by a row of _C’était
+   * quoi ?_, with or without a line (quick add § Names everywhere).
    */
   name: string;
   /** Its emoji, one of `EXPENSE_EMOJIS`; null: none. */
@@ -410,11 +411,75 @@ export function setEmoji(draft: AddDraft, emoji: string | null): AddDraft {
 }
 
 /**
- * The name row (_Nom (facultatif)_) shows in _Dépense_ mode, a refund
- * included, while no line is chosen (add.md § Name and emoji).
+ * What a row of _C’était quoi ?_ answers (quick add § Screen 2): a
+ * remembered name and its memory, a line, a new name (_Créer « … »_, with
+ * the line _Ligne…_ picked, if any), or _Sans nom, hors plan_.
  */
-export function nameShown(draft: Pick<AddDraft, "type" | "lineId">): boolean {
-  return draft.type === "expense" && draft.lineId === null;
+export type WhatPick =
+  | { kind: "name"; name: string; memory: WhatMemory }
+  | { kind: "line"; lineId: Id; due: boolean; planned: Cents }
+  | { kind: "create"; name: string; emoji: string | null; lineId: Id | null }
+  | { kind: "none" };
+
+/**
+ * A row's pick on the draft (the same contract as the phone's `applyWhat`).
+ * A name brings its memory: its line, its emoji and its account (an account
+ * gone or that can't pay gives the line's default, else the global one). A
+ * bare line or _Sans nom_ clears the name and the emoji. An account picked
+ * by hand stays, and the date is never touched. A due line with no amount
+ * typed takes its planned amount. Transfers carry no name: unchanged.
+ */
+export function applyWhat(
+  draft: AddDraft,
+  pick: WhatPick,
+  ctx: AddContext,
+): AddDraft {
+  if (draft.type === "transfer") return draft;
+  const account = (lineId: Id | null, remembered: Id | null = null) => {
+    if (draft.accountByHand) return draft.accountId;
+    if (remembered && usableAccounts(ctx).some((a) => a.id === remembered)) {
+      return remembered;
+    }
+    return defaultAccountFor(ctx, lineId);
+  };
+  switch (pick.kind) {
+    case "name":
+      return {
+        ...draft,
+        name: pick.name.trim(),
+        emoji: pick.memory.emoji,
+        lineId: pick.memory.lineId,
+        accountId: account(pick.memory.lineId, pick.memory.accountId),
+      };
+    case "line":
+      return {
+        ...draft,
+        name: "",
+        emoji: null,
+        lineId: pick.lineId,
+        accountId: account(pick.lineId),
+        amountText:
+          draft.amountText === "" && pick.due && pick.planned > 0
+            ? rawFromCents(pick.planned)
+            : draft.amountText,
+      };
+    case "create":
+      return {
+        ...draft,
+        name: pick.name.trim().slice(0, EXPENSE_NAME_MAX).trim(),
+        emoji: pick.emoji,
+        lineId: pick.lineId,
+        accountId: account(pick.lineId),
+      };
+    case "none":
+      return {
+        ...draft,
+        name: "",
+        emoji: null,
+        lineId: null,
+        accountId: account(null),
+      };
+  }
 }
 
 export function setTags(draft: AddDraft, tags: string[]): AddDraft {
@@ -604,9 +669,9 @@ export function validateDraft(
       : draft.refund
         ? "refund"
         : "expense";
-  // A name and an emoji belong to an expense or a refund only; kept with a
-  // line chosen, so it shows again if the line goes.
-  const named = type === "expense" || type === "refund";
+  // A name and an emoji belong to an expense, a refund or an income (quick
+  // add § Data); transfers and adjustments carry neither.
+  const named = type !== "transfer";
   const body = {
     type,
     amount: "cents" in amount ? amount.cents : 0,

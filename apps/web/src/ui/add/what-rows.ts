@@ -1,0 +1,318 @@
+// The rows of _C’était quoi ?_, Add's screen 2 on the web (quick add §
+// Screen 2; add.md § Screen 2, § Web layout): the shared suggestions as
+// list rows, then _Créer « … »_ while searching, then _Sans nom, hors plan_.
+// Pure: the list component only draws them.
+import {
+  budgetMonthOf,
+  EXPENSE_NAME_MAX,
+  formatMoney,
+  guessEmoji,
+  type Id,
+  type LikelyMode,
+  type Line,
+  lineLeft,
+  NARROW_NBSP,
+  searchKey,
+  spokenMoney,
+  type WhatSuggestion,
+  whatSuggestions,
+} from "@pocket/shared";
+import type { RowAvatar } from "@/ui/activity/rows";
+import { type AddData, addContext, planContextOf } from "./add-view";
+import { type AddDraft, applyWhat, type WhatPick } from "./draft";
+
+/** 09-content § Add: screen 2's last row. */
+export const NONE_TITLE = "Sans nom, hors plan";
+/** 09-content: a row with no line. */
+const UNPLANNED = "Hors plan";
+/** Quick add § Types: with _Remboursement_ on, every row says so first. */
+const REFUND = "Remboursement";
+
+/** A row's subtitle parts joined, _Remboursement_ leading a refund's; null when empty. */
+function subtitleOf(
+  parts: (string | null | undefined)[],
+  refund: boolean,
+): string | null {
+  return (
+    [refund ? REFUND : null, ...parts]
+      .filter((p): p is string => Boolean(p))
+      .join(" · ") || null
+  );
+}
+
+export type WhatRow = {
+  /** Stable while the list is open: `name:<searchKey>`, `line:<id>`, `create`, `none`. */
+  key: string;
+  /** What a tap (or Enter) gives the draft. */
+  pick: WhatPick;
+  title: string;
+  /**
+   * _Remboursement_ in refund mode, then the line, else _Hors plan_, and the
+   * account when it isn't the one shown; null for a bare expense line with
+   * nothing to add.
+   */
+  subtitle: string | null;
+  /** What is left on the row's line this period (pencil when over), or a due line's plan in pencil. */
+  trailing: { text: string; pencil: boolean } | null;
+  avatar: RowAvatar;
+  /** The row's accessible name: _Carrefour, Courses, reste 13 euros, enregistrer_. */
+  spoken: string;
+  /** A row with a name (remembered or _Créer_): it carries the emoji button. */
+  named: boolean;
+  /** The emoji this row would save. */
+  emoji: string | null;
+};
+
+/** The suggestions for a mode and a query, as of `data.today` (frozen by the caller). */
+export function whatSuggestionsFor(
+  data: AddData,
+  mode: LikelyMode,
+  query: string,
+): WhatSuggestion[] {
+  return whatSuggestions({
+    mode,
+    month: budgetMonthOf(data.today, data.rules),
+    today: data.today,
+    ctx: planContextOf(data),
+    query,
+  });
+}
+
+/** A suggestion as a pick. */
+export function pickOf(s: WhatSuggestion): WhatPick {
+  return s.kind === "name"
+    ? { kind: "name", name: s.name, memory: s.memory }
+    : { kind: "line", lineId: s.line.id, due: s.due, planned: s.planned };
+}
+
+/** A pick's key: two picks with the same key are the same row. */
+export function keyOf(pick: WhatPick): string {
+  switch (pick.kind) {
+    case "name":
+      return `name:${searchKey(pick.name.trim())}`;
+    case "line":
+      return `line:${pick.lineId}`;
+    case "create":
+      return "create";
+    case "none":
+      return "none";
+  }
+}
+
+/**
+ * Edit mode (and a line known on opening): the draft's own choice, shown
+ * first and selected (add.md § Edit mode).
+ */
+export function editRowFor(
+  draft: Pick<AddDraft, "name" | "emoji" | "lineId" | "accountId">,
+): WhatPick {
+  const name = draft.name.trim();
+  if (name !== "") {
+    return {
+      kind: "name",
+      name,
+      memory: {
+        lineId: draft.lineId,
+        emoji: draft.emoji,
+        accountId: draft.accountId,
+      },
+    };
+  }
+  if (draft.lineId !== null) {
+    return { kind: "line", lineId: draft.lineId, due: false, planned: 0 };
+  }
+  return { kind: "none" };
+}
+
+/** A row's spoken end: a tap saves (new operations) or selects (edits). */
+export type WhatAction = "save" | "select";
+
+function spokenOf(
+  parts: (string | null | undefined)[],
+  action: WhatAction,
+): string {
+  const text = parts.filter((p): p is string => Boolean(p)).join(", ");
+  return action === "save" ? `${text}, enregistrer` : text;
+}
+
+/** _Créer « Pressing »_ for what was typed, or null when it's only spaces. */
+export function createRow(
+  query: string,
+  action: WhatAction,
+  emoji?: string | null,
+  refund = false,
+): WhatRow | null {
+  const name = query.trim().slice(0, EXPENSE_NAME_MAX).trim();
+  if (name === "") return null;
+  const chosen = emoji === undefined ? guessEmoji(name) : emoji;
+  const title = `Créer «${NARROW_NBSP}${name}${NARROW_NBSP}»`;
+  const subtitle = subtitleOf([UNPLANNED], refund);
+  return {
+    key: "create",
+    pick: { kind: "create", name, emoji: chosen, lineId: null },
+    title,
+    subtitle,
+    trailing: null,
+    avatar: { kind: "unplanned", emoji: chosen },
+    spoken: spokenOf([title, subtitle], action),
+    named: true,
+    emoji: chosen,
+  };
+}
+
+/**
+ * The rows, in order: `first` (edit mode's own choice, and a line picked
+ * in _Toutes les lignes_ while selecting) when given; the suggestions (at most eight, already ranked); _Créer « … »_
+ * while a query is typed that no remembered name already is; _Sans nom,
+ * hors plan_ last. `emojis` holds an emoji changed on a named row before
+ * saving (the web's stand-in for the long-press), by row key.
+ */
+export function whatRows(input: {
+  data: AddData;
+  /** The draft as it stands before any pick: the account it shows. */
+  draft: AddDraft;
+  mode: LikelyMode;
+  query: string;
+  suggestions: readonly WhatSuggestion[];
+  action: WhatAction;
+  first?: readonly WhatPick[];
+  emojis?: ReadonlyMap<string, string | null>;
+}): WhatRow[] {
+  const { data, draft, action, emojis } = input;
+  const refund = input.mode === "refund";
+  const ctx = addContext(data);
+  const lineOf = (id: Id | null): Line | undefined =>
+    id === null ? undefined : data.lines.find((l) => l.id === id);
+
+  const withEmoji = (pick: WhatPick): WhatPick => {
+    const emoji = emojis?.get(keyOf(pick));
+    if (emoji === undefined) return pick;
+    if (pick.kind === "name") {
+      return { ...pick, memory: { ...pick.memory, emoji } };
+    }
+    if (pick.kind === "create") return { ...pick, emoji };
+    return pick;
+  };
+
+  const rowOf = (raw: WhatPick): WhatRow => {
+    const pick = withEmoji(raw);
+    if (pick.kind === "create") {
+      const base = createRow(pick.name, action, pick.emoji, refund) as WhatRow;
+      // Its line picked with _Ligne…_ (selecting: an edit).
+      const line = lineOf(pick.lineId);
+      if (!line) return base;
+      const group = data.groups.find((g) => g.id === line.groupId);
+      const subtitle = subtitleOf([line.name], refund);
+      return {
+        ...base,
+        pick,
+        subtitle,
+        avatar: group
+          ? {
+              kind: "group",
+              color: group.color,
+              icon: group.icon,
+              emoji: pick.emoji,
+            }
+          : base.avatar,
+        spoken: spokenOf([base.title, subtitle], action),
+      };
+    }
+    const after = applyWhat(draft, pick, ctx);
+    const line = lineOf(after.lineId);
+    const account =
+      after.accountId !== draft.accountId && after.accountId !== null
+        ? (data.accounts.find((a) => a.id === after.accountId)?.name ?? null)
+        : null;
+    const named = pick.kind === "name";
+    const emoji = named ? after.emoji : null;
+    const title =
+      pick.kind === "name"
+        ? pick.name.trim()
+        : pick.kind === "line"
+          ? (line?.name ?? UNPLANNED)
+          : NONE_TITLE;
+    const lead = named ? (line?.name ?? UNPLANNED) : null;
+    const subtitle = subtitleOf([lead, account], refund);
+
+    let trailing: WhatRow["trailing"] = null;
+    let trailingSpoken: string | null = null;
+    const progress = line
+      ? data.progress.find((p) => p.lineId === line.id)
+      : undefined;
+    if (pick.kind === "line" && pick.due && pick.planned > 0) {
+      trailing = { text: formatMoney(pick.planned), pencil: true };
+      trailingSpoken = spokenMoney(pick.planned, { planned: true });
+    } else if (progress && pick.kind !== "none") {
+      const left = lineLeft(progress);
+      trailing =
+        left >= 0
+          ? { text: `reste ${formatMoney(left)}`, pencil: false }
+          : { text: formatMoney(left), pencil: true };
+      trailingSpoken =
+        left >= 0
+          ? `reste ${spokenMoney(left)}`
+          : `${spokenMoney(-left)} de dépassement`;
+    }
+
+    const group = line
+      ? data.groups.find((g) => g.id === line.groupId)
+      : undefined;
+    const avatar: RowAvatar = group
+      ? { kind: "group", color: group.color, icon: group.icon, emoji }
+      : { kind: "unplanned", emoji };
+
+    return {
+      key: keyOf(pick),
+      pick,
+      title,
+      subtitle,
+      trailing,
+      avatar,
+      spoken: spokenOf([title, subtitle, trailingSpoken], action),
+      named,
+      emoji,
+    };
+  };
+
+  const rows: WhatRow[] = [];
+  const seen = new Set<string>();
+  const push = (row: WhatRow | null) => {
+    if (!row || seen.has(row.key)) return;
+    seen.add(row.key);
+    rows.push(row);
+  };
+  const typed = searchKey(input.query.trim());
+  // While searching, the draft's own rows show only when they match.
+  for (const pick of input.first ?? []) {
+    const own = rowOf(pick);
+    if (typed === "" || searchKey(own.title).includes(typed)) push(own);
+  }
+  for (const s of input.suggestions) push(rowOf(pickOf(s)));
+  if (typed !== "" && !seen.has(`name:${typed}`)) {
+    push(createRow(input.query, action, emojis?.get("create"), refund));
+  }
+  push(rowOf({ kind: "none" }));
+  return rows;
+}
+
+/**
+ * The highlighted row after a key in the search field (up and down, no
+ * wrapping), or null when the key belongs to the field (Home, End and the
+ * side arrows move its caret).
+ */
+export function nextActive(
+  key: string,
+  index: number,
+  count: number,
+): number | null {
+  const last = Math.max(0, count - 1);
+  switch (key) {
+    case "ArrowDown":
+      return Math.min(last, index + 1);
+    case "ArrowUp":
+      return Math.max(0, index - 1);
+    default:
+      return null;
+  }
+}
