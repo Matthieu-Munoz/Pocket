@@ -21,6 +21,8 @@ const MODULES = {
   devicesRevoke: () => import("@/app/api/devices/[id]/route"),
   pocketSyncMode: () => import("@/app/api/pocket/sync-mode/route"),
   pocketHome: () => import("@/app/api/pocket/home/route"),
+  syncPull: () => import("@/app/api/sync/changes/route"),
+  syncPush: () => import("@/app/api/sync/changes/route"),
 } satisfies Partial<Record<ApiRouteName, () => Promise<unknown>>>;
 
 /** The routes this lane serves. */
