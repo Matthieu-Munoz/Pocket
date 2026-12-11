@@ -11,7 +11,9 @@ const GRANT_READ_URI = 1;
 
 /** The types to try, in order, for a saved export. */
 export function openTypes(mimeType: string): string[] {
-  return mimeType === "application/json" ? [mimeType, "text/plain"] : [mimeType];
+  return mimeType === "application/json"
+    ? [mimeType, "text/plain"]
+    : [mimeType];
 }
 
 export async function openExportFile(
