@@ -274,7 +274,9 @@ describe("closeLinesView (step 2 and the summary)", () => {
   it("a line with nothing spent says _rien dépensé_ once, never _0 euro dépensés_", () => {
     const rows = view().sections.flatMap((s) => s.rows);
     const coiffeur = rows.find((r) => r.name === "Coiffeur");
-    expect(plain(coiffeur?.spoken)).toMatch(/^Coiffeur, rien dépensé, \d+ euros prévus\.$/);
+    expect(plain(coiffeur?.spoken)).toMatch(
+      /^Coiffeur, rien dépensé, \d+ euros prévus\.$/,
+    );
     expect(plain(coiffeur?.spoken)).not.toContain("0 euro");
   });
 

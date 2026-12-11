@@ -134,6 +134,7 @@ function summaryRun(over: {
   blockedBy?: ReturnType<typeof month> | null;
   online?: boolean;
   send?: () => Promise<unknown>;
+  retryUnsent?: () => void;
 }) {
   const blockedBy = over.blockedBy ?? null;
   return {
@@ -148,6 +149,7 @@ function summaryRun(over: {
     setAsking: vi.fn(),
     send: vi.fn(over.send ?? (() => Promise.resolve({}))),
     busy: { current: false },
+    retryUnsent: over.retryUnsent ?? vi.fn(),
     report: quiet,
   };
 }
@@ -221,6 +223,35 @@ describe("closedSummaryActions", () => {
       message: ERROR_MESSAGES.network,
     });
     expect(down.busy.current).toBe(false);
+  });
+});
+
+describe("closedSummaryActions, ops still unsent", () => {
+  it("refused for unsent ops: the reopen's own sentence with _Réessayer_, which sends them (the sync sheet's retry)", async () => {
+    const retryUnsent = vi.fn();
+    const run = summaryRun({
+      retryUnsent,
+      send: () =>
+        Promise.reject(
+          new ApiError(
+            0,
+            "queued",
+            "1 opération pas encore envoyée : envoie-la avant de rouvrir.",
+          ),
+        ),
+    });
+    closedSummaryActions(run).confirm();
+    await flush();
+    expect(run.show).toHaveBeenCalledOnce();
+    const shown = run.show.mock.calls[0]?.[0];
+    expect(shown.message).toBe(
+      "1 opération pas encore envoyée : envoie-la avant de rouvrir.",
+    );
+    expect(shown.action.label).toBe("Réessayer");
+    expect(retryUnsent).not.toHaveBeenCalled();
+    shown.action.onPress();
+    expect(retryUnsent).toHaveBeenCalledOnce();
+    expect(run.busy.current).toBe(false);
   });
 });
 

@@ -349,9 +349,13 @@ describe("closeMonth (Task D1)", () => {
       expect(
         data(store).closes.find((c) => c.month === NOV)?.reopenedAt,
       ).not.toBeNull();
-      // Reopening waits the same way.
+      // Reopening waits the same way, with its own sentence.
       await expect(store.reopenMonth(NOV)).rejects.toMatchObject({
         code: "queued",
+        message:
+          n === 1
+            ? "1 opération pas encore envoyée : envoie-la avant de rouvrir."
+            : "2 opérations pas encore envoyées : envoie-les avant de rouvrir.",
       });
       expect(server.api.reopenMonth).not.toHaveBeenCalled();
     },

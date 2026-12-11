@@ -18,6 +18,7 @@ import {
   ERROR_MESSAGES,
   type MonthKey,
 } from "@pocket/shared";
+import { QUEUED_AT_CLOSE } from "@/data/close";
 import { type Report, settle } from "../settle";
 import type { SnackbarRequest } from "../system/snackbar/model";
 import { CLOSE_ANDROID_COPY as A } from "./copy";
@@ -131,6 +132,8 @@ export function closedSummaryActions(i: {
   send: (month: MonthKey) => Promise<unknown>;
   /** A reopen on its way: a second tap does nothing. */
   busy: { current: boolean };
+  /** _Réessayer_ on the unsent ops' refusal: the sync sheet's retry (`retryPending`). */
+  retryUnsent: () => void;
   report?: Report;
 }) {
   return {
@@ -152,7 +155,17 @@ export function closedSummaryActions(i: {
       settle(
         i.send(i.month),
         {
-          failed: (e) => i.show({ message: failureMessage(e) }),
+          // Ops still unsent: the reopen's own sentence, and _Réessayer_
+          // sends them (the reopen itself is tapped again after).
+          failed: (e) =>
+            i.show(
+              e instanceof ApiError && e.code === QUEUED_AT_CLOSE
+                ? {
+                    message: e.message,
+                    action: { label: C.retry, onPress: i.retryUnsent },
+                  }
+                : { message: failureMessage(e) },
+            ),
           always: () => {
             i.busy.current = false;
           },

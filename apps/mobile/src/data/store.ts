@@ -63,6 +63,7 @@ import {
 import {
   QUEUED_AT_CLOSE,
   queuedAtCloseText,
+  queuedAtReopenText,
   reopenedTransfers,
   withClose,
   withReopen,
@@ -913,6 +914,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   async function writeClose<T>(
     call: () => Promise<T>,
     patch: (cached: BootstrapResponse, answer: T) => BootstrapResponse,
+    refused: (unsent: number) => string,
   ): Promise<T> {
     await start();
     if (!isOnline()) throw offlineError();
@@ -921,11 +923,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     // The close must count every queued op: one still unsent (a 5xx, a
     // rejected op) refuses it.
     if (queue.pending.length > 0)
-      throw new ApiError(
-        0,
-        QUEUED_AT_CLOSE,
-        queuedAtCloseText(queue.pending.length),
-      );
+      throw new ApiError(0, QUEUED_AT_CLOSE, refused(queue.pending.length));
     const landed = new Set(queue.sent.map((o) => o.op.opId));
     const answer = await call();
     await foldSent(landed);
@@ -1202,6 +1200,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
             ? withPending(closed, answer.pendingTransfer, balances)
             : closed;
         },
+        queuedAtCloseText,
       );
     },
 
@@ -1214,6 +1213,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
             (next, row) => withPending(next, row, balances),
             withReopen(c, close),
           ),
+        queuedAtReopenText,
       );
     },
 

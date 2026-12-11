@@ -813,6 +813,18 @@ function ClosedSummary({
     [close, data, state.firstMonth],
   );
 
+  // A reopen refused for unsent ops offers the sync sheet's _Réessayer_:
+  // the failed rows (or the storage) first, then the queue.
+  const sync = useSyncStatus();
+  const pending = useRetryPending();
+  const retryUnsent = () =>
+    pending.retry(
+      unsentNote(sync, data.delivery)?.retry ?? {
+        failedIds: [],
+        storage: false,
+      },
+    );
+
   const actions = closedSummaryActions({
     month: close.month,
     reopen: view.reopen,
@@ -822,6 +834,7 @@ function ClosedSummary({
     setAsking,
     send: reopenMonth,
     busy: reopening,
+    retryUnsent,
   });
 
   return (

@@ -191,7 +191,6 @@ describe("Coming month row", () => {
     expect(barAnimation(true, true, 3, false)).toBeNull();
   });
 
-
   it("the layers show exactly [left, right]: the clip from left, the bar ending at right, the cap back at left", () => {
     const l = barLayers(0.25, 0.75, 200);
     expect(l.clip).toEqual({ opacity: 1, transform: [{ translateX: 50 }] });
