@@ -14,6 +14,8 @@ import {
   type IsoDate,
   type MonthStartRule,
   monthOf,
+  type Reminders,
+  remindersSchema,
   type Settings,
   type SettingsResponse,
   settingsPatchSchema,
@@ -118,6 +120,30 @@ export async function patchSettings(
     throw error;
   }
   return getSettingsResponse(db);
+}
+
+/**
+ * Sync kind `settings.reminders` (Phase 6): the fields given replace the
+ * stored ones, the rest stay; the settings row is locked, so queued changes
+ * land in the order they arrive (last write wins).
+ */
+export async function patchReminders(
+  db: DbOrTx,
+  input: Partial<Reminders>,
+): Promise<Reminders> {
+  const patch = validate(remindersSchema.partial(), input);
+  const current = await ensureSettings(db);
+  const [locked] = await db
+    .select({ reminders: settings.reminders })
+    .from(settings)
+    .where(sql`${settings.id} = ${current.id}`)
+    .for("update");
+  const reminders = { ...(locked?.reminders ?? current.reminders), ...patch };
+  await db
+    .update(settings)
+    .set({ reminders })
+    .where(sql`${settings.id} = ${current.id}`);
+  return reminders;
 }
 
 /**

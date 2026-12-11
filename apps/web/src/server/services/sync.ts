@@ -22,7 +22,9 @@
 //   `due.skip` go through the due service (phase 3), idempotent by op id like
 //   the rest; a closed month is `conflict`. `transfer.done` (_C’est fait_,
 //   phase 4) goes through the transfers service; a deleted pending transfer
-//   is `not_found`.
+//   is `not_found`. `checkIn.done` (_Terminer_, phase 6) stores the week
+//   once, its first `doneAt` the time the server applies it;
+//   `settings.reminders` patches the fields it carries (last write wins).
 // - Automatic entries due by today are logged (`ensureAutomaticLogged`) after
 //   the batch commits and before the answer: a skip or a manual expense the
 //   phone queued offline on an automatic line lands first, so the server
@@ -48,7 +50,9 @@ import {
 import { z } from "zod";
 import { type DbOrTx, pgCode, ServiceError } from "@/server/api";
 import { ensureAutomaticLogged } from "./automatic";
+import { markCheckInDone } from "./checkin";
 import { skipDue, validateDue } from "./due";
+import { patchReminders } from "./settings";
 import {
   deleteTransaction,
   restoreTransaction,
@@ -74,6 +78,8 @@ const SUPPORTED_KINDS = new Set<string>([
   "due.validate",
   "due.skip",
   "transfer.done",
+  "checkIn.done",
+  "settings.reminders",
 ]);
 
 /**
@@ -91,19 +97,6 @@ export const syncBatchSchema = z.object({
 /** One op as the route hands it over: its id checked, the rest checked here. */
 export type SyncOpInput = z.output<typeof syncBatchSchema>["ops"][number];
 
-type TxOp = Extract<
-  SyncOp,
-  {
-    kind:
-      | "tx.upsert"
-      | "tx.delete"
-      | "tx.restore"
-      | "due.validate"
-      | "due.skip"
-      | "transfer.done";
-  }
->;
-
 async function storedResult(db: DbOrTx, opId: Id): Promise<SyncResult | null> {
   const [row] = await db
     .select({ result: syncOps.result })
@@ -112,7 +105,14 @@ async function storedResult(db: DbOrTx, opId: Id): Promise<SyncResult | null> {
   return row?.result ?? null;
 }
 
-async function write(db: DbOrTx, op: TxOp, today: IsoDate): Promise<void> {
+/** When an op is applied: today in Paris, and the clock (a check-in's `doneAt`). */
+type Applied = { today: IsoDate; now: Date };
+
+async function write(
+  db: DbOrTx,
+  op: SyncOp,
+  { today, now }: Applied,
+): Promise<void> {
   if (op.kind === "tx.upsert") {
     await upsertTransaction(db, op.id, op.body, {
       today,
@@ -126,6 +126,10 @@ async function write(db: DbOrTx, op: TxOp, today: IsoDate): Promise<void> {
     await validateDue(db, op.body, { today, clientOpId: op.opId });
   } else if (op.kind === "transfer.done") {
     await markTransferDone(db, op.id, op.body, { today, clientOpId: op.opId });
+  } else if (op.kind === "checkIn.done") {
+    await markCheckInDone(db, op.body, { now });
+  } else if (op.kind === "settings.reminders") {
+    await patchReminders(db, op.body);
   } else {
     await skipDue(db, op.body, { today });
   }
@@ -167,7 +171,7 @@ function failure(
 async function runOne(
   tx: DbOrTx,
   input: SyncOpInput,
-  today: IsoDate,
+  applied: Applied,
 ): Promise<SyncResult> {
   const rejected = (reason: string): SyncResult => ({
     opId: input.opId,
@@ -184,7 +188,7 @@ async function runOne(
       parsed.error.issues[0]?.message ?? SCHEMA_MESSAGES.invalidRequest,
     );
   }
-  const op = parsed.data as TxOp;
+  const op = parsed.data;
 
   const stored = await storedResult(tx, op.opId);
   if (stored) return stored;
@@ -193,7 +197,7 @@ async function runOne(
   try {
     // The op's savepoint: its write and its ledger row stand or fall together.
     await tx.transaction(async (sp) => {
-      await write(sp, op, today);
+      await write(sp, op, applied);
       await sp.insert(syncOps).values({ opId: op.opId, result: ok });
     });
     return ok;
@@ -210,6 +214,8 @@ export async function runSync(
   ops: readonly SyncOpInput[],
   opts: {
     today: IsoDate;
+    /** The server's clock (a check-in's `doneAt`); now by default. */
+    now?: Date;
     /** How long a batch waits for the one before it (tests shorten it). */
     lockTimeoutMs?: number;
   },
@@ -226,9 +232,10 @@ export async function runSync(
 async function applyBatch(
   db: Db,
   ops: readonly SyncOpInput[],
-  opts: { today: IsoDate; lockTimeoutMs?: number },
+  opts: { today: IsoDate; now?: Date; lockTimeoutMs?: number },
 ): Promise<SyncResponse> {
   if (ops.length === 0) return { results: [] };
+  const applied: Applied = { today: opts.today, now: opts.now ?? new Date() };
   const lockTimeoutMs = opts.lockTimeoutMs ?? SYNC_LOCK_TIMEOUT_MS;
   return db.transaction(async (tx) => {
     // A resend waits for the batch before it, but not forever: past the bound
@@ -246,7 +253,7 @@ async function applyBatch(
       sql`select set_config('lock_timeout', ${previous?.value ?? "0"}, true)`,
     );
     const results: SyncResult[] = [];
-    for (const op of ops) results.push(await runOne(tx, op, opts.today));
+    for (const op of ops) results.push(await runOne(tx, op, applied));
     return { results };
   });
 }

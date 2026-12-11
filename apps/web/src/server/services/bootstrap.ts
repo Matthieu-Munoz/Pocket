@@ -25,6 +25,8 @@ import {
   withAccountBalances,
   withPotBalances,
 } from "./balances";
+import { recentCheckIns } from "./checkin";
+import { closedMonthEditsOf } from "./closed-month-edits";
 import { ensureSettings, listRules } from "./settings";
 import { listTags } from "./tags";
 import {
@@ -168,10 +170,10 @@ async function readBundle(
           .from(carriedEntries)
           .orderBy(carriedEntries.intoMonth, carriedEntries.createdAt),
         closes: await tx.select().from(monthCloses).orderBy(monthCloses.month),
-        // Phase 6, lane api-habits: the last eight weeks' check-ins and the
-        // closed months' edit log. Empty until it lands (Phase 6 plan, K1).
-        checkIns: [],
-        closedMonthEdits: [],
+        // Phase 6: the last eight weeks' check-ins and the cached months'
+        // edit log (_Ajoutée après clôture_).
+        checkIns: await recentCheckIns(tx, opts.today),
+        closedMonthEdits: await closedMonthEditsOf(tx, months),
       };
     },
     { isolationLevel: "repeatable read", accessMode: "read write" },

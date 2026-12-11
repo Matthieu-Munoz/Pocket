@@ -198,6 +198,24 @@ export async function transactionsDatedSince(
 }
 
 /**
+ * Every transaction dated from `from` to `to`, soft-deleted ones included,
+ * newest first: the check-in's week and the next (Phase 6), whatever month
+ * they count for.
+ */
+export async function transactionsDatedBetween(
+  db: DbOrTx,
+  from: IsoDate,
+  to: IsoDate,
+): Promise<Transaction[]> {
+  const rows = await db
+    .select()
+    .from(transactions)
+    .where(sql`${transactions.date} between ${from} and ${to}`)
+    .orderBy(...NEWEST_FIRST);
+  return withTags(db, rows);
+}
+
+/**
  * Every live row on a line with `instalment_count` set, from any month, newest
  * first: `instalmentProgress` counts the line's payments from its first month,
  * which may be older than the phone's 13 cached months (Outcome of wave 4a).
