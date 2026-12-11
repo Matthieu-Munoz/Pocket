@@ -6,7 +6,7 @@
 // fills its cell; the cell is its touch target.
 import { corner, size, space, type } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { Icon } from "../system/Icon";
+import { Icon, type SymbolName } from "../system/Icon";
 import { PressBase } from "../system/PressBase";
 import { useTheme } from "../theme";
 import { ADD_COPY } from "./copy";
@@ -30,8 +30,13 @@ const SPOKEN: Partial<Record<KeypadKey, string>> = {
 export type KeypadProps = {
   onKey: (key: KeypadKey) => void;
   onSave: () => void;
-  /** _Enregistrer_, or _Enregistrer les modifications_ in edit mode. */
+  /**
+   * The tall key's spoken label: _Suivant_ (screen 1 of quick add),
+   * _Enregistrer_ when it saves from screen 1 (`?line=`, `?pot=`).
+   */
   saveLabel: string;
+  /** Its icon: `arrow_forward` for _Suivant_, `check` when it saves. */
+  saveIcon?: SymbolName;
   /**
    * While saving the save key holds down on its base. Its check would fill
    * (FILL 1), but expo-symbols has no fill axis on Android and `check` has
@@ -45,6 +50,7 @@ export function Keypad({
   onKey,
   onSave,
   saveLabel,
+  saveIcon = "check",
   saving = false,
   bottomInset,
 }: KeypadProps) {
@@ -147,7 +153,7 @@ export function Keypad({
             ]}
             testID="key-save"
           >
-            <Icon name="check" color={theme.colors.onPrimary} />
+            <Icon name={saveIcon} color={theme.colors.onPrimary} />
           </PressBase>
         </View>
       </View>

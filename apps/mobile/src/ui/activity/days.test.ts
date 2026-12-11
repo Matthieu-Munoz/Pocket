@@ -333,16 +333,65 @@ describe("rowText", () => {
       expect(r.spoken).toBe(today.spoken);
     });
 
-    it("with a line: the line's row, its name as the secondary when there is no description", () => {
-      const r = named({ lineId: ids.lines.animaux });
-      expect(r.primary).toBe("Animaux");
-      expect(r.lines.map(joinParts)).toEqual(["Pharmacie"]);
-      expect(r.avatar).toMatchObject({ kind: "group" });
+    it("with a line: its name titles the row, the line leads the second line, its emoji in the group's circle (quick add)", () => {
+      const r = named({
+        lineId: ids.lines.courses,
+        accountId: ids.accounts.carteTitresRestaurant,
+        name: "Carrefour",
+        emoji: "🛒",
+      });
+      expect(r.primary).toBe("Carrefour");
+      expect(r.lines.map(joinParts)).toEqual(["Courses"]);
+      expect(r.avatar).toMatchObject({ kind: "group", emoji: "🛒" });
+      expect(r.avatar).toMatchObject({
+        group: { id: ids.groups.courses },
+      });
       const described = named({
         lineId: ids.lines.animaux,
         description: "Vermifuge",
       });
-      expect(described.lines.map(joinParts)).toEqual(["Vermifuge"]);
+      expect(described.primary).toBe("Pharmacie");
+      expect(described.lines.map(joinParts)).toEqual(["Animaux, Vermifuge"]);
+    });
+
+    it("with a line: the account on a third line only when it isn't the line's default", () => {
+      const r = named({ lineId: ids.lines.animaux });
+      expect(r.lines.map(joinParts)).toEqual(["Animaux"]);
+      const elsewhere = named({
+        lineId: ids.lines.courses,
+        accountId: ids.accounts.compteCourant,
+        name: "Carrefour",
+      });
+      expect(elsewhere.lines.map(joinParts)).toEqual([
+        "Courses",
+        "Compte courant",
+      ]);
+    });
+
+    it("with a line and no emoji: the group's icon", () => {
+      const r = named({ lineId: ids.lines.animaux, emoji: null });
+      expect(r.avatar).toMatchObject({ kind: "group", emoji: null });
+    });
+
+    it("an old row (a line, a description, no name) is unchanged", () => {
+      const r = row(T.croquettes);
+      expect(r.primary).toBe("Animaux");
+      expect(r.lines.map(joinParts)).toEqual(["Croquettes"]);
+      expect(r.avatar).toMatchObject({ kind: "group", emoji: null });
+      expect(r.spoken).toBe(rowText(byId(T.croquettes), ctx).spoken);
+    });
+
+    it("a named refund on a line: the line, then remboursement", () => {
+      const r = named({ lineId: ids.lines.animaux, type: "refund" });
+      expect(r.primary).toBe("Pharmacie");
+      expect(r.lines.map(joinParts)).toEqual(["Animaux, remboursement"]);
+    });
+
+    it("a named income with no line: Hors plan under its name (names on income, K1)", () => {
+      const r = named({ type: "income", name: "Vinted", emoji: "👕" });
+      expect(r.primary).toBe("Vinted");
+      expect(r.lines.map(joinParts)).toEqual(["Hors plan"]);
+      expect(r.avatar).toEqual({ kind: "unplanned", emoji: "👕" });
     });
 
     it("its line deleted: hors plan again under its own name", () => {
@@ -367,8 +416,16 @@ describe("rowText", () => {
         "Pharmacie, 7 euros 40, hors plan, carte titres-restaurant, hier.",
       );
       expect(named({ lineId: ids.lines.animaux }).spoken).toBe(
-        "Animaux, 7 euros 40, Pharmacie, compte courant, hier.",
+        "Pharmacie, 7 euros 40, Animaux, hier.",
       );
+      expect(
+        named({
+          lineId: ids.lines.courses,
+          accountId: ids.accounts.compteCourant,
+          name: "Carrefour",
+          description: "Pour Léa",
+        }).spoken,
+      ).toBe("Carrefour, 7 euros 40, Courses, Pour Léa, compte courant, hier.");
     });
   });
 

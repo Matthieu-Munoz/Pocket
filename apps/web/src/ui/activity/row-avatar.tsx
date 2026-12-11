@@ -1,3 +1,4 @@
+import { Emoji } from "@/ui/emoji/emoji";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -20,9 +21,11 @@ const NEUTRAL: Record<"transfer" | "adjustment" | "beforePocket", IconName> = {
 };
 
 /**
- * A transaction's avatar (pocket-components § Avatars): its line's group,
- * the dashed unplanned circle (holding an expense's own emoji, if any), or the neutral transfer, adjustment and
- * before-Pocket marks. Decorative: the row's label names it.
+ * A transaction's avatar (pocket-components § Avatars): its line's group
+ * (a named operation's emoji in place of the group's icon), the dashed
+ * unplanned circle (holding the operation's own emoji, if any), or the
+ * neutral transfer, adjustment and before-Pocket marks. Emojis are Fluent
+ * images sized like the icon. Decorative: the row's label names it.
  */
 export function RowAvatarView({
   avatar,
@@ -33,7 +36,14 @@ export function RowAvatarView({
 }) {
   const { box, icon } = SIZES[size];
   if (avatar.kind === "group") {
-    return <GroupAvatar color={avatar.color} icon={avatar.icon} size={size} />;
+    return (
+      <GroupAvatar
+        color={avatar.color}
+        icon={avatar.icon}
+        emoji={avatar.emoji}
+        size={size}
+      />
+    );
   }
   const base = cx(
     "inline-flex shrink-0 items-center justify-center rounded-full text-on-surface-variant",
@@ -49,14 +59,9 @@ export function RowAvatarView({
         )}
       >
         {avatar.emoji ? (
-          // The owner's emoji, text sized like the icon (pocket-components
+          // The owner's emoji, sized like the icon (pocket-components
           // § Avatars, the one exception to "no emoji in an avatar").
-          <span
-            className="leading-none"
-            style={{ fontSize: `${icon / 16}rem` }}
-          >
-            {avatar.emoji}
-          </span>
+          <Emoji emoji={avatar.emoji} size={icon} />
         ) : (
           <Icon name="more_horiz" size={icon} />
         )}

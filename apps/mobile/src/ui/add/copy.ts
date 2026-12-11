@@ -1,7 +1,13 @@
 // Add's words, from docs/design/09-content.md (§ Copy library, § Flow copy:
 // Add and transactions, § Screen copy: Add), written with French
 // typography (R1): U+00A0 before `:` and `€`, U+202F inside « » and before ?.
-import { type MonthKey, monthName, parseMonthKey } from "@pocket/shared";
+import {
+  type MonthKey,
+  monthName,
+  NARROW_NBSP,
+  NBSP,
+  parseMonthKey,
+} from "@pocket/shared";
 
 export const ADD_COPY = {
   // § Navigation and titles / § Flow copy: content descriptions
@@ -46,18 +52,43 @@ export const ADD_COPY = {
   lineCount: (n: number) => `${n} ligne${n > 1 ? "s" : ""}`,
   selected: "sélectionnée",
   dueToday: "à valider aujourd’hui",
-  // Name and emoji of an expense with no line (§ Screen copy: Add)
-  name: "Nom",
-  namePlaceholder: "Ajouter un nom",
-  chooseEmoji: "Choisir un émoji",
+  // Quick add, screen 1 and screen 2 (§ Screen copy: Add)
+  next: "Suivant",
+  back: "Retour",
+  what: `C’était quoi${NARROW_NBSP}?`,
+  create: (name: string) => `Créer «${NARROW_NBSP}${name}${NARROW_NBSP}»`,
+  lineButton: "Ligne…",
+  noName: "Sans nom, hors plan",
+  /** A row's trailing text: what's left on its line (_reste 13 €_). */
+  left: (amount: string) => `reste ${amount}`,
+  /** Spoken over its plan: _20 euros de dépassement_. */
+  over: (amount: string) => `${amount} de dépassement`,
+  /** The spoken action ending a screen 2 row (a tap saves). */
+  rowSave: "enregistrer",
+  // The snackbar after a save from screen 2: where the money went.
+  savedLeft: (line: string, amount: string) =>
+    `${line}${NBSP}: reste ${amount}`,
+  savedOver: (line: string, amount: string) =>
+    `${line}${NBSP}: ${amount} de dépassement`,
+  /** A due line confirmed by the save: _Électricité validée : 71,20 €_ (09-content § Snackbars). */
+  savedDue: (line: string, amount: string) =>
+    `${line} validée${NBSP}: ${amount}`,
+  /** _Boulangerie enregistrée_ (expense, refund) / _Vinted enregistré_ (income). */
+  savedName: (name: string, income: boolean) =>
+    `${name} enregistré${income ? "" : "e"}`,
+  // Emoji (§ Screen copy: Add)
   changeEmoji: "Changer l’émoji",
   emojiTitle: "Émoji",
   noEmoji: "Aucun émoji",
+  emojiSearch: "Rechercher un émoji",
+  emojiRecent: "Récents",
+  emojiNoneFor: (query: string) => `Aucun émoji pour « ${query} »`,
   // Entry options
   account: "Compte",
   date: "Date",
-  description: "Description",
-  descriptionPlaceholder: "Ajouter une description",
+  /** The description, named _Note_ in Add (quick add § Screen 2). */
+  description: "Note",
+  descriptionPlaceholder: "Ajouter une note",
   tags: "Étiquettes",
   tagPlaceholder: "Ajouter une étiquette",
   moreOptions: "Plus d’options",

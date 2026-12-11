@@ -1,11 +1,13 @@
 // A transaction row's 40dp avatar (pocket-components § Avatars): the line's
 // group circle, the dashed unplanned circle (1.5dp `pocket.pencilLine`, dash 4, gap
-// 3) holding `more_horiz` or the expense's own emoji (text sized like the
-// icon), or a neutral circle for a transfer, an adjustment or the
-// before-Pocket total. Decorative: the row's label says what it is.
+// 3) holding `more_horiz`, or a neutral circle for a transfer, an adjustment
+// or the before-Pocket total. A named operation's own emoji takes the icon's
+// place in either circle (its Fluent image, sized like the icon; quick add).
+// Decorative: the row's label says what it is.
 import { corner, size } from "@pocket/tokens";
-import { StyleSheet, Text, View } from "react-native";
+import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
+import { Emoji } from "../emoji/Emoji";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { Icon, type SymbolName } from "../system/Icon";
 import { useTheme } from "../theme";
@@ -27,7 +29,7 @@ export function ActivityAvatar({ avatar }: { avatar: RowAvatar }) {
   const theme = useTheme();
   const { colors, pocket } = theme;
   if (avatar.kind === "group")
-    return <GroupAvatar group={avatar.group} size="row" />;
+    return <GroupAvatar group={avatar.group} size="row" emoji={avatar.emoji} />;
   const box = {
     width: size.avatar,
     height: size.avatar,
@@ -59,9 +61,7 @@ export function ActivityAvatar({ avatar }: { avatar: RowAvatar }) {
           />
         </Svg>
         {avatar.emoji ? (
-          <Text allowFontScaling={false} style={styles.emoji}>
-            {avatar.emoji}
-          </Text>
+          <Emoji emoji={avatar.emoji} size={size.icon} />
         ) : (
           <Icon name="more_horiz" color={colors.onSurfaceVariant} />
         )}
@@ -78,14 +78,3 @@ export function ActivityAvatar({ avatar }: { avatar: RowAvatar }) {
     </View>
   );
 }
-
-// The emoji fills the icon's 24dp box at any font scale: the avatar doesn't
-// grow with the text.
-const styles = StyleSheet.create({
-  emoji: {
-    fontSize: size.icon - 4,
-    lineHeight: size.icon,
-    textAlign: "center",
-    includeFontPadding: false,
-  },
-});

@@ -10,6 +10,7 @@ import type {
   MonthKey,
   Transaction,
 } from "@pocket/shared";
+import { monthlyTotals } from "@pocket/shared";
 import {
   exampleWorld as W,
   exampleIds as X,
@@ -200,5 +201,47 @@ describe("closedGroups: the hors plan after a late change", () => {
     });
     const result = closedGroups(stored, quiet([old], 3000 as Cents));
     expect(result.unplanned).toBe(51205 - 3000);
+  });
+});
+
+describe("reports 1 and 2 agree on novembre (wave 5d)", () => {
+  const income = lateRow("0000e2e0-0000-4000-8000-0000000000f2", {
+    type: "income",
+    amount: 10000,
+  });
+  const refund = lateRow("0000e2e0-0000-4000-8000-0000000000f4", {
+    type: "refund",
+    amount: 500,
+  });
+  const courses = lateRow("0000e2e0-0000-4000-8000-0000000000f5", {
+    type: "expense",
+    amount: 2000,
+    lineId: L.courses as Id,
+  });
+  const removed = lateRow("0000e2e0-0000-4000-8000-0000000000f6", {
+    type: "expense",
+    amount: 3000,
+    createdAt: "2026-11-20T10:00:00.000Z",
+    deletedAt: "2026-12-09T10:00:00.000Z",
+  });
+  it.each([
+    ["the seed (the late 12 €)", input],
+    ["a late income", quiet([income], 10000 as Cents)],
+    ["a late refund", quiet([refund], 500 as Cents)],
+    ["a late expense on Courses", quiet([courses], -2000 as Cents)],
+    ["a row deleted after the close", quiet([removed], 3000 as Cents)],
+    [
+      "all of them, and an edit the rows don't explain (−7 €)",
+      quiet(
+        [income, refund, courses, removed],
+        (10000 + 500 - 2000 + 3000 - 700) as Cents,
+      ),
+    ],
+  ])("%s: groups + hors plan = report 1's Dépenses", (_name, ctx) => {
+    const report2 = closedGroups(stored, ctx);
+    const report1 = monthlyTotals(ctx, NOV, NOV)[0];
+    expect(
+      report2.unplanned + report2.groups.reduce((a, g) => a + g.amount, 0),
+    ).toBe(report1?.spending);
   });
 });

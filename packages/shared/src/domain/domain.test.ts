@@ -447,7 +447,7 @@ describe("owner round contracts (Task K1)", () => {
     ).toBe(true);
   });
 
-  it("only an expense or a refund has a name or an emoji", () => {
+  it("an expense, a refund or an income has a name or an emoji (quick add)", () => {
     expect(
       transactionUpsertSchema.safeParse({
         ...pharmacie(),
@@ -457,10 +457,17 @@ describe("owner round contracts (Task K1)", () => {
       }).success,
     ).toBe(true);
     expect(
+      transactionUpsertSchema.safeParse({
+        ...salaireBody(),
+        name: "Vinted",
+        emoji: "👕",
+      }).success,
+    ).toBe(true);
+    expect(
       paths(
         transactionUpsertSchema.safeParse({
-          ...salaireBody(),
-          name: "Salaire",
+          ...transferBody(),
+          name: "Voyage",
           emoji: "💊",
         }),
       ),
@@ -476,6 +483,13 @@ describe("owner round contracts (Task K1)", () => {
     expect([body.name, body.emoji]).toEqual([null, null]);
   });
 });
+
+const transferBody = () => {
+  const t = W.transactions.find((x) => x.id === X.transactions.virementVoyage);
+  if (!t) throw new Error("no Virement Voyage");
+  const { clientOpId: _, ...body } = t;
+  return body;
+};
 
 const salaireBody = () => {
   const t = W.transactions.find((x) => x.id === X.transactions.salaire);

@@ -1,0 +1,233 @@
+"use client";
+
+import { NARROW_NBSP } from "@pocket/shared";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type Ref,
+  useState,
+} from "react";
+import { RowAvatarView } from "@/ui/activity/row-avatar";
+import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
+import { SearchField } from "@/ui/system/search-field";
+import { EmojiPicker } from "./emoji-picker";
+import { nextActive, type WhatRow } from "./what-rows";
+
+/** 09-content § Add: screen 2's title and its search field. */
+export const WHAT_LABEL = `C’était quoi${NARROW_NBSP}?`;
+
+/**
+ * Wraps an async action so a second call while the first is in flight does
+ * nothing: a double tap on a row, or a tap while Enter fires, saves once
+ * (quick add, Review focus 3).
+ */
+export function oneAtATime<A extends unknown[]>(
+  action: (...args: A) => Promise<void>,
+): (...args: A) => Promise<void> {
+  let busy = false;
+  return async (...args: A) => {
+    if (busy) return;
+    busy = true;
+    try {
+      await action(...args);
+    } finally {
+      busy = false;
+    }
+  };
+}
+
+/**
+ * _C’était quoi ?_ (add.md § Screen 2, § Web layout): the search, a
+ * combobox whose listbox holds the rows; ↑/↓ move the highlight
+ * (`aria-activedescendant`), Enter picks it, a click picks a row. A pick
+ * saves (new operations) or selects (`selectedKey`, edit mode): the caller
+ * decides. Rows with a name carry the emoji button (the web's long-press),
+ * _Créer « … »_ also _Ligne…_; these sit in a column beside the listbox,
+ * which holds options only. _Toutes les lignes_ follows.
+ */
+export function WhatList({
+  id,
+  rows,
+  query,
+  onQuery,
+  active,
+  onActive,
+  selectedKey,
+  onPick,
+  onEmoji,
+  recentEmojis = [],
+  onLine,
+  onAllLines,
+  showAllLines,
+  disabled = false,
+  inputRef,
+}: {
+  id: string;
+  rows: readonly WhatRow[];
+  query: string;
+  onQuery: (query: string) => void;
+  /** The highlighted row's index. */
+  active: number;
+  onActive: (index: number) => void;
+  /** Edit mode: the row chosen; null when a pick saves. */
+  selectedKey: string | null;
+  onPick: (row: WhatRow) => void;
+  onEmoji: (row: WhatRow, emoji: string | null) => void;
+  /** The emoji picker's _Récents_, newest first. */
+  recentEmojis?: readonly string[];
+  /** _Ligne…_ on _Créer « … »_. */
+  onLine: (row: WhatRow) => void;
+  onAllLines: () => void;
+  showAllLines: boolean;
+  /** Saving, or offline: nothing can be picked. */
+  disabled?: boolean;
+  inputRef?: Ref<HTMLInputElement | null>;
+}) {
+  // The highlight shows while the search has focus (where Enter picks it).
+  const [focused, setFocused] = useState(false);
+  const listId = `${id}-list`;
+  const rowId = (i: number) => `${id}-row-${i}`;
+  const at = Math.min(Math.max(active, 0), rows.length - 1);
+  const pick = (row: WhatRow | undefined) => {
+    if (row && !disabled) onPick(row);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      pick(rows[at]);
+      return;
+    }
+    const next = nextActive(event.key, at, rows.length);
+    if (next === null) return;
+    event.preventDefault();
+    onActive(next);
+    document.getElementById(rowId(next))?.scrollIntoView({ block: "nearest" });
+  };
+
+  // Two columns on shared rows (subgrid): the options, and their buttons.
+  const span = { gridRow: `1 / span ${rows.length}` } as CSSProperties;
+
+  return (
+    <div className="flex flex-col gap-2">
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: only listens for the field's focus */}
+      <div onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
+        <SearchField
+          label={WHAT_LABEL}
+          value={query}
+          onChange={onQuery}
+          onClear={() => onQuery("")}
+          combobox={{ listId, activeId: rows.length > 0 ? rowId(at) : null }}
+          onKeyDown={onKeyDown}
+          inputRef={inputRef}
+        />
+      </div>
+      <div
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-stretch"
+        style={{ gridTemplateRows: `repeat(${rows.length}, auto)` }}
+      >
+        <div
+          id={listId}
+          role="listbox"
+          aria-label={WHAT_LABEL}
+          className="col-start-1 grid grid-rows-subgrid"
+          style={span}
+        >
+          {rows.map((row, i) => {
+            const selected =
+              selectedKey === null ? i === at : row.key === selectedKey;
+            return (
+              // biome-ignore lint/a11y/useKeyWithClickEvents: keys are the search field's (aria-activedescendant, APG combobox)
+              // biome-ignore lint/a11y/useFocusableInteractive: the field holds focus; options are aria-activedescendant targets
+              <div
+                key={row.key}
+                id={rowId(i)}
+                role="option"
+                aria-selected={selected}
+                aria-disabled={disabled || undefined}
+                data-active={(focused && i === at) || undefined}
+                onClick={() => pick(row)}
+                className={cx(
+                  "state-layer flex min-h-14 cursor-pointer items-center gap-3 rounded-medium px-2 py-1 text-start",
+                  "data-active:before:opacity-(--state-layer-focus)",
+                  selectedKey !== null &&
+                    selected &&
+                    "bg-secondary-container text-on-secondary-container",
+                  disabled && "cursor-default opacity-38",
+                )}
+              >
+                {/* Seen once, said once: the visible parts are hidden from
+                    the tree and the row's sentence is read instead. */}
+                <span aria-hidden className="contents">
+                  <RowAvatarView avatar={row.avatar} size="row" />
+                </span>
+                <span aria-hidden className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-body-large text-on-surface">
+                    {row.title}
+                  </span>
+                  {row.subtitle ? (
+                    <span className="truncate text-body-medium text-on-surface-variant">
+                      {row.subtitle}
+                    </span>
+                  ) : null}
+                </span>
+                {row.trailing ? (
+                  <span
+                    aria-hidden
+                    className={cx(
+                      "shrink-0 text-body-medium tabular",
+                      row.trailing.pencil
+                        ? "num-pencil text-pencil"
+                        : "text-on-surface-variant",
+                    )}
+                  >
+                    {row.trailing.text}
+                  </span>
+                ) : null}
+                <span className="sr-only">{row.spoken}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="col-start-2 grid grid-rows-subgrid" style={span}>
+          {rows.map((row) => (
+            <div key={row.key} className="flex items-center gap-1 ps-1">
+              {row.key === "create" ? (
+                <Button
+                  variant="text"
+                  disabled={disabled}
+                  aria-haspopup="dialog"
+                  onClick={() => onLine(row)}
+                >
+                  Ligne…
+                </Button>
+              ) : null}
+              {row.named ? (
+                <EmojiPicker
+                  value={row.emoji}
+                  recent={recentEmojis}
+                  disabled={disabled}
+                  onChange={(emoji) => onEmoji(row, emoji)}
+                />
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </div>
+      {showAllLines ? (
+        <Button
+          variant="text"
+          icon="expand_more"
+          aria-haspopup="dialog"
+          disabled={disabled}
+          className="-ms-3 self-start"
+          onClick={onAllLines}
+        >
+          Toutes les lignes
+        </Button>
+      ) : null}
+    </div>
+  );
+}

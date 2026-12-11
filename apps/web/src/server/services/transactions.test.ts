@@ -555,6 +555,39 @@ describe("an expense's name and emoji (owner round, Task A2)", () => {
     });
   });
 
+  it("an expense on a line and an income carry a name too (quick add)", async () => {
+    const onLine = await put(
+      newId(),
+      body({
+        lineId: L.courses,
+        description: null,
+        name: "Carrefour",
+        emoji: "🛒",
+      }),
+    );
+    expect(onLine.transaction).toMatchObject({
+      lineId: L.courses,
+      name: "Carrefour",
+      emoji: "🛒",
+    });
+    const income = await put(
+      newId(),
+      body({
+        type: "income",
+        amount: 2500,
+        lineId: null,
+        description: null,
+        name: "Vinted",
+        emoji: "👕",
+      }),
+    );
+    expect(income.transaction).toMatchObject({
+      type: "income",
+      name: "Vinted",
+      emoji: "👕",
+    });
+  });
+
   it("an upsert that omits both keys (a phone from before the round) stores null", async () => {
     const id = newId();
     await put(id, pharmacie());
