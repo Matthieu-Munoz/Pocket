@@ -6,6 +6,7 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   activityHref,
+  addedAfterClose,
   chipLabel,
   EMPTY_QUERY,
   filterCount,
@@ -53,6 +54,7 @@ describe("parseActivityQuery", () => {
       accounts: [A.compteCourant],
       pots: [P.voyage],
       types: ["expense", "beforePocket"],
+      afterClose: false,
       tx: TX.croquettes,
     });
   });
@@ -269,5 +271,51 @@ describe("noResults (patterns § No results)", () => {
       title: "Aucune opération pour « vétérinaire »",
       action: "Effacer les filtres",
     });
+  });
+});
+
+// Wave 5d, decision 1: _Modifié après clôture_ opens Activity on the closed
+// month's operations added or edited after its close.
+describe("Ajoutée après clôture", () => {
+  const nov = "2026-11" as MonthKey;
+  it("reads and writes afterClose=1 with the month", () => {
+    const q = parseActivityQuery({ month: "2026-11", afterClose: "1" });
+    expect(q.afterClose).toBe(true);
+    expect(q.month).toBe(nov);
+    expect(activityHref(q)).toBe("/activity?month=2026-11&afterClose=1");
+    expect(parseActivityQuery({ afterClose: "yes" }).afterClose).toBe(false);
+  });
+
+  it("is a filter: a chip, the summary row, cleared with the others", () => {
+    const q = { ...EMPTY_QUERY, month: nov, afterClose: true };
+    expect(isSearching(q)).toBe(true);
+    expect(filterCount(q)).toBe(1);
+    expect(withoutFilters(q).afterClose).toBe(false);
+    expect(noResults(q).title).toBe("Aucune opération avec ces filtres");
+  });
+
+  it("keeps the rows created or edited after the close, live ones only", () => {
+    const closedAt = "2026-12-05T09:00:00.000Z";
+    const row = (
+      id: string,
+      createdAt: string,
+      updatedAt: string,
+      deletedAt: string | null = null,
+    ) => ({ id, createdAt, updatedAt, deletedAt });
+    const rows = [
+      row("before", "2026-11-20T10:00:00.000Z", "2026-11-20T10:00:00.000Z"),
+      row("added", "2026-12-08T20:14:00.000Z", "2026-12-08T20:14:00.000Z"),
+      row("edited", "2026-11-20T10:00:00.000Z", "2026-12-06T08:00:00.000Z"),
+      row(
+        "deleted",
+        "2026-11-20T10:00:00.000Z",
+        "2026-12-07T08:00:00.000Z",
+        "2026-12-07T08:00:00.000Z",
+      ),
+    ];
+    expect(addedAfterClose(rows, closedAt).map((r) => r.id)).toEqual([
+      "added",
+      "edited",
+    ]);
   });
 });

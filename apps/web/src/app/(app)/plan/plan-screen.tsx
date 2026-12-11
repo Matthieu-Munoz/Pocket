@@ -2,6 +2,7 @@
 
 import {
   type AccountWithBalance,
+  type Cents,
   type Group,
   type Id,
   type IsoDate,
@@ -89,6 +90,8 @@ export type PlanScreenProps = {
   rules: MonthStartRule[];
   /** Closed months, for the month heading's `task_alt` and the month list. */
   closedMonths: readonly MonthKey[];
+  /** The shown closed month's _Modifié après clôture_, null when none. */
+  lateChange?: Cents | null;
   view: PlanView;
   showNotStarted: boolean;
   archivedView: boolean;
@@ -878,6 +881,7 @@ export function PlanScreen(props: PlanScreenProps) {
           overrides={props.overrides}
           month={month}
           current={current}
+          closedMonths={props.closedMonths}
         />
       </LineEditor>
     );
@@ -923,6 +927,7 @@ export function PlanScreen(props: PlanScreenProps) {
             max: props.max,
             closed: props.closedMonths.includes(month),
             closedMonths: props.closedMonths,
+            lateChange: props.lateChange ?? null,
             hrefFor: (m) => {
               const query = new URLSearchParams();
               if (m !== current) query.set("month", m);

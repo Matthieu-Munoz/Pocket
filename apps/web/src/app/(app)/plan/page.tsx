@@ -44,18 +44,23 @@ async function PlanContent({
   const showNotStarted = one(params.all) === "1";
   const archivedView = one(params.archived) === "1";
 
-  const ctx = planContext({
-    rules: data.rules,
-    groups: [...data.groups, ...data.archivedGroups],
-    lines: [...data.lines, ...data.archivedLines],
-    overrides: data.overrides,
-  });
+  const closed = await loadPlanClose(data, month);
+  const ctx = {
+    ...planContext({
+      rules: data.rules,
+      groups: [...data.groups, ...data.archivedGroups],
+      lines: [...data.lines, ...data.archivedLines],
+      overrides: data.overrides,
+    }),
+    // A closed month's rollover rows say what they carried in.
+    carried: closed?.carried ?? [],
+  };
   const view = buildPlanView({
     month,
     current: data.current,
     ctx,
     showNotStarted,
-    close: await loadPlanClose(data, month),
+    close: closed?.close ?? null,
   });
 
   let selection: PlanSelection = null;
@@ -89,6 +94,7 @@ async function PlanContent({
       max={data.max}
       rules={data.rules}
       closedMonths={data.closedMonths}
+      lateChange={data.lateChanges[month] ?? null}
       view={view}
       showNotStarted={showNotStarted}
       archivedView={archivedView}

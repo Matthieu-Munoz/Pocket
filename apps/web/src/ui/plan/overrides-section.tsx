@@ -28,19 +28,23 @@ import { overrideMonthOptions } from "./line-form";
 
 /**
  * _Montants différents_ (plan.md § Month overrides): every override of the
- * line, oldest first, each removable with undo; _Changer pour un mois_ opens
- * the sheet (month, amount; a weekly line asks for an extra, any sign).
+ * line, oldest first, each removable with undo; one in a closed month is
+ * read-only and says _Clôturé_. _Changer pour un mois_ opens the sheet
+ * (month, amount; a weekly line asks for an extra, any sign).
  */
 export function OverridesSection({
   line,
   overrides,
   month,
   current,
+  closedMonths = [],
 }: {
   line: Line;
   overrides: LineOverride[];
   month: MonthKey;
   current: MonthKey;
+  /** Closed months: their overrides can't change. */
+  closedMonths?: readonly MonthKey[];
 }) {
   const router = useRouter();
   const snackbar = useSnackbar();
@@ -96,13 +100,19 @@ export function OverridesSection({
                 style="pencil"
                 sign={line.frequency === "weekly" ? "ledger" : "negativeOnly"}
               />
-              <IconButton
-                icon="delete"
-                label="Supprimer"
-                // A write: off while offline, like _Changer pour un mois_.
-                disabled={!online}
-                onClick={() => void remove(o)}
-              />
+              {closedMonths.includes(o.month) ? (
+                <span className="flex min-h-12 min-w-12 items-center justify-end pe-1 text-label-medium text-on-surface-variant">
+                  Clôturé
+                </span>
+              ) : (
+                <IconButton
+                  icon="delete"
+                  label="Supprimer"
+                  // A write: off while offline, like _Changer pour un mois_.
+                  disabled={!online}
+                  onClick={() => void remove(o)}
+                />
+              )}
             </li>
           ))}
         </ul>

@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   emptyLineForm,
   formChanged,
+  formWithFrequency,
   type LineForm,
   lineBody,
   lineFormFromLine,
@@ -302,5 +303,28 @@ describe("month pickers don't depend on the day they open (review: E2E run date)
     expect(values(targetMonthOptions("2027-09" as MonthKey, null))[0]).toBe(
       "2027-09",
     );
+  });
+});
+
+// Wave 5d (plan-week nit): the day doesn't outlive the weekly frequency.
+describe("formWithFrequency", () => {
+  const weekly: LineForm = {
+    ...emptyLineForm({
+      groupId: G.logement,
+      kind: "spending",
+      startMonth: DEC,
+    }),
+    frequency: "weekly",
+    weekDay: 3,
+  };
+  it("clears the day when leaving weekly", () => {
+    const monthly = formWithFrequency(weekly, "monthly");
+    expect(monthly.frequency).toBe("monthly");
+    expect(monthly.weekDay).toBeNull();
+    // Back to weekly: Pas de jour fixe, nothing remembered.
+    expect(formWithFrequency(monthly, "weekly").weekDay).toBeNull();
+  });
+  it("keeps the day while weekly stays", () => {
+    expect(formWithFrequency(weekly, "weekly").weekDay).toBe(3);
   });
 });

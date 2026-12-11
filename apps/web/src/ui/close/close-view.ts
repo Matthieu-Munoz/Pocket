@@ -31,6 +31,7 @@ import {
   snapshotPlanned,
 } from "@pocket/shared";
 import { PENDING_HREF } from "@/ui/activity/detail";
+import { afterCloseHref } from "@/ui/activity/query";
 import { lineActivityHref, unplannedActivityHref } from "@/ui/home/home-view";
 import {
   CLOSE_TEXT,
@@ -51,7 +52,7 @@ export function closeHref(month: MonthKey): string {
  * closed month's operations added or edited after its close.
  */
 export function lateChangeHref(month: MonthKey): string {
-  return `/activity?month=${month}&afterClose=1`;
+  return afterCloseHref(month);
 }
 
 /**

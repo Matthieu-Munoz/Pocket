@@ -46,6 +46,7 @@ import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import {
   defaultAutomatic,
   formChanged,
+  formWithFrequency,
   type LineErrors,
   type LineField,
   type LineForm,
@@ -425,9 +426,15 @@ export function LineEditor({
           label="Fréquence"
           options={FREQUENCY_OPTIONS}
           value={form.frequency}
+          readOnly={saving}
           errorText={errors.frequency}
           onChange={(event) =>
-            update({ frequency: event.target.value as LineForm["frequency"] })
+            update(
+              formWithFrequency(
+                form,
+                event.target.value as LineForm["frequency"],
+              ),
+            )
           }
         />
 
@@ -437,6 +444,7 @@ export function LineEditor({
             label="Jour"
             options={WEEK_DAY_SELECT_OPTIONS}
             value={form.weekDay === null ? "" : String(form.weekDay)}
+            readOnly={saving}
             errorText={errors.weekDay}
             onChange={(event) =>
               update({

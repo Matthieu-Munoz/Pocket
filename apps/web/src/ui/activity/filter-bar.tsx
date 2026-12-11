@@ -2,6 +2,7 @@
 
 import {
   type Account,
+  CLOSE_COPY,
   formatRange,
   type Group,
   type Id,
@@ -97,7 +98,8 @@ export function FilterBar({
     clear: Partial<ActivityQuery>;
     disabled?: boolean;
   }[] = [
-    ...(isSearching(query)
+    // _Ajoutée après clôture_ fixes the month: no _Période_ beside it.
+    ...(isSearching(query) && !query.afterClose
       ? [
           {
             filter: "period" as const,
@@ -256,6 +258,17 @@ export function FilterBar({
 
   return (
     <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 py-2 medium:-mx-0 medium:px-0">
+      {query.afterClose ? (
+        // Opened from _Modifié après clôture_ (wave 5d, decision 1): set,
+        // with nothing to pick; pressing it or its `close` clears it.
+        <Chip
+          selected
+          onClick={() => set({ afterClose: false })}
+          onRemove={() => set({ afterClose: false })}
+        >
+          {CLOSE_COPY.afterClose}
+        </Chip>
+      ) : null}
       {chips.map((chip) => {
         const isSet = chip.values.length > 0;
         const label = chipLabel(chip.name, chip.values);

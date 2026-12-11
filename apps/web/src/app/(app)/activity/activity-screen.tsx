@@ -734,6 +734,7 @@ export function ActivityScreen({
                   max: data.max,
                   closed: data.closedMonths.includes(data.month),
                   closedMonths: data.closedMonths,
+                  lateChange: data.lateChange,
                   hrefFor: (m) =>
                     activityHref({
                       ...EMPTY_QUERY,

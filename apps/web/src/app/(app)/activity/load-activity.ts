@@ -19,7 +19,7 @@ import { getDb } from "@/server/db";
 import { listAccounts } from "@/server/services/accounts";
 import { listGroups } from "@/server/services/groups";
 import { listLines } from "@/server/services/lines";
-import { listMonths } from "@/server/services/months";
+import { getMonthSummary, listMonths } from "@/server/services/months";
 import { listPots } from "@/server/services/pots";
 import { getSettingsResponse } from "@/server/services/settings";
 import { listTags } from "@/server/services/tags";
@@ -33,6 +33,7 @@ import { allPendingTransfers } from "@/server/services/transfers";
 import { serverToday } from "@/server/today";
 import {
   type ActivityQuery,
+  addedAfterClose,
   isSearching,
   listQuery,
 } from "@/ui/activity/query";
@@ -84,12 +85,11 @@ export async function loadActivity(query: ActivityQuery) {
   const current: MonthKey = budgetMonthOf(today, rules);
   // Closed months, for the month heading's `task_alt` and the month list's
   // _Clôturé_ (bars spec § Month states). None before setup's first rule.
-  const closedMonths: MonthKey[] =
-    storedRules.length > 0
-      ? (await listMonths(db, today)).months
-          .filter((m) => m.status === "closed")
-          .map((m) => m.month)
-      : [];
+  const monthInfos =
+    storedRules.length > 0 ? (await listMonths(db, today)).months : [];
+  const closedMonths: MonthKey[] = monthInfos
+    .filter((m) => m.status === "closed")
+    .map((m) => m.month);
   const month = query.month ?? current;
   const first = storedRules[0]?.fromMonth;
   const ctx = { today, rules, current };
@@ -99,7 +99,28 @@ export async function loadActivity(query: ActivityQuery) {
   let transactions: Transaction[];
   let nextCursor: string | null = null;
   let summary: ActivitySummary | null = null;
-  if (searching) {
+  if (query.afterClose) {
+    // _Ajoutée après clôture_ (wave 5d, decision 1): the closed month's live
+    // operations created or edited after its close, AND the other filters.
+    const summaryOf = closedMonths.includes(month)
+      ? await getMonthSummary(db, month, today)
+      : null;
+    const close = summaryOf?.close ?? null;
+    let rows = close
+      ? addedAfterClose(
+          await transactionsForMonths(db, [month], rules),
+          close.closedAt,
+        )
+      : [];
+    if (isSearching({ ...query, afterClose: false }) && rows.length > 0) {
+      const matching = new Set(
+        (await allResults(request, rules)).map((tx) => tx.id),
+      );
+      rows = rows.filter((tx) => matching.has(tx.id));
+    }
+    transactions = rows;
+    summary = activitySummary(countedRows(rows, pendingTransfers));
+  } else if (searching) {
     const [page, everything] = await Promise.all([
       listTransactions(db, request, rules),
       allResults(request, rules),
@@ -121,6 +142,10 @@ export async function loadActivity(query: ActivityQuery) {
     rules,
     current,
     closedMonths,
+    /** _Modifié après clôture_ of the shown month (its note line), null when none. */
+    lateChange:
+      monthInfos.find((m) => m.month === month && m.status === "closed")
+        ?.lateChange ?? null,
     month,
     /** Month switcher range: the first budget month to 12 months ahead. */
     min: first && first < current ? first : current,
