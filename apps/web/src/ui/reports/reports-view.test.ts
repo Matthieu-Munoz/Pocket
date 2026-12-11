@@ -20,6 +20,7 @@ import { describe, expect, it } from "vitest";
 import {
   axisTicks,
   changedAfterClose,
+  closedMonthChanged,
   currentPlanned,
   groupsReport,
   monthlyReport,
@@ -285,5 +286,50 @@ describe("changedAfterClose", () => {
         rules,
       ),
     ).toEqual({ lines: [X.lines.courses], unplanned: false });
+  });
+});
+
+describe("closedMonthChanged (decision 3)", () => {
+  const groups = [
+    { id: X.groups.courses, name: "Courses", color: "green" },
+    { id: X.groups.logement, name: "Logement", color: "blue" },
+  ] as unknown as Group[];
+  const lines = [
+    { id: X.lines.courses, groupId: X.groups.courses },
+    { id: X.lines.loyer, groupId: X.groups.logement },
+  ];
+  const report = {
+    month: "2026-11" as MonthKey,
+    groups: [
+      { groupId: X.groups.courses, amount: 14130, planned: 15000 },
+      { groupId: X.groups.logement, amount: 85120, planned: 84800 },
+    ],
+    unplanned: 51205,
+  };
+
+  it("a row added on Courses after the close: Courses unmarked (snapshot), Hors plan marked", () => {
+    const changed = closedMonthChanged(
+      { lines: [X.lines.courses], unplanned: false },
+      false,
+    );
+    expect(changed).toEqual({ lines: [], unplanned: true });
+    const view = groupsReport(report, { groups, lines, changed });
+    expect(view.bars.find((b) => b.name === "Courses")?.changed).toBe(false);
+    expect(view.bars.find((b) => b.name === "Logement")?.changed).toBe(false);
+    expect(view.bars.find((b) => b.kind === "unplanned")?.changed).toBe(true);
+  });
+
+  it("no late row and nothing carried: nothing marked", () => {
+    expect(closedMonthChanged({ lines: [], unplanned: false }, false)).toEqual({
+      lines: [],
+      unplanned: false,
+    });
+  });
+
+  it("a late change carried from the month marks Hors plan", () => {
+    expect(closedMonthChanged({ lines: [], unplanned: false }, true)).toEqual({
+      lines: [],
+      unplanned: true,
+    });
   });
 });

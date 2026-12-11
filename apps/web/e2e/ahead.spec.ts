@@ -8,7 +8,7 @@ import type { Locator, Page } from "@playwright/test";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { expect, expectAccessible, test } from "./fixtures";
 
-const SHOTS = "/private/tmp/pocket-shots/p5-web-ahead";
+const SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/p5-web-ahead";
 
 test.describe.configure({ mode: "serial" });
 
@@ -21,10 +21,10 @@ async function settle(page: Page) {
   await page.waitForTimeout(300);
 }
 
-/** The screen as it stands at 375 and 1280, light and dark. */
+/** The screen as it stands at 375, 600 and 1280, light and dark. */
 async function shoot(page: Page, name: string) {
   mkdirSync(SHOTS, { recursive: true });
-  for (const width of [375, 1280]) {
+  for (const width of [375, 600, 1280]) {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });

@@ -19,6 +19,7 @@ import { RangeButtons } from "@/ui/reports/range-buttons";
 import { GroupsReport, MonthlyReport } from "@/ui/reports/reports";
 import {
   changedAfterClose,
+  closedMonthChanged,
   currentPlanned,
   groupsReport,
   monthlyReport,
@@ -83,13 +84,19 @@ async function ReportsContent({
     currentPlanned(planFor(current, input)),
     range,
   );
-  // A closed month's bars changed after its close carry edit_calendar.
+  // A closed month's group bars are its snapshot (decision 3): every late
+  // change is counted in Hors plan, the only bar that carries edit_calendar.
   const close = liveClose(input.closes, groups.month);
   const changed = close
-    ? changedAfterClose(
-        (await loadWithRules(db, rules, groups.month, today)).transactions,
-        close,
-        rules,
+    ? closedMonthChanged(
+        changedAfterClose(
+          (await loadWithRules(db, rules, groups.month, today)).transactions,
+          close,
+          rules,
+        ),
+        input.carried.some(
+          (c) => c.reason === "lateChange" && c.fromMonth === groups.month,
+        ),
       )
     : null;
   const groupsView = groupsReport(groups, {

@@ -81,6 +81,18 @@ describe("yearGridView: rows and cells", () => {
     expect(rowOf(`group-${X.groups.logement}`)?.kind).toBe("group");
   });
 
+  it("that line is its own row at group level, not nested under the group above", () => {
+    const courses = rowOf(`line-${X.lines.courses}`);
+    expect(courses?.nested).toBe(false);
+    expect(courses?.avatar).toEqual({
+      color: "menthe",
+      icon: "shopping_cart",
+    });
+    expect(rowOf(`line-${X.lines.loyer}`)?.nested).toBe(true);
+    expect(rowOf(`group-${X.groups.logement}`)?.nested).toBe(false);
+    expect(rowOf("unplanned")?.nested).toBe(false);
+  });
+
   it("closed months: real above planned, rounded; future months planned only", () => {
     const salaire = rowOf(`line-${X.lines.salaire}`);
     expect(salaire?.cells[NOV]).toMatchObject({
@@ -165,6 +177,70 @@ describe("mergeYears", () => {
         (r) => r.lineId,
       ),
     ).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("mergeYears: rows past the horizon", () => {
+  // Today in décembre 2026: the grid stops at décembre 2027 (current + 12).
+  const column = (month: string, status: string) => ({
+    month,
+    status,
+    lateChange: null,
+    endOfMonthActual: null,
+    endOfMonthPlanned: 0,
+  });
+  const cell = (month: string, planned: number | null) => ({
+    month,
+    planned,
+    actual: null,
+  });
+  const row = (lineId: string, cells: ReturnType<typeof cell>[]) => ({
+    kind: "line" as const,
+    groupId: null,
+    lineId,
+    cells,
+  });
+  const merged = mergeYears([
+    {
+      year: 2026,
+      columns: [column("2026-12", "current")],
+      rows: [row("kept", [cell("2026-12", 5000)]), row("empty", [])],
+    },
+    {
+      year: 2027,
+      columns: [column("2027-12", "future")],
+      rows: [
+        row("kept", [cell("2027-12", 5000)]),
+        row("empty", []),
+        row("beyond", []),
+      ],
+    },
+    {
+      year: 2028,
+      columns: [column("2028-01", "future"), column("2028-02", "future")],
+      rows: [
+        row("kept", [cell("2028-01", 5000)]),
+        row("beyond", [cell("2028-01", null), cell("2028-02", 9000)]),
+        row("nothing", [cell("2028-01", null)]),
+      ],
+    },
+  ] as unknown as AheadYearResponse[]);
+
+  it("cuts the columns at current + 12", () => {
+    expect(merged.columns.map((c) => c.month)).toEqual(["2026-12", "2027-12"]);
+  });
+
+  it("drops a row whose only figures fall after the horizon (onlyBeyond)", () => {
+    expect(merged.rows.map((r) => r.lineId)).not.toContain("beyond");
+  });
+
+  it("keeps a row with a figure inside the horizon, and one with no figure anywhere", () => {
+    expect(merged.rows.map((r) => r.lineId)).toEqual([
+      "kept",
+      "empty",
+      "nothing",
+    ]);
+    expect(merged.rows[0]?.cells.map((c) => c.planned)).toEqual([5000, 5000]);
   });
 });
 
