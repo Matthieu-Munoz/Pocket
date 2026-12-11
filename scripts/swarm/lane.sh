@@ -103,8 +103,11 @@ cmd_new() {
   local phase=${1:-} lane=${2:-}
   local base branch
   # A phase number (6: phase-6, p6/<lane>) or a named round (audit: audit-round, audit/<lane>).
+  # The round lf is local-first's: base local-first, lane branches lf/<lane>.
   if [[ "$phase" =~ ^[0-9]+$ ]]; then
     base="phase-$phase" branch="p$phase/$lane"
+  elif [[ "$phase" == lf ]]; then
+    base="local-first" branch="lf/$lane"
   elif [[ "$phase" =~ ^[a-z][a-z-]*$ ]]; then
     base="$phase-round" branch="$phase/$lane"
   else

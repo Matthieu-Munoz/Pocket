@@ -20,7 +20,8 @@ main() {
   }
   # A phase number moves onto phase-N; a named round (audit) onto audit-round.
   local wt root base log
-  if [[ "$phase" =~ ^[0-9]+$ ]]; then base="phase-$phase"; else base="$phase-round"; fi
+  # The round lf is local-first's: base local-first.
+  if [[ "$phase" =~ ^[0-9]+$ ]]; then base="phase-$phase"; elif [[ "$phase" == lf ]]; then base="local-first"; else base="$phase-round"; fi
   wt="$(git rev-parse --show-toplevel)"
   root="$(cd "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" && pwd)"
   local lanedir="$root/.claude/worktrees/$lane"

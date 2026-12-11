@@ -45,7 +45,8 @@ if (!A.plan || !A.repo || !Array.isArray(A.lanes) || A.lanes.length === 0) {
 const FIX_ROUNDS = typeof A.fixRounds === 'number' ? A.fixRounds : 1
 // A phase number (6: phase-6, p6/<lane>) or a named round ('audit': audit-round, audit/<lane>).
 const NAMED = typeof A.phase === 'string' && /^[a-z][a-z-]*$/.test(A.phase)
-const base = NAMED ? `${A.phase}-round` : `phase-${A.phase}`
+// The round 'lf' is local-first's: base local-first, lane branches lf/<lane>.
+const base = A.phase === 'lf' ? 'local-first' : NAMED ? `${A.phase}-round` : `phase-${A.phase}`
 const MODELS = A.models || {}
 const EFFORTS = A.efforts || {}
 // Optional per-role model and effort; nothing set means the agent inherits the session's.
