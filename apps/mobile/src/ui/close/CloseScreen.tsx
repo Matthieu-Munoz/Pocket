@@ -353,8 +353,9 @@ function CloseFlow({
         lines: data.lines,
         groups: data.groups,
         firstMonth: state.firstMonth,
+        overrides: data.overrides,
       }),
-    [preview, data.lines, data.groups, state.firstMonth],
+    [preview, data.lines, data.groups, data.overrides, state.firstMonth],
   );
 
   // Step 3.

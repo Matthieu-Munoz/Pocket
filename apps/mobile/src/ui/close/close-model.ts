@@ -29,7 +29,6 @@ import {
   closeFirstText,
   closeLineOverTag,
   closePreview,
-  type DueItem,
   formatDayMonth,
   formatMoney,
   type Group,
@@ -39,6 +38,7 @@ import {
   type LeftoverChoice,
   type Line,
   type LineKind,
+  type LineOverride,
   lateChangeNote,
   leftoverExplanation,
   leftoverTitle,
@@ -265,8 +265,8 @@ export type CloseLineView = {
   carry: boolean;
   /**
    * Left _à valider_ and skipped at close (C3): _68 € d’habitude_, pencil,
-   * where a line has _prévu 68 €_; its difference reads _Pas ce mois-ci_
-   * and it counts 0 €. Null on every other row.
+   * after its difference (_Pas ce mois-ci · 68 € d’habitude_, as on the
+   * web); it reads _prévu 0 €_ and counts 0 €. Null on every other row.
    */
   skipped: string | null;
   /** Under _Toutes les lignes_ until expanded. */
@@ -372,19 +372,28 @@ export function spentSpoken(cents: number): string {
 }
 
 /**
- * An open month's items skipped at close (C3): the due items still _à
- * valider_ (the close skips them), each at the amount it planned that month
- * (the owner's override, if any, else the line's). An item skipped before
- * (in step 1, or on Home) is resolved already: the close doesn't record it,
- * so neither step 2 nor the closed summary lists it.
+ * An open month's items skipped at close (C3): the lines of the due items
+ * still _à valider_ (the close skips them), each once, with what the close
+ * will record as `effects`: the owner's own overrides of that month a skip
+ * replaces (not a 0 € one, which is a skip already), whose amount is the
+ * usual one; without one the shared `skippedRows` uses the line's amount. An
+ * item skipped before (in step 1, or on Home) is resolved already: the close
+ * doesn't record it, so neither step 2 nor the closed summary lists it.
  */
-export function openSkipped(unresolved: readonly DueItem[]): SkippedInput {
+export function openSkipped(
+  preview: Pick<ClosePreview, "month" | "unresolved">,
+  overrides: readonly Pick<LineOverride, "lineId" | "month" | "amount">[],
+): SkippedInput {
+  const lineIds = [...new Set(preview.unresolved.map((u) => u.lineId))].sort();
+  const skipped = new Set<Id>(lineIds);
   return {
-    lineIds: unresolved.map((u) => u.lineId),
-    replacedOverrides: unresolved.map((u) => ({
-      lineId: u.lineId,
-      amount: u.planned,
-    })),
+    lineIds,
+    replacedOverrides: overrides
+      .filter(
+        (o) =>
+          o.month === preview.month && skipped.has(o.lineId) && o.amount !== 0,
+      )
+      .map((o) => ({ lineId: o.lineId, amount: o.amount })),
   };
 }
 
@@ -395,11 +404,17 @@ export function openSkipped(unresolved: readonly DueItem[]): SkippedInput {
  */
 export function stepLinesView(
   preview: ClosePreview,
-  ctx: { lines: Line[]; groups: Group[]; firstMonth: boolean },
+  ctx: {
+    lines: Line[];
+    groups: Group[];
+    firstMonth: boolean;
+    /** The cache's month overrides: the usual amounts the skips replace. */
+    overrides: readonly LineOverride[];
+  },
 ): CloseLinesView {
   return closeLinesView(preview, {
     ...ctx,
-    skipped: openSkipped(preview.unresolved),
+    skipped: openSkipped(preview, ctx.overrides),
   });
 }
 
@@ -454,8 +469,9 @@ export function closeLinesView(
         name: line.name,
         group: groupById.get(line.groupId) ?? null,
         real: formatMoney(0, ALWAYS),
-        planned: "",
-        plannedAmount: "",
+        // 0 € in both columns, as on the web (month-close.md § Step 2).
+        planned: `prévu ${formatMoney(0)}`,
+        plannedAmount: formatMoney(0),
         difference: C.skip,
         overTag: null,
         over: false,
@@ -609,13 +625,16 @@ export function leftoverView(
   const covering = toChoose < 0;
   const pots = potChoices(ctx.pots, ctx.closes, covering);
   const noPots = pots.length === 0;
+  // The title's amount (shared `leftoverTitle`), to speak it in its place.
   const abs = formatMoney(Math.abs(toChoose));
+  // A real amount always shows its cents (the money sweep).
+  const real = formatMoney(Math.abs(toChoose), ALWAYS);
   const keep: LeftoverOption = {
     value: "carry",
     label: `Garder pour ${next}`,
     description: covering
-      ? `${abs} de moins à dépenser en ${next}.`
-      : `${abs} de plus à dépenser en ${next}.`,
+      ? `${real} de moins à dépenser en ${next}.`
+      : `${real} de plus à dépenser en ${next}.`,
     disabled: false,
     note: null,
   };

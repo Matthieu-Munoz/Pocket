@@ -453,7 +453,7 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
 
   it("décembre on 6 January: the carry from novembre after _Revenus_, Électricité and the provision as _Pas ce mois-ci_ rows at 0 €", () => {
     const preview = decembre();
-    const skipped = openSkipped(preview.unresolved);
+    const skipped = openSkipped(preview, seed().overrides);
     expect(skipped.lineIds).toEqual(
       expect.arrayContaining([ids.lines.electricite, ids.lines.provision]),
     );
@@ -496,6 +496,10 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
       carry: false,
     });
     expect(plain(elec?.real)).toBe("0,00 €");
+    // As on the web: _prévu 0 €_ (it counts 0 € in both columns), then
+    // _Pas ce mois-ci · 68 € d’habitude_, the usual amount in pencil.
+    expect(plain(elec?.planned)).toBe("prévu 0 €");
+    expect(plain(elec?.plannedAmount)).toBe("0 €");
     expect(plain(elec?.skipped)).toBe("68 € d’habitude");
     expect(plain(elec?.spoken)).toBe(
       "Électricité, pas ce mois-ci, 68 euros d’habitude.",
@@ -520,7 +524,12 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
           t.date <= "2026-12-04"
         ),
     );
-    const base = { lines: data.lines, groups: data.groups, firstMonth: false };
+    const base = {
+      lines: data.lines,
+      groups: data.groups,
+      firstMonth: false,
+      overrides: data.overrides,
+    };
     const opened = closeScreenState(data, NOV, TODAY);
     if (opened.kind !== "open") throw new Error(opened.kind);
     expect(opened.preview.unresolved.map((u) => u.lineId)).toContain(
@@ -547,9 +556,10 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
     ];
     const after = closeScreenState(data, NOV, TODAY);
     if (after.kind !== "open") throw new Error(after.kind);
-    const rows = stepLinesView(after.preview, base).sections.flatMap(
-      (s) => s.rows,
-    );
+    const rows = stepLinesView(after.preview, {
+      ...base,
+      overrides: data.overrides,
+    }).sections.flatMap((s) => s.rows);
     expect(
       rows.find((r) => r.lineId === ids.lines.electricite),
     ).toBeUndefined();
@@ -574,7 +584,17 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
       (u) => u.lineId === ids.lines.electricite,
     );
     if (!elec) throw new Error("Électricité not due");
-    const skipped = openSkipped([{ ...elec, planned: 7500 }]);
+    // The owner's override for décembre is the usual amount the skip
+    // replaces (shared `skippedRows`), as the server's close records it.
+    const override = {
+      id: "00000000-0000-4000-8000-0000000000e2" as Id,
+      createdAt: "2026-12-10T08:00:00.000Z",
+      updatedAt: "2026-12-10T08:00:00.000Z",
+      lineId: ids.lines.electricite,
+      month: DEC,
+      amount: 7500 as Cents,
+    };
+    const skipped = openSkipped(preview, [...seed().overrides, override]);
     expect(skipped.replacedOverrides).toEqual([
       { lineId: ids.lines.electricite, amount: 7500 },
     ]);
@@ -600,6 +620,47 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
       .find((r) => r.lineId === ids.lines.electricite);
     expect(after?.skipped).toBeNull();
     expect(plain(after?.difference)).toBe("3,20 € de plus que prévu");
+  });
+
+  it("without an override of the owner's, the usual amount is the line's, whatever the due item planned; each line once", () => {
+    const preview = decembre();
+    const elec = preview.unresolved.find(
+      (u) => u.lineId === ids.lines.electricite,
+    );
+    if (!elec) throw new Error("Électricité not due");
+    const twice = {
+      ...preview,
+      unresolved: [
+        { ...elec, planned: 7500 as Cents },
+        { ...elec, planned: 7500 as Cents },
+      ],
+    };
+    const others = seed().overrides.filter(
+      (o) => !(o.lineId === ids.lines.electricite && o.month === DEC),
+    );
+    // A 0 € override is a skip, not a usual amount (the server leaves it out).
+    const zero = {
+      id: "00000000-0000-4000-8000-0000000000e3" as Id,
+      createdAt: "2026-12-10T08:00:00.000Z",
+      updatedAt: "2026-12-10T08:00:00.000Z",
+      lineId: ids.lines.electricite,
+      month: DEC,
+      amount: 0 as Cents,
+    };
+    for (const overrides of [others, [...others, zero]]) {
+      const skipped = openSkipped(twice, overrides);
+      expect(skipped.lineIds).toEqual([ids.lines.electricite]);
+      expect(skipped.replacedOverrides).toEqual([]);
+      const row = closeLinesView(preview, {
+        lines: seed().lines,
+        groups: seed().groups,
+        firstMonth: false,
+        skipped,
+      })
+        .sections.flatMap((s) => s.rows)
+        .find((r) => r.lineId === ids.lines.electricite);
+      expect(plain(row?.skipped)).toBe("68 € d’habitude");
+    }
   });
 
   it("a closed month lists what its close skipped (`effects`), a line missing from the snapshot last in its kind", () => {
@@ -692,7 +753,8 @@ describe("leftoverView (step 3)", () => {
       [
         "carry",
         "Garder pour décembre",
-        "150 € de moins à dépenser en décembre.",
+        // A real amount always shows its cents (the money sweep).
+        "150,00 € de moins à dépenser en décembre.",
       ],
       [
         "pot",
@@ -701,6 +763,20 @@ describe("leftoverView (step 3)", () => {
       ],
     ]);
     expect(v.pots.map((p) => p.id)).not.toContain(ids.pots.epargneGenerale);
+  });
+
+  it("keep's sentence shows a whole-euro leftover with its cents; the title still speaks it", () => {
+    const v = leftoverView(previewWith(15000), {
+      pots: pots(),
+      lines: seed().lines,
+      closes: seed().closes,
+    });
+    const keep = v.options.find((o) => o.value === "carry");
+    expect(plain(keep?.description)).toBe(
+      "150,00 € de plus à dépenser en décembre.",
+    );
+    expect(plain(v.title)).toBe("Que faire des 150 € ?");
+    expect(plain(v.titleSpoken)).toBe("Que faire des 150 euros ?");
   });
 
   it("zero: _Rien à reporter._ and no choice", () => {
