@@ -3,7 +3,8 @@
 // one TalkBack node per row, the long-press only on a row with a name,
 // _Ligne…_ on _Créer « … »_, ← and the amount back to screen 1.
 import type { Group, Id } from "@pocket/shared";
-import { size } from "@pocket/tokens";
+import { corner, size } from "@pocket/tokens";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   device,
@@ -17,6 +18,22 @@ import type { WhatRow } from "./what-rows";
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
+vi.mock("react-native-svg", async () => {
+  const { View } = await import("@/test/native-host");
+  const part =
+    (svg: string) =>
+    ({ children, ...props }: { children?: ReactNode }) => (
+      <View {...props} svg={svg}>
+        {children}
+      </View>
+    );
+  return {
+    default: part("Svg"),
+    Defs: part("Defs"),
+    Pattern: part("Pattern"),
+    Rect: part("Rect"),
+  };
+});
 vi.mock("../activity/ActivityAvatar", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -98,7 +115,7 @@ const carrefour = row({
 const sorties = row({
   key: "line:sorties",
   title: "Sorties",
-  trailing: { text: "−20 €", over: true },
+  trailing: { text: "20 € de plus", over: true },
   spoken: "Sorties, 20 euros de dépassement, enregistrer",
 });
 const create = row({
@@ -228,13 +245,63 @@ describe("WhatStep (add.md § Screen 2)", () => {
     expect(rowNode(tree, "none").props.onLongPress).toBeUndefined();
   });
 
-  it("over its plan, the trailing amount is in pencil", () => {
-    const { tree } = screen();
-    const pencil = themeFor("light").pocket.pencil;
-    expect(tree.text("−20 €").style.color).toBe(pencil);
-    expect(tree.text("−20 €").style.color).not.toBe(
-      themeFor("light").colors.error,
-    );
+  describe("over its plan: the overspend tag (round 2, item 7)", () => {
+    const light = themeFor("light");
+
+    it("says _20 € de plus_ in ink weight 600, never red, never pencil", () => {
+      const { tree } = screen();
+      const text = tree.text("20 € de plus");
+      expect(text.style).toMatchObject({
+        fontFamily: "PocketNum-SemiBold",
+        color: light.pocket.over,
+      });
+      expect(text.style.color).not.toBe(light.colors.error);
+      expect(text.style.color).not.toBe(light.pocket.pencil);
+    });
+
+    it("sits in the tag (surfaceContainerHigh, corner.small), led by the 12dp hatch swatch", () => {
+      const { tree } = screen();
+      const text = tree.text("20 € de plus");
+      const tag = tree.parentOf(text);
+      expect(tag.style).toMatchObject({
+        backgroundColor: light.colors.surfaceContainerHigh,
+        borderRadius: corner.small,
+        paddingVertical: 1,
+        paddingEnd: 6,
+      });
+      const items = tree.nodes.filter((n) => n.parent === tag.id);
+      const swatch = items.find((n) => n.style.width === 12);
+      expect(swatch).toBeDefined();
+      expect(items.indexOf(swatch as HostNode)).toBeLessThan(
+        items.indexOf(text),
+      );
+      expect(
+        tree.nodes.some(
+          (n) => n.parent === swatch?.id && n.props.svg === "Svg",
+        ),
+      ).toBe(true);
+    });
+
+    it("at 200 % font, the tag goes under the title, uncut", () => {
+      device.fontScale = 2;
+      try {
+        const { tree } = screen();
+        const title = tree.text("Sorties");
+        const text = tree.text("20 € de plus");
+        // tag → its holder → the texts column, which holds the title.
+        const holder = tree.parentOf(tree.parentOf(text));
+        expect(holder.parent).toBe(tree.parentOf(title).id);
+      } finally {
+        device.fontScale = 1;
+      }
+    });
+
+    it("keeps the row one TalkBack node, its label as before", () => {
+      const { tree } = screen();
+      expect(rowNode(tree, "line:sorties").props.accessibilityLabel).toBe(
+        "Sorties, 20 euros de dépassement, enregistrer",
+      );
+    });
   });
 
   describe("at 200 % font (font-scale.ts: from 130 %, nothing is cut)", () => {

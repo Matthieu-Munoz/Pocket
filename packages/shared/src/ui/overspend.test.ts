@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cents } from "../money";
-import { OVER_HATCH, OVER_HERO_HATCH, overTag } from "./overspend";
+import { OVER_HATCH, OVER_HERO_HATCH, overChoice, overTag } from "./overspend";
 
 /** U+00A0, before `€`. */
 const NB = " ";
@@ -26,6 +26,31 @@ describe("overTag (Line row, the overspend tag before _sur 60 €_)", () => {
   it("nothing over: no tag", () => {
     expect(overTag(c(0))).toBeNull();
     expect(overTag(c(-500))).toBeNull();
+  });
+});
+
+describe("overChoice (Add's line choice, a line over its plan)", () => {
+  it("shows _20 € de plus_ and says _20 euros de dépassement_", () => {
+    expect(overChoice(c(2000))).toEqual({
+      text: `20${NB}€ de plus`,
+      spoken: "20 euros de dépassement",
+    });
+  });
+
+  it("keeps cents, and groups thousands with a narrow no-break space", () => {
+    expect(overChoice(c(50))).toEqual({
+      text: `0,50${NB}€ de plus`,
+      spoken: "50 centimes de dépassement",
+    });
+    expect(overChoice(c(123456))).toEqual({
+      text: `1${NN}234,56${NB}€ de plus`,
+      spoken: "1234 euros 56 de dépassement",
+    });
+  });
+
+  it("nothing over: none", () => {
+    expect(overChoice(c(0))).toBeNull();
+    expect(overChoice(c(-500))).toBeNull();
   });
 });
 

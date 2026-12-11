@@ -72,7 +72,7 @@ The snackbar after a save from screen 2 says where the money went: _Courses : re
 │      Courses · Carte titres-restaurant    │ the group's colour; the account its
 │  (🛒) Courses                reste 13 €   │ tap saves on, when not the default
 │      Carte titres-restaurant              │ a line (group avatar)
-│  (🍸) Sorties                −20 €        │ over its plan: pencil
+│  (🍸) Sorties          [▨ 20 € de plus]   │ over its plan: the overspend tag
 │  💊  Pharmacie                            │
 │      Hors plan                            │
 │  ┄⋯┄ Sans nom, hors plan                  │ always last
@@ -82,7 +82,7 @@ The snackbar after a save from screen 2 says where the money went: _Courses : re
 ```
 
 - **A row tap saves** (new operations) and closes, `CONFIRM` haptic. A second tap while saving does nothing.
-- Rows are two-line list items: the avatar (the name's emoji, in the line's group colour when it has a line, in the dashed unplanned avatar when not; a bare line shows its group avatar), the title (the name, else the line), the subtitle (the line, else _Hors plan_; a bare line has none), then the account the tap saves on when it isn't the default (_Courses · Carte titres-restaurant_; a bare line whose own default account is another one: _Carte titres-restaurant_), and trailing what's left on the line: this week's for a weekly line, else the month's, in pencil when over (_−20 €_).
+- Rows are two-line list items: the avatar (the name's emoji, in the line's group colour when it has a line, in the dashed unplanned avatar when not; a bare line shows its group avatar), the title (the name, else the line), the subtitle (the line, else _Hors plan_; a bare line has none), then the account the tap saves on when it isn't the default (_Courses · Carte titres-restaurant_; a bare line whose own default account is another one: _Carte titres-restaurant_), and trailing what's left on the line: this week's for a weekly line, else the month's (_reste 13 €_). Over its plan, the trailing text is the overspend tag instead (owner round 2, item 7): the 12dp hatch swatch, then _20 € de plus_, in `amount.small` weight 600 `pocket.over` on `surfaceContainerHigh`, `corner.small`, padding 1dp × 6dp (4dp before the swatch), never red and never a minus (the Line row's tag, [pocket-components § Line row](../components/pocket-components.md#line-row)). It is not spoken on its own: the row says _Sorties, 20 euros de dépassement, enregistrer_. From 130 % font it goes under the texts, like what's left. The words come from `@pocket/shared` (`overChoice`), so both apps say the same.
 - Up to eight suggestions, then _Sans nom, hors plan_. Due bills are not suggested.
 - **Searching:** the field opens the system keyboard; the rows filter as you type (names and lines, without case or accents; a name or line typed in full comes first), then _Créer « Pressing »_ with its guessed emoji and a trailing _Ligne…_ button, then the link _Toutes les lignes_ (the line sheet, by group, with search). The keyboard's action key saves the first row.
 - **_Créer « … »_** saves the typed name (trimmed, 60 characters at most) with the guessed emoji (or none), no line, the default account. _Ligne…_ opens _Toutes les lignes_; the pick saves with that line.
@@ -162,4 +162,4 @@ Opened from a transaction's detail, on screen 2: the current choice first, selec
 
 ## Copy
 
-From [09-content.md](../09-content.md#add): _Suivant_, _C’était quoi ?_, _Créer « {nom} »_, _Ligne…_, _Sans nom, hors plan_, _Toutes les lignes_, _Note_, _Ajouter une note_, _{ligne} : reste {montant}_, _{ligne} : {montant} de dépassement_, _{nom} enregistrée_ / _enregistré_, _Changer l’émoji_, _Récents_, _Rechercher un émoji_, _Aucun émoji pour « {recherche} »_, and the existing _Dépense_, _Revenu_, _Virement_, _Remboursement_, _Enregistrer_, _Enregistrer les modifications_, _Indique un montant_, _Le montant doit être supérieur à 0_, _Abandonner les modifications ?_, _Annuler_.
+From [09-content.md](../09-content.md#add): _Suivant_, _C’était quoi ?_, _Créer « {nom} »_, _Ligne…_, _Sans nom, hors plan_, _Toutes les lignes_, _Note_, _Ajouter une note_, _{ligne} : reste {montant}_, _{ligne} : {montant} de dépassement_, _{montant} de plus_ (a row over its plan, [§ Overspend and calm states](../09-content.md#overspend-and-calm-states)), _{nom} enregistrée_ / _enregistré_, _Changer l’émoji_, _Récents_, _Rechercher un émoji_, _Aucun émoji pour « {recherche} »_, and the existing _Dépense_, _Revenu_, _Virement_, _Remboursement_, _Enregistrer_, _Enregistrer les modifications_, _Indique un montant_, _Le montant doit être supérieur à 0_, _Abandonner les modifications ?_, _Annuler_.

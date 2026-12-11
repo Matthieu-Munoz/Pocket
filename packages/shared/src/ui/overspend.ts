@@ -8,7 +8,7 @@
 // geometry below has no token (the plan names it in dp) and both apps draw
 // from these numbers. Colors stay tokens: `pocket.over` on
 // `pocket.overTrack`, `pocket.onBrand` on the hero.
-import { type Cents, formatMoney } from "../format/money";
+import { type Cents, formatMoney, spokenMoney } from "../format/money";
 
 /**
  * The tag on the trailing column's second line, before _sur 60 €_: `+20 €`,
@@ -17,6 +17,22 @@ import { type Cents, formatMoney } from "../format/money";
  */
 export function overTag(over: Cents): string | null {
   return over > 0 ? formatMoney(over, { sign: "ledger" }) : null;
+}
+
+/**
+ * Add's line choice (quick add's screen 2), a line over its plan: the tag
+ * after the hatch swatch, _20 € de plus_, in place of _−20 €_; spoken
+ * _20 euros de dépassement_, as the snackbar after the save says it.
+ * Null when nothing is over (the row says _reste 13 €_).
+ */
+export function overChoice(
+  over: Cents,
+): { text: string; spoken: string } | null {
+  if (over <= 0) return null;
+  return {
+    text: `${formatMoney(over)} de plus`,
+    spoken: `${spokenMoney(over)} de dépassement`,
+  };
 }
 
 /** The line bar's overspend hatch: `pocket.over` stripes on `pocket.overTrack`, 2dp lines every 5dp, 135°. */

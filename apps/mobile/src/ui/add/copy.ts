@@ -61,8 +61,6 @@ export const ADD_COPY = {
   noName: "Sans nom, hors plan",
   /** A row's trailing text: what's left on its line (_reste 13 €_). */
   left: (amount: string) => `reste ${amount}`,
-  /** Spoken over its plan: _20 euros de dépassement_. */
-  over: (amount: string) => `${amount} de dépassement`,
   /** The spoken action ending a screen 2 row (a tap saves). */
   rowSave: "enregistrer",
   // The snackbar after a save from screen 2: where the money went.
