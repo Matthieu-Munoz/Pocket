@@ -1,6 +1,11 @@
-// Runs the Playwright E2E suite against `next dev` and a throwaway database.
+// Runs the Playwright E2E suite against a production build of the app
+// (`next start`) and a throwaway database.
 //
-//   pnpm --filter @pocket/web e2e [playwright args]
+//   pnpm --filter @pocket/web e2e [--dev] [playwright args]
+//
+// Builds the app first through turbo (POCKET_E2E=1: a build that keeps the
+// dev-only /kit), so an unchanged tree reuses the last E2E build. `--dev` runs `next dev` instead, for
+// debugging: no build, every route compiled on its first hit.
 //
 // Needs the shared test Postgres (scripts/swarm/test-db.sh up). Runs
 // `playwright test` twice at the same time, each pass on a fresh migrated
@@ -94,6 +99,33 @@ async function withTestDb(
   }
 }
 
+const args = process.argv.slice(2);
+const dev = args.includes("--dev") || process.env.E2E_DEV === "1";
+
+if (!dev) {
+  const built = await run(
+    "pnpm",
+    [
+      "exec",
+      "turbo",
+      "run",
+      "build",
+      "--filter=@pocket/web",
+      "--output-logs=errors-only",
+    ],
+    // The E2E build keeps the dev-only /kit (src/app/kit/page.tsx); turbo
+    // caches it apart from pnpm build's.
+    { POCKET_E2E: "1" },
+  );
+  if (built !== 0) process.exit(built);
+}
+
+// The servers' environment: POCKET_E2E=1 lets the production build take
+// POCKET_TODAY (src/server/today.ts).
+const serverEnv: Record<string, string> = dev
+  ? { E2E_DEV: "1" }
+  : { POCKET_E2E: "1" };
+
 // Arguments go to both passes; a filter that matches nothing in one pass
 // leaves it empty, which is not a failure.
 const playwright = [
@@ -101,17 +133,18 @@ const playwright = [
   "playwright",
   "test",
   "--pass-with-no-tests",
-  ...process.argv.slice(2),
+  ...args.filter((arg) => arg !== "--dev"),
 ];
 
 // The two passes run at the same time, each on its own database and port.
-// `next dev` allows one server per output folder, so Home's pass builds into
-// its own (E2E_DIST_DIR, read by next.config.ts).
+// `next dev` allows one server per output folder, so with --dev Home's pass
+// builds into its own (E2E_DIST_DIR, read by next.config.ts).
 const [first, home] = await Promise.all([
   // Pass 1: the specs that start from an empty database (Premiers pas) and
   // those that run on the plan it leaves.
   withTestDb(async (url) =>
     run("pnpm", playwright, {
+      ...serverEnv,
       DATABASE_URL: url,
       E2E_PORT: String(await freePort()),
     }),
@@ -127,10 +160,11 @@ const [first, home] = await Promise.all([
     );
     if (seeded !== 0) return seeded;
     return run("pnpm", playwright, {
+      ...serverEnv,
       DATABASE_URL: url,
       E2E_PORT: String(await freePort()),
       E2E_HOME: "1",
-      E2E_DIST_DIR: ".next/e2e-home",
+      ...(dev ? { E2E_DIST_DIR: ".next/e2e-home" } : {}),
       POCKET_TODAY: "2026-12-10",
     });
   }),

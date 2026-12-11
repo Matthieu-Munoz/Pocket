@@ -79,8 +79,10 @@ export default defineConfig({
           use: { ...devices["Desktop Chrome"] },
         },
       ],
+  // A production build (scripts/e2e.ts builds it first), or `next dev` with
+  // E2E_DEV=1 (`pnpm e2e --dev`).
   webServer: {
-    command: `pnpm exec next dev --port ${port}`,
+    command: `pnpm exec next ${process.env.E2E_DEV === "1" ? "dev" : "start"} --port ${port}`,
     url: `${baseURL}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
