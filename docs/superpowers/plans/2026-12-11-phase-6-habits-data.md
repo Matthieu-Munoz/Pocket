@@ -90,7 +90,9 @@ The audit's decided spec changes (`b29e5b6`, `29b7c12`, `0b582b7`) touch Plan, C
 
 ### Open questions for the owner
 
-Each has a recommendation; the plan is written with it.
+**Settled (11 December):** the owner took every recommendation below: archived pots listed in _Comptes archivés_ with _Désarchiver_ (a new `pots/[id]/unarchive`); the update's strings as proposed (Task K2 adds them to 09-content); a private release key now (Task K3, Step 3), so the Phase 6 APK is the last one installed by hand; the closed-month edit log in this phase; the audit's second half in a round of its own after Phase 6 ships and before Phase 7's first wave; the four Expo modules, the two Android permissions and `fflate` added in Task K3. The plan's review itself is still the owner's to give before wave K.
+
+Each had a recommendation; the plan is written with it.
 
 1. **Archived pots.** A pot can be archived (`POST pots/[id]/archive`), but no list shows archived pots and there is no way back. Recommended: _Comptes archivés_ lists archived pots under their account (or under the archived account), each with _Désarchiver_; a new `POST pots/[id]/unarchive` (Task K1), built by api-habits, web-settings and mobile-settings. Alternative: leave archived pots unreachable in v1.
 2. **The update's strings** (new in 09-content, Task K2), as recommended:
