@@ -270,4 +270,6 @@ Branch `claude/gaps-after-round-2-d876f6`, from `46ef441` (round 2 as deployed).
 - `before/web-close-novembre-188.png`, `after/web-close-novembre-188.png`: the web summary at 200 %.
 - `before/web-{home,activity,plan}-novembre-188*.png`: the web pages on a past month at 200 % (no overlap there).
 
-**Checks.** VERIFY_OUTCOME
+**Checks.** `pnpm verify --docker` passed in a clean worktree on 92731de (everything above; only this line came after): tokens, migrations, lint, typecheck, web build, unit and integration tests, E2E (115 passed), the Android bundle, and both Docker images migrated and answering `/api/health`. On the emulator (release build of 077c42e, 360 dp, 200 %): the close summary, Home on novembre and décembre, and the pill.
+
+**Not shipped:** nothing is pushed, merged, deployed or published; that waits for the owner's word.
