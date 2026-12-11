@@ -4,6 +4,7 @@
 // facts. Pure.
 import {
   ACCOUNT_KIND_LABELS,
+  ACCOUNTS_COPY,
   type AccountRowView,
   type AccountWithBalance,
   accountRowView,
@@ -36,6 +37,7 @@ import {
   pendingRowView,
   potTileView,
   scheduleSummary,
+  spokenMoney,
   type Transaction,
 } from "@pocket/shared";
 import type { LeftoverMonths } from "./history";
@@ -102,7 +104,10 @@ const active = <T extends { archivedAt: string | null }>(x: T) =>
   x.archivedAt === null;
 
 /** Without the engine's figures (before setup's start day): the pot's own fields. */
-export function paceOf(pot: PotWithBalance, data: AccountsData): PotPace {
+export function paceOf(
+  pot: PotWithBalance,
+  data: Pick<AccountsData, "paces">,
+): PotPace {
   return (
     data.paces[pot.id] ?? {
       monthly: 0,
@@ -287,6 +292,28 @@ export type PotItem = {
   view: PotTileView;
   color: GroupColor;
   href: string;
+  /**
+   * Nested under its account (pocket-components § Account row, Nested
+   * pots): the tile's label with the account, _Poche Voyage, dans Livret A,
+   * 1800 euros, …_
+   */
+  nestedSpoken: string;
+};
+/** What a savings account holds outside its pots (ink, no avatar). */
+export type Unassigned = {
+  amount: Cents;
+  /** _Non attribué, 203 euros 32._ */
+  spoken: string;
+};
+/**
+ * An account on Comptes with its parts (accounts.md § Android layout, A1):
+ * its pots in its order, then _Non attribué_ when it holds money outside
+ * them, so the rows add up to its balance.
+ */
+export type ComptesAccount = AccountItem & {
+  pots: PotItem[];
+  /** Null without a pot, or when the pots hold the whole balance. */
+  unassigned: Unassigned | null;
 };
 export type LoanItem = {
   loan: AccountWithBalance;
@@ -304,8 +331,16 @@ export type InstalmentItem = {
 
 export type ComptesView = {
   pending: PendingItem[];
-  accounts: AccountItem[];
-  pots: PotItem[];
+  /** The accounts, each with its pots nested (no _Poches_ section). */
+  accounts: ComptesAccount[];
+  /** Any pot on the page: _Créer une poche_ follows _Ajouter un compte_. */
+  hasPots: boolean;
+  /**
+   * No pot at all: the savings account the empty state sits under
+   * (_Pas encore de poche_ with _Créer une poche_); null with pots, or
+   * without a savings account (the empty state then closes the list).
+   */
+  emptyPotsUnder: Id | null;
   /** Savings accounts a pot can be created in. */
   canCreatePot: boolean;
   loans: LoanItem[];
@@ -316,7 +351,9 @@ export type ComptesView = {
 
 export function accountItem(
   account: AccountWithBalance,
-  data: AccountsData,
+  data: Pick<AccountsData, "defaultAccountId"> & {
+    pots: readonly { accountId: Id; archivedAt: string | null }[];
+  },
 ): AccountItem {
   return {
     account,
@@ -329,15 +366,41 @@ export function accountItem(
   };
 }
 
-export function potItem(pot: PotWithBalance, data: AccountsData): PotItem {
+/** The part of the stored world a pot's row reads (Comptes, setup step 3). */
+export type PotWorld = Pick<
+  AccountsData,
+  "current" | "paces" | "lines" | "groups"
+> & { accounts: readonly { id: Id; name: string }[] };
+
+export function potItem(pot: PotWithBalance, data: PotWorld): PotItem {
   const account = nameOf(data.accounts, pot.accountId) ?? "";
+  const view = potTileView(pot, paceOf(pot, data), account, {
+    current: data.current,
+  });
+  // The tile's label opens with _Poche Voyage, _: the account goes after it.
+  const lead = `Poche ${pot.name}, `;
   return {
     pot,
-    view: potTileView(pot, paceOf(pot, data), account, {
-      current: data.current,
-    }),
+    view,
     color: potColor(pot, data),
     href: potHref(pot.id),
+    nestedSpoken: view.spoken.startsWith(lead)
+      ? `${lead}dans ${account}, ${view.spoken.slice(lead.length)}`
+      : view.spoken,
+  };
+}
+
+/** _Non attribué_ under an account's pots: null when there is none to show. */
+export function unassignedOf(
+  account: { balance: Cents },
+  pots: readonly { balance: Cents }[],
+): Unassigned | null {
+  if (pots.length === 0) return null;
+  const amount = account.balance - pots.reduce((sum, p) => sum + p.balance, 0);
+  if (amount === 0) return null;
+  return {
+    amount,
+    spoken: `${ACCOUNTS_COPY.unassigned}, ${spokenMoney(amount)}.`,
   };
 }
 
@@ -354,7 +417,10 @@ export function loanItem(
   };
 }
 
-/** Comptes in its order (accounts.md § Android layout): pending, accounts, pots, loans. */
+/**
+ * Comptes in its order (accounts.md § Android layout): pending, accounts
+ * with their pots nested, loans.
+ */
 export function comptesView(
   data: AccountsData,
   pending: readonly PendingTransfer[] = data.pending,
@@ -374,11 +440,20 @@ export function comptesView(
       data.instalments[l.id] !== undefined,
   );
   const loanItems = loans.map((loan) => loanItem(loan, data));
+  const firstSavings = accounts.find((a) => a.kind === "savings");
   return {
     pending: pending.map((p) => pendingItem(p, data)),
-    accounts: accounts.map((a) => accountItem(a, data)),
-    pots: pots.map((p) => potItem(p, data)),
-    canCreatePot: accounts.some((a) => a.kind === "savings"),
+    accounts: accounts.map((a) => {
+      const inside = pots.filter((p) => p.accountId === a.id);
+      return {
+        ...accountItem(a, data),
+        pots: inside.map((p) => potItem(p, data)),
+        unassigned: unassignedOf(a, inside),
+      };
+    }),
+    hasPots: pots.length > 0,
+    emptyPotsUnder: pots.length === 0 && firstSavings ? firstSavings.id : null,
+    canCreatePot: firstSavings !== undefined,
     loans: loanItems,
     instalments: instalments.map((line) => {
       const progress = data.instalments[line.id] as InstalmentProgress;

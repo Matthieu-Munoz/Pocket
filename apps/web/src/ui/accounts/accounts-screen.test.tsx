@@ -40,6 +40,21 @@ function render(
   );
 }
 
+/** The `<li>` of an account's row in the Comptes list, nested pots included. */
+function accountItem(html: string, name: string): string {
+  const label = html.indexOf(`<span class="sr-only">${name}, `);
+  const start = html.lastIndexOf("<li", label);
+  if (label < 0 || start < 0) throw new Error(`no row for ${name}`);
+  let depth = 0;
+  const tag = /<(\/?)li\b[^>]*>/g;
+  tag.lastIndex = start;
+  for (let m = tag.exec(html); m; m = tag.exec(html)) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return html.slice(start, m.index + m[0].length);
+  }
+  throw new Error("unclosed li");
+}
+
 /** Every button's opening tag and its accessible name (aria-label, else its text). */
 function buttons(html: string) {
   return [
@@ -60,16 +75,11 @@ describe("Comptes (accounts.md § Web layout)", () => {
   const html = render();
   const flat = text(html);
 
-  it("orders Virements à faire, Comptes, Poches, Prêts", () => {
+  it("orders Virements à faire, Comptes, Prêts: no Poches section (A1)", () => {
     const headings = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map(
       (m) => m[1],
     );
-    expect(headings).toEqual([
-      "Virements à faire",
-      "Comptes",
-      "Poches",
-      "Prêts",
-    ]);
+    expect(headings).toEqual(["Virements à faire", "Comptes", "Prêts"]);
     expect(html).toContain('id="virements"');
   });
 
@@ -108,10 +118,53 @@ describe("Comptes (accounts.md § Web layout)", () => {
     );
   });
 
-  it("shows the pots as tiles with their figures", () => {
+  it("shows the pots with their figures, as rows, not tiles", () => {
     expect(flat).toContain("Voyage");
     expect(flat).toContain("180 € à reprendre");
     expect(flat).toContain("116,68 € sur 350 €");
+    expect(accountItem(html, "Livret A")).not.toContain("bg-object");
+  });
+
+  it("nests the pots in Livret A's item, a list closed by Non attribué", () => {
+    const livret = accountItem(html, "Livret A");
+    const nested = /<ul[^>]*>(.*)<\/ul>/.exec(livret)?.[1] ?? "";
+    const names = [...nested.matchAll(/class="sr-only">Poche ([^,]*),/g)].map(
+      (m) => m[1],
+    );
+    expect(names).toEqual([
+      "Voyage",
+      "Épargne générale",
+      "Provision assurance auto",
+    ]);
+    expect(text(nested)).toContain("Non attribué 203,32 €");
+    expect(text(nested)).toContain("Non attribué, 203 euros 32.");
+    expect(nested).toContain("Poche Voyage, dans Livret A, 1800 euros,");
+    // No nested list under an account without pots.
+    expect(accountItem(html, "Compte courant")).not.toContain("<ul");
+  });
+
+  it("one balance style: the pots' balances in amount.body, like the accounts'", () => {
+    const livret = accountItem(html, "Livret A");
+    const nested = /<ul[^>]*>(.*)<\/ul>/.exec(livret)?.[1] ?? "";
+    const amounts = [...nested.matchAll(/class="([^"]*text-amount-[^"]*)"/g)];
+    expect(amounts.length).toBeGreaterThanOrEqual(4);
+    for (const [, cls] of amounts) expect(cls).toContain("text-amount-body");
+    // The lines under the name, one step smaller.
+    expect(nested).toMatch(/text-body-small[^"]*"[^>]*>(?:<[^>]+>)*1/);
+  });
+
+  it("the pot's lines widen the separator after a 1 (MoneyInText)", () => {
+    const livret = accountItem(html, "Livret A");
+    expect(livret).toContain('class="money-sep"');
+    // The text itself keeps U+202F.
+    expect(livret).toMatch(/1\u202f?(?:<[^>]+>)*\u202f/);
+  });
+
+  it("Créer une poche follows Ajouter un compte", () => {
+    const names = buttons(html).map((b) => b.name);
+    const add = names.indexOf("Ajouter un compte");
+    expect(add).toBeGreaterThan(-1);
+    expect(names[add + 1]).toBe("Créer une poche");
   });
 
   it("shows the loans and the instalment purchase", () => {
@@ -163,9 +216,28 @@ describe("Comptes (accounts.md § Web layout)", () => {
     }
   });
 
-  it("shows the empty pots state", () => {
-    const none = text(render(null, { ...seed, pots: [] }));
-    expect(none).toContain("Pas encore de poche");
+  it("shows the empty pots state under the savings account", () => {
+    const html = render(null, { ...seed, pots: [] });
+    const livret = text(accountItem(html, "Livret A"));
+    expect(livret).toContain("Pas encore de poche");
+    expect(livret).toContain(
+      "Une poche met de l’argent de côté pour un projet.",
+    );
+    expect(livret).toContain("Créer une poche");
+    const names = buttons(html).map((b) => b.name);
+    expect(names.filter((n) => n === "Créer une poche")).toHaveLength(1);
+  });
+
+  it("the same rows with a pot selected, its row marked", () => {
+    const html = render({ kind: "pot", id: exampleIds.pots.voyage });
+    const livret = accountItem(html, "Livret A");
+    expect(livret).toMatch(
+      /aria-current="page"(?:(?!<\/a>).)*>Poche Voyage, dans Livret A/,
+    );
+    // One row style in both states: the lines stay.
+    expect(text(livret)).toContain(
+      "200 € par mois, à ce rythme 2 820 € en juin",
+    );
   });
 });
 
@@ -186,6 +258,15 @@ describe("the details", () => {
     expect(flat).toContain("Pour juin, il faudrait 230 € par mois");
     expect(flat).toContain("Payer avec cette poche");
     expect(html).toContain(`href="/add?pot=${exampleIds.pots.voyage}"`);
+  });
+
+  it("a pot with a transfer to make shows it once, as accounts.md draws it (A2)", () => {
+    const html = render({ kind: "pot", id: exampleIds.pots.voyage });
+    const pane = html.slice(html.indexOf("<article"));
+    expect(text(pane)).not.toContain("Voir le virement à faire");
+    expect(
+      text(pane).match(/Poche Voyage vers Compte courant/g) ?? [],
+    ).toHaveLength(1);
   });
 
   it("a loan: Mensualité, Fin, Corriger le reste à payer", () => {

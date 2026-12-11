@@ -154,9 +154,10 @@ function section(page: Page, name: string): Locator {
   return main(page).getByRole("region", { name, exact: true });
 }
 
-function potTile(page: Page, name: string): Locator {
-  return section(page, "Poches").getByRole("link", {
-    name: new RegExp(`^Poche ${name},`),
+/** A pot's row, nested under its account in _Comptes_ (accounts.md, A1). */
+function potRow(page: Page, name: string): Locator {
+  return section(page, "Comptes").getByRole("link", {
+    name: new RegExp(`^Poche ${name}, dans `),
   });
 }
 
@@ -197,12 +198,25 @@ test("the seed figures", async ({ page }) => {
     name: /^Livret A,/,
   });
   await expect(livret).toContainText("6 200,00 €");
-  await expect(potTile(page, "Voyage")).toContainText("1 800,00 €");
-  await expect(potTile(page, "Voyage")).toContainText("180 € à reprendre");
-  await expect(potTile(page, "Voyage")).toContainText(
+  // Its pots nested in its item, closed by Non attribué: the parts add up
+  // to 6 200,00 € (accounts.md § Android layout).
+  const livretItem = section(page, "Comptes")
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name: /^Livret A,/ }) });
+  const parts = livretItem.getByRole("list").getByRole("listitem");
+  await expect(parts).toHaveCount(4);
+  await expect(parts.nth(0)).toContainText("Voyage");
+  await expect(parts.nth(1)).toContainText("4 080,00 €");
+  await expect(parts.nth(2)).toContainText("116,68 €");
+  await expect(parts.nth(3)).toContainText("Non attribué");
+  await expect(parts.nth(3)).toContainText("203,32 €");
+  await expect(section(page, "Poches")).toHaveCount(0);
+  await expect(potRow(page, "Voyage")).toContainText("1 800,00 €");
+  await expect(potRow(page, "Voyage")).toContainText("180 € à reprendre");
+  await expect(potRow(page, "Voyage")).toContainText(
     "200 € par mois, à ce rythme 2 820 € en juin",
   );
-  await expect(potTile(page, "Provision assurance auto")).toContainText(
+  await expect(potRow(page, "Provision assurance auto")).toContainText(
     "116,68 € sur 350 € (prélevé en juillet)",
   );
   const loans = section(page, "Prêts");
@@ -275,7 +289,7 @@ test("the seed figures", async ({ page }) => {
 
   // Voyage's detail: the pace facts.
   await page.goto("/accounts");
-  await potTile(page, "Voyage").click();
+  await potRow(page, "Voyage").click();
   await expect(page).toHaveURL(/\/accounts\/pots\//);
   await expect(main(page)).toContainText(
     "Pour juin, il faudrait 230 € par mois",
@@ -283,6 +297,11 @@ test("the seed figures", async ({ page }) => {
   await expect(
     main(page).getByRole("link", { name: "Changer l’épargne" }),
   ).toBeVisible();
+  // A2: the transfer to make shows once in the detail, as accounts.md
+  // draws it, with no link back to the same row.
+  await expect(
+    main(page).getByRole("link", { name: "Voir le virement à faire" }),
+  ).toHaveCount(0);
   await expectAccessible(page, "Voyage");
   await shoot(page, "pot");
 
@@ -326,7 +345,7 @@ test("250 € from Voyage, C’est fait with undo, edit and delete with undo", a
   expect(put.ok(), await put.text()).toBe(true);
 
   await page.goto("/accounts");
-  await expect(potTile(page, "Voyage")).toContainText("430 € à reprendre");
+  await expect(potRow(page, "Voyage")).toContainText("430 € à reprendre");
   await expect(comptesLink(page, 2)).toBeVisible();
 
   // C’est fait on Billets de train: Voyage pays it back to the account.
@@ -334,13 +353,13 @@ test("250 € from Voyage, C’est fait with undo, edit and delete with undo", a
     .getByRole("button", { name: "C’est fait" })
     .click();
   await expect(snackbar(page)).toContainText("Virement noté");
-  await expect(potTile(page, "Voyage")).toContainText("1 620,00 €");
-  await expect(potTile(page, "Voyage")).toContainText("250 € à reprendre");
+  await expect(potRow(page, "Voyage")).toContainText("1 620,00 €");
+  await expect(potRow(page, "Voyage")).toContainText("250 € à reprendre");
   await expect(comptesLink(page, 1)).toBeVisible();
   await expectAccessible(page, "Comptes, C’est fait");
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expect(potTile(page, "Voyage")).toContainText("1 800,00 €");
-  await expect(potTile(page, "Voyage")).toContainText("430 € à reprendre");
+  await expect(potRow(page, "Voyage")).toContainText("1 800,00 €");
+  await expect(potRow(page, "Voyage")).toContainText("430 € à reprendre");
   await expect(pendingRow(page, "180 €")).toBeVisible();
 
   // Edit the 250 € transfer's amount.
@@ -352,17 +371,17 @@ test("250 € from Voyage, C’est fait with undo, edit and delete with undo", a
   await dialog.getByRole("button", { name: "Enregistrer" }).click();
   await expect(dialog).toBeHidden();
   await expect(pendingRow(page, "200 €")).toBeVisible();
-  await expect(potTile(page, "Voyage")).toContainText("380 € à reprendre");
+  await expect(potRow(page, "Voyage")).toContainText("380 € à reprendre");
 
   // Delete it, then undo.
   await pendingRow(page, "200 €").getByRole("button").first().click();
   await expect(dialog).toContainText("La dépense comptera dans le budget");
   await dialog.getByRole("button", { name: "Supprimer" }).click();
   await expect(snackbar(page)).toContainText("Virement supprimé");
-  await expect(potTile(page, "Voyage")).toContainText("180 € à reprendre");
+  await expect(potRow(page, "Voyage")).toContainText("180 € à reprendre");
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
   await expect(pendingRow(page, "200 €")).toBeVisible();
-  await expect(potTile(page, "Voyage")).toContainText("380 € à reprendre");
+  await expect(potRow(page, "Voyage")).toContainText("380 € à reprendre");
   await expectAccessible(page, "Comptes, two pending");
   await shoot(page, "pending-two");
 
@@ -383,7 +402,7 @@ test("Ignorer the 180 € repay, then Annuler restores it (round 2, item 9)", as
   await page.goto("/accounts");
   const row = pendingRow(page, "180 €");
   await expect(row).toBeVisible();
-  await expect(potTile(page, "Voyage")).toContainText("180 € à reprendre");
+  await expect(potRow(page, "Voyage")).toContainText("180 € à reprendre");
   await expect(comptesLink(page, 1)).toBeVisible();
 
   // Two real buttons: Ignorer then C’est fait.
@@ -392,13 +411,13 @@ test("Ignorer the 180 € repay, then Annuler restores it (round 2, item 9)", as
     "Virement ignoré. Billets de train compte dans novembre.",
   );
   await expect(section(page, "Virements à faire")).toHaveCount(0);
-  await expect(potTile(page, "Voyage")).not.toContainText("à reprendre");
+  await expect(potRow(page, "Voyage")).not.toContainText("à reprendre");
   await expectAccessible(page, "Comptes, ignored");
   await shoot(page, "pending-ignored");
 
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
   await expect(pendingRow(page, "180 €")).toBeVisible();
-  await expect(potTile(page, "Voyage")).toContainText("180 € à reprendre");
+  await expect(potRow(page, "Voyage")).toContainText("180 € à reprendre");
   await expect(comptesLink(page, 1)).toBeVisible();
   // Restored exactly as it was before Ignorer.
   const repay = (s: Snapshot) =>
@@ -532,7 +551,7 @@ test("empty pots, no loans and a reached target", async ({ page }) => {
       sql`update pots set target_amount = 150000 where name = 'Voyage'`,
     );
     await page.goto("/accounts");
-    await expect(potTile(page, "Voyage")).toContainText("Objectif atteint");
+    await expect(potRow(page, "Voyage")).toContainText("Objectif atteint");
     await expectAccessible(page, "Comptes, target reached");
     await shoot(page, "target-reached");
 

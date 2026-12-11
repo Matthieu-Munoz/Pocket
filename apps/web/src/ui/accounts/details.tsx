@@ -16,7 +16,6 @@ import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import {
   type AccountDetail,
   type LoanDetail,
-  PENDING_ANCHOR,
   type PotDetail,
 } from "./accounts-view";
 import {
@@ -398,11 +397,6 @@ export function PotDetailPane({
         >
           {ACCOUNTS_COPY.transfer}
         </Button>
-        {v.pendingAction ? (
-          <Button variant="text" href={`/accounts#${PENDING_ANCHOR}`}>
-            {v.pendingAction}
-          </Button>
-        ) : null}
       </div>
       {v.empty ? (
         <p
