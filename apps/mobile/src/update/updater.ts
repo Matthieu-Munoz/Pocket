@@ -50,9 +50,18 @@ export type UpdaterDeps = {
   deleteFile: (file: string) => void;
   /** Whether Android lets Pocket install apps (its _Installer des applis inconnues_ allowance). */
   canInstall: () => Promise<boolean>;
-  /** Hands the file to Android's installer; resolves when Pocket is back in front. */
+  /**
+   * Hands the file to Android's installer; resolves when Pocket is back in
+   * front without the new version (cancelled or refused: Android answers the
+   * same). Rejects when the installer couldn't open; a rejection that says
+   * _Canceled_ is a cancel.
+   */
   openInstaller: (file: string) => Promise<void>;
-  /** The system's _Installer des applis inconnues_ page for Pocket; resolves on return. */
+  /**
+   * The system's _Installer des applis inconnues_ page for Pocket. Its answer
+   * can come late or never (Android may hand the page on), so nothing waits
+   * for it: coming back to the front does the rest (`onForeground`).
+   */
   openInstallSettings: () => Promise<void>;
 };
 
@@ -76,9 +85,56 @@ export type Updater = {
   later(): void;
   /** _Installer_ and _Réessayer_. */
   install(): Promise<void>;
-  /** _Ouvrir les réglages_, then the install goes on. */
+  /** _Ouvrir les réglages_: opens the page; back in front, the install goes on. */
   openSettings(): Promise<void>;
+  /**
+   * Pocket is back in front (`AppState` `active`, `watchForeground`): the
+   * allowance is read again, so a detour that ends any way leaves _Installer_
+   * working, and after _Ouvrir les réglages_ the install goes on.
+   */
+  onForeground(): Promise<void>;
 };
+
+/** The part of React Native's `AppState` the updater needs. */
+export type AppStateLike = {
+  addEventListener(
+    type: "change",
+    listener: (state: string) => void,
+  ): { remove(): void };
+};
+
+/** Calls `onForeground` each time Pocket comes back to the front. Returns the unsubscribe. */
+export function watchForeground(
+  appState: AppStateLike,
+  onForeground: () => void,
+): () => void {
+  const sub = appState.addEventListener("change", (state) => {
+    if (state === "active") onForeground();
+  });
+  return () => sub.remove();
+}
+
+/** Android's installer closed without installing, reported as an error. */
+function isCancel(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { message, code } = error as { message?: unknown; code?: unknown };
+  return [message, code].some(
+    (v) => typeof v === "string" && /cancel/i.test(v),
+  );
+}
+
+/**
+ * expo-intent-launcher refused the call: one it started is still open
+ * (`E_ACTIVITY_ALREADY_STARTED`). Nothing new opened, and nothing failed.
+ */
+function isAlreadyStarted(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { message, code } = error as { message?: unknown; code?: unknown };
+  return (
+    code === "E_ACTIVITY_ALREADY_STARTED" ||
+    (typeof message === "string" && /already started/i.test(message))
+  );
+}
 
 function readInt(raw: string | null): number | null {
   if (raw === null) return null;
@@ -129,24 +185,49 @@ export function createUpdater(deps: UpdaterDeps): Updater {
     return current().status.kind === "available" ? "available" : "upToDate";
   }
 
-  async function handOver(file: string) {
-    let allowed = true;
+  // A call to the installer not answered yet. Android's intent launcher keeps
+  // one call at a time: another would be refused, so it fails out loud.
+  let installerPending = false;
+  // _Ouvrir les réglages_ was pressed: the next return to the front goes on.
+  let detour = false;
+
+  /** Whether Pocket may install apps; null when Android doesn't answer. */
+  async function readAllowance(): Promise<boolean | null> {
     try {
-      allowed = await deps.canInstall();
+      return await deps.canInstall();
     } catch {
-      // No answer: Android's installer asks for the allowance itself.
+      return null;
     }
-    if (!allowed) {
-      dispatch({ type: "permissionNeeded" });
+  }
+
+  async function openInstaller(file: string) {
+    if (installerPending) {
+      dispatch({ type: "installerFailed" });
       return;
     }
     dispatch({ type: "permissionGranted" });
+    installerPending = true;
     try {
       // Back here without the new version: cancelled, the file stays ready.
       await deps.openInstaller(file);
-    } catch {
-      // The installer couldn't open: the file stays ready for another try.
+    } catch (error) {
+      if (!isCancel(error)) dispatch({ type: "installerFailed" });
+    } finally {
+      installerPending = false;
     }
+  }
+
+  async function handOver(file: string) {
+    if (installerPending) {
+      dispatch({ type: "installerFailed" });
+      return;
+    }
+    // No answer: Android's installer asks for the allowance itself.
+    if ((await readAllowance()) === false) {
+      dispatch({ type: "permissionNeeded" });
+      return;
+    }
+    await openInstaller(file);
   }
 
   return {
@@ -184,7 +265,12 @@ export function createUpdater(deps: UpdaterDeps): Updater {
     },
     async install() {
       const s = model.status;
-      if (s.kind === "ready" || s.kind === "permission") {
+      if (
+        s.kind === "ready" ||
+        s.kind === "permission" ||
+        (s.kind === "failed" && s.reason === "installer")
+      ) {
+        // The checked file is here: straight to the installer.
         await handOver(s.file);
         return;
       }
@@ -246,13 +332,30 @@ export function createUpdater(deps: UpdaterDeps): Updater {
     },
     async openSettings() {
       const s = model.status;
+      // Already on its way (a second tap while the page opens): the next
+      // return to the front goes on, nothing else to do.
+      if (s.kind !== "permission" || detour) return;
+      detour = true;
+      // Not chained onto the page's answer: it can come late or never, and
+      // the installer opened behind it was refused (Phase 6's known issue).
+      deps.openInstallSettings().catch((error: unknown) => {
+        // Refused because a page is already open: that one is the detour.
+        if (isAlreadyStarted(error)) return;
+        // The page didn't open: Android's installer asks for the allowance itself.
+        detour = false;
+        void openInstaller(s.file);
+      });
+    },
+    async onForeground() {
+      const s = model.status;
       if (s.kind !== "permission") return;
-      try {
-        await deps.openInstallSettings();
-      } catch {
-        // The page didn't open: the installer asks itself.
-      }
-      await handOver(s.file);
+      const goOn = detour;
+      detour = false;
+      const allowed = await readAllowance();
+      // Moved on meanwhile (another tap): that one wins.
+      if (current().status !== s || allowed !== true) return;
+      if (goOn) await openInstaller(s.file);
+      else dispatch({ type: "permissionGranted" });
     },
   };
 }

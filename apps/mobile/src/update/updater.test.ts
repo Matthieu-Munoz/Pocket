@@ -3,9 +3,14 @@
 // Phase 6 plan, Task U1 and Review Focus 5: an update that can't install the
 // wrong file.
 import type { AppRelease } from "@pocket/shared";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LAUNCH_CHECK_EVERY_MS } from "./model";
-import { createUpdater, UPDATE_KEYS, type UpdaterDeps } from "./updater";
+import {
+  createUpdater,
+  UPDATE_KEYS,
+  type UpdaterDeps,
+  watchForeground,
+} from "./updater";
 
 const SHA = "b".repeat(64);
 const release = (versionCode: number, sha256 = SHA): AppRelease => ({
@@ -374,26 +379,45 @@ describe("install", () => {
     expect(f.log.some((l) => l.startsWith("install"))).toBe(false);
   });
 
-  it("Ouvrir les réglages, allowed there: back from the page, the install goes on", async () => {
+  it("Ouvrir les réglages, allowed there: back in front, the install goes on", async () => {
     f.allowed = false;
     const u = await available();
     await u.install();
     f.allowed = true;
     f.log.length = 0;
     await u.openSettings();
+    // The page's own answer isn't waited for: coming back to the front is.
+    expect(f.log).toEqual(["settings"]);
+    expect(u.get().status.kind).toBe("permission");
+    await u.onForeground();
     const file = "file:///cache/pocket-101.apk";
     expect(f.log).toEqual(["settings", "allowed true", `install ${file}`]);
     expect(u.get().status.kind).toBe("ready");
   });
 
-  it("back from the page still not allowed: the permission state stays", async () => {
+  it("back in front still not allowed: the permission state stays", async () => {
     f.allowed = false;
     const u = await available();
     await u.install();
     f.log.length = 0;
     await u.openSettings();
+    await u.onForeground();
     expect(f.log).toEqual(["settings", "allowed false"]);
     expect(u.get().status.kind).toBe("permission");
+  });
+
+  it("a settings page that can't open lets Android's installer ask itself", async () => {
+    f.allowed = false;
+    f.openInstallSettings = async () => {
+      throw new Error("no page");
+    };
+    const u = await available();
+    await u.install();
+    f.log.length = 0;
+    await u.openSettings();
+    await vi.waitFor(() =>
+      expect(f.log).toContain("install file:///cache/pocket-101.apk"),
+    );
   });
 
   it("a probe that fails lets Android's installer ask itself", async () => {
@@ -411,5 +435,194 @@ describe("install", () => {
     const second = u.install();
     await Promise.all([first, second]);
     expect(f.log.filter((l) => l.startsWith("download"))).toHaveLength(1);
+  });
+});
+
+// Phase 6's known issue (audit round, Task IF1): after the _Installer des
+// applis inconnues_ detour, a cancelled installer left _Installer_ doing
+// nothing until Pocket restarted.
+describe("the installer after the permission detour", () => {
+  const FILE = "file:///cache/pocket-101.apk";
+
+  async function inPermission() {
+    f.allowed = false;
+    const u = createUpdater(f);
+    await u.launchCheck({ initialUrl: null, online: true });
+    await u.install();
+    expect(u.get().status.kind).toBe("permission");
+    f.log.length = 0;
+    return u;
+  }
+
+  const installs = () => f.log.filter((l) => l === `install ${FILE}`).length;
+
+  it("the page answers, the installer is cancelled (Canceled): Installer opens it again", async () => {
+    const u = await inPermission();
+    f.allowed = true;
+    f.openInstaller = async (file) => {
+      f.log.push(`install ${file}`);
+      throw new Error("Canceled");
+    };
+    await u.openSettings();
+    await u.onForeground();
+    expect(installs()).toBe(1);
+    expect(u.get().status).toEqual({
+      kind: "ready",
+      release: release(101),
+      file: FILE,
+    });
+    await u.install();
+    expect(installs()).toBe(2);
+    expect(u.get().status.kind).toBe("ready");
+  });
+
+  it("the page never answers: back in front reads the allowance again and Installer works", async () => {
+    const u = await inPermission();
+    f.allowed = true;
+    f.openInstallSettings = () => {
+      f.log.push("settings");
+      return new Promise<void>(() => {});
+    };
+    await u.openSettings();
+    expect(f.log).toEqual(["settings"]);
+    await u.onForeground();
+    expect(f.log).toEqual(["settings", "allowed true", `install ${FILE}`]);
+    expect(u.get().status.kind).toBe("ready");
+    await u.install();
+    expect(installs()).toBe(2);
+  });
+
+  // expo-intent-launcher keeps one call at a time: a second one, while the
+  // first page is still opening, is refused with E_ACTIVITY_ALREADY_STARTED.
+  const alreadyStarted = () =>
+    Object.assign(
+      new Error(
+        "IntentLauncher activity is already started. You need to wait for its result before starting another activity.",
+      ),
+      { code: "E_ACTIVITY_ALREADY_STARTED" },
+    );
+
+  it("Ouvrir les réglages twice while the page opens: still the permission state, and back in front the install goes on", async () => {
+    const u = await inPermission();
+    let calls = 0;
+    f.openInstallSettings = () => {
+      calls += 1;
+      f.log.push("settings");
+      return calls === 1
+        ? new Promise<void>(() => {})
+        : Promise.reject(alreadyStarted());
+    };
+    await u.openSettings();
+    await u.openSettings();
+    // Let a refused second call settle before looking.
+    await new Promise((r) => setTimeout(r, 0));
+    expect(installs()).toBe(0);
+    expect(u.get().status.kind).toBe("permission");
+    f.allowed = true;
+    await u.onForeground();
+    expect(installs()).toBe(1);
+    expect(u.get().status).toEqual({
+      kind: "ready",
+      release: release(101),
+      file: FILE,
+    });
+  });
+
+  it("a page refused as already started counts as open: no installer behind it, back in front goes on", async () => {
+    const u = await inPermission();
+    f.openInstallSettings = () => {
+      f.log.push("settings");
+      return Promise.reject(alreadyStarted());
+    };
+    await u.openSettings();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(f.log).toEqual(["settings"]);
+    expect(u.get().status.kind).toBe("permission");
+    f.allowed = true;
+    await u.onForeground();
+    expect(f.log).toEqual(["settings", "allowed true", `install ${FILE}`]);
+    expect(u.get().status.kind).toBe("ready");
+  });
+
+  it("allowed from elsewhere: back in front, ready without opening the installer", async () => {
+    const u = await inPermission();
+    f.allowed = true;
+    await u.onForeground();
+    expect(f.log).toEqual(["allowed true"]);
+    expect(u.get().status.kind).toBe("ready");
+    await u.install();
+    expect(installs()).toBe(1);
+  });
+
+  it("back in front in any other state reads nothing", async () => {
+    const u = createUpdater(f);
+    await u.launchCheck({ initialUrl: null, online: true });
+    f.log.length = 0;
+    await u.onForeground();
+    expect(f.log).toEqual([]);
+  });
+
+  it("an installer that can't open: failed with its sentence, and Réessayer hands the file over again", async () => {
+    const u = createUpdater(f);
+    await u.launchCheck({ initialUrl: null, online: true });
+    f.openInstaller = async () => {
+      throw new Error("No Activity found to handle Intent");
+    };
+    await u.install();
+    expect(u.get().status).toEqual({
+      kind: "failed",
+      release: release(101),
+      reason: "installer",
+      file: FILE,
+    });
+    f.openInstaller = async (file) => {
+      f.log.push(`install ${file}`);
+    };
+    f.log.length = 0;
+    await u.install();
+    expect(f.log).toEqual(["allowed true", `install ${FILE}`]);
+    expect(u.get().status.kind).toBe("ready");
+  });
+
+  it("a call while the installer's call is still pending: failed, not swallowed", async () => {
+    const u = createUpdater(f);
+    await u.launchCheck({ initialUrl: null, online: true });
+    f.openInstaller = (file) => {
+      f.log.push(`install ${file}`);
+      return new Promise<void>(() => {});
+    };
+    void u.install();
+    await vi.waitFor(() => expect(installs()).toBe(1));
+    expect(u.get().status.kind).toBe("ready");
+    await u.install();
+    expect(installs()).toBe(1);
+    expect(u.get().status).toEqual({
+      kind: "failed",
+      release: release(101),
+      reason: "installer",
+      file: FILE,
+    });
+  });
+});
+
+describe("watchForeground", () => {
+  it("reads again on every return to the front, until removed", () => {
+    let listener: ((state: string) => void) | null = null;
+    const appState = {
+      addEventListener: (_: "change", l: (state: string) => void) => {
+        listener = l;
+        return { remove: () => (listener = null) };
+      },
+    };
+    const calls: string[] = [];
+    const stop = watchForeground(appState, () => calls.push("front"));
+    const emit = (state: string) => listener?.(state);
+    emit("background");
+    emit("active");
+    emit("inactive");
+    emit("active");
+    expect(calls).toEqual(["front", "front"]);
+    stop();
+    expect(listener).toBeNull();
   });
 });

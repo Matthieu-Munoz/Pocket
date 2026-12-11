@@ -233,6 +233,25 @@ describe("VersionRowContent", () => {
     ]);
   });
 
+  it("installer failed: its sentence and Réessayer, enabled offline", () => {
+    const failed: UpdateEvent[] = [
+      restored,
+      { type: "install" },
+      { type: "downloaded" },
+      { type: "verified", file: FILE },
+      { type: "installerFailed" },
+    ];
+    for (const online of [true, false]) {
+      const tree = row(failed, online);
+      expect(texts(tree)).toEqual([
+        "Pocket 0.1.0 (100)",
+        "L’installation n’a pas pu s’ouvrir. Rien n’a été installé.",
+        "Réessayer",
+      ]);
+      expect(button(tree)?.props.disabled).toBe(false);
+    }
+  });
+
   it("offline: the action disabled, with Disponible en ligne", () => {
     const tree = row([restored], false);
     expect(button(tree)?.props.disabled).toBe(true);
@@ -355,5 +374,29 @@ describe("VersionRow", () => {
     expect(local.show).toHaveBeenCalledWith({
       message: "Le serveur ne répond pas. Réessaie dans un moment.",
     });
+  });
+
+  it("Réessayer after an installer that couldn't open hands the file over again", async () => {
+    const opened: string[] = [];
+    let fails = true;
+    local.updater = createUpdater({
+      ...deps(R),
+      openInstaller: async (file) => {
+        if (fails) throw new Error("No Activity found to handle Intent");
+        opened.push(file);
+      },
+    });
+    const u = local.updater as ReturnType<typeof createUpdater>;
+    await u.check();
+    await u.install();
+    expect(u.get().status.kind).toBe("failed");
+    fails = false;
+    const tree = render(<VersionRow />);
+    expect(texts(tree)).toContain(
+      "L’installation n’a pas pu s’ouvrir. Rien n’a été installé.",
+    );
+    await call(button(tree), "onPress");
+    expect(opened).toEqual([FILE]);
+    expect(u.get().status.kind).toBe("ready");
   });
 });
