@@ -9,8 +9,7 @@ import { Suspense } from "react";
 import { getDb } from "@/server/db";
 import { countLineTransactions } from "@/server/services/lines";
 import { PageMonthHeader } from "@/ui/bars/month-header";
-import { buildPlanView, planContext } from "@/ui/plan/plan-view";
-import { loadPlanClose, loadPlanData } from "./load-plan";
+import { loadPlanData, loadPlanView } from "./load-plan";
 import { PlanScreen, type PlanSelection } from "./plan-screen";
 
 export const metadata: Metadata = { title: "Plan" };
@@ -44,24 +43,7 @@ async function PlanContent({
   const showNotStarted = one(params.all) === "1";
   const archivedView = one(params.archived) === "1";
 
-  const closed = await loadPlanClose(data, month);
-  const ctx = {
-    ...planContext({
-      rules: data.rules,
-      groups: [...data.groups, ...data.archivedGroups],
-      lines: [...data.lines, ...data.archivedLines],
-      overrides: data.overrides,
-    }),
-    // A closed month's rollover rows say what they carried in.
-    carried: closed?.carried ?? [],
-  };
-  const view = buildPlanView({
-    month,
-    current: data.current,
-    ctx,
-    showNotStarted,
-    close: closed?.close ?? null,
-  });
+  const view = await loadPlanView(data, month, { showNotStarted });
 
   let selection: PlanSelection = null;
   const lineParam = one(params.line);

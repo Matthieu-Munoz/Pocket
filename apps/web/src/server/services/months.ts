@@ -145,6 +145,18 @@ export async function loadWithRules(
   };
 }
 
+/** The entries carried into `month`, open or closed (a rollover line's carry, a leftover, a late change). */
+export function listCarriedInto(
+  db: DbOrTx,
+  month: MonthKey,
+): Promise<CarriedEntry[]> {
+  return db
+    .select()
+    .from(carriedEntries)
+    .where(sql`${carriedEntries.intoMonth} = ${month}`)
+    .orderBy(carriedEntries.createdAt);
+}
+
 function listCarried(db: DbOrTx): Promise<CarriedEntry[]> {
   return db
     .select()
