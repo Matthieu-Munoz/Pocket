@@ -48,10 +48,8 @@ export function CheckInBarTitle({
       style={styles.barTitle}
       testID="checkin-bar-title"
     >
-      <Text
-        numberOfLines={1}
-        style={[textStyle("titleLarge"), { color: colors.onSurface }]}
-      >
+      {/* Wraps rather than cut at 200 % (_Le point de la semai…_). */}
+      <Text style={[textStyle("titleLarge"), { color: colors.onSurface }]}>
         {title}
       </Text>
       <Text style={[textStyle("labelMedium"), { color: muted }]}>
@@ -140,10 +138,13 @@ export function MonthLine({
 export function Note({
   children,
   tone = "muted",
+  inset = true,
   testID,
 }: {
   children: ReactNode;
   tone?: "muted" | "pencil";
+  /** The page's side margins; off inside a block that has them. */
+  inset?: boolean;
   testID?: string;
 }) {
   const theme = useTheme();
@@ -151,7 +152,7 @@ export function Note({
     <Text
       style={[
         textStyle(tone === "pencil" ? "bodySmall" : "bodyMedium"),
-        styles.note,
+        inset ? styles.note : styles.noteBare,
         {
           color:
             tone === "pencil"
@@ -226,9 +227,11 @@ export function UnplannedItem({
   const { colors } = useTheme();
   return (
     <View testID="checkin-unplanned">
+      {/* The meta wraps: _Samedi 12 décembre, Espèces_ whole at 200 %. */}
       <TransactionRow
         text={{ ...row.text, spoken: row.spoken }}
         onPress={onOpen}
+        wrap
       />
       {assigned ? (
         <View style={styles.assigned} testID="checkin-assigned">
@@ -347,7 +350,11 @@ export function BalanceSection({
           testID="checkin-correct"
         />
       </View>
-      {online ? null : <Note testID="checkin-online-only">{C.onlineOnly}</Note>}
+      {online ? null : (
+        <Note inset={false} testID="checkin-online-only">
+          {C.onlineOnly}
+        </Note>
+      )}
     </View>
   );
 }
@@ -389,6 +396,7 @@ const styles = StyleSheet.create({
   },
   monthTop: { flexDirection: "row", alignItems: "center", gap: space[2] },
   note: { paddingHorizontal: space[4], paddingVertical: space[1] },
+  noteBare: { paddingVertical: space[1] },
   chips: {
     flexDirection: "row",
     flexWrap: "wrap",
