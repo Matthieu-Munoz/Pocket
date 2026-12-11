@@ -11,8 +11,8 @@ import {
 } from "@pocket/shared";
 import { corner } from "@pocket/tokens";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
-import { render } from "@/test/native-host";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { device, render } from "@/test/native-host";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -150,4 +150,42 @@ describe("LineRow with a zero plan and spending", () => {
     expect(tree.text(`+38${NB}€`)).toBeDefined();
     expect(tree.text(`sur 0${NB}€`)).toBeDefined();
   });
+});
+
+// Large text (10-accessibility § Text size and zoom; gaps after round 2): at
+// 200 % on 360dp, _Coiffeur_ beside _Rien dépensé sur 25 €_ broke as
+// _Coiffeu/r_. From 130 % (`stacksAt`) the figures go under the name, which
+// takes the row's width; under it, the row stays as it was.
+describe("LineRow at large text (Coiffeur, nothing spent of 25 €)", () => {
+  afterEach(() => {
+    device.fontScale = 1;
+  });
+  const coiffeur = () => {
+    const tree = row(0, 2500);
+    const name = tree.text("Sorties");
+    const words = tree.text("Rien dépensé");
+    return { tree, name, words, top: tree.commonParent(name, words) };
+  };
+
+  it.each([1, Math.fround(1.15)])(
+    "keeps the name and figures side by side at %s",
+    (scale) => {
+      device.fontScale = scale;
+      const { top } = coiffeur();
+      expect(top.style.flexDirection).toBe("row");
+    },
+  );
+
+  it.each([Math.fround(1.3), 2])(
+    "puts the figures under the name at %s",
+    (scale) => {
+      device.fontScale = scale;
+      const { tree, name, words, top } = coiffeur();
+      expect(top.style.flexDirection).toBe("column");
+      // The name's column takes the row's width (no zero basis beside figures).
+      expect(tree.itemIn(top, name).style.flex).toBeUndefined();
+      // The figures start under the name, not at the far end.
+      expect(tree.itemIn(top, words).style.alignItems).toBe("flex-start");
+    },
+  );
 });
