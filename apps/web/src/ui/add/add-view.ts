@@ -1,10 +1,11 @@
-// What Add shows besides the draft: titles and confirmations by type, the
-// line chips and their labels, the picker's list (add.md; pocket-components
-// § Line picker; 09-content § Add and transactions). Pure.
+// What Add shows besides the draft: titles and confirmations by type, what
+// a save says, the picker's list (add.md; pocket-components § Line picker;
+// 09-content § Add and transactions). Pure.
 import {
   type Account,
   budgetMonthOf,
   type Cents,
+  formatMoney,
   type Group,
   type Id,
   type IsoDate,
@@ -12,8 +13,11 @@ import {
   type LikelyMode,
   type Line,
   type LineOverride,
+  type LineProgress,
   likelyLines,
+  lineLeft,
   type MonthKey,
+  NBSP,
   occursIn,
   type PendingTransfer,
   type PlanContext,
@@ -21,7 +25,6 @@ import {
   type PotWithBalance,
   planFor,
   searchKey,
-  spokenMoney,
   type Tag,
   type Transaction,
 } from "@pocket/shared";
@@ -44,8 +47,14 @@ export type AddData = {
   defaultAccountId: Id | null;
   /** By last use, newest first (`GET tags`). */
   tags: Tag[];
-  /** The current and previous budget months, deleted ones included. */
+  /**
+   * The rows dated in the last 180 days (the suggestions' window) and those
+   * counting for the current and previous budget months, deleted ones
+   * included.
+   */
   transactions: Transaction[];
+  /** The current budget month's spending lines, as Home shows them (what's left). */
+  progress: LineProgress[];
   /** Edit mode: the transaction (null: it no longer exists). */
   edit?: Transaction | null;
 };
@@ -93,11 +102,69 @@ export function addTitle(
   return draft.refund ? "Nouveau remboursement" : "Nouvelle dépense";
 }
 
-/** The snackbar after saving a new operation (patterns § After saving). */
-export function savedMessage(draft: Pick<AddDraft, "type" | "refund">): string {
-  if (draft.type === "income") return "Revenu enregistré";
+/**
+ * The snackbar after saving a new operation (quick add § Screen 2; 09-content
+ * § Add): where it went. A line with what's left: _Courses : reste 8,80 €_,
+ * or _Sorties : 2,40 € de dépassement_; else a name: _Boulangerie
+ * enregistrée_ (_Vinted enregistré_ for an income); else the type:
+ * _Dépense enregistrée_. A transfer is _Virement enregistré_.
+ */
+export function savedMessage(
+  draft: Pick<AddDraft, "type" | "refund"> & { name?: string },
+  where: {
+    line: Line | null;
+    left: Cents | null;
+    /** The line was due and unsettled before the save, which confirms it. */
+    due?: boolean;
+    amount?: Cents;
+  } | null = null,
+): string {
   if (draft.type === "transfer") return "Virement enregistré";
+  if (where?.line && where.due && where.amount !== undefined) {
+    // add.md § States: _Électricité validée : 71,20 €_.
+    const always = { centsMode: "always" } as const;
+    return `${where.line.name} validée${NBSP}: ${formatMoney(where.amount, always)}`;
+  }
+  if (where?.line && where.left !== null) {
+    const always = { centsMode: "always" } as const;
+    return where.left >= 0
+      ? `${where.line.name}${NBSP}: reste ${formatMoney(where.left, always)}`
+      : `${where.line.name}${NBSP}: ${formatMoney(-where.left, always)} de dépassement`;
+  }
+  const name = draft.name?.trim() ?? "";
+  if (name !== "") {
+    return `${name} ${draft.type === "income" ? "enregistré" : "enregistrée"}`;
+  }
+  if (draft.type === "income") return "Revenu enregistré";
   return draft.refund ? "Remboursement enregistré" : "Dépense enregistrée";
+}
+
+/**
+ * What's left on a line once a save lands, in the period its row showed
+ * (`lineLeft`: this week for a weekly line, else the month): an expense
+ * takes away what its pot doesn't cover, a refund gives back; a save dated
+ * outside the week shown leaves it; one counting for another month has none
+ * (null).
+ */
+export function leftAfterSave(
+  progress: LineProgress,
+  saved: {
+    type: Transaction["type"];
+    amount: Cents;
+    date: IsoDate;
+    countsFor: MonthKey | null;
+  },
+  month: MonthKey,
+  fromPot: Cents = 0,
+): Cents | null {
+  // Another month's figure isn't the one shown: say what was saved instead.
+  if (saved.countsFor !== month) return null;
+  const left = lineLeft(progress);
+  const week = progress.week;
+  if (week && (saved.date < week.start || saved.date > week.end)) return left;
+  if (saved.type === "expense") return left - (saved.amount - fromPot);
+  if (saved.type === "refund") return left + saved.amount;
+  return left;
 }
 
 /** Likely lines per mode, computed once when Add opens and frozen (patterns § Likely lines). */
@@ -136,77 +203,6 @@ export function plannedByLine(data: AddData): Map<Id, Cents> {
   );
 }
 
-/** One chip of the line picker. */
-export type LineChip =
-  | { kind: "unplanned" }
-  | { kind: "line"; line: Line; due: boolean; planned: Cents };
-
-/** Five chips at most, then _Autre ligne…_ (pocket-components § Line picker). */
-export const MAX_LINE_CHIPS = 5;
-
-/**
- * The chips in order: _Hors plan_ first when editing an operation that has a
- * line (to remove it); the first five likely lines; a line chosen in the
- * picker takes the fifth place, so the choice is visible.
- */
-export function lineChips(input: {
-  likely: readonly LikelyLine[];
-  selected: Line | null;
-  /** Edit mode, the operation has a line. */
-  offerUnplanned: boolean;
-  planned: ReadonlyMap<Id, Cents>;
-}): LineChip[] {
-  const chips: LineChip[] = input.likely.slice(0, MAX_LINE_CHIPS).map((l) => ({
-    kind: "line",
-    line: l.line,
-    due: l.due,
-    planned: l.planned,
-  }));
-  const { selected } = input;
-  if (
-    selected &&
-    !chips.some((c) => c.kind === "line" && c.line.id === selected.id)
-  ) {
-    const chip: LineChip = {
-      kind: "line",
-      line: selected,
-      due: false,
-      planned: input.planned.get(selected.id) ?? 0,
-    };
-    if (chips.length >= MAX_LINE_CHIPS) chips[MAX_LINE_CHIPS - 1] = chip;
-    else chips.push(chip);
-  }
-  return input.offerUnplanned ? [{ kind: "unplanned" }, ...chips] : chips;
-}
-
-/**
- * A line chip's accessible name: the name, and for a due line its state and
- * plan (_Électricité, à valider aujourd’hui, 68 euros prévus_). Selection is
- * the chip's pressed state.
- */
-export function chipLabel(
-  chip: Extract<LineChip, { kind: "line" }>,
-  dueDate: IsoDate | null,
-  today: IsoDate,
-): string {
-  return `${chip.line.name}${chipStatus(chip, dueDate, today) ?? ""}`;
-}
-
-/**
- * What a due chip says after the name (_, à valider, 68 euros prévus_), as
- * hidden text: the name comes from the chip's content, so it holds the
- * visible label (WCAG 2.5.3), and the pencil amount is spoken in words.
- */
-export function chipStatus(
-  chip: Extract<LineChip, { kind: "line" }>,
-  dueDate: IsoDate | null,
-  today: IsoDate,
-): string | null {
-  if (!chip.due) return null;
-  const when = dueDate === today ? "à valider aujourd’hui" : "à valider";
-  return `, ${when}, ${spokenMoney(chip.planned, { planned: true })}`;
-}
-
 /** The picker sheet's groups: lines of the mode active this month, in plan order. */
 export type PickerGroup = { group: Group; lines: Line[] };
 
@@ -237,18 +233,18 @@ export function pickerGroups(
     .filter((g) => g.lines.length > 0);
 }
 
-/** The planned amount waiting in pencil for the selected line, if any. */
+/**
+ * The planned amount waiting in pencil for the selected line, if any: a due
+ * line (among `likely`, the mode's likely lines), an income or a savings line.
+ */
 export function prefillFor(
   draft: AddDraft,
-  chips: readonly LineChip[],
+  likely: readonly LikelyLine[],
   planned: ReadonlyMap<Id, Cents>,
 ): Cents | null {
   if (draft.amountText !== "" || draft.lineId === null) return null;
-  const chip = chips.find(
-    (c) => c.kind === "line" && c.line.id === draft.lineId,
-  );
   const mode = modeOf(draft);
-  const due = chip?.kind === "line" && chip.due;
+  const due = likely.some((l) => l.line.id === draft.lineId && l.due);
   if (!due && mode !== "income" && mode !== "transfer") return null;
   const amount = planned.get(draft.lineId) ?? 0;
   return amount > 0 ? amount : null;

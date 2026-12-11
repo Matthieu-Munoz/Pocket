@@ -23,6 +23,7 @@ import {
   type TransactionUpsert,
   tooLong,
   VALIDATION_MESSAGES,
+  type WhatMemory,
 } from "@pocket/shared";
 import { ADD_COPY } from "./copy";
 import {
@@ -63,11 +64,12 @@ export type Draft = {
   description: string;
   tags: string[];
   /**
-   * An expense's name (add.md § Name and emoji), as typed; empty for none.
-   * Kept while a line is chosen; saved trimmed, null for income and transfers.
+   * The name (quick add § Names everywhere), as picked or typed; empty for
+   * none. Saved trimmed on an expense, a refund or an income; null on a
+   * transfer.
    */
   name: string;
-  /** An expense's emoji, one of `EXPENSE_EMOJIS`; null for none. */
+  /** The name's emoji, one of `EXPENSE_EMOJIS`; null for none. */
   emoji: string | null;
 };
 
@@ -324,7 +326,7 @@ export function setTags(draft: Draft, tags: string[]): Draft {
   return { ...draft, tags };
 }
 
-/** The name row's field (an expense's name, any mode: only expenses save it). */
+/** A name as typed (kept as is until saved, trimmed then); transfers save none. */
 export function setName(draft: Draft, name: string): Draft {
   return { ...draft, name };
 }
@@ -334,9 +336,12 @@ export function setEmoji(draft: Draft, emoji: string | null): Draft {
   return { ...draft, emoji };
 }
 
-/** Whether this draft saves a name and an emoji: an expense or a refund. */
+/**
+ * Whether this draft saves a name and an emoji: an expense, a refund or an
+ * income (quick add § Types); a transfer never does.
+ */
 function carriesName(draft: Draft): boolean {
-  return draft.type === "expense";
+  return draft.type !== "transfer";
 }
 
 /** A keypad key on the draft: the first key replaces a pencil prefill. */
@@ -654,3 +659,115 @@ export function addTitle(draft: Draft, editing: boolean): string {
   const key = draft.type === "expense" && draft.refund ? "refund" : draft.type;
   return editing ? ADD_COPY.editTitle[key] : ADD_COPY.title[key];
 }
+
+// Quick add (add.md § Screen 1, § Screen 2, § Edit mode): the amount, then
+// _C’était quoi ?_, where a row is the answer.
+
+/** Screen 1, the amount; screen 2, _C’était quoi ?_. */
+export type Step = "amount" | "what";
+
+/** A new operation opens on the amount; an edit on screen 2. */
+export function firstStep(i: { editing: boolean }): Step {
+  return i.editing ? "what" : "amount";
+}
+
+/**
+ * Screen 1's tall key: _Suivant_ (`next`); _Enregistrer_ (`save`) when the
+ * line (`?line=`) or the pot (`?pot=`) is already known, saving without
+ * screen 2; in an edit ✓ (`done`), back to screen 2.
+ */
+export function tallKey(i: {
+  editing: boolean;
+  line: boolean;
+  pot: boolean;
+}): "next" | "save" | "done" {
+  if (i.editing) return "done";
+  return i.line || i.pot ? "save" : "next";
+}
+
+/** What keeps screen 1 from moving on: no amount, or zero (`REJECT`). */
+export function amountError(draft: Draft): string | null {
+  const cents = draftCents(draft);
+  if (cents === null) return SCHEMA_MESSAGES.amountMissing;
+  if (cents <= 0) return SCHEMA_MESSAGES.amountNotPositive;
+  return null;
+}
+
+/**
+ * Whether leaving asks _Abandonner les modifications ?_: a new operation
+ * only once an amount is typed (a line chosen at 0 € is nothing to lose);
+ * an edit on any change.
+ */
+export function closeAsks(
+  draft: Draft,
+  start: Draft,
+  editing: boolean,
+): boolean {
+  if (editing) return isDirty(draft, start);
+  const cents = keypadCents(draft.amount);
+  return cents !== null && cents > 0;
+}
+
+/** A screen 2 row, as the draft takes it. */
+export type WhatPick =
+  /** A remembered name, with its latest use's choices. */
+  | { kind: "name"; name: string; memory: WhatMemory }
+  /** A line, bare. */
+  | { kind: "line"; lineId: Id; due: boolean; planned: Cents }
+  /** _Créer « … »_: a new name, its guessed (or picked) emoji, a line from _Ligne…_ or none. */
+  | { kind: "create"; name: string; emoji: string | null; lineId: Id | null }
+  /** _Sans nom, hors plan_. */
+  | { kind: "none" };
+
+/**
+ * The draft with a row's answer: its name, emoji and line, and the account
+ * it brings (the memory's, else the line's default, else the default)
+ * unless one was picked by hand. The date is never touched: a date picked
+ * by hand stays. A transfer takes no row.
+ */
+export function applyWhat(
+  draft: Draft,
+  pick: WhatPick,
+  ctx: DraftContext,
+): Draft {
+  if (draft.type === "transfer") return draft;
+  switch (pick.kind) {
+    case "line":
+      return {
+        ...selectLine(draft, pick.lineId, ctx, pick),
+        name: "",
+        emoji: null,
+      };
+    case "none":
+      return {
+        ...selectLine(draft, null, ctx, NO_PICK),
+        name: "",
+        emoji: null,
+      };
+    case "create":
+      return {
+        ...selectLine(draft, pick.lineId, ctx, NO_PICK),
+        name: pick.name.trim().slice(0, EXPENSE_NAME_MAX),
+        emoji: pick.emoji,
+      };
+    case "name": {
+      const lined = selectLine(draft, pick.memory.lineId, ctx, NO_PICK);
+      const line = lineById(ctx, lined.lineId);
+      return {
+        ...lined,
+        name: pick.name,
+        emoji: pick.memory.emoji,
+        accountId: draft.accountByHand
+          ? draft.accountId
+          : usableAccount(
+              ctx,
+              pick.memory.accountId,
+              line?.defaultAccountId,
+              ctx.defaultAccountId,
+            ),
+      };
+    }
+  }
+}
+
+const NO_PICK: LinePick = { due: false, planned: 0 };

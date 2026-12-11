@@ -137,18 +137,17 @@ test("compact keypad: at most three interactions after the amount", async ({
     await dialog.getByRole("button", { name: key, exact: true }).click();
   }
   let interactions = 0;
-  const line = dialog
-    .getByRole("group", { name: "Ligne" })
-    .getByRole("button", { name: /^Courses/ });
-  await line.click();
+  // Suivant, then a row of C’était quoi ? saves (quick add § Goals).
+  await dialog.getByRole("button", { name: "Suivant" }).click();
   interactions++;
   await dialog
-    .getByRole("button", { name: "Enregistrer", exact: true })
+    .getByRole("listbox", { name: "C’était quoi ?" })
+    .getByRole("option", { name: /^Courses, / })
     .click();
   interactions++;
   expect(interactions).toBeLessThanOrEqual(3);
   await expect(dialog).toBeHidden();
-  await expect(page.getByText("Dépense enregistrée")).toBeVisible();
+  await expect(page.getByText(/^Courses\s:\s/)).toBeVisible();
   const saved = await newest(page, 642);
   expect(saved.lineId).not.toBeNull();
 });
@@ -164,7 +163,10 @@ test("a manual Compte pour is kept through an edit", async ({ page }) => {
   const next = await countsFor.locator("option").nth(1).getAttribute("value");
   if (!next) throw new Error("no next month offered");
   await countsFor.selectOption(next);
-  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  await dialog
+    .getByRole("listbox", { name: "C’était quoi ?" })
+    .getByRole("option", { name: /^Sans nom, hors plan/ })
+    .click();
   await expect(dialog).toBeHidden();
   const saved = await newest(page, 731);
   expect(saved.countsFor).toBe(next);
@@ -174,7 +176,9 @@ test("a manual Compte pour is kept through an edit", async ({ page }) => {
   const edit = page.getByRole("combobox", { name: "Compte pour" });
   await expect(edit).toHaveValue(next);
   await page.getByRole("textbox", { name: /^Montant/ }).fill("8,31");
-  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Enregistrer les modifications" })
+    .click();
   await expect(page).not.toHaveURL(/\/add/);
   const after = (await list(page)).find((t) => t.id === saved.id);
   expect(after).toMatchObject({ amount: 831, countsFor: next });
@@ -203,14 +207,17 @@ test("a before-Pocket entry: only its amount and line can change", async ({
   await expect(page.getByRole("combobox", { name: "Compte" })).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Date" })).toHaveCount(0);
   await expect(
-    page.getByRole("textbox", { name: "Description (facultatif)" }),
+    page.getByRole("textbox", { name: "Note (facultatif)" }),
   ).toHaveCount(0);
+  // Lines only: no name to give it.
+  const what = page.getByRole("listbox", { name: "C’était quoi ?" });
+  await page.getByRole("combobox", { name: "C’était quoi ?" }).fill("Cour");
+  await expect(what.getByRole("option", { name: /^Créer/ })).toHaveCount(0);
   await amount.fill("250");
+  await what.getByRole("option", { name: /^Courses, / }).click();
   await page
-    .getByRole("group", { name: "Ligne" })
-    .getByRole("button", { name: /^Courses/ })
+    .getByRole("button", { name: "Enregistrer les modifications" })
     .click();
-  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page).not.toHaveURL(/\/add/);
   const after = (await list(page)).find((t) => t.id === entry.id);
   expect(after).toMatchObject({
@@ -231,8 +238,11 @@ test("Annuler on Add's snackbar while on Activity removes the row", async ({
   await expect(rows).toHaveCount(2);
   const dialog = await openAdd(page);
   await page.keyboard.type("9,13");
-  await dialog.getByLabel("Description (facultatif)").fill(`${WORD} annulée`);
-  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  await dialog.getByLabel("Note (facultatif)").fill(`${WORD} annulée`);
+  await dialog
+    .getByRole("listbox", { name: "C’était quoi ?" })
+    .getByRole("option", { name: /^Sans nom, hors plan/ })
+    .click();
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`/activity\\?q=${WORD}$`));
   await expect(rows).toHaveCount(3);
@@ -274,14 +284,16 @@ test("offline: the banner, and Add's and Activity's writes are off", async ({
   }
   await expect(banner).toBeHidden();
 
-  // Add opened online, then the connection drops: Enregistrer is off.
+  // Add opened online, then the connection drops: the rows don't save.
   const dialog = await openAdd(page);
   await context.setOffline(true);
   try {
     await page.keyboard.type("5");
     await expect(
-      dialog.getByRole("button", { name: "Enregistrer" }),
-    ).toBeDisabled();
+      dialog
+        .getByRole("listbox", { name: "C’était quoi ?" })
+        .getByRole("option", { name: /^Sans nom, hors plan/ }),
+    ).toHaveAttribute("aria-disabled", "true");
     await expect(dialog.getByText(/Pas de connexion\./)).toBeVisible();
   } finally {
     await context.setOffline(false);

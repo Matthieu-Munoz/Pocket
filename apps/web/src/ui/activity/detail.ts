@@ -28,16 +28,19 @@ export const TYPE_WORDS: Record<TransactionType, string> = {
 
 /**
  * _Dépense, mardi 8 décembre_ (_hier_, _aujourd’hui_ for the last two
- * days). A named expense with no line, whose title is its own name, says
+ * days). A named operation with no line, whose title is its own name, says
  * it is outside the plan: _Dépense hors plan, mercredi 9 décembre_
- * (_Remboursement hors plan, …_).
+ * (_Remboursement hors plan, …_, _Revenu hors plan, …_).
  */
 export function detailSubtitle(
   tx: Transaction,
   today: IsoDate,
   world?: Pick<ActivityWorld, "lines">,
 ): string {
-  const outside = world ? rowNameOf(tx, world)?.lead != null : false;
+  const outside = world
+    ? rowNameOf(tx, world)?.lead != null &&
+      !world.lines.some((l) => l.id === tx.lineId)
+    : false;
   const type = outside
     ? `${TYPE_WORDS[tx.type]} hors plan`
     : TYPE_WORDS[tx.type];
@@ -87,6 +90,17 @@ export function detailRows(tx: Transaction, world: ActivityWorld): DetailRow[] {
     [account(accountId), pot(potId)].filter(Boolean).join(", ");
 
   const rows: DetailRow[] = [];
+  // A named operation on a line is titled by its name: _Ligne_ says which
+  // line, with its group's icon (the avatar shows the name's emoji).
+  const line = world.lines.find((l) => l.id === tx.lineId);
+  if (line && rowNameOf(tx, world)?.lead === line.name) {
+    const group = world.groups.find((g) => g.id === line.groupId);
+    rows.push({
+      icon: (group?.icon ?? "receipt_long") as IconName,
+      label: "Ligne",
+      value: line.name,
+    });
+  }
   if (tx.type === "transfer") {
     rows.push({
       icon: tx.potId ? "savings" : "account_balance",
@@ -110,10 +124,6 @@ export function detailRows(tx: Transaction, world: ActivityWorld): DetailRow[] {
   if (tx.description) {
     rows.push({ icon: "notes", label: "Description", value: tx.description });
   }
-  // A named expense with a line keeps its name, read-only, under
-  // _Description_ (with no line it is the title).
-  const nameRow = rowNameOf(tx, world)?.nameAsSecondary ?? null;
-  if (nameRow) rows.push({ icon: "edit_note", label: "Nom", value: nameRow });
   if (tx.tags.length > 0) {
     rows.push({ icon: "sell", label: "Étiquettes", value: tx.tags.join(", ") });
   }
@@ -132,7 +142,6 @@ export function detailRows(tx: Transaction, world: ActivityWorld): DetailRow[] {
       value: `Payée avec la poche ${paidWith}`,
     });
   }
-  const line = world.lines.find((l) => l.id === tx.lineId);
   if (tx.type === "transfer" && line) {
     const month = tx.countsFor ?? budgetMonthOf(tx.date, world.rules);
     rows.push({

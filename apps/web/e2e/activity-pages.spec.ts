@@ -93,8 +93,11 @@ test("pages after the first follow an add and an edit", async ({ page }) => {
   const add = page.getByRole("dialog", { name: "Nouvelle dépense" });
   await expect(add).toBeVisible();
   await page.keyboard.type("5");
-  await add.getByLabel("Description (facultatif)").fill(`${WORD} neuve`);
-  await add.getByRole("button", { name: "Enregistrer" }).click();
+  await add.getByLabel("Note (facultatif)").fill(`${WORD} neuve`);
+  await add
+    .getByRole("listbox", { name: "C’était quoi ?" })
+    .getByRole("option", { name: /^Sans nom, hors plan/ })
+    .click();
   await expect(add).toBeHidden();
   await expect(summary).toHaveText(/^61 opérations,/);
   await expect(rows).toHaveCount(61);
@@ -118,7 +121,9 @@ test("pages after the first follow an add and an edit", async ({ page }) => {
   const edit = page.getByRole("dialog", { name: "Modifier la dépense" });
   await expect(edit).toBeVisible();
   await edit.getByRole("textbox", { name: /^Montant/ }).fill("77,77");
-  await edit.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await edit
+    .getByRole("button", { name: "Enregistrer les modifications" })
+    .click();
   await expect(edit).toBeHidden();
   // 100…159 cents, 5 € more, and 1 € become 77,77 €.
   await expect(summary).toHaveText(/159,47/);

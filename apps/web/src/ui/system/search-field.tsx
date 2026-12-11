@@ -1,6 +1,12 @@
 "use client";
 
-import { useId, useRef } from "react";
+import {
+  type KeyboardEvent,
+  type Ref,
+  useId,
+  useImperativeHandle,
+  useRef,
+} from "react";
 import { cx } from "./cx";
 import { FieldFrame } from "./field-frame";
 import { Icon } from "./icon";
@@ -13,12 +19,22 @@ export type SearchFieldProps = {
   onChange: (value: string) => void;
   onClear: () => void;
   className?: string;
+  /**
+   * The field drives a list under it (APG combobox, list autocomplete): its
+   * listbox's id and the highlighted option's (`aria-activedescendant`).
+   */
+  combobox?: { listId: string; activeId: string | null };
+  /** Runs before the field's own keys (Escape): `preventDefault` takes the key. */
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+  inputRef?: Ref<HTMLInputElement | null>;
+  readOnly?: boolean;
 };
 
 /**
  * Search: the field anatomy as a pill, the `search` icon first and _Effacer_
  * at the end while there is text (rebrand § Text fields; 09-content), in a
- * search landmark. `Escape` clears, then blurs.
+ * search landmark. `Escape` clears, then blurs. As a combobox it drives the
+ * list under it (Add's _C’était quoi ?_).
  */
 export function SearchField({
   label,
@@ -26,9 +42,14 @@ export function SearchField({
   onChange,
   onClear,
   className,
+  combobox,
+  onKeyDown,
+  inputRef,
+  readOnly,
 }: SearchFieldProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
+  useImperativeHandle(inputRef, () => input.current as HTMLInputElement, []);
   return (
     <search className={cx("block w-full", className)}>
       <FieldFrame
@@ -58,9 +79,21 @@ export function SearchField({
           aria-label={label}
           placeholder={label}
           value={value}
+          readOnly={readOnly}
+          {...(combobox
+            ? {
+                role: "combobox",
+                "aria-expanded": true,
+                "aria-autocomplete": "list" as const,
+                "aria-controls": combobox.listId,
+                "aria-activedescendant": combobox.activeId ?? undefined,
+                autoComplete: "off",
+              }
+            : {})}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key !== "Escape") return;
+            onKeyDown?.(event);
+            if (event.defaultPrevented || event.key !== "Escape") return;
             event.preventDefault();
             if (value) onClear();
             else event.currentTarget.blur();

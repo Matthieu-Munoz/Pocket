@@ -304,8 +304,9 @@ export type MetaPart = {
 };
 
 export type RowAvatar =
-  | { kind: "group"; group: Group }
-  /** The dashed circle; `emoji`: an expense's own, in place of `more_horiz`. */
+  /** The group's circle; `emoji`: a named operation's own, in place of the group's icon. */
+  | { kind: "group"; group: Group; emoji?: string | null }
+  /** The dashed circle; `emoji`: an operation's own, in place of `more_horiz`. */
   | { kind: "unplanned"; emoji: string | null }
   | { kind: "transfer" }
   | { kind: "adjustment" }
@@ -345,10 +346,15 @@ function potName(ctx: RowContext, id: Id | null): string | null {
 }
 
 /**
- * An expense, a refund or an income by its line, else by its own name
+ * An expense, a refund or an income by its own name, else by its line
  * (`rowName`, shared with the web); null for a transfer or an adjustment.
+ * A name titles its row also with a line, the line leading the second line
+ * and the emoji in the group's circle (quick add § Names everywhere).
  */
-function namedOf(tx: Transaction, line: Line | undefined): RowName | null {
+export function namedOf(
+  tx: Transaction,
+  line: Line | undefined,
+): RowName | null {
   if (tx.type === "transfer" || tx.type === "adjustment") return null;
   return rowName(tx, line?.name ?? null);
 }
@@ -372,7 +378,7 @@ function avatarOf(
   if (tx.type === "transfer") return { kind: "transfer" };
   if (tx.type === "adjustment") return { kind: "adjustment" };
   const group = line ? ctx.groups.get(line.groupId) : undefined;
-  if (group) return { kind: "group", group };
+  if (group) return { kind: "group", group, emoji: named?.emoji ?? null };
   return tx.beforePocket
     ? { kind: "beforePocket" }
     : { kind: "unplanned", emoji: named?.emoji ?? null };
@@ -455,11 +461,10 @@ export function rowText(
   const account = accountName(ctx, tx.accountId);
   const usual = line?.defaultAccountId ?? ctx.defaultAccountId;
   const meta = metaOf(tx, ctx, delivery);
-  // What the second line says before the account: a named expense with no
-  // line leads with _Hors plan_; a line's row takes the expense's name where
-  // a description would be.
+  // What the second line says before the account: a named operation leads
+  // with its line, or _Hors plan_ when it has none.
   const lead = named?.lead ?? null;
-  const words = tx.description ?? named?.nameAsSecondary ?? null;
+  const words = tx.description ?? null;
   const said = lead !== null || words !== null;
 
   // The second line: what it was, then the account unless it's elsewhere.
@@ -499,9 +504,10 @@ export function rowText(
     primary,
     spokenMoney(amount.cents, { sign: amount.sign }),
   ];
-  // A named expense with no line: its name, the amount, then _hors plan_;
-  // its account only where the row shows it (pocket-components § Transaction row).
-  if (lead) spokenParts.push(lowerFirst(lead));
+  // A named operation: its name, the amount, then its line (as written) or
+  // _hors plan_; its account only where the row shows it (pocket-components
+  // § Transaction row).
+  if (lead) spokenParts.push(lead === C.unplanned ? lowerFirst(lead) : lead);
   if (tx.type === "refund") spokenParts.push(lowerFirst(C.refund));
   if (words) spokenParts.push(words);
   if (tx.type === "transfer") {

@@ -13,8 +13,11 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
 import {
+  amountError,
+  applyWhat,
   buildSave,
   canEditInAdd,
+  closeAsks,
   countsForChoices,
   type Draft,
   type DraftContext,
@@ -24,6 +27,7 @@ import {
   editTarget,
   editTypes,
   effectiveCountsFor,
+  firstStep,
   isDirty,
   keyPress,
   monthRules,
@@ -41,6 +45,7 @@ import {
   setTransferEnd,
   setType,
   showCountsForChip,
+  tallKey,
   withSaveDay,
 } from "./draft";
 import { accountOptions } from "./lines";
@@ -564,10 +569,14 @@ describe("an expense's name and emoji (add.md § Name and emoji)", () => {
     });
   });
 
-  it("income and transfer save neither", () => {
+  it("an income carries them too (quick add § Types); a transfer saves neither", () => {
     const income = setType(named(typeAmount(fresh(), "5")), "income", ctx);
     const r = buildSave(income, ctx);
-    expect(r.ok && r.body).toMatchObject({ name: null, emoji: null });
+    expect(r.ok && r.body).toMatchObject({
+      type: "income",
+      name: "Pharmacie",
+      emoji: "💊",
+    });
     let transfer = setType(named(typeAmount(fresh(), "5")), "transfer", ctx);
     transfer = setTransferEnd(transfer, "to", {
       accountId: A.livretA,
@@ -822,5 +831,178 @@ describe("paid from a pot (add.md § Entry options, patterns § Paid from a pot)
     expect(draft.paidFromPotId).toBe(P.voyage);
     const r = buildSave(draft, ctx, billets);
     expect(r.ok && r.body.paidFromPotId).toBe(P.voyage);
+  });
+});
+
+// Quick add, Task M2: two steps, the amount then _C’était quoi ?_ (add.md
+// § Screen 1, § Screen 2, § Edit mode).
+describe("the two steps (add.md § Screen 1, § Edit mode)", () => {
+  it("a new operation opens on the amount, an edit on screen 2", () => {
+    expect(firstStep({ editing: false })).toBe("amount");
+    expect(firstStep({ editing: true })).toBe("what");
+  });
+
+  it("the tall key: Suivant; Enregistrer when the line or the pot is known; ✓ back in an edit", () => {
+    expect(tallKey({ editing: false, line: false, pot: false })).toBe("next");
+    expect(tallKey({ editing: false, line: true, pot: false })).toBe("save");
+    expect(tallKey({ editing: false, line: false, pot: true })).toBe("save");
+    expect(tallKey({ editing: true, line: true, pot: false })).toBe("done");
+  });
+
+  it("Suivant with no amount: Indique un montant; zero: supérieur à 0; else on", () => {
+    expect(amountError(fresh())).toBe(SCHEMA_MESSAGES.amountMissing);
+    expect(amountError(typeAmount(fresh(), ",", "back"))).toBe(
+      SCHEMA_MESSAGES.amountNotPositive,
+    );
+    expect(amountError(typeAmount(fresh(), "4", ",", "2"))).toBeNull();
+    expect(SCHEMA_MESSAGES.amountMissing).toBe("Indique un montant");
+  });
+
+  it("close on screen 1 asks only when an amount is typed", () => {
+    const start = fresh({ lineId: L.courses });
+    // 0 € and a line chosen (`?line=`, or picked then back): no question.
+    const lined = selectLine(start, L.sorties, ctx, {
+      due: false,
+      planned: 6000,
+    });
+    expect(closeAsks(lined, start, false)).toBe(false);
+    expect(closeAsks(typeAmount(start, ",", "back"), start, false)).toBe(false);
+    expect(closeAsks(typeAmount(start, "4"), start, false)).toBe(true);
+    // An edit asks on any change, as before.
+    const t = W.transactions.find((x) => x.id === X.transactions.coursesMardi);
+    if (!t) throw new Error("fixture");
+    const edit = draftFromTransaction(t, ctx);
+    expect(closeAsks(edit, edit, true)).toBe(false);
+    expect(closeAsks(setDescription(edit, "Marché"), edit, true)).toBe(true);
+  });
+});
+
+describe("applyWhat: a screen 2 row on the draft (quick add § Screen 2)", () => {
+  const four = () => typeAmount(fresh(), "4", ",", "2");
+
+  it("a remembered name brings its line, emoji and account", () => {
+    const draft = applyWhat(
+      four(),
+      {
+        kind: "name",
+        name: "Carrefour",
+        memory: {
+          lineId: L.courses,
+          emoji: "🛒",
+          accountId: A.especes,
+        },
+      },
+      ctx,
+    );
+    expect(draft).toMatchObject({
+      name: "Carrefour",
+      emoji: "🛒",
+      lineId: L.courses,
+      accountId: A.especes,
+      amount: "4,2",
+      prefill: null,
+    });
+  });
+
+  it("a name with no remembered account: its line's default, else the default", () => {
+    const onLine = applyWhat(
+      four(),
+      {
+        kind: "name",
+        name: "Carrefour",
+        memory: { lineId: L.courses, emoji: null, accountId: null },
+      },
+      ctx,
+    );
+    expect(onLine.accountId).toBe(A.carteTitresRestaurant);
+    const bare = applyWhat(
+      four(),
+      {
+        kind: "name",
+        name: "Boulangerie",
+        memory: { lineId: null, emoji: "🥐", accountId: null },
+      },
+      ctx,
+    );
+    expect(bare).toMatchObject({ lineId: null, accountId: A.compteCourant });
+  });
+
+  it("an account picked by hand wins over the memory; so does the date", () => {
+    let draft = setAccount(four(), A.compteCourant);
+    draft = pickDate(draft, d("2026-12-08"), TODAY, ctx).draft;
+    const named = applyWhat(
+      draft,
+      {
+        kind: "name",
+        name: "Carrefour",
+        memory: { lineId: L.courses, emoji: "🛒", accountId: A.especes },
+      },
+      ctx,
+    );
+    expect(named.accountId).toBe(A.compteCourant);
+    expect(named.date).toBe(d("2026-12-08"));
+  });
+
+  it("a line: the line and its account, no name, no emoji", () => {
+    const named = setEmoji(setName(four(), "Pharmacie"), "💊");
+    const draft = applyWhat(
+      named,
+      { kind: "line", lineId: L.courses, due: false, planned: 3500 },
+      ctx,
+    );
+    expect(draft).toMatchObject({
+      lineId: L.courses,
+      accountId: A.carteTitresRestaurant,
+      name: "",
+      emoji: null,
+    });
+  });
+
+  it("create: the name trimmed to 60, the emoji given, the line given or none", () => {
+    const draft = applyWhat(
+      four(),
+      { kind: "create", name: "  Pressing  ", emoji: "👔", lineId: null },
+      ctx,
+    );
+    expect(draft).toMatchObject({
+      name: "Pressing",
+      emoji: "👔",
+      lineId: null,
+      accountId: A.compteCourant,
+    });
+    const long = applyWhat(
+      four(),
+      { kind: "create", name: "a".repeat(70), emoji: null, lineId: L.courses },
+      ctx,
+    );
+    expect(long.name).toBe("a".repeat(EXPENSE_NAME_MAX));
+    expect(long.lineId).toBe(L.courses);
+    expect(long.accountId).toBe(A.carteTitresRestaurant);
+    const r = buildSave(draft, ctx);
+    expect(r.ok && r.body).toMatchObject({
+      name: "Pressing",
+      emoji: "👔",
+      lineId: null,
+    });
+  });
+
+  it("none: no line, no name, no emoji, the default account", () => {
+    const lined = applyWhat(
+      setEmoji(setName(four(), "Pharmacie"), "💊"),
+      { kind: "line", lineId: L.courses, due: false, planned: 3500 },
+      ctx,
+    );
+    const draft = applyWhat(lined, { kind: "none" }, ctx);
+    expect(draft).toMatchObject({
+      lineId: null,
+      name: "",
+      emoji: null,
+      accountId: A.compteCourant,
+    });
+  });
+
+  it("a transfer's draft is left alone (no names on transfers)", () => {
+    const transfer = setType(four(), "transfer", ctx);
+    expect(applyWhat(transfer, { kind: "none" }, ctx)).toBe(transfer);
   });
 });
