@@ -148,7 +148,10 @@ describe("setup step 3 (setup.md § Step 3)", () => {
     );
     const size = Number(textStyle("titleSmall").fontSize);
     expect(sep.style.letterSpacing).toBeCloseTo(
-      separatorSpacing(size, Number(textStyle("titleSmall").letterSpacing ?? 0)),
+      separatorSpacing(
+        size,
+        Number(textStyle("titleSmall").letterSpacing ?? 0),
+      ),
     );
   });
 

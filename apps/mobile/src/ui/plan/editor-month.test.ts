@@ -138,9 +138,9 @@ describe("editorMonth on a closed month", () => {
     );
 
   it("names Cadeaux's carry in, as the web does, not the snapshot's total alone", () => {
-    expect(editorMonth(closedView, X.lines.cadeaux, closedCtx).monthAmount).toEqual(
-      { month: DEC, planned: 12000, carried: 3000, override: null },
-    );
+    expect(
+      editorMonth(closedView, X.lines.cadeaux, closedCtx).monthAmount,
+    ).toEqual({ month: DEC, planned: 12000, carried: 3000, override: null });
     expect(say(X.lines.cadeaux).replace(/[  ]/g, " ")).toBe(
       "120 € tous les mois ; 150 € en décembre 2026, dont 30 € reportés de novembre 2026",
     );

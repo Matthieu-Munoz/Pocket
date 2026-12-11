@@ -377,7 +377,9 @@ describe("the hero's text button at font scale 2", () => {
         splashTarget={false}
       />,
     );
-    const button = tree.parentOf(tree.text("button:Prendre sur une autre ligne"));
+    const button = tree.parentOf(
+      tree.text("button:Prendre sur une autre ligne"),
+    );
     expect(button.style).toMatchObject({ alignSelf: "center" });
     expect(button.style.maxWidth).toBe("100%");
     expect(tree.parentOf(button).style).toMatchObject({

@@ -60,9 +60,7 @@ export function OverrideSheet({
     line,
   );
   const [start] = useState<MonthKey>(() =>
-    months.some((o) => o.value === month)
-      ? month
-      : (months[0]?.value ?? month),
+    months.some((o) => o.value === month) ? month : (months[0]?.value ?? month),
   );
   const [m, setM] = useState<MonthKey>(start);
   const [amount, setAmount] = useState<Cents | null>(null);

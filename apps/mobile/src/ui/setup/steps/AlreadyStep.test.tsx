@@ -37,7 +37,9 @@ vi.mock("../../theme", async () => {
 vi.mock("../../pocket/MoneyText", async () => {
   const { Text } = await import("@/test/native-host");
   return {
-    MoneyText: ({ cents }: { cents: number }) => <Text>{`money:${cents}`}</Text>,
+    MoneyText: ({ cents }: { cents: number }) => (
+      <Text>{`money:${cents}`}</Text>
+    ),
   };
 });
 vi.mock("../../system/AmountField", () => ({ AmountField: () => null }));

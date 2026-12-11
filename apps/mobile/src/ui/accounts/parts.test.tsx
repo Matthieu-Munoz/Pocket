@@ -525,7 +525,10 @@ describe("the pending transfer row's thousands separator", () => {
     expect(amount.text).toBe("1250,00 €");
     const style = amountTextStyle("title", "planned");
     expect(sep.style.letterSpacing).toBeCloseTo(
-      separatorSpacing(Number(style.fontSize), Number(style.letterSpacing ?? 0)),
+      separatorSpacing(
+        Number(style.fontSize),
+        Number(style.letterSpacing ?? 0),
+      ),
     );
   });
 });

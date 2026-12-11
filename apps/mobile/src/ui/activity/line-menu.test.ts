@@ -47,8 +47,8 @@ describe("lineMenu", () => {
   });
 
   it("offers no month change in a month the line doesn't plan (`plannedIn`: a yearly bill not due, a line not started)", () => {
-    expect(lineMenu({ ...base, planned: false }).map((i) => i.action)).toEqual(
-      [{ kind: "edit" }],
-    );
+    expect(lineMenu({ ...base, planned: false }).map((i) => i.action)).toEqual([
+      { kind: "edit" },
+    ]);
   });
 });

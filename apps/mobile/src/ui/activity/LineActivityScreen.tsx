@@ -291,12 +291,10 @@ function LineActivity({
             closed,
             planned: line ? plannedIn(line, month, rules) : false,
             canMove: Boolean(header?.move),
-          }).map(
-            ({ label, action }) => ({
-              label,
-              onPress: () => actions.onMenu(action),
-            }),
-          ),
+          }).map(({ label, action }) => ({
+            label,
+            onPress: () => actions.onMenu(action),
+          })),
         ]}
       />
       {sheet?.kind === "override" && line ? (
