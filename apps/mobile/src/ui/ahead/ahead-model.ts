@@ -142,6 +142,25 @@ export function barFillStyle(
   };
 }
 
+/**
+ * The bar sliding out of its fill from the anchor: `side` -1 grows rightwards,
+ * 1 leftwards (a negative month). Hidden until the fill is measured, unless
+ * reduced motion shows it at once.
+ */
+export function barGrowStyle(
+  progress: number,
+  width: number,
+  side: 1 | -1,
+  reduced: boolean,
+): { opacity: number; transform: { translateX: number }[] } {
+  "worklet";
+  const offset = side * (1 - progress) * width;
+  return {
+    opacity: reduced || width > 0 ? 1 : 0,
+    transform: [{ translateX: offset === 0 ? 0 : offset }],
+  };
+}
+
 /** Bars grow `stagger-list` apart, rows after the eighth with the eighth. */
 export function barGrowDelay(index: number): number {
   return arrivalDelay(index);

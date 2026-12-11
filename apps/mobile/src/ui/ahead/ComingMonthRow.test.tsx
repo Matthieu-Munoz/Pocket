@@ -58,7 +58,9 @@ vi.mock("../theme", async () => {
 });
 
 const { ComingMonthRow } = await import("./ComingMonthRow");
-const { barFillStyle, barGrowDelay, barTarget } = await import("./ahead-model");
+const { barFillStyle, barGrowDelay, barGrowStyle, barTarget } = await import(
+  "./ahead-model"
+);
 const { themeFor, withOpacity } = await import("../theme-map");
 const theme = themeFor("light");
 
@@ -138,28 +140,43 @@ describe("Coming month row", () => {
     expect(bar?.style.backgroundColor).toBeUndefined();
   });
 
-  it("the bar starts from zero on first display, then grows (ahead.md § Motion)", () => {
+  it("the fill sits at its value and clips the bar, hidden until measured (ahead.md § Motion)", () => {
     anim.reduced = false;
-    const fill = byTestId(show(JAN, vi.fn(), 3), "coming-bar-fill");
+    const tree = show(JAN, vi.fn(), 3);
+    const fill = byTestId(tree, "coming-bar-fill");
     expect(fill?.style.left).toBe("0%");
-    expect(fill?.style.width).toBe("0%");
+    expect(fill?.style.width).toBe("74%");
+    expect(fill?.style.overflow).toBe("hidden");
+    expect(byTestId(tree, "coming-bar-grow")?.style.opacity).toBe(0);
   });
 
-  it("a negative bar starts at the zero line, growing to its left", () => {
-    anim.reduced = false;
-    const negative = { start: 0, width: 0.25, zero: 0.25 };
-    const fill = byTestId(
-      show({ ...JAN, margin: -12000, bar: negative }),
-      "coming-bar-fill",
-    );
-    expect(fill?.style.left).toBe("25%");
-    expect(fill?.style.width).toBe("0%");
+  it("the outline is a view border sliding with the hatch, not an SVG sized in percent", () => {
+    const outline = byTestId(show(JAN), "coming-bar-outline");
+    expect(outline?.style.borderWidth).toBe(1.5);
+    expect(outline?.style.borderRadius).toBe(3);
+  });
+
+  it("the bar slides out from its anchor: rightwards, or leftwards for a negative month", () => {
+    expect(barGrowStyle(0, 200, -1, false)).toEqual({
+      opacity: 1,
+      transform: [{ translateX: -200 }],
+    });
+    expect(barGrowStyle(0.5, 200, 1, false).transform).toEqual([
+      { translateX: 100 },
+    ]);
+    expect(barGrowStyle(1, 200, -1, false).transform[0]?.translateX).toBe(0);
+    expect(barGrowStyle(0, 0, -1, false).opacity).toBe(0);
+    expect(barGrowStyle(1, 0, -1, true).opacity).toBe(1);
   });
 
   it("reduced motion: the bar shows at its value, nothing grows", () => {
     anim.reduced = true;
     const tree = show(JAN, vi.fn(), 2);
     expect(byTestId(tree, "coming-bar-fill")?.style.width).toBe("74%");
+    expect(byTestId(tree, "coming-bar-grow")?.style.opacity).toBe(1);
+    expect(byTestId(tree, "coming-bar-grow")?.style.transform).toEqual([
+      { translateX: 0 },
+    ]);
     anim.reduced = false;
   });
 
