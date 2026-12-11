@@ -69,19 +69,20 @@ The snackbar after a save from screen 2 says where the money went: _Courses : re
 │  🥐  Boulangerie                          │ remembered name, no line
 │      Hors plan                            │
 │  🛒  Carrefour               reste 13 €   │ remembered name on a line, emoji in
-│      Courses                              │ the group's colour
-│  (🛒) Courses                reste 13 €   │ a line (group avatar)
+│      Courses · Carte titres-restaurant    │ the group's colour; the account its
+│  (🛒) Courses                reste 13 €   │ tap saves on, when not the default
+│      Carte titres-restaurant              │ a line (group avatar)
 │  (🍸) Sorties                −20 €        │ over its plan: pencil
 │  💊  Pharmacie                            │
 │      Hors plan                            │
 │  ┄⋯┄ Sans nom, hors plan                  │ always last
 │                                          │
-│  [⊟ Compte courant] [◷ Aujourd’hui] [≡ Note] [⌗] │ entry options
+│  [⊟ Compte courant] [◷ Aujourd’hui] [↶ Remboursement] [≡] [⌗] │ entry options
 └──────────────────────────────────────────┘
 ```
 
 - **A row tap saves** (new operations) and closes, `CONFIRM` haptic. A second tap while saving does nothing.
-- Rows are two-line list items: the avatar (the name's emoji, in the line's group colour when it has a line, in the dashed unplanned avatar when not; a bare line shows its group avatar), the title (the name, else the line), the subtitle (the line, else _Hors plan_; a bare line has none), and trailing what's left on the line: this week's for a weekly line, else the month's, in pencil when over (_−20 €_). A row whose remembered account differs from the default says it: _Courses · Carte titres-restaurant_.
+- Rows are two-line list items: the avatar (the name's emoji, in the line's group colour when it has a line, in the dashed unplanned avatar when not; a bare line shows its group avatar), the title (the name, else the line), the subtitle (the line, else _Hors plan_; a bare line has none), then the account the tap saves on when it isn't the default (_Courses · Carte titres-restaurant_; a bare line whose own default account is another one: _Carte titres-restaurant_), and trailing what's left on the line: this week's for a weekly line, else the month's, in pencil when over (_−20 €_).
 - Up to eight suggestions, then _Sans nom, hors plan_. Due bills are not suggested.
 - **Searching:** the field opens the system keyboard; the rows filter as you type (names and lines, without case or accents), then _Créer « Pressing »_ with its guessed emoji and a trailing _Ligne…_ button, then the link _Toutes les lignes_ (the line sheet, by group, with search). The keyboard's action key saves the first row.
 - **_Créer « … »_** saves the typed name (trimmed, 60 characters at most) with the guessed emoji (or none), no line, the default account. _Ligne…_ opens _Toutes les lignes_; the pick saves with that line.

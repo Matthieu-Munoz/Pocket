@@ -515,6 +515,22 @@ describe("the snackbar after a save from screen 2 (add.md § Entry points)", () 
     ).toBe("Remboursement enregistré");
   });
 
+  it("a line due today, picked: Électricité validée : 71,20 € (add.md § States)", () => {
+    const bill = tx({ amount: 7120, lineId: L.electricite });
+    expect(
+      savedMessage({
+        tx: bill,
+        lineName: "Électricité",
+        left: null,
+        due: true,
+      }),
+    ).toBe(`Électricité validée${NBSP}: 71,20${NBSP}€`);
+    // Not due: the usual message.
+    expect(
+      savedMessage({ tx: bill, lineName: "Électricité", left: null }),
+    ).toBe("Dépense enregistrée");
+  });
+
   it("an edit replaces its original in the figures (same id)", () => {
     const original = tx({});
     const withIt = {

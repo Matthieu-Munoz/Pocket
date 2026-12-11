@@ -111,9 +111,20 @@ export function addTitle(
  */
 export function savedMessage(
   draft: Pick<AddDraft, "type" | "refund"> & { name?: string },
-  where: { line: Line | null; left: Cents | null } | null = null,
+  where: {
+    line: Line | null;
+    left: Cents | null;
+    /** The line was due and unsettled before the save, which confirms it. */
+    due?: boolean;
+    amount?: Cents;
+  } | null = null,
 ): string {
   if (draft.type === "transfer") return "Virement enregistré";
+  if (where?.line && where.due && where.amount !== undefined) {
+    // add.md § States: _Électricité validée : 71,20 €_.
+    const always = { centsMode: "always" } as const;
+    return `${where.line.name} validée${NBSP}: ${formatMoney(where.amount, always)}`;
+  }
   if (where?.line && where.left !== null) {
     const always = { centsMode: "always" } as const;
     return where.left >= 0

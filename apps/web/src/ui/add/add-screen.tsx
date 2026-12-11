@@ -472,7 +472,12 @@ function AddForm({
           fromPot,
         )
       : null;
-    return savedMessage(next, { line, left });
+    // A line still due before this save is confirmed by it (add.md § States).
+    const due =
+      edit === null &&
+      line !== null &&
+      likelyOf(next).some((l) => l.due && l.line.id === line.id);
+    return savedMessage(next, { line, left, due, amount: body.amount });
   };
 
   // Set once a save went through: Add is leaving, nothing saves again.

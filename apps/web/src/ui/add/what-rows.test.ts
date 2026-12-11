@@ -172,7 +172,7 @@ describe("whatRows (add.md § Screen 2)", () => {
       },
     });
     expect(row.spoken).toBe(
-      "Carrefour, Courses · Carte titres-restaurant, reste 13 euros, enregistrer",
+      "Carrefour, Courses, Carte titres-restaurant, reste 13 euros, enregistrer",
     );
   });
 
@@ -239,7 +239,7 @@ describe("whatRows (add.md § Screen 2)", () => {
     expect(byTitle(rows, "Carrefour")).toMatchObject({
       subtitle: "Remboursement · Courses · Carte titres-restaurant",
       spoken:
-        "Carrefour, Remboursement · Courses · Carte titres-restaurant, reste 13 euros, enregistrer",
+        "Carrefour, Remboursement, Courses, Carte titres-restaurant, reste 13 euros, enregistrer",
     });
     expect(byTitle(rows, "Boulangerie").subtitle).toBe(
       "Remboursement · Hors plan",
@@ -248,7 +248,7 @@ describe("whatRows (add.md § Screen 2)", () => {
     expect(byTitle(rows, "Courses")).toMatchObject({
       subtitle: "Remboursement · Carte titres-restaurant",
       spoken:
-        "Courses, Remboursement · Carte titres-restaurant, reste 13 euros, enregistrer",
+        "Courses, Remboursement, Carte titres-restaurant, reste 13 euros, enregistrer",
     });
     expect(rows.at(-1)).toMatchObject({
       key: "none",
@@ -258,7 +258,7 @@ describe("whatRows (add.md § Screen 2)", () => {
     expect(created[0]).toMatchObject({
       key: "create",
       subtitle: "Remboursement · Hors plan",
-      spoken: `Créer «${NARROW_NBSP}Pressing${NARROW_NBSP}», Remboursement · Hors plan, enregistrer`,
+      spoken: `Créer «${NARROW_NBSP}Pressing${NARROW_NBSP}», Remboursement, Hors plan, enregistrer`,
     });
     // An expense's rows don't say it.
     const expense = rowsOf(dataWith(carrefour));

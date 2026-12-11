@@ -233,6 +233,14 @@ describe("EmojiSheet", () => {
     expect(header.id).toBeLessThan(cells[1]?.id ?? 0);
     expect(labels(inside(tree, "emoji-recent"))).toEqual(["🥐", "🛒", "💊"]);
     expect(labels(inside(tree, "emoji-grid"))).toEqual([...EXPENSE_EMOJIS]);
+    // The chosen emoji is checked once, in the grid: one radio group, one choice.
+    const checked = cells.filter(
+      (c) =>
+        (c.props.accessibilityState as { checked?: boolean } | undefined)
+          ?.checked === true,
+    );
+    expect(checked).toHaveLength(1);
+    expect(inside(tree, "emoji-grid")).toContain(checked[0]);
     // A recent cell picks and closes like any other.
     const recentCell = cells[2];
     if (!recentCell) throw new Error("no recent cell");

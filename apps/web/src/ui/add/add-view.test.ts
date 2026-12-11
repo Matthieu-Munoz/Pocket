@@ -87,6 +87,17 @@ describe("titles and confirmations (09-content)", () => {
     );
   });
 
+  it("a line due today, picked: Électricité validée : 71,20 € (add.md § States)", () => {
+    const d = newDraft(ctx);
+    const elec = line(L.electricite);
+    expect(
+      savedMessage(d, { line: elec, left: null, due: true, amount: 7120 }),
+    ).toBe(`Électricité validée${NBSP}: 71,20${NBSP}€`);
+    expect(savedMessage(d, { line: elec, left: null })).toBe(
+      "Dépense enregistrée",
+    );
+  });
+
   it("says where it went (quick add § Screen 2): a line's rest, over its plan, a name", () => {
     const d = newDraft(ctx);
     const courses = line(L.courses);

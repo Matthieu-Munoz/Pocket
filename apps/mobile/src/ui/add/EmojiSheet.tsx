@@ -142,8 +142,10 @@ export function EmojiPicker({
             keyboard,
           }),
         );
-  const cell = (emoji: string) => {
-    const on = emoji === selected;
+  // `checkable`: the grid's cell; a recent one never shows as chosen, so the
+  // radio group has one checked cell even when the choice is also recent.
+  const cell = (emoji: string, checkable: boolean) => {
+    const on = checkable && emoji === selected;
     return (
       <Pressable
         key={emoji}
@@ -228,13 +230,13 @@ export function EmojiPicker({
               {EMOJI_SHEET_COPY.recent}
             </Text>
             <View testID="emoji-recent" style={styles.grid}>
-              {sections.recent.map(cell)}
+              {sections.recent.map((e) => cell(e, false))}
             </View>
           </>
         ) : null}
         {sections.grid.length > 0 ? (
           <View testID="emoji-grid" style={styles.grid}>
-            {sections.grid.map(cell)}
+            {sections.grid.map((e) => cell(e, true))}
           </View>
         ) : (
           <Text

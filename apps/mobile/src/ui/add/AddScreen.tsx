@@ -556,6 +556,18 @@ export function AddScreen({ params }: { params: AddParams }) {
       data && r.body.countsFor
         ? monthInputFor(data, r.body.countsFor, now)
         : null;
+    // A line still due before this save is confirmed by it (add.md § States).
+    const due =
+      !editing &&
+      data != null &&
+      saved.lineId !== null &&
+      toSave.type !== "transfer" &&
+      likelyLines({
+        mode: likelyMode(toSave.type, toSave.refund),
+        month: budgetMonthOf(now, ctx.rules),
+        today: now,
+        ctx: data,
+      }).some((c) => c.due && c.line.id === saved.lineId);
     const message = savedMessage({
       tx: saved,
       lineName:
@@ -563,6 +575,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           ? null
           : (data?.lines.find((l) => l.id === saved.lineId)?.name ?? null),
       left: input ? leftAfterSave(input, saved, now) : null,
+      due,
     });
     try {
       const { queuedOffline } = await saveTransaction(id, r.body);

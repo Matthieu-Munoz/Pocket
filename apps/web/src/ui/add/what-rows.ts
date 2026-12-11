@@ -131,7 +131,11 @@ function spokenOf(
   parts: (string | null | undefined)[],
   action: WhatAction,
 ): string {
-  const text = parts.filter((p): p is string => Boolean(p)).join(", ");
+  // The subtitle's middle dots are read as commas, as on the phone.
+  const text = parts
+    .filter((p): p is string => Boolean(p))
+    .map((p) => p.split(" · ").join(", "))
+    .join(", ");
   return action === "save" ? `${text}, enregistrer` : text;
 }
 

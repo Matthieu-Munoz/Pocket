@@ -70,6 +70,9 @@ export const ADD_COPY = {
     `${line}${NBSP}: reste ${amount}`,
   savedOver: (line: string, amount: string) =>
     `${line}${NBSP}: ${amount} de dépassement`,
+  /** A due line confirmed by the save: _Électricité validée : 71,20 €_ (09-content § Snackbars). */
+  savedDue: (line: string, amount: string) =>
+    `${line} validée${NBSP}: ${amount}`,
   /** _Boulangerie enregistrée_ (expense, refund) / _Vinted enregistré_ (income). */
   savedName: (name: string, income: boolean) =>
     `${name} enregistré${income ? "" : "e"}`,

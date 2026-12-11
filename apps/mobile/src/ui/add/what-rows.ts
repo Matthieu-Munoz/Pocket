@@ -366,14 +366,19 @@ export function leftAfterSave(
 /**
  * The snackbar after a save from screen 2 (add.md § Entry points): the line
  * and what's left on it (_Courses : reste 8,80 €_) or over it (_Courses :
- * 2,40 € de dépassement_); else the name (_Boulangerie enregistrée_,
+ * 2,40 € de dépassement_), or _Électricité validée : 71,20 €_ for a due line
+ * it confirms; else the name (_Boulangerie enregistrée_,
  * _Vinted enregistré_); else the type (_Dépense enregistrée_).
  */
 export function savedMessage(i: {
-  tx: Pick<Transaction, "type" | "name">;
+  tx: Pick<Transaction, "type" | "name" | "amount">;
   lineName: string | null;
   left: Cents | null;
+  /** The line was due and unsettled before the save, which confirms it. */
+  due?: boolean;
 }): string {
+  if (i.due && i.lineName !== null)
+    return ADD_COPY.savedDue(i.lineName, formatMoney(i.tx.amount));
   if (i.lineName !== null && i.left !== null)
     return i.left >= 0
       ? ADD_COPY.savedLeft(i.lineName, formatMoney(i.left))
