@@ -27,7 +27,7 @@ import {
 } from "vitest";
 import { insertBaselineWorld } from "./baseline.fixture";
 import { getBootstrap } from "./bootstrap";
-import { bannerWeek, getCheckIn, markCheckInDone, parisTime } from "./checkin";
+import { clockOn, getCheckIn, markCheckInDone } from "./checkin";
 import { getMonthSummary } from "./months";
 import { ensureSettings, patchSettings, setStartDay } from "./settings";
 import { runSync } from "./sync";
@@ -343,66 +343,100 @@ describe("the month summary's checkIn (Home's banner)", () => {
   });
 });
 
-describe("bannerWeek (which week the banner is for)", () => {
-  const sundayAt1900 = DEFAULT_REMINDERS;
-  const none = new Set<IsoDate>();
-  const setup = "2026-07-05" as IsoDate;
+describe("the banner's week and hours: engine-checkin's checkInWeek and checkInBanner", () => {
+  const at = (today: string, iso: string) =>
+    getMonthSummary(t.db, DEC, today as IsoDate, { now: new Date(iso) });
 
-  it.each([
-    ["2026-12-13", "18:59", null],
-    ["2026-12-13", "19:00", monday],
-    ["2026-12-14", "00:00", monday],
-    ["2026-12-14", "23:59", monday],
-    ["2026-12-15", "00:00", null],
-    ["2026-12-12", "23:00", null],
-  ])("%s %s → %s", (today, time, week) => {
-    expect(bannerWeek(sundayAt1900, none, setup, today as IsoDate, time)).toBe(
-      week,
-    );
-  });
-
-  it("a reminder on Friday 18:00: from Friday 18:00 to the end of Monday", () => {
-    const friday = { weeklyDay: 5, weeklyTime: "18:00" };
-    const w = (today: string, time: string) =>
-      bannerWeek(friday, none, setup, today as IsoDate, time);
-    expect(w("2026-12-11", "17:59")).toBeNull();
-    expect(w("2026-12-11", "18:00")).toBe(monday);
-    expect(w("2026-12-12", "08:00")).toBe(monday);
-    expect(w("2026-12-14", "23:59")).toBe(monday);
-    expect(w("2026-12-15", "00:00")).toBeNull();
-  });
-
-  it("a reminder on Monday: last week's first, then this week's from the reminder", () => {
-    const mondayAt9 = { weeklyDay: 1, weeklyTime: "09:00" };
-    const next = "2026-12-14" as IsoDate;
-    expect(bannerWeek(mondayAt9, none, setup, next, "10:00")).toBe(monday);
-    expect(bannerWeek(mondayAt9, new Set([monday]), setup, next, "08:59")).toBe(
-      null,
-    );
-    expect(bannerWeek(mondayAt9, new Set([monday]), setup, next, "09:00")).toBe(
-      next,
-    );
-  });
-
-  it("not for a week done, nor a week that ended before setup", () => {
+  it("a reminder on Friday 18:00: from Friday 18:00 to the end of Monday", async () => {
+    await patchSettings(t.db, {
+      reminders: { weeklyDay: 5, weeklyTime: "18:00" },
+    });
     expect(
-      bannerWeek(sundayAt1900, new Set([monday]), setup, sunday, "19:30"),
+      (await at("2026-12-11", "2026-12-11T16:59:00.000Z")).checkIn,
     ).toBeNull();
     expect(
-      bannerWeek(
-        sundayAt1900,
-        none,
-        "2026-12-14" as IsoDate,
-        "2026-12-14" as IsoDate,
-        "12:00",
-      ),
+      (await at("2026-12-11", "2026-12-11T17:00:00.000Z")).checkIn,
+    ).toEqual({ week: monday, spent: SPENT });
+    expect(
+      (await at("2026-12-12", "2026-12-12T07:00:00.000Z")).checkIn,
+    ).toEqual({ week: monday, spent: SPENT });
+    expect(
+      (await at("2026-12-14", "2026-12-14T22:59:00.000Z")).checkIn,
+    ).toEqual({ week: monday, spent: SPENT });
+    expect(
+      (await at("2026-12-15", "2026-12-14T23:00:00.000Z")).checkIn,
     ).toBeNull();
   });
 
-  it("parisTime reads the wall clock in Paris, winter and summer", () => {
-    expect(parisTime(new Date("2026-12-13T18:05:00.000Z"))).toBe("19:05");
-    expect(parisTime(new Date("2026-12-14T23:00:00.000Z"))).toBe("00:00");
-    expect(parisTime(new Date("2026-07-05T17:00:00.000Z"))).toBe("19:00");
+  it("a reminder on Monday 09:00 reviews the week before, from 09:00 to the end of that Monday", async () => {
+    await patchSettings(t.db, {
+      reminders: { weeklyDay: 1, weeklyTime: "09:00" },
+    });
+    // Not on the Sunday before: the window opens with the Monday reminder.
+    expect((await at(sunday, "2026-12-13T19:00:00.000Z")).checkIn).toBeNull();
+    expect(
+      (await at("2026-12-14", "2026-12-14T07:59:00.000Z")).checkIn,
+    ).toBeNull();
+    expect(
+      (await at("2026-12-14", "2026-12-14T08:00:00.000Z")).checkIn,
+    ).toEqual({ week: monday, spent: SPENT });
+    expect(lastCall().week).toEqual({ start: monday, end: sunday });
+    // Done: no banner for the new week either, before next Monday.
+    await markCheckInDone(t.db, { week: monday }, { now: new Date() });
+    expect(
+      (await at("2026-12-14", "2026-12-14T10:00:00.000Z")).checkIn,
+    ).toBeNull();
+  });
+
+  it("not for a week that ended before setup", async () => {
+    await t.db
+      .update(schema.settings)
+      .set({ setupDoneAt: "2026-12-14T09:00:00.000Z" });
+    expect(
+      (await at("2026-12-14", "2026-12-14T11:00:00.000Z")).checkIn,
+    ).toBeNull();
+  });
+
+  it("outside its hours the engine isn't asked", async () => {
+    expect(
+      (await at("2026-12-16", "2026-12-16T11:00:00.000Z")).checkIn,
+    ).toBeNull();
+    expect(engine).not.toHaveBeenCalled();
+  });
+
+  it("a pinned today (POCKET_TODAY) on another day than the clock's: the pinned day at the clock's time", async () => {
+    // The clock says Sunday 20 at 19:05; today is pinned to Sunday 13.
+    expect((await at(sunday, "2026-12-20T18:05:00.000Z")).checkIn).toEqual({
+      week: monday,
+      spent: SPENT,
+    });
+    // Pinned to Saturday 12, same clock: before the reminder's day.
+    expect(
+      (await at("2026-12-12", "2026-12-20T18:05:00.000Z")).checkIn,
+    ).toBeNull();
+  });
+});
+
+describe("clockOn (the banner's clock under a pinned today)", () => {
+  it("now itself when today is now's day in Paris", () => {
+    const now = new Date("2026-12-13T18:05:00.000Z");
+    expect(clockOn(sunday, now)).toBe(now);
+  });
+
+  it("the pinned day at now's Paris time of day, winter and summer", () => {
+    expect(
+      clockOn(sunday, new Date("2026-07-05T17:00:30.000Z")).toISOString(),
+    ).toBe("2026-12-13T18:00:30.000Z");
+    expect(
+      clockOn(
+        "2026-07-05" as IsoDate,
+        new Date("2026-12-13T18:05:00.000Z"),
+      ).toISOString(),
+    ).toBe("2026-07-05T17:05:00.000Z");
+    // Paris midnight on the 15th: the pinned day's midnight.
+    expect(
+      clockOn(sunday, new Date("2026-12-14T23:00:00.000Z")).toISOString(),
+    ).toBe("2026-12-12T23:00:00.000Z");
   });
 });
 

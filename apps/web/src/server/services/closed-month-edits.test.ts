@@ -38,6 +38,7 @@ import {
   transactionsMovedOutOf,
   upsertTransaction,
 } from "./transactions";
+import { deletePendingTransfer, restorePendingTransfer } from "./transfers";
 
 const { closedMonthEdits } = schema;
 const A = exampleIds.accounts;
@@ -253,6 +254,36 @@ describe("through the services (the routes)", () => {
     await upsertTransaction(t.db, id, fiveEuros("2026-12-08"), { today });
     await upsertTransaction(t.db, id, fiveEuros("2026-11-28"), { today });
     expect(await log()).toEqual([[NOV, "edited", id]]);
+  });
+
+  it("a pot-paid expense's repay deleted, then restored: edited for novembre each time; none for décembre", async () => {
+    const paid = (date: string) => ({
+      ...fiveEuros(date),
+      paidFromPotId: exampleIds.pots.voyage,
+      pendingTransferId: newId(),
+    });
+    const nov = newId();
+    const novBody = paid("2026-11-20");
+    await upsertTransaction(t.db, nov, novBody, { today });
+    await deletePendingTransfer(t.db, novBody.pendingTransferId, { today });
+    expect((await getTransaction(t.db, nov))?.paidFromPotId).toBeNull();
+    await restorePendingTransfer(t.db, novBody.pendingTransferId, { today });
+    expect(await log()).toEqual([
+      [NOV, "added", nov],
+      [NOV, "edited", nov],
+      [NOV, "edited", nov],
+    ]);
+    // A second delete of the same row changes nothing more.
+    await deletePendingTransfer(t.db, novBody.pendingTransferId, { today });
+    await deletePendingTransfer(t.db, novBody.pendingTransferId, { today });
+    expect(await log()).toHaveLength(4);
+
+    const dec = newId();
+    const decBody = paid("2026-12-08");
+    await upsertTransaction(t.db, dec, decBody, { today });
+    await deletePendingTransfer(t.db, decBody.pendingTransferId, { today });
+    await restorePendingTransfer(t.db, decBody.pendingTransferId, { today });
+    expect(await log()).toHaveLength(4);
   });
 });
 

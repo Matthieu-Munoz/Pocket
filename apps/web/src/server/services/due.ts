@@ -106,7 +106,7 @@ export async function putDueValidation(
   const id = body.transactionId ?? newId();
   try {
     return await db.transaction(async (tx) => {
-      await requireRules(tx);
+      const rules = await requireRules(tx);
       const stored = await getTransaction(tx, id);
       if (stored) return { response: { transaction: stored }, created: false };
 
@@ -160,9 +160,7 @@ export async function putDueValidation(
       if (row) {
         await payment.apply();
         await carryLateChanges(tx, [body.month], opts.today);
-        await logClosedMonthEdits(tx, id, [
-          { month: body.month, kind: "added" },
-        ]);
+        await logClosedMonthEdits(tx, null, row, rules);
       }
       // Created by a concurrent identical request: answer that row.
       const transaction = row

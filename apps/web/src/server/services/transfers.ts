@@ -16,8 +16,10 @@
 //   whole); restoring puts both back, re-checked against the pot.
 // - A `potRepay` edited, deleted or restored changes what its expense counts
 //   for: an expense in a closed month carries the late change into today's
-//   month (Phase 5, `carryLateChanges`). _C’est fait_ does through the
-//   transactions service.
+//   month (Phase 5, `carryLateChanges`). A delete or restore, which changes
+//   the expense's `paidFromPotId`, also logs an `edited` row for a closed
+//   month (Phase 6, the closed-month edit log). _C’est fait_ does both
+//   through the transactions service.
 // - Locks in the transactions service's order: pots, then the transaction row
 //   (the expense's, or the transfer _C’est fait_ writes), then the pending row.
 import "server-only";
@@ -50,6 +52,7 @@ import {
 } from "@/server/api";
 import { serverToday } from "@/server/today";
 import { carryLateChanges } from "./close";
+import { logClosedMonthEdits } from "./closed-month-edits";
 import { requireRules } from "./settings";
 import {
   availableIn,
@@ -61,6 +64,8 @@ import {
 } from "./transactions";
 
 const { pendingTransfers, transactions } = schema;
+
+type TransactionRow = typeof transactions.$inferSelect;
 
 /**
  * _La poche Voyage contient 1 620,00 €._ (09-content § Pots: pot transfer
@@ -131,6 +136,31 @@ async function carryForExpense(
     tx,
     [countedMonth(expense, rules)],
     today ?? serverToday(),
+  );
+}
+
+/**
+ * A `potRepay` deleted or restored: its expense's `paidFromPotId` set, its
+ * month's late change carried, and the closed-month log's `edited` row if
+ * that month is closed (the shared rule, as for any write of the expense).
+ */
+async function setPaidFrom(
+  tx: DbOrTx,
+  expense: TransactionRow,
+  paidFromPotId: Id | null,
+  today: IsoDate | undefined,
+): Promise<void> {
+  const [updated] = await tx
+    .update(transactions)
+    .set({ paidFromPotId })
+    .where(sql`${transactions.id} = ${expense.id}`)
+    .returning();
+  await carryForExpense(tx, expense, today);
+  await logClosedMonthEdits(
+    tx,
+    expense,
+    updated ?? null,
+    await requireRules(tx),
   );
 }
 
@@ -318,11 +348,7 @@ export async function deletePendingTransfer(
     if (row.doneAt !== null) throw conflict(ERROR_MESSAGES.invalid);
     const pendingTransfer = await setPending(tx, id, { deletedAt: nowIso() });
     if (expense && row.kind === "potRepay") {
-      await tx
-        .update(transactions)
-        .set({ paidFromPotId: null })
-        .where(sql`${transactions.id} = ${expense.id}`);
-      await carryForExpense(tx, expense, opts.today);
+      await setPaidFrom(tx, expense, null, opts.today);
     }
     return { pendingTransfer };
   });
@@ -372,11 +398,7 @@ export async function restorePendingTransfer(
       amount,
     });
     if (expense && row.kind === "potRepay") {
-      await tx
-        .update(transactions)
-        .set({ paidFromPotId: row.fromPotId })
-        .where(sql`${transactions.id} = ${expense.id}`);
-      await carryForExpense(tx, expense, opts.today);
+      await setPaidFrom(tx, expense, row.fromPotId, opts.today);
     }
     return { pendingTransfer };
   });

@@ -2,15 +2,18 @@
 // log; docs/design/screens/month-close.md § Late transactions): one row per
 // closed month a transaction write touches, written beside
 // `carryLateChanges` in the write's database transaction, so _Ajoutée après
-// clôture_ can still list an operation that left the month. A reopen deletes
+// clôture_ can still list an operation that left the month. Which rows is
+// the shared rule's (`closedMonthEditsFor`, @pocket/shared): this file only
+// loads the closed months and stores its answer. A reopen deletes
 // the month's rows; bootstrap carries those of its months.
 import "server-only";
 import { schema, sql } from "@pocket/db";
 import {
   type ClosedMonthEdit,
-  type ClosedMonthEditKind,
-  type Id,
+  closedMonthEditsFor,
+  type LoggedTransaction,
   type MonthKey,
+  type MonthStartRule,
   newId,
 } from "@pocket/shared";
 import type { DbOrTx } from "@/server/api";
@@ -38,34 +41,36 @@ export async function closedMonthEditsOf(
     .orderBy(closedMonthEdits.createdAt, closedMonthEdits.id);
 }
 
-/** One write's effect on a month: what the log records if the month is closed. */
-export type MonthEdit = { month: MonthKey; kind: ClosedMonthEditKind };
+/** The months with a live close, for the log's rule. */
+async function closedMonths(db: DbOrTx): Promise<MonthKey[]> {
+  const rows = await db
+    .select({ month: monthCloses.month })
+    .from(monthCloses)
+    .where(sql`${monthCloses.reopenedAt} is null`);
+  return rows.map((r) => r.month);
+}
 
 /**
- * Logs `edits` of transaction `transactionId` for the months among them that
- * have a live close (an open month gets nothing), in the order given. Runs
- * in the write's database transaction.
+ * Logs one write of a transaction: the rows the shared rule
+ * (`closedMonthEditsFor`) answers for the row `before` and `after` it and the
+ * months closed now. Runs in the write's database transaction.
  */
 export async function logClosedMonthEdits(
   db: DbOrTx,
-  transactionId: Id,
-  edits: readonly MonthEdit[],
+  before: LoggedTransaction | null,
+  after: LoggedTransaction | null,
+  rules: MonthStartRule[],
 ): Promise<void> {
-  if (edits.length === 0) return;
-  const closed = new Set(
-    (
-      await db
-        .select({ month: monthCloses.month })
-        .from(monthCloses)
-        .where(
-          sql`${monthCloses.month} in ${list(edits.map((e) => e.month))} and ${monthCloses.reopenedAt} is null`,
-        )
-    ).map((r) => r.month),
+  const edits = closedMonthEditsFor(
+    before,
+    after,
+    await closedMonths(db),
+    rules,
   );
-  const rows = edits
-    .filter((e) => closed.has(e.month))
-    .map((e) => ({ id: newId(), month: e.month, kind: e.kind, transactionId }));
-  if (rows.length > 0) await db.insert(closedMonthEdits).values(rows);
+  if (edits.length === 0) return;
+  await db
+    .insert(closedMonthEdits)
+    .values(edits.map((e) => ({ id: newId(), ...e })));
 }
 
 /** A reopen: the month's next close starts a new log. */
