@@ -18,7 +18,11 @@ import {
   startDayRange,
   startDaySpoken,
 } from "./settings-copy";
-import { SETTINGS_PAGE, type SettingsData } from "./settings-view";
+import {
+  SETTINGS_PAGE,
+  type SettingsData,
+  showsStartDay,
+} from "./settings-view";
 import { StartDayDialog } from "./start-day-dialog";
 
 /**
@@ -32,12 +36,13 @@ import { StartDayDialog } from "./start-day-dialog";
 export function SettingsScreen({ data }: { data: SettingsData }) {
   const [startDayOpen, setStartDayOpen] = useState(false);
   const day = latestStartDay(data.rules);
+  const startDay = showsStartDay(data);
   return (
     <div className={SETTINGS_PAGE}>
       <TopAppBar title={C.title} />
       <div className="flex flex-col gap-8 pb-8">
         <Section title={C.sections.budget}>
-          {data.rules.length > 0 ? (
+          {startDay ? (
             <Row
               title={C.startDay}
               description={startDayRange(data.rules, data.today)}
@@ -69,7 +74,7 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
 
         <p className="text-body-small text-on-surface-variant">{data.footer}</p>
       </div>
-      {data.rules.length > 0 ? (
+      {startDay ? (
         <StartDayDialog
           open={startDayOpen}
           rules={data.rules}

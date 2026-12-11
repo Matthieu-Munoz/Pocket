@@ -30,6 +30,7 @@ export async function loadSettings(): Promise<SettingsData> {
   return {
     today: serverToday(now),
     rules,
+    setupDone: settings.setupDoneAt !== null,
     defaultAccountId: settings.defaultAccountId,
     accounts: settingsAccounts(accounts),
     footer: footerText(packageJson.version, now),

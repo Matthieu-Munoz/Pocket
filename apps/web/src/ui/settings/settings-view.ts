@@ -11,12 +11,25 @@ export type SettingsData = {
   today: IsoDate;
   /** Every month start rule, oldest first; none before setup's start day. */
   rules: MonthStartRule[];
+  /** `settings.setupDoneAt` is set: Premiers pas is finished. */
+  setupDone: boolean;
   defaultAccountId: Id | null;
   /** _Compte par défaut_'s choices (`settingsAccounts`). */
   accounts: SettingsAccount[];
   /** _Pocket 0.1.0, synchronisé à 14:32_, written when the page was read. */
   footer: string;
 };
+
+/**
+ * Whether Réglages offers _Début du mois_: only once setup is done and a rule
+ * is stored. Before that, `POST settings/start-day` is setup's (it replaces
+ * the rules from the current budget month, services/settings.ts `setStartDay`),
+ * so the dialog's _Décembre garde ses dates_ would not hold; the start day is
+ * Premiers pas' step 1 until then, which Plan resumes.
+ */
+export function showsStartDay(data: SettingsData): boolean {
+  return data.setupDone && data.rules.length > 0;
+}
 
 /**
  * _Compte par défaut_'s choices (settings.md § Default account): the active

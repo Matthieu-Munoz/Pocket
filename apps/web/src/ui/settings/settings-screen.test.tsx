@@ -1,4 +1,4 @@
-import type { Account, Id } from "@pocket/shared";
+import type { Account, Id, IsoDate, MonthKey } from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld as W,
@@ -24,6 +24,7 @@ const NBSP = " ";
 const data: SettingsData = {
   today: W.today,
   rules: W.rules,
+  setupDone: true,
   defaultAccountId: exampleIds.accounts.compteCourant,
   accounts: settingsAccounts(W.accounts as Account[]),
   footer: "Pocket 0.1.0, synchronisé à 14:32",
@@ -139,6 +140,21 @@ describe("Réglages on the web (settings.md § Web layout)", () => {
     const none = text(render({ ...data, rules: [] }));
     expect(none).not.toContain("Début du mois, le");
     expect(none).toContain("Compte par défaut");
+  });
+
+  it("setup left for later after step 1 (rules stored, not done): no start day row", () => {
+    // While setup is unfinished the server's start day is setup's: it moves
+    // the current month, which the dialog's sentence says it keeps.
+    const html = render({
+      ...data,
+      today: "2026-12-10" as IsoDate,
+      rules: [{ fromMonth: "2026-12" as MonthKey, startDay: 5 }],
+      setupDone: false,
+    });
+    const t = text(html);
+    expect(t).not.toContain("Début du mois");
+    expect(t).not.toContain("garde ses dates");
+    expect(t).toContain("Compte par défaut");
   });
 });
 
