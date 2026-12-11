@@ -10,7 +10,12 @@
 // Android's or expo-notifications 58's: no notification can carry its own
 // public version (the title alone), and an app can't set its channel's
 // lock-screen visibility (Android keeps that for the person), so a phone
-// left on "show all content" shows the figures when locked.
+// left on "show all content" shows the figures when locked (checked on
+// Android 17: a channel created with secret visibility reads back as no
+// override in `dumpsys notification`). A public version alone wouldn't help
+// there either: Android shows a private notification in full when the lock
+// screen shows all content. Only a notification posted as secret hides it,
+// which needs native code (the lane's contract change request).
 import {
   NOTIFICATIONS_COPY,
   type NotificationText,
