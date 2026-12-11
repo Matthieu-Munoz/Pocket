@@ -88,7 +88,15 @@ Everything in [roadmap § Global Constraints](2026-12-08-v1-roadmap.md#global-co
 
 ## Open questions for the owner
 
-Asked on 11 December, with this plan. Each has a recommendation; the plan is written with it until the owner answers.
+**Answered on 11 December:**
+
+1. **Labels:** "Yes, names are enough". Quick-add answers item 1; nothing new to build. Closed.
+2. **The control:** Android Plan's ⋮ › _Nouvelle ligne_. Re-checked on the current APK (step 6); the first round changed it to take the group in view.
+3. **Weekly figures:** "All correct now". Item 6 closed; the start-of-week setting stays in the backlog.
+4. **Overspend:** option (a), stronger inside principle 5. No warm accent; principle 5 and vision point 8 stand.
+5. **The dismiss:** "Both": a visible text button on every row, and a swipe as a shortcut on Android (patterns.md changes: pending rows get swipe-to-dismiss). **A close's transfer dismissed:** "Money just isn't moved": a `leftoverToPot` dismissed leaves the leftover in the account, a `coverFromPot` dismissed leaves the pot's money in the pot; the closed month's figures don't change, its summary notes the ignored transfer, and undo restores it.
+
+The questions as asked, with the recommendations:
 
 1. **Item 1, labels.** Quick-add gives every expense a name, remembered and searched on Add's second screen. Does that answer "labels for unplanned additions", or did you mean tags (several free labels per expense, filterable)? Recommended: quick-add answers it; tags would be a new feature for after v1.
 2. **Item 5, the control.** Which control did you use when the new line didn't start in its group? Every per-group control opens on its group, and Android Plan's ⋮ › _Nouvelle ligne_ now takes the group in view.
