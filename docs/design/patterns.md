@@ -829,7 +829,7 @@ A pending transfer can be edited (amount, if the person moved a different sum), 
 
 ### Ignoring a pending transfer
 
-_Ignorer_ on the row (both apps), or on Android a swipe from the end edge towards the start, says the transfer won't be made. It is the pending transfer's delete (`DELETE /api/transfers/pending/[id]`, the same as _Supprimer_ in the transfer's detail), with its undo (the restore): nothing new on the server, no contract change. On Android it queues offline like any delete, and _Annuler_ follows [Undo across the offline queue](#undo). It uses the delete's own haptic; `CONFIRM` stays for _C’est fait_.
+_Ignorer_ on the row (both apps), or on Android a swipe from the end edge towards the start, says the transfer won't be made. It is the pending transfer's delete (`DELETE /api/transfers/pending/[id]`, the same as _Supprimer_ in the transfer's detail), with its undo (the restore): nothing new on the server, no contract change. The delete it reuses needs the network on Android, so offline the swipe is off and _Ignorer_ shows _Disponible en ligne_, as _Supprimer_ does; a queued dismiss waits for a sync change. It uses the delete's own haptic; `CONFIRM` stays for _C’est fait_.
 
 Nothing moves: the money simply stays where it is. What that means depends on the kind, and the snackbar says it, with _Annuler_:
 
