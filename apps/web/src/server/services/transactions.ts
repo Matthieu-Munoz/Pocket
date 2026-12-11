@@ -81,6 +81,7 @@ import {
 import { serverToday } from "@/server/today";
 // close.ts reads transactions through months.ts; both use the other only inside functions.
 import { carryLateChanges } from "./close";
+import { logClosedMonthEdits, type MonthEdit } from "./closed-month-edits";
 import { isUniqueViolation } from "./create-once";
 import { requireRules } from "./settings";
 
@@ -93,6 +94,7 @@ const {
   pots,
   pendingTransfers,
   accounts,
+  closedMonthEdits,
 } = schema;
 
 type Row = typeof transactions.$inferSelect;
@@ -193,6 +195,25 @@ export async function transactionsDatedSince(
     .select()
     .from(transactions)
     .where(sql`${transactions.date} >= ${from}`)
+    .orderBy(...NEWEST_FIRST);
+  return withTags(db, rows);
+}
+
+/**
+ * _Ajoutée après clôture_'s other half (Phase 6): the live transactions the
+ * closed-month log says left `month` (`movedOut`), wherever they count now,
+ * newest first.
+ */
+export async function transactionsMovedOutOf(
+  db: DbOrTx,
+  month: MonthKey,
+): Promise<Transaction[]> {
+  const rows = await db
+    .select()
+    .from(transactions)
+    .where(
+      sql`${transactions.deletedAt} is null and ${transactions.id} in (select ${closedMonthEdits.transactionId} from ${closedMonthEdits} where ${closedMonthEdits.month} = ${month} and ${closedMonthEdits.kind} = 'movedOut')`,
+    )
     .orderBy(...NEWEST_FIRST);
   return withTags(db, rows);
 }
@@ -916,6 +937,26 @@ async function restoreRepays(
   return paidFrom;
 }
 
+/**
+ * What an edit of an existing row writes in the closed-month log (Phase 6):
+ * brought back with the edit, `restored` where it counts now; else `edited`
+ * there, and `movedOut` of the month it counted for before.
+ */
+function editsOf(
+  edited: boolean,
+  wasDeleted: boolean,
+  from: MonthKey,
+  into: MonthKey,
+): MonthEdit[] {
+  if (!edited) return [];
+  if (wasDeleted) return [{ month: into, kind: "restored" }];
+  if (from === into) return [{ month: into, kind: "edited" }];
+  return [
+    { month: from, kind: "movedOut" },
+    { month: into, kind: "edited" },
+  ];
+}
+
 export type UpsertOptions = {
   /** Today in Europe/Paris, read once by the caller. */
   today: IsoDate;
@@ -1036,15 +1077,26 @@ export async function putTransaction(
       }
 
       let row = stored;
-      const months = [countedMonth(values, rules)];
+      const into = countedMonth(values, rules);
+      const months = [into];
+      // What the closed-month log records (Phase 6), if the months are closed.
+      const edits: MonthEdit[] = created
+        ? [{ month: into, kind: "added" }]
+        : [];
       if (!created) {
-        months.push(countedMonth(stored, rules));
-        const changed =
+        const from = countedMonth(stored, rules);
+        months.push(from);
+        const differs = (Object.keys(values) as (keyof typeof values)[]).filter(
+          (k) => values[k] !== stored[k],
+        );
+        // What the closed-month log calls an edit: not the op id alone, nor
+        // a null `countsFor` stored resolved (the counted month is compared).
+        const edited =
           stored.deletedAt !== null ||
-          (Object.keys(values) as (keyof typeof values)[]).some(
-            (k) => values[k] !== stored[k],
-          ) ||
+          from !== into ||
+          differs.some((k) => k !== "clientOpId" && k !== "countsFor") ||
           !sameSet(await tagIdsOf(tx, id), tagIds);
+        const changed = edited || differs.length > 0;
         if (changed) {
           const [updated] = await tx
             .update(transactions)
@@ -1054,12 +1106,14 @@ export async function putTransaction(
           if (!updated) throw new Error(`Transaction ${id} vanished`);
           row = updated;
           await setTags(tx, id, tagIds);
+          edits.push(...editsOf(edited, stored.deletedAt !== null, from, into));
         }
       }
       await payment.apply();
       if (revivesTransfer) await closeAgainBy(tx, id);
 
       await carryLateChanges(tx, months, opts.today);
+      await logClosedMonthEdits(tx, id, edits);
       notes.push(...(await closedNote(tx, months)));
       const [transaction] = await withTags(tx, [row]);
       if (!transaction) throw new Error("No transaction");
@@ -1118,7 +1172,8 @@ async function setDeletedIn(
     const stored = await lockRow(tx, id);
     if (!stored) throw notFound();
     let row = stored;
-    if ((stored.deletedAt !== null) !== deleted) {
+    const changed = (stored.deletedAt !== null) !== deleted;
+    if (changed) {
       const deletedAt = deleted ? nowIso() : null;
       // Restored: its repays deleted with it come back, if the pot still can.
       const paidFromPotId =
@@ -1154,6 +1209,11 @@ async function setDeletedIn(
     }
     const month = countedMonth(row, rules);
     await carryLateChanges(tx, [month], today);
+    if (changed) {
+      await logClosedMonthEdits(tx, id, [
+        { month, kind: deleted ? "deleted" : "restored" },
+      ]);
+    }
     const notes = await closedNote(tx, [month]);
     const [transaction] = await withTags(tx, [row]);
     if (!transaction) throw notFound();
