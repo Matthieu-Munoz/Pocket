@@ -1,5 +1,7 @@
 # Pocket Google sign-in and one Pocket per person: design
 
+> **Absorbed by local-first (decided 11 December 2026).** Google sign-in is now built inside the [local-first project](2026-12-11-local-first-e2ee-design.md). What changes here: the domain tables leave the server, so the tenancy work (`pocket_id` on every domain table, composite foreign keys, the isolation suite over 64 routes) is dropped and the isolation suite covers the relay's routes; the **wipe is replaced by a migration** of the owner's data; sign-up is limited to the owner (`POCKET_SIGNUP_ALLOWLIST`) until ANSSI answers; signing out, an expired session and account deletion follow the design's § 8.5 (a device may hold the only copy); the Play Store data safety answers follow its § 9.4. Everything else (Google ID tokens, sessions, dev sign-in, limits, the deletion flow and pages) stands.
+
 Date: 8 December 2026. Status: draft, waiting for the owner's approval (builder check done 8 December 2026). Builds after the v1 swarm (roadmap Phases 2–7) is finished. Implementation plan: [2026-12-08-google-accounts.md](../plans/2026-12-08-google-accounts.md).
 
 ## Intent

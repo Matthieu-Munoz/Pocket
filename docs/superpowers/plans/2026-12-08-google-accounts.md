@@ -1,5 +1,7 @@
 # Google sign-in and one Pocket per person: Implementation Plan
 
+> **Absorbed by local-first (decided 11 December 2026).** This plan's lanes become the local-first project's auth-server, mobile-auth and web-auth lanes ([design](../specs/2026-12-11-local-first-e2ee-design.md) § 13); lane tenancy and Task R2's wipe are dropped (the domain tables leave the server; the owner's data is migrated). Read it as the detail those lanes build from, with the design's § 8.5 and § 9.4 overriding where they differ.
+
 > **For agentic workers:** one lane per agent, in its own worktree, using the swarm protocol in [roadmap §3](2026-12-08-v1-roadmap.md#3-swarm-protocol) and `.claude/agents/pocket-lane.md`. Each lane implements only its own section below. Steps use checkbox (`- [ ]`) syntax.
 
 **Starts after the v1 swarm (roadmap Phases 2–7) is merged to `main`.** Not before: the tenancy lane must scope every table and route that exists by then, and Phases 2–7 keep adding them.
@@ -289,3 +291,13 @@ export function switchUserDecision(
 ## Decisions
 
 _Filled in by the orchestrator: client ids from O4, library choices from M1 and A3, anything the owner changes._
+
+### Task O4: done on 11 December 2026 (Google Cloud set up by the coordinator in the owner's console, with the owner's go-ahead)
+
+- **Project:** _Pocket_, id `pocket-mnz`, number `320705654181`, no organization. An empty duplicate _Pocket_ project (`pocket-517414`) was created by mistake in the same minute and can be deleted.
+- **Google Auth Platform:** app name _Pocket_, user type **External**, support email and developer contact the owner's Gmail. The owner agreed to the Google API Services User Data Policy. Scopes: none added (sign-in uses the default `openid email profile`).
+- **Publishing status: Testing**, not In production. Publishing needs a home page and a privacy policy URL, and `/confidentialite` doesn't exist yet. Test users: the owner's Gmail only (add the emulator's test Google account when it exists). This matches the decided sign-up allowlist; publish once `/confidentialite` is live (web-auth lane), adding the home page `https://pocket.matthieu-mnz.fr`, the privacy URL and the authorized domain `matthieu-mnz.fr` on the Branding page. Without a logo, no brand verification is needed.
+- **Web client** _Pocket web_: `320705654181-dfvu4v7t5t5hr2rkr2picutq3glvep6b.apps.googleusercontent.com` = `GOOGLE_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. Redirect URIs `https://pocket.matthieu-mnz.fr/api/auth/google/callback` and `http://localhost:3000/api/auth/google/callback`. **The secret is the owner's:** not in this repo, not read by any agent. It goes straight into the production `.env` (`GOOGLE_CLIENT_SECRET`) at the release step. If it was not saved at creation, add a new secret on the client's page then.
+- **Android client** _Pocket Android (release)_: `320705654181-d6gpggc5f372i1f790o06pcsh0nh6fv7.apps.googleusercontent.com`, package `fr.matthieumnz.pocket`, SHA-1 `43:D9:5B:54:0D:65:2B:5C:6B:15:28:B3:1A:8D:B3:4D:0E:06:0F:4B` (the `CN=Pocket` release key, SHA-256 `759dd0bb…95c2` as pinned in `deploy/publish-apk.sh`).
+- **Android client** _Pocket Android (debug)_: `320705654181-r26fgcada9dfnihed9vartogfujrchnp.apps.googleusercontent.com`, same package, SHA-1 `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` (`apps/mobile/android/app/debug.keystore`).
+- **Later:** a third Android client (or SHA-1) for the Play App Signing key when the app goes to the Play Store.
