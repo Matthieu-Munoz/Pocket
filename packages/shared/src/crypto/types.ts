@@ -132,6 +132,8 @@ export type Handover = {
 
 /** The new device's side of a pairing, kept in memory until it finishes. */
 export type PairingStarted = {
+  /** Chosen by the new device, sent with `POST pairings` and in the QR. */
+  pairingId: Id;
   /** `pocket:pair:v1:<pairingId>:<base64url publicKey>:<base64url S>`, under 120 characters. */
   qr: string;
   /** `S`, 16 bytes: travels only optically. */
