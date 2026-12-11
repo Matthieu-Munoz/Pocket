@@ -1,6 +1,8 @@
 // Deterministic ids for natural keys (design §5.2): the only place one is
 // made. UUID v8 from SHA-256 (a small synchronous SHA-256 in shared, no
-// provider), as vectors.ts pins it. Stub until the store-core lane's Task S1.
+// provider), as vectors.ts pins it.
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import type { Id } from "../domain/primitives";
 import type { RecordKind } from "./types";
 
@@ -13,6 +15,14 @@ import type { RecordKind } from "./types";
  * [month]; a close's `carriedEntry` [month, lineId | "leftover"]; `checkIn`
  * [week].
  */
-export function idFor(_kind: RecordKind, _key: readonly string[]): Id {
-  throw new Error("not implemented");
+export function idFor(kind: RecordKind, key: readonly string[]): Id {
+  const parts =
+    kind === "tag" ? key.map((k) => k.normalize("NFC").toLowerCase()) : key;
+  const b = sha256(
+    utf8ToBytes(JSON.stringify(["pocket/id/v1", kind, ...parts])),
+  ).slice(0, 16);
+  b[6] = ((b[6] as number) & 0x0f) | 0x80; // version 8
+  b[8] = ((b[8] as number) & 0x3f) | 0x80; // the RFC 9562 variant
+  const h = bytesToHex(b);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}` as Id;
 }

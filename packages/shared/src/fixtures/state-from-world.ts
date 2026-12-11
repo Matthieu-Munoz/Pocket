@@ -6,10 +6,12 @@
 // live rows: a soft-deleted transaction or pending transfer is left out.
 //
 // Ids are the world's, as the legacy database has them; the month start
-// rules, which have none in a world, get fixed ones (`ruleId`). Every record
+// rules, which have none in a world, get their natural-key ids
+// (`idFor("monthStartRule", [fromMonth])`, as the store makes them). Every record
 // is parsed by its kind's schema, so a fixture that drifts fails loudly.
 import type { CheckIn, ClosedMonthEdit } from "../domain/habits";
 import type { Id, MonthKey } from "../domain/primitives";
+import { idFor } from "../local/ids";
 import {
   type DataOf,
   parseRecord,
@@ -30,9 +32,9 @@ export type WorldRows = ExampleWorld & {
   closedMonthEdits?: ClosedMonthEdit[];
 };
 
-/** The fixed id of the month start rule from `fromMonth` (`01939a00-…-00000b202607`). */
+/** The id of the month start rule from `fromMonth`: its natural-key id. */
 export function ruleId(fromMonth: MonthKey): Id {
-  return `01939a00-0000-7000-8000-00000b${fromMonth.replace("-", "")}` as Id;
+  return idFor("monthStartRule", [fromMonth]);
 }
 
 /** An in-memory `LocalState` over records (tombstones included); later records replace earlier ones with the same kind and id. */
@@ -125,7 +127,7 @@ export function recordsFromWorld(world: WorldRows): LocalRecord[] {
     fixtureRecord("settings", world.settings),
     ...world.rules.map((r) =>
       fixtureRecord("monthStartRule", {
-        id: ruleId(r.fromMonth),
+        id: idFor("monthStartRule", [r.fromMonth]),
         ...r,
         ...stamps,
       }),

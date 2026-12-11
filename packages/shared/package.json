@@ -5,13 +5,16 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./fixtures/example-world": "./src/fixtures/example-world.ts"
+    "./fixtures/example-world": "./src/fixtures/example-world.ts",
+    "./fixtures/state-from-world": "./src/fixtures/state-from-world.ts",
+    "./fixtures/synthetic-year": "./src/fixtures/synthetic-year.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.0",
     "@scure/bip39": "^2.5.0",
     "fflate": "^0.8.4",
     "uqr": "^0.1.3",

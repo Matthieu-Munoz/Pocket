@@ -8,6 +8,8 @@
 // (design §7.6); a breaking change bumps the kind's `RECORD_VERSION` and
 // ships a data migration command.
 import { z } from "zod";
+import { devicePlatformSchema } from "../api/devices";
+import { publicKeySchema } from "../api/relay";
 import { accountSchema } from "../domain/accounts";
 import { hasNoNul, NO_NUL, rowFields, timestampSchema } from "../domain/common";
 import { groupSchema } from "../domain/groups";
@@ -28,12 +30,14 @@ export const hlcSchema = z
     /^\d{13}-[0-9a-f]{4}-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
   );
 
-/** 32 raw bytes as unpadded base64url (43 characters): an X25519 public key. */
-export const publicKeySchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
-
-export const DEVICE_PLATFORMS = ["android", "web"] as const;
-export const devicePlatformSchema = z.enum(DEVICE_PLATFORMS);
-export type DevicePlatform = z.infer<typeof devicePlatformSchema>;
+// One definition each, shared with the wire contracts (`api/devices.ts`,
+// `api/relay.ts`): the package index re-exports both modules.
+export {
+  DEVICE_PLATFORMS,
+  type DevicePlatform,
+  devicePlatformSchema,
+} from "../api/devices";
+export { publicKeySchema } from "../api/relay";
 
 /**
  * The encrypted device roster, one record per device (`id` = the device's

@@ -87,9 +87,11 @@ describe("row types match the domain schemas field for field", () => {
     expectTypeOf<
       typeof s.carriedEntries.$inferSelect
     >().toEqualTypeOf<CarriedEntry>();
-    expectTypeOf<
-      typeof s.monthCloses.$inferSelect
-    >().toEqualTypeOf<MonthClose>();
+    // `lateChangesIn` has no column: the legacy store never froze late
+    // changes (local-first's import rebuilds them).
+    expectTypeOf<typeof s.monthCloses.$inferSelect>().toEqualTypeOf<
+      Omit<MonthClose, "lateChangesIn">
+    >();
     expectTypeOf<typeof s.checkIns.$inferSelect>().toEqualTypeOf<CheckIn>();
     expectTypeOf<
       typeof s.closedMonthEdits.$inferSelect
@@ -146,7 +148,11 @@ describe("seedExampleWorld", () => {
     expect(byId(await db.select().from(s.carriedEntries))).toEqual(
       byId(W.carried),
     );
-    expect(byId(await db.select().from(s.monthCloses))).toEqual(byId(W.closes));
+    // No `lateChangesIn` column: the web's legacy services read it as `{}`.
+    const closeRows = await db.select().from(s.monthCloses);
+    expect(byId(closeRows.map((c) => ({ ...c, lateChangesIn: {} })))).toEqual(
+      byId(W.closes),
+    );
 
     const tagRows = await db
       .select({

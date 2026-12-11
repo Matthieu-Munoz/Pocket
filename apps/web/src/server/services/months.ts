@@ -186,8 +186,18 @@ function listCarried(db: DbOrTx): Promise<CarriedEntry[]> {
     .orderBy(carriedEntries.intoMonth, carriedEntries.createdAt);
 }
 
-function listCloses(db: DbOrTx): Promise<MonthClose[]> {
-  return db.select().from(monthCloses).orderBy(monthCloses.month);
+/**
+ * A `month_closes` row as the domain's close. The legacy store never froze
+ * late changes, so `lateChangesIn` is always `{}`: local-first's import
+ * rebuilds them from the carried entries.
+ */
+export function legacyClose(row: typeof monthCloses.$inferSelect): MonthClose {
+  return { ...row, lateChangesIn: {} };
+}
+
+async function listCloses(db: DbOrTx): Promise<MonthClose[]> {
+  const rows = await db.select().from(monthCloses).orderBy(monthCloses.month);
+  return rows.map(legacyClose);
 }
 
 /** The month's close that wasn't reopened, if any. */

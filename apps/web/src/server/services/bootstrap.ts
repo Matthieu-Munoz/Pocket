@@ -27,6 +27,7 @@ import {
 } from "./balances";
 import { recentCheckIns } from "./checkin";
 import { closedMonthEditsOf } from "./closed-month-edits";
+import { legacyClose } from "./months";
 import { ensureSettings, listRules } from "./settings";
 import { listTags } from "./tags";
 import {
@@ -169,7 +170,9 @@ async function readBundle(
           .select()
           .from(carriedEntries)
           .orderBy(carriedEntries.intoMonth, carriedEntries.createdAt),
-        closes: await tx.select().from(monthCloses).orderBy(monthCloses.month),
+        closes: (
+          await tx.select().from(monthCloses).orderBy(monthCloses.month)
+        ).map(legacyClose),
         // Phase 6: the last eight weeks' check-ins and the cached months'
         // edit log (_Ajoutée après clôture_).
         checkIns: await recentCheckIns(tx, opts.today),

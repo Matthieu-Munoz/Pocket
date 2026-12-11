@@ -68,6 +68,20 @@ export const CRYPTO_VECTORS = {
     wordIndices: [
       265, 523, 1644, 980, 549, 1353, 812, 103, 883, 1375, 263, 164,
     ],
+    words: [
+      "botte",
+      "dégrafer",
+      "réserve",
+      "histoire",
+      "détester",
+      "obtenir",
+      "festival",
+      "anarchie",
+      "fureur",
+      "onduler",
+      "bordure",
+      "attentif",
+    ],
     recoveryKey:
       "821d54b00c3a656662f2fd27b0cdf7656f84e8a0b7d60d702be5308d0b6a40a3",
     nonce: "333a41484f565d646b727980",
