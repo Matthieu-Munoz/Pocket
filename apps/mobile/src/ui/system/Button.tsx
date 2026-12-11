@@ -109,6 +109,7 @@ export function Button({
         <Text
           style={[
             labelStyle,
+            styles.label,
             { color: look.content },
             loading && !icon ? styles.hidden : null,
           ]}
@@ -143,6 +144,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // A label too long for its line (200 % font) wraps between words, each
+  // line centered as a one-line label is, instead of running past the edge.
+  label: { flexShrink: 1, textAlign: "center" },
   hidden: { opacity: 0 },
   progress: {
     ...StyleSheet.absoluteFill,

@@ -13,28 +13,46 @@ import {
   type MonthStartRule,
   overrideMonths,
   overrideResult,
+  plannedIn,
   weeklyBase,
 } from "@pocket/shared";
 
 /**
  * The month picker's options (P16): the past budget months still open, then
  * the current month and the eleven after it, labelled _Décembre 2026_; the
- * month the sheet opened on stays selectable, in order.
+ * month the sheet opened on stays selectable, in order. Only the months the
+ * line plans (`plannedIn`): a month it doesn't plan has no amount to change
+ * (a yearly bill offers its due month).
  */
 export function overrideSheetMonths(
   today: IsoDate,
   rules: MonthStartRule[],
   closes: readonly Pick<MonthClose, "month" | "reopenedAt">[],
   selected: MonthKey,
+  line: Line,
 ): { value: MonthKey; label: string }[] {
   const months = overrideMonths(today, rules, closes);
   const values = months.includes(selected)
     ? months
     : [...months, selected].sort();
-  return values.map((value) => ({
-    value,
-    label: capitalize(formatMonth(value, "long")),
-  }));
+  return values
+    .filter((value) => plannedIn(line, value, rules))
+    .map((value) => ({
+      value,
+      label: capitalize(formatMonth(value, "long")),
+    }));
+}
+
+/** Whether _Changer pour un mois_ has a month to offer the line at all. */
+export function overrideOffered(
+  today: IsoDate,
+  rules: MonthStartRule[],
+  closes: readonly Pick<MonthClose, "month" | "reopenedAt">[],
+  line: Line,
+): boolean {
+  return overrideMonths(today, rules, closes).some((m) =>
+    plannedIn(line, m, rules),
+  );
 }
 
 /**

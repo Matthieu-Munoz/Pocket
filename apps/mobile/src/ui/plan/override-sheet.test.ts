@@ -11,7 +11,11 @@ import {
 } from "@pocket/shared";
 import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
-import { overrideSheetMonths, overrideStripSentence } from "./override-sheet";
+import {
+  overrideOffered,
+  overrideSheetMonths,
+  overrideStripSentence,
+} from "./override-sheet";
 
 const m = (s: string) => s as MonthKey;
 const line = (name: string) => W.lines.find((l) => l.name === name) as Line;
@@ -25,7 +29,13 @@ describe("overrideSheetMonths (P16)", () => {
     const closes = ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11"].map(
       closed,
     );
-    const options = overrideSheetMonths(TODAY, W.rules, closes, m("2026-12"));
+    const options = overrideSheetMonths(
+      TODAY,
+      W.rules,
+      closes,
+      m("2026-12"),
+      line("Loyer"),
+    );
     expect(options[0]).toEqual({ value: "2026-12", label: "Décembre 2026" });
     expect(options.map((o) => o.value)).toHaveLength(12);
     expect(options.at(-1)?.value).toBe("2027-11");
@@ -39,6 +49,7 @@ describe("overrideSheetMonths (P16)", () => {
       W.rules,
       closes,
       m("2026-12"),
+      line("Loyer"),
     ).map((o) => o.value);
     expect(values.slice(0, 2)).toEqual(["2026-09", "2026-12"]);
     expect(values).not.toContain("2026-06");
@@ -53,9 +64,40 @@ describe("overrideSheetMonths (P16)", () => {
       W.rules,
       closes,
       m("2028-03"),
+      line("Loyer"),
     ).map((o) => o.value);
     expect(values).toContain("2028-03");
     expect(values).toEqual([...values].sort());
+  });
+
+  // A month the line doesn't plan has nothing to change (`plannedIn`).
+  const allClosed = () =>
+    ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11"].map(closed);
+
+  it("offers only the months the line plans: a yearly bill its due month", () => {
+    const values = overrideSheetMonths(
+      TODAY,
+      W.rules,
+      allClosed(),
+      m("2026-12"),
+      line("Assurance auto"),
+    ).map((o) => o.value);
+    expect(values).toEqual(["2027-07"]);
+  });
+
+  it("offers nothing, and no action, when the line plans none of the months", () => {
+    const once = {
+      ...line("Loyer"),
+      frequency: "once",
+      anchorMonth: m("2026-10"),
+    } as Line;
+    expect(
+      overrideSheetMonths(TODAY, W.rules, allClosed(), m("2026-12"), once),
+    ).toEqual([]);
+    expect(overrideOffered(TODAY, W.rules, allClosed(), once)).toBe(false);
+    expect(
+      overrideOffered(TODAY, W.rules, allClosed(), line("Assurance auto")),
+    ).toBe(true);
   });
 });
 

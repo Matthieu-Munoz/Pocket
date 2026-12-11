@@ -130,7 +130,10 @@ function InstalmentEditor({ data }: { data: LocalData }) {
       scrollRef={scrollRef}
       onScrollY={anchors.onScrollY}
       onSave={onSave}
-      strip={<ResultStrip sentence={preview ?? undefined} kind="planned" />}
+      // No schedule yet: no strip (its sentence has no label to show alone).
+      strip={
+        preview ? <ResultStrip sentence={preview} kind="planned" /> : undefined
+      }
     >
       <FieldAnchors registry={anchors.registry}>
         <View style={styles.fields}>

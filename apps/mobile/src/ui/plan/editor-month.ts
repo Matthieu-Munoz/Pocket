@@ -5,7 +5,13 @@
 // override changes it (_120 € tous les mois ; 150 € en décembre, dont 30 €
 // reportés de novembre_), and its menu carries the group's actions when the
 // line is its group's only row (the group then has no header of its own).
-import type { EditorMonthAmount } from "@pocket/shared";
+import {
+  type Cents,
+  type EditorMonthAmount,
+  liveClose,
+  type MonthKey,
+  type PlanContext,
+} from "@pocket/shared";
 import type { LineForm } from "./line-form";
 import type { PlanView } from "./plan-data";
 
@@ -16,7 +22,12 @@ export type EditorMonth = {
   onlyRow: boolean;
 };
 
-export function editorMonth(view: PlanView, lineId: string): EditorMonth {
+export function editorMonth(
+  view: PlanView,
+  lineId: string,
+  /** The closes and carries the view was built from (a closed month's). */
+  ctx?: Pick<PlanContext, "closes" | "carried">,
+): EditorMonth {
   for (const section of view.sections) {
     const row = section.rows.find((r) => r.planned.line.id === lineId);
     if (!row) continue;
@@ -24,16 +35,41 @@ export function editorMonth(view: PlanView, lineId: string): EditorMonth {
     return {
       monthAmount: row.notDue
         ? null
-        : {
-            month: p.month,
-            planned: p.planned,
-            carried: p.carried,
-            override: p.override,
-          },
+        : ctx && liveClose(ctx.closes, p.month)
+          ? closedMonthAmount(p.month, lineId, p.planned + p.carried, ctx)
+          : {
+              month: p.month,
+              planned: p.planned,
+              carried: p.carried,
+              override: p.override,
+            },
       onlyRow: section.rows.length === 1,
     };
   }
   return { monthAmount: null, onlyRow: false };
+}
+
+/**
+ * A closed month's amount as the web's editor reads it (its closed plan view
+ * and `monthAmountFor`): Plan shows the snapshot's planned amount, which
+ * holds the rollover carry in, so the carry is the month's rollover entries
+ * for the line and the rest is its plan. The snapshot can't tell an override
+ * from the plan, so none is named: with no carry the sentence keeps to the
+ * usual schedule rather than say something wrong.
+ */
+function closedMonthAmount(
+  month: MonthKey,
+  lineId: string,
+  total: Cents,
+  ctx: Pick<PlanContext, "carried">,
+): EditorMonthAmount {
+  const carried = ctx.carried
+    .filter(
+      (c) =>
+        c.intoMonth === month && c.reason === "rollover" && c.lineId === lineId,
+    )
+    .reduce((sum, c) => sum + c.amount, 0);
+  return { month, planned: total - carried, carried, override: null };
 }
 
 /** The form fields that decide a month's amount. */

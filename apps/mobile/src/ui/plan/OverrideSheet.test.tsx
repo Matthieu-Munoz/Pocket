@@ -119,4 +119,14 @@ describe("the override sheet's amount (audit P15)", () => {
     expect(options.map((o) => o.value).slice(-12)[0]).toBe("2026-12");
     expect(options.at(-1)?.value).toBe("2027-11");
   });
+
+  it("offers only the months the line plans, and opens on one of them", () => {
+    const month = part("Assurance auto", "month");
+    const values = (month.options as { value: string }[]).map((o) => o.value);
+    expect(values).toEqual(["2027-07"]);
+    expect(month.value).toBe("2027-07");
+    expect(part("Assurance auto", "strip").sentence).toMatch(
+      new RegExp(`^Assurance auto${NBSP}: 350${NBSP}€ en juillet`),
+    );
+  });
 });

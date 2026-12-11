@@ -9,8 +9,15 @@
 import type { Cents, Id } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { useMemo, useState } from "react";
-import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { api } from "@/data/api";
+import { stacksAt } from "../../font-scale";
 import { textStyle } from "../../fonts";
 import { MoneyText } from "../../pocket/MoneyText";
 import { ResultStrip } from "../../pocket/ResultStrip";
@@ -42,6 +49,13 @@ export function AlreadyStep() {
   const { colors } = useTheme();
   const { ctx, today } = useSetup();
   const { busy, advance, errorBox } = useSetupNav();
+  // From 130 % the amount goes under the name, so the name keeps the row's
+  // width and breaks only between words (10-accessibility § Text size).
+  const stacked = stacksAt(useWindowDimensions().fontScale);
+  const figure = (amount: Cents | null, on: boolean) =>
+    amount === null ? null : (
+      <MoneyText cents={amount} kind={on ? "real" : "planned"} />
+    );
   const rows = useMemo(() => alreadyRows(today, ctx), [today, ctx]);
   const spending = useMemo(() => dayToDayLines(today, ctx), [today, ctx]);
 
@@ -131,14 +145,10 @@ export function AlreadyStep() {
                     onChange={(value) =>
                       setChecked((s) => toggled(s, id, value))
                     }
+                    detail={stacked ? figure(amount, on) : undefined}
                     trailing={
                       <View style={styles.trailing}>
-                        {amount !== null ? (
-                          <MoneyText
-                            cents={amount}
-                            kind={on ? "real" : "planned"}
-                          />
-                        ) : null}
+                        {stacked ? null : figure(amount, on)}
                         <IconButton
                           icon="edit"
                           label={`${C.editAmount}, ${row.line.name}`}

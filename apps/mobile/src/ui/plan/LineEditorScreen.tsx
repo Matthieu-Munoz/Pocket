@@ -31,7 +31,7 @@ import {
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   type ScrollViewInstance,
@@ -100,6 +100,7 @@ import {
 import { newLineGroup } from "./new-line-group";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "./OverflowMenu";
 import { OverrideSheet } from "./OverrideSheet";
+import { overrideOffered } from "./override-sheet";
 import { ConfirmDialog, DeleteDialog } from "./PlanDialogs";
 import {
   countLineOperations,
@@ -213,14 +214,18 @@ function LineEditor({
   const needsOnline = line ? planNeedsOnline(month, source, today) : false;
   const figures = useMonthFigures(month);
   const serverSummary = needsOnline ? figures.summary : null;
-  const shownMonth = line
-    ? editorMonth(
-        planView(month, buildPlanContext(source, today), {
-          summary: serverSummary ?? undefined,
-        }),
-        line.id,
-      )
-    : null;
+  // Built from the data and the month, not the form: once per change of
+  // those, never on a keystroke.
+  const shownLineId = line?.id ?? null;
+  const shownMonth = useMemo(() => {
+    if (shownLineId === null) return null;
+    const ctx = buildPlanContext(planSourceFrom(data), today);
+    return editorMonth(
+      planView(month, ctx, { summary: serverSummary ?? undefined }),
+      shownLineId,
+      ctx,
+    );
+  }, [data, today, month, serverSummary, shownLineId]);
   const order = line ? "existing" : "new";
   const lineGroup = line
     ? data.groups.find((g) => g.id === line.groupId && g.archivedAt === null)
@@ -636,15 +641,18 @@ function LineEditor({
                   />
                 </View>
               ))}
-              <View style={styles.textButton}>
-                <Button
-                  variant="text"
-                  icon="edit_calendar"
-                  label={C.changeForMonth}
-                  disabled={!online}
-                  onPress={() => setOverrideOpen(true)}
-                />
-              </View>
+              {/* Only when the line plans one of the sheet's months. */}
+              {overrideOffered(today, rules, data.closes, line) ? (
+                <View style={styles.textButton}>
+                  <Button
+                    variant="text"
+                    icon="edit_calendar"
+                    label={C.changeForMonth}
+                    disabled={!online}
+                    onPress={() => setOverrideOpen(true)}
+                  />
+                </View>
+              ) : null}
             </View>
           ) : null}
         </ScreenScrollView>

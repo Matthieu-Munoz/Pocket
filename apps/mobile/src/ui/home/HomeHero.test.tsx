@@ -64,7 +64,16 @@ vi.mock("../system/PocketShape", async () => {
     ),
   };
 });
-vi.mock("../system/Button", () => ({ Button: () => null }));
+vi.mock("../system/Button", async () => {
+  const { Pressable, Text } = await import("@/test/native-host");
+  return {
+    Button: ({ label, style }: { label: string; style?: unknown }) => (
+      <Pressable style={style}>
+        <Text>{`button:${label}`}</Text>
+      </Pressable>
+    ),
+  };
+});
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
@@ -286,6 +295,97 @@ describe("the negative hero's biggest contributor (M1)", () => {
       false,
     );
     expect(tree.text("48 € de plus.")).toBeTruthy();
+  });
+
+  it("widens the thousands separator in the lead and in the named part, the text keeping U+202F", () => {
+    const bigLead = `1${NNBSP}114,35 € de plus que le plan ce mois-ci, `;
+    const tree = render(
+      <HomeHero
+        hero={
+          {
+            ...named,
+            sentence: `${bigLead}dont 1${NNBSP}942,50 € hors plan.`,
+            contributor: {
+              target: "unplanned",
+              lead: bigLead,
+              text: `dont 1${NNBSP}942,50 € hors plan`,
+              spoken: "dont 1942 euros 50 hors plan",
+            },
+          } as HeroView
+        }
+        month={"2026-12" as MonthKey}
+        writeKey="k"
+        onDetails={() => {}}
+        onMove={() => {}}
+        splashTarget={false}
+      />,
+    );
+    const link = tree.nodes.find((n) => n.props.accessibilityRole === "link");
+    if (!link) throw new Error("no link");
+    const sentence = tree.parentOf(link);
+    const seps = tree.nodes.filter(
+      (n) =>
+        n.text === NNBSP && (n.parent === sentence.id || n.parent === link.id),
+    );
+    expect(seps).toHaveLength(2);
+    for (const sep of seps) {
+      const own = tree.parentOf(sep);
+      const size = Number(
+        own.style.fontSize ?? sentence.style.fontSize ?? Number.NaN,
+      );
+      expect(sep.style.letterSpacing).toBeCloseTo(
+        separatorSpacing(
+          size,
+          Number(own.style.letterSpacing ?? sentence.style.letterSpacing ?? 0),
+        ),
+      );
+    }
+    // The words read whole around the widened spans.
+    expect(sentence.text).toBe("1114,35 € de plus que le plan ce mois-ci, .");
+    expect(link.text).toBe("dont 1942,50 € hors plan");
+  });
+});
+
+// The card's one button at 200 % (home.md § States _Negative_; pocket-
+// components § Hero amount: aligned like the sentence, centered on Android).
+// When _Prendre sur une autre ligne_ wraps, it stays centered under the
+// sentence rather than sitting at the card's start edge.
+describe("the hero's text button at font scale 2", () => {
+  beforeEach(() => {
+    device.fontScale = 2;
+  });
+
+  it("sits centered across the card's width", () => {
+    const tree = render(
+      <HomeHero
+        hero={
+          {
+            ...hero,
+            amount: -4800,
+            text: "−48,00 €",
+            look: "over",
+            summary: null,
+            sentence: "48 € de plus que le plan ce mois-ci.",
+            button: "move",
+            shortfall: 4800,
+          } as HeroView
+        }
+        month={"2026-12" as MonthKey}
+        writeKey="k"
+        onDetails={() => {}}
+        onMove={() => {}}
+        splashTarget={false}
+      />,
+    );
+    const button = tree.parentOf(
+      tree.text("button:Prendre sur une autre ligne"),
+    );
+    expect(button.style).toMatchObject({ alignSelf: "center" });
+    expect(button.style.maxWidth).toBe("100%");
+    expect(tree.parentOf(button).style).toMatchObject({
+      alignSelf: "stretch",
+      alignItems: "center",
+    });
   });
 });
 

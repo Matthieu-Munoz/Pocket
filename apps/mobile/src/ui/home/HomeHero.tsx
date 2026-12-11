@@ -263,6 +263,8 @@ export function HomeHero({
     styles.centered,
     { color: pocket.brandPencil },
   ];
+  /** The size the state sentence's widened separators are spaced for. */
+  const sentenceStyle = textStyle("bodyLarge");
 
   return (
     <PocketShape tone="brand" topRadius={corner.large} style={styles.card}>
@@ -356,9 +358,10 @@ export function HomeHero({
               hatched && [styles.semiBold, { color: pocket.onBrand }],
             ]}
           >
+            {/* Amounts in the words widen their separator (03 § Money). */}
             {contributor
               ? [
-                  contributor.lead,
+                  widenSeparators(contributor.lead, sentenceStyle),
                   // M1: the named part, a link of its own (TalkBack reaches
                   // a nested link as its own node) to Activity on it.
                   <Text
@@ -368,11 +371,11 @@ export function HomeHero({
                     onPress={() => onContributor?.(contributor.target)}
                     style={[styles.link, { color: pocket.onBrand }]}
                   >
-                    {contributor.text}
+                    {widenSeparators(contributor.text, sentenceStyle)}
                   </Text>,
                   ".",
                 ]
-              : hero.sentence}
+              : widenSeparators(hero.sentence, sentenceStyle)}
           </Text>
         ) : null}
         {hero.status ? (
@@ -410,6 +413,7 @@ export function HomeHero({
               tone="onBrand"
               label={HOME_COPY.move}
               onPress={onMove}
+              style={styles.buttonSelf}
             />
           </View>
         ) : action ? (
@@ -419,6 +423,7 @@ export function HomeHero({
               tone="onBrand"
               label={action}
               onPress={() => onAction?.()}
+              style={styles.buttonSelf}
             />
           </View>
         ) : null}
@@ -623,7 +628,11 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   summaryColumn: { alignItems: "center", gap: space[1], maxWidth: "100%" },
-  button: { marginTop: space[2] },
+  // The card's one button, centered like the sentence above it (pocket-
+  // components § Hero amount); at 200 % its label wraps, each line centered
+  // (Button), the button never wider than the card.
+  button: { marginTop: space[2], alignSelf: "stretch", alignItems: "center" },
+  buttonSelf: { alignSelf: "center", maxWidth: "100%" },
   odometer: { flexDirection: "row", alignItems: "flex-end" },
   strip: { position: "absolute", top: 0, left: 0, right: 0 },
   hidden: { opacity: 0 },

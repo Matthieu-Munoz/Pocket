@@ -58,9 +58,13 @@ vi.mock("../../theme", async () => {
 vi.mock("../../accounts/parts", async () => {
   const { Text } = await import("@/test/native-host");
   return {
-    AccountRowItem: ({ item }: { item: { view: { name: string } } }) => (
-      <Text>{`account:${item.view.name}`}</Text>
-    ),
+    AccountRowItem: ({
+      item,
+      header,
+    }: {
+      item: { view: { name: string } };
+      header?: boolean;
+    }) => <Text header={header}>{`account:${item.view.name}`}</Text>,
     PotRowItem: ({
       item,
       hint,
@@ -119,5 +123,42 @@ describe("setup step 3 (setup.md § Step 3)", () => {
     expect(all).toContain(
       "Les poches dépassent le solde du Livret A de 296,68 €.",
     );
+  });
+
+  it("widens the over sentence's thousands separator, the text keeping U+202F", async () => {
+    const { NNBSP, separatorSpacing } = await import("../../pocket/separator");
+    const { textStyle } = await import("../../fonts");
+    const b = bootstrapFixture();
+    b.pots = b.pots.map((p) =>
+      p.id === ids.pots.epargneGenerale
+        ? {
+            ...p,
+            startingBalance: p.startingBalance + 150000,
+            balance: p.balance + 150000,
+          }
+        : p,
+    );
+    setup.data = applyQueue(b, emptyQueue());
+    const tree = render(<PotsStep />);
+    const sep = tree.nodes.find((n) => n.type === "Text" && n.text === NNBSP);
+    if (!sep) throw new Error("no widened separator");
+    const sentence = tree.parentOf(sep);
+    expect(plain(sentence.text)).toBe(
+      "Les poches dépassent le solde du Livret A de 1296,68 €.",
+    );
+    const size = Number(textStyle("titleSmall").fontSize);
+    expect(sep.style.letterSpacing).toBeCloseTo(
+      separatorSpacing(
+        size,
+        Number(textStyle("titleSmall").letterSpacing ?? 0),
+      ),
+    );
+  });
+
+  it("each savings account's row is the header of its pots", () => {
+    setup.data = applyQueue(bootstrapFixture(), emptyQueue());
+    const tree = render(<PotsStep />);
+    const row = tree.text("account:Livret A");
+    expect(row.props.header).toBe(true);
   });
 });

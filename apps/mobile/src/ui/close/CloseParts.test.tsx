@@ -31,7 +31,9 @@ vi.mock("../system/SelectField", () => ({ SelectField: () => null }));
 vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: () => null }));
 vi.mock("../home/Overspend", () => ({ OverTag: () => null }));
 
-const { LeftoverBlock, LinesContent } = await import("./CloseParts");
+const { CloseBarTitle, LeftoverBlock, LinesContent } = await import(
+  "./CloseParts"
+);
 const { themeFor } = await import("../theme-map");
 const { NNBSP } = await import("../pocket/separator");
 
@@ -172,8 +174,8 @@ describe("step 2's rows, Hors plan and the equation (C3)", () => {
     name: "Électricité",
     group: null,
     real: "0,00 €",
-    planned: "",
-    plannedAmount: "",
+    planned: "prévu 0 €",
+    plannedAmount: "0 €",
     difference: "Pas ce mois-ci",
     overTag: null,
     over: false,
@@ -200,21 +202,24 @@ describe("step 2's rows, Hors plan and the equation (C3)", () => {
       />,
     );
 
-  it("a skipped item: 0,00 € in ink, its usual amount in pencil where _prévu_ goes, _Pas ce mois-ci_ in words", () => {
+  it("a skipped item reads as on the web: 0,00 € in ink, _prévu 0 €_, then _Pas ce mois-ci · 68 € d’habitude_, the usual amount in pencil", () => {
     const tree = draw(withSkipped);
     const row = tree.nodes.find(
       (n) => n.props.testID === `close-line-${skipped.lineId}`,
     );
     expect(row?.props.accessibilityLabel).toBe(skipped.spoken);
-    expect(tree.text("68 € d’habitude").style.color).toBe(light.pocket.pencil);
-    expect(tree.text("Pas ce mois-ci").style.color).toBe(
-      light.colors.onSurfaceVariant,
-    );
     expect(tree.text("0,00 €").style.color).toBe(light.colors.onSurface);
-    // No _prévu_ on it: its plan is the usual amount (Courses has one).
-    expect(tree.nodes.filter((n) => n.text.startsWith("prévu"))).toHaveLength(
-      1,
-    );
+    // _prévu 0 €_ like any line: it counts 0 € in both columns.
+    const zero = tree.text("0 €");
+    expect(zero.style.color).toBe(light.pocket.pencil);
+    expect(tree.parentOf(zero).text).toBe("prévu ");
+    // The words, then the usual amount in pencil after a middle dot.
+    const usual = tree.text("68 € d’habitude");
+    expect(usual.style.color).toBe(light.pocket.pencil);
+    const words = tree.parentOf(usual);
+    expect(words.text).toBe("Pas ce mois-ci · ");
+    expect(words.style.color).toBe(light.colors.onSurfaceVariant);
+    expect(usual.id).toBeGreaterThan(zero.id);
   });
 
   it("Hors plan: its real total, then _rien de prévu_ in pencil and its count under its name", () => {
@@ -270,6 +275,28 @@ describe("step 2's rows, Hors plan and the equation (C3)", () => {
     });
     expect(tree.text("2580,00 €")).toBeTruthy();
     expect(tree.nodes.some((n) => n.text === NNBSP)).toBe(true);
+  });
+});
+
+// 200 % font (Review Focus 4): the bar's title cut _Clôture de décembr…_ on
+// one line; it wraps to a second line instead, the done mark after it.
+describe("the bar's title at font scale 2", () => {
+  beforeEach(() => {
+    device.fontScale = 2;
+  });
+
+  it("wraps to two lines, never cut on the first", () => {
+    const tree = render(
+      <CloseBarTitle
+        title="Clôture de décembre"
+        subtitle="Étape 2 sur 3"
+        spoken="étape 2 sur 3, Lignes"
+        done
+      />,
+    );
+    const title = tree.text("Clôture de décembre");
+    expect(title.props.numberOfLines).toBe(2);
+    expect(title.style.flexShrink).toBe(1);
   });
 });
 

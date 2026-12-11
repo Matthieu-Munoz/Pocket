@@ -15,8 +15,9 @@
 //   prévus_, never a minus).
 // A figure can take a suffix after it, in the sentence's upright words
 // (_29,17 € par mois_), spoken before _prévu(s)_.
-// With no figure yet, the label alone. The figure cross-fades to a new value
-// (`spring.effects.default`), never rolls. TalkBack hears one polite live
+// With no figure yet, the label alone; with no label either (the
+// instalment's schedule, a sentence with no label), no strip. The figure
+// cross-fades to a new value (`spring.effects.default`), never rolls. TalkBack hears one polite live
 // region laid over the strip, which speaks the result once typing pauses
 // (600 ms); the drawn strip is its sibling, hidden from TalkBack, so its
 // redraw on each keystroke isn't announced. FormSheet's `action` and
@@ -109,6 +110,8 @@ export function ResultStrip({
         ) : null}
       </Animated.View>
     );
+  // No result and no label to show alone: no strip, no empty live region.
+  if (!label && amount === undefined && sentence === undefined) return null;
   return (
     <View style={styles.strip}>
       <View

@@ -63,9 +63,14 @@ export function CloseBarTitle({
       testID="close-bar-title"
     >
       <View style={styles.barTitleRow}>
+        {/* At 200 % _Clôture de décembre_ takes a second line, not an ellipsis. */}
         <Text
-          numberOfLines={1}
-          style={[textStyle("titleLarge"), { color: colors.onSurface }]}
+          numberOfLines={2}
+          style={[
+            textStyle("titleLarge"),
+            styles.barTitleText,
+            { color: colors.onSurface },
+          ]}
         >
           {title}
         </Text>
@@ -216,32 +221,20 @@ export function CloseLineRow({
         {/* _prévu_ and the words side by side when they fit, else wrapped. */}
         <View style={styles.rowMeta}>
           <View style={styles.planned}>
-            {row.skipped !== null ? (
-              // Skipped at close (C3): its usual amount, pencil, counts 0 €.
+            <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+              {`${C.plannedBefore.line} `}
               <Text
                 style={[
-                  textStyle("bodyMedium"),
+                  amountTextStyle("body", "planned"),
                   { color: theme.pocket.pencil },
                 ]}
               >
-                {widenSeparators(row.skipped, textStyle("bodyMedium"))}
+                {widenSeparators(
+                  row.plannedAmount,
+                  amountTextStyle("body", "planned"),
+                )}
               </Text>
-            ) : (
-              <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-                {`${C.plannedBefore.line} `}
-                <Text
-                  style={[
-                    amountTextStyle("body", "planned"),
-                    { color: theme.pocket.pencil },
-                  ]}
-                >
-                  {widenSeparators(
-                    row.plannedAmount,
-                    amountTextStyle("body", "planned"),
-                  )}
-                </Text>
-              </Text>
-            )}
+            </Text>
             {row.overTag ? (
               // Home's `+20 €` tag (round 2, item 7): not spoken on its own,
               // the row's label says the difference.
@@ -262,7 +255,16 @@ export function CloseLineRow({
                 { color: row.over ? theme.pocket.over : muted },
               ]}
             >
-              {row.difference}
+              {row.skipped === null
+                ? row.difference
+                : [
+                    // Skipped at close (C3), as on the web: _Pas ce mois-ci ·
+                    // 68 € d’habitude_, the usual amount in pencil.
+                    `${row.difference} · `,
+                    <Text key="usual" style={{ color: theme.pocket.pencil }}>
+                      {widenSeparators(row.skipped, textStyle("bodyMedium"))}
+                    </Text>,
+                  ]}
             </Text>
           </View>
         </View>
@@ -635,6 +637,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   barTitle: { flex: 1, justifyContent: "center" },
   barTitleRow: { flexDirection: "row", alignItems: "center", gap: space[1] },
+  barTitleText: { flexShrink: 1 },
   lines: { gap: space[1] },
   kindHeader: {
     flexDirection: "row",
