@@ -270,6 +270,7 @@ describe("pots on Home (Phase 4: pot-paid bills, the banner, the pot rule)", () 
       syncFailed: null,
       monthToClose: null,
       pending: pendingTransfersKey(data.pendingTransfers),
+      checkIn: null,
     });
     const failed = homeBanner(data, ctx, {
       failed: 2,
@@ -547,5 +548,74 @@ describe("the month to close (Phase 5, Task MC2)", () => {
       target: { kind: "ahead", month: JAN },
     });
     expect(heroAction("current", DEC)).toBeNull();
+  });
+});
+
+describe("the check-in banner (Phase 6, Task MCI2)", () => {
+  const due = { week: date("2026-12-07"), spent: 18900 };
+
+  it("_Le point de la semaine_ / _189 € dépensés cette semaine._ beats the pending transfers", () => {
+    const data = local();
+    const shown = homeBanner(data, homeContext(data, TODAY), {
+      failed: 0,
+      dismissed: NONE_DISMISSED,
+      checkIn: due,
+    });
+    expect(shown?.banner).toMatchObject({
+      kind: "checkIn",
+      icon: "checklist",
+      headline: "Le point de la semaine",
+      supporting: "189 € dépensés cette semaine.",
+      action: "Faire le point",
+    });
+    expect(shown?.slot).toBe("checkIn");
+    expect(shown?.dismissKey).toBe("2026-12-07");
+  });
+
+  it("a sync failure beats it", () => {
+    const data = local();
+    expect(
+      homeBanner(data, homeContext(data, TODAY), {
+        failed: 1,
+        dismissed: NONE_DISMISSED,
+        checkIn: due,
+      })?.banner.kind,
+    ).toBe("syncFailed");
+  });
+
+  it("✕ hides it for that week (until the app starts again); the pending banner then shows", () => {
+    const data = local();
+    const ctx = homeContext(data, TODAY);
+    const shown = homeBanner(data, ctx, {
+      failed: 0,
+      dismissed: NONE_DISMISSED,
+      checkIn: due,
+    });
+    if (!shown) throw new Error("no banner");
+    const dismissed = dismissBanner(NONE_DISMISSED, shown);
+    expect(dismissed.checkIn).toBe("2026-12-07");
+    expect(
+      homeBanner(data, ctx, { failed: 0, dismissed, checkIn: due })?.banner
+        .kind,
+    ).toBe("pendingTransfers");
+    // Another week's banner shows again.
+    expect(
+      homeBanner(data, ctx, {
+        failed: 0,
+        dismissed,
+        checkIn: { week: date("2026-12-14"), spent: 0 },
+      })?.banner.kind,
+    ).toBe("checkIn");
+  });
+
+  it("no check-in due: the next banner", () => {
+    const data = local();
+    expect(
+      homeBanner(data, homeContext(data, TODAY), {
+        failed: 0,
+        dismissed: NONE_DISMISSED,
+        checkIn: null,
+      })?.banner.kind,
+    ).toBe("pendingTransfers");
   });
 });

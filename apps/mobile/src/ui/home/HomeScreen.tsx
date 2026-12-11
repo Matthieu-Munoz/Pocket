@@ -3,7 +3,8 @@
 // with the capsule, the sync status at the end of its range line; away from
 // the current month the accessory above the dock (_Revenir à décembre_)
 // brings it back, as does a second tap on Accueil from the top. Then the
-// banner (sync failed, then the pending transfers), the hero, _Dépenses courantes_, _À
+// banner (sync failed, the month to close, the check-in, then the pending
+// transfers), the hero, _Dépenses courantes_, _À
 // venir ce mois-ci_ and _Hors plan_, pull to refresh. Add is the dock's.
 //
 // Figures (Decisions: the phone's figures): a cached month comes from the
@@ -58,6 +59,7 @@ import { useRequestedMonth } from "../ahead/open-month";
 import { useBackToNow } from "../bars/chrome";
 import { HomeHeader } from "../bars/Headers";
 import { closedMonths } from "../bars/month-list";
+import { useCheckInBanner } from "../checkin/useCheckInBanner";
 import { OverflowMenu } from "../plan/OverflowMenu";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { useOnline } from "../plan/useOnline";
@@ -192,7 +194,12 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const { pots } = useAccounts();
 
   const failed = syncCounts(status, data.delivery).failed;
-  const shown = homeBanner(data, ctx, { failed, dismissed: bannerDismissed });
+  const checkIn = useCheckInBanner(data);
+  const shown = homeBanner(data, ctx, {
+    failed,
+    dismissed: bannerDismissed,
+    checkIn,
+  });
   const banner = shown?.banner ?? null;
   // One transfer is settled on the banner as on its row (round 2, item 9).
   const pendingDone = usePendingDone();
@@ -340,7 +347,9 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
                     ? openPendingTransfers()
                     : banner.kind === "monthToClose" && shown?.month
                       ? openClose(shown.month)
-                      : settle(retrySync())
+                      : banner.kind === "checkIn"
+                        ? router.push("/check-in")
+                        : settle(retrySync())
                 }
                 onClose={() => {
                   if (shown) setBannerDismissed((d) => dismissBanner(d, shown));

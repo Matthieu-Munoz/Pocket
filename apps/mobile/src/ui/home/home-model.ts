@@ -12,6 +12,7 @@ import {
   budgetMonthOf,
   type CarriedEntry,
   type Cents,
+  type CheckInBanner,
   type DueItem,
   dueItems,
   type Group,
@@ -119,7 +120,8 @@ export function summaryFromInput(
     unplanned: unplannedOf(input),
     close,
     lateChange: lateChangeOf(input.carried, input.month),
-    // Home computes the check-in banner itself (Phase 6, mobile-checkin).
+    // Home's banner reads the check-in from the cache (`homeCheckIn`, the
+    // check-ins and the clock), not from the month's input.
     checkIn: null,
   };
 }
@@ -301,7 +303,9 @@ export function setupPrompt(
  * there). The check-in comes in Phase 6. ✕ hides one until its own state
  * changes: the sync-failed banner until its count changes, the month to
  * close for that month until the app starts again (Home's state), the
- * pending one until the set of pending transfers changes. Each kind keeps
+ * pending one until the set of pending transfers changes, the check-in
+ * (_Le point de la semaine_, priority 3; `homeCheckIn` from the cache, Phase
+ * 6) for its week until the app starts again. Each kind keeps
  * its own dismissed key (`BannersDismissed`), so closing one never brings
  * another back.
  *
@@ -321,8 +325,16 @@ export function homeBanner(
     | "transactions"
   >,
   ctx: Pick<HomeContext, "pots" | "rules" | "today">,
-  state: { failed: number; dismissed: BannersDismissed },
+  state: {
+    failed: number;
+    dismissed: BannersDismissed;
+    /** The check-in banner due now (`homeCheckIn`), or null. */
+    checkIn?: CheckInBanner | null;
+  },
 ): ShownBanner | null {
+  const due = state.checkIn ?? null;
+  const checkIn =
+    due !== null && state.dismissed.checkIn !== due.week ? due : null;
   const failedKey = String(state.failed);
   const pendingKey = pendingTransfersKey(data.pendingTransfers);
   const toClose = monthToCloseFor(
@@ -338,7 +350,7 @@ export function homeBanner(
       toClose !== null && state.dismissed.monthToClose !== toClose
         ? toClose
         : null,
-    checkIn: null,
+    checkIn: checkIn === null ? null : { spent: checkIn.spent },
     pendingTransfers:
       state.dismissed.pending === pendingKey ? [] : data.pendingTransfers,
     pots: ctx.pots,
@@ -358,6 +370,14 @@ export function homeBanner(
       slot: "monthToClose",
       dismissKey: toClose,
       month: toClose,
+      row: null,
+    };
+  if (banner.kind === "checkIn" && checkIn !== null)
+    return {
+      banner,
+      slot: "checkIn",
+      dismissKey: checkIn.week,
+      month: null,
       row: null,
     };
   const one = banner.pending?.one ?? null;
@@ -382,12 +402,15 @@ export type BannersDismissed = {
   monthToClose: string | null;
   /** `pendingTransfersKey` of the set when closed. */
   pending: string | null;
+  /** The check-in's week (its Monday) when closed. */
+  checkIn: string | null;
 };
 
 export const NONE_DISMISSED: BannersDismissed = {
   syncFailed: null,
   monthToClose: null,
   pending: null,
+  checkIn: null,
 };
 
 export type ShownBanner = {
