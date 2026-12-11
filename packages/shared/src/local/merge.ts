@@ -1,11 +1,70 @@
-// Last write wins per record (design §7.3). Stub until the store-core lane's
-// Task S1.
+// Last write wins per record (design §7.3). Every device and the relay pick
+// the same winner, whichever order the versions arrive in: the merge is the
+// maximum of a total order over a record's versions.
+import { compareHlc } from "./hlc";
 import type { LocalRecord, RecordKind } from "./types";
 
-/** The winner of two versions of one record: the higher clock (ties: the higher device id). */
+/**
+ * The kinds whose ids are random (never a natural key, `idFor`), plus the
+ * automatic entries, which a deleted entry never brings back (design §5.3).
+ * For them a purged tombstone (`data` wiped after 30 days) is final: no
+ * version made later can bring the row back, so a device back after 60 days
+ * with an edit of a row purged meanwhile loses (Review Focus 1). A
+ * natural-key record (an override, a close, a tag…) can be made again after
+ * its purge, so for those the clock alone decides.
+ */
+const PURGE_IS_FINAL: ReadonlySet<RecordKind> = new Set<RecordKind>([
+  "account",
+  "pot",
+  "group",
+  "line",
+  "transaction",
+  "pendingTransfer",
+  "closedMonthEdit",
+  "device",
+]);
+
+/** A tombstone whose data has been wiped. */
+export function isPurged(r: LocalRecord): boolean {
+  return r.deletedAt !== null && r.data === null;
+}
+
+/** Whether a purged tombstone of this kind beats every version that still has data. */
+export function purgeIsFinal(kind: RecordKind): boolean {
+  return PURGE_IS_FINAL.has(kind);
+}
+
+/** > 0 when `a` wins over `b`, < 0 when `b` wins, 0 when they are the same version. */
+export function compareVersions(a: LocalRecord, b: LocalRecord): number {
+  if (purgeIsFinal(a.kind)) {
+    const pa = isPurged(a);
+    const pb = isPurged(b);
+    if (pa !== pb) return pa ? 1 : -1;
+  }
+  const byClock = compareHlc(a.hlc, b.hlc);
+  if (byClock !== 0) return byClock;
+  // The same clock (one version, or a tie that shouldn't happen): a
+  // tombstone, then a wiped one, then the larger data, so both orders agree.
+  const da = a.deletedAt !== null;
+  const db = b.deletedAt !== null;
+  if (da !== db) return da ? 1 : -1;
+  const na = a.data === null;
+  const nb = b.data === null;
+  if (na !== nb) return na ? 1 : -1;
+  const ja = JSON.stringify(a.data);
+  const jb = JSON.stringify(b.data);
+  return ja < jb ? -1 : ja > jb ? 1 : 0;
+}
+
+/**
+ * The winner of two versions of one record: the higher clock (ties: the
+ * higher device id), except that a purged tombstone of a random-id kind
+ * beats every version still holding data (`PURGE_IS_FINAL`). Returns `a`
+ * when both are the same version.
+ */
 export function mergeRecord<K extends RecordKind>(
-  _a: LocalRecord<K>,
-  _b: LocalRecord<K>,
+  a: LocalRecord<K>,
+  b: LocalRecord<K>,
 ): LocalRecord<K> {
-  throw new Error("not implemented");
+  return compareVersions(a, b) >= 0 ? a : b;
 }
