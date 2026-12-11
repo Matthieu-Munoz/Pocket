@@ -1,0 +1,85 @@
+// Runs one command (design §5.3): parses it, then hands it to the rule of its
+// type. Pure: what it returns is the records to write; the store stamps,
+// seals and persists them. Every command's rule is registered here, so the
+// lanes only fill their files.
+import { ERROR_MESSAGES } from "../api/errors";
+import type { LocalState } from "../local/types";
+import { accountCommands } from "./accounts";
+import { automaticCommands } from "./automatic";
+import { beforePocketCommands } from "./before-pocket";
+import { checkInCommands } from "./checkin";
+import { closeCommands } from "./close";
+import { correctCommands } from "./correct";
+import { dueCommands } from "./due";
+import { groupCommands } from "./groups";
+import { importCommands } from "./import";
+import { instalmentCommands } from "./instalment";
+import { lineCommands } from "./lines";
+import { moveCommands } from "./move";
+import { overrideCommands } from "./overrides";
+import { potCommands } from "./pots";
+import { setAsideCommands } from "./set-aside";
+import { settingsCommands } from "./settings";
+import { setupCommands } from "./setup";
+import { startDayCommands } from "./start-day";
+import { transactionCommands } from "./transactions";
+import { transferCommands } from "./transfers";
+import {
+  type CommandContext,
+  type CommandHandler,
+  type CommandHandlers,
+  type CommandInput,
+  type CommandOf,
+  type CommandOutcome,
+  type CommandType,
+  commandSchema,
+  type ResultOf,
+} from "./types";
+
+/** Every command's rule, by type. */
+export const COMMAND_HANDLERS: CommandHandlers<CommandType> = {
+  ...settingsCommands,
+  ...startDayCommands,
+  ...setupCommands,
+  ...beforePocketCommands,
+  ...accountCommands,
+  ...correctCommands,
+  ...potCommands,
+  ...groupCommands,
+  ...lineCommands,
+  ...overrideCommands,
+  ...instalmentCommands,
+  ...setAsideCommands,
+  ...transactionCommands,
+  ...dueCommands,
+  ...moveCommands,
+  ...transferCommands,
+  ...closeCommands,
+  ...checkInCommands,
+  ...automaticCommands,
+  ...importCommands,
+};
+
+/**
+ * `run(state, command, ctx)`: the command parsed by `commandSchema` (a
+ * failure is `invalid` with the first issue's French message, as the routes
+ * answer 400), then its rule.
+ */
+export function runCommand<T extends CommandType>(
+  state: LocalState,
+  command: Extract<CommandInput, { type: T }>,
+  ctx: CommandContext,
+): CommandOutcome<ResultOf<T>> {
+  const parsed = commandSchema.safeParse(command);
+  if (!parsed.success) {
+    return {
+      error: "invalid",
+      message: parsed.error.issues[0]?.message ?? ERROR_MESSAGES.invalid,
+    };
+  }
+  // The parsed type is T: the schema keeps the discriminant as given.
+  const handler = COMMAND_HANDLERS[
+    parsed.data.type
+  ] as unknown as CommandHandler<T>;
+  return handler(state, parsed.data as CommandOf<T>, ctx);
+}

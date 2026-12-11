@@ -1,16 +1,15 @@
 export * from "./api";
 export * from "./brand";
 // local-first: local, crypto, commands, views
-export * from "./commands/types";
-export * from "./crypto/types";
+export * from "./commands";
+export * from "./crypto";
 export * from "./domain";
 export * from "./engine";
 // Phase 6: the export's files from the data alone (local-first: the apps reuse them).
 export * from "./export";
 export { buildMonthInput } from "./fixtures/month-input";
 export * from "./format";
-export * from "./local/records";
-export * from "./local/types";
+export * from "./local";
 export { type Cents, fromCents, toCents } from "./money";
 export * from "./ui";
 // Lane pots-shared (phase 4): the wording Comptes, pots, loans and pending transfers share.
@@ -29,3 +28,4 @@ export * from "./ui/plan-bands";
 export * from "./ui/subscriptions";
 // Lane apk-update (phase 6): the in-app update's wording (Android).
 export * from "./ui/update";
+export * from "./views";
