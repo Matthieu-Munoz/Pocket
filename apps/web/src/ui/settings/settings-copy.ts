@@ -104,7 +104,7 @@ export function startDayPreview(
   if (day === latestStartDay(rules)) {
     return {
       changed: false,
-      sentence: `${monthTitle(current)} ira ${spokenRange(budgetMonthRange(current, rules))}.`,
+      sentence: `${monthTitle(current)} ira ${rangePhrase(budgetMonthRange(current, rules))}.`,
     };
   }
   const next = addMonths(current, 1);

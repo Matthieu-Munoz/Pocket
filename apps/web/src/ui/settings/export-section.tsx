@@ -1,7 +1,7 @@
 "use client";
 
 import type { IsoDate } from "@pocket/shared";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { answered, reportApiRequest } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -38,9 +38,13 @@ export function ExportButtons({ today }: { today: IsoDate }) {
   const snackbar = useSnackbar();
   const [busy, setBusy] = useState<ExportKind | null>(null);
   const [slow, setSlow] = useState(false);
+  // One export at a time, read live: the snackbar's _Réessayer_ holds the
+  // `run` of an earlier render.
+  const running = useRef(false);
 
   const run = async (kind: ExportKind) => {
-    if (busy) return;
+    if (running.current) return;
+    running.current = true;
     setBusy(kind);
     setSlow(false);
     try {
@@ -56,6 +60,7 @@ export function ExportButtons({ today }: { today: IsoDate }) {
         onAction: () => void run(kind),
       });
     } finally {
+      running.current = false;
       setBusy(null);
       setSlow(false);
     }
@@ -68,6 +73,7 @@ export function ExportButtons({ today }: { today: IsoDate }) {
         icon="download"
         writes
         loading={busy === "csv"}
+        disabled={busy === "json"}
         onClick={() => void run("csv")}
       >
         {C.exportCsv}
@@ -77,6 +83,7 @@ export function ExportButtons({ today }: { today: IsoDate }) {
         icon="download"
         writes
         loading={busy === "json"}
+        disabled={busy === "csv"}
         onClick={() => void run("json")}
       >
         {C.exportJson}

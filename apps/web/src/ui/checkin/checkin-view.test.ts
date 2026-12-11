@@ -174,31 +174,58 @@ describe("weeklyLineView", () => {
 
 describe("monthEndedInWeek", () => {
   const rules = W.rules;
+  const ended = {
+    start: "2026-11-30" as IsoDate,
+    end: "2026-12-06" as IsoDate,
+  };
+  const open = (month: string) => ({
+    month: month as MonthKey,
+    status: "open" as const,
+  });
+  const closed = (month: string) => ({
+    month: month as MonthKey,
+    status: "closed" as const,
+  });
   it("novembre ended on Friday 4 December: shown in the week of 30 November", () => {
     expect(
       monthEndedInWeek(
-        "2026-11" as MonthKey,
+        [open("2026-11"), open("2026-12")],
         rules,
-        { start: "2026-11-30" as IsoDate, end: "2026-12-06" as IsoDate },
+        ended,
         "2026-12-06" as IsoDate,
       ),
     ).toBe("2026-11");
   });
 
-  it("not in a later week, and not while the month runs", () => {
+  it("octobre still open too: the week still names novembre", () => {
     expect(
       monthEndedInWeek(
-        "2026-11" as MonthKey,
+        [open("2026-10"), open("2026-11"), open("2026-12")],
+        rules,
+        ended,
+        "2026-12-06" as IsoDate,
+      ),
+    ).toBe("2026-11");
+  });
+
+  it("not in a later week, not while the month runs, not once closed", () => {
+    const months = [open("2026-11"), open("2026-12")];
+    expect(
+      monthEndedInWeek(
+        months,
         rules,
         { start: "2026-12-07" as IsoDate, end: "2026-12-13" as IsoDate },
         today,
       ),
     ).toBeNull();
     expect(
+      monthEndedInWeek(months, rules, ended, "2026-12-04" as IsoDate),
+    ).toBeNull();
+    expect(
       monthEndedInWeek(
-        null,
+        [closed("2026-11"), open("2026-12")],
         rules,
-        { start: "2026-11-30" as IsoDate, end: "2026-12-06" as IsoDate },
+        ended,
         "2026-12-06" as IsoDate,
       ),
     ).toBeNull();

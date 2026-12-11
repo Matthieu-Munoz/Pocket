@@ -27,7 +27,6 @@ import { listMonths } from "@/server/services/months";
 import { getSettingsResponse } from "@/server/services/settings";
 import { serverToday } from "@/server/today";
 import { planContextOf, plannedByLine } from "@/ui/add/add-view";
-import { homeMonthToClose } from "@/ui/close/close-view";
 import { chipLines, monthEndedInWeek } from "./checkin-view";
 
 export type CheckInData =
@@ -107,11 +106,6 @@ export async function loadCheckIn(
       null) as Id | null,
     chips: chipLines(planContextOf(add), today),
     planned: [...plannedByLine(add)].map(([id, cents]) => [id, cents]),
-    monthEnded: monthEndedInWeek(
-      homeMonthToClose(months, rules, today),
-      rules,
-      review.week,
-      today,
-    ),
+    monthEnded: monthEndedInWeek(months, rules, review.week, today),
   };
 }

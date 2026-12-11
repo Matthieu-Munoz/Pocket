@@ -312,7 +312,6 @@ export type ComptesView = {
   instalments: InstalmentItem[];
   /** No loan: the _Prêts_ section is hidden and _Ajouter un prêt_ moves to the overflow. */
   hasLoans: boolean;
-  archived: AccountItem[];
 };
 
 export function accountItem(
@@ -393,9 +392,6 @@ export function comptesView(
       };
     }),
     hasLoans: loanItems.length > 0,
-    archived: data.accounts
-      .filter((a) => !active(a))
-      .map((a) => accountItem(a, data)),
   };
 }
 

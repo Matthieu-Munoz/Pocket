@@ -289,6 +289,34 @@ test("a chip gives Pharmacie a line from the keyboard, Annuler takes it back; a 
   expect(put.ok(), await put.text()).toBe(true);
 });
 
+test("Annuler before the assignment lands: the cancel wins, the row stays", async ({
+  page,
+}) => {
+  await page.goto("/check-in");
+  // The assignment's PUT held back 800 ms; the cancel's goes straight on.
+  let held = false;
+  await page.route(`**/api/transactions/${T.pharmacie}`, async (route) => {
+    const body = route.request().postDataJSON() as { lineId?: string | null };
+    if (route.request().method() === "PUT" && body.lineId && !held) {
+      held = true;
+      await new Promise((r) => setTimeout(r, 800));
+    }
+    await route.continue();
+  });
+  const row = unplannedRow(page, "Pharmacie");
+  const chips = row.getByRole("toolbar", { name: "Ranger dans" });
+  await chips.getByRole("button", { name: "Courses" }).click();
+  await row.getByRole("button", { name: "Annuler" }).click();
+  await expect(chips).toBeVisible();
+  await expect.poll(() => held).toBe(true);
+  // Past the assignment's landing and a full window: still listed, unfiled,
+  // the focus left where it was.
+  await page.waitForTimeout(3_000);
+  await expect(chips).toBeVisible();
+  expect(await lineIdOf(T.pharmacie)).toBeNull();
+  await page.unroute(`**/api/transactions/${T.pharmacie}`);
+});
+
 test("from the keyboard, focus follows the rows and every assignment is announced", async ({
   page,
 }) => {

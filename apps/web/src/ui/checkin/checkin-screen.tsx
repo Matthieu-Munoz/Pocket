@@ -129,6 +129,11 @@ export function CheckInScreen({ data }: { data: Data }) {
   });
   const [finishing, setFinishing] = useState(false);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  // An assignment's PUT still in flight (true once it landed), and the rows
+  // whose Annuler came first: undo waits for the PUT, and a cancelled
+  // assignment arms no collapse.
+  const inFlight = useRef(new Map<string, Promise<boolean>>());
+  const undone = useRef(new Set<string>());
   // Every hors plan row seen: one assigned stays until its window ends,
   // even after a refresh no longer lists it.
   const known = useRef(new Map<string, Transaction>());
@@ -190,27 +195,15 @@ export function CheckInScreen({ data }: { data: Data }) {
     (target ?? unplannedHeading.current)?.focus();
   };
 
-  const assign = async (tx: Transaction, line: { id: Id; name: string }) => {
-    if (!online) return;
-    const text = checkInAssigned(line.name);
-    refocus.current = tx.id;
-    setAssigned((s) => ({
-      ...s,
-      [tx.id]: { lineId: line.id, lineName: line.name, gone: false },
-    }));
-    announce(text.announcement);
-    try {
-      await api.transactionsUpsert({
-        params: { id: tx.id },
-        body: assignUpsert(tx, line.id),
-      });
-    } catch (problem) {
-      refocus.current = tx.id;
-      setAssigned(({ [tx.id]: _, ...rest }) => rest);
-      announce("");
-      snackbar.show(apiErrorMessage(problem));
-      return;
-    }
+  const clearTimer = (id: string) => {
+    const timer = timers.current.get(id);
+    if (timer) clearTimeout(timer);
+    timers.current.delete(id);
+  };
+
+  // The 2 s window, then the row collapses and the page takes it in.
+  const armCollapse = (tx: Transaction) => {
+    clearTimer(tx.id);
     timers.current.set(
       tx.id,
       setTimeout(() => {
@@ -230,10 +223,45 @@ export function CheckInScreen({ data }: { data: Data }) {
     );
   };
 
+  const assign = async (tx: Transaction, line: { id: Id; name: string }) => {
+    if (!online) return;
+    const text = checkInAssigned(line.name);
+    undone.current.delete(tx.id);
+    clearTimer(tx.id);
+    refocus.current = tx.id;
+    setAssigned((s) => ({
+      ...s,
+      [tx.id]: { lineId: line.id, lineName: line.name, gone: false },
+    }));
+    announce(text.announcement);
+    const put = api
+      .transactionsUpsert({
+        params: { id: tx.id },
+        body: assignUpsert(tx, line.id),
+      })
+      .then(
+        () => true,
+        (problem: unknown) => {
+          refocus.current = tx.id;
+          setAssigned(({ [tx.id]: _, ...rest }) => rest);
+          announce("");
+          snackbar.show(apiErrorMessage(problem));
+          return false;
+        },
+      );
+    inFlight.current.set(tx.id, put);
+    const landed = await put;
+    if (inFlight.current.get(tx.id) === put) inFlight.current.delete(tx.id);
+    if (landed && !undone.current.has(tx.id)) armCollapse(tx);
+  };
+
   const undo = async (tx: Transaction) => {
-    const timer = timers.current.get(tx.id);
-    if (timer) clearTimeout(timer);
-    timers.current.delete(tx.id);
+    undone.current.add(tx.id);
+    clearTimer(tx.id);
+    // Annuler pressed before the assignment landed: its PUT goes first, so
+    // the server ends on the cancel. A failed assignment has nothing to undo.
+    const pending = inFlight.current.get(tx.id);
+    if (pending && !(await pending)) return;
     try {
       await api.transactionsUpsert({
         params: { id: tx.id },
@@ -244,7 +272,10 @@ export function CheckInScreen({ data }: { data: Data }) {
       announce("");
       router.refresh();
     } catch (problem) {
+      // The assignment stands: its window runs again.
+      undone.current.delete(tx.id);
       snackbar.show(apiErrorMessage(problem));
+      armCollapse(tx);
     }
   };
 

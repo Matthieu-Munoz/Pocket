@@ -69,6 +69,15 @@ describe("startDayPreview: the dialog's live sentence", () => {
     });
   });
 
+  it("the day kept, a month within one calendar month: its name once", () => {
+    const first: MonthStartRule[] = [
+      { fromMonth: "2026-01" as MonthKey, startDay: 1 },
+    ];
+    expect(startDayPreview(first, today, 1).sentence).toBe(
+      "Décembre ira du 1er au 31 décembre.",
+    );
+  });
+
   it("the 1st: décembre keeps its dates, janvier runs 5 → 31 janvier", () => {
     expect(startDayPreview(rules, today, 1)).toEqual({
       changed: true,

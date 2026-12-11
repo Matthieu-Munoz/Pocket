@@ -152,7 +152,8 @@ function DefaultAccountRow({ data }: { data: SettingsData }) {
     ...data.accounts.map((a) => ({ value: a.id, label: a.name })),
   ];
   const change = async (id: string) => {
-    if (!id || id === account) return;
+    // The keyboard still reaches a read-only select: one PATCH at a time.
+    if (saving || !id || id === account) return;
     const before = account;
     setAccount(id);
     setSaving(true);

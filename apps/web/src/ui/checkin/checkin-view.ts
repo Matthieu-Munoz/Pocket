@@ -13,6 +13,7 @@ import {
   type LineProgressView,
   likelyLines,
   lineProgressView,
+  type MonthInfo,
   type MonthKey,
   type MonthStartRule,
   type PlanContext,
@@ -155,19 +156,20 @@ export function weeklyLineView(
 
 /**
  * _Décembre est terminé._ at the top (weekly-check-in.md § States, _Month to
- * close_): the month to close, when it ended during the reviewed week.
+ * close_): the budget month that ended during the reviewed week, when it
+ * isn't closed. An older month still open doesn't hide it.
  */
 export function monthEndedInWeek(
-  monthToClose: MonthKey | null,
+  months: readonly Pick<MonthInfo, "month" | "status">[],
   rules: MonthStartRule[],
   week: DateRange,
   today: IsoDate,
 ): MonthKey | null {
-  if (monthToClose === null) return null;
-  const { end } = budgetMonthRange(monthToClose, rules);
-  return end >= week.start && end <= week.end && end < today
-    ? monthToClose
-    : null;
+  const month = budgetMonthOf(week.start, rules);
+  const info = months.find((m) => m.month === month);
+  if (!info || info.status === "closed") return null;
+  const { end } = budgetMonthRange(month, rules);
+  return end >= week.start && end <= week.end && end < today ? month : null;
 }
 
 /**
