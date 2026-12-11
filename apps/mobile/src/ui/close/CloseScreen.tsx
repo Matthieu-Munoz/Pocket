@@ -10,6 +10,7 @@ import {
   TextButton,
 } from "@expo/ui/jetpack-compose";
 import {
+  CLOSE_COPY as C,
   dueSkippedMessage,
   dueValidatedMessage,
   ERROR_MESSAGES,
@@ -104,7 +105,7 @@ import {
   stepText,
   unsentNote,
 } from "./close-model";
-import { CLOSE_SCREEN_COPY as C } from "./copy";
+import { CLOSE_ANDROID_COPY as A } from "./copy";
 
 /** Back to where the close was opened (Home in most cases). */
 function leave() {
@@ -154,7 +155,7 @@ export function CloseStateView({
 }) {
   const title = /^\d{4}-\d{2}$/.test(param)
     ? closeTitle(param as MonthKey)
-    : C.close;
+    : A.close;
   switch (state.kind) {
     case "loading":
       return (
@@ -199,7 +200,7 @@ export function CloseStateView({
     case "unavailable":
       return (
         <Screen title={title} onBack={leave} navIcon="close">
-          <EmptyState icon="cloud_off" title={C.online} />
+          <EmptyState icon="cloud_off" title={A.online} />
         </Screen>
       );
     case "closed":
@@ -631,7 +632,7 @@ export function LeftoverStepContent({
   const theme = useTheme();
   return (
     <>
-      <FormError message={online ? null : C.offline} icon="cloud_off" />
+      <FormError message={online ? null : A.offline} icon="cloud_off" />
       <View accessible accessibilityLabel={view.spoken} style={styles.leftover}>
         <Text
           accessibilityRole="header"
@@ -722,7 +723,7 @@ export function CloseStepBar({
   onClose: () => void;
 }) {
   const { colors } = useTheme();
-  const note = last ? (online ? unsent : C.online) : remaining;
+  const note = last ? (online ? unsent : A.online) : remaining;
   const noteId = !last
     ? "close-remaining"
     : online
@@ -743,7 +744,7 @@ export function CloseStepBar({
       ) : (
         <Button
           variant="primary"
-          label={C.continue}
+          label={C.next}
           fullWidth
           onPress={onContinue}
           testID="close-continue"

@@ -62,7 +62,7 @@ import {
 import { queuedAtCloseText } from "@/data/close";
 import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
-import { CLOSE_SCREEN_COPY as C } from "./copy";
+const C = CLOSE_COPY;
 
 const ALWAYS = { centsMode: "always" } as const;
 
@@ -367,7 +367,7 @@ export function closeLinesView(
     unplanned: {
       real: formatMoney(snapshot.unplanned, ALWAYS),
       count,
-      spoken: `${C.unplanned}, ${spokenMoney(snapshot.unplanned)}, ${count}.`,
+      spoken: `${C.kinds.unplanned}, ${spokenMoney(snapshot.unplanned)}, ${count}.`,
     },
     hidden: sections.flatMap((s) => s.rows).filter((r) => r.collapsed).length,
     note: ctx.firstMonth ? C.firstMonth : null,
@@ -453,8 +453,8 @@ export function leftoverView(
   };
   const pot: LeftoverOption = {
     value: "pot",
-    label: covering ? C.cover : C.toPot,
-    description: covering ? C.coverBody : C.toPotBody,
+    label: covering ? C.coverFromPot : C.toPot,
+    description: covering ? C.fromPotConsequence : C.toPotConsequence,
     disabled: noPots,
     note: noPots ? C.noPots : null,
   };
