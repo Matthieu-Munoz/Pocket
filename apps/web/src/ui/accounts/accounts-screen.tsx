@@ -59,11 +59,29 @@ const without = <T,>(record: Record<string, T>, key: string) => {
   return rest;
 };
 
-function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
-  return (
+function SectionHeading({
+  id,
+  children,
+  count,
+}: {
+  id: string;
+  children: ReactNode;
+  /** A plain number at the heading's end (_Virements à faire_); the list says it to screen readers. */
+  count?: number;
+}) {
+  const heading = (
     <h2 id={id} className="px-1 pt-6 pb-2 text-title-medium text-on-surface">
       {children}
     </h2>
+  );
+  if (count === undefined) return heading;
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      {heading}
+      <span aria-hidden className="px-1 text-body-small text-on-surface-variant">
+        {count}
+      </span>
+    </div>
   );
 }
 
@@ -153,9 +171,11 @@ export function AccountsScreen({
     return null;
   };
 
-  const deletePending = async () => {
-    if (!opened) return;
-    const item = opened;
+  /**
+   * The detail's _Supprimer_ and the row's _Ignorer_ (round 2, item 9) are
+   * the same delete, each with its snackbar; _Annuler_ restores the row.
+   */
+  const deletePending = async (item: PendingItem, message: string) => {
     const id = item.transfer.id;
     try {
       await api.transfersDelete({ params: { id } });
@@ -166,7 +186,7 @@ export function AccountsScreen({
     setOpened(null);
     setRowStates((s) => ({ ...s, [id]: "gone" }));
     showPendingBadge(stillPending(id));
-    snackbar.show(item.view.deletedMessage, {
+    snackbar.show(message, {
       label: "Annuler",
       onAction: async () => {
         try {
@@ -189,6 +209,9 @@ export function AccountsScreen({
           item={item}
           state={rowStates[item.transfer.id] ?? "idle"}
           onDone={() => void markDone(item)}
+          onIgnore={() =>
+            void deletePending(item, item.view.ignoredMessage)
+          }
           onOpen={() => setOpened(item)}
         />
       ))}
@@ -406,7 +429,7 @@ export function AccountsScreen({
               aria-labelledby={pendingId}
               className="scroll-mt-4"
             >
-              <SectionHeading id={pendingId}>
+              <SectionHeading id={pendingId} count={livePending.length}>
                 {ACCOUNTS_COPY.sections.pending}
               </SectionHeading>
               {pendingRows(view.pending)}
@@ -561,7 +584,9 @@ export function AccountsScreen({
         item={opened}
         onClose={() => setOpened(null)}
         onSave={savePending}
-        onDelete={() => void deletePending()}
+        onDelete={() =>
+          opened && void deletePending(opened, opened.view.deletedMessage)
+        }
       />
       <CorrectDialog account={correcting} onClose={() => setCorrecting(null)} />
       <AccountDialog

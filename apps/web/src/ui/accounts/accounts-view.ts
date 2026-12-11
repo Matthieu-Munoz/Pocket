@@ -34,6 +34,7 @@ import {
   parseMonthKey,
   pendingRowView,
   potTileView,
+  rowName,
   scheduleSummary,
   type Transaction,
 } from "@pocket/shared";
@@ -157,24 +158,38 @@ function lineColor(lineId: Id | null, data: AccountsData): GroupColor | null {
 
 // ---- pending transfers ----
 
+/** A pending row's avatar: the pot's icon on its fill, or the account's. */
+export type PendingAvatar =
+  | { kind: "pot"; icon: string; color: GroupColor }
+  | { kind: "account"; account: AccountWithBalance["kind"] };
+
 export type PendingItem = {
   transfer: PendingTransfer;
   view: PendingRowView;
-  /** The source's avatar: the pot's icon on its fill, or the account's. */
-  avatar:
-    | { kind: "pot"; icon: string; color: GroupColor }
-    | { kind: "account"; account: AccountWithBalance["kind"] };
+  /** The source's avatar. */
+  avatar: PendingAvatar;
+  /** The destination's avatar, after the arrow (round 2, item 9). */
+  target: PendingAvatar;
   /** The pot it draws on, for the amount's limit (`available + its own amount`). */
   pot: PotWithBalance | null;
   /** The pot-paid expense's amount, a `potRepay`'s ceiling. */
   expenseAmount: Cents | null;
 };
 
-/** The words a pending transfer's row needs: the pot, the other side, the expense. */
+/**
+ * The words a pending transfer's row needs: the pot, the other side, the
+ * expense (its detail's name) and its row name (Activity's title, the row's
+ * why), null when the expense isn't loaded.
+ */
 export function pendingNames(
   p: PendingTransfer,
   data: AccountsData,
-): { pot: string; account: string; expense: string | null } {
+): {
+  pot: string;
+  account: string;
+  expense: string | null;
+  rowName: string | null;
+} {
   const potId = p.fromPotId ?? p.toPotId;
   const otherAccount = p.fromPotId !== null ? p.toAccountId : p.fromAccountId;
   const source =
@@ -191,6 +206,12 @@ export function pendingNames(
     pot: nameOf(data.pots, potId) ?? "",
     account: nameOf(data.accounts, otherAccount) ?? "",
     expense,
+    rowName: source
+      ? rowName(
+          { lineId: source.lineId, name: source.name, emoji: null },
+          nameOf(data.lines, source.lineId),
+        ).primary
+      : null,
   };
 }
 
@@ -201,14 +222,22 @@ export function pendingItem(
 ): PendingItem {
   const potId = p.fromPotId ?? p.toPotId;
   const pot = data.pots.find((x) => x.id === potId) ?? null;
-  const source = data.accounts.find((a) => a.id === p.fromAccountId);
+  const accountAvatar = (id: Id): PendingAvatar => ({
+    kind: "account",
+    account: data.accounts.find((a) => a.id === id)?.kind ?? "current",
+  });
+  const potAvatar: PendingAvatar | null = pot
+    ? { kind: "pot", icon: pot.icon, color: potColor(pot, data) }
+    : null;
   return {
     transfer: p,
     view: pendingRowView(p, pendingNames(p, data), data.current),
     avatar:
-      p.fromPotId !== null && pot
-        ? { kind: "pot", icon: pot.icon, color: potColor(pot, data) }
-        : { kind: "account", account: source?.kind ?? "current" },
+      p.fromPotId !== null && potAvatar
+        ? potAvatar
+        : accountAvatar(p.fromAccountId),
+    target:
+      p.toPotId !== null && potAvatar ? potAvatar : accountAvatar(p.toAccountId),
     pot: p.fromPotId !== null ? pot : null,
     expenseAmount,
   };
