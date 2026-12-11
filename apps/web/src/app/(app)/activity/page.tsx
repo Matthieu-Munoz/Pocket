@@ -43,7 +43,7 @@ function ActivitySkeleton() {
   return (
     <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8 large:max-w-360">
       <PageMonthHeader title="Activité" />
-      <div aria-hidden className="flex flex-col large:w-120">
+      <div aria-hidden data-skeleton="" className="flex flex-col large:w-120">
         <div className="h-text-field rounded-full bg-surface-container-high" />
         {[2, 3].map((rows) => (
           <div key={rows} className="flex flex-col">

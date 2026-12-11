@@ -58,7 +58,7 @@ async function ComingContent() {
 function ComingSkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      <div aria-hidden className="flex flex-col gap-5">
+      <div aria-hidden data-skeleton="" className="flex flex-col gap-5">
         {[...Array(12).keys()].map((i) => (
           <div key={i} className="flex flex-col gap-2">
             <div className="h-5 w-40 rounded-small bg-surface-container-high" />

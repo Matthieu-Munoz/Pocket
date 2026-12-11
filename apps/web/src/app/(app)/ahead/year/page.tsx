@@ -41,7 +41,7 @@ async function YearContent() {
 function YearSkeleton() {
   return (
     <div className="flex flex-col gap-2">
-      <div aria-hidden className="flex flex-col gap-1">
+      <div aria-hidden data-skeleton="" className="flex flex-col gap-1">
         {[...Array(10).keys()].map((i) => (
           <div key={i} className="flex gap-1">
             <div className="h-year-grid-row w-year-grid-label-column rounded-small bg-surface-container-high" />
