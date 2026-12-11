@@ -72,16 +72,20 @@ export function BottomChrome({
   if (chrome[current].hidden) return null;
   const accessory = accessoryFor(chrome, current);
 
-  const press = (tab: TabName) => {
+  // False when the tab didn't change (a listener prevented it): the dock,
+  // which moved at the tap, goes back.
+  const press = (tab: TabName): boolean => {
     const target = state.routes.find((r) => r.name === tab);
-    if (!target) return;
+    if (!target) return false;
     const event = emitter.emit({
       type: "tabPress",
       target: target.key,
       canPreventDefault: true,
     });
     if (tab === current) reselectHandlers.call(tab);
-    else if (!event.defaultPrevented) navigateToTab(target.key);
+    else if (event.defaultPrevented) return false;
+    else navigateToTab(target.key);
+    return true;
   };
 
   return (

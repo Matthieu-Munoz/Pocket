@@ -96,6 +96,8 @@ export const ACCOUNTS_COPY = {
   paidOff: "Remboursé",
   pendingTitle: "Virement à faire",
   done: "C’est fait",
+  /** Owner round 2, item 9: a pending transfer dismissed (the delete, with undo). */
+  ignore: "Ignorer",
   doneMessage: "Virement noté",
   deletedMessage: "Virement supprimé",
   viewPending: "Voir le virement à faire",
@@ -651,15 +653,28 @@ const ARTICLED: Record<string, { to: string; from: string }> = {
   espèces: { to: "les espèces", from: "des espèces" },
 };
 
-function accountPhrase(name: string): { to: string; from: string } {
+/** An account in running text: _le compte courant_ / _du compte courant_, else its name as it is. */
+export function accountPhrase(name: string): { to: string; from: string } {
   const known = ARTICLED[name.trim().toLocaleLowerCase("fr-FR")];
   return known ?? { to: name, from: withDe(name) };
 }
 
 export type PendingRowView = {
-  /** _Virement à faire_. */
+  /** _Virement à faire_: the detail's title and the spoken label's start. */
   title: string;
-  /** _De la poche Voyage vers le compte courant_, _Du compte courant vers la poche Voyage_. */
+  /**
+   * The row's title, its direction (owner round 2, item 9): _Poche Voyage
+   * vers Compte courant_, _Compte courant vers Poche Voyage_ (the account's
+   * name as it is).
+   */
+  heading: string;
+  /**
+   * Why and since when, the row's third line: _Pour Restaurant, payé avec la
+   * poche · depuis le 1er déc._, _Reste de novembre, mis de côté à la clôture
+   * · depuis le 5 déc._, _Pour couvrir novembre · depuis le 5 déc._
+   */
+  why: string;
+  /** The detail's direction: _De la poche Voyage vers le compte courant_, _Du compte courant vers la poche Voyage_. */
   direction: string;
   /** _Depuis le 1er déc._ */
   age: string;
@@ -667,59 +682,131 @@ export type PendingRowView = {
   amount: string;
   /** The detail's origin: _Créé par la clôture de novembre_, or the expense's name. */
   origin: string | null;
-  /** _Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, depuis le 1er décembre._ */
+  /** _Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Restaurant, depuis le 1er décembre._ */
   spoken: string;
   /** The button, its own focus stop and a custom action. */
   doneLabel: string;
+  /** _Ignorer_: the row's other button and custom action (and Android's swipe). */
+  ignoreLabel: string;
   /** Snackbar after _C’est fait_ (with _Annuler_). */
   doneMessage: string;
-  /** Snackbar after _Supprimer_ (with _Annuler_). */
+  /** Snackbar after the detail's _Supprimer_ (with _Annuler_). */
   deletedMessage: string;
+  /**
+   * Snackbar after _Ignorer_ (with _Annuler_), what it leaves: _Virement
+   * ignoré. Restaurant compte dans novembre._, _… Les 126,40 € restent sur le
+   * compte courant._, _… La poche Voyage garde ses 50 €._
+   */
+  ignoredMessage: string;
   /** The detail's note before deleting a pot payment's transfer: _La dépense comptera dans le budget de décembre._ */
   deleteNote: string | null;
 };
 
+/** 09-content § Pending transfer row: _Virement ignoré._ leads each dismiss snackbar. */
+const IGNORED = "Virement ignoré.";
+
+/** 09-content: an expense with no line. */
+const UNPLANNED = "Hors plan";
+
+/**
+ * What a pending row's why and its dismiss snackbar call the pot-paid
+ * expense (owner round 2, item 9): its name, else its description, else its
+ * line's name; null when it has none (or isn't on hand).
+ */
+export function pendingExpenseName(
+  tx: { name?: string | null; description?: string | null } | null | undefined,
+  lineName: string | null,
+): string | null {
+  if (!tx) return null;
+  return tx.name || tx.description || lineName || null;
+}
+
 /**
  * A _virement à faire_. `names.pot` is the pot on either side, `names.account`
  * the account on the other side (a `potRepay`'s paying account, a leftover's
- * current account); `names.expense` the pot-paid expense, for its detail.
- * `current` is the current budget month, as for `loanRowView`.
+ * current account); `names.expense` the pot-paid expense, for its detail;
+ * `names.forExpense` its `pendingExpenseName`, for the row's why and the
+ * dismiss snackbar. `current` is the current budget month, as for
+ * `loanRowView`.
+ *
+ * A `potRepay` with no `forExpense` drops _Pour …_ (the why is its age) and
+ * its snackbar says _Hors plan_; a transfer with no `sourceMonth` says only
+ * its age.
  */
 export function pendingRowView(
   p: PendingTransfer,
-  names: { pot: string; account: string; expense?: string | null },
+  names: {
+    pot: string;
+    account: string;
+    expense?: string | null;
+    forExpense?: string | null;
+  },
   current: MonthKey,
 ): PendingRowView {
   const ref = current;
   const account = accountPhrase(names.account);
   const pot = `la poche ${names.pot}`;
-  const direction =
-    p.fromPotId !== null || p.toPotId === null
-      ? `De ${pot} vers ${account.to}`
-      : capitalize(`${account.from} vers ${pot}`);
+  const outOfPot = p.fromPotId !== null || p.toPotId === null;
+  const direction = outOfPot
+    ? `De ${pot} vers ${account.to}`
+    : capitalize(`${account.from} vers ${pot}`);
+  const heading = outOfPot
+    ? `Poche ${names.pot} vers ${names.account}`
+    : `${names.account} vers Poche ${names.pot}`;
   const created = parisDate(p.createdAt);
+  const month = p.sourceMonth === null ? null : monthText(p.sourceMonth, ref);
+  const amount = formatMoney(p.amount);
+  const expense = names.forExpense || null;
 
   let origin: string | null = null;
   let deleteNote: string | null = null;
+  /** The why, lower case (capitalized on the row). */
+  let reason: string | null = null;
+  /** The why as spoken, after a comma: a pot payment says only _pour Restaurant_. */
+  let spokenReason: string | null = null;
+  let ignoredMessage = IGNORED;
   if (p.kind === "potRepay") {
     origin = names.expense ?? null;
-    if (p.sourceMonth !== null) {
-      deleteNote = `La dépense comptera dans le budget ${withDe(monthText(p.sourceMonth, ref))}.`;
+    if (expense !== null) {
+      reason = `pour ${expense}, payé avec la poche`;
+      spokenReason = `pour ${expense}`;
     }
-  } else if (p.sourceMonth !== null) {
-    origin = `Créé par la clôture ${withDe(monthText(p.sourceMonth, ref))}`;
+    if (month !== null) {
+      deleteNote = `La dépense comptera dans le budget ${withDe(month)}.`;
+      ignoredMessage = `${IGNORED} ${expense ?? UNPLANNED} compte dans ${month}.`;
+    }
+  } else {
+    if (month !== null) {
+      origin = `Créé par la clôture ${withDe(month)}`;
+      reason =
+        p.kind === "leftoverToPot"
+          ? `reste ${withDe(month)}, mis de côté à la clôture`
+          : `pour couvrir ${month}`;
+      spokenReason = reason;
+    }
+    ignoredMessage =
+      p.kind === "leftoverToPot"
+        ? `${IGNORED} Les ${amount} restent sur ${account.to}.`
+        : `${IGNORED} La poche ${names.pot} garde ses ${amount}.`;
   }
+  const since = `depuis le ${formatDayMonth(created)}`;
+  const lower = (s: string) =>
+    `${s.charAt(0).toLocaleLowerCase("fr-FR")}${s.slice(1)}`;
 
   return {
     title: ACCOUNTS_COPY.pendingTitle,
+    heading,
+    why: capitalize(reason === null ? since : `${reason} · ${since}`),
     direction,
-    age: `Depuis le ${formatDayMonth(created)}`,
-    amount: formatMoney(p.amount),
+    age: capitalize(since),
+    amount,
     origin,
-    spoken: `${ACCOUNTS_COPY.pendingTitle}, ${spokenMoney(p.amount, { planned: true })}, ${direction.charAt(0).toLocaleLowerCase("fr-FR")}${direction.slice(1)}, depuis le ${spokenDay(created)}.`,
+    spoken: `${ACCOUNTS_COPY.pendingTitle}, ${spokenMoney(p.amount, { planned: true })}, ${lower(direction)}, ${spokenReason === null ? "" : `${spokenReason}, `}depuis le ${spokenDay(created)}.`,
     doneLabel: ACCOUNTS_COPY.done,
+    ignoreLabel: ACCOUNTS_COPY.ignore,
     doneMessage: ACCOUNTS_COPY.doneMessage,
     deletedMessage: ACCOUNTS_COPY.deletedMessage,
+    ignoredMessage,
     deleteNote,
   };
 }

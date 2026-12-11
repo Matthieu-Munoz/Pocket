@@ -151,6 +151,47 @@ export function pillFrame(
   return { x: slot.x + (selected === 0 ? g.endInset : 0), width: g.pill };
 }
 
+/**
+ * Where tab `i`'s icon starts, from the dock's edge: centred in an icon tab;
+ * in the selected one, after the pill's start padding (and its end inset on
+ * a first tab). The icons and the label move to it by transform, so a
+ * switch lays nothing out while it plays (round 2, item 10).
+ */
+export function iconStart(
+  g: DockGeometry,
+  frame: { x: number; width: number },
+  i: number,
+  selected: number,
+  count: number,
+): number {
+  if (i !== selected) return frame.x + (frame.width - size.icon) / 2;
+  const inset = i === 0 && count > 1 ? g.endInset : 0;
+  return frame.x + inset + g.padding.start;
+}
+
+/** The width the pill's middle piece is drawn at before it is scaled. */
+export const PILL_MIDDLE = 100;
+const PILL_END = size.dockIndicator;
+
+/**
+ * The pill as three pieces moved by transform only (no layout pass per
+ * frame): two round ends (`size.dockIndicator` circles) at its start and
+ * end, and a middle `PILL_MIDDLE` wide scaled to span the ends' centres.
+ * The pill colour is opaque, so the overlaps don't show.
+ */
+export function pillParts(
+  x: number,
+  width: number,
+): { start: number; end: number; middleX: number; middleScale: number } {
+  "worklet";
+  return {
+    start: x,
+    end: x + width - PILL_END,
+    middleX: x + width / 2 - PILL_MIDDLE / 2,
+    middleScale: Math.max(0, width - PILL_END) / PILL_MIDDLE,
+  };
+}
+
 /** The dock's bottom edge above the screen's: `space.4` over the inset. */
 export function dockBottom(insetBottom: number): number {
   return insetBottom + space[4];

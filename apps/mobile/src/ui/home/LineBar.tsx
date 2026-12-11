@@ -1,10 +1,16 @@
 // A spending line's bar (pocket-components § Line progress): 6dp,
-// `surfaceContainerHigh` track, the group accent fill, the plan mark and
-// `pocket.over` stripes on `pocket.overTrack` past it when over, the
-// rollover marker (a 1dp gap and a `pencilLine` tick). The geometry is
-// `barGeometry`. Lengths move on the standard spring (never past their true
-// value); reduced motion: instant. Decorative for TalkBack: the row speaks
-// the values, and the bar exposes them as its progress value.
+// `surfaceContainerHigh` track, the group accent fill, the plan mark and the
+// overspend past it when over, the rollover marker (a 1dp gap and a
+// `pencilLine` tick). Over (round 2, item 7, option a): an ink hatch
+// (`pocket.over` on `pocket.overTrack`, 2dp every 5dp) on a segment that
+// bulges to `size.progressOver`, square at the mark and round at its end
+// (a zero plan: all segment, round both ends); the plan mark
+// `size.planMark` tall with a `surface` halo so it stays visible on the
+// hatch. The geometry is `barGeometry`. Lengths move on the standard spring
+// (never past their true value); reduced motion: instant. Decorative for
+// TalkBack: the row speaks the values, and the bar exposes them as its
+// progress value.
+import { PLAN_MARK } from "@pocket/shared";
 import { corner, motion, size } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
@@ -13,15 +19,19 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
 import { springFor } from "../motion";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
+import { Hatch } from "./Overspend";
 import { type BarValues, barGeometry } from "./visuals";
 
 const BAR = size.progressBar;
-const MARK_W = 2;
-const MARK_H = BAR + 4;
+const OVER = size.progressOver;
+const MARK_H = size.planMark;
+const MARK_W = PLAN_MARK.width;
+const HALO = PLAN_MARK.halo;
+/** The rollover tick: 2dp × 10dp, centred on its gap. */
+const TICK_H = BAR + 4;
 const SPRING = springFor(motion.standard.spatialDefault);
 
 export function LineBar({
@@ -47,7 +57,6 @@ export function LineBar({
   const onLayout = (e: LayoutChangeEvent) =>
     setWidth(Math.round(e.nativeEvent.layout.width));
 
-  const stripes = g.stripesFrom !== null ? width - g.stripesFrom : 0;
   return (
     <View
       onLayout={onLayout}
@@ -66,32 +75,6 @@ export function LineBar({
         <Animated.View
           style={[styles.fill, { backgroundColor: accent }, fillStyle]}
         />
-        {g.stripesFrom !== null && stripes > 0 ? (
-          <View style={[styles.stripes, { left: g.stripesFrom }]}>
-            <Svg width={stripes} height={BAR}>
-              <Defs>
-                <Pattern
-                  id="over"
-                  patternUnits="userSpaceOnUse"
-                  width={4}
-                  height={4}
-                  patternTransform="rotate(45)"
-                >
-                  <Rect width={4} height={4} fill={theme.pocket.overTrack} />
-                  <Line
-                    x1={0}
-                    y1={0}
-                    x2={0}
-                    y2={4}
-                    stroke={theme.pocket.over}
-                    strokeWidth={1.5}
-                  />
-                </Pattern>
-              </Defs>
-              <Rect width={stripes} height={BAR} fill="url(#over)" />
-            </Svg>
-          </View>
-        ) : null}
         {g.rollover !== null ? (
           <View
             style={[
@@ -101,10 +84,21 @@ export function LineBar({
           />
         ) : null}
       </View>
+      {g.stripesFrom !== null ? (
+        <View
+          style={[
+            styles.over,
+            g.stripesFrom === 0 ? styles.overWhole : styles.overEnd,
+            { left: g.stripesFrom },
+          ]}
+        >
+          <Hatch color={theme.pocket.over} track={theme.pocket.overTrack} />
+        </View>
+      ) : null}
       {g.rollover !== null ? (
         <View
           style={[
-            styles.mark,
+            styles.tick,
             {
               left: g.rollover - MARK_W / 2,
               backgroundColor: theme.pocket.pencilLine,
@@ -113,12 +107,14 @@ export function LineBar({
         />
       ) : null}
       {g.mark !== null ? (
+        // The mark in ink, its halo the page colour around it.
         <View
           style={[
             styles.mark,
             {
-              left: Math.max(0, g.mark - MARK_W / 2),
+              left: Math.max(0, g.mark - MARK_W / 2) - HALO,
               backgroundColor: theme.colors.onSurface,
+              borderColor: theme.colors.surface,
             },
           ]}
         />
@@ -141,13 +137,35 @@ const styles = StyleSheet.create({
     bottom: 0,
     borderRadius: corner.full,
   },
-  stripes: { position: "absolute", top: 0, bottom: 0, right: 0 },
   gap: { position: "absolute", top: 0, bottom: 0, width: 1 },
+  // The overspend bulges past the bar, centred on it.
+  over: {
+    position: "absolute",
+    right: 0,
+    top: (MARK_H - OVER) / 2,
+    height: OVER,
+    overflow: "hidden",
+  },
+  // Square at the plan mark, round at its end.
+  overEnd: {
+    borderTopRightRadius: corner.full,
+    borderBottomRightRadius: corner.full,
+  },
+  // A zero plan: everything is over, round both ends.
+  overWhole: { borderRadius: corner.full },
+  tick: {
+    position: "absolute",
+    top: (MARK_H - TICK_H) / 2,
+    width: MARK_W,
+    height: TICK_H,
+    borderRadius: corner.full,
+  },
   mark: {
     position: "absolute",
-    top: 0,
-    width: MARK_W,
-    height: MARK_H,
+    top: -HALO,
+    width: MARK_W + 2 * HALO,
+    height: MARK_H + 2 * HALO,
+    borderWidth: HALO,
     borderRadius: corner.full,
   },
 });

@@ -6,6 +6,14 @@
 // position), the icon fills on `spring.effects.default`. A tablist of tabs
 // with `selected`. Widths come from `dockGeometry` (dock.ts).
 //
+// A switch stays on the UI thread and lays nothing out while it plays
+// (round 2, item 10): the dock takes the tapped tab at once and the
+// navigation follows a frame later, so the screen's render never holds the
+// pill back; the pill is three pieces moved by transform (`pillParts`); the
+// icons and labels sit in a layer of their own, moved by `translateX`, every
+// label mounted and revealed by opacity; the touch targets, which nobody
+// sees, take their new frames at once.
+//
 // Comptes carries a count badge for the _virements à faire_ (system-
 // components § Badges; Phase 4): `primary` / `onPrimary` (never red), on the
 // icon's top-end corner, _9+_ above 9, its count in the tab's name
@@ -13,7 +21,7 @@
 // `BadgedBox`: the dock is an RN view, its icons RN glyphs.
 import { comptesBadge } from "@pocket/shared";
 import { corner, elevation, motion, size, space, type } from "@pocket/tokens";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -23,7 +31,7 @@ import {
 } from "react-native";
 import Animated, {
   FadeIn,
-  ReduceMotion,
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -40,17 +48,18 @@ import {
   DOCK_TABS,
   dockGeometry,
   dockLook,
+  iconStart,
+  PILL_INSET,
+  PILL_MIDDLE,
   pillFrame,
+  pillParts,
   type TabName,
   tabFrames,
 } from "./dock-geometry";
 import { Glyph, type GlyphName } from "./Glyph";
 
 const MOVE = springFor(motion.expressive.spatialFast);
-const LABEL_IN = FadeIn.springify()
-  .dampingRatio(motion.expressive.effectsDefault.dampingRatio)
-  .stiffness(motion.expressive.effectsDefault.stiffness)
-  .reduceMotion(ReduceMotion.Never);
+const LABEL_IN = springFor(motion.expressive.effectsDefault);
 
 /** `labelMedium` in the semibold instance (weight 600). */
 const LABEL = {
@@ -65,7 +74,8 @@ export function Dock({
   onPress,
 }: {
   selected: TabName;
-  onPress: (tab: TabName) => void;
+  /** False when the press didn't navigate (a listener prevented it). */
+  onPress: (tab: TabName) => boolean;
 }) {
   const theme = useTheme();
   const look = dockLook(theme);
@@ -74,13 +84,19 @@ export function Dock({
   const badge = comptesBadge(useAccounts().pending);
   // Each label's width as drawn (at the capped scale), measured off screen.
   const [labels, setLabels] = useState<Partial<Record<TabName, number>>>({});
+  // The tab just tapped, until the navigation shows it.
+  const [pending, setPending] = useState<TabName | null>(null);
+  useEffect(() => {
+    if (pending === selected) setPending(null);
+  }, [pending, selected]);
+  const shown = pending ?? selected;
   const index = Math.max(
     0,
-    DOCK_TABS.findIndex((t) => t.name === selected),
+    DOCK_TABS.findIndex((t) => t.name === shown),
   );
   const g = dockGeometry({
     screenWidth: width,
-    labelWidth: labels[selected] ?? 0,
+    labelWidth: labels[shown] ?? 0,
     fontScale,
     end: index === 0 || index === DOCK_TABS.length - 1,
   });
@@ -93,15 +109,36 @@ export function Dock({
 
   const pillX = useSharedValue(frame.x);
   const pillW = useSharedValue(frame.width);
-  useEffect(() => {
+  useLayoutEffect(() => {
     pillX.value = reduced ? frame.x : withSpring(frame.x, MOVE);
     pillW.value = reduced ? frame.width : withSpring(frame.width, MOVE);
   }, [frame.x, frame.width, reduced, pillX, pillW]);
-  const pillStyle = useAnimatedStyle(() => ({
-    left: pillX.value,
-    width: pillW.value,
+  const startStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: pillParts(pillX.value, pillW.value).start }],
   }));
+  const endStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: pillParts(pillX.value, pillW.value).end }],
+  }));
+  const middleStyle = useAnimatedStyle(() => {
+    const p = pillParts(pillX.value, pillW.value);
+    return {
+      transform: [{ translateX: p.middleX }, { scaleX: p.middleScale }],
+    };
+  });
 
+  const press = (tab: TabName) => {
+    if (tab === shown) {
+      onPress(tab);
+      return;
+    }
+    // The dock moves on this frame; the screen's render waits for the next.
+    setPending(tab);
+    requestAnimationFrame(() => {
+      if (!onPress(tab)) setPending(null);
+    });
+  };
+
+  const pill = { backgroundColor: look.pill };
   return (
     <View
       accessibilityRole="tablist"
@@ -116,18 +153,41 @@ export function Dock({
       />
       <Animated.View
         pointerEvents="none"
-        style={[styles.pill, { backgroundColor: look.pill }, pillStyle]}
+        style={[styles.pillEnd, pill, startStyle]}
       />
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.pillMiddle, pill, middleStyle]}
+      />
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.pillEnd, pill, endStyle]}
+      />
+      {DOCK_TABS.map((tab, i) => {
+        const f = frames[i] ?? { x: 0, width: g.other };
+        return (
+          <TabFace
+            key={tab.name}
+            label={tab.label}
+            icon={tab.icon as GlyphName}
+            selected={i === index}
+            badge={tab.name === "accounts" ? badge.label : null}
+            x={iconStart(g, f, i, index, DOCK_TABS.length)}
+            gap={g.padding.gap}
+            labelMax={g.labelMax}
+            reduced={reduced}
+            look={look}
+          />
+        );
+      })}
       {DOCK_TABS.map((tab, i) => (
-        <DockTab
+        <DockTarget
           key={tab.name}
-          name={tab.name}
           label={tab.label}
-          icon={tab.icon as GlyphName}
           selected={i === index}
-          badge={
+          spoken={
             tab.name === "accounts" && badge.label !== null && badge.spoken
-              ? { label: badge.label, spoken: badge.spoken }
+              ? badge.spoken
               : null
           }
           frame={frames[i] ?? { x: 0, width: g.other }}
@@ -140,11 +200,8 @@ export function Dock({
                 }
           }
           hitSlop={i === index ? 0 : g.hitSlop}
-          padding={g.padding}
-          labelMax={g.labelMax}
-          reduced={reduced}
           look={look}
-          onPress={() => onPress(tab.name)}
+          onPress={() => press(tab.name)}
         />
       ))}
       {/* The labels measured at the dock's scale, never seen. */}
@@ -174,86 +231,130 @@ export function Dock({
   );
 }
 
-function DockTab({
+/** A spring to `to`, or a jump under reduced motion. */
+function useSpringTo(
+  value: SharedValue<number>,
+  to: number,
+  reduced: boolean,
+  spring: ReturnType<typeof springFor>,
+) {
+  useLayoutEffect(() => {
+    value.value = reduced ? to : withSpring(to, spring);
+  }, [value, to, reduced, spring]);
+}
+
+/**
+ * What a tab shows: its icon (and Comptes' badge), then its label, moved
+ * along the dock by transform; the label shows on the selected tab only.
+ * Seen, never touched (the target under it takes the touches and speaks).
+ */
+function TabFace({
   label,
   icon,
   selected,
   badge,
-  frame,
-  inset,
-  hitSlop,
-  padding,
+  x,
+  gap,
   labelMax,
   reduced,
   look,
-  onPress,
 }: {
-  name: TabName;
   label: string;
   icon: GlyphName;
   selected: boolean;
-  /** Comptes' count: drawn on the icon, said in the tab's name. */
-  badge: { label: string; spoken: string } | null;
+  badge: string | null;
+  /** The icon's start from the dock's edge (`iconStart`). */
+  x: number;
+  gap: number;
+  labelMax: number;
+  reduced: boolean;
+  look: ReturnType<typeof dockLook>;
+}) {
+  const at = useSharedValue(x);
+  useSpringTo(at, x, reduced, MOVE);
+  const shown = useSharedValue(selected ? 1 : 0);
+  useLayoutEffect(() => {
+    // The label goes at once (as it always did) and fades in on arrival.
+    shown.value =
+      selected && !reduced ? withSpring(1, LABEL_IN) : selected ? 1 : 0;
+  }, [selected, reduced, shown]);
+  const move = useAnimatedStyle(() => ({
+    transform: [{ translateX: at.value }],
+  }));
+  const reveal = useAnimatedStyle(() => ({ opacity: shown.value }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.face, move]}
+    >
+      <View>
+        <Glyph
+          name={icon}
+          filled={selected}
+          color={selected ? look.onPill : look.icon}
+        />
+        {badge !== null ? <CountBadge label={badge} reduced={reduced} /> : null}
+      </View>
+      <Animated.Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={DOCK_LABEL_SCALE_CAP}
+        style={[
+          LABEL,
+          { color: look.onPill, marginStart: gap },
+          selected ? { maxWidth: labelMax } : null,
+          reveal,
+        ]}
+      >
+        {label}
+      </Animated.Text>
+    </Animated.View>
+  );
+}
+
+/** A tab's touch target, at its new frame at once: a switch shows no layout. */
+function DockTarget({
+  label,
+  selected,
+  spoken,
+  frame,
+  inset,
+  hitSlop,
+  look,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  /** Comptes' name with its count (_Comptes, 2 virements à faire_). */
+  spoken: string | null;
   frame: { x: number; width: number };
   /** A selected end tab's pill keeps 12dp from the dock's edge. */
   inset: { start: number; end: number };
   /** Brings an icon tab narrower than 48dp to a 48dp target. */
   hitSlop: number;
-  padding: { start: number; end: number; gap: number };
-  labelMax: number;
-  reduced: boolean;
   look: ReturnType<typeof dockLook>;
   onPress: () => void;
 }) {
   const { show, tooltip } = usePlainTooltip(label);
-  const x = useSharedValue(frame.x);
-  const w = useSharedValue(frame.width);
-  useEffect(() => {
-    x.value = reduced ? frame.x : withSpring(frame.x, MOVE);
-    w.value = reduced ? frame.width : withSpring(frame.width, MOVE);
-  }, [frame.x, frame.width, reduced, x, w]);
-  const box = useAnimatedStyle(() => ({ left: x.value, width: w.value }));
   return (
-    <Animated.View style={[styles.tab, box]}>
+    <View style={[styles.tab, { left: frame.x, width: frame.width }]}>
       <Pressable
         onPress={onPress}
         onLongPress={selected ? undefined : show}
         hitSlop={hitSlop > 0 ? { left: hitSlop, right: hitSlop } : undefined}
         accessibilityRole="tab"
-        accessibilityLabel={badge ? badge.spoken : label}
+        accessibilityLabel={spoken ?? label}
         accessibilityState={{ selected }}
         android_ripple={{ color: look.pressed, foreground: true }}
         style={[
           styles.target,
           { marginStart: inset.start, marginEnd: inset.end },
-          selected && {
-            paddingStart: padding.start,
-            paddingEnd: padding.end,
-            gap: padding.gap,
-          },
         ]}
       >
         {tooltip}
-        <View>
-          <Glyph
-            name={icon}
-            filled={selected}
-            color={selected ? look.onPill : look.icon}
-          />
-          {badge ? <CountBadge label={badge.label} reduced={reduced} /> : null}
-        </View>
-        {selected ? (
-          <Animated.Text
-            entering={reduced ? undefined : LABEL_IN}
-            numberOfLines={1}
-            maxFontSizeMultiplier={DOCK_LABEL_SCALE_CAP}
-            style={[LABEL, { color: look.onPill, maxWidth: labelMax }]}
-          >
-            {label}
-          </Animated.Text>
-        ) : null}
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -311,11 +412,28 @@ const styles = StyleSheet.create({
     borderRadius: corner.full,
     borderWidth: 1,
   },
-  pill: {
+  pillEnd: {
     position: "absolute",
-    top: (size.dock - size.dockIndicator) / 2,
+    left: 0,
+    top: PILL_INSET,
+    width: size.dockIndicator,
     height: size.dockIndicator,
     borderRadius: corner.full,
+  },
+  pillMiddle: {
+    position: "absolute",
+    left: 0,
+    top: PILL_INSET,
+    width: PILL_MIDDLE,
+    height: size.dockIndicator,
+  },
+  face: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    height: size.dock,
+    flexDirection: "row",
+    alignItems: "center",
   },
   tab: {
     position: "absolute",
@@ -324,9 +442,6 @@ const styles = StyleSheet.create({
   },
   target: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
     borderRadius: corner.full,
     overflow: "hidden",
   },

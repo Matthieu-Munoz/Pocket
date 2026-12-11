@@ -47,21 +47,25 @@ const pct = (part: number, whole: number) =>
 export function AccountAvatar({
   kind,
   selected = false,
+  size = "row",
 }: {
   kind: AccountKind;
   selected?: boolean;
+  /** `dense`: 32px, a pending row's source and destination. */
+  size?: "row" | "dense";
 }) {
   return (
     <span
       aria-hidden
       className={cx(
-        "grid size-avatar shrink-0 place-items-center rounded-full",
+        "grid shrink-0 place-items-center rounded-full",
+        size === "row" ? "size-avatar" : "size-avatar-dense",
         selected
           ? "bg-surface text-on-surface"
           : "bg-secondary-container text-on-secondary-container",
       )}
     >
-      <Icon name={ACCOUNT_ICONS[kind]} />
+      <Icon name={ACCOUNT_ICONS[kind]} size={size === "row" ? 24 : 20} />
     </span>
   );
 }

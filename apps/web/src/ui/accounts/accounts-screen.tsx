@@ -5,8 +5,6 @@ import {
   type AccountWithBalance,
   type Cents,
   type Id,
-  newId,
-  type PendingTransfer,
   type Transaction,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
@@ -14,7 +12,7 @@ import { type ReactNode, useId, useMemo, useState, useTransition } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import type { ActivityWorld } from "@/ui/activity/rows";
 import { TitleHeader } from "@/ui/bars/month-header";
-import { refreshPendingBadge, showPendingBadge } from "@/ui/bars/pending-badge";
+import { refreshPendingBadge } from "@/ui/bars/pending-badge";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Menu, type MenuItem } from "@/ui/system/menu";
@@ -43,27 +41,34 @@ import {
   PotDialog,
 } from "./dialogs";
 import { AccountRow, InstalmentRow, LoanRow, PotRow, PotTile } from "./parts";
-import { PendingDialog, PendingRow } from "./pending";
+import { PendingDialog, PendingRow, usePendingActions } from "./pending";
 
-/** The row turns ink, then collapses (06-motion-haptics § Other changes). */
-const INK_HOLD_MS = 300;
-
-const reducedMotion = () =>
-  typeof matchMedia === "function" &&
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-type RowState = "done" | "gone";
-
-const without = <T,>(record: Record<string, T>, key: string) => {
-  const { [key]: _, ...rest } = record;
-  return rest;
-};
-
-function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
-  return (
+function SectionHeading({
+  id,
+  children,
+  count,
+}: {
+  id: string;
+  children: ReactNode;
+  /** A plain number at the heading's end (_Virements à faire_); the list says it to screen readers. */
+  count?: number;
+}) {
+  const heading = (
     <h2 id={id} className="px-1 pt-6 pb-2 text-title-medium text-on-surface">
       {children}
     </h2>
+  );
+  if (count === undefined) return heading;
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      {heading}
+      <span
+        aria-hidden
+        className="px-1 text-body-small text-on-surface-variant"
+      >
+        {count}
+      </span>
+    </div>
   );
 }
 
@@ -89,53 +94,17 @@ export function AccountsScreen({
   const headingId = `${ids}-detail`;
 
   // ---- pending transfers: C’est fait, edit, delete, each with undo ----
-  const [rowStates, setRowStates] = useState<Record<string, RowState>>({});
   const [opened, setOpened] = useState<PendingItem | null>(null);
   const view = useMemo(() => comptesView(data), [data]);
+  const {
+    states: rowStates,
+    done: markDone,
+    remove,
+  } = usePendingActions({ today: data.today, pending: data.pending });
 
   const refresh = () => {
     startTransition(() => router.refresh());
     void refreshPendingBadge();
-  };
-  const stillPending = (gone: string): PendingTransfer[] =>
-    data.pending.filter((p) => p.id !== gone && rowStates[p.id] !== "gone");
-
-  const restoreRow = (id: string) =>
-    setRowStates((states) => without(states, id));
-
-  const markDone = async (item: PendingItem) => {
-    const id = item.transfer.id;
-    setRowStates((s) => ({ ...s, [id]: "done" }));
-    const transactionId = newId();
-    try {
-      await api.transfersDone({
-        params: { id },
-        body: { date: data.today, transactionId },
-      });
-    } catch (error) {
-      restoreRow(id);
-      snackbar.show(apiErrorMessage(error));
-      return;
-    }
-    showPendingBadge(stillPending(id));
-    setTimeout(
-      () => setRowStates((s) => ({ ...s, [id]: "gone" })),
-      reducedMotion() ? 0 : INK_HOLD_MS,
-    );
-    snackbar.show(item.view.doneMessage, {
-      label: "Annuler",
-      // Undoing _C’est fait_ deletes its transfer: the row reopens.
-      onAction: async () => {
-        try {
-          await api.transactionsDelete({ params: { id: transactionId } });
-          restoreRow(id);
-          refresh();
-        } catch (error) {
-          snackbar.show(apiErrorMessage(error));
-        }
-      },
-    });
-    refresh();
   };
 
   const savePending = async (amount: Cents): Promise<string | null> => {
@@ -153,32 +122,12 @@ export function AccountsScreen({
     return null;
   };
 
-  const deletePending = async () => {
-    if (!opened) return;
-    const item = opened;
-    const id = item.transfer.id;
-    try {
-      await api.transfersDelete({ params: { id } });
-    } catch (error) {
-      snackbar.show(apiErrorMessage(error));
-      return;
-    }
-    setOpened(null);
-    setRowStates((s) => ({ ...s, [id]: "gone" }));
-    showPendingBadge(stillPending(id));
-    snackbar.show(item.view.deletedMessage, {
-      label: "Annuler",
-      onAction: async () => {
-        try {
-          await api.transfersRestore({ params: { id } });
-          restoreRow(id);
-          refresh();
-        } catch (error) {
-          snackbar.show(apiErrorMessage(error));
-        }
-      },
-    });
-    refresh();
+  /**
+   * The detail's _Supprimer_ and the row's _Ignorer_ (round 2, item 9) are
+   * the same delete, each with its snackbar; _Annuler_ restores the row.
+   */
+  const deletePending = async (item: PendingItem, message: string) => {
+    if (await remove(item, message)) setOpened(null);
   };
 
   const pendingRows = (items: readonly PendingItem[]) => (
@@ -189,6 +138,7 @@ export function AccountsScreen({
           item={item}
           state={rowStates[item.transfer.id] ?? "idle"}
           onDone={() => void markDone(item)}
+          onIgnore={() => void deletePending(item, item.view.ignoredMessage)}
           onOpen={() => setOpened(item)}
         />
       ))}
@@ -406,7 +356,7 @@ export function AccountsScreen({
               aria-labelledby={pendingId}
               className="scroll-mt-4"
             >
-              <SectionHeading id={pendingId}>
+              <SectionHeading id={pendingId} count={livePending.length}>
                 {ACCOUNTS_COPY.sections.pending}
               </SectionHeading>
               {pendingRows(view.pending)}
@@ -561,7 +511,9 @@ export function AccountsScreen({
         item={opened}
         onClose={() => setOpened(null)}
         onSave={savePending}
-        onDelete={() => void deletePending()}
+        onDelete={() =>
+          opened && void deletePending(opened, opened.view.deletedMessage)
+        }
       />
       <CorrectDialog account={correcting} onClose={() => setCorrecting(null)} />
       <AccountDialog

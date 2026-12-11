@@ -39,7 +39,7 @@ const ROWS: WhatRow[] = [
   row({
     key: "line:sorties",
     title: "Sorties",
-    trailing: { text: "−20 €", pencil: true },
+    trailing: { text: "20 € de plus", pencil: false, over: true },
   }),
   row({
     key: "create",
@@ -95,10 +95,34 @@ describe("WhatList", () => {
       ...out.matchAll(/<span class="sr-only">([^<]+)<\/span><\/div>/g),
     ].map((m) => m[1]);
     expect(labels.at(-1)).toBe("Sans nom, hors plan, enregistrer");
-    // What's left, over in pencil (no red near money).
+    // What's left; no red near money.
     expect(out).toContain("reste 13 €");
-    expect(out).toMatch(/text-pencil[^"]*"[^>]*>−20 €/);
     expect(out).not.toMatch(/text-error/);
+  });
+
+  it("over its plan: the overspend tag, the hatch swatch then _20 € de plus_ in ink weight 600 (round 2, item 7)", () => {
+    const out = html();
+    // Hidden from the tree with the rest of the row's parts: the row's
+    // sentence says _20 euros de dépassement_.
+    const tag = out.match(
+      /<span aria-hidden="true"[^>]*><span class="([^"]*)"[^>]*><span aria-hidden="true" class="([^"]*)"[^>]*><\/span>20 € de plus<\/span><\/span>/,
+    );
+    expect(tag).not.toBeNull();
+    const [, tagClass = "", swatchClass = ""] = tag ?? [];
+    for (const c of [
+      "rounded-small",
+      "bg-surface-container-high",
+      "text-amount-small",
+      "font-semibold",
+      "text-over",
+    ])
+      expect(tagClass.split(" ")).toContain(c);
+    expect(tagClass).not.toMatch(/text-pencil|text-error/);
+    // The swatch: 12px of the bar's hatch on `pocket.overTrack`.
+    expect(swatchClass.split(" ")).toEqual(
+      expect.arrayContaining(["size-3", "bg-over-track"]),
+    );
+    expect(out).not.toContain("−20");
   });
 
   it("the highlighted row follows `active`; saving rows are not selected", () => {

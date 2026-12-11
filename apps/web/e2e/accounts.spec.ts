@@ -211,8 +211,14 @@ test("the seed figures", async ({ page }) => {
   await expect(loans).toContainText("95 € par mois, fin en décembre 2027");
   await expect(loans).toContainText("23 paiements sur 36");
   const row = pendingRow(page, "180 €");
-  await expect(row).toContainText("De la poche Voyage vers le compte courant");
-  await expect(row).toContainText("Depuis le 1er déc.");
+  // Round 2, item 9: the direction as title, why and since when.
+  await expect(row).toContainText("Poche Voyage vers Compte courant");
+  await expect(row).toContainText(
+    "Pour Billets de train, payé avec la poche · depuis le 1er déc.",
+  );
+  await expect(
+    section(page, "Virements à faire").getByRole("list"),
+  ).toBeVisible();
   await expect(comptesLink(page, 1)).toBeVisible();
   await expectAccessible(page, "Comptes, seed");
   await shoot(page, "comptes");
@@ -363,6 +369,44 @@ test("250 € from Voyage, C’est fait with undo, edit and delete with undo", a
   // The expense goes: its transfer with it.
   const removed = await page.request.delete(`/api/transactions/${SPEND_ID}`);
   expect(removed.ok(), await removed.text()).toBe(true);
+});
+
+test("Ignorer the 180 € repay, then Annuler restores it (round 2, item 9)", async ({
+  page,
+}) => {
+  const start = await snapshot();
+  expect(
+    start.pending.find(
+      (p) => p.id === exampleIds.pendingTransfers.voyageBilletsDeTrain,
+    )?.deleted_at,
+  ).toBeNull();
+  await page.goto("/accounts");
+  const row = pendingRow(page, "180 €");
+  await expect(row).toBeVisible();
+  await expect(potTile(page, "Voyage")).toContainText("180 € à reprendre");
+  await expect(comptesLink(page, 1)).toBeVisible();
+
+  // Two real buttons: Ignorer then C’est fait.
+  await row.getByRole("button", { name: "Ignorer" }).click();
+  await expect(snackbar(page)).toContainText(
+    "Virement ignoré. Billets de train compte dans novembre.",
+  );
+  await expect(section(page, "Virements à faire")).toHaveCount(0);
+  await expect(potTile(page, "Voyage")).not.toContainText("à reprendre");
+  await expectAccessible(page, "Comptes, ignored");
+  await shoot(page, "pending-ignored");
+
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expect(pendingRow(page, "180 €")).toBeVisible();
+  await expect(potTile(page, "Voyage")).toContainText("180 € à reprendre");
+  await expect(comptesLink(page, 1)).toBeVisible();
+  // Restored exactly as it was before Ignorer.
+  const repay = (s: Snapshot) =>
+    s.pending.find(
+      (p) => p.id === exampleIds.pendingTransfers.voyageBilletsDeTrain,
+    );
+  expect(repay(await snapshot())).toEqual(repay(start));
+  await expectAccessible(page, "Comptes, ignore undone");
 });
 
 test("correct the balance, undo, and C’est le même solde", async ({ page }) => {

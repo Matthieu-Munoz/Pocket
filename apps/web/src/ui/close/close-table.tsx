@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
+import { OverTag } from "@/ui/home/line-bar";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { CLOSE_TEXT } from "./close-copy";
@@ -21,8 +22,11 @@ import type { CloseRowView, CloseTableView } from "./close-view";
  * row. From medium, the column.
  */
 const DIFF = "max-medium:hidden";
-const UNDER =
-  "block py-0.5 text-body-small text-on-surface-variant medium:hidden";
+const UNDER_AT = "block py-0.5 text-body-small medium:hidden";
+const UNDER = `${UNDER_AT} text-on-surface-variant`;
+/** Overspend words in ink (`pocket.over`): a tone step, never a color. */
+const wordsColor = (row: CloseRowView) =>
+  row.over ? "text-over" : "text-on-surface-variant";
 
 export function CloseTable({ table }: { table: CloseTableView }) {
   const [all, setAll] = useState(false);
@@ -131,17 +135,28 @@ function LineRow({ row }: { row: CloseRowView }) {
         >
           {row.name}
         </Link>
-        <span className={UNDER}>
+        <span className={cx(UNDER_AT, wordsColor(row))}>
           <Difference row={row} />
         </span>
       </th>
       <td className="px-2 text-end text-amount-small num-ink text-ink whitespace-nowrap">
         {row.real}
       </td>
-      <td className="px-2 text-end text-amount-small num-pencil text-pencil font-(--pencil-amount-small-font-weight) whitespace-nowrap">
-        {row.planned}
+      <td className="px-2 text-end whitespace-nowrap">
+        {/* Over its plan: Home's `+20 €` tag after the figure (round 2,
+            item 7), not spoken on its own (the difference says it). */}
+        <span className="inline-flex items-baseline gap-1.5">
+          <span className="text-amount-small num-pencil text-pencil font-(--pencil-amount-small-font-weight)">
+            {row.planned}
+          </span>
+          {row.overTag ? (
+            <span aria-hidden="true">
+              <OverTag>{row.overTag}</OverTag>
+            </span>
+          ) : null}
+        </span>
       </td>
-      <td className={cx("px-2 text-body-medium text-on-surface-variant", DIFF)}>
+      <td className={cx("px-2 text-body-medium", wordsColor(row), DIFF)}>
         <Difference row={row} />
       </td>
     </tr>

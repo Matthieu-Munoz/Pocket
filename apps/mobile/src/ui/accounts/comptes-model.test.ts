@@ -3,7 +3,7 @@ import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
 import { accountsFrom } from "@/data/accounts-data";
 import { emptyQueue } from "@/data/storage";
-import { bootstrapFixture, date, ids } from "@/data/test-fixtures";
+import { bootstrapFixture, date, ids, month, tid } from "@/data/test-fixtures";
 import { applyQueue, type LocalData } from "@/data/view";
 import { themeFor } from "../theme-map";
 import {
@@ -58,6 +58,81 @@ describe("comptesModel on the seed", () => {
       icon: expect.any(String),
       color: expect.any(String),
     });
+    // Round 2, item 9: → the destination's avatar, the direction as title,
+    // the why from the expense: its name, description (here) or line.
+    expect(row?.target).toEqual({ kind: "account", icon: "account_balance" });
+    expect(row?.view.heading).toBe("Poche Voyage vers Compte courant");
+    expect(plain(row?.view.why)).toBe(
+      "Pour Billets de train, payé avec la poche · depuis le 1er déc.",
+    );
+    expect(row?.view.ignoredMessage).toBe(
+      "Virement ignoré. Billets de train compte dans novembre.",
+    );
+  });
+
+  it("the why's name: the expense's name, else its description, else its line, else only the age", () => {
+    const why = (name: string | null, description: string | null) =>
+      plain(
+        model(
+          local((b) => {
+            const tx = b.transactions.find(
+              (t) => t.id === ids.transactions.billetsDeTrain,
+            );
+            if (!tx) return;
+            tx.lineId = ids.lines.sorties;
+            tx.name = name;
+            tx.description = description;
+          }),
+        ).pending[0]?.view.why,
+      );
+    expect(why("Pizza", "Chez Luigi")).toBe(
+      "Pour Pizza, payé avec la poche · depuis le 1er déc.",
+    );
+    expect(why(null, "Chez Luigi")).toBe(
+      "Pour Chez Luigi, payé avec la poche · depuis le 1er déc.",
+    );
+    expect(why(null, null)).toBe(
+      "Pour Sorties, payé avec la poche · depuis le 1er déc.",
+    );
+    // The expense not on the phone (an older month): the age alone.
+    const gone = model(
+      local((b) => {
+        b.transactions = b.transactions.filter(
+          (t) => t.id !== ids.transactions.billetsDeTrain,
+        );
+      }),
+    ).pending[0];
+    expect(plain(gone?.view.why)).toBe("Depuis le 1er déc.");
+    expect(gone?.view.ignoredMessage).toBe(
+      "Virement ignoré. Hors plan compte dans novembre.",
+    );
+  });
+
+  it("a close's leftover into a pot (Phase 5 data): the account, then the pot", () => {
+    const m = model(
+      local((b) => {
+        b.pendingTransfers.push({
+          ...b.pendingTransfers[0],
+          id: tid(9002),
+          kind: "leftoverToPot",
+          fromAccountId: ids.accounts.compteCourant,
+          fromPotId: null,
+          toAccountId: ids.accounts.livretA,
+          toPotId: ids.pots.voyage,
+          amount: 12640,
+          sourceTransactionId: null,
+          sourceMonth: month("2026-11"),
+          createdAt: "2026-12-05T09:00:00.000Z",
+        } as BootstrapResponse["pendingTransfers"][number]);
+      }),
+    );
+    const row = m.pending.find((p) => p.pending.kind === "leftoverToPot");
+    expect(row?.avatar).toEqual({ kind: "account", icon: "account_balance" });
+    expect(row?.target).toMatchObject({ kind: "pot" });
+    expect(row?.view.heading).toBe("Compte courant vers Poche Voyage");
+    expect(plain(row?.view.why)).toBe(
+      "Reste de novembre, mis de côté à la clôture · depuis le 5 déc.",
+    );
   });
 
   it("_Comptes_: the four accounts with their meta and balance", () => {

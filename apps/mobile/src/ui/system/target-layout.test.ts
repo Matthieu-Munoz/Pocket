@@ -5,6 +5,8 @@ import {
   buttonHitBoxes,
   CHIP_CLOSE_WIDTH,
   chipHitBoxes,
+  MONTH_KEY,
+  monthKeysHitBoxes,
   segmentedHitBoxes,
   type TargetLayout,
 } from "./target-layout";
@@ -198,5 +200,44 @@ describe("button target (no hitSlop: a wrapper that hugs the button keeps it 48d
   it("is never narrower than 48dp (a short text button: OK)", () => {
     const short = buttonHitBoxes({ width: 30, hasBase: false });
     expect(short.box.width).toBe(size.touchTarget);
+  });
+});
+
+describe("month keys target (round 2 § Item 8: 44dp wide, 48dp with the slop, as layout)", () => {
+  const keys = monthKeysHitBoxes();
+  const screen = onScreen(keys);
+  const middle = ROW_TOP + MONTH_KEY.height / 2;
+  /** Screen x of each key's centre. */
+  const centre = (i: 0 | 1) =>
+    ROW_LEFT + i * (MONTH_KEY.width + MONTH_KEY.gap) + MONTH_KEY.width / 2;
+  /** How many dp wide the target of `id` is along the horizontal line at `middle`. */
+  const targetWidth = (id: string) => {
+    let columns = 0;
+    for (let x = 0; x < 360; x++)
+      if (hitTest(screen, x, middle) === id) columns++;
+    return columns;
+  };
+
+  it("draws two 44 × 38dp keys on a 3dp base, 6dp apart: a 94 × 41dp box", () => {
+    expect(MONTH_KEY).toEqual({ width: 44, height: 41, gap: 6 });
+    expect(keys.box.width).toBe(94);
+    expect(keys.box.height).toBe(41);
+  });
+
+  it("gives each key a 48dp tall target, 3.5dp past its box above and below", () => {
+    expect(targetHeight(screen, centre(0), "previous")).toBe(48);
+    expect(targetHeight(screen, centre(1), "next")).toBe(48);
+    expect(hitTest(screen, centre(0), ROW_TOP - 3)).toBe("previous");
+    expect(hitTest(screen, centre(1), ROW_TOP + MONTH_KEY.height + 3)).toBe(
+      "next",
+    );
+  });
+
+  it("gives each key a 48dp wide target that never reaches the other", () => {
+    expect(targetWidth("previous")).toBe(48);
+    expect(targetWidth("next")).toBe(48);
+    expect(
+      hitTest(screen, ROW_LEFT + MONTH_KEY.width + MONTH_KEY.gap / 2, middle),
+    ).toBeNull();
   });
 });

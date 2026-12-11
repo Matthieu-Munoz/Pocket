@@ -25,6 +25,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
 import { DayHeader } from "../activity/DayHeader";
+import { SwipeAction } from "../activity/SwipeRow";
 import { TransactionRow } from "../activity/TransactionRow";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
@@ -114,24 +115,44 @@ export function PotAvatar({
 }
 
 /** An account: a `secondaryContainer` circle with its type's icon (decorative). */
-export function AccountAvatar({ icon }: { icon: string }) {
+export function AccountAvatar({
+  icon,
+  box = size.avatar,
+}: {
+  icon: string;
+  box?: number;
+}) {
   const { colors } = useTheme();
   return (
     <View
       accessible={false}
       importantForAccessibility="no-hide-descendants"
-      style={[styles.circle, { backgroundColor: colors.secondaryContainer }]}
+      style={[
+        styles.circle,
+        { width: box, height: box, backgroundColor: colors.secondaryContainer },
+      ]}
     >
-      <Icon name={icon as SymbolName} color={colors.onSecondaryContainer} />
+      <Icon
+        name={icon as SymbolName}
+        size={box >= size.avatar ? size.icon : size.iconInline}
+        color={colors.onSecondaryContainer}
+      />
     </View>
   );
 }
 
-export function SourceAvatar({ look }: { look: AvatarLook }) {
+/** `box`: `size.avatarDense` for a pending row's source and destination. */
+export function SourceAvatar({
+  look,
+  box,
+}: {
+  look: AvatarLook;
+  box?: number;
+}) {
   return look.kind === "pot" ? (
-    <PotAvatar look={look} />
+    <PotAvatar look={look} box={box} />
   ) : (
-    <AccountAvatar icon={look.icon} />
+    <AccountAvatar icon={look.icon} box={box} />
   );
 }
 
@@ -141,23 +162,54 @@ export function SourceAvatar({ look }: { look: AvatarLook }) {
 export function SectionTitle({
   children,
   onLayout,
+  count,
 }: {
   children: ReactNode;
   onLayout?: (e: LayoutChangeEvent) => void;
+  /** A plain number at the title's end (_Virements à faire_), `bodySmall` `onSurfaceVariant`. */
+  count?: number;
 }) {
   const { colors } = useTheme();
+  if (count === undefined) {
+    return (
+      <Text
+        accessibilityRole="header"
+        onLayout={onLayout}
+        style={[
+          textStyle("titleMedium"),
+          styles.sectionTitle,
+          { color: colors.onSurface },
+        ]}
+      >
+        {children}
+      </Text>
+    );
+  }
   return (
-    <Text
+    <View
+      accessible
       accessibilityRole="header"
+      accessibilityLabel={
+        typeof children === "string" ? `${children}, ${count}` : undefined
+      }
       onLayout={onLayout}
-      style={[
-        textStyle("titleMedium"),
-        styles.sectionTitle,
-        { color: colors.onSurface },
-      ]}
+      style={[styles.sectionTitle, styles.sectionCount]}
     >
-      {children}
-    </Text>
+      <Text
+        style={[
+          textStyle("titleMedium"),
+          styles.grow,
+          { color: colors.onSurface },
+        ]}
+      >
+        {children}
+      </Text>
+      <Text
+        style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
+      >
+        {count}
+      </Text>
+    </View>
   );
 }
 
@@ -719,29 +771,32 @@ export function LoanRowItem({
 }
 
 /**
- * A _virement à faire_ (Pending transfer row): dashed outline and pencil
- * amount until _C’est fait_, which turns both solid and ink (`confirming`),
- * then the row collapses as it leaves the list.
+ * A _virement à faire_ (Pending transfer row; owner round 2, item 9): dashed
+ * outline and pencil amount until _C’est fait_, which turns both solid and
+ * ink (`confirming`), then the row collapses as it leaves the list. Line 1
+ * the source's avatar → the destination's and the amount (`amount.title`);
+ * line 2 the direction as title; line 3 why and since when; line 4 _Ignorer_
+ * (muted text button) and _C’est fait_ (tonal, `check`). A swipe to the left
+ * is _Ignorer_ too, on a neutral panel (Activity's `SwipeAction`); offline the
+ * swipe is off and _Ignorer_ says it needs the network (`onIgnore`).
  */
 export function PendingRow({
   item,
   confirming,
+  online = true,
   onDone,
+  onIgnore,
   onOpen,
 }: {
   item: PendingItem;
   confirming: boolean;
+  /** The dismiss is the online delete: offline, no swipe. */
+  online?: boolean;
   onDone: () => void;
+  onIgnore: () => void;
   onOpen: () => void;
 }) {
-  const theme = useTheme();
   const reduced = useReducedMotion();
-  const ripple = useRipple();
-  const { view } = item;
-  const muted = theme.colors.onSurfaceVariant;
-  const nameMin = useNameMin();
-  const footMin = useNameMin({ amount: false });
-  const [box, onLayout] = useBox();
   return (
     <Animated.View
       // Collapses as it leaves (the others move up on the standard spring);
@@ -750,92 +805,149 @@ export function PendingRow({
       layout={reduced ? undefined : LinearTransition.springify()}
       style={styles.pendingOuter}
     >
-      <Pressable
-        accessible
-        accessibilityRole="button"
-        accessibilityLabel={view.spoken}
-        accessibilityActions={[{ name: "done", label: view.doneLabel }]}
-        onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === "done") onDone();
+      <SwipeAction
+        onAction={onIgnore}
+        enabled={online && !confirming}
+        panel={{
+          tone: "neutral",
+          icon: "do_not_disturb_on",
+          label: item.view.ignoreLabel,
         }}
-        onPress={onOpen}
-        onLayout={onLayout}
-        {...ripple}
-        style={styles.pending}
       >
-        {box ? (
-          <Svg
-            width={box.width}
-            height={box.height}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          >
-            <Rect
-              x={DASH.width / 2}
-              y={DASH.width / 2}
-              width={box.width - DASH.width}
-              height={box.height - DASH.width}
-              rx={corner.medium}
-              fill="none"
-              stroke={theme.pocket.pencilLine}
-              strokeWidth={DASH.width}
-              strokeDasharray={confirming ? undefined : DASH.array}
-            />
-          </Svg>
-        ) : null}
-        <SourceAvatar look={item.avatar} />
-        <View style={styles.rowText}>
-          <View style={styles.split}>
-            <Text
-              style={[
-                textStyle("bodyLarge"),
-                styles.splitName,
-                nameMin,
-                { color: theme.colors.onSurface },
-              ]}
-            >
-              {view.title}
-            </Text>
-            <Text
-              style={[
-                amountTextStyle("body", confirming ? "real" : "planned"),
-                { color: confirming ? theme.pocket.ink : theme.pocket.pencil },
-              ]}
-            >
-              {view.amount}
-            </Text>
-          </View>
-          <Text
-            style={[textStyle("bodyMedium"), { color: theme.colors.onSurface }]}
-          >
-            {view.direction}
-          </Text>
-          <View style={[styles.split, styles.pendingFoot]}>
-            <Text
-              style={[
-                textStyle("bodySmall"),
-                styles.splitName,
-                footMin,
-                { color: muted },
-              ]}
-            >
-              {view.age}
-            </Text>
-            <Button
-              variant="text"
-              label={view.doneLabel}
-              disabled={confirming}
-              onPress={onDone}
-              style={styles.doneButton}
-            />
-          </View>
-        </View>
-      </Pressable>
+        {(remove) => (
+          <PendingCard
+            item={item}
+            confirming={confirming}
+            onDone={onDone}
+            // Online it leaves as the swipe does; offline the hook says why not.
+            onIgnore={online ? remove : onIgnore}
+            onOpen={onOpen}
+          />
+        )}
+      </SwipeAction>
     </Animated.View>
   );
 }
 
-function useBox(): [
+function PendingCard({
+  item,
+  confirming,
+  onDone,
+  onIgnore,
+  onOpen,
+}: {
+  item: PendingItem;
+  confirming: boolean;
+  onDone: () => void;
+  onIgnore: () => void;
+  onOpen: () => void;
+}) {
+  const theme = useTheme();
+  const ripple = useRipple();
+  const { view } = item;
+  const muted = theme.colors.onSurfaceVariant;
+  const [box, onLayout] = useBox();
+  return (
+    <Pressable
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={view.spoken}
+      accessibilityActions={[
+        { name: "done", label: view.doneLabel },
+        { name: "ignore", label: view.ignoreLabel },
+      ]}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === "done") onDone();
+        if (e.nativeEvent.actionName === "ignore") onIgnore();
+      }}
+      onPress={onOpen}
+      onLayout={onLayout}
+      {...ripple}
+      // The page's background, so the swipe's panel shows only beside it.
+      style={[styles.pending, { backgroundColor: theme.colors.surface }]}
+    >
+      <PendingOutline box={box} radius={corner.medium} solid={confirming} />
+      <View style={[styles.split, styles.pendingHead]}>
+        <View style={styles.pendingPath}>
+          <SourceAvatar look={item.avatar} box={size.avatarDense} />
+          <Icon name="arrow_forward" size={size.iconInline} color={muted} />
+          <SourceAvatar look={item.target} box={size.avatarDense} />
+        </View>
+        <Text
+          style={[
+            amountTextStyle("title", confirming ? "real" : "planned"),
+            styles.trailingAmount,
+            { color: confirming ? theme.pocket.ink : theme.pocket.pencil },
+          ]}
+        >
+          {view.amount}
+        </Text>
+      </View>
+      <Text style={[textStyle("bodyLarge"), { color: theme.colors.onSurface }]}>
+        {view.heading}
+      </Text>
+      <Text style={[textStyle("bodySmall"), { color: muted }]}>{view.why}</Text>
+      <View style={styles.pendingFoot}>
+        <Button
+          variant="text"
+          tone="muted"
+          label={view.ignoreLabel}
+          disabled={confirming}
+          onPress={onIgnore}
+        />
+        <Button
+          variant="tonal"
+          icon="check"
+          label={view.doneLabel}
+          disabled={confirming}
+          onPress={onDone}
+        />
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * A pending transfer's outline, drawn over its container once measured
+ * (`useBox`): 1.5dp dashed `pocket.pencilLine`, solid once _C’est fait_ is
+ * pressed. The row's (`corner.medium`) and Home's banner's (`corner.large`;
+ * owner round 2, item 9).
+ */
+export function PendingOutline({
+  box,
+  radius,
+  solid,
+}: {
+  box: { width: number; height: number } | null;
+  radius: number;
+  solid: boolean;
+}) {
+  const theme = useTheme();
+  if (!box) return null;
+  return (
+    <Svg
+      width={box.width}
+      height={box.height}
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+    >
+      <Rect
+        x={DASH.width / 2}
+        y={DASH.width / 2}
+        width={box.width - DASH.width}
+        height={box.height - DASH.width}
+        rx={radius}
+        fill="none"
+        stroke={theme.pocket.pencilLine}
+        strokeWidth={DASH.width}
+        strokeDasharray={solid ? undefined : DASH.array}
+      />
+    </Svg>
+  );
+}
+
+/** The container's measured size, for an outline drawn over it. */
+export function useBox(): [
   { width: number; height: number } | null,
   (e: LayoutChangeEvent) => void,
 ] {
@@ -940,6 +1052,11 @@ const styles = StyleSheet.create({
     paddingTop: space[6],
     paddingBottom: space[2],
   },
+  sectionCount: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: space[3],
+  },
   sectionButton: { alignItems: "flex-start", paddingStart: space[1] },
   track: {
     height: BAR,
@@ -988,17 +1105,24 @@ const styles = StyleSheet.create({
   pendingLine: { flexDirection: "row", alignItems: "center", gap: space[2] },
   pendingOuter: { paddingHorizontal: space[4] },
   pending: {
-    flexDirection: "row",
-    alignItems: "flex-start",
     paddingHorizontal: space[4],
     paddingVertical: space[3],
-    gap: space[4],
+    gap: space[1],
     borderRadius: corner.medium,
     overflow: "hidden",
   },
-  pendingFoot: { alignItems: "center" },
-  // Wrapped under the age, _C’est fait_ stays at the row's end.
-  doneButton: { marginStart: "auto", marginEnd: -space[3] },
+  pendingHead: { alignItems: "center" },
+  // The source's avatar → the destination's.
+  pendingPath: { flexDirection: "row", alignItems: "center", gap: space[1] },
+  // _Ignorer_ then _C’est fait_, at the row's end; they wrap at large sizes.
+  pendingFoot: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: space[2],
+    marginTop: space[1],
+  },
   fact: {
     flexDirection: "row",
     alignItems: "flex-start",

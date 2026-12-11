@@ -51,6 +51,7 @@ Validation is client-side first, using the same zod schemas from `packages/share
 **Android**
 
 - Forms pad themselves by the IME inset (`imePadding`) so the focused field and the primary action stay visible above the keyboard. The primary button of a sheet sits at the sheet's bottom and rides above the keyboard.
+- On a screen with a pinned action bar, the focused field scrolls to `space.4` above the bar **plus the line under it** (supporting text or error: `space.1` and one `bodySmall` line at the font scale), so _du mois_ under _Prélevé le_ is never cut by _Enregistrer_ (`fieldClearance`, `supportingRoom`; round 2, item 4).
 - Each single-line field sets its IME action: _Suivant_ moves to the next field; the last field uses _Terminé_, which closes the keyboard and **does not submit**. Submitting is always an explicit tap, so a stray keyboard tap can't save a half-typed form.
 - Field types set the right keyboard: amounts `decimal-pad`, day of month `number-pad`, names `sentences` capitalization, descriptions `sentences` with autocorrect on, tags `none` capitalization with autocorrect off.
 - The Add screen doesn't use the system keyboard for the amount: it uses the [Keypad](components/pocket-components.md#keypad). The system keyboard appears only when Description, Étiquettes or an expense's name (_Nom_) is focused, and the keypad slides away while it does.
@@ -289,7 +290,7 @@ No confirmation dialog. The row fades, then collapses ([Delete with undo](06-mot
 - Only end-to-start. Start-to-end does nothing: the left edge is the back gesture's territory, and one direction is easier to learn.
 - The row follows the finger; behind it, `surfaceContainerHighest` with the `delete` icon in `onSurfaceVariant` at the trailing edge. No red.
 - Threshold at 40% of the row's width: past it, the icon scales to 1.2 with `GESTURE_THRESHOLD_ACTIVATE`; back under, `GESTURE_THRESHOLD_DEACTIVATE`. Release past the threshold deletes; release before springs back.
-- Swipe is available in Activity, search results and account history. Not on Home (rows there summarise lines, not transactions) and not on due or pending rows (those have their own actions).
+- Swipe is available in Activity, search results and account history. Not on Home (rows there summarise lines, not transactions) and not on due rows (they have their own actions). Pending transfer rows take the same end-to-start swipe, to ignore rather than delete ([Ignoring a pending transfer](#ignoring-a-pending-transfer)).
 - Accessibility: every swipeable row exposes a custom action _Supprimer_, so TalkBack and switch users never need the gesture.
 
 **Deleting an automatic entry.** If the deleted transaction was logged by an automatic line, that occurrence doesn't get logged again silently. It comes back as _À valider_ on its line (still counting at the planned amount), so a wrongly logged rent can be re-entered with the right amount or skipped with _Pas ce mois-ci_.
@@ -616,7 +617,7 @@ Rules:
 
 ## Month navigation
 
-Uses the [Month switcher](components/pocket-components.md#month-switcher): the month heading (name and range; tap opens the month list, [Pickers](#pickers)) and the month capsule at the end of its row (`chevron_left`, `chevron_right`). The header says when, the dock says where ([bars spec](../superpowers/specs/2026-12-09-bars-design.md), D38).
+Uses the [Month switcher](components/pocket-components.md#month-switcher): the month heading (name and range; tap opens the month list, [Pickers](#pickers)) and the two month keys at the end of its row (`chevron_left`, `chevron_right`, each on a press base). The header says when, the dock says where ([bars spec](../superpowers/specs/2026-12-09-bars-design.md), D38).
 
 ### Where it appears
 
@@ -634,7 +635,7 @@ The selected month is **shared** between Activity, Plan and Rapports during a se
 
 ### Moving
 
-- The capsule's chevrons step one budget month. `SEGMENT_TICK` haptic; content slides with shared axis X in the direction of time ([06-motion-haptics.md](06-motion-haptics.md#transitions-between-screens)).
+- The month keys step one budget month. `SEGMENT_TICK` haptic; content slides with shared axis X in the direction of time ([06-motion-haptics.md](06-motion-haptics.md#transitions-between-screens)).
 - Tapping the month heading opens the month list to jump.
 - A horizontal swipe on the month heading itself (at least 40dp) steps the month: right is the previous month, left the next, with `SEGMENT_TICK`. There is no swipe on the content: Activity rows already swipe, and the edges belong to the back gesture.
 - At the ends of the range, the chevron is disabled.
@@ -659,7 +660,7 @@ When a line's amount is changed while a specific month is selected in Plan, Pock
 
 ### Accessibility
 
-The capsule announces _Mois précédent_ / _Mois suivant_ for the chevrons and the month heading _Décembre, du 5 décembre au 4 janvier, en cours. Choisir un mois._ (a future month says _à venir_; the sync segment joins the label when there is one). Changing month moves no focus; the region's new heading is announced politely.
+The month keys announce _Mois précédent_ / _Mois suivant_ and the month heading _Décembre, du 5 décembre au 4 janvier, en cours. Choisir un mois._ (a future month says _à venir_; the sync segment joins the label when there is one). Changing month moves no focus; the region's new heading is announced politely.
 
 ---
 
@@ -710,13 +711,13 @@ Principle 8: overspending is information, not an alarm. Uses [Line progress](com
 
 ### What it looks like
 
-| Situation                           | Visual                                                                                                                | Copy                                                                   |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Line over its monthly plan          | Progress bar full in the group accent up to the plan mark, then `pocket.over` stripes on `pocket.overTrack` beyond it | _20 € de plus que prévu_ (replaces the _sur 60 €_ text)                |
-| Weekly line over this week's amount | Same, on the weekly bar                                                                                               | _8 € de plus cette semaine_                                            |
-| Line exactly on plan                | Full bar, no stripes                                                                                                  | _Tout est dépensé_                                                     |
-| _Reste à dépenser_ at zero          | The highlighter fades out; figure in ink                                                                              | _Plus rien à dépenser jusqu’au 4 janvier._                             |
-| _Reste à dépenser_ negative         | No highlighter; figure in ink with `−`                                                                                | _48 € de plus que le plan ce mois-ci._ + _Prendre sur une autre ligne_ |
+| Situation                           | Visual                                                                                                                                                                                                            | Copy                                                                                |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Line over its monthly plan          | Progress bar full in the group accent up to a taller plan mark, then the overspend segment beyond it: the ink hatch (`pocket.over` on `pocket.overTrack`), taller than the bar; the tag `+20 €` before _sur 60 €_ | _20 € de plus que prévu_ under the bar, in ink at weight 600 after a hatch swatch   |
+| Weekly line over this week's amount | Same, on the weekly bar; the tag `+8 €` before _sur 35 €_                                                                                                                                                         | _8 € de plus cette semaine_                                                         |
+| Line exactly on plan                | Full bar, no hatch, no tag                                                                                                                                                                                        | _Tout est dépensé_                                                                  |
+| _Reste à dépenser_ at zero          | The highlighter fades out; figure in ink                                                                                                                                                                          | _Plus rien à dépenser jusqu’au 4 janvier._                                          |
+| _Reste à dépenser_ negative         | A hatched swipe (`pocket.onBrand` stripes and outline) replaces the yellow one; figure in `pocket.onBrand` with `−`                                                                                               | _48 € de plus que le plan ce mois-ci._ (weight 600) + _Prendre sur une autre ligne_ |
 
 Never: red, the `warning` icon, a dialog, a notification, a badge, a shake, the group color changing. The line's position in the list doesn't change either.
 
@@ -755,7 +756,7 @@ Edge cases:
 
 ### Accessibility
 
-Overspend is stated in the line's description (_Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu._), never conveyed by the stripes alone. Each source's spoken label says what it does (_ne change pas le reste à dépenser_ / _augmente le reste à dépenser_), and the button label carries the full action.
+Overspend is stated in the line's description (_Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu._), never conveyed by the hatch alone. Each source's spoken label says what it does (_ne change pas le reste à dépenser_ / _augmente le reste à dépenser_), and the button label carries the full action.
 
 ---
 
@@ -825,7 +826,7 @@ From Add with _Payé avec la poche…_ (see [Adding an expense](#paid-from-a-pot
 1. The expense is recorded on the paying account (the current account's balance goes down), marked as paid from the pot. The covered part doesn't count in _Reste à dépenser_.
 2. A **pending transfer** pot → paying account is created for the covered amount. It's planned money (not moved at the bank yet), so it's pencil and dashed.
 3. The pot tile shows its balance in ink, unchanged (the money is still in the savings account), and under it in pencil _180 € à reprendre de la poche Voyage_. What the pot can still cover is balance minus _à reprendre_.
-4. When the person has moved the money at the bank, they tap _C’est fait_ on the Pending transfer row. The transfer becomes real: the pot's balance goes down, the paying account's goes up, the row turns solid and leaves. Snackbar _Virement noté_ with _Annuler_.
+4. When the person has moved the money at the bank, they tap _C’est fait_ on the Pending transfer row. The transfer becomes real: the pot's balance goes down, the paying account's goes up, the row turns solid and leaves. Snackbar _Virement noté_ with _Annuler_. If they won't move it, _Ignorer_ drops it ([Ignoring a pending transfer](#ignoring-a-pending-transfer)).
 
 **Shortfall.** If the pot holds less than the expense, the pot covers what it has available and the rest counts as normal spending in the month. A 150 € expense paid with the provision: _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants comptent dans ce mois._ The pending transfer is for 116,68 €.
 
@@ -833,11 +834,28 @@ From Add with _Payé avec la poche…_ (see [Adding an expense](#paid-from-a-pot
 
 ### Where pending transfers live
 
-- **Comptes**: a section _Virements à faire_ at the top when there are any, one row per transfer: pot avatar, _De la poche Voyage vers Compte courant_ or the reverse, the amount in pencil, the date created, and _C’est fait_.
+- **Comptes**: a section _Virements à faire_ at the top when there are any, with their count, one row per transfer: the source and destination avatars with an arrow, the amount in pencil, the direction as the title (_Poche Voyage vers Compte courant_ or the reverse), why it exists and since when (_Pour Billets de train, payé avec la poche · depuis le 1er déc._), then _Ignorer_ and _C’est fait_ ([Pending transfer row](components/pocket-components.md#pending-transfer-row)).
+- **Home**: the pending-transfers banner; with one transfer it carries the row's two buttons, so it can be settled without leaving Home ([../screens/home.md](screens/home.md#banners)).
 - **The pot's detail**: its _à reprendre_ line, with the rows.
 - **Navigation**: a numeric badge on _Comptes_ while any are pending, on the dock's _Comptes_ tab, the rail and the web sidebar ([components/system-components.md#badges](components/system-components.md#badges)). No notification.
 
-A pending transfer can be edited (amount, if the person moved a different sum) or deleted (_Supprimer_ in its menu: the money stays in the pot, so the expense is no longer paid from it and counts in the month instead; the sheet says so). Deleting has undo.
+A pending transfer can be edited (amount, if the person moved a different sum), confirmed (_C’est fait_) or ignored.
+
+### Ignoring a pending transfer
+
+_Ignorer_ on the row (both apps), or on Android a swipe from the end edge towards the start, says the transfer won't be made. It is the pending transfer's delete (`DELETE /api/transfers/pending/[id]`, the same as _Supprimer_ in the transfer's detail), with its undo (the restore): nothing new on the server, no contract change. The delete it reuses needs the network on Android, so offline the swipe is off and _Ignorer_ shows _Disponible en ligne_, as _Supprimer_ does; a queued dismiss waits for a sync change. It uses the delete's own haptic; `CONFIRM` stays for _C’est fait_.
+
+Nothing moves: the money simply stays where it is. What that means depends on the kind, and the snackbar says it, with _Annuler_:
+
+| Kind            | What ignoring means                                                                                                                                             | Snackbar                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `potRepay`      | The money stays in the pot, so the expense is no longer paid from it and counts whole in its month (_Reste à dépenser_ goes down; the pot's _à reprendre_ goes) | _Virement ignoré. [dépense] compte dans [mois]._         |
+| `leftoverToPot` | The month's leftover stays on the account it was on. The closed month isn't reopened and its figures don't change                                               | _Virement ignoré. Les [montant] restent sur [compte]._   |
+| `coverFromPot`  | The pot keeps its money; the deficit stays on the account. The closed month isn't reopened and its figures don't change                                         | _Virement ignoré. La poche [poche] garde ses [montant]._ |
+
+For a close's transfer, the closed month's summary keeps the choice and adds, in `bodySmall` `onSurfaceVariant`: _Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant._ or _Couvert par la poche Voyage, virement ignoré : la poche a gardé son argent._ ([Closed month summary](screens/month-close.md#closed-month-summary)).
+
+The swipe follows [Swipe to delete](#deleting), with a neutral reveal: `surfaceContainerHigh` behind the row, `do_not_disturb_on` and _Ignorer_ in `onSurface`, same 40% threshold and haptics. Never red: ignoring is a choice, not a failure. The web has no swipe; the button is always there, and on Android the row's custom action _Ignorer_ means the gesture is never needed.
 
 ### Provision: a yearly bill paid from its pot
 
@@ -852,7 +870,7 @@ In Les mois à venir, the bill lowers the pot's projection in July, not July's m
 
 ### Accessibility
 
-A Pending transfer row reads _Virement à faire : 180 euros prévus, de la poche Voyage vers le compte courant. C’est fait._ The pot tile reads balance first, then _180 euros à reprendre_, then target progress.
+A Pending transfer row reads _Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Billets de train, depuis le 1er décembre._, with the custom actions _C’est fait_ and _Ignorer_ (Android) or two buttons (web). The pot tile reads balance first, then _180 euros à reprendre_, then target progress.
 
 ---
 

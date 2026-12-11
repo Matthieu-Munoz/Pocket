@@ -14,6 +14,7 @@ import {
   sheetChrome,
   sheetExpandsFor,
   sheetMaxHeight,
+  supportingRoom,
 } from "./keyboard";
 
 // A screen's scroll view: the focused field ends space.4 above the keyboard,
@@ -31,6 +32,25 @@ describe("fieldClearance", () => {
 
   it("never counts a bar shorter than the inset as negative", () => {
     expect(fieldClearance({ bar: 20, bottom: 48 })).toBe(space[4]);
+  });
+
+  // Round 2 item 4: _du mois_ under _Prélevé le_ was cut by the pinned
+  // Enregistrer. The keyboard-aware view sees only the input, so the room
+  // for the line under it (supporting text or error) is part of the offset.
+  it("keeps the line under the field above the bar too", () => {
+    expect(fieldClearance({ bar: 120, bottom: 48, below: 20 })).toBe(
+      space[4] + 72 + 20,
+    );
+  });
+});
+
+describe("supportingRoom", () => {
+  it("is space.1 and one bodySmall line", () => {
+    expect(supportingRoom(1)).toBe(space[1] + 16);
+  });
+
+  it("grows with the font scale", () => {
+    expect(supportingRoom(2)).toBe(space[1] + 32);
   });
 });
 

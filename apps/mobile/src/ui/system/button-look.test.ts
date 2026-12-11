@@ -101,6 +101,26 @@ describe("buttonLook on a brand surface (pocket-controls § On a brand surface)"
   });
 });
 
+describe("buttonLook muted (a pending row's _Ignorer_)", () => {
+  it("a text button in onSurfaceVariant, its state layer too", () => {
+    expect(buttonLook("text", light, false, "muted")).toEqual({
+      container: null,
+      content: light.colors.onSurfaceVariant,
+      border: null,
+      stateLayer: light.colors.onSurfaceVariant,
+    });
+  });
+
+  it("disabled as any text button; pills ignore it", () => {
+    expect(buttonLook("text", light, true, "muted")).toEqual(
+      buttonLook("text", light, true),
+    );
+    expect(buttonLook("tonal", light, false, "muted")).toEqual(
+      buttonLook("tonal", light, false),
+    );
+  });
+});
+
 describe("BUTTON_METRICS (pocket-controls § Buttons, Sizes: small)", () => {
   it("pads every variant space.4 at the start and end, with or without an icon", () => {
     expect(BUTTON_METRICS.paddingHorizontal).toBe(space[4]);

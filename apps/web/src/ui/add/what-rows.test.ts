@@ -143,15 +143,16 @@ describe("whatRows (add.md § Screen 2)", () => {
     expect(NONE_TITLE).toBe("Sans nom, hors plan");
   });
 
-  it("Courses: reste 13 € this week; Sorties over its plan: −20 € in pencil", () => {
+  it("Courses: reste 13 € this week; Sorties over its plan: the tag _20 € de plus_ (round 2, item 7)", () => {
     const rows = rowsOf(dataWith());
     expect(byTitle(rows, "Courses").trailing).toEqual({
       text: `reste 13${NBSP}€`,
       pencil: false,
     });
     expect(byTitle(rows, "Sorties").trailing).toEqual({
-      text: `−20${NBSP}€`,
-      pencil: true,
+      text: `20${NBSP}€ de plus`,
+      pencil: false,
+      over: true,
     });
     expect(byTitle(rows, "Sorties").spoken).toBe(
       "Sorties, 20 euros de dépassement, enregistrer",

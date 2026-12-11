@@ -30,6 +30,7 @@ import {
   type ScrollViewProps,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import {
@@ -55,7 +56,12 @@ import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { IconButton } from "./IconButton";
-import { fieldClearance, keyboardExtraSpace, revealOffset } from "./keyboard";
+import {
+  fieldClearance,
+  keyboardExtraSpace,
+  revealOffset,
+  supportingRoom,
+} from "./keyboard";
 import { PocketHost } from "./PocketHost";
 import {
   BAR_SPRING,
@@ -343,6 +349,7 @@ export function ScreenScrollView({
 }) {
   const screen = useContext(ScreenScrollContext);
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
   const focused = useIsFocused();
   const [dragged, setDragged] = useState(false);
   useEffect(() => {
@@ -389,7 +396,10 @@ export function ScreenScrollView({
     ...rest,
     ...indicator,
     ref: setRef as Ref<KeyboardAwareScrollViewRef>,
-    bottomOffset: fieldClearance(clearance),
+    bottomOffset: fieldClearance({
+      ...clearance,
+      below: supportingRoom(fontScale),
+    }),
     extraKeyboardSpace: keyboardExtraSpace(clearance),
     // Reanimated's worklet handler: its ScrollView (the one the keyboard
     // aware view renders) takes it as onScroll.

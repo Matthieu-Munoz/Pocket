@@ -1,0 +1,153 @@
+// Home's line row over its plan (round 2, item 7, option a): the `+20 €` tag
+// before _sur 60 €_ (`amount.small` weight 600 `pocket.over` on
+// `surfaceContainerHigh`), the sentence in ink weight 600 led by the hatch
+// swatch; the row's spoken label unchanged. Named apart from HomeRows.test
+// (quick-add adds one for `UnplannedRow`).
+import {
+  type Line,
+  type LineProgress,
+  lineProgressView,
+  type MonthKey,
+} from "@pocket/shared";
+import { corner } from "@pocket/tokens";
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { render } from "@/test/native-host";
+
+vi.mock("react-native", () =>
+  import("@/test/native-host").then((m) => m.reactNative),
+);
+vi.mock("react-native-reanimated", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    default: { View },
+    useAnimatedStyle: () => ({}),
+    useSharedValue: (value: unknown) => ({ value }),
+    withSpring: (value: unknown) => value,
+  };
+});
+vi.mock("react-native-svg", async () => {
+  const { View } = await import("@/test/native-host");
+  const part =
+    (svg: string) =>
+    ({ children, ...props }: { children?: ReactNode }) => (
+      <View {...props} svg={svg}>
+        {children}
+      </View>
+    );
+  return {
+    default: part("Svg"),
+    Circle: part("Circle"),
+    Defs: part("Defs"),
+    Pattern: part("Pattern"),
+    Rect: part("Rect"),
+  };
+});
+// Quick-add's unplanned rows use ActivityAvatar, which loads Expo.
+vi.mock("../activity/ActivityAvatar", () => ({ ActivityAvatar: () => null }));
+vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: () => null }));
+vi.mock("../system/Button", () => ({ Button: () => null }));
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => true,
+}));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
+const { LineRow } = await import("./HomeRows");
+const { themeFor } = await import("../theme-map");
+const light = themeFor("light");
+
+const NB = " ";
+const sorties = { id: "l-sorties", name: "Sorties" } as unknown as Line;
+const ctx = { kind: "current" as const, month: "2026-12" as MonthKey };
+const progress = (spent: number, planned: number) =>
+  ({
+    lineId: sorties.id,
+    planned,
+    spent,
+    carried: 0,
+    over: Math.max(0, spent - planned),
+    week: null,
+  }) as unknown as LineProgress;
+
+const row = (spent: number, planned: number) =>
+  render(
+    <LineRow
+      row={{
+        line: sorties,
+        group: null,
+        view: lineProgressView(progress(spent, planned), sorties, ctx),
+      }}
+      onPress={() => {}}
+      onMove={() => {}}
+    />,
+  );
+
+describe("LineRow over its plan (Sorties, 80 € of 60 €)", () => {
+  const tree = row(8000, 6000);
+
+  it("puts the tag before sur 60 €, on its line", () => {
+    const tag = tree.text(`+20${NB}€`);
+    const plan = tree.text(`sur 60${NB}€`);
+    const line = tree.commonParent(tag, plan);
+    const items = tree.nodes.filter((n) => n.parent === line.id);
+    expect(items.indexOf(tree.itemIn(line, tag))).toBeLessThan(
+      items.indexOf(tree.itemIn(line, plan)),
+    );
+  });
+
+  it("draws the tag in ink weight 600 on surfaceContainerHigh, corner.small, 1dp × 6dp", () => {
+    const tag = tree.text(`+20${NB}€`);
+    expect(tag.style).toMatchObject({
+      fontFamily: "PocketNum-SemiBold",
+      color: light.pocket.over,
+    });
+    expect(tree.parentOf(tag).style).toMatchObject({
+      backgroundColor: light.colors.surfaceContainerHigh,
+      borderRadius: corner.small,
+      paddingVertical: 1,
+      paddingHorizontal: 6,
+    });
+  });
+
+  it("leads the sentence with the swatch, in ink weight 600", () => {
+    const sentence = tree.text(`20${NB}€ de plus que prévu`);
+    expect(sentence.style).toMatchObject({
+      fontFamily: "PocketText-SemiBold",
+      color: light.pocket.over,
+    });
+    const line = tree.parentOf(sentence);
+    const swatch = tree.nodes.find(
+      (n) => n.parent === line.id && n.style.width === 12,
+    );
+    expect(swatch).toBeDefined();
+  });
+
+  it("keeps the spoken label as it was", () => {
+    const pressable = tree.nodes.find((n) => n.type === "Pressable");
+    expect(pressable?.props.accessibilityLabel).toBe(
+      "Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu.",
+    );
+  });
+});
+
+describe("LineRow at or under its plan", () => {
+  it("has no tag and a calm sentence", () => {
+    const tree = row(6000, 6000);
+    expect(tree.nodes.some((n) => n.text.startsWith("+"))).toBe(false);
+    expect(tree.text("Tout est dépensé").style).toMatchObject({
+      color: light.colors.onSurfaceVariant,
+    });
+  });
+});
+
+describe("LineRow with a zero plan and spending", () => {
+  it("puts +38 € before sur 0 €", () => {
+    const tree = row(3800, 0);
+    expect(tree.text(`+38${NB}€`)).toBeDefined();
+    expect(tree.text(`sur 0${NB}€`)).toBeDefined();
+  });
+});

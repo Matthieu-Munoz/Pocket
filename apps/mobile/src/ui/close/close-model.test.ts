@@ -316,7 +316,31 @@ describe("closeLinesView (step 2 and the summary)", () => {
       .flatMap((s) => s.rows)
       .find((r) => r.name === "Cadeaux");
     expect(plain(cadeaux?.difference)).toBe("12,50 € en moins sur décembre");
+    expect(plain(cadeaux?.overTag)).toBe("+12,50 €");
     expect(v.unplanned.count).toBe("1 dépense");
+  });
+
+  it("a line over its plan carries Home's `+20 €` tag after _prévu_ (round 2, item 7); the tag isn't spoken", () => {
+    const snapshot: MonthSnapshot = {
+      ...novClose().snapshot,
+      lines: novClose().snapshot.lines.map((l) =>
+        l.lineId === ids.lines.sorties ? { ...l, actual: 8000 } : l,
+      ),
+    };
+    const rows = closeLinesView(snapshot, {
+      lines: seed().lines,
+      groups: seed().groups,
+      firstMonth: false,
+    }).sections.flatMap((s) => s.rows);
+    const row = (name: string) => rows.find((r) => r.name === name);
+    expect(plain(row("Sorties")?.overTag)).toBe("+20 €");
+    expect(plain(row("Sorties")?.difference)).toBe("20 € de plus que prévu");
+    expect(row("Sorties")?.over).toBe(true);
+    expect(plain(row("Sorties")?.spoken)).not.toContain("+");
+    expect(plain(row("Électricité")?.overTag)).toBe("+3,20 €");
+    expect(row("Courses")?.overTag).toBeNull();
+    expect(row("Courses")?.over).toBe(false);
+    expect(row("Loyer")?.overTag).toBeNull();
   });
 });
 
@@ -489,6 +513,7 @@ describe("closedSummaryView", () => {
     carried: seed().carried,
     closes: seed().closes,
     pendingTransfers: seed().pendingTransfers,
+    accounts: seed().accounts,
     firstMonth: false,
   });
 
@@ -650,5 +675,68 @@ describe("closedSummaryView", () => {
     expect(plain(v.choice)).toBe(
       "La poche Voyage couvre 100 €, les 50 € restants sont gardés pour décembre.",
     );
+  });
+
+  // Owner round 2, item 9: a close's transfer ignored (its soft delete) keeps
+  // the choice and adds what it left; the figures don't change.
+  const ignoredAt = "2026-12-08T10:00:00.000Z";
+  /** Novembre's leftover transfer, never done, then ignored. */
+  function withIgnored(
+    over: (p: LocalData["pendingTransfers"][number]) => object = () => ({}),
+  ) {
+    const base = ctx();
+    return {
+      ...base,
+      pendingTransfers: base.pendingTransfers.map((p) =>
+        p.sourceMonth === NOV && p.kind === "leftoverToPot"
+          ? {
+              ...p,
+              doneAt: null,
+              transferTransactionId: null,
+              deletedAt: ignoredAt,
+              ...over(p),
+            }
+          : p,
+      ),
+    };
+  }
+
+  it("a leftover put in a pot, its transfer ignored: the choice stays, the note says the money stayed on the account", () => {
+    const v = closedSummaryView(novClose(), withIgnored());
+    expect(v.choice).toBe("Mis dans la poche Voyage");
+    expect(plain(v.ignored)).toBe(
+      "Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant.",
+    );
+    expect(plain(v.leftover)).toBe("126,40 €");
+    expect(plain(v.lateChange)).toBe("Modifié après clôture : −12 €");
+  });
+
+  it("a deficit covered by a pot, its transfer ignored: the pot kept its money", () => {
+    const c = novClose();
+    const close: MonthClose = {
+      ...c,
+      snapshot: { ...c.snapshot, leftover: -15000 },
+    };
+    const v = closedSummaryView(
+      close,
+      withIgnored((p) => ({
+        kind: "coverFromPot",
+        fromAccountId: p.toAccountId,
+        fromPotId: p.toPotId,
+        toAccountId: p.fromAccountId,
+        toPotId: null,
+        amount: 15000,
+      })),
+    );
+    expect(v.choice).toBe("Clôturé, couvert par la poche Voyage");
+    expect(plain(v.ignored)).toBe(
+      "Couvert par la poche Voyage, virement ignoré : la poche a gardé son argent.",
+    );
+  });
+
+  it("no note while the transfer waits or once it is done", () => {
+    expect(closedSummaryView(novClose(), ctx()).ignored).toBeNull();
+    const waiting = withIgnored(() => ({ deletedAt: null }));
+    expect(closedSummaryView(novClose(), waiting).ignored).toBeNull();
   });
 });

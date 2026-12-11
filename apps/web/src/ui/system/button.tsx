@@ -38,10 +38,13 @@ const DISABLED: Record<ButtonVariant, string> = {
  * state layer and focus ring in `pocket.onBrand` (pocket-controls § On a
  * brand surface). Pills ignore it: they never sit on the brand card.
  */
-export type ButtonTone = "default" | "onBrand";
+export type ButtonTone = "default" | "onBrand" | "muted";
 
 const ON_BRAND =
   "text-on-brand focus-visible:outline-on-brand disabled:text-on-brand/38";
+
+/** `muted`: a secondary text button in `onSurfaceVariant` (a pending row's _Ignorer_). */
+const MUTED = "text-on-surface-variant disabled:text-on-surface/38";
 
 export type ButtonProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
@@ -104,10 +107,14 @@ export function buttonClasses({
       : "h-button px-4 text-label-large",
     variant === "text" && tone === "onBrand"
       ? ON_BRAND
-      : cx(
-          destructive && variant === "text" ? "text-error" : VARIANTS[variant],
-          DISABLED[variant],
-        ),
+      : variant === "text" && tone === "muted" && !destructive
+        ? MUTED
+        : cx(
+            destructive && variant === "text"
+              ? "text-error"
+              : VARIANTS[variant],
+            DISABLED[variant],
+          ),
     // The press base carries the 48px touch target; the rest get their own.
     press || "touch-target",
     fullWidth && "w-full",

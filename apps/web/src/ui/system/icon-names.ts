@@ -55,7 +55,7 @@ export const ICON_NAMES = [
   "more_horiz",
   "close",
   "arrow_back",
-  "arrow_forward", // Add: the keypad's Suivant (quick add)
+  "arrow_forward", // Add: the keypad's Suivant (quick add); a pending transfer's source → destination
   "check",
   "backspace",
   "expand_more",

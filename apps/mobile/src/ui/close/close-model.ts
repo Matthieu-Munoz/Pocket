@@ -26,12 +26,14 @@ import {
   capitalize,
   closedOnText,
   closeFirstText,
+  closeLineOverTag,
   closePreview,
   formatDayMonth,
   formatMoney,
   type Group,
   type Id,
   type IsoDate,
+  ignoredCloseTransferText,
   type LeftoverChoice,
   type Line,
   type LineKind,
@@ -255,6 +257,13 @@ export type CloseLineView = {
   plannedAmount: string;
   /** _8,70 € de moins que prévu_, _Rien dépensé_, _30 € reportés sur décembre_. */
   difference: string;
+  /**
+   * Over its plan (round 2, item 7): Home's `+20 €` tag after _prévu_,
+   * not spoken (the difference says it); null when not over or income.
+   */
+  overTag: string | null;
+  /** The words say an overspend: ink (`pocket.over`), a tone step, never a color. */
+  over: boolean;
   /** A rollover carry: the `redo` icon before the words. */
   carry: boolean;
   /** Under _Toutes les lignes_ until expanded. */
@@ -359,6 +368,8 @@ export function closeLinesView(
             plannedAmount: formatMoney(r.planned),
             difference: diff.text,
             carry: diff.carry,
+            overTag: closeLineOverTag(r),
+            over: r.actual > r.planned,
             collapsed:
               kind !== "spending" && !line.rollover && r.actual === r.planned,
             spoken: `${line.name}, ${real}, ${spokenMoney(r.planned, { planned: true })}${said}.`,
@@ -558,6 +569,12 @@ export type ClosedSummaryView = {
   leftoverSpoken: string;
   /** _Mis dans la poche Voyage_, _Gardé pour décembre : 126,40 €_; null at 0. */
   choice: string | null;
+  /**
+   * Its own transfer ignored (round 2, item 9), under the choice: _Mis dans
+   * la poche Voyage, virement ignoré : l’argent est resté sur le compte
+   * courant._; null otherwise.
+   */
+  ignored: string | null;
   lines: CloseLinesView;
   /** _Rouvrir_, or _Rouvre d’abord décembre._ when a later month is closed. */
   reopen: { label: string; blockedBy: MonthKey | null };
@@ -645,6 +662,7 @@ export function closedSummaryView(
     carried: CarriedEntry[];
     closes: MonthClose[];
     pendingTransfers: PendingTransfer[];
+    accounts: { id: Id; name: string }[];
     firstMonth: boolean;
   },
 ): ClosedSummaryView {
@@ -665,6 +683,7 @@ export function closedSummaryView(
     leftover: formatMoney(snapshot.leftover, ALWAYS),
     leftoverSpoken: `Reste du mois ${withDe(monthOnly(month))} : ${spokenMoney(snapshot.leftover)}.`,
     choice: choiceText,
+    ignored: ignoredCloseTransferText(close, ctx.pendingTransfers, ctx),
     lines: closeLinesView(snapshot, ctx),
     reopen: {
       label: blockedBy ? reopenFirstText(blockedBy) : C.reopen,

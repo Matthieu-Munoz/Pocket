@@ -20,12 +20,12 @@ Not used: pie and donut charts (hard to compare, and a ring around the hero woul
 
 ### Pencil and ink in charts
 
-| Value                                      | Mark                                                                                                                        |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| Real (actual, closed months, logged)       | **Solid** fill in the series color                                                                                          |
-| Planned (plan, future months, projections) | **Pencil**: 1.5dp `pocket.pencilLine` outline + 45° hatch in `pocket.pencilHatch` (lines 1dp, spacing 4dp), no fill         |
-| Current month                              | Solid for the real part, pencil for the planned remainder stacked after it, so the bar reads "done so far + still expected" |
-| Overspend                                  | `pocket.over` stripes on `pocket.overTrack`, extending past a 2dp plan mark                                                 |
+| Value                                      | Mark                                                                                                                                                                             |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Real (actual, closed months, logged)       | **Solid** fill in the series color                                                                                                                                               |
+| Planned (plan, future months, projections) | **Pencil**: 1.5dp `pocket.pencilLine` outline + 45° hatch in `pocket.pencilHatch` (lines 1dp, spacing 4dp), no fill                                                              |
+| Current month                              | Solid for the real part, pencil for the planned remainder stacked after it, so the bar reads "done so far + still expected"                                                      |
+| Overspend                                  | The ink hatch: `pocket.over` (`onSurface`) lines 2dp wide every 5dp on `pocket.overTrack`, past a 2dp plan mark ([Line progress](components/pocket-components.md#line-progress)) |
 
 The hatch direction is always bottom-left to top-right. Planned values never use a lighter tint of the series color alone: a pale bar reads as "less", not "planned".
 
@@ -102,10 +102,10 @@ Cadeaux       ███░|                             90,00 €   prévu 120 �
 Hors plan     █████████████████                512,05 €
 ```
 
-The sketch is novembre 2026 at its close (Électricité came in 3,20 € over, so Logement shows a sliver of stripes past its tick).
+The sketch is novembre 2026 at its close (Électricité came in 3,20 € over, so Logement shows a sliver of hatch past its tick).
 
 - Sorted by real amount, descending. _Hors plan_ last regardless of amount.
-- Fill: group accent. The plan mark: 2dp tick in `onSurface` at the planned amount; unused plan shown as `pocket.overTrack`; overspend as stripes past the tick.
+- Fill: group accent. The plan mark: 2dp tick in `onSurface` at the planned amount; unused plan shown as `pocket.overTrack`; overspend as the ink hatch past the tick.
 - Real amount in ink (`amount.small`), planned in pencil.
 - Tap a row: Activity filtered to that group and month.
 
@@ -120,7 +120,7 @@ The sketch is novembre 2026 at its close (Électricité came in 3,20 € over, s
 
 - Every chart has a text summary right under it (one sentence) and a **Voir en tableau** text button that swaps the chart for a table with the same data (_Mois_, _Entrées_, _Dépenses_, _Épargné_; planned values marked _prévu_ in their own column).
 - Screen readers get the chart as a list of its values, not as an image: each bar is announced _Novembre : entrées 2580 euros, dépenses 2106 euros 43, épargné 455 euros 57_.
-- No information is carried by color alone: series are labelled, planned is hatched as well as grey, overspend has stripes and a sentence.
+- No information is carried by color alone: series are labelled, planned is hatched as well as grey, overspend has the ink hatch and a sentence.
 - Bars and marks meet 3:1 against the page (group accents are 3.6:1 on light, 8.6:1 on dark).
 
 ## Building charts

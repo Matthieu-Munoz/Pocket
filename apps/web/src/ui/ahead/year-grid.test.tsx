@@ -1,0 +1,65 @@
+// The year grid's over mark (owner round 2, item 7; pocket-components § Year
+// grid, Markers): a cell whose real is over its plan draws a 4px band of the
+// ink hatch under its figures and its real at weight 600; no colour of its
+// own, so it reads in greyscale. On the example world, novembre's Électricité
+// (71,20 € on 68 €) is over and Courses isn't.
+import {
+  type AheadYearResponse,
+  buildMonthInput,
+  type IsoDate,
+  type MonthKey,
+  yearGrid,
+  yearGridColumns,
+} from "@pocket/shared";
+import {
+  exampleWorld as W,
+  exampleIds as X,
+} from "@pocket/shared/fixtures/example-world";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { YearGrid } from "./year-grid";
+import { yearGridView } from "./year-grid-view";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {} }) }));
+
+const TODAY = W.today as IsoDate;
+const world = buildMonthInput(W, "2026-12" as MonthKey);
+const years: AheadYearResponse[] = [2026, 2027].map((year) => ({
+  year,
+  columns: yearGridColumns(world, year, TODAY),
+  rows: yearGrid(world, year, TODAY),
+}));
+const view = yearGridView(years, {
+  groups: world.groups,
+  lines: world.lines,
+  closes: world.closes,
+});
+const html = renderToStaticMarkup(<YearGrid view={view} />);
+
+/** The markup of a row's novembre cell (the 5th month column). */
+function novembreCell(rowLabel: string): string {
+  const row = html.split("<tr").find((tr) => tr.includes(`>${rowLabel}<`));
+  const cells = row?.split("<td").slice(1) ?? [];
+  return cells[4] ?? "";
+}
+
+describe("YearGrid: a cell over its plan", () => {
+  it("Électricité in novembre: the real at weight 600 and the hatch band under it, hidden from screen readers", () => {
+    const cell = novembreCell("Électricité");
+    expect(cell).toMatch(/font-semibold[^"]*"[^>]*>71/);
+    expect(cell).toMatch(
+      /<span aria-hidden="true" data-over-band="" class="[^"]*h-1[^"]*bg-over-track/,
+    );
+    expect(cell).toContain("repeating-linear-gradient(135deg");
+    expect(cell).toContain("de plus que prévu");
+  });
+
+  it("Courses in novembre, under its plan: no band, the real at its usual weight", () => {
+    const cell = novembreCell("Courses");
+    expect(cell).not.toContain("data-over-band");
+    expect(cell).not.toContain("font-semibold");
+    expect(
+      view.rows.find((r) => r.key === `line-${X.lines.courses}`),
+    ).toBeDefined();
+  });
+});

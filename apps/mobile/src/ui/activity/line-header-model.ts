@@ -12,6 +12,7 @@ import {
   type Line,
   lineMeta,
   lineProgress,
+  lineProgressView,
   type MonthInput,
   planFor,
   type Transaction,
@@ -36,6 +37,12 @@ export type LineHeaderModel = {
   schedule: string;
   /** The overspend to prefill _Prendre sur une autre ligne_; null when not over. */
   move: Cents | null;
+  /**
+   * Home's overspend sentence, repeated under the summary with its hatch
+   * swatch (round 2, item 7): _20 € de plus que prévu_, _8 € de plus cette
+   * semaine_; null when not over.
+   */
+  over: string | null;
 };
 
 const ALWAYS = { centsMode: "always" } as const;
@@ -84,6 +91,17 @@ export function lineHeaderModel(
     week && week.bar.spent > week.bar.planned
       ? week.bar.spent - week.bar.planned
       : progress.over;
+  // The row's words, as Home says them (a closed month words it the same).
+  const kind =
+    input.month === current
+      ? "current"
+      : input.month > current
+        ? "future"
+        : "pastOpen";
+  const sentence = lineProgressView(progress, line, {
+    kind,
+    month: input.month,
+  }).sentence;
   return {
     name: line.name,
     line,
@@ -96,6 +114,7 @@ export function lineHeaderModel(
     ),
     schedule,
     move: over > 0 ? over : null,
+    over: sentence?.tone === "over" ? sentence.text : null,
   };
 }
 

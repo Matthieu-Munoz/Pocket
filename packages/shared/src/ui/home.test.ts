@@ -155,7 +155,7 @@ describe("heroView (home.md § States, pocket-components § Hero amount)", () =>
     expect(v).toMatchObject({
       amount: -4800,
       text: `${MINUS}48,00${NB}€`,
-      look: "ink",
+      look: "over",
       summary: null,
       sentence: `48${NB}€ de plus que le plan ce mois-ci.`,
       button: "move",
@@ -225,6 +225,8 @@ describe("heroView (home.md § States, pocket-components § Hero amount)", () =>
       "Clôturé, couvert par la poche Provision assurance auto",
     );
     expect(v.text).toBe(`${MINUS}33,32${NB}€`);
+    // A closed month is settled: no overspend swipe.
+    expect(v.look).toBe("ink");
     expect(v.lateChange).toBeNull();
   });
 
@@ -258,6 +260,8 @@ describe("heroView (home.md § States, pocket-components § Hero amount)", () =>
 
   it("past month not closed, negative: the sentence names the month", () => {
     const v = hero({ kind: "pastOpen", month: NOV }, { leftToSpend: -4800 });
+    // The same hatched swipe as the current month's (round 2, item 7).
+    expect(v.look).toBe("over");
     expect(v.sentence).toBe(`48${NB}€ de plus que le plan en novembre.`);
     expect(v.button).toBeNull();
     expect(v.spoken).toBe(
@@ -401,6 +405,7 @@ describe("lineProgressView (Line row, Line progress)", () => {
       weekLabel: null,
       monthLine: null,
       sentence: { text: `20${NB}€ de plus que prévu`, tone: "over" },
+      overTag: `+20${NB}€`,
       move: 2000,
       bar: { spent: 8000, planned: 6000, carried: 0 },
     });
@@ -412,6 +417,7 @@ describe("lineProgressView (Line row, Line progress)", () => {
   it("under plan: no sentence, the room spoken", () => {
     const v = lineProgressView(progressOf(L.carburant), line(L.carburant), ctx);
     expect(v.sentence).toBeNull();
+    expect(v.overTag).toBeNull();
     expect(v.move).toBeNull();
     expect(v.spoken).toBe(
       "Carburant, 50 euros dépensés sur 80 prévus, reste 30 euros.",
@@ -460,6 +466,7 @@ describe("lineProgressView (Line row, Line progress)", () => {
     const p: LineProgress = { ...progressOf(L.sorties), spent: 6000, over: 0 };
     const v = lineProgressView(p, line(L.sorties), ctx);
     expect(v.sentence).toEqual({ text: "Tout est dépensé", tone: "calm" });
+    expect(v.overTag).toBeNull();
     expect(v.move).toBeNull();
     expect(v.spoken).toBe(
       "Sorties, 60 euros dépensés sur 60 prévus, tout est dépensé.",
@@ -478,6 +485,9 @@ describe("lineProgressView (Line row, Line progress)", () => {
       text: `8${NB}€ de plus cette semaine`,
       tone: "over",
     });
+    // The tag says the week's overspend, before the week's _sur 35 €_.
+    expect(v.overTag).toBe(`+8${NB}€`);
+    expect(v.plan).toBe(`sur 35${NB}€`);
     expect(v.move).toBe(800);
     expect(v.spoken).toBe(
       "Courses, cette semaine 43 euros dépensés sur 35 prévus, 8 euros de plus cette semaine. Ce mois-ci 85 euros 30 sur 155 prévus.",
@@ -495,12 +505,15 @@ describe("lineProgressView (Line row, Line progress)", () => {
       tone: "calm",
     });
     expect(empty.spoken).toBe("Coiffeur, rien de prévu ce mois-ci.");
+    expect(empty.overTag).toBeNull();
     const spent = lineProgressView(
       { ...p, spent: 3800, over: 3800 },
       line(L.coiffeur),
       ctx,
     );
     expect(spent.sentence?.text).toBe(`38${NB}€ de plus que prévu`);
+    expect(spent.overTag).toBe(`+38${NB}€`);
+    expect(spent.plan).toBe(`sur 0${NB}€`);
     expect(spent.move).toBe(3800);
   });
 
@@ -712,7 +725,8 @@ describe("bannerFor (home.md § Banners)", () => {
   // cases themselves are in accounts.test.ts).
   const voyage = W.pendingTransfers.filter((p) => p.doneAt === null);
 
-  it("pending transfers: one pot payment names its pot", () => {
+  it("pending transfers: one pot payment names its pot and is settled on the banner", () => {
+    const [one] = voyage;
     expect(bannerFor({ ...none, pendingTransfers: voyage, pots })).toEqual({
       kind: "pendingTransfers",
       icon: "pending",
@@ -720,7 +734,73 @@ describe("bannerFor (home.md § Banners)", () => {
       supporting: null,
       action: "Voir",
       actionLabel: "Voir",
+      pending: {
+        one,
+        total: null,
+        spoken: `180${NB}€ à reprendre de la poche Voyage`,
+      },
     });
+  });
+
+  // Owner round 2, item 9 (home.md § The pending-transfers banner).
+  const [repay] = voyage;
+  if (!repay) throw new Error("no pot payment in the example world");
+  const leftover = {
+    ...repay,
+    id: "pt-leftover" as Id,
+    kind: "leftoverToPot" as const,
+    fromAccountId: repay.toAccountId,
+    fromPotId: null,
+    toAccountId: repay.fromAccountId,
+    toPotId: repay.fromPotId,
+    amount: 12640,
+    sourceTransactionId: null,
+  };
+  const cover = {
+    ...repay,
+    id: "pt-cover" as Id,
+    kind: "coverFromPot" as const,
+    amount: 5000,
+    sourceTransactionId: null,
+  };
+
+  it("one leftover sent to a pot: _126,40 € à mettre dans la poche Voyage_", () => {
+    const banner = bannerFor({ ...none, pendingTransfers: [leftover], pots });
+    expect(banner?.headline).toBe(`126,40${NB}€ à mettre dans la poche Voyage`);
+    expect(banner?.pending?.one).toBe(leftover);
+  });
+
+  it("one pot covering a month takes money back from it", () => {
+    const banner = bannerFor({ ...none, pendingTransfers: [cover], pots });
+    expect(banner?.headline).toBe(`50${NB}€ à reprendre de la poche Voyage`);
+    expect(banner?.pending?.one).toBe(cover);
+  });
+
+  it("two or more: counted, with their total in pencil, and Voir", () => {
+    expect(
+      bannerFor({ ...none, pendingTransfers: [repay, leftover], pots }),
+    ).toEqual({
+      kind: "pendingTransfers",
+      icon: "pending",
+      headline: "2 virements à faire",
+      supporting: null,
+      action: "Voir",
+      actionLabel: "Voir",
+      pending: {
+        one: null,
+        total: { cents: 30640, text: `306,40${NB}€` },
+        spoken: "2 virements à faire, 306 euros 40 prévus",
+      },
+    });
+  });
+
+  it("done or deleted transfers don't count", () => {
+    const done = { ...leftover, doneAt: "2026-12-07T18:00:00.000Z" };
+    const deleted = { ...cover, deletedAt: "2026-12-07T18:00:00.000Z" };
+    expect(
+      bannerFor({ ...none, pendingTransfers: [repay, done, deleted], pots })
+        ?.pending?.one,
+    ).toBe(repay);
   });
 
   it("follows the priority: sync, month to close, check-in, transfers", () => {

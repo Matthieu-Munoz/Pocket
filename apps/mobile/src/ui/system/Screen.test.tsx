@@ -8,6 +8,7 @@ import { space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
+import { supportingRoom } from "./keyboard";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -94,8 +95,9 @@ describe("ScreenScrollView", () => {
     expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
     expect(scroll.props.onScroll).toBe(scrollHandler.handler);
     expect(scroll.props.scrollEventThrottle).toBe(16);
-    // No pinned bar measured yet: the field ends space.4 above the keyboard.
-    expect(scroll.props.bottomOffset).toBe(space[4]);
+    // No pinned bar measured yet: the field and the line under it (font
+    // scale 1 here) end space.4 above the keyboard.
+    expect(scroll.props.bottomOffset).toBe(space[4] + supportingRoom(1));
     // The field is inside it.
     const label = tree.text("Nom");
     expect(tree.commonParent(label, scroll)).toBeDefined();

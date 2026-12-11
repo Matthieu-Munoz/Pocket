@@ -141,20 +141,21 @@ Pocket-specific semantic tokens, each mapped onto a role (or an _Encre_ tone) so
 | `pocket.highlight`                                 | `#FFE255`             | `#534600`             | `tertiaryContainer`                                          | The highlighter on the page: the current month and today, search matches, auto-logged rows, setup's current step. Text on it uses `pocket.onHighlight`.                           |
 | `pocket.onHighlight`                               | `#1A1B24`             | `#FFE255`             | `onSurface` (light) / `onTertiaryContainer` (dark)           | 13.3:1 light, 7.2:1 dark.                                                                                                                                                         |
 | `pocket.action`                                    | `#3A47E7`             | `#BEC2FF`             | `primary`                                                    | Interactive: buttons, links, selected states, focus rings.                                                                                                                        |
-| `pocket.over`                                      | `#444654`             | `#C5C5D6`             | `onSurfaceVariant`                                           | Overspend stripes and text. Neutral on purpose.                                                                                                                                   |
-| `pocket.overTrack`                                 | `#E2E1EE`             | `#252746`             | `surfaceContainerHigh`                                       | Background behind the overspend stripes.                                                                                                                                          |
+| `pocket.over`                                      | `#1A1B24`             | `#E2E1EE`             | `onSurface`                                                  | Overspend: the hatch past the plan mark, the `+20 €` tag's text and the overspend sentence. Ink, and still neutral on purpose: no red, no warm accent (D39).                      |
+| `pocket.overTrack`                                 | `#E2E1EE`             | `#252746`             | `surfaceContainerHigh`                                       | Background behind the overspend hatch.                                                                                                                                            |
 | `pocket.divider`                                   | `#C5C5D6`             | `#444654`             | `outlineVariant`                                             | Hairlines between list sections (1dp, or 1px on web).                                                                                                                             |
 | `pocket.object`                                    | `#FFFFFF`             | `#1A1D3B`             | `surfaceContainerLowest` (light) / `surfaceContainer` (dark) | The white object surface: pot tiles, the plan summary, web form dialogs, the year grid's sticky column. High contrast maps the same way (D33).                                    |
 | `pocket.unplannedContainer` / `pocket.onUnplanned` | `#F4F2FF` / `#444654` | `#0D102E` / `#C5C5D6` | `surface` / `onSurfaceVariant`                               | The neutral avatar of unplanned expenses (no group): `surface` inside the 1.5dp dashed `pocket.pencilLine` ring, in all four modes ([Avatars](07-iconography.md#avatars)).        |
 | `pocket.brand`                                     | `#3A47E7`             | `#1A27D0`             | `primary` (light) / `primaryContainer` (dark)                | The brand surface ([below](#brand-surfaces)). Never a pill, never on a press base.                                                                                                |
 | `pocket.onBrand`                                   | `#FFFFFF`             | `#E0E0FF`             | `onPrimary` / `onPrimaryContainer`                           | Text, icons and ink amounts on a brand surface. 6.5:1 light, 7.2:1 dark.                                                                                                          |
 | `pocket.brandPencil`                               | `#E0E0FF`             | `#BEC2FF`             | `primaryFixed` / `primaryFixedDim`                           | Secondary text and pencil amounts on a brand surface (still slanted). 5.0:1 light, 5.5:1 dark.                                                                                    |
-| `pocket.field`                                     | `#FFFFFF`             | `#1A1D3B`             | `surfaceContainerLowest` / `surfaceContainer`                | Fill of text fields, selects, search, unselected chips, secondary buttons and keypad keys.                                                                                        |
+| `pocket.field`                                     | `#FFFFFF`             | `#1A1D3B`             | `surfaceContainerLowest` / `surfaceContainer`                | Fill of text fields, selects, search, unselected chips, secondary buttons, keypad keys and the month keys.                                                                        |
+| `pocket.fieldRaised`                               | `#FFFFFF`             | `#252746`             | `surfaceContainerLowest` / `surfaceContainerHigh`            | A month key's face once content scrolls under its header (the bar turns `surfaceContainer`, which is `pocket.field` in dark): one step above the bar. Round 2.                    |
 | `pocket.fieldBorder`                               | `#757685`             | `#8F909F`             | `outline`                                                    | Resting field border, 1.5dp. 4.5:1 against the field and 4.1:1 against the page in light (5.2:1 and 5.9:1 dark): above WCAG 1.4.11's 3:1 on both sides.                           |
 | `pocket.focusHalo`                                 | `#E0E0FF`             | `#1A27D0`             | `primaryContainer`                                           | The soft 4dp ring outside a focused field's 2dp `primary` border. Decorative: the border carries the 3:1. A field that is focused and in error takes `errorContainer` instead.    |
 | `pocket.pressBasePrimary`                          | `#000BA6`             | `#7A85FF`             | _Encre_ T20 (light) / T60 (dark)                             | The solid base under primary buttons, the keypad's save key and the Add button.                                                                                                   |
 | `pocket.pressBaseSecondary`                        | `#3A47E7`             | `#BEC2FF`             | `primary`                                                    | The solid base under secondary buttons.                                                                                                                                           |
-| `pocket.pressBaseKey`                              | `#757685`             | `#080B29`             | `outline` (light) / `surfaceContainerLowest` (dark)          | The solid base under keypad keys.                                                                                                                                                 |
+| `pocket.pressBaseKey`                              | `#757685`             | `#080B29`             | `outline` (light) / `surfaceContainerLowest` (dark)          | The solid base under keypad keys and the month keys.                                                                                                                              |
 | `pocket.heroSwipe` / `pocket.onHeroSwipe`          | `#FFE255` / `#211B00` | `#FFE255` / `#211B00` | `tertiaryFixed` / `onTertiaryFixed`                          | The hero's full swipe and its ink digits: the same yellow in light and dark (fixed roles), 13.3:1 ([Hero amount](components/pocket-components.md#hero-amount)).                   |
 | `pocket.navIndicator` / `pocket.onNavIndicator`    | `#FFE255` / `#534600` | `#534600` / `#FFE255` | `tertiaryContainer` / `onTertiaryContainer`                  | The active navigation item's pill (bar, rail, web sidebar) and its icon. 7.2:1 in both modes. In dark it is the deep olive-gold of the dark highlighter, like `pocket.highlight`. |
 
@@ -198,7 +199,7 @@ The highlighter marks **attention** or **now**, never status, never a button (D2
 
 Only one swipe draws in per screen arrival; the active navigation pill and a highlighted month are states, not swipes. Inside a native date picker the theme's roles decide: Pocket doesn't paint the highlighter inside it ([components/system-components.md](components/system-components.md#date-and-time-pickers)).
 
-When _Reste à dépenser_ is zero or below, the hero swipe goes away and the figure is shown in `pocket.onBrand` on the blue card with the overspend sentence. Removing the highlight is the signal; no red appears.
+When _Reste à dépenser_ is zero, the hero swipe goes away and the figure is shown in `pocket.onBrand` on the blue card. Below zero, the yellow swipe is replaced by a hatched one of the same shape and tilt, drawn in `pocket.onBrand` on the blue (stripes at 38% with a 55% outline), with the figure and the overspend sentence in `pocket.onBrand` ([Hero amount](components/pocket-components.md#hero-amount)). Losing the yellow and gaining the hatch is the signal; no red appears.
 
 ## Group colors
 
@@ -240,13 +241,13 @@ Rules:
 
 Full rules in [08-data-viz.md](08-data-viz.md). Color summary:
 
-| Series                | Fill                                        | Planned version                                          |
-| --------------------- | ------------------------------------------- | -------------------------------------------------------- |
-| Income (_Entrées_)    | `primary`                                   | Outline `pocket.pencilLine` + hatch `pocket.pencilHatch` |
-| Spending (_Dépenses_) | `secondary`                                 | same pencil treatment                                    |
-| Saved (_Épargné_)     | Mimosa accent                               | same pencil treatment                                    |
-| By group              | that group's accent                         | same pencil treatment                                    |
-| Overspend             | stripes `pocket.over` on `pocket.overTrack` | n/a                                                      |
+| Series                | Fill                                      | Planned version                                          |
+| --------------------- | ----------------------------------------- | -------------------------------------------------------- |
+| Income (_Entrées_)    | `primary`                                 | Outline `pocket.pencilLine` + hatch `pocket.pencilHatch` |
+| Spending (_Dépenses_) | `secondary`                               | same pencil treatment                                    |
+| Saved (_Épargné_)     | Mimosa accent                             | same pencil treatment                                    |
+| By group              | that group's accent                       | same pencil treatment                                    |
+| Overspend             | hatch `pocket.over` on `pocket.overTrack` | n/a                                                      |
 
 ## Interaction states
 
@@ -279,7 +280,7 @@ Material 3 state layers: a translucent overlay of the content color on top of th
 - Blue is Pocket's color and means "you can act". A large non-pill blue area is a brand surface (one per screen); anything else blue must be tappable.
 - Yellow means "look here" or "this is now". If a yellow thing means neither, remove it.
 - Red appears only in a form field error, a failed sync, or a destructive confirmation's text button. Never on an amount.
-- Never convey something with color alone: planned also slants, overspend also has stripes and a sentence, selected also has a check or a filled icon.
+- Never convey something with color alone: planned also slants, overspend also has the hatch, the taller plan mark, the `+20 €` tag and a sentence, selected also has a check or a filled icon.
 - In dark high contrast `error` (`#FFEBEC`) and `primary` (`#F0EEFF`) are both near-white. That's acceptable because an error never relies on color: it always carries the `error` icon and a message in words ([10-accessibility.md](10-accessibility.md)).
 
 ## Regenerating

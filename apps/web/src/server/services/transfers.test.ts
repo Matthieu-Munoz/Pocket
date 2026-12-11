@@ -10,6 +10,7 @@ import {
   formatMoney,
   type Id,
   type IsoDate,
+  ignoredCloseTransferText,
   NBSP,
   newId,
   potCovered,
@@ -22,6 +23,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ServiceError } from "@/server/api";
 import { listAccounts } from "./accounts";
 import { insertBaselineWorld } from "./baseline.fixture";
+import { getBootstrap } from "./bootstrap";
 import { listPots } from "./pots";
 import { runSync } from "./sync";
 import {
@@ -32,6 +34,7 @@ import {
   upsertTransaction,
 } from "./transactions";
 import {
+  allPendingTransfers,
   deletePendingTransfer,
   listPendingTransfers,
   markTransferDone,
@@ -335,6 +338,40 @@ describe("deleting and restoring a pending transfer", () => {
     await restorePendingTransfer(t.db, billets);
     const restored = await restorePendingTransfer(t.db, billets);
     expect(restored.pendingTransfer.deletedAt).toBeNull();
+  });
+
+  it("a close's leftover transfer ignored: kept with its deletedAt for both apps' summary, the month still closed and its snapshot as closed (round 2, item 9)", async () => {
+    // Novembre's leftover transfer, undone first (the seed has it done).
+    await deleteTransaction(t.db, T.virementResteNovembre);
+    const before = await getBootstrap(t.db, { today, now: new Date() });
+    const closeBefore = before.closes.find((c) => c.month === "2026-11");
+    await deletePendingTransfer(t.db, PT.resteNovembre);
+
+    // The phone's cache (bootstrap) and the web's close page (every stored
+    // transfer) both still hold it, deleted: no new field, no new route.
+    const after = await getBootstrap(t.db, { today, now: new Date() });
+    const kept = after.pendingTransfers.find((p) => p.id === PT.resteNovembre);
+    expect(kept?.deletedAt).not.toBeNull();
+    expect(kept?.doneAt).toBeNull();
+    const all = await allPendingTransfers(t.db);
+    expect(
+      all.find((p) => p.id === PT.resteNovembre)?.deletedAt,
+    ).not.toBeNull();
+    // Not reopened; its figures unchanged.
+    const close = after.closes.find((c) => c.month === "2026-11");
+    expect(close?.reopenedAt).toBeNull();
+    expect(close?.snapshot).toEqual(closeBefore?.snapshot);
+    if (!close) throw new Error("no novembre close");
+    expect(ignoredCloseTransferText(close, after.pendingTransfers, after)).toBe(
+      `Mis dans la poche Voyage, virement ignoré${NBSP}: l’argent est resté sur le compte courant.`,
+    );
+
+    // _Annuler_ restores it: no note any more.
+    await restorePendingTransfer(t.db, PT.resteNovembre);
+    const restored = await getBootstrap(t.db, { today, now: new Date() });
+    expect(
+      ignoredCloseTransferText(close, restored.pendingTransfers, restored),
+    ).toBeNull();
   });
 
   it("a done row can't be deleted: 409", async () => {

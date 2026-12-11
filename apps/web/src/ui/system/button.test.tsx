@@ -56,6 +56,18 @@ describe("buttonClasses", () => {
     expect(c).not.toContain("disabled:text-on-surface/38");
   });
 
+  it("a muted text button: `onSurfaceVariant` (a pending row's _Ignorer_)", () => {
+    const c = classes(buttonClasses({ variant: "text", tone: "muted" }));
+    expect(c).toContain("text-on-surface-variant");
+    expect(c).not.toContain("text-primary");
+    expect(c).toContain("disabled:text-on-surface/38");
+    expect(c).toContain("touch-target");
+    // Pills ignore it.
+    expect(
+      classes(buttonClasses({ variant: "tonal", tone: "muted" })),
+    ).toContain("text-on-primary-container");
+  });
+
   it("ignores the on-brand tone on pills: a pill never goes on the brand card", () => {
     const c = classes(buttonClasses({ variant: "primary", tone: "onBrand" }));
     expect(c).toContain("bg-primary");

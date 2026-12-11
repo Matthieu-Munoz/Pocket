@@ -100,6 +100,8 @@ When opened from a Home line row, the list is filtered to that line and gets a h
 │  ...                                     │
 ```
 
+When the line is over its plan (or a weekly line over its week), its bar carries the overspend segment and the header repeats Home's sentence under it: _20 € de plus que prévu_ (_8 € de plus cette semaine_), `bodyMedium` at weight 600 in `pocket.over`, led by the 12dp hatch swatch ([Line row](../components/pocket-components.md#line-row)). No color changes.
+
 The overflow menu has _Modifier la ligne_, _Changer pour ce mois seulement_ and, when over plan, _Prendre sur une autre ligne_. Back returns to Home.
 
 ## Search and filters

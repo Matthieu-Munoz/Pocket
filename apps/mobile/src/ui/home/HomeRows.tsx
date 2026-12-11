@@ -3,7 +3,8 @@
 // Each row is one focus stop speaking the home-shared sentence; its action
 // (_Prendre sur une autre ligne_, _Valider_) is its own target and a
 // TalkBack custom action. Real figures are ink, planned ones pencil; no
-// colour change when over (the stripes and the sentence say it).
+// colour change when over: the hatch, the plan mark, the `+20 €` tag and
+// the sentence say it (round 2, item 7).
 import { type Group, HOME_COPY, type UnplannedView } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
@@ -18,6 +19,7 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import type { HomeLineRow, HomeUpcomingRow } from "./home-model";
 import { LineBar } from "./LineBar";
+import { OverSentence, OverTag } from "./Overspend";
 
 /** The row's ripple and press. */
 function useRowPress() {
@@ -141,6 +143,11 @@ export function LineRow({
             {trailing}
             {view.plan ? (
               <View style={styles.planRow}>
+                {view.overTag ? (
+                  // `+20 €` before _sur 60 €_ (round 2, item 7): not spoken
+                  // on its own, the row's label says it.
+                  <OverTag text={view.overTag} />
+                ) : null}
                 <Text
                   numberOfLines={1}
                   style={[
@@ -180,16 +187,10 @@ export function LineRow({
             {view.carriedNote}
           </Text>
         ) : null}
-        {view.sentence ? (
-          <Text
-            style={[
-              textStyle("bodyMedium"),
-              {
-                color:
-                  view.sentence.tone === "over" ? theme.pocket.over : muted,
-              },
-            ]}
-          >
+        {view.sentence?.tone === "over" ? (
+          <OverSentence text={view.sentence.text} />
+        ) : view.sentence ? (
+          <Text style={[textStyle("bodyMedium"), { color: muted }]}>
             {view.sentence.text}
           </Text>
         ) : null}

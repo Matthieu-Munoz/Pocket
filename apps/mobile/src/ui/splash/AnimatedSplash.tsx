@@ -7,9 +7,8 @@
 // while the app isn't ready, settles to the closed mark within 200 ms, and
 // leaves: it shrinks into the next screen's brand surface (target.tsx) or
 // cross-fades out. Reduced motion: the open pocket, still, then the
-// cross-fade. No haptics.
+// cross-fade. No haptics. The exit's geometry and springs: exit.ts.
 import { SPLASH_MARK } from "@pocket/shared";
-import { motion } from "@pocket/tokens";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, useColorScheme, useWindowDimensions } from "react-native";
@@ -25,6 +24,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
+import { exitFrame, FADE, SHRINK } from "./exit";
 import { barPath, SPLASH_COLORS } from "./geometry";
 import { useSplashTargets } from "./target";
 import {
@@ -49,16 +49,6 @@ const SVG_DP = (VIEW_SIZE as number) * DP_PER_UNIT;
 const TARGET_WAIT_MS = 500;
 /** A stalled UI thread slows the loop rather than making it jump. */
 const MAX_STEP_MS = 34;
-
-/** A spring token as Reanimated's stiffness and damping (mass 1). */
-function spring(token: { stiffness: number; dampingRatio: number }) {
-  return {
-    stiffness: token.stiffness,
-    damping: token.dampingRatio * 2 * Math.sqrt(token.stiffness),
-  };
-}
-const SHRINK = spring(motion.expressive.spatialDefault);
-const FADE = spring(motion.standard.effectsDefault);
 
 type Rect = { x: number; y: number; width: number; height: number };
 
@@ -130,12 +120,17 @@ export function AnimatedSplash({
   const progress = useSharedValue(0);
   const fade = useSharedValue(1);
   const [to, setTo] = useState<(Rect & { color: string }) | null>(null);
+  // The parent passes a new onDone on each render: the exit must not start
+  // again because of it (round 2 item 11).
+  const done = useRef(onDone);
+  done.current = onDone;
   useEffect(() => {
     if (!ready || !settled) return;
     clock.setActive(false);
+    const leave = () => done.current();
     const finish = (finished?: boolean) => {
       "worklet";
-      if (finished) scheduleOnRN(onDone);
+      if (finished) scheduleOnRN(leave);
     };
     const crossFade = () => {
       fade.value = withSpring(0, FADE, finish);
@@ -165,42 +160,42 @@ export function AnimatedSplash({
     };
     attempt();
     return () => cancelAnimationFrame(frame);
-  }, [
-    ready,
-    settled,
-    mode,
-    awaitTarget,
-    targets,
-    clock,
-    fade,
-    progress,
-    onDone,
-  ]);
+  }, [ready, settled, mode, awaitTarget, targets, clock, fade, progress]);
 
+  // The window-sized surface flies by transform, no layout pass per frame.
   const surface = useAnimatedStyle(() => {
     const p = progress.value;
-    const end = to ?? {
-      x: 0,
-      y: 0,
+    const f = to
+      ? exitFrame(p, window, to)
+      : { translateX: 0, translateY: 0, scaleX: 1, scaleY: 1, opacity: 1 };
+    return {
       width: window.width,
       height: window.height,
-    };
-    return {
-      left: interpolate(p, [0, 1], [0, end.x]),
-      top: interpolate(p, [0, 1], [0, end.y]),
-      width: interpolate(p, [0, 1], [window.width, end.width]),
-      height: interpolate(p, [0, 1], [window.height, end.height]),
+      transform: [
+        { translateX: f.translateX },
+        { translateY: f.translateY },
+        { scaleX: f.scaleX },
+        { scaleY: f.scaleY },
+      ],
       backgroundColor: to
         ? interpolateColor(p, [0, 1], [background, to.color])
         : background,
       // The surface underneath takes over at the end (its own shape).
-      opacity: fade.value * interpolate(p, [0.85, 1], [1, 0], "clamp"),
+      opacity: fade.value * f.opacity,
     };
   });
-  const mark = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 0.35], [1, 0], "clamp"),
-    transform: [{ translateY: frame.value.dip * DP_PER_UNIT }],
-  }));
+  const mark = useAnimatedStyle(() => {
+    // The mark keeps its size while the surface around it shrinks.
+    const f = to ? exitFrame(progress.value, window, to) : null;
+    return {
+      opacity: interpolate(progress.value, [0, 0.35], [1, 0], "clamp"),
+      transform: [
+        { translateY: frame.value.dip * DP_PER_UNIT },
+        { scaleX: f && f.scaleX > 0 ? 1 / f.scaleX : 1 },
+        { scaleY: f && f.scaleY > 0 ? 1 / f.scaleY : 1 },
+      ],
+    };
+  });
   const coin = useAnimatedProps(() => {
     const c = frame.value.coin;
     return { cy: c ? c.cy : SPLASH_MARK.coinFromY, opacity: c ? c.opacity : 0 };
@@ -243,6 +238,8 @@ export function AnimatedSplash({
 const styles = StyleSheet.create({
   surface: {
     position: "absolute",
+    left: 0,
+    top: 0,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 10,

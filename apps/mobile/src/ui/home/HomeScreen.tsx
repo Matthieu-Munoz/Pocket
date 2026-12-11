@@ -50,6 +50,8 @@ import {
 } from "@/data/mutations";
 import { refresh, retrySync, useSyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
+import { usePendingDone } from "../accounts/usePendingDone";
+import { usePendingIgnore } from "../accounts/usePendingIgnore";
 import { openPendingTransfers } from "../activity/routes";
 import { potLookup } from "../add/pot-payment";
 import { useRequestedMonth } from "../ahead/open-month";
@@ -192,6 +194,10 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const failed = syncCounts(status, data.delivery).failed;
   const shown = homeBanner(data, ctx, { failed, dismissed: bannerDismissed });
   const banner = shown?.banner ?? null;
+  // One transfer is settled on the banner as on its row (round 2, item 9).
+  const pendingDone = usePendingDone();
+  const pendingIgnore = usePendingIgnore();
+  const bannerRow = shown?.row ?? null;
 
   const openLine = (lineId: Id | "unplanned") =>
     router.push({
@@ -323,6 +329,12 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
             {banner ? (
               <HomeBannerRow
                 banner={banner}
+                row={bannerRow}
+                confirming={
+                  bannerRow !== null && pendingDone.confirming.has(bannerRow.id)
+                }
+                onDone={() => bannerRow && pendingDone.done(bannerRow.id)}
+                onIgnore={() => bannerRow && pendingIgnore.ignore(bannerRow)}
                 onAction={() =>
                   banner.kind === "pendingTransfers"
                     ? openPendingTransfers()

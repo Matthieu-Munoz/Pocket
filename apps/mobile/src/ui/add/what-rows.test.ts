@@ -1,7 +1,7 @@
 // Quick add, Task M2: screen 2's rows (add.md § Screen 2), the snackbar
 // after a save from them, and the emoji sheet's recents. On the example
 // world, today Thursday 10 December 2026: Courses weekly 35 €, 22 € spent
-// this week (reste 13 €); Sorties 80 € spent on 60 € (−20 €).
+// this week (reste 13 €); Sorties 80 € spent on 60 € (20 € de plus).
 import {
   buildMonthInput,
   formatMoney,
@@ -128,9 +128,9 @@ describe("whatRows (add.md § Screen 2)", () => {
     );
   });
 
-  it("a line over its plan: −20 € in pencil", () => {
+  it("a line over its plan: the tag _20 € de plus_ (round 2, item 7), spoken as before", () => {
     const [row] = whatRows([sorties], progress, W.groups, opts);
-    expect(row?.trailing).toEqual({ text: `−20${NBSP}€`, over: true });
+    expect(row?.trailing).toEqual({ text: `20${NBSP}€ de plus`, over: true });
     expect(row?.spoken).toBe("Sorties, 20 euros de dépassement, enregistrer");
   });
 

@@ -355,8 +355,11 @@ async function expectSettingsOnSwitcherRow(page: Page) {
     settings.boundingBox(),
     previous.boundingBox(),
   ]);
-  const middle = (box: typeof a) => (box ? box.y + box.height / 2 : -1);
-  expect(Math.abs(middle(a) - middle(b))).toBeLessThanOrEqual(1);
+  const middle = (box: typeof a, below = 0) =>
+    box ? box.y + (box.height + below) / 2 : -1;
+  // The month key is measured with its 3px press base (round 2 § Item 8):
+  // the 41px control is what the row centres.
+  expect(Math.abs(middle(a) - middle(b, 3))).toBeLessThanOrEqual(1);
 }
 
 test("D’où vient ce chiffre", async ({ page }) => {
