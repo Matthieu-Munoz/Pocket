@@ -36,10 +36,6 @@ export const env = {
   get GOOGLE_CLIENT_ID() {
     return required("GOOGLE_CLIENT_ID");
   },
-  /** The web client's secret, for the code exchange (the owner's; never in the repo). */
-  get GOOGLE_CLIENT_SECRET() {
-    return required("GOOGLE_CLIENT_SECRET");
-  },
   /** Android's release and debug client ids, comma-separated: the only other `aud` accepted. */
   get GOOGLE_ANDROID_CLIENT_IDS(): string[] {
     return list(process.env.GOOGLE_ANDROID_CLIENT_IDS);

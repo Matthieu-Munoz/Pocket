@@ -5,5 +5,9 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const { todayOverride } = await import("./server/today");
     todayOverride();
+    // Local-first: a production server with a development door open
+    // (POCKET_DEV_SIGN_IN, POCKET_DEV_KEY) refuses to start.
+    const { assertSafeEnv } = await import("./server/env");
+    assertSafeEnv();
   }
 }

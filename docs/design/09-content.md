@@ -696,6 +696,8 @@ Screen: [sign-in.md](screens/sign-in.md). Errors share one slot, a neutral note 
 | Cancelled                                        | _Connexion annulée._                                                                                                               |
 | Google down                                      | _Google ne répond pas. Réessaie dans un instant._                                                                                  |
 | Sign-up closed (allowlist)                       | _Pocket n’accepte pas encore de nouveaux comptes._                                                                                 |
+| Too many sign-in tries (429)                     | _Trop d’essais. Réessaie dans [n] minutes._                                                                                        |
+| Pocket full (`POCKET_MAX_USERS`)                 | _Pocket est complet pour le moment. Réessaie plus tard._                                                                           |
 | Session expired, sync on                         | _Ta session a expiré. Reconnecte-toi pour envoyer tes modifications._ (the app keeps working while signed out; only sending waits) |
 | Expired, Home banner                             | _Reconnecte-toi pour synchroniser_ / _Se reconnecter_ ([Home banners](#home-banners))                                              |
 | Deletion cancelled by signing back in (snackbar) | _Ta demande de suppression est annulée._                                                                                           |
