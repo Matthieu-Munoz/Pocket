@@ -224,16 +224,17 @@ export function HeroCard({
       ) : null}
       {view.lateChange ? (
         // Opens Activity on what changed (_Ajoutée après clôture_, wave 5d
-        // decision 1).
-        <p className="mt-1 flex">
-          <Link
-            href={afterCloseHref(month)}
-            className="state-layer -mx-1 flex items-center gap-1 rounded-small px-1 text-body-medium text-brand-pencil underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-on-brand"
-          >
-            <Icon name="edit_calendar" size={18} />
-            {view.lateChange}
-          </Link>
-        </p>
+        // decision 1): an on-brand text button like the card's other actions
+        // (pocket-controls § On a brand surface).
+        <Button
+          variant="text"
+          tone="onBrand"
+          icon="edit_calendar"
+          href={afterCloseHref(month)}
+          className="-ms-3 mt-1"
+        >
+          {view.lateChange}
+        </Button>
       ) : null}
       {view.button === "move" ? (
         <Button
