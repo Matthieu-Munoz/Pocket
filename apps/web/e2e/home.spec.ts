@@ -142,7 +142,7 @@ test("nothing shifts at 375 while Home loads (CLS under 0.01)", async ({
   try {
     await page.goto("/", { waitUntil: "commit" });
     await expect(
-      page.getByRole("navigation", { name: "Navigation principale" }),
+      page.getByRole("navigation", { name: "Navigation principale" }).first(),
     ).toBeAttached();
     await page.waitForTimeout(500);
     await expect(apk).toBeHidden();
