@@ -11,10 +11,13 @@ import {
   dockGeometry,
   dockLabelScale,
   dockLook,
+  iconStart,
   MIN_SLOT,
   PILL_INSET,
+  PILL_MIDDLE,
   pillFrame,
   pillPadding,
+  pillParts,
   reselectAction,
   tabFrames,
 } from "./dock-geometry";
@@ -179,6 +182,74 @@ describe("tabFrames", () => {
     expect(frames[2]?.x).toBeCloseTo(space[1] + g.other + g.pill);
     const last = frames[3];
     expect((last?.x ?? 0) + (last?.width ?? 0)).toBeCloseTo(space[1] + g.inner);
+  });
+});
+
+describe("iconStart (the icons move by transform, round 2 item 10)", () => {
+  it("centres an icon tab's icon in its frame", () => {
+    const g = dockGeometry({ screenWidth: 360, labelWidth: 44, fontScale: 1 });
+    const frames = tabFrames(g, 1, 4);
+    const f = frames[2] ?? { x: 0, width: 0 };
+    expect(iconStart(g, f, 2, 1, 4)).toBeCloseTo(
+      f.x + (f.width - size.icon) / 2,
+    );
+  });
+
+  it("puts the selected tab's icon after the pill's start padding", () => {
+    const g = dockGeometry({ screenWidth: 360, labelWidth: 47, fontScale: 1 });
+    const frames = tabFrames(g, 1, 4);
+    const f = frames[1] ?? { x: 0, width: 0 };
+    expect(iconStart(g, f, 1, 1, 4)).toBe(f.x + space[3]);
+  });
+
+  it("adds the end inset on the dock's edge side for a selected first tab, not the last", () => {
+    for (const [selected, inset] of [
+      [0, true],
+      [3, false],
+    ] as const) {
+      const g = dockGeometry({
+        screenWidth: 360,
+        labelWidth: 44,
+        fontScale: 1,
+        end: true,
+      });
+      const f = tabFrames(g, selected, 4)[selected] ?? { x: 0, width: 0 };
+      const pill = pillFrame(g, f, selected);
+      // The icon sits the start padding inside the pill, wherever it is.
+      expect(iconStart(g, f, selected, selected, 4)).toBeCloseTo(
+        pill.x + g.padding.start,
+      );
+      expect(pill.x > f.x).toBe(inset);
+    }
+  });
+
+  it("leaves the label room to its end padding in the pill", () => {
+    const g = dockGeometry({ screenWidth: 360, labelWidth: 50, fontScale: 1 });
+    const f = tabFrames(g, 3, 4)[3] ?? { x: 0, width: 0 };
+    const pill = pillFrame(g, f, 3);
+    const labelEnd =
+      iconStart(g, f, 3, 3, 4) + size.icon + g.padding.gap + g.labelMax;
+    expect(labelEnd).toBeCloseTo(pill.x + pill.width - g.padding.end);
+  });
+});
+
+describe("pillParts (the pill drawn by transform only, round 2 item 10)", () => {
+  it("puts the two round ends at the pill's start and end", () => {
+    const p = pillParts(20, 110);
+    expect(p.start).toBe(20);
+    expect(p.end).toBe(20 + 110 - size.dockIndicator);
+  });
+
+  it("scales the middle to span centre to centre of the ends, so no seam shows", () => {
+    const p = pillParts(20, 110);
+    const half = (PILL_MIDDLE * p.middleScale) / 2;
+    const centre = p.middleX + PILL_MIDDLE / 2;
+    expect(centre - half).toBeCloseTo(20 + size.dockIndicator / 2);
+    expect(centre + half).toBeCloseTo(20 + 110 - size.dockIndicator / 2);
+  });
+
+  it("never scales the middle below zero", () => {
+    expect(pillParts(0, 10).middleScale).toBe(0);
   });
 });
 
