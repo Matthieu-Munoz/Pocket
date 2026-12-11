@@ -150,6 +150,9 @@ describe("spokenMoney", () => {
     expect(spokenMoney(123456)).toBe("1234 euros 56");
     expect(spokenMoney(3500)).toBe("35 euros");
     expect(spokenMoney(50)).toBe("50 centimes");
+    // Cents under 10 keep their zero, so 512,05 € is never heard as 512,50 € (month-close.md § Accessibility).
+    expect(spokenMoney(51205)).toBe("512 euros 05");
+    expect(spokenMoney(5)).toBe("5 centimes");
     expect(spokenMoney(1)).toBe("1 centime");
     expect(spokenMoney(100)).toBe("1 euro");
     expect(spokenMoney(150)).toBe("1 euro 50");

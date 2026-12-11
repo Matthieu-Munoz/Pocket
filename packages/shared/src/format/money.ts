@@ -168,7 +168,7 @@ export function spokenMoney(
     words = `${euros} euro${euros > 1 ? "s" : ""}`;
     plural = euros > 1;
     if (rest > 0) {
-      words += ` ${rest}`;
+      words += ` ${String(rest).padStart(2, "0")}`;
       plural = true;
     }
   }

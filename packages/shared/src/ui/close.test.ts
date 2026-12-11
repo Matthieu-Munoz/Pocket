@@ -625,7 +625,7 @@ describe("closeEquation (month-close.md § Step 2, § Data)", () => {
 
   it("is read as a list, the operator spoken", () => {
     expect(closeEquation(novembre.snapshot, M("2026-11")).spoken).toBe(
-      "Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 5, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
+      "Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
     );
   });
 
