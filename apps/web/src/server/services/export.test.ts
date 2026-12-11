@@ -455,6 +455,13 @@ describe("csvFiles", () => {
     expect(total("mois.csv", "Revenus")).toBe(
       sum(data.closes.map((x) => x.snapshot.income)),
     );
+    expect(total("mois.csv", "Dépenses")).toBe(
+      sum(
+        data.closes.map(
+          (x) => x.snapshot.bills + x.snapshot.spending + x.snapshot.unplanned,
+        ),
+      ),
+    );
   });
 
   it("writes operations in French: dates, types, names, oui / non", () => {
@@ -545,6 +552,12 @@ describe("csvFiles", () => {
       Choix: "Poche Voyage",
     });
     expect(byId("mois.csv", exampleIds.closes.aout)?.Choix).toBe("Gardé");
+    // Dépenses for a month is bills + spending + hors plan (reports.md §
+    // figures), so Revenus − Dépenses − Épargne gives Reste du mois.
+    expect(byId("mois.csv", exampleIds.closes.novembre)).toMatchObject({
+      Dépenses: "2094,43",
+      "Hors plan": "512,05",
+    });
     expect(records("debut-du-mois.csv")[0]).toEqual({
       "À partir de": data.rules[0]?.fromMonth,
       Jour: String(data.rules[0]?.startDay),

@@ -539,8 +539,11 @@ export function csvFiles(data: ExportJson): Record<CsvFileName, string> {
         csvTime(c.closedAt),
         csvTime(c.reopenedAt),
         csvAmount(c.snapshot.income),
-        // Charges and dépenses courantes; épargne and hors plan have their own.
-        csvAmount(c.snapshot.bills + c.snapshot.spending),
+        // Dépenses for a month, as in Rapports (reports.md § figures): bills,
+        // spending lines and hors plan. Hors plan also has its own column.
+        csvAmount(
+          c.snapshot.bills + c.snapshot.spending + c.snapshot.unplanned,
+        ),
         csvAmount(c.snapshot.savings),
         csvAmount(c.snapshot.unplanned),
         csvAmount(c.snapshot.leftover),
