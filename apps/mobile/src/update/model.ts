@@ -8,9 +8,10 @@
 //   idle | upToDate | available | failed ─check─▶ checking ─checked─▶ available | upToDate
 //                                                 checking ─checkFailed─▶ (where it was)
 //   available | failed ─install─▶ downloading ─downloaded─▶ verifying ─verified─▶ ready
+//                                 downloading ─latest─▶ downloading (the latest record) | upToDate
 //                                 downloading ─downloadFailed─▶ failed (download)
 //                                 verifying ─mismatch─▶ failed (check)
-//   ready ─permissionNeeded─▶ permission ─installerReturned─▶ ready
+//   ready ─permissionNeeded─▶ permission ─permissionGranted─▶ ready
 import {
   type AppRelease,
   downloadProgressLabel,
@@ -58,13 +59,19 @@ export type UpdateEvent =
   | { type: "checkFailed" }
   | { type: "later" }
   | { type: "install" }
+  /**
+   * The record read again as the download starts (the APK is uploaded before
+   * its record, so one seen earlier can be behind the file): the download
+   * follows it, or stops when nothing newer is published any more.
+   */
+  | { type: "latest"; release: AppRelease | null; installed: number }
   | { type: "progress"; percent: number }
   | { type: "downloaded" }
   | { type: "downloadFailed" }
   | { type: "verified"; file: string }
   | { type: "mismatch" }
   | { type: "permissionNeeded" }
-  | { type: "installerReturned" };
+  | { type: "permissionGranted" };
 
 export const INITIAL_UPDATE: UpdateModel = {
   status: { kind: "idle" },
@@ -98,6 +105,14 @@ export function shouldCheckAtLaunch(i: {
   if (i.lastCheckAt === null) return true;
   const since = i.now - i.lastCheckAt;
   return since < 0 || since >= LAUNCH_CHECK_EVERY_MS;
+}
+
+function sameRelease(a: AppRelease, b: AppRelease): boolean {
+  return (
+    a.versionCode === b.versionCode &&
+    a.sha256 === b.sha256 &&
+    a.size === b.size
+  );
 }
 
 function settle(release: AppRelease | null, installed: number): Settled {
@@ -145,6 +160,16 @@ export function updateReducer(
         status: { kind: "downloading", release: s.release, percent: 0 },
         dialog: null,
       };
+    case "latest": {
+      if (s.kind !== "downloading") return model;
+      const status = settle(event.release, event.installed);
+      if (status.kind !== "available") return { ...model, status };
+      if (sameRelease(status.release, s.release)) return model;
+      return {
+        ...model,
+        status: { kind: "downloading", release: status.release, percent: 0 },
+      };
+    }
     case "progress":
       if (s.kind !== "downloading" || event.percent <= s.percent) return model;
       return {
@@ -175,7 +200,7 @@ export function updateReducer(
     case "permissionNeeded":
       if (s.kind !== "ready") return model;
       return { ...model, status: { ...s, kind: "permission" } };
-    case "installerReturned":
+    case "permissionGranted":
       if (s.kind !== "permission") return model;
       return { ...model, status: { ...s, kind: "ready" } };
   }

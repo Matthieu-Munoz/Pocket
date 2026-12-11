@@ -22,9 +22,6 @@ import {
   updateReducer,
 } from "./model";
 
-/** What the installer did: the person came back (cancelled), or Android blocked Pocket. */
-export type InstallerOutcome = "returned" | "blocked";
-
 export type UpdaterDeps = {
   /** The running build: `versionCode` and `versionName`. */
   installed: { versionCode: number; versionName: string };
@@ -51,8 +48,10 @@ export type UpdaterDeps = {
   /** The file's SHA-256, hex. */
   sha256: (file: string) => Promise<string>;
   deleteFile: (file: string) => void;
+  /** Whether Android lets Pocket install apps (its _Installer des applis inconnues_ allowance). */
+  canInstall: () => Promise<boolean>;
   /** Hands the file to Android's installer; resolves when Pocket is back in front. */
-  openInstaller: (file: string) => Promise<InstallerOutcome>;
+  openInstaller: (file: string) => Promise<void>;
   /** The system's _Installer des applis inconnues_ page for Pocket; resolves on return. */
   openInstallSettings: () => Promise<void>;
 };
@@ -131,14 +130,23 @@ export function createUpdater(deps: UpdaterDeps): Updater {
   }
 
   async function handOver(file: string) {
-    let outcome: InstallerOutcome = "returned";
+    let allowed = true;
     try {
-      outcome = await deps.openInstaller(file);
+      allowed = await deps.canInstall();
+    } catch {
+      // No answer: Android's installer asks for the allowance itself.
+    }
+    if (!allowed) {
+      dispatch({ type: "permissionNeeded" });
+      return;
+    }
+    dispatch({ type: "permissionGranted" });
+    try {
+      // Back here without the new version: cancelled, the file stays ready.
+      await deps.openInstaller(file);
     } catch {
       // The installer couldn't open: the file stays ready for another try.
     }
-    dispatch({ type: "installerReturned" });
-    if (outcome === "blocked") dispatch({ type: "permissionNeeded" });
   }
 
   return {
@@ -181,13 +189,25 @@ export function createUpdater(deps: UpdaterDeps): Updater {
         return;
       }
       if (s.kind !== "available" && s.kind !== "failed") return;
-      const release = s.release;
       dispatch({ type: "install" });
       try {
         await deps.sendQueue();
       } catch {
         // Not sent: the queue survives the update anyway.
       }
+      // The latest record: the file is checked against it, never an older one.
+      let latest: AppRelease | null;
+      try {
+        latest = await deps.fetchRelease();
+      } catch {
+        dispatch({ type: "downloadFailed" });
+        return;
+      }
+      deps.store.set(UPDATE_KEYS.release, JSON.stringify(latest));
+      dispatch({ type: "latest", release: latest, installed });
+      const now = current().status;
+      if (now.kind !== "downloading") return;
+      const release = now.release;
       deps.clearDownloads();
       let file: string;
       try {

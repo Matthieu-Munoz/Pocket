@@ -181,6 +181,28 @@ describe("updateReducer", () => {
     expect(m.status).toEqual({ kind: "ready", release: R, file: FILE });
   });
 
+  it("a download goes on with the latest record, or stops when there is none newer", () => {
+    const downloading = run([
+      { type: "restored", release: R, installed: 100 },
+      { type: "install" },
+    ]);
+    const R2 = release(102);
+    expect(
+      run([{ type: "latest", release: R2, installed: 100 }], downloading)
+        .status,
+    ).toEqual({ kind: "downloading", release: R2, percent: 0 });
+    expect(
+      run([{ type: "latest", release: null, installed: 100 }], downloading)
+        .status,
+    ).toEqual({ kind: "upToDate" });
+    expect(
+      run([{ type: "latest", release: R, installed: 101 }], downloading).status,
+    ).toEqual({ kind: "upToDate" });
+    expect(run([{ type: "latest", release: R2, installed: 100 }])).toBe(
+      INITIAL_UPDATE,
+    );
+  });
+
   it("a hash mismatch fails with the check-failed state", () => {
     const m = run([
       { type: "restored", release: R, installed: 100 },
@@ -224,7 +246,7 @@ describe("updateReducer", () => {
       { type: "permissionNeeded" },
     ]);
     expect(m.status).toEqual({ kind: "permission", release: R, file: FILE });
-    m = run([{ type: "installerReturned" }], m);
+    m = run([{ type: "permissionGranted" }], m);
     expect(m.status).toEqual({ kind: "ready", release: R, file: FILE });
   });
 

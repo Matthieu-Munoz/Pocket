@@ -3,7 +3,7 @@
 import type { AppRelease } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type HostNode, render, type Tree } from "@/test/native-host";
+import { device, type HostNode, render, type Tree } from "@/test/native-host";
 import type { UpdateEvent, UpdateModel } from "./model";
 import { INITIAL_UPDATE, updateReducer } from "./model";
 import { createUpdater, type UpdaterDeps } from "./updater";
@@ -124,6 +124,13 @@ function button(tree: Tree): HostNode | undefined {
   return tree.nodes.find((n) => n.props.testID === "button");
 }
 
+/** Calls a host node's handler prop (a press, a dismiss). */
+function call(node: HostNode | undefined, prop: string): unknown {
+  const handler = node?.props[prop];
+  if (typeof handler !== "function") throw new Error(`no ${prop}`);
+  return handler();
+}
+
 function texts(tree: Tree): string[] {
   return tree.nodes
     .filter((n) => n.type === "Text" && n.text)
@@ -237,7 +244,8 @@ describe("VersionRowContent", () => {
     ]);
   });
 
-  it("wraps the status and lets the action go under it", () => {
+  it("puts the action beside the status, the status wrapping", () => {
+    device.fontScale = 1;
     const tree = row([
       restored,
       { type: "install" },
@@ -245,11 +253,27 @@ describe("VersionRowContent", () => {
     ]);
     const status = tree.text("Le téléchargement n’a pas abouti.");
     const line = tree.parentOf(status);
-    expect(line.style).toMatchObject({
-      flexDirection: "row",
-      flexWrap: "wrap",
+    expect(line.style).toMatchObject({ flexDirection: "row" });
+    expect(status.style).toMatchObject({
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
     });
-    expect(status.style).toMatchObject({ flexGrow: 1, flexShrink: 1 });
+  });
+
+  it("stacks the action under the status from 130 % font (no word cut)", () => {
+    device.fontScale = 1.3;
+    const tree = row([
+      restored,
+      { type: "install" },
+      { type: "downloadFailed" },
+    ]);
+    const status = tree.text("Le téléchargement n’a pas abouti.");
+    const line = tree.parentOf(status);
+    expect(line.style.flexDirection).toBe("column");
+    expect(line.style.alignItems).toBe("flex-start");
+    device.fontScale = 1;
   });
 });
 
@@ -267,13 +291,13 @@ describe("UpdateDialog", () => {
       "Plus tard",
     ]);
     const presses = tree.nodes.filter((n) => n.type === "Pressable");
-    (presses[0]?.props.onPress as () => void)();
-    (presses[1]?.props.onPress as () => void)();
+    call(presses[0], "onPress");
+    call(presses[1], "onPress");
     expect(onInstall).toHaveBeenCalledOnce();
     expect(onLater).toHaveBeenCalledOnce();
     // Back and a scrim tap are Plus tard too.
     const dialog = tree.nodes.find((n) => n.props.testID === "alert-dialog");
-    (dialog?.props.onDismissRequest as () => void)();
+    call(dialog, "onDismissRequest");
     expect(onLater).toHaveBeenCalledTimes(2);
   });
 });
@@ -298,7 +322,8 @@ describe("VersionRow", () => {
       download: async () => FILE,
       sha256: async () => R.sha256,
       deleteFile: () => {},
-      openInstaller: async () => "returned",
+      canInstall: async () => true,
+      openInstaller: async () => {},
       openInstallSettings: async () => {},
     };
   }
@@ -312,7 +337,7 @@ describe("VersionRow", () => {
     local.updater = createUpdater(deps(published));
     const tree = render(<VersionRow />);
     expect(texts(tree)[0]).toBe("Pocket 0.1.0 (100)");
-    await (button(tree)?.props.onPress as () => Promise<void>)();
+    await call(button(tree), "onPress");
   }
 
   it("a manual check with nothing new shows Pocket est à jour.", async () => {

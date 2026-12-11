@@ -24,7 +24,8 @@ type Fake = UpdaterDeps & {
   published: AppRelease | null | Error;
   hash: string;
   downloadFails: boolean;
-  installer: "returned" | "blocked";
+  /** Whether Android lets Pocket install apps (canRequestPackageInstalls). */
+  allowed: boolean;
   clock: number;
 };
 
@@ -35,7 +36,7 @@ function fake(installed = 100): Fake {
     published: release(101),
     hash: SHA,
     downloadFails: false,
-    installer: "returned",
+    allowed: true,
     clock: NOW,
     installed: { versionCode: installed, versionName: "0.1.0" },
     apkUrl: "http://server/pocket.apk",
@@ -72,9 +73,12 @@ function fake(installed = 100): Fake {
     deleteFile: (file) => {
       f.log.push(`delete ${file}`);
     },
+    canInstall: async () => {
+      f.log.push(`allowed ${f.allowed}`);
+      return f.allowed;
+    },
     openInstaller: async (file) => {
       f.log.push(`install ${file}`);
-      return f.installer;
     },
     openInstallSettings: async () => {
       f.log.push("settings");
@@ -241,9 +245,11 @@ describe("install", () => {
     const file = "file:///cache/pocket-101.apk";
     expect(f.log).toEqual([
       "sendQueue",
+      "fetch",
       "clear",
       "download http://server/pocket.apk 101",
       `sha ${file}`,
+      "allowed true",
       `install ${file}`,
     ]);
     expect(seen).toEqual([
@@ -259,6 +265,47 @@ describe("install", () => {
       release: release(101),
       file,
     });
+  });
+
+  it("reads the record again first: the build published since is the one downloaded and checked", async () => {
+    // The APK is uploaded before its record: a record seen earlier can be
+    // behind the file. Installer and Réessayer always compare with the latest.
+    const u = await available();
+    f.published = release(102, "d".repeat(64));
+    f.hash = "d".repeat(64);
+    await u.install();
+    expect(f.log).toContain("download http://server/pocket.apk 102");
+    expect(f.log).toContain("install file:///cache/pocket-102.apk");
+    expect(u.get().status).toMatchObject({
+      kind: "ready",
+      release: release(102, "d".repeat(64)),
+    });
+    expect(JSON.parse(f.kv.get(UPDATE_KEYS.release) ?? "null")).toEqual(
+      release(102, "d".repeat(64)),
+    );
+  });
+
+  it("a record withdrawn or no longer newer since: up to date, nothing downloaded", async () => {
+    for (const published of [null, release(100)]) {
+      f = fake();
+      const u = await available();
+      f.published = published;
+      await u.install();
+      expect(u.get().status).toEqual({ kind: "upToDate" });
+      expect(f.log.some((l) => l.startsWith("download"))).toBe(false);
+    }
+  });
+
+  it("a record that can't be read: the download failed, nothing downloaded", async () => {
+    const u = await available();
+    f.published = new Error("network");
+    await u.install();
+    expect(u.get().status).toEqual({
+      kind: "failed",
+      release: release(101),
+      reason: "download",
+    });
+    expect(f.log.some((l) => l.startsWith("download"))).toBe(false);
   });
 
   it("a hash mismatch deletes the file and installs nothing", async () => {
@@ -308,11 +355,14 @@ describe("install", () => {
     await u.install();
     f.log.length = 0;
     await u.install();
-    expect(f.log).toEqual(["install file:///cache/pocket-101.apk"]);
+    expect(f.log).toEqual([
+      "allowed true",
+      "install file:///cache/pocket-101.apk",
+    ]);
   });
 
-  it("blocked by the install permission: Ouvrir les réglages, then the install goes on", async () => {
-    f.installer = "blocked";
+  it("not allowed to install apps: the permission state, not the installer", async () => {
+    f.allowed = false;
     const u = await available();
     await u.install();
     const file = "file:///cache/pocket-101.apk";
@@ -321,11 +371,38 @@ describe("install", () => {
       release: release(101),
       file,
     });
-    f.installer = "returned";
+    expect(f.log.some((l) => l.startsWith("install"))).toBe(false);
+  });
+
+  it("Ouvrir les réglages, allowed there: back from the page, the install goes on", async () => {
+    f.allowed = false;
+    const u = await available();
+    await u.install();
+    f.allowed = true;
     f.log.length = 0;
     await u.openSettings();
-    expect(f.log).toEqual(["settings", `install ${file}`]);
+    const file = "file:///cache/pocket-101.apk";
+    expect(f.log).toEqual(["settings", "allowed true", `install ${file}`]);
     expect(u.get().status.kind).toBe("ready");
+  });
+
+  it("back from the page still not allowed: the permission state stays", async () => {
+    f.allowed = false;
+    const u = await available();
+    await u.install();
+    f.log.length = 0;
+    await u.openSettings();
+    expect(f.log).toEqual(["settings", "allowed false"]);
+    expect(u.get().status.kind).toBe("permission");
+  });
+
+  it("a probe that fails lets Android's installer ask itself", async () => {
+    f.canInstall = async () => {
+      throw new Error("no probe");
+    };
+    const u = await available();
+    await u.install();
+    expect(f.log.some((l) => l.startsWith("install"))).toBe(true);
   });
 
   it("a second Installer while downloading starts nothing", async () => {

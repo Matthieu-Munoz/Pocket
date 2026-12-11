@@ -2,15 +2,18 @@
 // (expo-application), the release route, a small key-value store
 // (expo-sqlite's), the cache folder and the file's SHA-256 (expo-file-system)
 // and Android's installer (expo-intent-launcher: `ACTION_VIEW` on the file's
-// content URI, with `REQUEST_INSTALL_PACKAGES` from app.config.ts).
+// content URI, with `REQUEST_INSTALL_PACKAGES` from app.config.ts). Whether
+// Pocket may install apps is asked first (expo-device), so Pocket's own
+// sentence and _Ouvrir les réglages_ show instead of Android's dialog.
 import { ApiError, type AppRelease } from "@pocket/shared";
 import * as Application from "expo-application";
+import { isSideLoadingEnabledAsync } from "expo-device";
 import { Directory, File, Paths } from "expo-file-system";
 import * as IntentLauncher from "expo-intent-launcher";
 import Storage from "expo-sqlite/kv-store";
 import { API_URL, api } from "@/data/api";
 import { syncNow } from "@/data/sync";
-import { createUpdater, type InstallerOutcome, type Updater } from "./updater";
+import { createUpdater, type Updater } from "./updater";
 
 /** The release record's answer, or the queue's send, never waits longer than this. */
 const WAIT_MS = 15_000;
@@ -55,16 +58,18 @@ async function fetchRelease(): Promise<AppRelease | null> {
   }
 }
 
-async function openInstaller(file: string): Promise<InstallerOutcome> {
+/**
+ * Hands the file to Android's installer. It resolves when Pocket is back in
+ * front, which means the new version didn't replace this one (installing it
+ * ends this process): every way back (cancelled, refused) answers the same
+ * `Canceled`, so nothing is read from it.
+ */
+async function openInstaller(file: string): Promise<void> {
   await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
     data: new File(file).contentUri,
     type: APK_MIME,
     flags: GRANT_READ_URI,
   });
-  // Back in Pocket: the new version didn't replace this one (installing it
-  // ends this process). Android's installer asks for the "install unknown
-  // apps" allowance itself; there is no way to read it from here.
-  return "returned";
 }
 
 let instance: Updater | null = null;
@@ -105,6 +110,8 @@ export function updater(): Updater {
       const f = new File(file);
       if (f.exists) f.delete();
     },
+    // `PackageManager.canRequestPackageInstalls()` (expo-device).
+    canInstall: isSideLoadingEnabledAsync,
     openInstaller,
     async openInstallSettings() {
       await IntentLauncher.startActivityAsync(

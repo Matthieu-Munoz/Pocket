@@ -7,7 +7,8 @@
 // screen's; this is the row's content.
 import { appVersionLabel, ERROR_MESSAGES, UPDATE_COPY } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { stacksAt } from "@/ui/font-scale";
 import { textStyle } from "@/ui/fonts";
 import { useOnline } from "@/ui/plan/useOnline";
 import { Button } from "@/ui/system/Button";
@@ -29,19 +30,22 @@ export function VersionRowContent({
   onAction: () => void;
 }) {
   const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  // From 130 % the action goes under the state (10-accessibility § Text size).
+  const stacked = stacksAt(fontScale);
   const view = versionRowView(status, online);
   return (
     <View style={styles.row}>
       <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
         {label}
       </Text>
-      <View style={styles.line}>
+      <View style={stacked ? styles.stacked : styles.line}>
         {view.status ? (
           <Text
             accessibilityLiveRegion="polite"
             style={[
               textStyle("bodyMedium"),
-              styles.status,
+              stacked ? null : styles.status,
               { color: colors.onSurfaceVariant },
             ]}
           >
@@ -50,6 +54,7 @@ export function VersionRowContent({
         ) : null}
         {view.action ? (
           <Button
+            style={stacked ? styles.actionStacked : styles.action}
             variant="text"
             label={view.action.label}
             onPress={onAction}
@@ -106,12 +111,11 @@ export function VersionRow() {
 
 const styles = StyleSheet.create({
   row: { gap: space[1] },
-  // A long state takes the line; the action then goes under it.
-  line: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    columnGap: space[2],
-  },
-  status: { flexGrow: 1, flexShrink: 1 },
+  // The state wraps beside its action, which never shrinks.
+  line: { flexDirection: "row", alignItems: "center", columnGap: space[2] },
+  status: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
+  action: { flexShrink: 0 },
+  stacked: { flexDirection: "column", alignItems: "flex-start" },
+  // The text button's label lines up with the state above it.
+  actionStacked: { marginStart: -space[4] },
 });
