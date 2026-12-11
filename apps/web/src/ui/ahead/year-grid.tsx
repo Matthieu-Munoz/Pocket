@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { OverBand } from "@/ui/home/line-bar";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { HIGHLIGHTED } from "@/ui/pocket/month-parts";
 import { cx } from "@/ui/system/cx";
@@ -291,7 +292,12 @@ function CellFigures({ cell }: { cell: GridCell }) {
   }
   return (
     <span aria-hidden className="flex flex-col items-end">
-      <span className="inline-flex items-center gap-1 text-amount-small num-ink text-ink">
+      <span
+        className={cx(
+          "inline-flex items-center gap-1 text-amount-small num-ink text-ink",
+          cell.over && "font-semibold",
+        )}
+      >
         {cell.actual ?? ""}
         {cell.changed ? (
           <Icon
@@ -305,6 +311,11 @@ function CellFigures({ cell }: { cell: GridCell }) {
         <span className="text-amount-caption font-(--pencil-amount-caption-font-weight) num-pencil text-pencil">
           {cell.planned}
         </span>
+      ) : null}
+      {cell.over ? (
+        // Over its plan (round 2, item 7): the ink hatch under the figures,
+        // in the cell's bottom padding, so the row keeps its 48px.
+        <OverBand className="absolute inset-x-2 bottom-0.5" />
       ) : null}
     </span>
   );

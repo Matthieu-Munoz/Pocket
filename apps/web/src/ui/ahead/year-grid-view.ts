@@ -58,6 +58,13 @@ export type GridCell = {
   future: boolean;
   /** The real figure changed after the close: `edit_calendar` after it. */
   changed: boolean;
+  /**
+   * Real over its plan (round 2, item 7): a 4px band of the ink hatch under
+   * the figures and the real at weight 600; the name already says _… de plus
+   * que prévu_. Never on income (more than planned isn't overspending), a
+   * future month or _Fin du mois_.
+   */
+  over: boolean;
   /** _à clôturer_ in the Fin du mois row of a past month not closed. */
   toClose: boolean;
   /**
@@ -272,6 +279,11 @@ export function yearGridView(
       row.kind === "line"
         ? [row.lineId as Id]
         : linesOfGroup(row.groupId).map((r) => r.lineId as Id);
+    // Income over its plan is good news, not an overspend.
+    const spends = lineIds.some((id) => {
+      const kind = lines.get(id)?.kind;
+      return kind !== undefined && kind !== "income";
+    });
     const cells: GridCell[] = row.cells.map((cell, i) => {
       const column = cols[i] as YearGridColumn;
       const future = column.status === "future";
@@ -324,6 +336,12 @@ export function yearGridView(
         planned: euro(cell.planned),
         future,
         changed,
+        over:
+          !future &&
+          spends &&
+          cell.actual !== null &&
+          cell.planned !== null &&
+          cell.actual > cell.planned,
         toClose: false,
         due:
           column.status === "current" &&
@@ -377,6 +395,7 @@ function totalCell(c: YearGridColumn, currentYear: number): GridCell {
     month: c.month,
     planned: euro(c.endOfMonthPlanned),
     changed: false,
+    over: false,
     due: false,
     href: null as string | null,
   };
