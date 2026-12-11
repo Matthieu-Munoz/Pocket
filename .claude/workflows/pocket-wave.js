@@ -1,7 +1,7 @@
 export const meta = {
   name: 'pocket-wave',
   description: 'Run one wave of a Pocket phase plan: each lane implemented in its own worktree, reviewed, fixed, then reported',
-  whenToUse: 'Executing a wave of lanes from docs/superpowers/plans/ once the phase plan is written and lane.sh exists. Args: {phase, plan, repo, lanes:[{name, tasks, note?}], fixRounds?, models?, efforts?}',
+  whenToUse: 'Executing a wave of lanes from docs/superpowers/plans/ once the phase plan is written and lane.sh exists. Args: {phase, plan, repo, lanes:[{name, tasks, note?, from?}], fixRounds?, models?, efforts?}',
   phases: [
     { title: 'Implement', detail: 'one pocket-lane agent per lane, in an isolated worktree with the env of .claude/worktrees/<lane>' },
     { title: 'Review', detail: 'a fresh pocket-reviewer per lane' },
@@ -13,7 +13,8 @@ export const meta = {
 //   phase: 1,
 //   plan: 'docs/superpowers/plans/2026-12-08-phase-1-foundations.md',
 //   repo: '/Volumes/SSD/Matthieu Perso/Pocket',
-//   lanes: [{ name: 'engine-schedule', tasks: 'Task 1', note: 'optional extra context' }],
+//   lanes: [{ name: 'engine-schedule', tasks: 'Task 1', note: 'optional extra context',
+//             from: 'optional branch to continue from, in place of pN/<lane> (e.g. a stopped wave's)' }],
 //   fixRounds: 1,
 //   models: { implement, review, fix, rereview },   // optional model per role; omitted = the session's model
 //   efforts: { implement, review, fix, rereview },  // optional effort per role; omitted = the session's effort
@@ -115,8 +116,8 @@ Commit on the branch it prints, and report that branch as branch and your workin
 const implementPrompt = (lane) => `Lane "${lane.name}" of Pocket phase ${A.phase}.
 Repo: "${A.repo}" (quote it: the path has a space).
 Plan: ${A.plan}. Your lane is: ${lane.tasks}.
-${setup(lane, laneBranch(lane))}
-${lane.note ? `Orchestrator note: ${lane.note}\n` : ''}Implement every step of your tasks test first, commit on your branch, then return your report.`
+${setup(lane, lane.from || laneBranch(lane))}
+${lane.from ? `You continue a lane that an earlier run started: its commits are on ${lane.from}, which set-up merges. Check what is done before you build (git log ${base}..HEAD, and any wip: commit), then do what is left of your tasks.\n` : ''}${lane.note ? `Orchestrator note: ${lane.note}\n` : ''}Implement every step of your tasks test first, commit on your branch, then return your report.`
 
 const reviewPrompt = (lane, report, previous) => `Review lane "${lane.name}" of Pocket phase ${A.phase}.
 Repo: "${A.repo}" (quote it). Worktree: "${report.worktree || laneDir(lane)}", branch ${report.branch || laneBranch(lane)}, base branch ${base}, head ${report.commit}.
