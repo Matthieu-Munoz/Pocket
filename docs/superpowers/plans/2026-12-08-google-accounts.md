@@ -1,5 +1,7 @@
 # Google sign-in and one Pocket per person: Implementation Plan
 
+> **Absorbed by local-first (decided 11 December 2026).** This plan's lanes become the local-first project's auth-server, mobile-auth and web-auth lanes ([design](../specs/2026-12-11-local-first-e2ee-design.md) § 13); lane tenancy and Task R2's wipe are dropped (the domain tables leave the server; the owner's data is migrated). Read it as the detail those lanes build from, with the design's § 8.5 and § 9.4 overriding where they differ.
+
 > **For agentic workers:** one lane per agent, in its own worktree, using the swarm protocol in [roadmap §3](2026-12-08-v1-roadmap.md#3-swarm-protocol) and `.claude/agents/pocket-lane.md`. Each lane implements only its own section below. Steps use checkbox (`- [ ]`) syntax.
 
 **Starts after the v1 swarm (roadmap Phases 2–7) is merged to `main`.** Not before: the tenancy lane must scope every table and route that exists by then, and Phases 2–7 keep adding them.

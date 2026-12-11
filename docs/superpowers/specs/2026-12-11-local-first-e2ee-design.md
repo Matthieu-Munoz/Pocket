@@ -1,6 +1,6 @@
 # Pocket local-first, end-to-end encrypted, with an optional Cloud Sync: design
 
-Date: 11 December 2026. Status: **decided on 11 December 2026** (the 19 questions are answered in [§16](#16-decisions-on-the-open-questions); the phase card and roadmap changes still wait for the coordinator to apply them). It is the audit, research and planning step only: no code was written, and the roadmap, the spec files and the `phase-6` files are untouched. The draft phase card and roadmap changes are at the end of this file, in [§13](#13-draft-the-phase-card) and [§14](#14-draft-the-roadmap-changes), for the owner to approve first. The audit it builds on is [docs/audits/2026-12-11-local-first-e2ee.md](../../audits/2026-12-11-local-first-e2ee.md).
+Date: 11 December 2026. Status: **decided on 11 December 2026** (the 19 questions are answered in [§16](#16-decisions-on-the-open-questions); the phase card and roadmap changes [§13](#13-draft-the-phase-card) and [§14](#14-draft-the-roadmap-changes) 1–7 are applied to the roadmap and the Google accounts docs; § 14 point 8 is cleanup-docs' work after the gate). It is the audit, research and planning step only: no code was written, and the roadmap, the spec files and the `phase-6` files are untouched. The draft phase card and roadmap changes are at the end of this file, in [§13](#13-draft-the-phase-card) and [§14](#14-draft-the-roadmap-changes), for the owner to approve first. The audit it builds on is [docs/audits/2026-12-11-local-first-e2ee.md](../../audits/2026-12-11-local-first-e2ee.md).
 
 ## Contents
 
