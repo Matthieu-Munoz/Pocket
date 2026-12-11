@@ -115,9 +115,9 @@ export function barGeometry(
 }
 
 /**
- * A bar as it grows (ahead.md § Motion): from its anchor, the zero line (or
- * the start, with no negative month), by a signed extent: leftwards for a
- * negative month. Growing from zero is the extent from 0.
+ * A bar's anchor (ahead.md § Motion): the zero line (or the start, with no
+ * negative month), and its signed extent: leftwards for a negative month.
+ * It grows from zero at the anchor.
  */
 export function barTarget(bar: BarGeometry): {
   anchor: number;
@@ -129,35 +129,69 @@ export function barTarget(bar: BarGeometry): {
     : { anchor: bar.start, extent: bar.width };
 }
 
-/** The fill's left and width, in percent of the row, for an anchor and extent. */
-export function barFillStyle(
-  anchor: number,
-  extent: number,
-): { left: string; width: string } {
-  "worklet";
-  const left = extent < 0 ? anchor + extent : anchor;
-  return {
-    left: `${Number((left * 100).toFixed(4))}%`,
-    width: `${Number((Math.abs(extent) * 100).toFixed(4))}%`,
-  };
+export type BarEdges = { left: number; right: number };
+
+/** The bar's left and right edges, in fractions of the row. */
+export function barEdges(bar: BarGeometry): BarEdges {
+  return { left: bar.start, right: bar.start + bar.width };
 }
 
 /**
- * The bar sliding out of its fill from the anchor: `side` -1 grows rightwards,
- * 1 leftwards (a negative month). Hidden until the fill is measured, unless
- * reduced motion shows it at once.
+ * Where a bar starts on first display: nothing at its anchor (it grows from
+ * zero, ahead.md § Motion), or at its value with reduced motion.
  */
-export function barGrowStyle(
-  progress: number,
-  width: number,
-  side: 1 | -1,
+export function barFirstEdges(bar: BarGeometry, reduced: boolean): BarEdges {
+  if (reduced) return barEdges(bar);
+  const { anchor } = barTarget(bar);
+  return { left: anchor, right: anchor };
+}
+
+/**
+ * How a bar moves to its edges: on first display it grows after its row's
+ * stagger; a later change (a plan edit) morphs at once; reduced motion:
+ * null, it sits at its value.
+ */
+export function barAnimation(
+  first: boolean,
   reduced: boolean,
-): { opacity: number; transform: { translateX: number }[] } {
+  index: number,
+): { delay: number } | null {
+  if (reduced) return null;
+  return { delay: first ? barGrowDelay(index) : 0 };
+}
+
+/** No −0 in a transform. */
+function px(n: number): number {
   "worklet";
-  const offset = side * (1 - progress) * width;
+  return n === 0 ? 0 : n;
+}
+
+/**
+ * The bar's three layers, all transforms (Android drew a width animated on
+ * the UI thread at its first frames' size): a row-wide clip moved to `left`;
+ * inside it the row-wide bar (hatch and outline) moved to end at `right`, so
+ * only [left, right] shows, rounded at both ends; in the bar, a second
+ * outline moved back to `left` draws the left end's stroke. `rowWidth` is
+ * the measured row: hidden until then.
+ */
+export function barLayers(
+  left: number,
+  right: number,
+  rowWidth: number,
+): {
+  clip: { opacity: number; transform: { translateX: number }[] };
+  slide: { transform: { translateX: number }[] };
+  cap: { transform: { translateX: number }[] };
+} {
+  "worklet";
+  const slide = (right - 1 - left) * rowWidth;
   return {
-    opacity: reduced || width > 0 ? 1 : 0,
-    transform: [{ translateX: offset === 0 ? 0 : offset }],
+    clip: {
+      opacity: rowWidth > 0 ? 1 : 0,
+      transform: [{ translateX: px(left * rowWidth) }],
+    },
+    slide: { transform: [{ translateX: px(slide) }] },
+    cap: { transform: [{ translateX: px(-slide) }] },
   };
 }
 

@@ -58,9 +58,14 @@ vi.mock("../theme", async () => {
 });
 
 const { ComingMonthRow } = await import("./ComingMonthRow");
-const { barFillStyle, barGrowDelay, barGrowStyle, barTarget } = await import(
-  "./ahead-model"
-);
+const {
+  barAnimation,
+  barEdges,
+  barFirstEdges,
+  barGrowDelay,
+  barLayers,
+  barTarget,
+} = await import("./ahead-model");
 const { themeFor, withOpacity } = await import("../theme-map");
 const theme = themeFor("light");
 
@@ -140,63 +145,61 @@ describe("Coming month row", () => {
     expect(bar?.style.backgroundColor).toBeUndefined();
   });
 
-  it("the fill sits at its value and clips the bar, hidden until measured (ahead.md § Motion)", () => {
+  it("the bar is drawn by transforms in a clip, hidden until measured (ahead.md § Motion)", () => {
     anim.reduced = false;
     const tree = show(JAN, vi.fn(), 3);
-    const fill = byTestId(tree, "coming-bar-fill");
-    expect(fill?.style.left).toBe("0%");
-    expect(fill?.style.width).toBe("74%");
-    expect(fill?.style.overflow).toBe("hidden");
-    expect(byTestId(tree, "coming-bar-grow")?.style.opacity).toBe(0);
-  });
-
-  it("the outline is a view border sliding with the hatch, not an SVG sized in percent", () => {
-    const outline = byTestId(show(JAN), "coming-bar-outline");
-    expect(outline?.style.borderWidth).toBe(1.5);
-    expect(outline?.style.borderRadius).toBe(3);
-  });
-
-  it("the bar slides out from its anchor: rightwards, or leftwards for a negative month", () => {
-    expect(barGrowStyle(0, 200, -1, false)).toEqual({
-      opacity: 1,
-      transform: [{ translateX: -200 }],
-    });
-    expect(barGrowStyle(0.5, 200, 1, false).transform).toEqual([
-      { translateX: 100 },
-    ]);
-    expect(barGrowStyle(1, 200, -1, false).transform[0]?.translateX).toBe(0);
-    expect(barGrowStyle(0, 0, -1, false).opacity).toBe(0);
-    expect(barGrowStyle(1, 0, -1, true).opacity).toBe(1);
-  });
-
-  it("reduced motion: the bar shows at its value, nothing grows", () => {
-    anim.reduced = true;
-    const tree = show(JAN, vi.fn(), 2);
-    expect(byTestId(tree, "coming-bar-fill")?.style.width).toBe("74%");
-    expect(byTestId(tree, "coming-bar-grow")?.style.opacity).toBe(1);
+    const clip = byTestId(tree, "coming-bar-clip");
+    expect(clip?.style.overflow).toBe("hidden");
+    expect(clip?.style.opacity).toBe(0);
+    expect(byTestId(tree, "coming-bar-grow")?.style.overflow).toBe("hidden");
+    // First display: the bar starts as nothing at its anchor (0 → 0).
     expect(byTestId(tree, "coming-bar-grow")?.style.transform).toEqual([
       { translateX: 0 },
     ]);
-    anim.reduced = false;
   });
 
-  it("rows grow stagger-list apart, capped at the eighth; the fill follows the geometry", () => {
+  it("the outline is a view border sliding with the hatch, not an SVG sized in percent", () => {
+    const tree = show(JAN);
+    const outline = byTestId(tree, "coming-bar-outline");
+    expect(outline?.style.borderWidth).toBe(1.5);
+    expect(outline?.style.borderRadius).toBe(3);
+    expect(byTestId(tree, "coming-bar-cap")?.style.borderWidth).toBe(1.5);
+  });
+
+  it("the bar's edges: from its anchor on first display, at its value with reduced motion", () => {
+    expect(barEdges(JAN.bar)).toEqual({ left: 0, right: 0.74 });
+    expect(barFirstEdges(JAN.bar, false)).toEqual({ left: 0, right: 0 });
+    expect(barFirstEdges(JAN.bar, true)).toEqual({ left: 0, right: 0.74 });
+    // A negative month grows leftwards from the zero line.
+    const neg = { start: 0, width: 0.25, zero: 0.25 };
+    expect(barFirstEdges(neg, false)).toEqual({ left: 0.25, right: 0.25 });
+    expect(barEdges(neg)).toEqual({ left: 0, right: 0.25 });
+  });
+
+  it("grows on first display after its stagger, morphs on a later change at once, never with reduced motion", () => {
+    expect(barAnimation(true, false, 3)).toEqual({
+      delay: 3 * motion.stagger.list,
+    });
+    expect(barAnimation(false, false, 3)).toEqual({ delay: 0 });
+    expect(barAnimation(true, true, 3)).toBeNull();
+    expect(barAnimation(false, true, 3)).toBeNull();
+  });
+
+  it("the layers show exactly [left, right]: the clip from left, the bar ending at right, the cap back at left", () => {
+    const l = barLayers(0.25, 0.75, 200);
+    expect(l.clip).toEqual({ opacity: 1, transform: [{ translateX: 50 }] });
+    // The bar spans [right − 1, right] of the row: −50 in the clip.
+    expect(l.slide).toEqual({ transform: [{ translateX: -100 }] });
+    expect(l.cap).toEqual({ transform: [{ translateX: 100 }] });
+    expect(barLayers(0, 0.5, 0).clip.opacity).toBe(0);
+  });
+
+  it("rows grow stagger-list apart, capped at the eighth", () => {
     expect(barGrowDelay(0)).toBe(0);
     expect(barGrowDelay(3)).toBe(3 * motion.stagger.list);
     expect(barGrowDelay(11)).toBe(
       (motion.stagger.cap - 1) * motion.stagger.list,
     );
-    const jan = barTarget(JAN.bar);
-    expect(barFillStyle(jan.anchor, jan.extent)).toEqual({
-      left: "0%",
-      width: "74%",
-    });
-    const neg = barTarget({ start: 0, width: 0.25, zero: 0.25 });
-    expect(neg).toEqual({ anchor: 0.25, extent: -0.25 });
-    expect(barFillStyle(neg.anchor, neg.extent)).toEqual({
-      left: "0%",
-      width: "25%",
-    });
     // A positive month beside a negative one starts at the zero line.
     expect(barTarget({ start: 0.25, width: 0.5, zero: 0.25 })).toEqual({
       anchor: 0.25,
