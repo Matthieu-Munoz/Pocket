@@ -51,6 +51,7 @@ import {
   parseIsoDate,
   parseMonthKey,
   partialCoverText,
+  potAfterMoveText,
   potAvailable,
   reopenFirstText,
   rolloverCarryText,
@@ -456,8 +457,7 @@ export function potAfterText(
   pot: PotWithBalance,
   amount: number,
 ): string | null {
-  if (pot.targetAmount === null) return null;
-  return `${pot.name} : ${formatMoney(pot.balance + amount, ALWAYS)} sur ${formatMoney(pot.targetAmount)}`;
+  return potAfterMoveText(pot, amount);
 }
 
 /** A pot that holds less than the deficit covers what it has (approved 10 December). */

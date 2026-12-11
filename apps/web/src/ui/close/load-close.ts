@@ -95,6 +95,7 @@ export async function loadClose(param: string): Promise<CloseData> {
   const allPots: ClosePot[] = potRows.map((p) => ({
     id: p.id as Id,
     name: p.name,
+    balance: p.balance,
     available: potAvailable(p),
     targetAmount: p.targetAmount,
   }));
@@ -117,6 +118,7 @@ export async function loadClose(param: string): Promise<CloseData> {
         ...archivedPots.map((p) => ({
           id: p.id as Id,
           name: p.name,
+          balance: p.balance,
           available: potAvailable(p),
           targetAmount: p.targetAmount,
         })),

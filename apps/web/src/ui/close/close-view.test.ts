@@ -52,12 +52,14 @@ const preview = closePreview(
 const voyage: ClosePot = {
   id: P.voyage as Id,
   name: "Voyage",
+  balance: 167360 as Cents,
   available: 167360 as Cents,
   targetAmount: 300000 as Cents,
 };
 const provision: ClosePot = {
   id: P.provision as Id,
   name: "Provision assurance auto",
+  balance: 11668 as Cents,
   available: 11668 as Cents,
   targetAmount: null,
 };
@@ -190,6 +192,18 @@ describe("the leftover choice (pocket-components § Leftover choice)", () => {
       ],
     ]);
     expect(s(view.potLine(voyage))).toBe("Voyage : 1 800,00 € sur 3 000 €");
+    // The seed on 10 December: 180 € still to take back from Voyage. The
+    // line is its balance after the move (month-close.md step 3, as on the
+    // pot tile), the same figure as Android, not what it can still cover.
+    expect(
+      s(
+        view.potLine({
+          ...voyage,
+          balance: 392400 as Cents,
+          available: 374400 as Cents,
+        }),
+      ),
+    ).toBe("Voyage : 4 050,40 € sur 3 000 €");
   });
 
   it("negative: Garder first, then Couvrir avec une poche; a short pot covers what it has", () => {
