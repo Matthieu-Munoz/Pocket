@@ -17,6 +17,7 @@ import {
   type GroupsReportView,
   type MonthlyReportView,
   REPORTS_COPY,
+  type ReportBar,
   SERIES,
   type Series,
 } from "./reports-view";
@@ -94,17 +95,19 @@ function MonthlyChart({ view }: { view: MonthlyReportView }) {
       ))}
       <div className="flex h-full items-stretch gap-4">
         {view.months.map((m, i) => (
+          // Named from its content (the parts hidden, the sentence read): an
+          // aria-label would leave the visible month out (WCAG 2.5.3).
           <Link
             key={m.month}
             href={m.href}
-            aria-label={m.spoken}
             className={cx(
               "state-layer relative flex flex-col items-center rounded-small px-1",
               TOOLTIP_TRIGGER,
               TIP_LINES,
             )}
           >
-            <span className="flex flex-1 items-end gap-0.5">
+            <span className="sr-only">{m.spoken}</span>
+            <span aria-hidden className="flex flex-1 items-end gap-0.5">
               {m.bars.map((b) => (
                 <span key={b.series} className="relative h-full w-3">
                   {b.planned !== null ? (
@@ -158,19 +161,53 @@ function MonthlyChart({ view }: { view: MonthlyReportView }) {
   );
 }
 
+/**
+ * Compact only (the chart is hidden there): a small inline bar per row,
+ * the three series as thin horizontal bars on the chart's scale, the
+ * current month's plan as the dashed, hatched outline. The row's cells
+ * carry the figures, so it is hidden from screen readers.
+ */
+function InlineBars({ bars }: { bars: ReportBar[] }) {
+  return (
+    <span aria-hidden className="mt-1 flex w-24 flex-col gap-0.5 medium:hidden">
+      {bars.map((b) => (
+        <span key={b.series} className="relative block h-1">
+          {b.planned !== null ? (
+            <span
+              className="absolute inset-y-0 start-0 rounded-full border border-dashed border-pencil-line"
+              style={{ ...PENCIL_HATCH, width: pct(b.planned) }}
+            />
+          ) : null}
+          <span
+            className={cx(
+              "absolute inset-y-0 start-0 rounded-full",
+              SERIES_FILL[b.series],
+            )}
+            style={{ width: pct(b.value) }}
+          />
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** Report 1's table: always shown, the accessible source (compact: the report itself). */
 function MonthlyTable({ view }: { view: MonthlyReportView }) {
   const head =
     "px-2 py-2 text-end text-label-large font-medium text-on-surface-variant";
   const cellCls =
     "px-2 py-2 text-end text-amount-small num-ink text-ink whitespace-nowrap";
+  const bars = new Map(view.months.map((m) => [m.month, m.bars]));
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-body-medium">
         <caption className="sr-only">{REPORTS_COPY.monthly}</caption>
         <thead>
           <tr className="border-b border-outline-variant">
-            <th scope="col" className={cx(head, "text-start")}>
+            <th
+              scope="col"
+              className={cx(head, "sticky start-0 z-10 bg-surface text-start")}
+            >
               {REPORTS_COPY.month}
             </th>
             <th scope="col" className={head}>
@@ -192,7 +229,7 @@ function MonthlyTable({ view }: { view: MonthlyReportView }) {
             <tr key={r.monthKey} className="border-b border-outline-variant/60">
               <th
                 scope="row"
-                className="px-2 py-2 text-start font-normal text-on-surface"
+                className="sticky start-0 z-10 bg-surface px-2 py-2 text-start font-normal text-on-surface"
               >
                 {r.month}
                 {r.current ? (
@@ -200,6 +237,7 @@ function MonthlyTable({ view }: { view: MonthlyReportView }) {
                     {REPORTS_COPY.current}
                   </span>
                 ) : null}
+                <InlineBars bars={bars.get(r.monthKey) ?? []} />
               </th>
               <td className={cellCls}>{r.income}</td>
               <td className={cellCls}>{r.spending}</td>
@@ -275,11 +313,13 @@ function GroupBarRow({ bar }: { bar: GroupBar }) {
       : 0;
   return (
     <li>
+      {/* Named from its content (the parts hidden, the sentence read): an
+          aria-label would leave the visible figures out (WCAG 2.5.3). */}
       <Link
         href={bar.href}
-        aria-label={bar.spoken}
         className="state-layer grid grid-cols-[8rem_1fr] items-center gap-x-4 gap-y-1 rounded-small px-2 py-2 medium:grid-cols-[10rem_1fr_auto]"
       >
+        <span className="sr-only">{bar.spoken}</span>
         <span aria-hidden className="truncate text-body-medium text-on-surface">
           {bar.name}
         </span>

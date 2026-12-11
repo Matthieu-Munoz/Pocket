@@ -46,7 +46,14 @@ export function YearGrid({ view }: { view: YearGridView }) {
       `[data-month-index="${view.current}"]`,
     );
     if (!box || !label || !header) return;
-    const left = header.offsetLeft - label.offsetWidth - 3 * header.offsetWidth;
+    // The fourth visible column, or the last one that fits (compact shows
+    // one or two months beside the 240px line column).
+    const fit = Math.floor(
+      (box.clientWidth - label.offsetWidth) / header.offsetWidth,
+    );
+    const before = Math.max(0, Math.min(3, fit - 1));
+    const left =
+      header.offsetLeft - label.offsetWidth - before * header.offsetWidth;
     box.scrollLeft = Math.max(0, left);
   }, [view.current]);
 
@@ -126,7 +133,6 @@ export function YearGrid({ view }: { view: YearGridView }) {
             // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a gridcell of the ARIA grid table (pocket-components § Year grid)
             role="gridcell"
             tabIndex={active ? 0 : -1}
-            aria-label={cell.label}
             onClick={() => {
               setPos({ row: r, column: c });
               open(cell);
@@ -145,6 +151,9 @@ export function YearGrid({ view }: { view: YearGridView }) {
               active && tipHidden && "[&_.pocket-tooltip]:hidden",
             )}
           >
+            {/* Named from its content: the rounded figures are hidden, the
+                sentence read (an aria-label would leave them out, WCAG 2.5.3). */}
+            <span className="sr-only">{cell.label}</span>
             <CellFigures cell={cell} />
             <PlainTooltip label={cell.tooltip.join("\n")} />
           </td>
@@ -253,6 +262,16 @@ function CellFigures({ cell }: { cell: GridCell }) {
     return (
       <span aria-hidden className="text-body-small text-on-surface-variant">
         {GRID_COPY.toClose}
+      </span>
+    );
+  }
+  if (cell.due) {
+    return (
+      <span
+        aria-hidden
+        className="inline-block rounded-extra-small border border-dashed border-pencil-line px-1 text-amount-small font-(--pencil-amount-small-font-weight) num-pencil text-pencil"
+      >
+        {cell.planned}
       </span>
     );
   }

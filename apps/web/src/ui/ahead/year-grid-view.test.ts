@@ -52,7 +52,7 @@ describe("yearGridView: columns", () => {
     expect(view.columns[NOV]).toMatchObject({
       status: "closed",
       lateChange: `Modifié après clôture${NBSP}: −12${NBSP}€`,
-      spoken: "Novembre, clôturé, modifié après clôture : moins 12 euros",
+      spoken: `Novembre, clôturé, modifié après clôture${NBSP}: moins 12 euros`,
     });
     expect(view.columns[DEC]).toMatchObject({
       status: "current",
@@ -93,6 +93,20 @@ describe("yearGridView: rows and cells", () => {
       planned: `2${NARROW_NBSP}400`,
       future: true,
     });
+  });
+
+  it("décembre's bills not yet confirmed are due: planned only, with the dashed outline", () => {
+    const electricite = rowOf(`line-${X.lines.electricite}`);
+    expect(electricite?.cells[DEC]).toMatchObject({
+      actual: null,
+      planned: "68",
+      due: true,
+    });
+    // Paid already (Loyer), a past month, a future one: not due.
+    expect(rowOf(`line-${X.lines.loyer}`)?.cells[DEC]?.due).toBe(false);
+    expect(electricite?.cells[NOV]?.due).toBe(false);
+    expect(electricite?.cells[6]?.due).toBe(false);
+    expect(rowOf("total")?.cells[DEC]?.due).toBe(false);
   });
 
   it("novembre's Hors plan carries edit_calendar; the line cells don't", () => {

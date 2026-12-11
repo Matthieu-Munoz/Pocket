@@ -62,68 +62,72 @@ export function ComingMonthList({ rows }: { rows: ComingRow[] }) {
     <ul className="flex flex-col">
       {rows.map((row, i) => (
         <li key={row.month}>
+          {/* Seen once, said once: the parts hidden, the sentence read
+              (an aria-label would leave the visible text out, WCAG 2.5.3). */}
           <Link
             href={row.href}
-            aria-label={row.spoken}
             className="state-layer -mx-2 flex flex-col gap-2 rounded-medium px-2 py-3"
           >
-            <span className="flex flex-wrap items-baseline justify-between gap-x-4">
-              <span className="text-title-medium text-on-surface">
-                {row.title}
-              </span>
-              <span className="ms-auto flex items-baseline gap-2">
-                <span className="text-body-medium text-on-surface-variant">
-                  {AHEAD_COPY.margin}
+            <span className="sr-only">{row.spoken}</span>
+            <span aria-hidden className="contents">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <span className="text-title-medium text-on-surface">
+                  {row.title}
                 </span>
-                <MoneyText
-                  cents={row.margin}
-                  style="pencil"
-                  size="title"
-                  inRow
-                />
-              </span>
-            </span>
-            <PencilBar bar={row.bar} index={i} />
-            {row.notes.map((note) => (
-              <span
-                key={note}
-                className="text-body-medium text-on-surface-variant"
-              >
-                {note}
-              </span>
-            ))}
-            <span className="flex flex-wrap gap-x-6 text-body-small text-on-surface-variant">
-              <span>
-                {AHEAD_COPY.income}{" "}
-                <MoneyText
-                  cents={row.income}
-                  style="pencil"
-                  size="caption"
-                  inRow
-                />
-              </span>
-              <span>
-                {AHEAD_COPY.outgoings}{" "}
-                <MoneyText
-                  cents={row.outgoings}
-                  style="pencil"
-                  size="caption"
-                  inRow
-                />
-              </span>
-            </span>
-            {row.chips.length > 0 ? (
-              <span className="flex flex-wrap gap-2">
-                {row.chips.map((chip) => (
-                  <ProjectionChip key={chip.text} {...chip} />
-                ))}
-                {row.more ? (
-                  <span className="inline-flex h-6 items-center rounded-small px-2 text-label-medium text-on-surface-variant">
-                    {row.more}
+                <span className="ms-auto flex items-baseline gap-2">
+                  <span className="text-body-medium text-on-surface-variant">
+                    {AHEAD_COPY.margin}
                   </span>
-                ) : null}
+                  <MoneyText
+                    cents={row.margin}
+                    style="pencil"
+                    size="title"
+                    inRow
+                  />
+                </span>
               </span>
-            ) : null}
+              <PencilBar bar={row.bar} index={i} />
+              {row.notes.map((note) => (
+                <span
+                  key={note}
+                  className="text-body-medium text-on-surface-variant"
+                >
+                  {note}
+                </span>
+              ))}
+              <span className="flex flex-wrap gap-x-6 text-body-small text-on-surface-variant">
+                <span>
+                  {AHEAD_COPY.income}{" "}
+                  <MoneyText
+                    cents={row.income}
+                    style="pencil"
+                    size="caption"
+                    inRow
+                  />
+                </span>
+                <span>
+                  {AHEAD_COPY.outgoings}{" "}
+                  <MoneyText
+                    cents={row.outgoings}
+                    style="pencil"
+                    size="caption"
+                    inRow
+                  />
+                </span>
+              </span>
+              {row.chips.length > 0 ? (
+                <span className="flex flex-wrap gap-2">
+                  {row.chips.map((chip) => (
+                    <ProjectionChip key={chip.text} {...chip} />
+                  ))}
+                  {row.more ? (
+                    <span className="inline-flex h-6 items-center rounded-small px-2 text-label-medium text-on-surface-variant">
+                      {row.more}
+                    </span>
+                  ) : null}
+                </span>
+              ) : null}
+            </span>
           </Link>
         </li>
       ))}
@@ -228,16 +232,18 @@ export function AheadTable({
                       <PlainTooltip label={c.notes.join(" ")} />
                     </span>
                   ) : null}
+                  {/* Named from its content, not aria-label: the short
+                      visible label isn't part of the full name (WCAG 2.5.3). */}
                   <Link
                     href={c.href}
-                    aria-label={
-                      c.notes.length > 0
-                        ? `${c.title}. ${c.notes.join(" ")}`
-                        : c.title
-                    }
                     className="state-layer rounded-small px-1 py-1"
                   >
-                    {c.label}
+                    <span aria-hidden>{c.label}</span>
+                    <span className="sr-only">
+                      {c.notes.length > 0
+                        ? `${c.title}. ${c.notes.join(" ")}`
+                        : c.title}
+                    </span>
                   </Link>
                 </span>
               </th>

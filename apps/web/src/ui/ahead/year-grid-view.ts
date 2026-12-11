@@ -17,6 +17,7 @@ import {
   type MonthClose,
   type MonthKey,
   monthName,
+  NBSP,
   parseMonthKey,
   spokenMoney,
   type YearGridColumn,
@@ -58,6 +59,11 @@ export type GridCell = {
   changed: boolean;
   /** _à clôturer_ in the Fin du mois row of a past month not closed. */
   toClose: boolean;
+  /**
+   * The current month's planned amount with nothing real yet (a bill not
+   * yet confirmed): pencil with the dashed outline (ahead.md § Web layout).
+   */
+  due: boolean;
   /** The tooltip's lines, exact amounts. */
   tooltip: string[];
   /** The cell's accessible name. */
@@ -176,7 +182,7 @@ export function yearGridView(
           ? `${named}, ${state}`
           : named;
     if (c.lateChange !== null) {
-      spoken += `, modifié après clôture : ${spokenMoney(c.lateChange, { sign: "ledger" })}`;
+      spoken += `, modifié après clôture${NBSP}: ${spokenMoney(c.lateChange, { sign: "ledger" })}`;
     }
     return {
       month: c.month,
@@ -282,6 +288,10 @@ export function yearGridView(
         future,
         changed,
         toClose: false,
+        due:
+          column.status === "current" &&
+          cell.actual === null &&
+          cell.planned !== null,
         tooltip,
         label: spoken.join(", "),
         href,
@@ -324,6 +334,7 @@ function totalCell(c: YearGridColumn, currentYear: number): GridCell {
     month: c.month,
     planned: euro(c.endOfMonthPlanned),
     changed: false,
+    due: false,
     href: null as string | null,
   };
   if (c.status === "future") {
