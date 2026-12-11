@@ -16,14 +16,15 @@ import {
   type DeviceViewer,
   epochStale,
   fromBase64url,
+  requireSync,
   syncOff,
   toBase64url,
+  withoutBlobs,
 } from "@/server/relay/http";
 
 const { keyEnvelopes, pockets, syncRecords } = schema;
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
-type Pocket = typeof pockets.$inferSelect;
 
 function envelopeOut(row: typeof keyEnvelopes.$inferSelect): KeyEnvelope {
   return {
@@ -45,23 +46,17 @@ async function readPocket(db: Db | Tx, pocketId: Id, lock: boolean) {
 }
 
 /**
- * Envelopes live with the server copy. With sync off there is none, except
- * the one the data home puts first when it turns sync back on (§8.2): so
- * only the home device reads or writes them then; any other gets sync_off.
+ * `GET keys/envelope`: the current epoch's recovery envelope, null before
+ * the phrase exists. Envelopes live with the server copy: with sync off
+ * only the data home, which puts one first when it turns sync on (§8.2),
+ * reads or writes them (requireSync); any other device gets sync_off.
  */
-function checkMode(pocket: Pocket, viewer: DeviceViewer): void {
-  if (pocket.syncMode === "local" && pocket.homeDeviceId !== viewer.deviceId) {
-    throw syncOff();
-  }
-}
-
-/** `GET keys/envelope`: the current epoch's recovery envelope, null before the phrase exists. */
 export async function getEnvelope(
   db: Db,
   viewer: DeviceViewer,
 ): Promise<KeyEnvelope | null> {
   const pocket = await readPocket(db, viewer.pocketId, false);
-  checkMode(pocket, viewer);
+  requireSync(pocket, viewer);
   const [row] = await db
     .select()
     .from(keyEnvelopes)
@@ -82,32 +77,41 @@ export async function putEnvelope(
   input: KeyEnvelopePutRequest,
   now: Date = new Date(),
 ): Promise<KeyEnvelope> {
-  return db.transaction(async (tx) => {
-    const pocket = await readPocket(tx, viewer.pocketId, true);
-    checkMode(pocket, viewer);
-    if (
-      input.epoch !== pocket.keyEpoch &&
-      input.epoch !== pocket.pendingKeyEpoch
-    ) {
-      throw epochStale();
-    }
-    const [row] = await tx
-      .insert(keyEnvelopes)
-      .values({
-        pocketId: pocket.id,
-        kind: input.kind,
-        epoch: input.epoch,
-        blob: fromBase64url(input.blob),
-        createdAt: now,
-      })
-      .onConflictDoUpdate({
-        target: [keyEnvelopes.pocketId, keyEnvelopes.kind, keyEnvelopes.epoch],
-        set: { blob: sql`excluded.blob`, createdAt: sql`excluded.created_at` },
-      })
-      .returning();
-    if (!row) throw new Error("putEnvelope: upsert failed");
-    return envelopeOut(row);
-  });
+  return withoutBlobs("envelope", () =>
+    db.transaction(async (tx) => {
+      const pocket = await readPocket(tx, viewer.pocketId, true);
+      requireSync(pocket, viewer);
+      if (
+        input.epoch !== pocket.keyEpoch &&
+        input.epoch !== pocket.pendingKeyEpoch
+      ) {
+        throw epochStale();
+      }
+      const [row] = await tx
+        .insert(keyEnvelopes)
+        .values({
+          pocketId: pocket.id,
+          kind: input.kind,
+          epoch: input.epoch,
+          blob: fromBase64url(input.blob),
+          createdAt: now,
+        })
+        .onConflictDoUpdate({
+          target: [
+            keyEnvelopes.pocketId,
+            keyEnvelopes.kind,
+            keyEnvelopes.epoch,
+          ],
+          set: {
+            blob: sql`excluded.blob`,
+            createdAt: sql`excluded.created_at`,
+          },
+        })
+        .returning();
+      if (!row) throw new Error("putEnvelope: upsert failed");
+      return envelopeOut(row);
+    }),
+  );
 }
 
 /**

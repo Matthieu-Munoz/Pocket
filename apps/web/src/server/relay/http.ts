@@ -14,6 +14,7 @@ import {
   type Id,
   rateLimitedMessage,
 } from "@pocket/shared";
+import { ServiceError } from "@/server/api";
 import { withViewer } from "@/server/auth/request";
 import type { Viewer } from "@/server/auth/viewer";
 
@@ -87,6 +88,60 @@ export function requireDevice(viewer: Viewer): Id {
 
 /** A viewer whose session has registered its device. */
 export type DeviceViewer = Viewer & { deviceId: Id };
+
+/**
+ * Cloud Sync is on, or this device is the data home turning it on: design
+ * §8.2 has the home upload the envelope, then every record, and only then
+ * switch the mode, so the server never says `cloud` with a partial copy.
+ * Any other device gets sync_off while the mode is `local` (§8.3 step 4).
+ */
+export function requireSync<
+  P extends { syncMode: string; homeDeviceId: string | null },
+>(pocket: P | undefined, viewer: DeviceViewer): asserts pocket is P {
+  if (!pocket) throw syncOff();
+  if (pocket.syncMode === "cloud") return;
+  if (pocket.homeDeviceId !== viewer.deviceId) throw syncOff();
+}
+
+/** A SQLSTATE or driver code on the error or its causes: never data. */
+function failureCode(error: unknown): string {
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && current instanceof Error; depth++) {
+    const code = (current as { code?: unknown }).code;
+    if (typeof code === "string" && /^[A-Z0-9_]{1,40}$/.test(code)) {
+      return code;
+    }
+    current = current.cause;
+  }
+  return "unknown";
+}
+
+/**
+ * Runs a write that carries a blob (a record, an envelope, a handover) so
+ * that its failure never brings the blob into the log (design §9.3).
+ * Drizzle's error message lists the query's params, the blob among them,
+ * and a route rethrows what it doesn't answer, which Next logs with its
+ * cause. A refusal (LocalFirstError, ServiceError) passes through; anything
+ * else becomes a plain Error with the event and the database's code only:
+ * no message, params or cause of the original.
+ */
+export async function withoutBlobs<T>(
+  event: string,
+  run: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof LocalFirstError || error instanceof ServiceError) {
+      throw error;
+    }
+    const failure = new Error(
+      `[relay] ${event} failed: database error ${failureCode(error)}`,
+    );
+    failure.name = "RelayWriteError";
+    throw failure;
+  }
+}
 
 type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
 

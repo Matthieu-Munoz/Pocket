@@ -200,7 +200,7 @@ describe("POST sync/changes", () => {
     );
   });
 
-  it("refuses any push, and any pull, while Cloud Sync is off (sync_off)", async () => {
+  it("while Cloud Sync is off, refuses every device's push but the data home's, and every pull (sync_off)", async () => {
     const w = await world();
     ok("syncPush", await push(w.phone, [sealed(w.phone)]));
     ok(
@@ -210,13 +210,71 @@ describe("POST sync/changes", () => {
         body: { mode: "local", homeDeviceId: w.phone.deviceId },
       }),
     );
-    expect(failure(await push(w.phone, [sealed(w.phone)]))).toBe(
-      "409 sync_off",
-    );
     expect(failure(await push(w.browser, [sealed(w.browser)]))).toBe(
       "409 sync_off",
     );
     expect(failure(await pull(w.browser, 0))).toBe("409 sync_off");
+    expect(failure(await pull(w.phone, 0))).toBe("409 sync_off");
+  });
+
+  it("turns sync on in design §8.2's order: the home's envelope, then its records, then the mode", async () => {
+    const w = await world();
+    ok(
+      "pocketSyncMode",
+      await call("pocketSyncMode", {
+        headers: w.phone.bearer,
+        body: { mode: "local", homeDeviceId: w.phone.deviceId },
+      }),
+    );
+    ok(
+      "keysEnvelopePut",
+      await call("keysEnvelopePut", {
+        headers: w.phone.bearer,
+        body: { kind: "recovery", epoch: 1, blob: randomB64(72) },
+      }),
+    );
+    const records = [sealed(w.phone), sealed(w.phone)];
+    expect(ok("syncPush", await push(w.phone, records))).toEqual({
+      seq: 2,
+      superseded: [],
+    });
+    // Until the mode switches, the other devices still see sync off.
+    expect(failure(await pull(w.browser, 0))).toBe("409 sync_off");
+    ok(
+      "pocketSyncMode",
+      await call("pocketSyncMode", {
+        headers: w.phone.bearer,
+        body: { mode: "cloud" },
+      }),
+    );
+    expect(ok("syncPull", await pull(w.browser, 0))).toEqual({
+      records,
+      seq: 2,
+      more: false,
+    });
+  });
+
+  it("reads a slot as its 16 bytes: two spellings of the same bytes are one slot", async () => {
+    const w = await world();
+    // Both pass the wire schema; base64url decodes both to 16 zero bytes.
+    const first = sealed(w.phone, { slot: "AAAAAAAAAAAAAAAAAAAAAA" });
+    const second = sealed(w.phone, { slot: "AAAAAAAAAAAAAAAAAAAAAB" });
+    expect(ok("syncPush", await push(w.phone, [first, second]))).toEqual({
+      seq: 1,
+      superseded: [],
+    });
+    expect(ok("syncPull", await pull(w.browser, 0)).records).toEqual([
+      { ...second, slot: first.slot },
+    ]);
+    // An older version under the other spelling loses to the stored one.
+    const older = sealed(w.browser, {
+      slot: "AAAAAAAAAAAAAAAAAAAAAB",
+      at: Date.now() - 3_600_000,
+    });
+    expect(ok("syncPush", await push(w.browser, [older]))).toEqual({
+      seq: 1,
+      superseded: [{ slot: first.slot, hlc: second.hlc }],
+    });
   });
 
   it("needs a registered device, and a body that parses", async () => {

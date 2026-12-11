@@ -20,9 +20,11 @@ import {
   type DeviceViewer,
   epochStale,
   fromBase64url,
+  requireSync,
   syncOff,
   toBase64url,
   tooLarge,
+  withoutBlobs,
 } from "./http";
 import { relayLog } from "./log";
 
@@ -50,8 +52,9 @@ function checkPush(records: SealedRecordWire[], now: Date): void {
 
 /**
  * `POST sync/changes`. In one transaction, with the Pocket's row locked (so
- * `seq` is handed out in commit order): refused while Cloud Sync is off
- * (sync_off) or for an epoch that is neither the current nor the pending one
+ * `seq` is handed out in commit order): refused while Cloud Sync is off,
+ * except from the data home uploading before it turns sync on (sync_off,
+ * requireSync), or for an epoch that is neither the current nor the pending one
  * (epoch_stale); then each record is kept only if its HLC beats the stored
  * one's, and gets the next `seq`. A pushed version older than the stored one
  * comes back in `superseded` with the stored HLC; the same version again (a
@@ -65,93 +68,98 @@ export async function pushChanges(
 ): Promise<SyncPushResponse> {
   checkPush(records, now);
 
-  // One version per slot: the newest of the push (the outbox coalesces anyway).
+  // One version per slot: the newest of the push (the outbox coalesces
+  // anyway). A slot is its 16 bytes: two base64url spellings of the same
+  // bytes (the last character's spare bits) are one slot, kept canonical.
   const bySlot = new Map<string, SealedRecordWire>();
   for (const record of records) {
-    const seen = bySlot.get(record.slot);
-    if (!seen || record.hlc > seen.hlc) bySlot.set(record.slot, record);
+    const slot = toBase64url(fromBase64url(record.slot));
+    const seen = bySlot.get(slot);
+    if (!seen || record.hlc > seen.hlc) bySlot.set(slot, { ...record, slot });
   }
   const pushed = [...bySlot.values()];
 
-  const result = await db.transaction(async (tx) => {
-    const [pocket] = await tx
-      .select()
-      .from(pockets)
-      .where(sql`${pockets.id} = ${viewer.pocketId}`)
-      .for("update");
-    if (pocket?.syncMode !== "cloud") throw syncOff();
-    const epochs = new Set([pocket.keyEpoch, pocket.pendingKeyEpoch]);
-    if (pushed.some((record) => !epochs.has(record.epoch))) {
-      throw epochStale();
-    }
-
-    const stored = await tx
-      .select({ slot: syncRecords.slot, hlc: syncRecords.hlc })
-      .from(syncRecords)
-      .where(
-        sql`${syncRecords.pocketId} = ${pocket.id} and ${syncRecords.slot} in (${sql.join(
-          pushed.map((record) =>
-            sql.param(fromBase64url(record.slot), syncRecords.slot),
-          ),
-          sql`, `,
-        )})`,
-      );
-    const storedHlc = new Map(
-      stored.map((row) => [toBase64url(row.slot), row.hlc]),
-    );
-
-    let seq = pocket.lastSeq;
-    const superseded: SyncPushResponse["superseded"] = [];
-    const kept: (typeof syncRecords.$inferInsert)[] = [];
-    for (const record of pushed) {
-      const current = storedHlc.get(record.slot);
-      if (current !== undefined && current > record.hlc) {
-        superseded.push({ slot: record.slot, hlc: current });
-        continue;
+  const result = await withoutBlobs("push", () =>
+    db.transaction(async (tx) => {
+      const [pocket] = await tx
+        .select()
+        .from(pockets)
+        .where(sql`${pockets.id} = ${viewer.pocketId}`)
+        .for("update");
+      requireSync(pocket, viewer);
+      const epochs = new Set([pocket.keyEpoch, pocket.pendingKeyEpoch]);
+      if (pushed.some((record) => !epochs.has(record.epoch))) {
+        throw epochStale();
       }
-      if (current !== undefined && current === record.hlc) continue;
-      const blob = fromBase64url(record.blob);
-      seq += 1;
-      kept.push({
-        pocketId: pocket.id,
-        slot: fromBase64url(record.slot),
-        epoch: record.epoch,
-        hlc: record.hlc,
-        deviceId: viewer.deviceId,
-        seq,
-        blob,
-        size: blob.byteLength,
-        updatedAt: now,
-      });
-    }
 
-    if (kept.length > 0) {
-      await tx
-        .insert(syncRecords)
-        .values(kept)
-        .onConflictDoUpdate({
-          target: [syncRecords.pocketId, syncRecords.slot],
-          set: {
-            epoch: sql`excluded.epoch`,
-            hlc: sql`excluded.hlc`,
-            deviceId: sql`excluded.device_id`,
-            seq: sql`excluded.seq`,
-            blob: sql`excluded.blob`,
-            size: sql`excluded.size`,
-            updatedAt: sql`excluded.updated_at`,
-          },
+      const stored = await tx
+        .select({ slot: syncRecords.slot, hlc: syncRecords.hlc })
+        .from(syncRecords)
+        .where(
+          sql`${syncRecords.pocketId} = ${pocket.id} and ${syncRecords.slot} in (${sql.join(
+            pushed.map((record) =>
+              sql.param(fromBase64url(record.slot), syncRecords.slot),
+            ),
+            sql`, `,
+          )})`,
+        );
+      const storedHlc = new Map(
+        stored.map((row) => [toBase64url(row.slot), row.hlc]),
+      );
+
+      let seq = pocket.lastSeq;
+      const superseded: SyncPushResponse["superseded"] = [];
+      const kept: (typeof syncRecords.$inferInsert)[] = [];
+      for (const record of pushed) {
+        const current = storedHlc.get(record.slot);
+        if (current !== undefined && current > record.hlc) {
+          superseded.push({ slot: record.slot, hlc: current });
+          continue;
+        }
+        if (current !== undefined && current === record.hlc) continue;
+        const blob = fromBase64url(record.blob);
+        seq += 1;
+        kept.push({
+          pocketId: pocket.id,
+          slot: fromBase64url(record.slot),
+          epoch: record.epoch,
+          hlc: record.hlc,
+          deviceId: viewer.deviceId,
+          seq,
+          blob,
+          size: blob.byteLength,
+          updatedAt: now,
         });
-      await tx
-        .update(pockets)
-        .set({ lastSeq: seq })
-        .where(sql`${pockets.id} = ${pocket.id}`);
-    }
-    return {
-      response: { seq, superseded },
-      kept: kept.length,
-      bytes: kept.reduce((sum, row) => sum + (row.size as number), 0),
-    };
-  });
+      }
+
+      if (kept.length > 0) {
+        await tx
+          .insert(syncRecords)
+          .values(kept)
+          .onConflictDoUpdate({
+            target: [syncRecords.pocketId, syncRecords.slot],
+            set: {
+              epoch: sql`excluded.epoch`,
+              hlc: sql`excluded.hlc`,
+              deviceId: sql`excluded.device_id`,
+              seq: sql`excluded.seq`,
+              blob: sql`excluded.blob`,
+              size: sql`excluded.size`,
+              updatedAt: sql`excluded.updated_at`,
+            },
+          });
+        await tx
+          .update(pockets)
+          .set({ lastSeq: seq })
+          .where(sql`${pockets.id} = ${pocket.id}`);
+      }
+      return {
+        response: { seq, superseded },
+        kept: kept.length,
+        bytes: kept.reduce((sum, row) => sum + (row.size as number), 0),
+      };
+    }),
+  );
 
   relayLog("push", {
     pocket: viewer.pocketId,

@@ -21,6 +21,7 @@ import {
   syncOff,
   toBase64url,
   tooLarge,
+  withoutBlobs,
 } from "@/server/relay/http";
 
 const { pairings, pockets } = schema;
@@ -95,11 +96,13 @@ export async function approvePairing(
   const row = await livePairing(db, viewer, id, now);
   if (row.createdByDevice === viewer.deviceId) throw refused();
   if (base64urlBytes(payload) > BLOB_MAX_BYTES) throw tooLarge();
-  const updated = await db
-    .update(pairings)
-    .set({ payload: fromBase64url(payload) })
-    .where(sql`${pairings.id} = ${id} and ${pairings.payload} is null`)
-    .returning({ id: pairings.id });
+  const updated = await withoutBlobs("approve", () =>
+    db
+      .update(pairings)
+      .set({ payload: fromBase64url(payload) })
+      .where(sql`${pairings.id} = ${id} and ${pairings.payload} is null`)
+      .returning({ id: pairings.id }),
+  );
   if (updated.length === 0) throw conflict(ALREADY_USED);
 }
 
