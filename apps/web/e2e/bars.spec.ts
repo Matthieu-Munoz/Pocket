@@ -1,8 +1,8 @@
 // The top bar and the navigation dock (bars spec, 2026-12-09) on the example
-// world, the clock pinned to Thursday 10 December 2026 (scripts/e2e.ts's
-// second pass): Home, Activité and Plan at 375 and 1280 px, the dock's
+// world, the clock pinned to Thursday 10 December 2026 (the seeded
+// project): Home, Activité and Plan at 375 and 1280 px, the dock's
 // reselect, the back-to-now accessory, the spacing against the lab, axe.
-// Read-only: home.spec.ts runs after it on the same world.
+// Read-only.
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 

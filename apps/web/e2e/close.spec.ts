@@ -1,6 +1,6 @@
 // The month close on the example world (month-close.md; Phase 5's gate),
-// the clock pinned to Thursday 10 December 2026 by scripts/e2e.ts's second
-// pass, after Home's specs (it closes novembre again, which moves
+// the clock pinned to Thursday 10 December 2026, on its own copy of the
+// seed (the seeded project, e2e/world.ts; closing novembre again moves
 // décembre's figures): the seed's closed novembre, reopened from its
 // summary; closed in order, step 1 with Électricité at 71,20 €, the lines,
 // _Mettre dans une poche_ Voyage, the snackbar and the banner switching to

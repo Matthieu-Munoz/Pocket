@@ -1,5 +1,5 @@
 // Add (phase plan, Task W4), on the example plan plan.spec.ts entered by
-// hand (the config runs it first): log 12,90 € on Courses from the sidebar
+// hand (the on-plan project's world): log 12,90 € on Courses from the sidebar
 // in at most three interactions after the amount, a transfer into the
 // Voyage pot, no future date, and an edit with no snackbar after it.
 import { mkdirSync } from "node:fs";

@@ -1,6 +1,6 @@
 // Instalments and set-asides in Plan (plan.md § Instalment purchase,
 // § Set-aside (provision); Phase 4 Task W3), on the example world with the
-// clock pinned to 10 December 2026 (scripts/e2e.ts's second pass): the
+// clock pinned to 10 December 2026 (the seeded project): the
 // _Ajouter_ menu's two dialogs, their previews, what they make, axe on each
 // and the screenshots.
 import { mkdirSync } from "node:fs";

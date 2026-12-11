@@ -1,5 +1,5 @@
 // Home on the example world (home.md), the clock pinned to Thursday
-// 10 December 2026 by scripts/e2e.ts's second pass: the golden figures,
+// 10 December 2026 (the seeded project): the golden figures,
 // validate, skip and move money with their undo, axe on each state, and the
 // screenshots of every Phase 3 state.
 import { mkdirSync } from "node:fs";

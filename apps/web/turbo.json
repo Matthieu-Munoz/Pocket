@@ -1,0 +1,16 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      // The E2E suite's files are not part of the app: editing a spec
+      // reuses the last build.
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!e2e/**",
+        "!playwright.config.ts",
+        "!scripts/e2e.ts"
+      ]
+    }
+  }
+}

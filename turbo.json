@@ -5,13 +5,7 @@
     "build": {
       "dependsOn": ["^build"],
       "env": ["DATABASE_URL", "NEXT_PUBLIC_*", "POCKET_E2E"],
-      "outputs": [
-        ".next/**",
-        "!.next/cache/**",
-        "!.next/dev/**",
-        "!.next/e2e-home/**",
-        "dist/**"
-      ]
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", "dist/**"]
     },
     "typecheck": {
       "dependsOn": ["^build"]

@@ -1,9 +1,9 @@
 // Comptes on the example world (accounts.md), the clock pinned to Thursday
-// 10 December 2026 by scripts/e2e.ts's second pass: the seed figures, a
+// 10 December 2026 (the seeded project): the seed figures, a
 // 250 € expense paid from Voyage, _C’est fait_ with its undo, a pending
 // edit and delete with undo, a balance correction with undo and _C’est le
-// même solde_, axe on each state, and the screenshots. It runs before
-// bars.spec and home.spec on the same database, so it puts every row back.
+// même solde_, axe on each state, and the screenshots. It has its own copy
+// of the seed (e2e/world.ts), and still puts every row back.
 import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { createDb, schema, sql } from "@pocket/db";

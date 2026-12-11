@@ -1,6 +1,6 @@
 // Rapports on the example world (Phase 5, Task WA4), the clock pinned to
-// Thursday 10 December 2026 by scripts/e2e.ts's second pass, before any
-// other spec of that pass changes the seed: report 1 to the cent of
+// Thursday 10 December 2026, on its own copy of the seed (the seeded
+// project, e2e/world.ts): report 1 to the cent of
 // reports.md § The example, report 2 on décembre (real so far, from the
 // rows) and on novembre (closed: from its snapshot, wave 5d decision 3),
 // with axe and the screenshots.

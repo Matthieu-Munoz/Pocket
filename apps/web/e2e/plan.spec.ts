@@ -7,12 +7,18 @@
 // months from today on (a pot's target, a loan's end) are driven by how far
 // ahead of their first month the example's month is (`monthAhead`), which
 // gives the fixture's months when run in décembre 2026 and valid ones later.
+//
+// What it leaves is the `plan` world (e2e/world.ts), which the on-plan
+// project's specs each get a copy of.
 import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
+import { saveWorld } from "./world";
 
 const SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/web-plan";
 const MONTH = "2026-12";
+
+test.afterAll(() => saveWorld("plan"));
 
 type LineSpec = {
   group: string;

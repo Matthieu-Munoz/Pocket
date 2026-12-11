@@ -1,6 +1,6 @@
 // À venir on the example world (Phase 5, Task WA4), the clock pinned to
-// Thursday 10 December 2026 by scripts/e2e.ts's second pass, before any
-// other spec of that pass changes the seed: Les mois à venir (the table at
+// Thursday 10 December 2026, on its own copy of the seed (the seeded
+// project, e2e/world.ts): Les mois à venir (the table at
 // 1280, the list at 375) and the year grid, to the cent of the plan's seed
 // figures (ahead.md § The example), with axe and the screenshots.
 import { mkdirSync } from "node:fs";
