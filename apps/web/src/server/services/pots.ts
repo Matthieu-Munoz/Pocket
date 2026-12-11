@@ -3,6 +3,7 @@ import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
 import {
   CONFLICT_MESSAGES,
+  ERROR_MESSAGES,
   type Id,
   newId,
   type Pot,
@@ -24,7 +25,7 @@ import {
 import { withPotBalances } from "./balances";
 import { type Created, createOnce } from "./create-once";
 
-const { pots } = schema;
+const { accounts, pots } = schema;
 
 export async function listPots(
   db: Db,
@@ -110,6 +111,40 @@ export async function patchPot(
     .returning();
   if (!row) throw notFound();
   return row;
+}
+
+/**
+ * POST pots/:id/unarchive (Phase 6): _Désarchiver_ in _Comptes archivés_.
+ * 404 for an unknown pot; 409 while its account is archived (its account
+ * comes back first); a pot not archived is answered as it is.
+ */
+export async function unarchivePot(db: Db, id: Id): Promise<Pot> {
+  return db.transaction(async (tx) => {
+    const [found] = await tx
+      .select()
+      .from(pots)
+      .where(sql`${pots.id} = ${id}`)
+      .for("update");
+    if (!found) throw notFound();
+    if (found.archivedAt === null) return found;
+    // Key share: the account can't be archived until this write commits.
+    const [account] = await tx
+      .select({ archivedAt: accounts.archivedAt })
+      .from(accounts)
+      .where(sql`${accounts.id} = ${found.accountId}`)
+      .for("share");
+    if (account?.archivedAt != null) {
+      // No string of its own in 09-content yet (contract change requested).
+      throw conflict(ERROR_MESSAGES.invalid);
+    }
+    const [row] = await tx
+      .update(pots)
+      .set({ archivedAt: null })
+      .where(sql`${pots.id} = ${id}`)
+      .returning();
+    if (!row) throw notFound();
+    return row;
+  });
 }
 
 export async function archivePot(db: Db, id: Id): Promise<Pot> {

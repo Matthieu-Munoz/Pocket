@@ -147,6 +147,16 @@ export async function patchReminders(
 }
 
 /**
+ * The rules without one that repeats the day of the rule before it (a change
+ * back to the current day before it applies): the first rule always stays.
+ */
+function withoutRepeats(rules: MonthStartRule[]): MonthStartRule[] {
+  return rules.filter(
+    (rule, i) => i === 0 || rules[i - 1]?.startDay !== rule.startDay,
+  );
+}
+
+/**
  * Sets the day budget months start on. During setup, replaces every rule with
  * one starting at the budget month `today` falls in under the new day (step 1
  * can be redone). After setup, the change takes effect from the month after
@@ -176,7 +186,7 @@ export async function setStartDay(
             startDay: day,
           },
         ]
-      : changeStartDay(stored, today, day);
+      : withoutRepeats(changeStartDay(stored, today, day));
 
     const keep = rules.map((r) => r.fromMonth);
     await tx.delete(monthStartRules).where(
