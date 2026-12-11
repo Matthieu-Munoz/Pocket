@@ -7,6 +7,9 @@
 // don't fit the amount goes under the name instead of squeezing the name to
 // a few letters a line. The pending transfer row (owner round 2, item 9) has
 // its own block: its amount trails the avatars, its buttons wrap at the end.
+// A savings account's pots are rows nested under it (audit A1): indented to
+// the account name's edge, one balance style, the tile's lines one step
+// smaller, then _Non attribué_ (ink, no avatar).
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { device, render, type Tree } from "@/test/native-host";
@@ -89,9 +92,17 @@ vi.mock("../activity/SwipeRow", () => ({
   },
 }));
 
-const { AccountRowItem, LoanRowItem, PendingRow, PotTile, SectionTitle } =
-  await import("./parts");
+const {
+  AccountRowItem,
+  LoanRowItem,
+  NEST_INDENT,
+  PendingRow,
+  PotRowItem,
+  SectionTitle,
+  UnassignedRowItem,
+} = await import("./parts");
 const { themeFor } = await import("../theme-map");
+const { amountTextStyle, textStyle } = await import("../fonts");
 type Props<T extends (p: never) => unknown> = Parameters<T>[0];
 
 const pot = {
@@ -106,9 +117,36 @@ const pot = {
     projection: null,
     pending: null,
     pendingAction: null,
-    spoken: "Épargne générale, 1 240,00 €.",
+    spoken: "Poche Épargne générale, 1 240,00 €.",
   },
-} as unknown as Props<typeof PotTile>["item"];
+  spoken: "Poche Épargne générale, dans Livret A, 1 240,00 €.",
+} as unknown as Props<typeof PotRowItem>["item"];
+
+const voyage = {
+  id: "pot-2",
+  avatar: { kind: "pot", icon: "flight", color: null },
+  view: {
+    name: "Voyage",
+    account: "Livret A",
+    balance: "1 800,00 €",
+    bar: { fill: 162000, owed: 18000, track: 300000 },
+    target: "1 800,00 € sur 3 000 € (objectif juin)",
+    projection: {
+      text: "200 € par mois, à ce rythme 2 820 € en juin",
+      tone: "pencil",
+    },
+    pending: "180 € à reprendre",
+    pendingAction: "Voir le virement à faire",
+    spoken: "Poche Voyage, 1800 euros.",
+  },
+  spoken: "Poche Voyage, dans Livret A, 1800 euros.",
+} as unknown as Props<typeof PotRowItem>["item"];
+
+const unassigned = {
+  label: "Non attribué",
+  balance: "203,32 €",
+  spoken: "Non attribué, 203 euros 32.",
+};
 
 const account = {
   icon: "restaurant",
@@ -179,10 +217,16 @@ function split(tree: Tree, name: string, amount: string) {
 
 const cases: [string, () => ReactNode, string, string][] = [
   [
-    "pot tile",
-    () => <PotTile item={pot} onPress={noop} onShowPending={noop} />,
+    "nested pot row",
+    () => <PotRowItem item={pot} onPress={noop} onShowPending={noop} />,
     "Épargne générale",
     "1 240,00 €",
+  ],
+  [
+    "non attribué row",
+    () => <UnassignedRowItem row={unassigned} />,
+    "Non attribué",
+    "203,32 €",
   ],
   [
     "account row",
@@ -257,6 +301,93 @@ describe.each([Math.fround(1.3), 2])(
     );
   },
 );
+
+describe("pots nested under their account (accounts.md § Android layout, A1)", () => {
+  beforeEach(() => {
+    device.fontScale = 1;
+  });
+  const theme = themeFor("light");
+  const style = (tree: Tree, text: string) => tree.text(text).style;
+
+  it("the nested row starts at the account name's edge, its balance in the account's amount.body ink", () => {
+    expect(NEST_INDENT).toBe(16 + 40 + 16);
+    const tree = render(
+      <PotRowItem item={voyage} onPress={noop} onShowPending={noop} />,
+    );
+    const row = tree.nodes.find((n) => n.type === "Pressable");
+    expect(row?.style.paddingStart).toBe(NEST_INDENT);
+    const accountTree = render(
+      <AccountRowItem item={account} onPress={noop} />,
+    );
+    const balance = style(tree, "1 800,00 €");
+    expect(balance).toMatchObject(amountTextStyle("body", "real"));
+    expect(balance.fontSize).toBe(style(accountTree, "84,20 €").fontSize);
+    expect(balance.color).toBe(theme.pocket.ink);
+    expect(style(tree, "Voyage")).toMatchObject(textStyle("bodyLarge"));
+  });
+
+  it("keeps the tile's target, projection (pencil) and à reprendre lines, in bodySmall", () => {
+    const tree = render(
+      <PotRowItem item={voyage} onPress={noop} onShowPending={noop} />,
+    );
+    const small = textStyle("bodySmall");
+    const target = style(tree, "1 800,00 € sur 3 000 € (objectif juin)");
+    expect(target).toMatchObject(small);
+    const projection = style(
+      tree,
+      "200 € par mois, à ce rythme 2 820 € en juin",
+    );
+    expect(projection).toMatchObject(small);
+    expect(projection.color).toBe(theme.pocket.pencil);
+    const pending = style(tree, "180 € à reprendre");
+    expect(pending).toMatchObject(small);
+    expect(pending.color).toBe(theme.pocket.pencil);
+  });
+
+  it("is one focus stop saying its account, with _Voir le virement à faire_ as a custom action", () => {
+    const onShowPending = vi.fn();
+    const tree = render(
+      <PotRowItem item={voyage} onPress={noop} onShowPending={onShowPending} />,
+    );
+    const row = tree.nodes.find((n) => n.type === "Pressable");
+    if (!row) throw new Error("no row");
+    expect(row.props.accessibilityLabel).toBe(
+      "Poche Voyage, dans Livret A, 1800 euros.",
+    );
+    expect(row.props.accessibilityActions).toEqual([
+      { name: "pending", label: "Voir le virement à faire" },
+    ]);
+    (row.props.onAccessibilityAction as (e: unknown) => void)({
+      nativeEvent: { actionName: "pending" },
+    });
+    expect(onShowPending).toHaveBeenCalledOnce();
+  });
+
+  it("is a row, not a card: no pocket shape", () => {
+    const tree = render(
+      <PotRowItem item={voyage} onPress={noop} onShowPending={noop} />,
+    );
+    // The pocket card's shape is mocked as a bare View; the row has its
+    // Pressable as the outermost node, with no View between it and the text.
+    const row = tree.nodes.find((n) => n.type === "Pressable");
+    expect(row?.parent).toBeNull();
+    expect(row?.style.flexDirection).toBe("row");
+  });
+
+  it("_Non attribué_: ink, no avatar, at the pot names' edge, one focus stop", () => {
+    const tree = render(<UnassignedRowItem row={unassigned} />);
+    const label = style(tree, "Non attribué");
+    expect(label.color).toBe(theme.pocket.ink);
+    expect(style(tree, "203,32 €")).toMatchObject(
+      amountTextStyle("body", "real"),
+    );
+    expect(style(tree, "203,32 €").color).toBe(theme.pocket.ink);
+    const [outer] = tree.nodes;
+    expect(outer?.props.accessible).toBe(true);
+    expect(outer?.props.accessibilityLabel).toBe("Non attribué, 203 euros 32.");
+    expect(outer?.style.paddingStart).toBe(NEST_INDENT + 40 + 16);
+  });
+});
 
 describe("the pending transfer row (owner round 2, item 9)", () => {
   beforeEach(() => {

@@ -1,10 +1,12 @@
 // Comptes (accounts.md § Android layout, § States; Phase 4 Task MA1): under
 // the bars' header (_Comptes_, _Soldes au 10 déc._, _· hors ligne_ offline,
 // `more_vert` with _Comptes archivés_ and, without loans, _Ajouter un prêt_),
-// _Virements à faire_ first (only when any), then _Comptes_, _Poches_ (white
-// pocket tiles), _Prêts_ (loans, then instalment purchases). Readable
-// offline, balances with the queue applied; _C’est fait_ is queued like any
-// operation. Home's _Voir_ lands here scrolled to _Virements à faire_.
+// _Virements à faire_ first (only when any), then _Comptes_, each savings
+// account with its pots nested under it and _Non attribué_ last, so the
+// parts add up to its balance (audit A1), then _Prêts_ (loans, then
+// instalment purchases). Readable offline, balances with the queue applied;
+// _C’est fait_ is queued like any operation. Home's _Voir_ lands here
+// scrolled to _Virements à faire_.
 import {
   ACCOUNT_KIND_LABELS,
   ACCOUNTS_COPY,
@@ -22,6 +24,7 @@ import {
   View,
   type ViewInstance,
 } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccounts } from "@/data/accounts";
 import { useLocalData } from "@/data/local";
@@ -47,10 +50,12 @@ import { comptesModel, type PendingItem } from "./comptes-model";
 import {
   AccountRowItem,
   LoanRowItem,
+  NEST_INDENT,
   PendingRow,
-  PotTile,
+  PotRowItem,
   SectionButton,
   SectionTitle,
+  UnassignedRowItem,
 } from "./parts";
 import {
   openAccount,
@@ -135,7 +140,7 @@ export function ComptesScreen() {
   );
 
   return (
-    <View style={styles.screen}>
+    <GestureHandlerRootView style={styles.screen}>
       <Screen header={header} tab="accounts">
         {!model ? (
           loading ? (
@@ -185,11 +190,34 @@ export function ComptesScreen() {
 
             <SectionTitle>{ACCOUNTS_COPY.sections.accounts}</SectionTitle>
             {model.accounts.map((item) => (
-              <AccountRowItem
-                key={item.id}
-                item={item}
-                onPress={() => openAccount(item.id)}
-              />
+              <View key={item.id}>
+                <AccountRowItem
+                  item={item}
+                  onPress={() => openAccount(item.id)}
+                />
+                {item.inAccount ? (
+                  // The account's parts: a list inside its item, so the
+                  // nesting is heard (accounts.md § Accessibility).
+                  <View accessibilityRole="list">
+                    {item.inAccount.pots.map((pot) => (
+                      <PotRowItem
+                        key={pot.id}
+                        item={pot}
+                        onPress={() => openPot(pot.id)}
+                        onShowPending={() => {
+                          const first = model.pending.find(
+                            (p) => p.potId === pot.id,
+                          );
+                          if (first) setOpenPending(first);
+                        }}
+                      />
+                    ))}
+                    {item.inAccount.unassigned ? (
+                      <UnassignedRowItem row={item.inAccount.unassigned} />
+                    ) : null}
+                  </View>
+                ) : null}
+              </View>
             ))}
             <View
               ref={addButton}
@@ -205,33 +233,14 @@ export function ComptesScreen() {
                 }
               />
             </View>
-
-            <SectionTitle>{ACCOUNTS_COPY.sections.pots}</SectionTitle>
-            {model.pots.length === 0 ? (
-              <NoPots onCreate={() => openNewPot()} />
-            ) : (
-              <View style={styles.tiles}>
-                {model.pots.map((item) => (
-                  <PotTile
-                    key={item.id}
-                    item={item}
-                    onPress={() => openPot(item.id)}
-                    onShowPending={() => {
-                      const first = model.pending.find(
-                        (p) => p.potId === item.id,
-                      );
-                      if (first) setOpenPending(first);
-                    }}
-                  />
-                ))}
-              </View>
-            )}
-            {model.pots.length > 0 ? (
+            {model.hasPots ? (
               <SectionButton
                 label={ACCOUNTS_COPY.createPot}
                 onPress={() => openNewPot()}
               />
-            ) : null}
+            ) : (
+              <NoPots onCreate={() => openNewPot()} />
+            )}
 
             {model.showLoans ? (
               <>
@@ -287,7 +296,7 @@ export function ComptesScreen() {
           onClose={() => setOpenPending(null)}
         />
       ) : null}
-    </View>
+    </GestureHandlerRootView>
   );
 }
 
@@ -333,7 +342,10 @@ function RetryButton() {
   );
 }
 
-/** Loading (first launch, no cache yet): skeleton rows per section. */
+/**
+ * Loading (first launch, no cache yet): skeleton rows per section, _Comptes_
+ * with a savings account's pots nested under it, then _Prêts_.
+ */
 function ComptesSkeleton() {
   const { colors } = useTheme();
   const block = (
@@ -350,22 +362,31 @@ function ComptesSkeleton() {
       }}
     />
   );
+  const row = (key: string, nested = false) => (
+    <View
+      key={key}
+      style={[styles.skeletonRow, nested ? styles.skeletonNested : null]}
+    >
+      {block(size.avatar, size.avatar, true)}
+      <View style={styles.skeletonText}>
+        {block(nested ? 112 : 140, 16)}
+        {block(nested ? 160 : 200, nested ? 6 : 14)}
+      </View>
+    </View>
+  );
   return (
     <View accessible accessibilityLabel={COPY.loading} style={styles.skeleton}>
-      {[0, 1, 2].map((s) => (
-        <View key={s} style={styles.skeletonSection}>
-          {block(96, 20)}
-          {[0, 1].map((r) => (
-            <View key={r} style={styles.skeletonRow}>
-              {block(size.avatar, size.avatar, true)}
-              <View style={styles.skeletonText}>
-                {block(140, 16)}
-                {block(200, 14)}
-              </View>
-            </View>
-          ))}
-        </View>
-      ))}
+      <View style={styles.skeletonSection}>
+        {block(96, 20)}
+        {row("current")}
+        {row("savings")}
+        {row("pot-1", true)}
+        {row("pot-2", true)}
+      </View>
+      <View style={styles.skeletonSection}>
+        {block(96, 20)}
+        {row("loan")}
+      </View>
     </View>
   );
 }
@@ -375,11 +396,13 @@ const styles = StyleSheet.create({
   content: { paddingBottom: space[8] },
   pendingList: { gap: space[2] },
   startButton: { alignSelf: "flex-start" },
-  tiles: { gap: space[3] },
   empty: { paddingHorizontal: space[4], gap: space[1] },
   emptyAction: { alignItems: "flex-start", marginStart: -space[3] },
   skeleton: { padding: space[4], gap: space[8] },
   skeletonSection: { gap: space[4] },
   skeletonRow: { flexDirection: "row", alignItems: "center", gap: space[4] },
+  // From the account name's edge, as the nested rows (the skeleton's own
+  // padding stands for the row's).
+  skeletonNested: { paddingStart: NEST_INDENT - space[4] },
   skeletonText: { gap: space[2] },
 });

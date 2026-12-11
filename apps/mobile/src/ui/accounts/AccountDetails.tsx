@@ -12,6 +12,7 @@ import { motion, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { type ReactNode, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccounts } from "@/data/accounts";
 import { api } from "@/data/api";
@@ -29,7 +30,7 @@ import {
 } from "../plan/OverflowMenu";
 import { useOnline, writeErrorMessage } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
-import { MoneyText } from "../pocket/MoneyText";
+import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
@@ -87,7 +88,7 @@ function DetailFrame({
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   return (
-    <View style={styles.screen}>
+    <GestureHandlerRootView style={styles.screen}>
       <Screen
         title={title}
         onBack={goBack}
@@ -111,7 +112,7 @@ function DetailFrame({
         anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
         groups={[menu]}
       />
-    </View>
+    </GestureHandlerRootView>
   );
 }
 
@@ -438,17 +439,12 @@ export function PotDetailScreen({ id }: { id: Id }) {
             <Text
               style={[textStyle("bodyLarge"), { color: theme.pocket.pencil }]}
             >
-              {view.targetDetail}
+              {widenSeparators(view.targetDetail, textStyle("bodyLarge"))}
             </Text>
           ) : null}
+          {/* What is owed back is the bar's dashed part and the transfer's
+              row below, shown once (accounts.md § Pot detail, audit A2). */}
           {view.bar ? <PotBar bar={view.bar} accent={accent} /> : null}
-          {view.owedNote ? (
-            <Text
-              style={[textStyle("bodyMedium"), { color: theme.pocket.pencil }]}
-            >
-              {view.owedNote}
-            </Text>
-          ) : null}
           {view.projection ? (
             <Text
               style={[
@@ -461,7 +457,7 @@ export function PotDetailScreen({ id }: { id: Id }) {
                 },
               ]}
             >
-              {view.projection.text}
+              {widenSeparators(view.projection.text, textStyle("bodyMedium"))}
             </Text>
           ) : null}
           {view.fact ? (
@@ -471,7 +467,7 @@ export function PotDetailScreen({ id }: { id: Id }) {
                 { color: theme.colors.onSurface },
               ]}
             >
-              {view.fact.text}
+              {widenSeparators(view.fact.text, textStyle("bodyMedium"))}
             </Text>
           ) : null}
           {view.fact && feeding ? (

@@ -1,4 +1,4 @@
-import type { BootstrapResponse } from "@pocket/shared";
+import type { BootstrapResponse, Id } from "@pocket/shared";
 import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
 import { accountsFrom } from "@/data/accounts-data";
@@ -9,6 +9,7 @@ import { themeFor } from "../theme-map";
 import {
   comptesModel,
   expenseName,
+  inAccount,
   POT_TILE_TONES,
   toneColor,
 } from "./comptes-model";
@@ -152,14 +153,37 @@ describe("comptesModel on the seed", () => {
     expect(livret?.icon).toBe("savings");
   });
 
-  it("_Poches_: Voyage, Épargne générale, Provision as the design shows them", () => {
+  it("Livret A holds its pots, nested in their order, then _Non attribué_ (accounts.md, A1)", () => {
     const m = model();
-    expect(m.pots.map((p) => p.view.name)).toEqual([
+    const livret = m.accounts.find((a) => a.id === ids.accounts.livretA);
+    const nested = livret?.inAccount;
+    expect(nested?.pots.map((p) => p.view.name)).toEqual([
       "Voyage",
       "Épargne générale",
       "Provision assurance auto",
     ]);
-    const [voyage, epargne, provision] = m.pots;
+    expect(plain(nested?.unassigned?.balance)).toBe("203,32 €");
+    expect(nested?.unassigned?.label).toBe("Non attribué");
+    expect(nested?.unassigned?.spoken).toBe("Non attribué, 203 euros 32.");
+    // The parts add up to the account: 1 800 + 4 080 + 116,68 + 203,32.
+    const parts =
+      (nested?.pots ?? []).reduce((sum, p) => sum + p.pot.balance, 0) +
+      (nested?.unassigned?.cents ?? 0);
+    expect(parts).toBe(livret?.account.balance);
+    expect(parts).toBe(620000);
+    // The other accounts hold no pot: no nested rows.
+    expect(
+      m.accounts.filter((a) => a.inAccount !== null).map((a) => a.view.name),
+    ).toEqual(["Livret A"]);
+    expect(m.hasPots).toBe(true);
+  });
+
+  it("a nested pot keeps the tile's bar and lines, and says its account", () => {
+    const nested = model().accounts.find(
+      (a) => a.id === ids.accounts.livretA,
+    )?.inAccount;
+    const [voyage, epargne, provision] = nested?.pots ?? [];
+    expect(plain(voyage?.view.balance)).toBe("1 800,00 €");
     expect(plain(voyage?.view.target)).toBe(
       "1 800,00 € sur 3 000 € (objectif juin)",
     );
@@ -172,13 +196,37 @@ describe("comptesModel on the seed", () => {
       owed: 18000,
       track: 300000,
     });
-    expect(voyage?.view.account).toBe("Livret A");
+    expect(plain(voyage?.spoken)).toBe(
+      "Poche Voyage, dans Livret A, 1800 euros, objectif 3000 euros en juin, 200 euros par mois prévus, à ce rythme 2820 euros en juin. 180 euros à reprendre.",
+    );
     expect(epargne?.view.bar).toBeNull();
     expect(plain(epargne?.view.projection?.text)).toBe("100 € par mois");
     expect(plain(provision?.view.target)).toBe(
       "116,68 € sur 350 € (prélevé en juillet)",
     );
     expect(plain(provision?.view.projection?.text)).toBe("29,17 € par mois");
+  });
+
+  it("_Non attribué_ only when the account holds money outside its pots", () => {
+    const m = model(
+      local((b) => {
+        // Épargne générale now holds Livret A's last 203,32 €.
+        b.pots = b.pots.map((p) =>
+          p.id === ids.pots.epargneGenerale
+            ? {
+                ...p,
+                startingBalance: p.startingBalance + 20332,
+                balance: p.balance + 20332,
+              }
+            : p,
+        );
+      }),
+    );
+    const nested = m.accounts.find(
+      (a) => a.id === ids.accounts.livretA,
+    )?.inAccount;
+    expect(nested?.pots).toHaveLength(3);
+    expect(nested?.unassigned).toBeNull();
   });
 
   it("_Prêts_: the two loans, then Ordinateur's instalments", () => {
@@ -227,13 +275,14 @@ describe("comptesModel's states (accounts.md § States)", () => {
     expect(m.menu).toEqual(["archived", "addLoan"]);
   });
 
-  it("no pots: an empty list (the screen shows _Pas encore de poche_)", () => {
+  it("no pots: no nested rows (the screen shows _Pas encore de poche_)", () => {
     const m = model(
       local((b) => {
         b.pots = [];
       }),
     );
-    expect(m.pots).toEqual([]);
+    expect(m.hasPots).toBe(false);
+    expect(m.accounts.every((a) => a.inAccount === null)).toBe(true);
   });
 
   it("no pending transfer: no _Virements à faire_, no badge", () => {
@@ -266,7 +315,37 @@ describe("comptesModel's states (accounts.md § States)", () => {
       }),
     );
     expect(m.current).toBe("2026-12");
-    expect(m.pots).toHaveLength(3);
+    expect(
+      m.accounts.find((a) => a.id === ids.accounts.livretA)?.inAccount?.pots,
+    ).toHaveLength(3);
+  });
+});
+
+describe("inAccount (the account detail's _Dans ce compte_, Comptes' nesting)", () => {
+  const pot = (id: string, accountId: string, balance: number) => ({
+    id: id as Id,
+    accountId: accountId as Id,
+    balance,
+  });
+  it("a savings account's pots in the given order, and what is outside them", () => {
+    const pots = [
+      pot("a", "livret", 1000),
+      pot("b", "other", 500),
+      pot("c", "livret", 2000),
+    ];
+    expect(
+      inAccount({ id: "livret" as Id, kind: "savings", balance: 3500 }, pots),
+    ).toEqual({ pots: [pots[0], pots[2]], unassigned: 500 });
+  });
+  it("null for a savings account with no pot, and for any other kind", () => {
+    expect(
+      inAccount({ id: "livret" as Id, kind: "savings", balance: 3500 }, []),
+    ).toBeNull();
+    expect(
+      inAccount({ id: "cc" as Id, kind: "current", balance: 3500 }, [
+        pot("a", "cc", 100),
+      ]),
+    ).toBeNull();
   });
 });
 

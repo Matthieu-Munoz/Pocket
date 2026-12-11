@@ -1,17 +1,21 @@
 // What Comptes shows (accounts.md § Android layout, § States), from the
-// phone's data with the queue applied: _Virements à faire_, _Comptes_,
-// _Poches_, _Prêts_ (loans, then instalment purchases), the overflow's items
-// and the dock's badge. Pure: the wording is `@pocket/shared`'s
+// phone's data with the queue applied: _Virements à faire_, _Comptes_ (each
+// savings account with its pots nested under it and _Non attribué_, audit
+// A1), _Prêts_ (loans, then instalment purchases), the overflow's items and
+// the dock's badge. Pure: the wording is `@pocket/shared`'s
 // (`ui/accounts.ts`), the figures the engine's, all on the current budget
 // month (`budgetMonthOf(today, rules)`), never the month on screen.
 import {
+  ACCOUNTS_COPY,
   type AccountKind,
   type AccountRowView,
   type AccountWithBalance,
   accountRowView,
   budgetMonthOf,
+  type Cents,
   type ComptesBadge,
   comptesBadge,
+  formatMoney,
   type Group,
   type GroupColor,
   type Id,
@@ -34,6 +38,7 @@ import {
   pendingRowView,
   potTargetPace,
   potTileView,
+  spokenMoney,
   type Transaction,
 } from "@pocket/shared";
 import type { AccountsData, PotWithAvailable } from "@/data/accounts-data";
@@ -68,11 +73,14 @@ export type PendingItem = {
   potId: Id | null;
 };
 
-export type AccountItem = {
-  id: Id;
-  account: AccountWithBalance;
-  view: AccountRowView;
-  icon: string;
+/** _Non attribué_: what a savings account holds outside its pots (ink, no avatar). */
+export type UnassignedRow = {
+  cents: Cents;
+  label: string;
+  /** _203,32 €_ (real: cents always; − only below zero). */
+  balance: string;
+  /** _Non attribué, 203 euros 32._ */
+  spoken: string;
 };
 
 export type PotItem = {
@@ -81,6 +89,20 @@ export type PotItem = {
   view: PotTileView;
   pace: PotPace;
   avatar: Extract<AvatarLook, { kind: "pot" }>;
+  /** The nested row's one focus stop: the tile's label with its account (pocket-components § Account row, Nested pots). */
+  spoken: string;
+};
+
+export type AccountItem = {
+  id: Id;
+  account: AccountWithBalance;
+  view: AccountRowView;
+  icon: string;
+  /**
+   * A savings account's pots nested under its row, in its order of pots,
+   * then _Non attribué_ when it holds money outside them; null without pots.
+   */
+  inAccount: { pots: PotItem[]; unassigned: UnassignedRow | null } | null;
 };
 
 export type LoanItem =
@@ -135,8 +157,10 @@ export type ComptesModel = {
   /** The current budget month (the helpers' reference month). */
   current: MonthKey;
   pending: PendingItem[];
+  /** The accounts, each savings account with its pots nested in it. */
   accounts: AccountItem[];
-  pots: PotItem[];
+  /** Any pot at all (without: _Pas encore de poche_ under the list). */
+  hasPots: boolean;
   /** Loans, then instalment lines (pocket-components § Loan row, Variants). */
   loans: LoanItem[];
   /** _Prêts_ shows only with a loan or an instalment purchase. */
@@ -218,6 +242,47 @@ export function expenseName(
   return line?.name ?? tx.name ?? null;
 }
 
+/**
+ * A savings account's pots, in the order given (the account's order of pots),
+ * and what it holds outside them, so the parts add up to its balance
+ * (accounts.md § Data: Σ its pots + unassigned). Null for an account with no
+ * pot or that isn't a savings account. The account detail's _Dans ce compte_
+ * and Comptes' nested rows.
+ */
+export function inAccount<P extends { accountId: Id; balance: Cents }>(
+  account: { id: Id; kind: AccountKind; balance: Cents },
+  pots: readonly P[],
+): { pots: P[]; unassigned: Cents } | null {
+  if (account.kind !== "savings") return null;
+  const inside = pots.filter((p) => p.accountId === account.id);
+  if (inside.length === 0) return null;
+  return {
+    pots: inside,
+    unassigned: account.balance - inside.reduce((sum, p) => sum + p.balance, 0),
+  };
+}
+
+/** _Non attribué_'s row; null when nothing is outside the pots. */
+function unassignedRow(cents: Cents): UnassignedRow | null {
+  if (cents === 0) return null;
+  const label = ACCOUNTS_COPY.unassigned;
+  return {
+    cents,
+    label,
+    balance: formatMoney(cents, { centsMode: "always" }),
+    spoken: `${label}, ${spokenMoney(cents)}.`,
+  };
+}
+
+/** _Poche Voyage, dans Livret A, 1800 euros, …_: the tile's label with its account. */
+export function nestedPotSpoken(view: PotTileView): string {
+  const head = `Poche ${view.name}`;
+  const rest = view.spoken.startsWith(head)
+    ? view.spoken.slice(head.length)
+    : `, ${view.spoken}`;
+  return view.account ? `${head}, dans ${view.account}${rest}` : view.spoken;
+}
+
 /** A pending transfer as a row: the pot on either side, the account on the other. */
 export function pendingItem(
   p: PendingTransfer,
@@ -275,31 +340,38 @@ export function comptesModel(
 
   const pending = acc.pending.map((p) => pendingItem(p, data, current));
 
-  const accounts = acc.accounts.map((account) => ({
-    id: account.id,
-    account,
-    view: accountRowView(account, {
-      isDefault: account.id === defaultId,
-      potCount: acc.pots.filter((p) => p.accountId === account.id).length,
-    }),
-    icon: ACCOUNT_ICONS[account.kind],
-  }));
-
-  const pots = acc.pots.map((pot) => {
+  const potItem = (pot: PotWithAvailable): PotItem => {
     const pace = potTargetPace(pot, input, today);
+    const view = potTileView(
+      pot,
+      pace,
+      accountsById.get(pot.accountId)?.name ?? "",
+      { current },
+    );
     return {
       id: pot.id,
       pot,
       pace,
-      view: potTileView(
-        pot,
-        pace,
-        accountsById.get(pot.accountId)?.name ?? "",
-        {
-          current,
-        },
-      ),
+      view,
       avatar: potAvatar(pot, data.lines, groups),
+      spoken: nestedPotSpoken(view),
+    };
+  };
+
+  const accounts = acc.accounts.map((account): AccountItem => {
+    const nested = inAccount(account, acc.pots);
+    return {
+      id: account.id,
+      account,
+      view: accountRowView(account, {
+        isDefault: account.id === defaultId,
+        potCount: acc.pots.filter((p) => p.accountId === account.id).length,
+      }),
+      icon: ACCOUNT_ICONS[account.kind],
+      inAccount: nested && {
+        pots: nested.pots.map(potItem),
+        unassigned: unassignedRow(nested.unassigned),
+      },
     };
   });
 
@@ -345,7 +417,7 @@ export function comptesModel(
     current,
     pending,
     accounts,
-    pots,
+    hasPots: accounts.some((a) => a.inAccount !== null),
     loans: allLoans,
     showLoans,
     menu: showLoans ? ["archived"] : ["archived", "addLoan"],
