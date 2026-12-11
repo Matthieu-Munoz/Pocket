@@ -15,19 +15,23 @@ import type { NotificationPermission } from "./scheduler";
 /**
  * Android's answer (`getPermissionsAsync`); below Android 13 it is
  * `granted`. Android 13+ answers `denied` before it has ever asked, so
- * while it can still ask (`canAskAgain`) it counts as not asked yet:
- * _Autoriser_ opens the system prompt; once Android won't ask any more,
- * _Ouvrir les réglages_.
+ * while it can still ask (`canAskAgain`) and the person hasn't refused
+ * yet, it counts as not asked yet: _Autoriser_ opens the system prompt.
+ * Once refused (`refused`: a request answered other than granted, kept on
+ * the phone) it reads as denied, _Ouvrir les réglages_ (settings.md §
+ * States), even though Android 13+ would show its dialog once more.
  */
-export function permissionOf(response: {
-  status: string;
-  granted: boolean;
-  canAskAgain: boolean;
-}): NotificationPermission {
+export function permissionOf(
+  response: {
+    status: string;
+    granted: boolean;
+    canAskAgain: boolean;
+  },
+  refused = false,
+): NotificationPermission {
   if (response.granted) return "granted";
-  return response.status === "undetermined" || response.canAskAgain
-    ? "undetermined"
-    : "denied";
+  if (response.status === "undetermined") return "undetermined";
+  return response.canAskAgain && !refused ? "undetermined" : "denied";
 }
 
 export function shouldExplain(s: {

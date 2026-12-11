@@ -4,15 +4,31 @@ import { describe, expect, it, vi } from "vitest";
 import type { PlannedNotification } from "./scheduler";
 
 vi.mock("react-native", () => ({ Platform: { OS: "android" } }));
+const android = vi.hoisted(() => ({
+  getPermissionsAsync: vi.fn(),
+  requestPermissionsAsync: vi.fn(),
+}));
 vi.mock("expo-notifications", () => ({
   SchedulableTriggerInputTypes: { DATE: "date" },
   AndroidImportance: { DEFAULT: 3 },
   AndroidNotificationVisibility: { PRIVATE: 2 },
+  ...android,
 }));
 vi.mock("expo-application", () => ({ applicationId: "fr.pocket" }));
 vi.mock("expo-intent-launcher", () => ({ startActivityAsync: vi.fn() }));
-vi.mock("expo-sqlite/kv-store", () => ({ default: {} }));
-vi.mock("@/data/device", () => ({ dataStore: vi.fn() }));
+const kept = vi.hoisted(() => new Map<string, string>());
+vi.mock("expo-sqlite/kv-store", () => ({
+  default: {
+    getItem: async (k: string) => kept.get(k) ?? null,
+    setItem: async (k: string, v: string) => void kept.set(k, v),
+  },
+}));
+// The phone's data, empty: a scheduler run starts the store and stops there.
+const store = vi.hoisted(() => ({
+  start: vi.fn(async () => {}),
+  getLocal: () => ({ data: null }),
+}));
+vi.mock("@/data/device", () => ({ dataStore: () => store }));
 vi.mock("@/data/checkin", () => ({ localWeekReview: vi.fn() }));
 vi.mock("./link-context", () => ({
   currentLinkContext: async () => ({
@@ -21,7 +37,14 @@ vi.mock("./link-context", () => ({
   }),
 }));
 
-const { pathOfResponse, plannedOf, requestOf } = await import("./device");
+const {
+  askPermission,
+  pathOfResponse,
+  permissionStore,
+  plannedOf,
+  refreshPermission,
+  requestOf,
+} = await import("./device");
 
 const WEEKLY: PlannedNotification = {
   id: "weekly:2026-12-20",
@@ -84,5 +107,38 @@ describe("pathOfResponse", () => {
   it("no link of ours: nothing", async () => {
     expect(await pathOfResponse(response({ url: "https://x" }))).toBeNull();
     expect(await pathOfResponse(response(undefined))).toBeNull();
+  });
+});
+
+describe("the permission, asked and read again", () => {
+  const notAsked = { status: "denied", granted: false, canAskAgain: true };
+
+  it("a refusal is kept: Réglages offers Android's settings, not the prompt", async () => {
+    android.getPermissionsAsync.mockResolvedValue(notAsked);
+    expect(await refreshPermission()).toBe("undetermined");
+    // Refused once: Android 13+ could still show its dialog, Pocket opens
+    // the settings instead (settings.md § States).
+    android.requestPermissionsAsync.mockResolvedValue(notAsked);
+    expect(await askPermission()).toBe("denied");
+    expect(permissionStore.get()).toBe("denied");
+    expect(await refreshPermission()).toBe("denied");
+    // Allowed later from Android's settings.
+    android.getPermissionsAsync.mockResolvedValue({
+      status: "granted",
+      granted: true,
+      canAskAgain: true,
+    });
+    expect(await refreshPermission()).toBe("granted");
+  });
+
+  it("an answer reschedules", async () => {
+    store.start.mockClear();
+    android.requestPermissionsAsync.mockResolvedValue({
+      status: "granted",
+      granted: true,
+      canAskAgain: true,
+    });
+    expect(await askPermission()).toBe("granted");
+    await vi.waitFor(() => expect(store.start).toHaveBeenCalledTimes(1));
   });
 });
