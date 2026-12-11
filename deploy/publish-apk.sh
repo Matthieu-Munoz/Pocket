@@ -19,6 +19,13 @@
 # "pocket-release-keystore". Every APK, built here or given, must carry the
 # certificate pinned below. The key is never changed: losing it means every
 # phone has to uninstall Pocket once to take a new one.
+#
+# Version code (Phase 6, in-app update): a build here gets
+# POCKET_VERSION_CODE = the number of commits on HEAD (it only grows, since
+# main only moves forward); a phone offers an update when the published code
+# is higher than its own. Any APK, built here or given, whose version code is
+# lower than the published record's (POCKET_RELEASE_URL, default
+# $URL/api/app/release) is refused: no phone would ever take it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -32,6 +39,9 @@ studio_jbr="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 if [[ -z "${JAVA_HOME:-}" && -d "$studio_jbr" ]]; then export JAVA_HOME="$studio_jbr"; fi
 apksigner="$(ls -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
 [[ -x "$apksigner" ]] || { echo "No apksigner under \$ANDROID_HOME/build-tools" >&2; exit 1; }
+aapt2="$(dirname "$apksigner")/aapt2"
+[[ -x "$aapt2" ]] || { echo "No aapt2 beside $apksigner" >&2; exit 1; }
+RELEASE_URL="${POCKET_RELEASE_URL:-$URL/api/app/release}"
 
 apk="${1:-}"
 if [[ -z "$apk" ]]; then
@@ -52,7 +62,9 @@ if [[ -z "$apk" ]]; then
       { echo "No POCKET_KEYSTORE_PASSWORD and no Keychain item pocket-release-keystore" >&2; exit 1; }
     export POCKET_KEYSTORE_PASSWORD
   fi
-  echo "Building the release APK ($(git rev-parse --short HEAD)) for $URL"
+  POCKET_VERSION_CODE="$(git rev-list --count HEAD)"
+  export POCKET_VERSION_CODE
+  echo "Building the release APK ($(git rev-parse --short HEAD), version code $POCKET_VERSION_CODE) for $URL"
   (
     cd apps/mobile
     # Set in the environment, it wins over apps/mobile/.env (the emulator URL).
@@ -64,6 +76,29 @@ if [[ -z "$apk" ]]; then
   apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
 fi
 [[ -f "$apk" ]] || { echo "No APK at $apk" >&2; exit 1; }
+
+# Never publish a lower version code than the one phones already know. No
+# record yet (404) is fine; a release route that can't be read stops here.
+code="$("$aapt2" dump badging "$apk" 2>/dev/null | sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" | head -1)"
+[[ -n "$code" ]] || { echo "Could not read the version code of $apk" >&2; exit 1; }
+record="$(mktemp)"
+trap 'rm -f "$record"' EXIT
+status="$(curl -sS -o "$record" -w '%{http_code}' "$RELEASE_URL")" ||
+  { echo "Could not read the published release from $RELEASE_URL; nothing uploaded." >&2; exit 1; }
+case "$status" in
+  200) published="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).versionCode)' "$record" 2>/dev/null)" || published="" ;;
+  404) published=0 ;;
+  *) echo "$RELEASE_URL answered $status; nothing uploaded." >&2; exit 1 ;;
+esac
+if ! [[ "$published" =~ ^[0-9]+$ ]]; then
+  echo "The published record has no version code ($published); nothing uploaded." >&2
+  exit 1
+fi
+if (( code < published )); then
+  echo "$apk has version code $code, lower than the published $published; nothing uploaded." >&2
+  exit 1
+fi
+echo "Version code $code (published: $published)"
 
 signed="$("$apksigner" verify --print-certs "$apk" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: //p; s/^V2 Signer: certificate SHA-256 digest: //p' | head -1)"
 if [[ "$signed" != "$CERT_SHA256" ]]; then

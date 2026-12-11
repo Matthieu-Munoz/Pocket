@@ -29,6 +29,7 @@ import { splashMode } from "@/ui/splash/mode";
 import { SplashTargetProvider } from "@/ui/splash/target";
 import { SnackbarHost } from "@/ui/system/snackbar";
 import { PocketThemeProvider, useTheme } from "@/ui/theme";
+import { useUpdateCheck } from "@/update";
 
 /** Dev only: hold the splash this many ms to watch its loop (EXPO_PUBLIC_SLOW_SPLASH). */
 const DEV_HOLD_MS = __DEV__
@@ -74,6 +75,8 @@ function RootNavigator() {
   useEffect(() => watchBackground(AppState), []);
   // A first launch opens setup at its first step (setup.md § Routes).
   useFirstRun();
+  // The launch check for a newer APK; its dialog shows once the splash is gone.
+  const updateDialog = useUpdateCheck();
   useEffect(() => {
     if (!held) return;
     const timer = setTimeout(() => setHeld(false), DEV_HOLD_MS);
@@ -124,6 +127,7 @@ function RootNavigator() {
           />
         </Stack>
       </SnackbarHost>
+      {splashDone ? updateDialog : null}
       {splashDone ? null : (
         <AnimatedSplash
           mode={mode === "still" ? "still" : "animate"}

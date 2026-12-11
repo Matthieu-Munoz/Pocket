@@ -1,0 +1,118 @@
+// The updater wired to the device (Phase 6, Task U2): the running build
+// (expo-application), the release route, a small key-value store
+// (expo-sqlite's), the cache folder and the file's SHA-256 (expo-file-system)
+// and Android's installer (expo-intent-launcher: `ACTION_VIEW` on the file's
+// content URI, with `REQUEST_INSTALL_PACKAGES` from app.config.ts).
+import { ApiError, type AppRelease } from "@pocket/shared";
+import * as Application from "expo-application";
+import { Directory, File, Paths } from "expo-file-system";
+import * as IntentLauncher from "expo-intent-launcher";
+import Storage from "expo-sqlite/kv-store";
+import { API_URL, api } from "@/data/api";
+import { syncNow } from "@/data/sync";
+import { createUpdater, type InstallerOutcome, type Updater } from "./updater";
+
+/** The release record's answer, or the queue's send, never waits longer than this. */
+const WAIT_MS = 15_000;
+const APK_MIME = "application/vnd.android.package-archive";
+/** `Intent.FLAG_GRANT_READ_URI_PERMISSION`: the installer reads Pocket's file. */
+const GRANT_READ_URI = 0x1;
+
+/** The running build: `versionCode` (1 in dev) and `versionName`. */
+export const INSTALLED = {
+  versionCode: Number(Application.nativeBuildVersion) || 1,
+  versionName: Application.nativeApplicationVersion ?? "0.1.0",
+};
+
+function within<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+/** Downloaded APKs live here, in the cache folder; nothing else does. */
+function folder(): Directory {
+  return new Directory(Paths.cache, "update");
+}
+
+async function fetchRelease(): Promise<AppRelease | null> {
+  try {
+    return await within(api.appRelease(), WAIT_MS);
+  } catch (error) {
+    // Nothing published yet (or a record the server can't read).
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+async function openInstaller(file: string): Promise<InstallerOutcome> {
+  await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
+    data: new File(file).contentUri,
+    type: APK_MIME,
+    flags: GRANT_READ_URI,
+  });
+  // Back in Pocket: the new version didn't replace this one (installing it
+  // ends this process). Android's installer asks for the "install unknown
+  // apps" allowance itself; there is no way to read it from here.
+  return "returned";
+}
+
+let instance: Updater | null = null;
+
+/** The one updater, created on first use. */
+export function updater(): Updater {
+  if (instance) return instance;
+  instance = createUpdater({
+    installed: INSTALLED,
+    apkUrl: `${API_URL}/pocket.apk`,
+    now: () => Date.now(),
+    store: {
+      get: (key) => Storage.getItemSync(key),
+      set: (key, value) => Storage.setItemSync(key, value),
+    },
+    fetchRelease,
+    sendQueue: () => within(syncNow(), WAIT_MS),
+    clearDownloads: () => {
+      const dir = folder();
+      if (dir.exists) dir.delete();
+    },
+    async download(url, versionCode, onProgress) {
+      const dir = folder();
+      dir.create({ intermediates: true, idempotent: true });
+      const file = await File.downloadFileAsync(
+        url,
+        new File(dir, `pocket-${versionCode}.apk`),
+        {
+          idempotent: true,
+          onProgress: ({ bytesWritten, totalBytes }) =>
+            onProgress(bytesWritten, totalBytes),
+        },
+      );
+      return file.uri;
+    },
+    sha256: (file) => new File(file).digest("SHA-256"),
+    deleteFile: (file) => {
+      const f = new File(file);
+      if (f.exists) f.delete();
+    },
+    openInstaller,
+    async openInstallSettings() {
+      await IntentLauncher.startActivityAsync(
+        IntentLauncher.ActivityAction.MANAGE_UNKNOWN_APP_SOURCES,
+        { data: `package:${Application.applicationId}` },
+      );
+    },
+  });
+  instance.restore();
+  return instance;
+}
