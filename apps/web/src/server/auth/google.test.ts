@@ -200,6 +200,7 @@ describe("remoteGoogleKeys", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledWith(
       "https://www.googleapis.com/oauth2/v3/certs",
+      { signal: expect.any(AbortSignal) },
     );
 
     clock += 601_000;
@@ -240,6 +241,37 @@ describe("remoteGoogleKeys", () => {
       fetch: vi.fn(async () => new Response("oops", { status: 503 })),
     });
     await expect(verify(token, { keys: error500 })).rejects.toBeInstanceOf(
+      GoogleUnavailable,
+    );
+  });
+
+  it("gives up on a fetch that hangs after timeoutMs, aborting it", async () => {
+    const token = signIdToken(key, googleClaims(NOW));
+    let signal: AbortSignal | undefined;
+    const hung = remoteGoogleKeys({
+      timeoutMs: 50,
+      fetch: vi.fn(
+        (_url: string, init?: { signal?: AbortSignal }) =>
+          new Promise<Response>(() => {
+            signal = init?.signal;
+          }),
+      ),
+    });
+    await expect(verify(token, { keys: hung })).rejects.toBeInstanceOf(
+      GoogleUnavailable,
+    );
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("gives up on a body that hangs after timeoutMs", async () => {
+    const token = signIdToken(key, googleClaims(NOW));
+    const hung = remoteGoogleKeys({
+      timeoutMs: 50,
+      fetch: vi.fn(
+        async () => new Response(new ReadableStream({ start() {} })),
+      ),
+    });
+    await expect(verify(token, { keys: hung })).rejects.toBeInstanceOf(
       GoogleUnavailable,
     );
   });

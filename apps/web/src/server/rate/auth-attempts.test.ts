@@ -6,9 +6,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   AUTH_ATTEMPTS_MAX,
   checkAuthRate,
+  claimAuthAttempt,
   clientIp,
   hashIp,
   recordAuthAttempt,
+  settleAuthAttempt,
 } from "./auth-attempts";
 
 const MIN = 60 * 1000;
@@ -99,5 +101,50 @@ describe("recordAuthAttempt", () => {
     const rows = await t.db.select().from(schema.authAttempts);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ ipHash: B, ok: true });
+  });
+});
+
+describe("claimAuthAttempt", () => {
+  it("records the attempt before it counts, so a burst at once lets 20 through and no more", async () => {
+    const claims = await Promise.all(
+      Array.from({ length: 30 }, () => claimAuthAttempt(t.db, A, at(1))),
+    );
+    expect(claims.filter((c) => c.ok)).toHaveLength(AUTH_ATTEMPTS_MAX);
+    // Refused attempts are not kept, so the wait never grows.
+    const rows = await t.db.select().from(schema.authAttempts);
+    expect(rows).toHaveLength(AUTH_ATTEMPTS_MAX);
+    expect(rows.every((r) => r.ipHash === A && !r.ok)).toBe(true);
+    for (const c of claims.filter((c) => !c.ok)) {
+      expect(c).toEqual({ ok: false, retryAfterSeconds: 15 * 60 });
+    }
+    expect(await claimAuthAttempt(t.db, B, at(1))).toMatchObject({ ok: true });
+  });
+
+  it("refuses until the oldest of the last 20 leaves the window, and settles a success", async () => {
+    await attempts(A, ...Array.from({ length: 19 }, (_, i) => i * 0.5));
+    const last = await claimAuthAttempt(t.db, A, at(10));
+    if (!last.ok) throw new Error("the 20th attempt is let through");
+    await settleAuthAttempt(t.db, last.id, true);
+    const [row] = await t.db
+      .select()
+      .from(schema.authAttempts)
+      .where(sql`${schema.authAttempts.id} = ${last.id}`);
+    expect(row).toMatchObject({ ok: true, at: at(10) });
+
+    expect(await claimAuthAttempt(t.db, A, at(10))).toEqual({
+      ok: false,
+      retryAfterSeconds: 300,
+    });
+    expect(await claimAuthAttempt(t.db, A, at(15))).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it("forgets attempts older than a day", async () => {
+    await attempts(A, 0);
+    await claimAuthAttempt(t.db, B, at(25 * 60));
+    const rows = await t.db.select().from(schema.authAttempts);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ ipHash: B });
   });
 });

@@ -71,6 +71,11 @@ export function staticGoogleKeys(jwks: Jwks): GoogleKeySource {
 }
 
 const DEFAULT_MAX_AGE_MS = 60 * 60 * 1000;
+/**
+ * A fetch of Google's keys gives up after this long (GoogleUnavailable, 500),
+ * so a stalled Google never holds a sign-in open.
+ */
+export const JWKS_TIMEOUT_MS = 5000;
 /** A `kid` we don't know triggers a refetch at most this often. */
 const UNKNOWN_KID_REFETCH_MS = 60 * 1000;
 
@@ -89,20 +94,31 @@ function maxAgeMs(response: Response): number {
 export function remoteGoogleKeys(
   options: {
     url?: string;
-    fetch?: (url: string) => Promise<Response>;
+    fetch?: (url: string, init: { signal: AbortSignal }) => Promise<Response>;
     now?: () => number;
+    /** How long one fetch of the keys, body included, may take. */
+    timeoutMs?: number;
   } = {},
 ): GoogleKeySource {
   const url = options.url ?? GOOGLE_JWKS_URL;
-  const get = options.fetch ?? ((u: string) => fetch(u));
+  const get = options.fetch ?? ((u, init) => fetch(u, init));
   const now = options.now ?? Date.now;
+  const timeoutMs = options.timeoutMs ?? JWKS_TIMEOUT_MS;
   let cache: { keys: Map<string, KeyObject>; expiresAt: number } | null = null;
   let lastUnknownRefetch = Number.NEGATIVE_INFINITY;
 
   async function load(): Promise<Map<string, KeyObject>> {
+    const signal = AbortSignal.timeout(timeoutMs);
+    // Settles on the timeout even when the fetch ignores its signal.
+    const timedOut = new Promise<never>((_, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), {
+        once: true,
+      });
+    });
+    timedOut.catch(() => {});
     let response: Response;
     try {
-      response = await get(url);
+      response = await Promise.race([get(url, { signal }), timedOut]);
     } catch (error) {
       throw new GoogleUnavailable(error);
     }
@@ -111,7 +127,7 @@ export function remoteGoogleKeys(
     }
     let body: Jwks;
     try {
-      body = (await response.json()) as Jwks;
+      body = (await Promise.race([response.json(), timedOut])) as Jwks;
     } catch (error) {
       throw new GoogleUnavailable(error);
     }

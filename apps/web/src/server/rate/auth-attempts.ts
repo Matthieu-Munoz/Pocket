@@ -32,13 +32,16 @@ export function clientIp(request: Request): string {
   return forwarded?.trim() || "unknown";
 }
 
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
 /**
  * Refused once this IP made 20 attempts in the last 15 minutes, successes
  * included, until the oldest of them leaves the window. Refused attempts are
- * not recorded, so the wait never grows while someone waits it out.
+ * not recorded, so the wait never grows while someone waits it out. Attempts
+ * stamped a little after `now` (a concurrent request's clock) count too.
  */
 export async function checkAuthRate(
-  db: Db,
+  db: Db | Tx,
   ipHash: string,
   now: Date,
 ): Promise<AuthRate> {
@@ -47,9 +50,7 @@ export async function checkAuthRate(
     .select({ at: authAttempts.at })
     .from(authAttempts)
     .where(
-      sql`${authAttempts.ipHash} = ${ipHash}
-        and ${authAttempts.at} > ${ts(since)}
-        and ${authAttempts.at} <= ${ts(now)}`,
+      sql`${authAttempts.ipHash} = ${ipHash} and ${authAttempts.at} > ${ts(since)}`,
     )
     .orderBy(sql`${authAttempts.at} desc`)
     .limit(AUTH_ATTEMPTS_MAX);
@@ -60,26 +61,68 @@ export async function checkAuthRate(
   return { ok: false, retryAfterSeconds: Math.ceil(waitMs / 1000) };
 }
 
+async function insertAttempt(
+  db: Db | Tx,
+  ipHash: string,
+  ok: boolean,
+  now: Date,
+): Promise<string> {
+  await db
+    .delete(authAttempts)
+    .where(sql`${authAttempts.at} < ${ts(new Date(now.getTime() - KEEP_MS))}`);
+  const [row] = await db
+    .insert(authAttempts)
+    .values({ at: now, ipHash, ok })
+    .returning({ id: authAttempts.id });
+  if (!row) throw new Error("auth_attempts: insert failed");
+  return row.id;
+}
+
 export async function recordAuthAttempt(
   db: Db,
   ipHash: string,
   ok: boolean,
   now: Date,
 ): Promise<void> {
-  await db
-    .delete(authAttempts)
-    .where(sql`${authAttempts.at} < ${ts(new Date(now.getTime() - KEEP_MS))}`);
-  await db.insert(authAttempts).values({ at: now, ipHash, ok });
+  await insertAttempt(db, ipHash, ok, now);
 }
 
-let queue: Promise<unknown> = Promise.resolve();
+export type AuthClaim =
+  | { ok: true; id: string }
+  | { ok: false; retryAfterSeconds: number };
 
 /**
- * Runs sign-in attempts one at a time (Pocket is one web process), so a
- * burst can't all pass `checkAuthRate` before any attempt is recorded.
+ * Checks the limit and records the attempt (as failed) in one step, under a
+ * lock on this IP's hash only, so a burst can't all pass the check before any
+ * attempt is recorded. The lock is held for two short queries: nothing that
+ * waits on the client or on Google runs under it, and other IPs never wait.
  */
-export function serializeAuth<T>(attempt: () => Promise<T>): Promise<T> {
-  const run = queue.then(attempt, attempt);
-  queue = run.catch(() => {});
-  return run;
+export async function claimAuthAttempt(
+  db: Db,
+  ipHash: string,
+  now: Date,
+): Promise<AuthClaim> {
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`pocket/auth-attempts|${ipHash}`}, 0))`,
+    );
+    const rate = await checkAuthRate(tx, ipHash, now);
+    if (!rate.ok) return rate;
+    return {
+      ok: true as const,
+      id: await insertAttempt(tx, ipHash, false, now),
+    };
+  });
+}
+
+/** Marks a claimed attempt as a success once the sign-in went through. */
+export async function settleAuthAttempt(
+  db: Db,
+  id: string,
+  ok: boolean,
+): Promise<void> {
+  await db
+    .update(authAttempts)
+    .set({ ok })
+    .where(sql`${authAttempts.id} = ${id}`);
 }

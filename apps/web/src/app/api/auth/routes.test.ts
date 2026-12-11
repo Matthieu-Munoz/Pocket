@@ -273,6 +273,43 @@ describe("POST /api/auth/google/token", () => {
   });
 });
 
+describe("one stalled sign-in", () => {
+  it("doesn't hold back another IP's sign-in while its body trickles in", async () => {
+    let stall: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        stall = controller;
+        controller.enqueue(new TextEncoder().encode("{"));
+      },
+    });
+    const slow = devSignIn(
+      new Request(`${BASE}/api/auth/dev`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "content-length": "1000",
+          "cf-connecting-ip": "203.0.113.50",
+        },
+        body,
+        duplex: "half",
+      } as RequestInit),
+    );
+    try {
+      const owner = await Promise.race([
+        googleToken(tokenRequest({ sub: "google-sub-owner" })),
+        new Promise<"blocked">((resolve) =>
+          setTimeout(() => resolve("blocked"), 2000),
+        ),
+      ]);
+      expect(owner).not.toBe("blocked");
+      expect((owner as Response).status).toBe(200);
+    } finally {
+      stall?.error(new Error("the client went away"));
+      await slow.catch(() => {});
+    }
+  });
+});
+
 describe("POST /api/auth/dev", () => {
   it("is 404 without POCKET_DEV_SIGN_IN", async () => {
     vi.stubEnv("POCKET_DEV_SIGN_IN", "");
