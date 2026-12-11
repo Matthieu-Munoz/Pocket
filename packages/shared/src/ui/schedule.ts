@@ -312,17 +312,19 @@ export function editorSummary(
     return usualSentence(line, ctx, false);
   }
   const inMonth = `${formatMoney(total)} en ${monthWords(month, ctx.current)}`;
-  let why: string;
+  // An override, then a carry: a month with both names both, the
+  // override's amount first (audit round, between waves).
+  const why: string[] = [];
+  if (override !== null) why.push("montant différent pour ce mois");
   if (carried !== 0) {
     const from = withDe(monthWords(addMonths(month, -1), ctx.current));
-    why =
+    why.push(
       carried > 0
         ? `dont ${formatMoney(carried)} reportés ${from}`
-        : `${formatMoney(Math.abs(carried))} en moins, reportés ${from}`;
-  } else {
-    why = "montant différent pour ce mois";
+        : `${formatMoney(Math.abs(carried))} en moins, reportés ${from}`,
+    );
   }
-  return `${usualSentence(line, ctx, true)}${NARROW_NBSP}; ${inMonth}, ${why}`;
+  return `${usualSentence(line, ctx, true)}${NARROW_NBSP}; ${inMonth}, ${why.join(", ")}`;
 }
 
 /** The month the editor's sentence names, from `PlannedLine` (P10). */
@@ -372,23 +374,28 @@ function usualSentence(
  * janvier au lieu de 780 €_; with the field empty or equal to the usual
  * amount, the usual amount alone, _Loyer : 780 € en janvier_. A weekly
  * line's caller passes its month base plus the extra as `amount` and the
- * base as `usual` (_Courses : 175 € en janvier au lieu de 155 €_). The
- * month is named without its year: the sheet's months span a year at most
- * (`overrideMonths`) and its picker shows the year.
+ * base as `usual` (_Courses : 175 € en janvier au lieu de 155 €_). With
+ * `current` (the current budget month), a month of another year carries its
+ * year (_en janvier 2027_), since `overrideMonths` can span two years;
+ * without it the month is named alone.
  */
 export function overrideResult({
   name,
   month,
   amount,
   usual,
+  current,
 }: {
   name: string;
   month: MonthKey;
   amount: Cents;
   usual: Cents;
+  current?: MonthKey;
 }): string {
   const [, m] = parseMonthKey(month);
-  const head = `${name}${NBSP}: ${formatMoney(amount)} en ${monthName(m, "long")}`;
+  const when =
+    current === undefined ? monthName(m, "long") : monthWords(month, current);
+  const head = `${name}${NBSP}: ${formatMoney(amount)} en ${when}`;
   return amount === usual ? head : `${head} au lieu de ${formatMoney(usual)}`;
 }
 

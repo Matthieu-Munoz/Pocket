@@ -759,6 +759,33 @@ describe("editorSummary with this month's amount (plan.md § Line editor, P10)",
     );
   });
 
+  it("a carry and an override: the override's amount, the carry kept (audit round)", () => {
+    expect(
+      plain(
+        editorSummary(byId(X.lines.cadeaux), editor, {
+          month: DEC,
+          planned: 13000,
+          carried: 3000,
+          override: 13000,
+        }),
+      ),
+    ).toBe(
+      "120 € tous les mois ; 160 € en décembre, montant différent pour ce mois, dont 30 € reportés de novembre",
+    );
+    expect(
+      plain(
+        editorSummary(byId(X.lines.cadeaux), editor, {
+          month: DEC,
+          planned: 14000,
+          carried: -1000,
+          override: 14000,
+        }),
+      ),
+    ).toBe(
+      "120 € tous les mois ; 130 € en décembre, montant différent pour ce mois, 10 € en moins, reportés de novembre",
+    );
+  });
+
   it("a weekly extra, against the month's base", () => {
     expect(
       plain(
@@ -833,6 +860,32 @@ describe("overrideResult (plan.md § Month overrides, P15)", () => {
         }),
       ),
     ).toBe("Courses : 175 € en janvier au lieu de 155 €");
+  });
+
+  it("names the month with its year when it isn't the current one (audit round)", () => {
+    const DEC_2026 = m("2026-12");
+    expect(
+      plain(
+        overrideResult({
+          name: "Loyer",
+          month: JAN,
+          amount: 82000,
+          usual: 78000,
+          current: DEC_2026,
+        }),
+      ),
+    ).toBe("Loyer : 820 € en janvier 2027 au lieu de 780 €");
+    expect(
+      plain(
+        overrideResult({
+          name: "Loyer",
+          month: DEC_2026,
+          amount: 78000,
+          usual: 78000,
+          current: DEC_2026,
+        }),
+      ),
+    ).toBe("Loyer : 780 € en décembre");
   });
 
   it("the usual amount alone when the field is empty or equal to it", () => {
