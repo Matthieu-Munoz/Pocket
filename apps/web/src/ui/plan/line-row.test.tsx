@@ -61,6 +61,28 @@ describe("LineRow, Plan web dense variant (R11)", () => {
     );
   });
 
+  it("the narrow bolt glyph is trimmed to its ink, so _automatique ⚡, jusqu’à_ spaces like the clock (S11)", () => {
+    const pret = byName("Prêt auto");
+    const out = plain(
+      html({
+        row: { ...row, line: pret, amount: pret.amount },
+        group: groupOf(pret),
+      }),
+    );
+    // Prêt auto's meta: _…, automatique ⚡, jusqu’à mars 2028_.
+    expect(out).toMatch(/automatique<\/span><span class="icon[^>]*>bolt</);
+    expect(out).toMatch(/class="icon [^"]*-mx-\[0\.15em\][^"]*"[^>]*>bolt</);
+    const voyage = byName("Voyage");
+    const clock = plain(
+      html({
+        row: { ...row, line: voyage, amount: voyage.amount },
+        group: groupOf(voyage),
+      }),
+    );
+    expect(clock).toMatch(/>schedule</);
+    expect(clock).not.toContain("-mx-[0.15em]");
+  });
+
   it("a one-line group's row: the group's name, the line's first in the meta (P4)", () => {
     const coiffeur = byName("Coiffeur");
     const sante = groupOf(coiffeur);

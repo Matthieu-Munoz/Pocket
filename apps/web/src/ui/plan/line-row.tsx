@@ -135,7 +135,13 @@ export function LineRow({
                   key={piece.icon}
                   name={piece.icon}
                   size={18}
-                  className="shrink-0"
+                  // The bolt's ink is about half its box, the clock's nearly
+                  // all of it: trimmed to its ink, _automatique ⚡, jusqu’à_
+                  // spaces as _à valider ⏲, jusqu’à_ does (S11).
+                  className={cx(
+                    "shrink-0",
+                    piece.icon === "bolt" && "-mx-[0.15em]",
+                  )}
                 />
               ),
             )}
