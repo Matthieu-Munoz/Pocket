@@ -15,7 +15,7 @@ export async function settle(page: Page) {
   await page.waitForTimeout(300);
 }
 
-/** The screen as it stands at 375 and 1280, light and dark. */
+/** The screen as it stands at 390 and 1280, light and dark. */
 export async function shoot(page: Page, name: string, fullPage = true) {
   const dir = shotsDir("audit-web-months");
   if (!dir) return skipShots(page, { width: 1280, height: 900 });
