@@ -1,7 +1,84 @@
 // API error messages that depend on what the request named.
 import { describe, expect, it } from "vitest";
 import type { MonthKey } from "../domain/primitives";
-import { ApiError, mayHaveLanded, monthClosedMessage } from "./errors";
+import {
+  ApiError,
+  apiErrorBodySchema,
+  ERROR_MESSAGES,
+  ERROR_STATUS,
+  errorCodeSchema,
+  mayHaveLanded,
+  monthClosedMessage,
+  REQUEST_BODY_MAX_BYTES,
+  rateLimitedMessage,
+} from "./errors";
+
+describe("local-first error codes (plan, Task K1)", () => {
+  it("each new code has its status", () => {
+    expect(ERROR_STATUS).toMatchObject({
+      unauthorized: 401,
+      migrated: 410,
+      clock_skew: 409,
+      sync_off: 409,
+      epoch_stale: 409,
+      too_large: 413,
+      rate_limited: 429,
+      full: 403,
+      not_allowed: 403,
+    });
+    for (const code of Object.keys(ERROR_STATUS)) {
+      expect(errorCodeSchema.safeParse(code).success, code).toBe(true);
+    }
+  });
+
+  it("each code the server sends has a French message, but conflict (its own per case), rate_limited (a function) and forbidden (developer-only)", () => {
+    for (const code of Object.keys(ERROR_STATUS)) {
+      if (["conflict", "rate_limited", "forbidden"].includes(code)) continue;
+      expect(ERROR_MESSAGES, code).toHaveProperty(code);
+    }
+    expect(ERROR_MESSAGES.not_allowed).toBe(
+      "Pocket n’accepte pas encore de nouveaux comptes.",
+    );
+    expect(ERROR_MESSAGES.unauthorized).toBe(
+      "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+    );
+  });
+
+  it("rateLimitedMessage rounds up to whole minutes, at least 1", () => {
+    expect(rateLimitedMessage(1)).toBe(
+      "Trop d’essais. Réessaie dans 1 minute.",
+    );
+    expect(rateLimitedMessage(61)).toBe(
+      "Trop d’essais. Réessaie dans 2 minutes.",
+    );
+  });
+
+  it("the error body may carry the server's time (clock_skew)", () => {
+    const body = {
+      error: {
+        code: "clock_skew",
+        message: "La requête est invalide.",
+        serverTime: "2026-12-12T10:00:00.000Z",
+      },
+    };
+    expect(apiErrorBodySchema.parse(body)).toEqual(body);
+    expect(
+      apiErrorBodySchema.safeParse({
+        error: { code: "clock_skew", message: "x", serverTime: "hier" },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("the request body cap is 1 MB", () => {
+    expect(REQUEST_BODY_MAX_BYTES).toBe(1_048_576);
+  });
+
+  it("ApiError carries Retry-After and the server's time when given", () => {
+    const e = new ApiError(429, "rate_limited", "x", { retryAfterSeconds: 60 });
+    expect(e.retryAfterSeconds).toBe(60);
+    expect(e.serverTime).toBeUndefined();
+  });
+});
 
 describe("monthClosedMessage", () => {
   it("names the month, capitalised, with U+00A0 before the colon (09-content)", () => {

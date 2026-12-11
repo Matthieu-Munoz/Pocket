@@ -183,6 +183,75 @@ describe("createApiClient", () => {
     });
   });
 
+  describe("local-first: sessions and the relay's errors", () => {
+    it("sends Authorization: Bearer when getToken gives a token, nothing otherwise", async () => {
+      const { fetch, calls } = fakeFetch(200, { lines: [], overrides: [] });
+      let token: string | null = "tok_123";
+      const api = createApiClient({
+        baseUrl: "http://x",
+        fetch,
+        getToken: async () => token,
+      });
+      await api.linesList();
+      expect(calls[0]?.headers).toEqual({
+        Accept: "application/json",
+        Authorization: "Bearer tok_123",
+      });
+      token = null;
+      await api.linesList();
+      expect(calls[1]?.headers).toEqual({ Accept: "application/json" });
+    });
+
+    it("falls back to the new codes from the status", async () => {
+      for (const [status, code] of [
+        [401, "unauthorized"],
+        [410, "migrated"],
+        [413, "too_large"],
+        [429, "rate_limited"],
+      ] as const) {
+        const { fetch } = fakeFetch(status, "");
+        const api = createApiClient({ baseUrl: "http://x", fetch });
+        await expect(api.linesList()).rejects.toMatchObject({ status, code });
+      }
+    });
+
+    it("reads Retry-After on a 429 and the server's time on a clock_skew", async () => {
+      const limited = fakeFetch(
+        429,
+        { error: { code: "rate_limited", message: "Trop d’essais." } },
+        { "retry-after": "120" },
+      );
+      const err = await createApiClient({
+        baseUrl: "http://x",
+        fetch: limited.fetch,
+      })
+        .linesList()
+        .catch((e: unknown) => e);
+      expect(err).toMatchObject({
+        code: "rate_limited",
+        retryAfterSeconds: 120,
+      });
+
+      const skew = fakeFetch(409, {
+        error: {
+          code: "clock_skew",
+          message: "La requête est invalide.",
+          serverTime: "2026-12-12T10:00:00.000Z",
+        },
+      });
+      const err2 = await createApiClient({
+        baseUrl: "http://x",
+        fetch: skew.fetch,
+      })
+        .linesList()
+        .catch((e: unknown) => e);
+      expect(err2).toMatchObject({
+        code: "clock_skew",
+        serverTime: "2026-12-12T10:00:00.000Z",
+      });
+    });
+  });
+
   it("has one function per route", () => {
     const api = createApiClient({
       baseUrl: "http://x",

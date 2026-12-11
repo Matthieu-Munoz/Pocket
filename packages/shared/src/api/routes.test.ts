@@ -78,6 +78,32 @@ const expected: [string, string, string][] = [
   ["exportZip", "GET", "/api/export.zip"],
   // app update
   ["appRelease", "GET", "/api/app/release"],
+  // local-first (plan, Task K1; design §5.4): auth, account, devices
+  ["authGoogleToken", "POST", "/api/auth/google/token"],
+  ["authDev", "POST", "/api/auth/dev"],
+  ["authSession", "GET", "/api/auth/session"],
+  ["authLogout", "POST", "/api/auth/logout"],
+  ["authLogoutAll", "POST", "/api/auth/logout-all"],
+  ["me", "GET", "/api/me"],
+  ["meDelete", "POST", "/api/me/delete"],
+  ["devicesRegister", "POST", "/api/devices"],
+  ["devicesUpdate", "PATCH", "/api/devices/:id"],
+  ["devicesRevoke", "DELETE", "/api/devices/:id"],
+  // the data home
+  ["pocketSyncMode", "POST", "/api/pocket/sync-mode"],
+  ["pocketHome", "POST", "/api/pocket/home"],
+  // the relay
+  ["syncPull", "GET", "/api/sync/changes"],
+  ["syncPush", "POST", "/api/sync/changes"],
+  // keys, pairing
+  ["keysEnvelopeGet", "GET", "/api/keys/envelope"],
+  ["keysEnvelopePut", "PUT", "/api/keys/envelope"],
+  ["keysRotate", "POST", "/api/keys/rotate"],
+  ["pairingsCreate", "POST", "/api/pairings"],
+  ["pairingsApprove", "PUT", "/api/pairings/:id"],
+  ["pairingsPoll", "GET", "/api/pairings/:id"],
+  // the migration's bridge (removed with the legacy tables)
+  ["legacyExport", "GET", "/api/legacy/export.json"],
 ];
 
 describe("apiRoutes", () => {

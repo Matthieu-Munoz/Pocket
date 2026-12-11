@@ -42,6 +42,12 @@ import {
 } from "./ahead";
 import { appReleaseSchema } from "./app";
 import {
+  devSignInRequestSchema,
+  googleTokenRequestSchema,
+  sessionResponseSchema,
+  signInResponseSchema,
+} from "./auth";
+import {
   checkInDoneRequestSchema,
   checkInQuerySchema,
   weekReviewSchema,
@@ -52,9 +58,22 @@ import {
   closeResponseSchema,
   reopenResponseSchema,
 } from "./close";
+import {
+  deviceRegisterRequestSchema,
+  deviceSchema,
+  deviceUpdateRequestSchema,
+} from "./devices";
 import { exportJsonSchema } from "./export";
 import { groupsListQuerySchema, groupsListResponseSchema } from "./groups";
 import { healthSchema } from "./health";
+import {
+  keyEnvelopePutRequestSchema,
+  keyEnvelopeResponseSchema,
+  keyEnvelopeSchema,
+  keyRotateRequestSchema,
+  keyRotateResponseSchema,
+} from "./keys";
+import { legacyExportResponseSchema } from "./legacy";
 import {
   instalmentRequestSchema,
   instalmentResponseSchema,
@@ -63,6 +82,7 @@ import {
   setAsideRequestSchema,
   setAsideResponseSchema,
 } from "./lines";
+import { meResponseSchema } from "./me";
 import {
   dueSkipRequestSchema,
   dueSkipResponseSchema,
@@ -74,7 +94,19 @@ import {
   planMoveResponseSchema,
   subscriptionsResponseSchema,
 } from "./months";
+import {
+  pairingApproveRequestSchema,
+  pairingCreatedSchema,
+  pairingPollResponseSchema,
+} from "./pairing";
+import { pocketInfoSchema, syncModeRequestSchema } from "./pocket";
 import { potsListQuerySchema, potsListResponseSchema } from "./pots";
+import {
+  syncPullQuerySchema,
+  syncPullResponseSchema,
+  syncPushRequestSchema,
+  syncPushResponseSchema,
+} from "./relay";
 import {
   reportsGroupsQuerySchema,
   reportsGroupsResponseSchema,
@@ -500,6 +532,130 @@ export const apiRoutes = {
     method: "GET",
     path: "/api/app/release",
     response: appReleaseSchema,
+  }),
+
+  // local-first (plan, Task K1; design §5.4): sign-in and sessions
+  // (`GET auth/google/start` and `/callback` are redirects, not listed)
+  authGoogleToken: route({
+    method: "POST",
+    path: "/api/auth/google/token",
+    request: googleTokenRequestSchema,
+    response: signInResponseSchema,
+  }),
+  authDev: route({
+    method: "POST",
+    path: "/api/auth/dev",
+    request: devSignInRequestSchema,
+    response: signInResponseSchema,
+  }),
+  authSession: route({
+    method: "GET",
+    path: "/api/auth/session",
+    response: sessionResponseSchema,
+  }),
+  authLogout: route({
+    method: "POST",
+    path: "/api/auth/logout",
+    response: okSchema,
+  }),
+  authLogoutAll: route({
+    method: "POST",
+    path: "/api/auth/logout-all",
+    response: okSchema,
+  }),
+
+  // the account and its devices
+  me: route({ method: "GET", path: "/api/me", response: meResponseSchema }),
+  meDelete: route({
+    method: "POST",
+    path: "/api/me/delete",
+    response: okSchema,
+  }),
+  devicesRegister: route({
+    method: "POST",
+    path: "/api/devices",
+    request: deviceRegisterRequestSchema,
+    response: deviceSchema,
+  }),
+  devicesUpdate: route({
+    method: "PATCH",
+    path: "/api/devices/:id",
+    request: deviceUpdateRequestSchema,
+    response: deviceSchema,
+  }),
+  devicesRevoke: route({
+    method: "DELETE",
+    path: "/api/devices/:id",
+    response: okSchema,
+  }),
+
+  // the data home
+  pocketSyncMode: route({
+    method: "POST",
+    path: "/api/pocket/sync-mode",
+    request: syncModeRequestSchema,
+    response: pocketInfoSchema,
+  }),
+  pocketHome: route({
+    method: "POST",
+    path: "/api/pocket/home",
+    response: pocketInfoSchema,
+  }),
+
+  // the relay
+  syncPull: route({
+    method: "GET",
+    path: "/api/sync/changes",
+    query: syncPullQuerySchema,
+    response: syncPullResponseSchema,
+  }),
+  syncPush: route({
+    method: "POST",
+    path: "/api/sync/changes",
+    request: syncPushRequestSchema,
+    response: syncPushResponseSchema,
+  }),
+
+  // keys and pairing
+  keysEnvelopeGet: route({
+    method: "GET",
+    path: "/api/keys/envelope",
+    response: keyEnvelopeResponseSchema,
+  }),
+  keysEnvelopePut: route({
+    method: "PUT",
+    path: "/api/keys/envelope",
+    request: keyEnvelopePutRequestSchema,
+    response: keyEnvelopeSchema,
+  }),
+  keysRotate: route({
+    method: "POST",
+    path: "/api/keys/rotate",
+    request: keyRotateRequestSchema,
+    response: keyRotateResponseSchema,
+  }),
+  pairingsCreate: route({
+    method: "POST",
+    path: "/api/pairings",
+    response: pairingCreatedSchema,
+  }),
+  pairingsApprove: route({
+    method: "PUT",
+    path: "/api/pairings/:id",
+    request: pairingApproveRequestSchema,
+    response: okSchema,
+  }),
+  pairingsPoll: route({
+    method: "GET",
+    path: "/api/pairings/:id",
+    response: pairingPollResponseSchema,
+  }),
+
+  // the migration's bridge, removed with the legacy tables (design §11)
+  legacyExport: route({
+    method: "GET",
+    path: "/api/legacy/export.json",
+    response: legacyExportResponseSchema,
   }),
 } as const satisfies Record<string, ApiRoute>;
 

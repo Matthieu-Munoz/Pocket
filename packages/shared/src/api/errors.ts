@@ -17,12 +17,38 @@ export const ERROR_CODES = [
   "network",
   /** Client only: the response did not match its schema. */
   "bad_response",
+  // ---- local-first: accounts, devices, the relay ----
+  /** No session, or it expired, was revoked or lost its Pocket (401). */
+  "unauthorized",
+  /** A cookie write from another origin, or a route this caller may not use (403). Developer-only. */
+  "forbidden",
+  /** A write to a legacy domain route after the move to the local store (410). */
+  "migrated",
+  /** A pushed HLC more than 5 minutes ahead of the server's clock (409, with `serverTime`). */
+  "clock_skew",
+  /** A push while the Pocket's Cloud Sync is off (409). */
+  "sync_off",
+  /** A record or envelope under an epoch the Pocket no longer accepts (409). */
+  "epoch_stale",
+  /** A body over 1 MB, a blob over 64 KB or a push over 500 records (413). */
+  "too_large",
+  /** Too many sign-in attempts or requests (429, with `Retry-After`). */
+  "rate_limited",
+  /** Sign-up is at `POCKET_MAX_USERS` (403). */
+  "full",
+  /** The Google account's email is not in `POCKET_SIGNUP_ALLOWLIST` (403). */
+  "not_allowed",
 ] as const;
 export const errorCodeSchema = z.enum(ERROR_CODES);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 
 export const apiErrorBodySchema = z.object({
-  error: z.object({ code: z.string(), message: z.string() }),
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    /** `clock_skew` only: the server's time, so the client corrects its offset. */
+    serverTime: z.iso.datetime({ offset: true }).optional(),
+  }),
 });
 export type ApiErrorBody = z.infer<typeof apiErrorBodySchema>;
 
@@ -36,7 +62,56 @@ export const ERROR_MESSAGES = {
   server: SERVER_DOWN,
   network: SERVER_DOWN,
   bad_response: SERVER_DOWN,
+  // local-first: from the approved copy deck (docs/design/screens/local-first/copy.md)
+  // until Task K2 moves it into 09-content.
+  /** _Session expired, sync on_: the app keeps working, only sending waits. */
+  unauthorized:
+    "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+  /** _Sign-up closed (allowlist)_. */
+  not_allowed: "Pocket n’accepte pas encore de nouveaux comptes.",
+  /** The accounts plan's cap (`POCKET_MAX_USERS`), once sign-up opens. */
+  full: "Pocket est complet pour le moment. Réessaie plus tard.",
+  /** The glossary's off state: a push refused because Cloud Sync is off. */
+  sync_off: "Synchronisation désactivée",
+  /** A legacy write from an old app: the version row's wording (09-content). */
+  migrated: "Nouvelle version disponible",
+  // The clients handle these three themselves and never show the message: like
+  // any check only an out-of-date or broken client trips, they say
+  // _La requête est invalide._
+  clock_skew: SCHEMA_MESSAGES.invalidRequest,
+  epoch_stale: SCHEMA_MESSAGES.invalidRequest,
+  too_large: SCHEMA_MESSAGES.invalidRequest,
 } as const satisfies Partial<Record<ErrorCode, string>>;
+
+/** The HTTP status each code the server sends answers with. */
+export const ERROR_STATUS = {
+  invalid: 400,
+  not_found: 404,
+  conflict: 409,
+  server: 500,
+  unauthorized: 401,
+  forbidden: 403,
+  migrated: 410,
+  clock_skew: 409,
+  sync_off: 409,
+  epoch_stale: 409,
+  too_large: 413,
+  rate_limited: 429,
+  full: 403,
+  not_allowed: 403,
+} as const satisfies Partial<Record<ErrorCode, number>>;
+
+/** The largest request body the API reads (1 MB); past it, 413 `too_large`. */
+export const REQUEST_BODY_MAX_BYTES = 1024 * 1024;
+
+/**
+ * _Trop d’essais. Réessaie dans [n] minutes._: the rate limit's only message
+ * (09-content before 8 December; Task K2 restores the row).
+ */
+export function rateLimitedMessage(retryAfterSeconds: number): string {
+  const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+  return `Trop d’essais. Réessaie dans ${minutes} minute${minutes > 1 ? "s" : ""}.`;
+}
 
 /** Failures on the phone itself, with no server answer (09-content § Errors). */
 export const DEVICE_MESSAGES = {
@@ -81,12 +156,23 @@ export function monthClosedMessage(month: MonthKey): string {
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  /** `rate_limited`: the `Retry-After` header, in seconds. */
+  readonly retryAfterSeconds: number | undefined;
+  /** `clock_skew`: the server's time, from the error body. */
+  readonly serverTime: string | undefined;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    extra: { retryAfterSeconds?: number; serverTime?: string } = {},
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.retryAfterSeconds = extra.retryAfterSeconds;
+    this.serverTime = extra.serverTime;
   }
 }
 
