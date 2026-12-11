@@ -62,6 +62,7 @@ import {
 import { queuedAtCloseText } from "@/data/close";
 import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
+
 const C = CLOSE_COPY;
 
 const ALWAYS = { centsMode: "always" } as const;
