@@ -35,14 +35,93 @@ import { capitalize, formatDayMonth, monthName } from "../format/dates";
 import { formatMoney, NARROW_NBSP, NBSP } from "../format/money";
 import { withDe } from "./schedule";
 
-/** The close's fixed strings (09-content § Month close). */
+/**
+ * The close's fixed strings (09-content § Month close, § Screen copy), once
+ * for web and Android (wave 5d, decision 7).
+ */
 export const CLOSE_COPY = {
   nothingToCarry: "Rien à reporter.",
   noChoice: "Choisis quoi faire du reste",
   closed: "clôturé",
   toClose: "à clôturer",
   current: "en cours",
+  /** The steps' titles (h2), in order. */
+  steps: {
+    due: "Toujours à valider",
+    lines: "Lignes",
+    leftover: "Reste du mois",
+  },
+  dueBody: "Ces éléments comptent encore au montant prévu.",
+  skip: "Pas ce mois-ci",
+  validate: "Valider",
+  /** The web table's column headers. */
+  columns: {
+    line: "Ligne",
+    real: "Réel",
+    planned: "Prévu",
+    diff: "Différence",
+  },
+  kinds: {
+    income: "Revenus",
+    bill: "Charges",
+    spending: "Dépenses courantes",
+    savings: "Épargne",
+    unplanned: "Hors plan",
+  },
+  allLines: "Toutes les lignes",
+  next: "Continuer",
+  asPlanned: "Comme prévu",
+  nothingSpent: "Rien dépensé",
+  firstMonth: "Inclut ce qui s’est passé avant Pocket.",
+  toPot: "Mettre dans une poche",
+  coverFromPot: "Couvrir avec une poche",
+  toPotConsequence: "Un virement à faire du compte courant vers la poche.",
+  fromPotConsequence: "Un virement à faire de la poche vers le compte courant.",
+  noPots: "Crée d’abord une poche",
+  createPot: "Créer une poche",
+  pot: "Poche",
+  loading: "Calcul du mois…",
+  reopen: "Rouvrir",
+  reopenBody:
+    "Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé.",
+  cancel: "Annuler",
+  serverDown: "Le serveur ne répond pas. Réessaie dans un moment.",
+  retry: "Réessayer",
+  seeClose: "Voir la clôture",
+  /** Activity's filter: the closed month's operations added or edited after its close (wave 5d, decision 1). */
+  afterClose: "Ajoutée après clôture",
 } as const;
+
+/** The closed summary's overflow: _Plus d’actions pour novembre_ (09-content: _Plus d’actions pour {nom}_). */
+export function closeMenuLabel(month: MonthKey): string {
+  return `Plus d’actions pour ${monthOnly(month)}`;
+}
+
+/**
+ * Step 1, continuing with items left: _Les 2 éléments restants ne seront
+ * pas comptés._; one: _Le dernier élément restant ne sera pas compté._;
+ * null with none.
+ */
+export function remainingNotCounted(n: number): string | null {
+  if (n <= 0) return null;
+  return n === 1
+    ? "Le dernier élément restant ne sera pas compté."
+    : `Les ${n} éléments restants ne seront pas comptés.`;
+}
+
+/**
+ * Closing again after an earlier close's transfer was done (netted, signed
+ * cents): _Déjà mis dans la poche Voyage : 126,40 €_; an earlier cover
+ * from the pot (negative): _Déjà couvert par la poche Voyage : 150,00 €_;
+ * null when nothing moved.
+ */
+export function alreadySentText(potName: string, amount: Cents): string | null {
+  if (amount === 0) return null;
+  const money = formatMoney(Math.abs(amount) as Cents, ALWAYS);
+  return amount > 0
+    ? `Déjà mis dans la poche ${potName}${NBSP}: ${money}`
+    : `Déjà couvert par la poche ${potName}${NBSP}: ${money}`;
+}
 
 export type Named = { id: Id; name: string };
 
