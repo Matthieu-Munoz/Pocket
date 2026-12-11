@@ -141,3 +141,25 @@ it("Home's banner on Sunday 19:05 carries the week's 189,00 €; gone once done"
   });
   expect(after.checkIn).toBeNull();
 });
+
+it("Monday 11 January reviews 4 → 10 January: a hors plan expense on the 4th (counting for décembre) is in spent and unplanned", async () => {
+  const monday = "2027-01-11" as IsoDate;
+  const week = "2027-01-04" as IsoDate;
+  const before = await getCheckIn(t.db, { week }, { today: monday });
+  const cadeau = newId();
+  await upsertTransaction(
+    t.db,
+    cadeau,
+    expense({ amount: 2500 as Cents, date: week, name: "Cadeau" }),
+    { today: monday },
+  );
+  const review = await getCheckIn(t.db, { week }, { today: monday });
+  expect(review.week).toEqual({ start: week, end: "2027-01-10" });
+  expect(review.spent).toBe(before.spent + 2500);
+  expect(review.unplanned.map((tx) => tx.id)).toContain(cadeau);
+  // Home's banner that Monday (reminder Sunday 19:00) is for the same week.
+  const summary = await getMonthSummary(t.db, "2027-01" as MonthKey, monday, {
+    now: new Date("2027-01-11T09:00:00.000Z"),
+  });
+  expect(summary.checkIn).toEqual({ week, spent: review.spent });
+});
