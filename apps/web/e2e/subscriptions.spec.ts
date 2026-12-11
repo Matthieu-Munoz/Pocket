@@ -2,18 +2,22 @@
 // leaves behind: Téléphone, Netflix and Stockage en ligne, every one running
 // from décembre 2026 with no end, so the 12 months from today's month hold
 // 12 + 12 + 1 payments whatever the day the suite runs (phase 3, Task S1).
-// Screenshots: compact and expanded, light and dark (E2E_SHOTS picks the
-// folder).
-import { mkdirSync } from "node:fs";
+// Screenshots, with E2E_SHOTS set (fixtures.ts, shotsDir): compact and
+// expanded, light and dark.
 import type { Page } from "@playwright/test";
-import { expect, expectAccessible, test } from "./fixtures";
+import {
+  expect,
+  expectAccessible,
+  shotsDir,
+  skipShots,
+  test,
+} from "./fixtures";
 
-const SHOTS =
-  process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/p3-subscriptions";
 const NB = " ";
 
 async function shoot(page: Page, name: string) {
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("p3-subscriptions");
+  if (!dir) return skipShots(page, { width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addStyleTag({
     content: "nextjs-portal { display: none !important; }",
@@ -25,7 +29,7 @@ async function shoot(page: Page, name: string) {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(300);
       await page.screenshot({
-        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        path: `${dir}/${name}-${width}-${scheme}.png`,
         fullPage: true,
       });
     }

@@ -2,12 +2,15 @@
 // 10 December 2026 (the seeded project): the golden figures,
 // validate, skip and move money with their undo, axe on each state, and the
 // screenshots of every Phase 3 state.
-import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { createDb, sql } from "@pocket/db";
-import { expect, expectAccessible, test } from "./fixtures";
-
-const SHOTS = "/private/tmp/pocket-shots/p3-web-home";
+import {
+  expect,
+  expectAccessible,
+  shotsDir,
+  skipShots,
+  test,
+} from "./fixtures";
 
 test.describe.configure({ mode: "serial" });
 
@@ -33,14 +36,15 @@ async function settle(page: Page) {
 }
 
 async function shoot(page: Page, name: string) {
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("p3-web-home");
+  if (!dir) return skipShots(page, { width: 1280, height: 900 });
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
       await page.screenshot({
-        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        path: `${dir}/${name}-${width}-${scheme}.png`,
         fullPage: true,
       });
     }

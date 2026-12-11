@@ -3,11 +3,14 @@
 // clock pinned to 10 December 2026 (the seeded project): the
 // _Ajouter_ menu's two dialogs, their previews, what they make, axe on each
 // and the screenshots.
-import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { expect, expectAccessible, test } from "./fixtures";
-
-const SHOTS = "/private/tmp/pocket-shots/p4-web-plan-instalments";
+import {
+  expect,
+  expectAccessible,
+  shotsDir,
+  skipShots,
+  test,
+} from "./fixtures";
 
 test.describe.configure({ mode: "serial" });
 
@@ -22,14 +25,15 @@ async function settle(page: Page) {
 
 /** The dialog as it stands at 375 and 1280, light and dark. */
 async function shoot(page: Page, name: string) {
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("p4-web-plan-instalments");
+  if (!dir) return skipShots(page, { width: 1280, height: 900 });
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
       await page.screenshot({
-        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        path: `${dir}/${name}-${width}-${scheme}.png`,
       });
     }
   }

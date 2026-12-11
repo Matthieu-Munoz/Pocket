@@ -2,11 +2,14 @@
 // hand (the on-plan project's world): log 12,90 € on Courses from the sidebar
 // in at most three interactions after the amount, a transfer into the
 // Voyage pot, no future date, and an edit with no snackbar after it.
-import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, expectAccessible, test } from "./fixtures";
-
-const SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/web-add";
+import {
+  expect,
+  expectAccessible,
+  shotsDir,
+  skipShots,
+  test,
+} from "./fixtures";
 
 /** Today in Pocket's time zone, as the app reads it. */
 const today = new Intl.DateTimeFormat("en-CA", {
@@ -61,7 +64,8 @@ async function openAdd(page: Page) {
 }
 
 async function shoot(page: Page, name: string) {
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("web-add");
+  if (!dir) return skipShots(page);
   await page.addStyleTag({
     content: "nextjs-portal { display: none !important; }",
   });
@@ -69,7 +73,7 @@ async function shoot(page: Page, name: string) {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.waitForTimeout(300);
-    await page.screenshot({ path: `${SHOTS}/${name}-${scheme}.png` });
+    await page.screenshot({ path: `${dir}/${name}-${scheme}.png` });
   }
   await page.emulateMedia({ colorScheme: "light" });
 }

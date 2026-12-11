@@ -99,7 +99,7 @@ pnpm verify            # see below
 pnpm verify --docker   # + both production images, migrated and started against a throwaway Postgres
 ```
 
-`pnpm verify` ([`scripts/verify.sh`](scripts/verify.sh)) runs, in order: a frozen install; the design tokens regenerated and compared with the committed ones; schema drift (`drizzle-kit generate` into a copy of `packages/db/drizzle/`, failing if `schema.ts` has no committed migration); no source file gitignored and no two modules that differ only in case; Biome; typecheck; the test database and every package's tests (never cached); the web build; the Playwright E2E; and the Android bundle (Metro).
+`pnpm verify` ([`scripts/verify.sh`](scripts/verify.sh)) runs, in order: a frozen install; the design tokens regenerated and compared with the committed ones; schema drift (`drizzle-kit generate` into a copy of `packages/db/drizzle/`, failing if `schema.ts` has no committed migration); no source file gitignored and no two modules that differ only in case; Biome; typecheck; the test database and every package's tests (never cached); the web build; the Playwright E2E (on a production build, every spec file on its own database and server; `E2E_SHOTS=1` for the screenshots); and the Android bundle (Metro).
 
 ## Production
 

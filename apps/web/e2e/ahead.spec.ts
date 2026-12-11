@@ -3,12 +3,15 @@
 // project, e2e/world.ts): Les mois à venir (the table at
 // 1280, the list at 375) and the year grid, to the cent of the plan's seed
 // figures (ahead.md § The example), with axe and the screenshots.
-import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
-import { expect, expectAccessible, test } from "./fixtures";
-
-const SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/p5-web-ahead";
+import {
+  expect,
+  expectAccessible,
+  shotsDir,
+  skipShots,
+  test,
+} from "./fixtures";
 
 test.describe.configure({ mode: "serial" });
 
@@ -23,14 +26,15 @@ async function settle(page: Page) {
 
 /** The screen as it stands at 375, 600 and 1280, light and dark. */
 async function shoot(page: Page, name: string) {
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("p5-web-ahead");
+  if (!dir) return skipShots(page, { width: 1280, height: 900 });
   for (const width of [375, 600, 1280]) {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
       await page.screenshot({
-        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        path: `${dir}/${name}-${width}-${scheme}.png`,
       });
     }
   }

@@ -12,11 +12,15 @@
 // and the 12 € hors plan dated 3 décembre): reopened, every bill, income
 // and saving of novembre is still to validate, and the done 126,40 € to
 // Voyage is subtracted first (_Déjà mis dans la poche Voyage : 126,40 €_).
-import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { expect, expectAccessible, test } from "./fixtures";
+import {
+  expect,
+  expectAccessible,
+  shotsDir,
+  skipShots,
+  test,
+} from "./fixtures";
 
-const SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/p5-web-close";
 const NOV = "/close/2026-11";
 
 test.describe.configure({ mode: "serial" });
@@ -32,14 +36,15 @@ async function settle(page: Page) {
 
 /** The screen as it stands at 375 and 1280, light and dark. */
 async function shoot(page: Page, name: string, fullPage = true) {
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("p5-web-close");
+  if (!dir) return skipShots(page, { width: 1280, height: 900 });
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
       await page.screenshot({
-        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        path: `${dir}/${name}-${width}-${scheme}.png`,
         fullPage,
       });
     }

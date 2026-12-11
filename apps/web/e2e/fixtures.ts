@@ -4,6 +4,8 @@
 // another file or ends. `app` opens the app (no login: it opens straight
 // into its screens), so every test that uses it starts on /plan, or on
 // Premiers pas while the account has no setup yet (setup.md § Entry points).
+import { mkdirSync } from "node:fs";
+import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 import {
@@ -96,6 +98,36 @@ export async function expectAccessible(page: Page, label: string) {
         .join("\n")}`,
   );
   expect(found, `axe on ${label}`).toEqual([]);
+}
+
+/**
+ * Where a spec puts its screenshots, or null: they are taken only when
+ * E2E_SHOTS is set, since they cost time and nothing checks them.
+ * E2E_SHOTS=1 puts them in /private/tmp/pocket-shots/<folder> (the folders
+ * the phase plans name); a path puts them in <path>/<folder>.
+ */
+export function shotsDir(folder: string): string | null {
+  const root = process.env.E2E_SHOTS;
+  if (!root) return null;
+  const dir = path.join(
+    root === "1" ? "/private/tmp/pocket-shots" : root,
+    folder,
+  );
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+/**
+ * A spec's `shoot` with no screenshots to take: the page left as the shots
+ * leave it (reduced motion, the light scheme, the viewport they end on), so
+ * the tests run the same either way.
+ */
+export async function skipShots(
+  page: Page,
+  viewport?: { width: number; height: number },
+): Promise<void> {
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+  if (viewport) await page.setViewportSize(viewport);
 }
 
 export { expect };

@@ -4,16 +4,20 @@
 // edit and delete with undo, a balance correction with undo and _C’est le
 // même solde_, axe on each state, and the screenshots. It has its own copy
 // of the seed (e2e/world.ts), and still puts every row back.
-import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { createDb, schema, sql } from "@pocket/db";
 import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
-import { expect, expectAccessible, test } from "./fixtures";
+import {
+  expect,
+  expectAccessible,
+  shotsDir,
+  skipShots,
+  test,
+} from "./fixtures";
 
-const SHOTS = "/private/tmp/pocket-shots/p4-web-accounts";
 const SPEND_ID = "0000e2e4-0000-4000-8000-000000000001";
 const REPAY_ID = "0000e2e4-0000-4000-8000-000000000002";
 
@@ -124,14 +128,18 @@ async function settle(page: Page) {
 
 /** 375 and 1280, light and dark (the plan's Task WA3). */
 async function shoot(page: Page, name: string) {
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("p4-web-accounts");
+  if (!dir) {
+    await page.mouse.move(0, 0);
+    return skipShots(page, { width: 1280, height: 900 });
+  }
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
       await page.screenshot({
-        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        path: `${dir}/${name}-${width}-${scheme}.png`,
         fullPage: true,
       });
     }

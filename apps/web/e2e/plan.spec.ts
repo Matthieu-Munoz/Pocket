@@ -10,12 +10,16 @@
 //
 // What it leaves is the `plan` world (e2e/world.ts), which the on-plan
 // project's specs each get a copy of.
-import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { expect, expectAccessible, test } from "./fixtures";
+import {
+  expect,
+  expectAccessible,
+  shotsDir,
+  skipShots,
+  test,
+} from "./fixtures";
 import { saveWorld } from "./world";
 
-const SHOTS = process.env.E2E_SHOTS ?? "/private/tmp/pocket-shots/web-plan";
 const MONTH = "2026-12";
 
 test.afterAll(() => saveWorld("plan"));
@@ -140,7 +144,8 @@ async function shoot(
   name: string,
   widths: readonly number[] = [390, 1000, 1440],
 ) {
-  mkdirSync(SHOTS, { recursive: true });
+  const dir = shotsDir("web-plan");
+  if (!dir) return skipShots(page);
   // Next's dev badge is not part of the app; arrival motion at its end state.
   await page.addStyleTag({
     content: "nextjs-portal { display: none !important; }",
@@ -154,7 +159,7 @@ async function shoot(
       await page.emulateMedia({ colorScheme: scheme });
       await page.waitForTimeout(300);
       await page.screenshot({
-        path: `${SHOTS}/${name}-${width}-${scheme}.png`,
+        path: `${dir}/${name}-${width}-${scheme}.png`,
         fullPage: true,
       });
     }
