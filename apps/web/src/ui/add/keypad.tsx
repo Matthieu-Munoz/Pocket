@@ -26,8 +26,8 @@ const LONG_PRESS_MS = 500;
 
 /**
  * Add's keypad on compact and touch web (pocket-components § Keypad): four
- * columns, digits in phone order, backspace top right, the save key spanning
- * rows 2 to 4. Keys sit on their base and press down onto it (`press`
+ * columns, digits in phone order, backspace top right, the tall key
+ * (_Suivant_ or _Enregistrer_) spanning rows 2 to 4. Keys sit on their base and press down onto it (`press`
  * classes); input is committed on release, a press that slides off does
  * nothing. Long-press backspace clears the amount.
  */
@@ -35,13 +35,16 @@ export function Keypad({
   onKey,
   onSave,
   saveLabel,
+  saveIcon = "check",
   saveDisabled = false,
   saving = false,
 }: {
   onKey: (key: Key) => void;
   onSave: () => void;
-  /** _Enregistrer_, or _Enregistrer les modifications_ in edit mode. */
+  /** _Suivant_ (on to _C’était quoi ?_), _Enregistrer_, or _Enregistrer les modifications_. */
   saveLabel: string;
+  /** `arrow_forward` for _Suivant_ (quick add § Screen 1), else `check`. */
+  saveIcon?: "check" | "arrow_forward";
   /** Offline (web): writes are disabled (patterns § Web: online only). */
   saveDisabled?: boolean;
   saving?: boolean;
@@ -111,7 +114,7 @@ export function Keypad({
             saveLook,
           )}
         >
-          <Icon name="check" filled={saving} />
+          <Icon name={saveIcon} filled={saving} />
         </button>
       </div>
     </div>

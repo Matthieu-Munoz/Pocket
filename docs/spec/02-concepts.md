@@ -70,7 +70,7 @@ For a given budget month, the plan is the set of planned amounts that every acti
 
 ### Transaction
 
-Something that really happened. Every transaction has a date, an amount in integer cents, an account, an optional line, an optional **description** and optional **tags**. An expense (or refund) saved with no line can also carry a **name** and an **emoji** of its own, both optional: the name is its title in every list, the way a line's name is (_Pharmacie_ instead of _Hors plan_), and the emoji stands in its avatar. It keeps both if it gets a line later, and shows them again if it loses that line. Types:
+Something that really happened. Every transaction has a date, an amount in integer cents, an account, an optional line, an optional **description** and optional **tags**. An expense, a refund or an income can also carry a **name** and an **emoji** of its own, both optional, with or without a line: the name is its title in every list (_Carrefour_ with _Courses_ under it, _Pharmacie_ with _Hors plan_ under it), and the emoji stands in its avatar. Pocket remembers a name: the next time, the name brings back its emoji, line and account ([Adding an expense](../design/patterns.md#adding-an-expense)). Transfers and adjustments have no name. Types:
 
 | Type           | Effect                                                                                                                           |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------- |

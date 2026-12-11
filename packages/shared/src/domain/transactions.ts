@@ -62,8 +62,9 @@ const transactionBodyFields = {
     .max(DESCRIPTION_MAX, { message: tooLong(DESCRIPTION_MAX) })
     .nullable(),
   /**
-   * An expense or refund with no line: its own title, shown in place of
-   * _Hors plan_ (owner round, Decisions). Kept when it gets a line.
+   * An expense, refund or income's own title, with or without a line: it
+   * titles the row in place of the line or _Hors plan_ (owner round; quick
+   * add, names everywhere).
    */
   name: z
     .string()
@@ -72,7 +73,7 @@ const transactionBodyFields = {
     .min(1)
     .max(EXPENSE_NAME_MAX, { message: tooLong(EXPENSE_NAME_MAX) })
     .nullable(),
-  /** Its emoji, one of `EXPENSE_EMOJIS` (checked on writes only). */
+  /** Its emoji, one of `EXPENSE_EMOJIS` (checked on writes only); shown with its name. */
   emoji: z.string().nullable(),
   /** Expense paid from a pot: it doesn't count in left to spend, a pending transfer repays the account. */
   paidFromPotId: idSchema.nullable(),
@@ -117,9 +118,10 @@ export function checkTransactionRules(
   } else if (t.type !== undefined && (t.toAccountId || t.toPotId)) {
     issue(t.toAccountId ? "toAccountId" : "toPotId", M.destinationNotTransfer);
   }
-  // Only an expense (or its refund) has a name of its own; a broken client
-  // gets the default message.
-  if (t.type !== undefined && t.type !== "expense" && t.type !== "refund") {
+  // An expense, its refund or an income has a name of its own (quick add);
+  // a transfer or an adjustment doesn't. A broken client gets the default
+  // message.
+  if (t.type === "transfer" || t.type === "adjustment") {
     if (t.name != null) issue("name", M.invalidRequest);
     if (t.emoji != null) issue("emoji", M.invalidRequest);
   }

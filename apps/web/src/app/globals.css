@@ -728,6 +728,34 @@ dialog::backdrop {
     both;
 }
 
+/* Add's two steps (quick add § Screen 1 → 2; add.md § Screen 2): a shared
+   axis along x, the new step coming in from the side it lies on; reduced
+   motion, a fade. */
+.pocket-step {
+  animation: pocket-fade-in var(--duration-effects-default)
+    var(--easing-effects-default) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pocket-step {
+    animation:
+      pocket-fade-in var(--duration-effects-default)
+      var(--easing-effects-default) both,
+      pocket-step-in var(--duration-spatial-default)
+      var(--easing-spatial-default) both;
+  }
+
+  .pocket-step[data-dir="back"] {
+    --pocket-step-from: calc(-1 * var(--offset-shared-axis));
+  }
+}
+
+@keyframes pocket-step-in {
+  from {
+    translate: var(--pocket-step-from, var(--offset-shared-axis)) 0;
+  }
+}
+
 @keyframes pocket-fade-in {
   from {
     opacity: 0;

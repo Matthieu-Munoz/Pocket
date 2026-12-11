@@ -182,6 +182,22 @@ export async function transactionsForMonths(
 }
 
 /**
+ * Every transaction dated `from` or later, soft-deleted ones included, newest
+ * first: Add's suggestions look 180 days back (quick add § Ranking).
+ */
+export async function transactionsDatedSince(
+  db: DbOrTx,
+  from: IsoDate,
+): Promise<Transaction[]> {
+  const rows = await db
+    .select()
+    .from(transactions)
+    .where(sql`${transactions.date} >= ${from}`)
+    .orderBy(...NEWEST_FIRST);
+  return withTags(db, rows);
+}
+
+/**
  * Every live row on a line with `instalment_count` set, from any month, newest
  * first: `instalmentProgress` counts the line's payments from its first month,
  * which may be older than the phone's 13 cached months (Outcome of wave 4a).

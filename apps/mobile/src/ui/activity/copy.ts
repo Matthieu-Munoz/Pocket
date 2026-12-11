@@ -74,8 +74,8 @@ export const ACTIVITY_COPY = {
   from: "De",
   to: "Vers",
   description: "Description",
-  /** A named expense with a line: its name, read-only under _Description_. */
-  name: "Nom",
+  /** A named operation with a line: the line, read-only, first (§ Field labels). */
+  line: "Ligne",
   /** Under a named expense's amount with no line (§ Operation details and meta). */
   unplannedKind: {
     expense: "Dépense hors plan",

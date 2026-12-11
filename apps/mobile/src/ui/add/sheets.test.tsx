@@ -320,9 +320,7 @@ describe("Plus d’options' description", () => {
   it("is a multi-line field", () => {
     device.fontScale = 2;
     const tree = renderOptions();
-    const field = tree.nodes.find(
-      (n) => n.props.testID === "field:Description",
-    );
+    const field = tree.nodes.find((n) => n.props.testID === "field:Note");
     expect(field?.props.multiline).toBe(true);
   });
 });

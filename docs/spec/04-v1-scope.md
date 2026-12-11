@@ -29,6 +29,7 @@ Same data and same API on both. Layouts differ.
 | Coming months, year grid, reports                                     | Coming months (margin, pot and loan milestones); month-by-month pot and loan balances, grid and reports on web | Main place |
 | Offline logging                                                       | Yes (queued)                                                                                                   | No         |
 | Local notifications                                                   | Yes                                                                                                            | No         |
+| App update (a newer APK offered from inside the app)                  | Yes (installed outside the Play Store)                                                                         | No         |
 | Setup, settings, export                                               | Yes                                                                                                            | Yes        |
 
 ## Screens
@@ -77,7 +78,7 @@ _Usable result:_ the monthly loop is complete.
 
 ### M6. Habits and data
 
-Local notifications (daily log reminder, weekly check-in, month close), the weekly check-in screen, export, archiving lines and accounts.
+Local notifications (daily log reminder, weekly check-in, month close), the weekly check-in screen, export, archiving lines and accounts, the in-app update of the Android app (added 11 December 2026).
 _Usable result:_ v1 done.
 
 ## Out of v1, on purpose
