@@ -773,7 +773,10 @@ export function LineEditor({
           dialog form, and forms don't nest. */}
       {children}
 
-      <div className="sticky bottom-0 mt-auto flex flex-wrap justify-end gap-2 bg-inherit pt-4 pb-2">
+      {/* Pinned on the pane's own surface (bg-inherit found only transparent
+          parents, so the fields showed through): the page's in Plan, the
+          form dialog's in setup step 5. */}
+      <div className="sticky bottom-0 mt-auto flex flex-wrap justify-end gap-2 bg-surface pt-4 pb-2 in-[.pocket-dialog]:bg-object">
         <Button variant="text" onClick={close}>
           Annuler
         </Button>

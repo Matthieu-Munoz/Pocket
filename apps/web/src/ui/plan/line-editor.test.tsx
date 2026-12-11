@@ -97,6 +97,20 @@ describe("the line editor's _Jour_ (owner round, Task WW1)", () => {
   });
 });
 
+describe("the pinned _Annuler_ / _Enregistrer_ (plan.md § Line editor)", () => {
+  const footer = (html: string) =>
+    /<div class="([^"]*sticky bottom-0[^"]*)"/.exec(html)?.[1] ?? "";
+
+  it("sits on the pane's surface, so the fields scroll under it, not through it", () => {
+    const cls = footer(render(lineFormFromLine(courses)));
+    expect(cls).not.toBe("");
+    // The page's surface in Plan's pane; setup's form dialog is bg-object.
+    expect(cls).toMatch(/(?:^|\s)bg-surface(?:\s|$)/);
+    expect(cls).toContain("in-[.pocket-dialog]:bg-object");
+    expect(cls).not.toContain("bg-inherit");
+  });
+});
+
 describe("the field order (plan.md § Line editor, audit P11)", () => {
   const loyer = byName("Loyer");
 
