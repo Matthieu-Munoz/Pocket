@@ -120,52 +120,64 @@ The most frequent task in Pocket, and principle 1 of the vision: under five seco
  tap Add / shortcut / notification
         │  ≤ 300 ms to a keypad that accepts input
         ▼
- ┌──────────────────────────────────┐
- │ ✕   [Dépense|Revenu|Virement]    │  close, type switch (segmented)
- │             12,40 €              │  amount (amount.entry)
- │ [Courses] [Sorties] [Carburant]  │  likely lines (chips)
- │ [Cadeaux] [Animaux] [Autre…]     │
- │ [Aujourd’hui] [Compte courant]   │  entry options (compact chips)
- │ ( 1 ) ( 2 ) ( 3 ) ( ⌫ )          │  keypad, 4 columns
+ ┌──────────────────────────────────┐   screen 1, the amount
+ │ ✕   [Dépense|Revenu|Virement]    │   close, type switch (segmented)
+ │                                  │
+ │             4,20 €               │   amount (amount.entry), alone
+ │                                  │
+ │ ( 1 ) ( 2 ) ( 3 ) ( ⌫ )          │   keypad, 4 columns
  │ ( 4 ) ( 5 ) ( 6 ) (   )          │
- │ ( 7 ) ( 8 ) ( 9 ) ( ✓ )          │  save key spans three rows,
- │ ( , ) ( 0 ) ( 00) (   )          │  bottom right
+ │ ( 7 ) ( 8 ) ( 9 ) ( → )          │   tall key: Suivant
+ │ ( , ) ( 0 ) ( 00) (   )          │
  └──────────────────────────────────┘
-        │ type 3–4 keys (~1.5 s), tap a chip (~1 s), tap ✓ (~0.5 s)
+        │ type 3–4 keys (~1.5 s), tap → (~0.3 s)
         ▼
- back on Home: the number settles (< 700 ms, not counted)
+ ┌──────────────────────────────────┐   screen 2, C’était quoi ?
+ │ ←  4,20 €                        │
+ │ ( 🔍 C’était quoi ?            ) │   search, not focused
+ │ 🥐 Boulangerie         Hors plan │   remembered names and lines,
+ │ 🛒 Carrefour · Courses  reste 13 €│   ranked by use; a tap saves
+ │ 🛒 Courses              reste 13 €│
+ │ ⋯  Sans nom, hors plan           │
+ │ [Compte courant] [Aujourd’hui] … │   entry options
+ └──────────────────────────────────┘
+        │ tap one row (~1 s): saved
+        ▼
+ back where Add was opened: the number settles, the snackbar says where it went
 ```
 
 | Step      | What happens                                                                                                                                                                                                                                                                                                                                                    | Time budget                                               |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | 1. Open   | The Add button beside the dock (Android and web compact, on all four tabs), _Ajouter_ in the sidebar or rail (web), the launcher shortcut, or the _Rappel du soir_ notification. Android: container transform from the Add button (`spring.spatial.slow`), but the keypad **accepts input from the first frame**; keys typed during the transform are not lost. | ≤ 300 ms warm; ≤ 1.5 s from a cold start via the shortcut |
-| 2. Amount | The amount area is focused and empty (`0` in pencil as a placeholder, `,00 €` hidden). Digits fill from the left like a calculator display: `1`, `12`, `12,`, `12,4`, `12,40`. A third decimal digit is refused (`REJECT` haptic, nothing changes). Backspace removes one character; long-press clears (`LONG_PRESS` haptic).                                   | ~1.5 s                                                    |
-| 3. Line   | Tap one of the likely-line chips. The chip fills and shows a check; the line's name replaces _Hors plan_ under the amount. Tapping the selected chip again deselects it. _Autre…_ (web: _Autre ligne…_) opens the [Line picker](components/pocket-components.md#line-picker) in a sheet.                                                                        | ~1 s                                                      |
-| 4. Save   | Tap the save key (`check`, content description _Enregistrer_). `CONFIRM` haptic, the key presses down and its check fills, the screen closes on release.                                                                                                                                                                                                        | ~0.5 s                                                    |
+| 2. Amount | The amount area is empty (`0` in pencil). Digits fill from the left like a calculator display: `1`, `12`, `12,`, `12,4`, `12,40`. A third decimal digit is refused (`REJECT` haptic). Backspace removes one character; long-press clears (`LONG_PRESS` haptic). The tall key reads _Suivant_.                                                                   | ~1.5 s                                                    |
+| 3. What   | Screen 2, _C’était quoi ?_: up to eight rows mixing remembered names and lines, then _Sans nom, hors plan_. Typing in the search filters them and offers _Créer « … »_ for a new name.                                                                                                                                                                          | ~1 s                                                      |
+| 4. Save   | **The row tap saves.** `CONFIRM` haptic, the screen closes, and the snackbar (with _Annuler_, on every tab including Home) says where it went: _Courses : reste 8,80 €_.                                                                                                                                                                                        | (the same tap)                                            |
 
-The chip **selects**, it doesn't save. A mistaken chip is fixed by tapping another one before saving; a save-on-chip design would turn every mis-tap into an edit.
+**The row saves.** The answer to "what was it?" is the last decision of an everyday expense, so the tap that gives it also saves (quick add, 10 December). A mis-tap is undone with the snackbar's _Annuler_, which every save from screen 2 shows, Home included, where the number settles at the same time. Edits are the exception: there a row tap selects and _Enregistrer les modifications_ saves.
 
-### Likely lines
+When the line is known before Add opens (a line's _Ajouter_, `?line=`, _Payer avec cette poche_), the tall key reads _Enregistrer_ and saves from screen 1.
 
-- For type _Dépense_: due lines first (automatic off, due today or earlier this budget month, not settled), then spending lines by a recency-weighted count of the last 30 days; bills appear only when due (step 1), as the [Line picker](components/pocket-components.md#line-picker) specifies. Weekly lines rank the same way.
-- Up to five chips in two rows, then _Autre…_ as the last chip. Each chip: the group's 24dp avatar and the line name, truncated after one line ([components/pocket-controls.md#chips](components/pocket-controls.md#chips)).
-- The order is **computed when Add opens** and frozen while it's open, so chips don't move under the thumb.
-- A line's own default account doesn't affect ranking.
-- In the first weeks, before there's history, chips are the spending lines in Plan order.
-- Archived lines never appear. Lines whose plan for this month is zero still appear if used recently (they may have been moved to zero on purpose; the person can still log on them).
+### What was it: names and lines
+
+- **A name** is the expense's own title (_Boulangerie_, _Carrefour_, _Vinted_ for an income). Any expense, refund or income may carry one, with or without a line, and an emoji. In lists the name titles the row and the line (or _Hors plan_) leads its second line.
+- **Suggestions** on screen 2: every name used in the last 180 days and the mode's lines, ranked by use (a use 0–30 days ago weighs `1 ÷ (1 + jours ÷ 7)`, 31–180 days ago 0,05), then the most recent, then plan order, then alphabetical. Names compare without case or accents; the latest spelling shows. Operations on a line with no name count for the bare line row. Due bills are not suggested; the search finds them, and _Toutes les lignes_ lists every line by group.
+- **A name's memory:** its latest use's emoji, line and account. A line archived since, or not offered in this mode, gives no line; an archived account gives the default. An account or date picked by hand in the options wins.
+- **A new name** saves at once from _Créer « Pressing »_, outside the plan, with the emoji guessed from its words (_pressing_ 👔, _essence_ ⛽); _Ligne…_ on the same row picks a line first. Long-press on a row with a name opens the emoji sheet for this save (web: the row's emoji button).
+- In the first weeks, before there's history, the suggestions are the spending lines in Plan order. Archived lines never appear.
+- The suggestions are **computed when screen 2 opens** and don't move while it's open.
 
 ### Defaults
 
-| Field                   | Default                              | Changes when                                                                                                                                                                |
-| ----------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Type                    | _Dépense_                            | The type switch at the top; _Remboursement_ is a switch in the expense's options                                                                                            |
-| Date                    | Today (_Aujourd’hui_)                | Changed in Entry options; future dates are not selectable (a future expense is a plan: use a one-off line)                                                                  |
-| Account                 | The global _Compte par défaut_       | A selected line has its own default account: the account follows the line. If the person picked an account by hand first, their pick wins and the line doesn't override it. |
-| Line                    | none (_Hors plan_)                   | A chip or the Line picker                                                                                                                                                   |
-| Description, Étiquettes | empty                                | Entry options                                                                                                                                                               |
-| Name, emoji             | none                                 | The name row under the chips' caption, in _Dépense_ mode with no line chosen ([add.md](screens/add.md#name-and-emoji-an-expense-with-no-line)); both optional, never asked  |
-| Paid from a pot         | off                                  | Entry options, _Payé avec la poche…_                                                                                                                                        |
-| _Compte pour_           | the budget month containing the date | Set automatically by the counts-for rule, or by hand                                                                                                                        |
+| Field                              | Default                              | Changes when                                                                                                                                                                |
+| ---------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type                               | _Dépense_                            | The type switch at the top; _Remboursement_ is a toggle in the options row of screen 2                                                                                      |
+| Date                               | Today (_Aujourd’hui_)                | Changed in Entry options; future dates are not selectable (a future expense is a plan: use a one-off line)                                                                  |
+| Account                            | The global _Compte par défaut_       | A selected line has its own default account: the account follows the line. If the person picked an account by hand first, their pick wins and the line doesn't override it. |
+| Line                               | none (_Hors plan_)                   | The row tapped on screen 2 (a line, or a name's remembered line), _Toutes les lignes_, or _Ligne…_ on a new name                                                            |
+| Note (the description), Étiquettes | empty                                | Entry options on screen 2                                                                                                                                                   |
+| Name, emoji                        | none                                 | The row tapped on screen 2 (a remembered name brings its emoji), or _Créer « … »_ with a guessed emoji; both optional, never asked                                          |
+| Paid from a pot                    | off                                  | Entry options, _Payé avec la poche…_                                                                                                                                        |
+| _Compte pour_                      | the budget month containing the date | Set automatically by the counts-for rule, or by hand                                                                                                                        |
 
 ### Switching type
 
@@ -173,11 +185,11 @@ The type is a Pocket segmented button at the top of Add with three segments, _D�
 
 Switching type keeps the amount and date; it resets the line if the line doesn't fit the new type.
 
-| Type            | Line chips show                                                                   | Account fields                                                        | Notes                                                                              |
+| Type            | Screen 2 offers                                                                   | Account fields                                                        | Notes                                                                              |
 | --------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | _Dépense_       | Likely spending and bill lines                                                    | _Compte_                                                              | Default                                                                            |
 | _Revenu_        | Income lines, those **due this month and not settled first**, then others         | _Compte_ (follows the line's default)                                 | Counts-for suggestion applies. Income with no line still counts.                   |
-| _Remboursement_ | Spending lines, ranked like _Dépense_                                             | _Compte_                                                              | Lowers the line's spending. With no line, it lowers _Hors plan_ spending.          |
+| _Remboursement_ | Spending lines and names, ranked like _Dépense_                                   | _Compte_                                                              | Lowers the line's spending. With no line, it lowers _Hors plan_ spending.          |
 | _Virement_      | Savings lines not yet settled this month (a transfer into their pot settles them) | _De_ and _Vers_ replace _Compte_. _Vers_ lists accounts **and** pots. | No line is needed. _De_ and _Vers_ must differ: _Choisis deux comptes différents_. |
 
 The Add screen's content description follows the type: _Nouvelle dépense_, _Nouveau revenu_, _Nouveau virement_, _Nouveau remboursement_.
@@ -729,6 +741,7 @@ _Reste à dépenser_ is one pool: spending lines' plans are a guide and don't lo
 4. The source with the most room is preselected. If it has less room than the amount, the amount is capped to that room and the button says so.
 
    Example, Sorties 20 € over on 10 December: _Cadeaux_ 105 € disponibles (preselected), _Courses_ 90,70 € (155 € this month minus 64,30 €), _Carburant_ 30 €, _Animaux_ 27,10 €, _Coiffeur_ 25 €; then, under _Épargne pas encore versée_, _Provision assurance auto_ 29,17 €.
+
 5. The button carries the whole action: _Prendre 20 € sur Cadeaux_.
 6. Pocket writes two **month overrides** for the current budget month: the source's planned amount minus the amount, the target's plus the amount. If either line already has an override this month, it's adjusted rather than duplicated.
 7. The sheet closes; the bars animate to their new lengths (standard spring, no overshoot); snackbar _20 € pris sur Cadeaux pour Sorties_ with _Annuler_ (removes both overrides, or restores their previous values).

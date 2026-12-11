@@ -1,15 +1,83 @@
 import { describe, expect, it } from "vitest";
-import { EXPENSE_EMOJIS, isExpenseEmoji } from "./expense-emoji";
+import { searchKey } from "../format";
+import {
+  EXPENSE_EMOJI_SET,
+  EXPENSE_EMOJIS,
+  isExpenseEmoji,
+} from "./expense-emoji";
 
-describe("EXPENSE_EMOJIS (owner round, Settled point 2)", () => {
-  it("holds 48 emojis, none twice", () => {
-    expect(EXPENSE_EMOJIS).toHaveLength(48);
-    expect(new Set(EXPENSE_EMOJIS).size).toBe(48);
+/** The owner round's 48, in their grid order: they stay first (stored rows use them). */
+const OWNER_ROUND = [
+  "🥖",
+  "🥐",
+  "☕",
+  "🍕",
+  "🍔",
+  "🥗",
+  "🍺",
+  "🍷",
+  "🛒",
+  "🛍️",
+  "👕",
+  "👟",
+  "🎁",
+  "💐",
+  "📦",
+  "🧴",
+  "💊",
+  "🩺",
+  "🦷",
+  "👓",
+  "💇",
+  "🧼",
+  "🏋️",
+  "⚽",
+  "⛽",
+  "🚗",
+  "🅿️",
+  "🚆",
+  "🚌",
+  "🚲",
+  "✈️",
+  "🚕",
+  "🏠",
+  "🔧",
+  "🪴",
+  "🛋️",
+  "💡",
+  "🧹",
+  "📱",
+  "💻",
+  "🎬",
+  "🎮",
+  "📚",
+  "🎵",
+  "🎟️",
+  "🐶",
+  "🐱",
+  "👶",
+];
+
+describe("EXPENSE_EMOJI_SET (quick add)", () => {
+  it("holds between 140 and 160 emojis, none twice", () => {
+    expect(EXPENSE_EMOJI_SET.length).toBeGreaterThanOrEqual(140);
+    expect(EXPENSE_EMOJI_SET.length).toBeLessThanOrEqual(160);
+    expect(new Set(EXPENSE_EMOJIS).size).toBe(EXPENSE_EMOJIS.length);
   });
 
-  it("starts with bread and ends with a baby, in grid order", () => {
-    expect(EXPENSE_EMOJIS[0]).toBe("\u{1F956}");
-    expect(EXPENSE_EMOJIS[47]).toBe("\u{1F476}");
+  it("starts with the owner round's 48, in their order", () => {
+    expect(EXPENSE_EMOJIS.slice(0, 48)).toEqual(OWNER_ROUND);
+  });
+
+  it("gives every emoji at least two keywords, in search form", () => {
+    for (const { emoji, keywords } of EXPENSE_EMOJI_SET) {
+      expect(keywords.length, emoji).toBeGreaterThanOrEqual(2);
+      for (const k of keywords) expect(searchKey(k), emoji).toBe(k);
+    }
+  });
+
+  it("lists EXPENSE_EMOJIS in the set's order", () => {
+    expect(EXPENSE_EMOJIS).toEqual(EXPENSE_EMOJI_SET.map((e) => e.emoji));
   });
 
   it("matches an emoji exactly as stored, variation selector included", () => {

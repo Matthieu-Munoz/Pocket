@@ -6,15 +6,15 @@ Accounts, pots and loans on one page, plus their detail screens, balance correct
 
 Routes:
 
-| Screen                        | Android                                                 | Web                            |
-| ----------------------------- | ------------------------------------------------------- | ------------------------------ |
-| Accounts page                 | `/(tabs)/accounts`                                      | `/accounts`                    |
-| Account detail                | `/accounts/[id]`                                        | `/accounts/[id]` (detail pane) |
-| Pot detail                    | `/pots/[id]`                                            | `/accounts/pots/[id]`          |
-| Loan detail                   | `/loans/[id]`                                           | `/accounts/loans/[id]`         |
-| New / edit account, pot, loan | `/accounts/new?type=…`, `/pots/new`, `…/edit`           | dialog                         |
-| Correct balance               | sheet over the detail                                   | dialog                         |
-| Transfer                      | Add in _Virement_ mode ([add.md](add.md#virement-mode)) | Add dialog                     |
+| Screen                        | Android                                            | Web                            |
+| ----------------------------- | -------------------------------------------------- | ------------------------------ |
+| Accounts page                 | `/(tabs)/accounts`                                 | `/accounts`                    |
+| Account detail                | `/accounts/[id]`                                   | `/accounts/[id]` (detail pane) |
+| Pot detail                    | `/pots/[id]`                                       | `/accounts/pots/[id]`          |
+| Loan detail                   | `/loans/[id]`                                      | `/accounts/loans/[id]`         |
+| New / edit account, pot, loan | `/accounts/new?type=…`, `/pots/new`, `…/edit`      | dialog                         |
+| Correct balance               | sheet over the detail                              | dialog                         |
+| Transfer                      | Add in _Virement_ mode ([add.md](add.md#virement)) | Add dialog                     |
 
 ## Entry points
 

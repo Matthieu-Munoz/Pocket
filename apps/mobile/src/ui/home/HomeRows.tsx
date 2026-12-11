@@ -15,6 +15,7 @@ import { corner, motion, size, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
+import { ActivityAvatar } from "../activity/ActivityAvatar";
 import { amountTextStyle, textStyle } from "../fonts";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { Button } from "../system/Button";
@@ -322,7 +323,11 @@ export function UpcomingRow({
   );
 }
 
-/** _Hors plan_: the unplanned variant (dashed avatar, ink total, no chevron). */
+/**
+ * _Hors plan_: the unplanned variant (dashed avatar, ink total, no chevron).
+ * Activity's dashed avatar with `more_horiz`: the row totals many
+ * operations, so it carries no one's emoji.
+ */
 export function UnplannedRow({
   view,
   onPress,
@@ -332,7 +337,6 @@ export function UnplannedRow({
 }) {
   const theme = useTheme();
   const press = useRowPress();
-  const box = size.avatar;
   return (
     <Pressable
       accessible
@@ -343,25 +347,7 @@ export function UnplannedRow({
       style={[styles.row, styles.twoLine]}
     >
       <View style={styles.avatarBox}>
-        <View
-          style={[
-            styles.unplanned,
-            { backgroundColor: theme.pocket.unplannedContainer },
-          ]}
-        >
-          <Svg width={box} height={box} style={StyleSheet.absoluteFill}>
-            <Circle
-              cx={box / 2}
-              cy={box / 2}
-              r={box / 2 - 0.75}
-              stroke={theme.pocket.pencilLine}
-              strokeWidth={1.5}
-              strokeDasharray="4 3"
-              fill="none"
-            />
-          </Svg>
-          <Icon name="more_horiz" color={theme.colors.onSurfaceVariant} />
-        </View>
+        <ActivityAvatar avatar={{ kind: "unplanned", emoji: null }} />
       </View>
       <View style={styles.text}>
         <View style={styles.top}>
@@ -436,13 +422,6 @@ const styles = StyleSheet.create({
     borderRadius: corner.full,
   },
   ring: { position: "absolute", top: -3.5, left: -3.5 },
-  unplanned: {
-    width: size.avatar,
-    height: size.avatar,
-    borderRadius: corner.full,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   text: { flex: 1, gap: space[1] },
   top: { flexDirection: "row", alignItems: "flex-start", gap: space[2] },
   nameColumn: { flex: 1 },

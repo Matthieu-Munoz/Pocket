@@ -45,8 +45,9 @@ export type Segment = {
 };
 
 export type RowAvatar =
-  | { kind: "group"; color: GroupColor; icon: string }
-  /** With no line; `emoji`: the expense's own, drawn in the dashed circle. */
+  /** `emoji`: a named operation's own, drawn in place of the group's icon. */
+  | { kind: "group"; color: GroupColor; icon: string; emoji?: string | null }
+  /** With no line; `emoji`: the operation's own, drawn in the dashed circle. */
   | { kind: "unplanned"; emoji?: string | null }
   | { kind: "transfer" }
   | { kind: "adjustment" }
@@ -80,9 +81,10 @@ export function transferTitle(tx: Transaction, world: ActivityWorld): string {
 }
 
 /**
- * How an expense, refund or income row is named (`rowName`): its line, else
- * its own name and emoji, else _Hors plan_. A line that is gone counts as
- * none. Null for a transfer or an adjustment.
+ * How an expense, refund or income row is named (`rowName`, quick add § Names
+ * everywhere): its own name (its line, else _Hors plan_, leading the second
+ * line), else its line, else _Hors plan_. A line that is gone counts as none.
+ * Null for a transfer or an adjustment.
  */
 export function rowNameOf(
   tx: Transaction,
@@ -92,7 +94,7 @@ export function rowNameOf(
   return rowName(tx, nameOf(world.lines, tx.lineId));
 }
 
-/** The row's primary text: the line, the expense's name or _Hors plan_, a transfer or _Ajustement de solde_. */
+/** The row's primary text: the operation's name, its line or _Hors plan_, a transfer or _Ajustement de solde_. */
 export function primaryText(tx: Transaction, world: ActivityWorld): string {
   if (tx.type === "transfer") return transferTitle(tx, world);
   if (tx.type === "adjustment") return "Ajustement de solde";
@@ -112,11 +114,19 @@ export function countsForOther(
 export function rowAvatar(tx: Transaction, world: ActivityWorld): RowAvatar {
   if (tx.type === "transfer") return { kind: "transfer" };
   if (tx.type === "adjustment") return { kind: "adjustment" };
+  // A named operation's emoji, on its group's fill or in the dashed circle.
+  const emoji = rowNameOf(tx, world)?.emoji ?? null;
   const line = world.lines.find((l) => l.id === tx.lineId);
   const group = line && world.groups.find((g) => g.id === line.groupId);
-  if (group) return { kind: "group", color: group.color, icon: group.icon };
+  if (group) {
+    return {
+      kind: "group",
+      color: group.color,
+      icon: group.icon,
+      ...(emoji ? { emoji } : {}),
+    };
+  }
   if (tx.beforePocket) return { kind: "beforePocket" };
-  const emoji = rowNameOf(tx, world)?.emoji ?? null;
   return emoji ? { kind: "unplanned", emoji } : { kind: "unplanned" };
 }
 
@@ -158,15 +168,14 @@ export function rowView(tx: Transaction, world: ActivityWorld): RowView {
     const adjustmentOn =
       tx.type === "adjustment" ? nameOf(world.pots, tx.potId) : null;
     const where = adjustmentOn ?? account;
-    // A line's row shows the expense's name where a description would be.
-    const what = tx.description ?? named?.nameAsSecondary ?? null;
     if (named?.lead) {
-      // A named expense with no line: _Hors plan, pharmacie de garde_.
+      // A named operation: its line (_Courses, Carte titres-restaurant_) or
+      // _Hors plan_ (_Hors plan, pharmacie de garde_) leads.
       base.push({ text: named.lead });
       if (tx.description) base.push({ text: tx.description });
       if (where && tx.accountId !== defaultAccount) base.push({ text: where });
-    } else if (what) {
-      base.push({ text: what });
+    } else if (tx.description) {
+      base.push({ text: tx.description });
       if (where && tx.accountId !== defaultAccount) base.push({ text: where });
     } else if (where) {
       base.push({ text: where });
@@ -201,17 +210,21 @@ export function rowView(tx: Transaction, world: ActivityWorld): RowView {
   // Visible: the description or the account first; the account only when it
   // isn't the default (keeps rows short). Spoken: line, amount, description,
   // tag, account, date, then the meta (pocket-components § Accessibility).
-  // A named expense with no line: its name, the amount, then _hors plan_;
+  // A named operation: its name, the amount, then its line or _hors plan_;
   // its emoji isn't spoken.
   const secondary = [...base, ...meta];
   const amount = rowAmount(tx);
-  const spokenWhat = tx.description ?? named?.nameAsSecondary ?? null;
+  const lead = named?.lead
+    ? line
+      ? named.lead
+      : named.lead.toLowerCase()
+    : null;
   const spoken = [
     primary,
     spokenMoney(amount.cents, { sign: amount.sign }),
     ...(tx.type === "refund" ? ["Remboursement"] : []),
-    ...(named?.lead ? [named.lead.toLowerCase()] : []),
-    ...(spokenWhat ? [spokenWhat] : []),
+    ...(lead ? [lead] : []),
+    ...(tx.description ? [tx.description] : []),
     ...(tag ? [tag] : []),
     ...spokenBase,
     relativeDay(tx.date, world.today),

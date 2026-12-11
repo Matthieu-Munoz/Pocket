@@ -56,6 +56,12 @@ export type ChipProps = {
   /** An 18dp icon before the label (the check replaces it when selected). */
   leading?: ReactNode;
   /**
+   * The `leading` icon alone, in a 32dp square face; `label` is still what
+   * TalkBack says. For an option that's unset (pocket-components § Entry
+   * options: _Note_, _Étiquettes_).
+   */
+  iconOnly?: boolean;
+  /**
    * A line chip's 24dp group avatar, drawn for the selected state: it stays
    * when selected, its icon becoming `check`.
    */
@@ -73,6 +79,7 @@ export function Chip({
   label,
   selected,
   leading,
+  iconOnly = false,
   avatar,
   onPress,
   onRemove,
@@ -86,6 +93,7 @@ export function Chip({
   const rest = chipLook(false, disabled, theme);
   const chosen = chipLook(true, disabled, theme);
   const kind = avatar ? "avatar" : leading ? "icon" : "none";
+  const bare = iconOnly && kind === "icon" && onRemove === undefined;
   const start = chipLeading(kind, on);
   const removable = onRemove !== undefined;
   const layer = withOpacity(look.content, motion.stateLayer.pressed);
@@ -170,20 +178,23 @@ export function Chip({
               {
                 borderWidth: size.fieldBorder,
                 paddingLeft: start === "none" ? space[4] : space[2],
-                paddingRight: removable ? 0 : space[4],
+                paddingRight: removable ? 0 : bare ? space[2] : space[4],
               },
+              bare ? styles.faceSquare : null,
               faceColors,
               removable ? styles.faceStart : null,
             ]}
           >
             {startContent}
-            <Animated.Text
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              style={[textStyle("labelLarge"), styles.label, labelColor]}
-            >
-              {chipLabel(label)}
-            </Animated.Text>
+            {bare ? null : (
+              <Animated.Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[textStyle("labelLarge"), styles.label, labelColor]}
+              >
+                {chipLabel(label)}
+              </Animated.Text>
+            )}
             {pressedLayer(pressed)}
           </Animated.View>
         )}
@@ -236,6 +247,8 @@ const styles = StyleSheet.create({
   },
   slot: { width: size.iconInline, height: size.iconInline },
   label: { flexShrink: 1 },
+  // Icon only: a square as tall as the chip, the icon centred.
+  faceSquare: { minWidth: size.chip, justifyContent: "center", flexGrow: 0 },
   // The label's part of an input chip: square, open end towards the close.
   faceStart: {
     borderTopRightRadius: 0,
