@@ -5,8 +5,9 @@
 import { describe, expect, it } from "vitest";
 import type { LeftToSpend, LineProgress } from "../api/months";
 import type { MonthClose } from "../domain/months";
-import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import { budgetMonthRange } from "../engine/calendar";
+import { tx } from "../engine/close.testkit";
 import {
   dueItems,
   leftToSpend,
@@ -300,6 +301,113 @@ describe("heroView (home.md § States, pocket-components § Hero amount)", () =>
     expect(
       hero({ kind: "future", month: JAN, plannedMargin: -2000 }).spoken,
     ).toBe(`Marge prévue pour janvier${NB}: moins 20 euros, prévu.`);
+  });
+});
+
+// Audit round, lane shared-views, Task SV4 (home.md § States _Negative_,
+// § Interactions, § Accessibility; audit M1): a negative hero names its
+// biggest contributor, the line most over its plan or hors plan when larger.
+describe("heroView's biggest contributor (M1)", () => {
+  // The audit round's seed: a 900 € hors plan expense on 10 December.
+  const withExpense = {
+    ...input,
+    transactions: [
+      ...input.transactions,
+      tx({ date: "2026-12-10", amount: 90000 as Cents }),
+    ],
+  };
+  const f900 = leftToSpend(withExpense, TODAY);
+  const named = (p: LineProgress) => ({ ...p, name: line(p.lineId).name });
+  const lines900 = lineProgress(withExpense, TODAY).map(named);
+
+  it("the 900 € hors plan world: _114,35 € de plus que le plan ce mois-ci, dont 900,00 € hors plan._", () => {
+    expect(f900.leftToSpend).toBe(-11435);
+    const v = hero({ lines: lines900, unplanned: 90000 as Cents }, f900);
+    expect(v.sentence).toBe(
+      `114,35${NB}€ de plus que le plan ce mois-ci, dont 900,00${NB}€ hors plan.`,
+    );
+    expect(v.contributor).toEqual({
+      target: "unplanned",
+      lead: `114,35${NB}€ de plus que le plan ce mois-ci, `,
+      text: `dont 900,00${NB}€ hors plan`,
+      spoken: "dont 900 euros hors plan",
+    });
+    expect(v.spoken).toBe(
+      `Reste à dépenser${NB}: moins 114 euros 35. 114 euros 35 de plus que le plan ce mois-ci, dont 900 euros hors plan.`,
+    );
+    expect(v.button).toBe("move");
+  });
+
+  it("hors plan counts its whole month: with décembre's other 42,50 € it reads 942,50 €", () => {
+    // Hors plan's total, as Home's _Hors plan_ row shows it (42,50 € in 3
+    // expenses before the 900 €). No line is over its plan by as much.
+    const unplanned = (4250 + 90000) as Cents;
+    expect(Math.max(...lines900.map((l) => l.over))).toBeLessThan(unplanned);
+    const v = hero({ lines: lines900, unplanned }, f900);
+    expect(v.contributor?.text).toBe(`dont 942,50${NB}€ hors plan`);
+  });
+
+  const sorties = { lineId: L.sorties, name: "Sorties", over: 2000 as Cents };
+  const negative = { leftToSpend: -4800, perDay: 0, leftThisWeek: 0 };
+
+  it("a line over by more than hors plan: that line", () => {
+    const v = hero(
+      {
+        lines: [
+          { lineId: L.courses, name: "Courses", over: 500 as Cents },
+          sorties,
+        ],
+        unplanned: 1500 as Cents,
+      },
+      negative,
+    );
+    expect(v.sentence).toBe(
+      `48${NB}€ de plus que le plan ce mois-ci, dont 20${NB}€ de plus que prévu sur Sorties.`,
+    );
+    expect(v.contributor).toMatchObject({
+      target: L.sorties,
+      spoken: "dont 20 euros de plus que prévu sur Sorties",
+    });
+  });
+
+  it("a tie goes to the line: hors plan only when larger", () => {
+    const v = hero({ lines: [sorties], unplanned: 2000 as Cents }, negative);
+    expect(v.contributor?.target).toBe(L.sorties);
+  });
+
+  it("of two lines over by as much, the first in plan order", () => {
+    const v = hero(
+      {
+        lines: [
+          { lineId: L.courses, name: "Courses", over: 2000 as Cents },
+          sorties,
+        ],
+      },
+      negative,
+    );
+    expect(v.contributor?.target).toBe(L.courses);
+  });
+
+  it("nothing over and no hors plan: no contributor, the sentence as before", () => {
+    const v = hero({ lines: [], unplanned: 0 as Cents }, negative);
+    expect(v.contributor).toBeNull();
+    expect(v.sentence).toBe(`48${NB}€ de plus que le plan ce mois-ci.`);
+  });
+
+  it("only the current month's negative hero: positive, future, past open and closed say nothing", () => {
+    const extra = { lines: [sorties], unplanned: 90000 as Cents };
+    expect(hero(extra).contributor).toBeNull();
+    expect(
+      hero({ ...extra, kind: "future", month: JAN, plannedMargin: -2000 })
+        .contributor,
+    ).toBeNull();
+    const past = hero({ ...extra, kind: "pastOpen", month: NOV }, negative);
+    expect(past.contributor).toBeNull();
+    expect(past.sentence).toBe(`48${NB}€ de plus que le plan en novembre.`);
+    expect(
+      hero({ ...extra, kind: "closed", month: NOV, close: novClose })
+        .contributor,
+    ).toBeNull();
   });
 });
 

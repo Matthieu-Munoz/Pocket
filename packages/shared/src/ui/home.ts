@@ -153,6 +153,36 @@ export type HeroInput = Pick<
   kind: HomeMonthKind;
   /** For the closed status line (_envoyé à la poche Voyage_). */
   pots: { id: Id; name: string }[];
+  /**
+   * The month's lines with how far each is over its plan (`LineProgress`,
+   * in plan order) and its name, for a negative hero's biggest contributor
+   * (M1). Optional until both apps pass it (audit round wave B); without
+   * it the hero names no contributor.
+   */
+  lines?: readonly HeroLine[];
+  /** Hors plan's total this month (`MonthSummary.unplanned.amount`). */
+  unplanned?: Cents;
+};
+
+/** A line as the hero's contributor reads it. */
+export type HeroLine = Pick<LineProgress, "lineId" | "over"> & {
+  name: string;
+};
+
+/**
+ * A negative current month's biggest contributor (home.md § States
+ * _Negative_, audit M1): the named part of the hero's sentence, a link to
+ * Activity filtered on that line, or on hors plan, for the month.
+ */
+export type HeroContributor = {
+  /** The line's id, or hors plan. */
+  target: Id | "unplanned";
+  /** The sentence before the named part: _114,35 € de plus que le plan ce mois-ci, _. */
+  lead: string;
+  /** The named part, the link: _dont 900,00 € hors plan_, _dont 20 € de plus que prévu sur Sorties_. */
+  text: string;
+  /** The link's own focus stop: _dont 900 euros hors plan_. */
+  spoken: string;
 };
 
 export type SummaryFiguresView = {
@@ -188,7 +218,45 @@ export type HeroView = {
   spoken: string;
   /** The hero button's hint. */
   hint: string;
+  /**
+   * The current month's negative hero names its biggest contributor; the
+   * sentence then reads `${lead}${text}.`. Null otherwise. `heroView`
+   * always sets it; optional only so views written by hand (the apps' tests)
+   * still type until the audit round's wave B.
+   */
+  contributor?: HeroContributor | null;
 };
+
+/**
+ * The line most over its plan (the first in plan order on a tie), or hors
+ * plan when its total is larger; null when nothing is over and nothing is
+ * hors plan.
+ */
+function biggestContributor(
+  input: HeroInput,
+  lead: string,
+): HeroContributor | null {
+  let top: HeroLine | null = null;
+  for (const line of input.lines ?? []) {
+    if (line.over > 0 && (top === null || line.over > top.over)) top = line;
+  }
+  const unplanned = input.unplanned ?? 0;
+  if (unplanned > 0 && unplanned > (top?.over ?? 0)) {
+    return {
+      target: "unplanned",
+      lead,
+      text: `dont ${formatMoney(unplanned, MONEY_ALWAYS)} hors plan`,
+      spoken: `dont ${spokenMoney(unplanned)} hors plan`,
+    };
+  }
+  if (top === null) return null;
+  return {
+    target: top.lineId,
+    lead,
+    text: `dont ${formatMoney(top.over)} de plus que prévu sur ${top.name}`,
+    spoken: `dont ${spokenMoney(top.over)} de plus que prévu sur ${top.name}`,
+  };
+}
 
 function closedStatus(input: HeroInput): string {
   const close = input.close;
@@ -215,6 +283,7 @@ export function heroView(input: HeroInput): HeroView {
     button: null,
     shortfall: 0,
     hint: HOME_COPY.details,
+    contributor: null,
   };
 
   if (kind === "future") {
@@ -283,16 +352,24 @@ export function heroView(input: HeroInput): HeroView {
   const until = `jusqu’au ${dayWords(input.range.end)}`;
   const label = `${HOME_COPY.heroLabel}${NBSP}: ${spokenMoney(amount)}`;
   if (amount < 0) {
+    const head = `${formatMoney(over)} de plus que le plan ce mois-ci`;
+    const spokenHead = `${spokenMoney(over)} de plus que le plan ce mois-ci`;
+    const contributor = biggestContributor(input, `${head}, `);
     return {
       ...base,
       label: HOME_COPY.heroLabel,
       amount,
       text,
       look: "over",
-      sentence: `${formatMoney(over)} de plus que le plan ce mois-ci.`,
+      sentence: contributor
+        ? `${contributor.lead}${contributor.text}.`
+        : `${head}.`,
       button: "move",
       shortfall: over,
-      spoken: `${label}. ${spokenMoney(over)} de plus que le plan ce mois-ci.`,
+      spoken: contributor
+        ? `${label}. ${spokenHead}, ${contributor.spoken}.`
+        : `${label}. ${spokenHead}.`,
+      contributor,
     };
   }
   const summary = summaryFigures(figures);
