@@ -354,6 +354,36 @@ The owner asked to run wave 5c the same day, in budget mode: E2E with axe on the
 
 **CI on `53df8d2`:** mobile typecheck ✓, mobile tests 1386 ✓, `pnpm lint` ✓. The rest of the tree is unchanged since `4c36ec2` (wave 5b's CI).
 
+### Outcome of wave 5c (11 December)
+
+The owner lifted the budget limit. The three stopped lanes were resumed from their saved branches: `p5/<lane>` fast-forwarded onto them, then `pocket-wave` run `wf_fc4a51c2-f5d` (old script; `workflow-economy` was merged after it, `f22d54b`).
+
+- **web-close** (merged `ba593ad`, no fix round): W1–W2 reviewed and completed (`1cedd69`):
+  - compact web uses the Android steps (_Étape n sur N_, _Continuer_, back arrow, focus to the step's heading); the compact table drops _Différence_ under each line;
+  - a reclose with _Garder pour décembre_ after an earlier close's done transfer showed the whole leftover as kept; it now shows only the kept difference;
+  - the summary's overflow tooltip no longer widens the page at 375.
+  - W3: `e2e/close.spec.ts` with axe (summary, reopen, close with _Déjà mis dans la poche Voyage : 126,40 €_, reopen and close again with _Garder pour décembre_, the 12 € late change), in a `close` project after `home`. 28 screenshots in the session scratchpad (`web-close-shots/`).
+- **web-ahead** (merged `15d8d38`, one fix round): the year grid ran past 12 months ahead and a row first seen in a later year put its cells under the wrong months; `mergeYears` now cuts at current + 12 and lines cells up by month. WA4: `ahead.spec.ts` and `reports.spec.ts` on the seed figures with axe, in a `seed-figures` project that runs first. The wip edit to `plan.spec.ts` was kept (its "unbuilt destination" check moved from /reports, now built, to /settings). 20 screenshots in `/private/tmp/pocket-shots/p5-web-ahead/`.
+- **mobile-close** (merged `9b592fd`, two fix rounds, the second outside the workflow): the close route, its steps, summary and states (`1f1f522`…`0cd1030`); every CloseScreen state tested through `close-actions.ts`; rows press; the summary says what was chosen. Second round (`9deeab0`, `8393c1e`): step 2 shows _[n] opérations pas encore envoyées seront comptées à l’envoi._ and _Clôturer_ waits for the queue (queued and failed ops); the post-close pause leaves once; a reclose that moved nothing reads _Déjà mis dans la poche_. D2 parity: the web route test shows `GET ahead` equals `comingMonths(buildMonthInput(...))`, and the mobile test shows the phone computes that same expression (the route can't run under mobile's vitest).
+- **MC4 on emulator-5554** (seed pinned to 10 December): the _Jour_ select at 360 dp, 100 % and 200 %; novembre −132,00 € with _Déjà mis dans la poche Voyage : 126,40 €_; airplane mode gives _Disponible en ligne_; closed with _Garder pour décembre_ (server carry −25840); a 5 € expense queued offline into novembre showed _Modifié après clôture : −5 €_ and, after sync, the server's lateChange carry −500 and décembre's leftToSpend 62425 equal the phone's; reopen offline refused, octobre's reopen gives _Rouvre d’abord novembre._; Plan's _À venir_ shows janvier–décembre 2027 with its chips. 28 screenshots in the session scratchpad (`mc4-*.png`).
+
+Merge conflicts (web-close × web-ahead): `playwright.config.ts` (both projects kept: `seed-figures` → `home` → `close`), `hero-card.tsx` and `home-screen.tsx` (both buttons: _Clôturer_ / _Voir la clôture_ and _Voir les mois à venir_).
+
+**CI on the merges:** after `15d8d38`: lint ✓, typecheck ✓, web 1361 ✓, E2E both passes ✓ (47 and 58). After `f22d54b`: lint ✓, typecheck ✓, shared 924 + 6 todo ✓, mobile 1460 ✓.
+
+**Nits for Phase 7** (no fix this phase):
+
+- web: the overflow labelled _Plus d’options_ (09-content: _Plus d’actions pour [nom]_); `remainingNotCounted` returns nothing for one item (09-content has no singular); `CLOSE_TEXT` labels should move into shared `CLOSE_COPY`; the override list on a closed month isn't read-only with _Clôturé_; `closedPlanView`'s `carriedIn` is always 0 (Plan's ctx has no carried); focus falls to `<body>` when the last due item leaves step 1 on compact; step 1's note sits above _Continuer_ on compact; a netted negative `alreadySent` (an earlier cover) reads _Déjà mis dans la poche X : −150 €_.
+- web-ahead: the year grid's `onlyBeyond` drop rule has no test.
+- mobile: a partial cover's summary shows only the cover wording; the shared `closedMonthStatus` has the reclose-cover wording issue (mobile no longer uses it).
+- mobile-ahead: ahead.md's motion isn't built; `incomeText`/`expensesText` unused.
+- plan-week (owner round): Android's _Jour_ has no error slot; the web keeps the day after leaving weekly; the web _Jour_/_Fréquence_ selects aren't read-only while saving.
+
+**Questions for the owner:**
+
+1. _Modifié après clôture_ should filter Activity to _Ajoutée après clôture_ (month-close.md); Activity has no such filter. Phase 6 or Phase 7?
+2. With a **failed** op (not just queued), _Clôturer_ stays disabled until _Réessayer_ in the sync sheet. Should the close screen point to it?
+
 ## Orchestrator, after wave 5c
 
 Merge (web-close before web-ahead), fix what the reviewers left (one worktree each, test first), `pnpm verify --docker` in a clean worktree, the gate checks (emulator and web screenshots by a subagent that returns a verdict), _Outcome of wave 5c_ and _Gate_ sections. Show the screenshots to the owner and ask before pushing `phase-5`, merging into `main`, deploying (a backup first: migration `0006` adds a column with a default and an index) and publishing the APK. After the ship: check production (health, the routes, row counts unchanged, `effects` present), write _Shipped_, add the roadmap's **Shipped** line, then the owner's real close on the phone (the roadmap's gate) and the loans check.
