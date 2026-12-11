@@ -14,6 +14,19 @@ import { type HostNode, render } from "@/test/native-host";
 import { LineFields } from "./LineFields";
 import { emptyLineForm, type LineForm } from "./line-form";
 
+// _Changer_ opens the group through local state, which a static render can't
+// press: `kind.open` starts an existing line's _Genre_ opened, as after it.
+const kind = vi.hoisted(() => ({ open: false }));
+vi.mock("react", async (importOriginal) => {
+  const React = await importOriginal<typeof import("react")>();
+  return {
+    ...React,
+    useState: (init: unknown) => {
+      const state = React.useState(init);
+      return kind.open && init === false ? [true, state[1]] : state;
+    },
+  };
+});
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
@@ -36,10 +49,35 @@ vi.mock("../system/RadioGroup", async () => {
     ),
   };
 });
-vi.mock("../system/TextField", () => ({ TextField: () => null }));
-vi.mock("../system/AmountField", () => ({ AmountField: () => null }));
+vi.mock("../system/TextField", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    TextField: (p: Record<string, unknown>) => (
+      <View testID={`text:${p.label as string}`} {...p} />
+    ),
+  };
+});
+vi.mock("../system/AmountField", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    AmountField: (p: Record<string, unknown>) => (
+      <View testID={`amount:${p.label as string}`} {...p} />
+    ),
+  };
+});
 vi.mock("../system/Switch", () => ({ Switch: () => null }));
-vi.mock("../system/Button", () => ({ Button: () => null }));
+vi.mock("../system/Button", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    Button: (p: Record<string, unknown>) => (
+      <View testID={`button:${p.label as string}`} {...p} />
+    ),
+  };
+});
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
 
 const DEC = "2026-12" as MonthKey;
 
@@ -57,9 +95,14 @@ const spending = (patch: Partial<LineForm>): LineForm => ({
 
 type Option = { value: string; label: string };
 
-function fields(form: LineForm, update = vi.fn()) {
+function fields(
+  form: LineForm,
+  update = vi.fn(),
+  order: "existing" | "new" = "new",
+) {
   const tree = render(
     <LineFields
+      order={order}
       form={form}
       update={update}
       errors={{}}
@@ -151,5 +194,72 @@ describe("LineFields: _Jour_ of a weekly line", () => {
       frequency: "monthly",
       weekDay: null,
     });
+  });
+});
+
+describe("LineFields: the order follows what's edited (plan.md § Line editor, audit P11)", () => {
+  const loyer: LineForm = {
+    ...emptyLineForm({
+      groupId: exampleIds.groups.logement,
+      kind: "bill",
+      startMonth: DEC,
+    }),
+    name: "Loyer",
+    amount: 78000,
+    dueDay: "5",
+  };
+  const at = (tree: ReturnType<typeof fields>, testID: string) =>
+    tree.tree.nodes.indexOf(tree.get(testID));
+
+  it("an existing line: Montant, Fréquence and the day first, then Nom, Genre in one row, Groupe", () => {
+    const f = fields(loyer, vi.fn(), "existing");
+    const order = [
+      "amount:Montant",
+      "select:Fréquence",
+      "text:Prélevé le",
+      "text:Nom",
+      "button:Changer",
+      "select:Groupe",
+    ].map((id) => at(f, id));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // Genre is one row: the kind's name and _Changer_, no radio group.
+    expect(f.find("radio:Genre")).toBeUndefined();
+    const kind = f.tree.nodes.find(
+      (n) => n.type === "Text" && n.text === "Charge",
+    );
+    expect(kind?.props.accessibilityLabel).toBe("Genre\u00A0: Charge");
+    expect(f.get("button:Changer").props.accessibilityLabel).toBe(
+      "Changer le genre",
+    );
+  });
+
+  it("a new line keeps the full radio group first: Nom, Genre, Groupe, then Montant", () => {
+    const f = fields(loyer, vi.fn(), "new");
+    const order = [
+      "text:Nom",
+      "radio:Genre",
+      "select:Groupe",
+      "amount:Montant",
+      "select:Fréquence",
+    ].map((id) => at(f, id));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(f.find("button:Changer")).toBeUndefined();
+  });
+
+  it("_Changer_ opens the group focused on the chosen kind (TalkBack keeps its place)", () => {
+    kind.open = true;
+    try {
+      const f = fields(loyer, vi.fn(), "existing");
+      expect(f.find("button:Changer")).toBeUndefined();
+      expect(f.get("radio:Genre").props.focusOnMount).toBe(true);
+    } finally {
+      kind.open = false;
+    }
+  });
+
+  it("a new line's group, on screen from the start, takes no focus", () => {
+    expect(
+      fields(loyer, vi.fn(), "new").get("radio:Genre").props.focusOnMount,
+    ).toBe(false);
   });
 });

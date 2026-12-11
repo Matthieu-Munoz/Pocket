@@ -7,6 +7,7 @@ import {
   groupLookChanged,
   groupNameError,
   groupWriteBody,
+  lineMenu,
   newGroupLook,
   recreateLineBody,
 } from "./plan-actions";
@@ -141,5 +142,45 @@ describe("group editor drafts (plan.md § Group editor)", () => {
       group: loisirs,
       lines: 2,
     });
+  });
+});
+
+describe("lineMenu (the editor's more_vert and a one-line group's long-press, P4)", () => {
+  const labels = (sections: ReturnType<typeof lineMenu>) =>
+    sections.map((s) => ({
+      title: s.title ?? null,
+      items: s.items.map((i) => `${i.label}${i.danger ? " (error)" : ""}`),
+    }));
+  const noop = () => {};
+
+  it("archive, then the delete last after a divider", () => {
+    expect(
+      labels(lineMenu({ archiveLine: noop, deleteLine: noop, group: null })),
+    ).toEqual([
+      { title: null, items: ["Archiver la ligne"] },
+      { title: null, items: ["Supprimer la ligne (error)"] },
+    ]);
+  });
+
+  it("a one-line group adds its actions under Groupe, before the divider (no Déplacer on Android)", () => {
+    const edit = vi.fn();
+    const archive = vi.fn();
+    const sections = lineMenu({
+      archiveLine: noop,
+      deleteLine: noop,
+      group: { edit, archive },
+    });
+    expect(labels(sections)).toEqual([
+      { title: null, items: ["Archiver la ligne"] },
+      {
+        title: "Groupe",
+        items: ["Modifier le groupe", "Archiver le groupe"],
+      },
+      { title: null, items: ["Supprimer la ligne (error)"] },
+    ]);
+    sections[1]?.items[0]?.onPress();
+    sections[1]?.items[1]?.onPress();
+    expect(edit).toHaveBeenCalledOnce();
+    expect(archive).toHaveBeenCalledOnce();
   });
 });

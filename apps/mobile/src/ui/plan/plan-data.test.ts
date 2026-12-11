@@ -178,15 +178,52 @@ describe("planView", () => {
     expect(cadeaux?.total).toBe(15000);
   });
 
-  it("shows a yearly line only in its month", () => {
+  it("lists a yearly line not due this month in its group, counted nowhere (S3)", () => {
+    const view = planView(m("2026-12"), ctx);
+    const rowsOf = (groupId: string) =>
+      view.sections
+        .find((s) => s.group.id === groupId)
+        ?.rows.map((r) => [r.planned.line.name, r.notDue, r.planned.planned]);
+    // Line order: Assurance auto (not due, juillet) before Carburant.
+    expect(rowsOf(X.groups.transport)).toEqual([
+      ["Assurance auto", { dueMonth: "2027-07" }, 35000],
+      ["Carburant", null, 8000],
+    ]);
+    expect(rowsOf(X.groups.abonnements)).toEqual([
+      ["Téléphone", null, 1599],
+      ["Netflix", null, 1349],
+      ["Stockage en ligne", { dueMonth: "2027-03" }, 2999],
+    ]);
+    const transport = view.sections.find(
+      (s) => s.group.id === X.groups.transport,
+    );
+    expect(transport?.total).toBe(8000);
+    expect(transport?.lines.map((p) => p.line.name)).toEqual(["Carburant"]);
+    expect(
+      view.sections.find((s) => s.group.id === X.groups.abonnements)?.total,
+    ).toBe(2948);
+    // The month's figures don't count them either.
+    expect(view.summary.expenses).toBe(199765);
+  });
+
+  it("shows a yearly line as a due row in its month", () => {
     const juillet = planView(m("2027-07"), ctx);
     const transport = juillet.sections.find(
       (s) => s.group.id === X.groups.transport,
     );
-    expect(transport?.lines.map((p) => p.line.name)).toEqual([
-      "Assurance auto",
-      "Carburant",
-    ]);
+    expect(transport?.rows.map((r) => [r.planned.line.name, r.notDue])).toEqual(
+      [
+        ["Assurance auto", null],
+        ["Carburant", null],
+      ],
+    );
+  });
+
+  it("gives 5 of the 11 groups one row in décembre", () => {
+    const view = planView(m("2026-12"), ctx);
+    expect(
+      view.sections.filter((s) => s.rows.length === 1).map((s) => s.group.name),
+    ).toEqual(["Courses", "Sorties", "Santé", "Animaux", "Cadeaux"]);
   });
 
   it("keeps an active group with no lines, under its own header", () => {
@@ -213,7 +250,7 @@ describe("planView", () => {
     });
   });
 
-  it("hides a group whose lines all skip the month", () => {
+  it("keeps a group whose only line isn't due this month, with its not-due row", () => {
     const yearlyOnly = {
       ...ctx,
       lines: ctx.lines.filter(
@@ -221,12 +258,14 @@ describe("planView", () => {
           l.groupId !== X.groups.transport || l.id === X.lines.assuranceAuto,
       ),
     };
-    expect(
-      planView(m("2026-12"), yearlyOnly).sections.map((s) => s.group.name),
-    ).not.toContain("Transport");
-    expect(
-      planView(m("2027-07"), yearlyOnly).sections.map((s) => s.group.name),
-    ).toContain("Transport");
+    const transport = planView(m("2026-12"), yearlyOnly).sections.find(
+      (s) => s.group.name === "Transport",
+    );
+    expect(transport?.total).toBe(0);
+    expect(transport?.lines).toEqual([]);
+    expect(transport?.rows.map((r) => r.notDue)).toEqual([
+      { dueMonth: "2027-07" },
+    ]);
   });
 
   it("shows an archived group only in the months its lines still plan", () => {
@@ -326,6 +365,7 @@ describe("planView", () => {
     expect(planView(m("2026-12"), nothing)).toEqual({
       summary: { income: 0, expenses: 0, margin: 0 },
       sections: [],
+      bands: [],
       empty: true,
       notStarted: null,
     });
@@ -337,6 +377,62 @@ describe("planView", () => {
     expect(view.empty).toBe(false);
     expect(view.sections).toHaveLength(11);
     expect(view.sections.every((s) => s.lines.length === 0)).toBe(true);
+  });
+});
+
+describe("planView's bands (audit P2)", () => {
+  const ctx = buildPlanContext(
+    {
+      ...seeded,
+      actuals: {
+        transactions: [],
+        carried: W.carried.filter((c) => c.lineId === X.lines.cadeaux),
+        pendingTransfers: [],
+        pots: [],
+        accounts: [],
+        closes: [],
+      },
+    },
+    d("2026-12-10"),
+  );
+  const view = planView(m("2026-12"), ctx);
+
+  it("bands the groups by kind, in the receipt's order, with their subtotals", () => {
+    expect(
+      view.bands.map((b) => [
+        b.kind,
+        b.subtotal,
+        b.sections.map((s) => s.group.name),
+      ]),
+    ).toEqual([
+      ["income", 258000, ["Revenus"]],
+      ["bill", 118848, ["Logement", "Abonnements", "Prêts"]],
+      ["savings", 32917, ["Épargne"]],
+      [
+        "spending",
+        51000,
+        ["Courses", "Transport", "Sorties", "Santé", "Animaux", "Cadeaux"],
+      ],
+    ]);
+  });
+
+  it("adds up to the receipt: 2 580 € and 2 027,65 €", () => {
+    expect(view.summary).toEqual({
+      income: 258000,
+      expenses: 202765,
+      margin: 55235,
+    });
+    const [income, ...expenses] = view.bands;
+    expect(income?.subtotal).toBe(view.summary.income);
+    expect(expenses.reduce((sum, b) => sum + b.subtotal, 0)).toBe(
+      view.summary.expenses,
+    );
+  });
+
+  it("bands each shown group once", () => {
+    expect(
+      view.bands.flatMap((b) => b.sections.map((s) => s.group.id)).sort(),
+    ).toEqual(view.sections.map((s) => s.group.id).sort());
   });
 });
 

@@ -81,22 +81,22 @@ describe("groupInView (Plan's ⋮ › Nouvelle ligne)", () => {
   });
 });
 
-// Review: Plan measures each group's section, which starts `space.8` (32 dp)
-// above the header row (GroupHeader's top margin). The row is on screen while
-// the section's top is up to 32 dp above the list's top.
+// Review: Plan measures each group's section. Since the audit round a
+// section is the group's container (P6), its header row at its top: the
+// gaps between groups sit outside the containers.
 describe("headerTop (a group header row's top, from its section's)", () => {
-  it("the month's top + the section's y + the 32 dp gap above the row", () => {
-    expect(headerTop(100, 500)).toBe(632);
+  it("the month's top + the section's y: the container starts with its header", () => {
+    expect(headerTop(100, 500)).toBe(600);
   });
 
   it("décembre, Courses' row 10 dp below the list's top: Courses, not Transport off screen", () => {
     const monthTop = 0;
     const scrollY = 1000;
-    // Courses' section starts 22 dp above the list's top, so its row is
-    // 10 dp below it; its rows fill the 700 dp screen; Transport is under it.
+    // Courses' container starts 10 dp below the list's top; its rows fill
+    // the 700 dp screen; Transport is under it.
     const sections = [
       { groupId: "logement", y: 200 },
-      { groupId: "courses", y: scrollY - 22 },
+      { groupId: "courses", y: scrollY + 10 },
       { groupId: "transport", y: 1900 },
     ];
     const tops = sections.map(({ groupId, y }) => ({

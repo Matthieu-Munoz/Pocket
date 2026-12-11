@@ -1,9 +1,12 @@
-// Step 5, _Lignes_ (setup.md § Step 5): the groups with their lines, each
-// group's _Ajouter une ligne_ opening the quick line form in a sheet (with
-// _Enregistrer et ajouter_ to chain lines), a line opening the same form to
-// edit it; the current month's margin under the list, sticky with the
-// buttons, updating as lines go in. Optional, but without income a note
-// says what follows.
+// Step 5, _Lignes_ (setup.md § Step 5): the groups with their lines, a
+// yearly line not due this month among them with its amount and month
+// (_350 € · en juillet_, counted nowhere; audit S3), each group's quiet
+// _Ajouter une ligne_ opening the quick line form in a sheet (with
+// _Enregistrer et ajouter_ to chain lines; the new-line field order), a
+// line opening the same form to edit it; the current month's margin in a
+// result strip pinned above the buttons, updating as lines go in, in words
+// below zero (audit S4). Optional, but without income a note says what
+// follows.
 import {
   editorSummary,
   type Group,
@@ -29,17 +32,18 @@ import { LineFields } from "../../plan/LineFields";
 import {
   emptyLineForm,
   formChanged,
+  LINE_FIELD_ORDER,
   type LineErrors,
-  type LineField,
   type LineForm,
   lineBody,
   lineFormFromLine,
   validateLineForm,
 } from "../../plan/line-form";
 import { PlanLineRow } from "../../plan/PlanLineRow";
+import { marginStrip } from "../../plan/plan-copy";
 import { planView } from "../../plan/plan-data";
 import { writeErrorMessage } from "../../plan/useOnline";
-import { MoneyText } from "../../pocket/MoneyText";
+import { ResultStrip } from "../../pocket/ResultStrip";
 import { Button } from "../../system/Button";
 import { haptic } from "../../system/haptics";
 import { useTheme } from "../../theme";
@@ -49,18 +53,6 @@ import { StepButtons, StepLayout, useSetup, useSetupNav } from "../frame";
 type Editing =
   | { kind: "new"; group: Group; round: number }
   | { kind: "line"; line: Line };
-
-const FIELD_ORDER: readonly LineField[] = [
-  "name",
-  "groupId",
-  "amount",
-  "frequency",
-  "weekDay",
-  "anchorMonth",
-  "dueDay",
-  "potId",
-  "endMonth",
-];
 
 export function LinesStep() {
   const { colors } = useTheme();
@@ -81,23 +73,14 @@ export function LinesStep() {
       errorBox={errorBox}
       bottom={
         <>
-          <View accessibilityLiveRegion="polite" style={styles.margin}>
-            <View style={styles.marginRow}>
-              <Text
-                style={[
-                  textStyle("titleSmall"),
-                  styles.marginLabel,
-                  { color: colors.onSurface },
-                ]}
-              >
-                {marginIn(monthWords(current, current))}
-              </Text>
-              <MoneyText
-                cents={view.summary.margin}
-                kind="planned"
-                amountStyle="title"
-              />
-            </View>
+          <View style={styles.margin}>
+            <ResultStrip
+              {...marginStrip(
+                view.summary.margin,
+                marginIn(monthWords(current, current)),
+              )}
+              kind="planned"
+            />
             {hasIncome ? null : (
               <Text
                 style={[
@@ -136,28 +119,28 @@ export function LinesStep() {
                   {section.group.name}
                 </Text>
               </View>
-              {section.lines.length === 0 ? (
+              {section.rows.length === 0 ? (
                 <EmptyGroup text={PLAN_COPY.emptyGroup} />
               ) : null}
-              {section.lines.map((p, j) => (
+              {section.rows.map(({ planned: p, notDue }, j) => (
                 <PlanLineRow
                   key={p.line.id}
                   planned={p}
                   group={section.group}
                   options={options}
-                  divider={j < section.lines.length - 1}
+                  row={notDue ? { notDue } : undefined}
+                  divider={j < section.rows.length - 1}
                   onPress={() => setEditing({ kind: "line", line: p.line })}
                 />
               ))}
               <View
                 style={
-                  section.lines.length > 0
-                    ? styles.addLine
-                    : styles.addLineEmpty
+                  section.rows.length > 0 ? styles.addLine : styles.addLineEmpty
                 }
               >
                 <Button
                   variant="text"
+                  tone="muted"
                   icon="add"
                   label={C.addLine}
                   accessibilityLabel={addLineIn(section.group.name)}
@@ -257,7 +240,7 @@ function QuickLineSheet({
     if (!result.ok) {
       haptic("reject");
       setErrors(result.errors);
-      const wrong = invalidFields(FIELD_ORDER, result.errors);
+      const wrong = invalidFields(LINE_FIELD_ORDER.new, result.errors);
       if (wrong.includes("endMonth")) setMoreOpen(true);
       const said = invalidAnnouncement(wrong.length);
       if (said) AccessibilityInfo.announceForAccessibility(said);
@@ -328,6 +311,7 @@ function QuickLineSheet({
         onRetry={() => last.current()}
       />
       <LineFields
+        order="new"
         form={form}
         update={update}
         errors={errors}
@@ -364,7 +348,5 @@ const styles = StyleSheet.create({
     paddingStart: space[4] + size.avatarChip + space[2] - space[4],
   },
   margin: { gap: space[1] },
-  marginRow: { flexDirection: "row", alignItems: "baseline", gap: space[2] },
-  marginLabel: { flex: 1 },
   actions: { gap: space[2] },
 });

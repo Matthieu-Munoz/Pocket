@@ -1,7 +1,8 @@
 // Pocket's segmented buttons (pocket-controls § Segmented buttons): one
 // choice among 2 or 3 (4 or more use radio buttons or a select), a pill row
 // with a 1.5dp outlineVariant border; the selected segment on
-// primaryContainer with a check. TalkBack hears a radio group named by
+// primaryContainer with a check (dark mode: tonal secondaryContainer, audit
+// P13). TalkBack hears a radio group named by
 // `label`. No base: segments select, they don't press.
 //
 // The 48dp target is layout, not hitSlop: Android drops a touch outside a

@@ -57,9 +57,26 @@ const today = "2026-12-10" as IsoDate;
 vi.mock("../frame", () => ({
   useSetup: () => ({ ctx, today }),
   useSetupNav: () => ({ busy: null, advance: () => {}, errorBox: null }),
-  StepLayout: ({ children }: { children: ReactNode }) => children,
+  StepLayout: ({
+    children,
+    bottom,
+  }: {
+    children: ReactNode;
+    bottom: ReactNode;
+  }) => (
+    <>
+      {children}
+      {bottom}
+    </>
+  ),
   StepButtons: () => null,
 }));
+vi.mock("../../pocket/ResultStrip", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    ResultStrip: (p: Record<string, unknown>) => <View testID="strip" {...p} />,
+  };
+});
 
 const { AlreadyStep } = await import("./AlreadyStep");
 
@@ -86,5 +103,19 @@ describe("Step 6's check rows (audit S2)", () => {
         (n) => n.type === "Text" && /euros? prévus?/.test(n.text),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("Step 6's preview (setup.md § Step 6, audit S1)", () => {
+  it("is the large strip: Reste à dépenser aujourd’hui in amount.display, ink", () => {
+    const strip = render(<AlreadyStep />).nodes.find(
+      (n) => n.props.testID === "strip",
+    );
+    expect(strip?.props).toMatchObject({
+      label: "Reste à dépenser aujourd’hui",
+      kind: "real",
+      size: "display",
+    });
+    expect(typeof strip?.props.amount).toBe("number");
   });
 });

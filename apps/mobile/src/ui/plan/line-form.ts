@@ -189,24 +189,54 @@ export function lineBody(form: LineForm): LineBody {
   };
 }
 
-const FIELDS: readonly LineField[] = [
-  "name",
-  "amount",
-  "frequency",
-  "weekDay",
-  "anchorMonth",
-  "dueDay",
-  "endMonth",
-  "potId",
-  "groupId",
-];
+/** Which of the editor's two field orders (plan.md § Line editor, audit P11). */
+export type LineFieldOrder = "existing" | "new";
+
+/**
+ * The fields in the order the form shows them, so the first one to fix is
+ * the first on screen: an existing line opens on _Montant_ and _Fréquence_
+ * (with _Jour_, _Mois_ and the day), then _Nom_, _Genre_, _Groupe_; a new
+ * line keeps _Nom_, _Genre_, _Groupe_ first. Then the kind's own fields and
+ * _Plus d’options_.
+ */
+export const LINE_FIELD_ORDER: Record<LineFieldOrder, readonly LineField[]> = {
+  existing: [
+    "amount",
+    "frequency",
+    "weekDay",
+    "anchorMonth",
+    "dueDay",
+    "name",
+    "groupId",
+    "potId",
+    "endMonth",
+  ],
+  new: [
+    "name",
+    "groupId",
+    "amount",
+    "frequency",
+    "weekDay",
+    "anchorMonth",
+    "dueDay",
+    "potId",
+    "endMonth",
+  ],
+};
 
 export type LineValidation =
   | { ok: true; body: LineBody }
   | { ok: false; errors: LineErrors; first: LineField };
 
-/** Every field checked at once (on submit), first message per field. */
-export function validateLineForm(form: LineForm): LineValidation {
+/**
+ * Every field checked at once (on submit), first message per field; `first`
+ * in the form's `order`.
+ */
+export function validateLineForm(
+  form: LineForm,
+  order: LineFieldOrder = "new",
+): LineValidation {
+  const fields = LINE_FIELD_ORDER[order];
   const body = lineBody(form);
   const errors: LineErrors = {};
   if (form.amount === null) {
@@ -236,14 +266,14 @@ export function validateLineForm(form: LineForm): LineValidation {
   for (const issue of issues) {
     const field = issue.path?.[0] as LineField;
     if (
-      FIELDS.includes(field) &&
+      fields.includes(field) &&
       errors[field] === undefined &&
       issue.message
     ) {
       errors[field] = issue.message;
     }
   }
-  const first = FIELDS.find((f) => errors[f] !== undefined);
+  const first = fields.find((f) => errors[f] !== undefined);
   if (first) return { ok: false, errors, first };
   return { ok: true, body };
 }
@@ -287,18 +317,6 @@ export function monthOptionsKeeping(
   return options.sort((a, b) =>
     a.value < b.value ? -1 : a.value > b.value ? 1 : 0,
   );
-}
-
-/**
- * _Changer pour un mois_'s month picker (plan.md § Month overrides: future
- * and past open months), the same span as the editor's month fields: two
- * years back, three ahead, and the month it opened on.
- */
-export function overrideMonthOptions(
-  current: MonthKey,
-  selected: MonthKey,
-): { value: MonthKey; label: string }[] {
-  return monthOptionsKeeping(current, 24, 36, [selected]);
 }
 
 /**

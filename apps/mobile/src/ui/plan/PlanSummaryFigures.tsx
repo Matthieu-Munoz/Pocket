@@ -1,17 +1,34 @@
-// Plan's three figures for the month shown (plan.md § Android layout, § Data):
-// _Revenus prévus_, _Dépenses prévues_, _Marge prévue_, all pencil. A negative
-// margin keeps its minus sign and gets one plain sentence under it, no color.
+// Plan's summary for the month shown, a receipt (plan.md § Android layout
+// notes, audit P1): _Revenus prévus_ and _Dépenses prévues_ (labels
+// `bodyLarge`, figures `amount.title`), a 1dp `outlineVariant` rule, then
+// _Marge prévue_ (label `titleMedium`, figure `amount.display`), all pencil,
+// right-aligned on the amount column. The minus before _Dépenses prévues_ is
+// the equation's operator, not a sign on the amount; a negative margin keeps
+// its own minus and gets one plain sentence under it, no color. TalkBack
+// reads the receipt as one stop, in its order (`planReceiptLabel`).
 //
 // Large text (10-accessibility § Text size and zoom): from 130 % (`stacksAt`,
 // as Plan's line rows) each amount goes under its label, which then has the
 // row's width and breaks only between words (at 200 % _Dépenses prévues_
 // squeezed beside its amount broke as 'Dépe/nses').
-import { type MonthKey, type PlanSummary, spokenMoney } from "@pocket/shared";
+import {
+  type Cents,
+  MINUS,
+  type MonthKey,
+  NBSP,
+  type PlanSummary,
+  planReceiptLabel,
+} from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
-import { type TextRoleStyle, textStyle } from "../fonts";
-import { MoneyText } from "../pocket/MoneyText";
+import {
+  amountTextStyle,
+  type MoneyStyle,
+  type TextRoleStyle,
+  textStyle,
+} from "../fonts";
+import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 import { PLAN_COPY } from "./copy";
 import { negativeMargin, summaryRegionLabel } from "./labels";
@@ -27,37 +44,44 @@ export function PlanSummaryFigures({
 }) {
   const { colors } = useTheme();
   const over = negativeMargin(summary.margin);
+  const overStyle = [
+    textStyle("bodyMedium"),
+    styles.over,
+    { color: colors.onSurfaceVariant },
+  ];
   return (
     <View
       accessibilityRole="summary"
       accessibilityLabel={summaryRegionLabel(month, currentMonth)}
       style={styles.root}
     >
-      <Figure
-        label={PLAN_COPY.income}
-        cents={summary.income}
-        labelStyle={textStyle("bodyLarge")}
-      />
-      <Figure
-        label={PLAN_COPY.expenses}
-        cents={summary.expenses}
-        labelStyle={textStyle("bodyLarge")}
-      />
-      <Figure
-        label={PLAN_COPY.margin}
-        cents={summary.margin}
-        labelStyle={textStyle("titleMedium")}
-      />
+      <View accessible accessibilityLabel={planReceiptLabel(summary)}>
+        <Figure
+          label={PLAN_COPY.income}
+          cents={summary.income}
+          labelStyle={textStyle("bodyLarge")}
+          amountStyle="title"
+        />
+        <Figure
+          label={PLAN_COPY.expenses}
+          cents={summary.expenses}
+          labelStyle={textStyle("bodyLarge")}
+          amountStyle="title"
+          operator
+        />
+        <View
+          testID="receipt-rule"
+          style={[styles.rule, { backgroundColor: colors.outlineVariant }]}
+        />
+        <Figure
+          label={PLAN_COPY.margin}
+          cents={summary.margin}
+          labelStyle={textStyle("titleMedium")}
+          amountStyle="display"
+        />
+      </View>
       {over ? (
-        <Text
-          style={[
-            textStyle("bodyMedium"),
-            styles.over,
-            { color: colors.onSurfaceVariant },
-          ]}
-        >
-          {over}
-        </Text>
+        <Text style={overStyle}>{widenSeparators(over, overStyle)}</Text>
       ) : null}
     </View>
   );
@@ -67,23 +91,41 @@ function Figure({
   label,
   cents,
   labelStyle,
+  amountStyle,
+  operator = false,
 }: {
   label: string;
-  cents: number;
+  cents: Cents;
   labelStyle: TextRoleStyle;
+  amountStyle: MoneyStyle;
+  /** The receipt's minus before the amount: the equation's operator. */
+  operator?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, pocket } = useTheme();
   const { fontScale } = useWindowDimensions();
+  const money = (
+    <MoneyText cents={cents} kind="planned" amountStyle={amountStyle} />
+  );
   return (
-    <View
-      accessible
-      accessibilityLabel={`${label}, ${spokenMoney(cents)}`}
-      style={stacksAt(fontScale) ? styles.figureStacked : styles.figure}
-    >
+    <View style={stacksAt(fontScale) ? styles.figureStacked : styles.figure}>
       <Text style={[labelStyle, styles.label, { color: colors.onSurface }]}>
         {label}
       </Text>
-      <MoneyText cents={cents} kind="planned" amountStyle="title" />
+      {operator ? (
+        <View style={styles.amount}>
+          <Text
+            style={[
+              amountTextStyle(amountStyle, "planned"),
+              { color: pocket.pencil },
+            ]}
+          >
+            {`${MINUS}${NBSP}`}
+          </Text>
+          {money}
+        </View>
+      ) : (
+        money
+      )}
     </View>
   );
 }
@@ -103,5 +145,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[1],
   },
   label: { flexShrink: 1 },
+  amount: { flexDirection: "row", alignItems: "baseline" },
+  rule: { height: 1, marginVertical: space[1] },
   over: { marginTop: space[2] },
 });

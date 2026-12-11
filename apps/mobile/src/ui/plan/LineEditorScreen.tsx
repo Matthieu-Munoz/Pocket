@@ -1,7 +1,11 @@
 // The line editor on Android (plan.md § Line editor): a pushed full screen
 // with `close`, the line's name (or _Nouvelle ligne_) and `more_vert`
-// (_Archiver la ligne_, then _Supprimer la ligne_ last, in `error`); the
-// live schedule summary; the fields; for an edited line the scope of a
+// (_Archiver la ligne_, the _Groupe_ section when the line is its group's
+// only row, then _Supprimer la ligne_ last, in `error`: `lineMenu`, which a
+// one-line group's long-press on Plan opens too); the live schedule summary,
+// naming the month's amount when a carry or an override changes it (audit
+// P10: the month read as Plan reads it); the fields, an existing line's
+// amount first (P11); for an edited line the scope of a
 // changed amount (patterns § Editing plan amounts from a month) and
 // _Montants différents_ with _Changer pour un mois_; _Enregistrer_ pinned at
 // the bottom. Writes go online through the API; the editor leaves as soon as
@@ -12,12 +16,6 @@
 // shows its full progress under the summary; a non-monthly bill not yet
 // paid from a pot offers _Mettre de côté chaque mois_ (the set-aside form,
 // started from it).
-import {
-  AlertDialog,
-  Text as ComposeText,
-  Row,
-  TextButton,
-} from "@expo/ui/jetpack-compose";
 import {
   budgetMonthOf,
   type Cents,
@@ -44,6 +42,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/data/api";
 import { type LocalData, useLocalData } from "@/data/local";
+import { useMonthFigures } from "@/data/month";
 import { refresh } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import { DiscardDialog } from "../add/sheets";
@@ -56,7 +55,6 @@ import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
-import { PocketHost } from "../system/PocketHost";
 import { RadioGroup } from "../system/RadioGroup";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
@@ -64,6 +62,7 @@ import { useTheme } from "../theme";
 import { PLAN_COPY as C, overrideRemoved } from "./copy";
 import { createOrPatch } from "./create-or-patch";
 import { editorLine, lineEditorKey } from "./editor-line";
+import { editorMonth, sameMonthAmount } from "./editor-month";
 import {
   type AmountScope,
   amountScopeDefault,
@@ -91,8 +90,8 @@ import { LineFields } from "./LineFields";
 import {
   emptyLineForm,
   formChanged,
+  LINE_FIELD_ORDER,
   type LineErrors,
-  type LineField,
   type LineForm,
   lineBody,
   lineFormFromLine,
@@ -101,27 +100,28 @@ import {
 import { newLineGroup } from "./new-line-group";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "./OverflowMenu";
 import { OverrideSheet } from "./OverrideSheet";
-import { countLineOperations, recreateLineBody } from "./plan-actions";
-import { deleteLineBody, deleteLineTitle } from "./plan-copy";
-import { monthBounds, rulesOrDefault } from "./plan-data";
+import { ConfirmDialog, DeleteDialog } from "./PlanDialogs";
+import {
+  countLineOperations,
+  groupArchiveAsk,
+  lineMenu,
+  recreateLineBody,
+} from "./plan-actions";
+import { archiveGroupTitle } from "./plan-copy";
+import {
+  buildPlanContext,
+  monthBounds,
+  planNeedsOnline,
+  planSourceFrom,
+  planView,
+  rulesOrDefault,
+} from "./plan-data";
 import { offersSetAside } from "./set-aside-form";
 import { useOnline, writeErrorMessage } from "./useOnline";
 
 const SCOPE_OPTIONS: { value: AmountScope; label: string }[] = [
   { value: "month", label: C.thisMonthOnly },
   { value: "all", label: C.allMonths },
-];
-
-const FIELD_ORDER: readonly LineField[] = [
-  "name",
-  "groupId",
-  "amount",
-  "frequency",
-  "weekDay",
-  "anchorMonth",
-  "dueDay",
-  "potId",
-  "endMonth",
 ];
 
 /** One chain for the editor's refreshes, so an undo never shares a stale fetch. */
@@ -207,6 +207,24 @@ function LineEditor({
   const closed = data.closes.some(
     (c) => c.month === month && c.reopenedAt === null,
   );
+  // The month as Plan reads it (P10, P4): the cache, or the server's summary
+  // for a month older than the cache.
+  const source = planSourceFrom(data);
+  const needsOnline = line ? planNeedsOnline(month, source, today) : false;
+  const figures = useMonthFigures(month);
+  const serverSummary = needsOnline ? figures.summary : null;
+  const shownMonth = line
+    ? editorMonth(
+        planView(month, buildPlanContext(source, today), {
+          summary: serverSummary ?? undefined,
+        }),
+        line.id,
+      )
+    : null;
+  const order = line ? "existing" : "new";
+  const lineGroup = line
+    ? data.groups.find((g) => g.id === line.groupId && g.archivedAt === null)
+    : undefined;
 
   const [start] = useState(() => initialForm(data, line, groupId, current));
   const [form, setForm] = useState(start);
@@ -220,6 +238,10 @@ function LineEditor({
   const [menuOpen, setMenuOpen] = useState(false);
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [deleteAsk, setDeleteAsk] = useState<number | null>(null);
+  const [groupAsk, setGroupAsk] = useState<{
+    name: string;
+    lines: number;
+  } | null>(null);
   // Left (saved, discarded, or closed with no change): the guard stays off.
   const [left, setLeft] = useState(false);
   const [discard, setDiscard] = useState<(() => void) | null>(null);
@@ -269,7 +291,7 @@ function LineEditor({
     const next = { ...form, ...patch };
     setForm(next);
     if (submitted) {
-      const result = validateLineForm(next);
+      const result = validateLineForm(next, order);
       setErrors(result.ok ? {} : result.errors);
     }
   };
@@ -287,6 +309,9 @@ function LineEditor({
               dueDay: Number.parseInt(form.dueDay, 10) || null,
             } as unknown as Parameters<typeof editorSummary>[0],
             { month, current, rules },
+            sameMonthAmount(start, form)
+              ? (shownMonth?.monthAmount ?? undefined)
+              : undefined,
           )
         : null;
 
@@ -304,12 +329,12 @@ function LineEditor({
   const save = async () => {
     if (saving || !online) return;
     setFormError(null);
-    const result = validateLineForm(form);
+    const result = validateLineForm(form, order);
     setSubmitted(true);
     if (!result.ok) {
       haptic("reject");
       setErrors(result.errors);
-      const wrong = invalidFields(FIELD_ORDER, result.errors);
+      const wrong = invalidFields(LINE_FIELD_ORDER[order], result.errors);
       if (wrong.includes("endMonth")) setMoreOpen(true);
       const said = invalidAnnouncement(wrong.length);
       if (said) AccessibilityInfo.announceForAccessibility(said);
@@ -429,6 +454,19 @@ function LineEditor({
     }
   };
 
+  /** The group's _Archiver le groupe_ from the menu: its line goes with it. */
+  const archiveGroup = async (groupId: string) => {
+    try {
+      await writeThenLeave(
+        () => api.groupsArchive({ params: { id: groupId } }),
+        leave,
+        refreshBehind,
+      );
+    } catch (error) {
+      snackbar.show({ message: writeErrorMessage(error) });
+    }
+  };
+
   const removeOverride = async (target: Line, o: LineOverride) => {
     if (removing) return;
     setRemoving(o.month);
@@ -513,6 +551,7 @@ function LineEditor({
           <FormError message={formError} onRetry={() => void save()} />
           <FieldAnchors registry={anchors.registry}>
             <LineFields
+              order={order}
               form={form}
               update={update}
               errors={errors}
@@ -625,16 +664,29 @@ function LineEditor({
           open={menuOpen}
           onClose={() => setMenuOpen(false)}
           anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
-          groups={[
-            [{ label: C.archiveLine, onPress: () => void archive(line) }],
-            [
-              {
-                label: C.deleteLine,
-                danger: true,
-                onPress: () => void askDelete(line),
-              },
-            ],
-          ]}
+          groups={lineMenu({
+            archiveLine: () => void archive(line),
+            deleteLine: () => void askDelete(line),
+            group:
+              shownMonth?.onlyRow && lineGroup
+                ? {
+                    edit: () =>
+                      router.push({
+                        pathname: "/plan/group/[id]",
+                        params: { id: lineGroup.id },
+                      }),
+                    archive: () => {
+                      const ask = groupArchiveAsk(lineGroup, data.lines);
+                      if (ask)
+                        setGroupAsk({
+                          name: ask.group.name,
+                          lines: ask.lines,
+                        });
+                      else void archiveGroup(lineGroup.id);
+                    },
+                  }
+                : null,
+          })}
         />
       ) : null}
       {line && overrideOpen ? (
@@ -669,6 +721,18 @@ function LineEditor({
           }}
         />
       ) : null}
+      {groupAsk && lineGroup ? (
+        <ConfirmDialog
+          title={archiveGroupTitle(groupAsk.name, groupAsk.lines)}
+          confirm={C.archive}
+          cancel={C.cancel}
+          onConfirm={() => {
+            setGroupAsk(null);
+            void archiveGroup(lineGroup.id);
+          }}
+          onClose={() => setGroupAsk(null)}
+        />
+      ) : null}
       {discard ? (
         <DiscardDialog
           onDiscard={() => {
@@ -680,60 +744,6 @@ function LineEditor({
         />
       ) : null}
     </View>
-  );
-}
-
-/**
- * _Supprimer « Courses » ?_ (09-content § Confirmation dialogs): the body
- * with the count, _Archiver_ and _Supprimer_ (error) as the confirm side,
- * _Annuler_ the dismiss side and the result of dismissing.
- */
-function DeleteDialog({
-  line,
-  count,
-  onClose,
-  onArchive,
-  onDelete,
-}: {
-  line: Line;
-  count: number;
-  onClose: () => void;
-  onArchive: () => void;
-  onDelete: () => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <PocketHost style={styles.dialogHost}>
-      <AlertDialog
-        onDismissRequest={onClose}
-        colors={{ containerColor: colors.surfaceContainerHigh }}
-      >
-        <AlertDialog.Title>
-          <ComposeText>{deleteLineTitle(line.name)}</ComposeText>
-        </AlertDialog.Title>
-        <AlertDialog.Text>
-          <ComposeText>{deleteLineBody(count)}</ComposeText>
-        </AlertDialog.Text>
-        <AlertDialog.ConfirmButton>
-          <Row>
-            <TextButton onClick={onArchive}>
-              <ComposeText>{C.archive}</ComposeText>
-            </TextButton>
-            <TextButton
-              onClick={onDelete}
-              colors={{ contentColor: colors.error }}
-            >
-              <ComposeText>{C.remove}</ComposeText>
-            </TextButton>
-          </Row>
-        </AlertDialog.ConfirmButton>
-        <AlertDialog.DismissButton>
-          <TextButton onClick={onClose}>
-            <ComposeText>{C.cancel}</ComposeText>
-          </TextButton>
-        </AlertDialog.DismissButton>
-      </AlertDialog>
-    </PocketHost>
   );
 }
 
@@ -754,5 +764,4 @@ const styles = StyleSheet.create({
   },
   overrideMonth: { flex: 1 },
   textButton: { alignItems: "flex-start", marginStart: -space[4] },
-  dialogHost: { position: "absolute", width: 1, height: 1 },
 });

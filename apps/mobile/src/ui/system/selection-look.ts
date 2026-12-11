@@ -121,25 +121,50 @@ export function chipLeading(
   return kind === "icon" ? "leading" : "none";
 }
 
+/** A theme that may say its scheme (the segment's dark fill depends on it). */
+type SchemeColors = Colors & Partial<Pick<Theme, "scheme">>;
+
 /**
- * A segment's focus ring, inset: `primary`, or on the selected
- * `primaryContainer` fill its content color, `onPrimaryContainer` (primary
- * drops to 1.5:1 there in high contrast; 10-accessibility § Keyboard).
+ * Dark mode's selected segment is tonal, `secondaryContainer`: dark's
+ * `primaryContainer` is a saturated brand blue that outshouted Plan's figures
+ * (visual hierarchy audit P13). High contrast keeps `primaryContainer`.
  */
-export function segmentFocusRing(selected: boolean, theme: Colors): string {
-  return selected ? theme.colors.onPrimaryContainer : theme.colors.primary;
+function tonalSegment(theme: SchemeColors): boolean {
+  return theme.scheme === "dark";
+}
+
+/**
+ * A segment's focus ring, inset: `primary`, or on the selected fill its
+ * content color, `onPrimaryContainer` (primary drops to 1.5:1 there in high
+ * contrast; 10-accessibility § Keyboard), `onSecondaryContainer` on dark's
+ * tonal fill.
+ */
+export function segmentFocusRing(
+  selected: boolean,
+  theme: SchemeColors,
+): string {
+  if (!selected) return theme.colors.primary;
+  return tonalSegment(theme)
+    ? theme.colors.onSecondaryContainer
+    : theme.colors.onPrimaryContainer;
 }
 
 export function segmentLook(
   selected: boolean,
   disabled: boolean,
-  theme: Colors,
+  theme: SchemeColors,
 ): ChipLook {
   const c = theme.colors;
   if (disabled) {
     const f = faded(theme);
     return { fill: null, border: f.line, content: f.content };
   }
+  if (selected && tonalSegment(theme))
+    return {
+      fill: c.secondaryContainer,
+      border: c.outlineVariant,
+      content: c.onSecondaryContainer,
+    };
   return selected
     ? {
         fill: c.primaryContainer,

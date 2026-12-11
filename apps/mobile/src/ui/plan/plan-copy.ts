@@ -1,7 +1,7 @@
 // Plan's sentences that take a name or a count (09-content § Confirmation
 // dialogs, plan.md § States), written with French typography (R1): a narrow
 // no-break space inside « » and before ?.
-import { NARROW_NBSP as N } from "@pocket/shared";
+import { type Cents, formatMoney, NARROW_NBSP as N } from "@pocket/shared";
 
 const quoted = (name: string) => `«${N}${name}${N}»`;
 
@@ -23,4 +23,21 @@ export function deleteLineBody(count: number): string {
 export function archiveGroupTitle(name: string, lines: number): string {
   const rest = lines > 1 ? `et ses ${lines} lignes` : "et sa ligne";
   return `Archiver ${quoted(name)} ${rest}${N}?`;
+}
+
+/**
+ * Setup step 5's pinned margin (setup.md § Step 5, § States; audit S4): the
+ * figure from zero up; below zero, words, never a minus on money (_311 € de
+ * plus que les revenus prévus_, pencil), under the same label.
+ */
+export function marginStrip(
+  margin: Cents,
+  label: string,
+): { label: string; amount: Cents } | { label: string; sentence: string } {
+  return margin < 0
+    ? {
+        label,
+        sentence: `${formatMoney(-margin)} de plus que les revenus prévus`,
+      }
+    : { label, amount: margin };
 }

@@ -1,9 +1,13 @@
 // The line editor's fields on Android (plan.md § Line editor, § Fields by
-// kind), shared by the full-screen editor and setup's quick line sheet:
-// _Nom_, _Genre_ (radio group), _Groupe_, _Montant_, _Fréquence_ and its
-// month or, for a weekly line, its _Jour_; the day for dated kinds, the
-// kind's own switches, then _Plus d’options_ expanding in place: _À partir de_ / _Jusqu’à_, _Automatique_,
-// _Report_, _Compte par défaut_. The state and its checks are `line-form`'s.
+// kind), shared by the full-screen editor and setup's quick line sheet. Two
+// orders (audit P11, `order`): a new line has _Nom_, _Genre_ (radio group),
+// _Groupe_, then _Montant_, _Fréquence_ and its month or, for a weekly line,
+// its _Jour_, and the day for dated kinds; an existing line starts with
+// _Montant_, _Fréquence_ and what hangs off it, then _Nom_, _Genre_ collapsed
+// to one row (the kind's name and _Changer_, which opens the radio group in
+// place, TalkBack's focus on the chosen kind), _Groupe_. Then the kind's own switches, then _Plus d’options_
+// expanding in place: _À partir de_ / _Jusqu’à_, _Automatique_, _Report_,
+// _Compte par défaut_. The state and its checks are `line-form`'s.
 import {
   type AccountWithBalance,
   addMonths,
@@ -17,23 +21,27 @@ import {
   type MonthKey,
   monthName,
   monthsBetween,
+  NBSP,
   type PotWithBalance,
   WEEK_DAY_OPTIONS,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { type ReactNode, useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { type ReactNode, useMemo, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { textStyle } from "../fonts";
 import { AmountField } from "../system/AmountField";
 import { Button } from "../system/Button";
 import { RadioGroup } from "../system/RadioGroup";
 import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
 import { TextField } from "../system/TextField";
+import { useTheme } from "../theme";
 import { PLAN_COPY as C } from "./copy";
 import { FieldAnchor } from "./FieldAnchor";
 import {
   defaultAutomatic,
   type LineErrors,
+  type LineFieldOrder,
   type LineForm,
   monthOptions,
 } from "./line-form";
@@ -73,6 +81,8 @@ const WEEK_DAYS = WEEK_DAY_OPTIONS.map((o) => ({
 }));
 
 export type LineFieldsProps = {
+  /** `existing`: amount first, _Genre_ collapsed; `new`: _Nom_, _Genre_, _Groupe_ first. */
+  order: LineFieldOrder;
   form: LineForm;
   update: (patch: Partial<LineForm>) => void;
   errors: LineErrors;
@@ -92,6 +102,7 @@ export type LineFieldsProps = {
 };
 
 export function LineFields({
+  order,
   form,
   update,
   errors,
@@ -140,55 +151,75 @@ export function LineFields({
   const set = (patch: Partial<LineForm>) => {
     if (!readOnly) update(patch);
   };
+  // An existing line's _Genre_ is one row until _Changer_ opens the group.
+  const [kindOpen, setKindOpen] = useState(order === "new");
 
-  return (
-    <View style={styles.fields}>
-      <FieldAnchor name="name">
-        <TextField
-          label={C.name}
-          value={form.name}
-          readOnly={readOnly}
-          disabled={readOnly}
-          errorText={errors.name ?? null}
-          onChangeText={(name) => set({ name })}
-        />
-      </FieldAnchor>
-      <RadioGroup<LineKind>
-        legend={C.kind}
+  const nameField = (
+    <FieldAnchor name="name">
+      <TextField
+        label={C.name}
+        value={form.name}
+        readOnly={readOnly}
         disabled={readOnly}
-        options={KIND_OPTIONS}
-        value={form.kind}
-        onChange={(kind) =>
-          set({
-            kind,
-            // Compatible values stay: between dated kinds, _Automatique_ too.
-            automatic:
-              DATED_LINE_KINDS.includes(kind) && dated
-                ? form.automatic
-                : defaultAutomatic(kind),
-            ...(kind !== "spending" && form.frequency === "weekly"
-              ? { frequency: "monthly", weekDay: null }
-              : {}),
-            potId:
-              kind === "savings"
-                ? (form.potId ?? usablePots[0]?.id ?? null)
-                : form.potId,
-          })
-        }
+        errorText={errors.name ?? null}
+        onChangeText={(name) => set({ name })}
       />
-      <FieldAnchor name="groupId">
-        <SelectField
-          label={C.group}
-          value={form.groupId === "" ? null : form.groupId}
-          options={groups.map((g) => ({
-            value: g.id as string,
-            label: g.name,
-          }))}
-          errorText={errors.groupId ?? null}
-          disabled={readOnly}
-          onChange={(groupId) => set({ groupId })}
-        />
-      </FieldAnchor>
+    </FieldAnchor>
+  );
+  const kindRadio = (
+    <RadioGroup<LineKind>
+      legend={C.kind}
+      // An existing line's group replaces _Changer_, which had TalkBack's
+      // focus: it lands on the chosen kind (plan.md § Line editor).
+      focusOnMount={order === "existing"}
+      disabled={readOnly}
+      options={KIND_OPTIONS}
+      value={form.kind}
+      onChange={(kind) =>
+        set({
+          kind,
+          // Compatible values stay: between dated kinds, _Automatique_ too.
+          automatic:
+            DATED_LINE_KINDS.includes(kind) && dated
+              ? form.automatic
+              : defaultAutomatic(kind),
+          ...(kind !== "spending" && form.frequency === "weekly"
+            ? { frequency: "monthly", weekDay: null }
+            : {}),
+          potId:
+            kind === "savings"
+              ? (form.potId ?? usablePots[0]?.id ?? null)
+              : form.potId,
+        })
+      }
+    />
+  );
+  const kindField = kindOpen ? (
+    kindRadio
+  ) : (
+    <KindRow
+      kind={form.kind}
+      disabled={readOnly}
+      onChange={() => setKindOpen(true)}
+    />
+  );
+  const groupField = (
+    <FieldAnchor name="groupId">
+      <SelectField
+        label={C.group}
+        value={form.groupId === "" ? null : form.groupId}
+        options={groups.map((g) => ({
+          value: g.id as string,
+          label: g.name,
+        }))}
+        errorText={errors.groupId ?? null}
+        disabled={readOnly}
+        onChange={(groupId) => set({ groupId })}
+      />
+    </FieldAnchor>
+  );
+  const scheduleFields = (
+    <>
       <FieldAnchor name="amount">
         <AmountField
           label={amountLabel ?? C.amount}
@@ -282,6 +313,26 @@ export function LineFields({
           </FieldAnchor>
         </View>
       ) : null}
+    </>
+  );
+
+  return (
+    <View style={styles.fields}>
+      {order === "existing" ? (
+        <>
+          {scheduleFields}
+          {nameField}
+          {kindField}
+          {groupField}
+        </>
+      ) : (
+        <>
+          {nameField}
+          {kindField}
+          {groupField}
+          {scheduleFields}
+        </>
+      )}
       {form.kind === "savings" ? (
         <FieldAnchor name="potId">
           <SelectField
@@ -404,8 +455,61 @@ export function LineFields({
   );
 }
 
+const KIND_LABELS = Object.fromEntries(
+  KIND_OPTIONS.map((o) => [o.value, o.label]),
+) as Record<LineKind, string>;
+
+/**
+ * An existing line's _Genre_, one row (plan.md § Line editor): the label
+ * above, the kind's name (`bodyLarge`), and the text button _Changer_, which
+ * opens the radio group in place. TalkBack: _Genre : Charge_, then _Changer
+ * le genre_.
+ */
+function KindRow({
+  kind,
+  disabled,
+  onChange,
+}: {
+  kind: LineKind;
+  disabled: boolean;
+  onChange: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View>
+      <Text
+        importantForAccessibility="no"
+        style={[textStyle("labelLarge"), { color: colors.onSurface }]}
+      >
+        {C.kind}
+      </Text>
+      <View style={styles.kindRow}>
+        <Text
+          accessibilityLabel={`${C.kind}${NBSP}: ${KIND_LABELS[kind]}`}
+          style={[
+            textStyle("bodyLarge"),
+            styles.kindName,
+            { color: colors.onSurface },
+          ]}
+        >
+          {KIND_LABELS[kind]}
+        </Text>
+        <Button
+          variant="text"
+          label={C.change}
+          accessibilityLabel={C.changeKind}
+          disabled={disabled}
+          onPress={onChange}
+        />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   fields: { gap: space[4] },
+  kindRow: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  kindName: { flex: 1 },
   day: { maxWidth: space[20] * 2 },
   // The text button's icon on the fields' edge (its 16dp padding before it).
   more: { alignItems: "flex-start", marginStart: -space[4] },

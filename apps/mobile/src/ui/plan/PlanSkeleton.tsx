@@ -1,24 +1,45 @@
 // Plan while it loads (plan.md § States, Loading): the summary figures as
-// blocks and two skeleton groups. Rows are Line row's skeleton: a 40dp circle
-// and two `surfaceContainerHigh` bars, `corner.small`, static.
+// blocks and two skeleton groups. The blocks keep the screen's shapes (audit
+// round): the receipt's two rows, its rule and its larger margin, a band's
+// name, then each group in its `surfaceContainerLow` container. Rows are Line
+// row's skeleton: a 40dp circle and two `surfaceContainerHigh` bars,
+// `corner.small`, static.
 import { corner, size, space } from "@pocket/tokens";
 import { StyleSheet, View } from "react-native";
 import { COPY } from "../copy";
 import { useTheme } from "../theme";
 
 export function PlanSkeleton() {
+  const { colors } = useTheme();
   return (
     <View accessible accessibilityLabel={COPY.loading} style={styles.root}>
       <View style={styles.summary}>
-        {[0, 1, 2].map((i) => (
+        {[0, 1].map((i) => (
           <View key={i} style={styles.figure}>
             <Bar width={128} height={20} />
             <Bar width={88} height={24} />
           </View>
         ))}
+        <View
+          style={[styles.rule, { backgroundColor: colors.outlineVariant }]}
+        />
+        <View style={styles.figure}>
+          <Bar width={112} height={20} />
+          <Bar width={136} height={36} />
+        </View>
+      </View>
+      <View style={[styles.figure, styles.band]}>
+        <Bar width={96} height={20} />
+        <Bar width={72} height={24} />
       </View>
       {[0, 1].map((g) => (
-        <View key={g} style={styles.group}>
+        <View
+          key={g}
+          style={[
+            styles.group,
+            { backgroundColor: colors.surfaceContainerLow },
+          ]}
+        >
           <View style={styles.header}>
             <Circle size={size.avatarChip} />
             <Bar width={112} height={16} />
@@ -75,7 +96,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: space[1],
   },
-  group: { marginTop: space[8] },
+  rule: { height: 1 },
+  band: { paddingHorizontal: space[4], marginTop: space[6] },
+  group: {
+    marginHorizontal: space[2],
+    marginTop: space[3],
+    borderRadius: corner.large,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",

@@ -3,7 +3,9 @@
 // was the model. Three shapes:
 // - a label at the start and its figure at the end, pencil `amount.title` for
 //   a plan figure, ink for a real one (the figure goes under the label when
-//   the two don't fit on one line);
+//   the two don't fit on one line; from 130 % font it always does, at the
+//   start, and a suffix wraps under its figure rather than run past the
+//   screen's edge);
 // - `size="display"`: setup step 6's large strip, the label above its figure
 //   in `amount.display`;
 // - a sentence, `bodyMedium`, in pencil (upright) for a planned result with
@@ -22,8 +24,9 @@
 import type { Cents } from "@pocket/shared";
 import { motion, space } from "@pocket/tokens";
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import { stacksAt } from "../font-scale";
 import { type AmountKind, amountTextStyle, textStyle } from "../fonts";
 import { springLayout } from "../motion";
 import { useTheme } from "../theme";
@@ -69,6 +72,9 @@ export function ResultStrip({
   size = "title",
 }: ResultStripProps) {
   const { colors, pocket } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  // Large text: the figure under the label, at the start (10-accessibility).
+  const stacked = stacksAt(fontScale) && size === "title";
   const spoken = useSettled(
     spokenResult({ label, amount, suffix, sentence, kind }),
   );
@@ -90,8 +96,9 @@ export function ResultStrip({
         key={`${kind}-${amount}`}
         entering={FADE_IN}
         style={[
-          size === "title" && styles.rowFigure,
+          size === "title" && !stacked && styles.rowFigure,
           suffix ? styles.withSuffix : null,
+          suffix && stacked ? styles.suffixWraps : null,
         ]}
       >
         <MoneyText cents={amount} kind={kind} amountStyle={size} />
@@ -106,7 +113,11 @@ export function ResultStrip({
     <View style={styles.strip}>
       <View
         importantForAccessibility="no-hide-descendants"
-        style={sentence === undefined && size === "title" && styles.row}
+        style={
+          sentence === undefined &&
+          size === "title" &&
+          (stacked ? styles.stacked : styles.row)
+        }
       >
         {sentence === undefined ? (
           <>
@@ -184,6 +195,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     columnGap: space[2],
   },
+  stacked: { flexDirection: "column", alignItems: "flex-start" },
   rowLabel: { flexShrink: 1 },
   // At the end; on a line of its own, still at the end. Money never shrinks.
   rowFigure: { marginStart: "auto", flexShrink: 0 },
@@ -193,4 +205,6 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     columnGap: space[1],
   },
+  // At large text the suffix goes under its figure when the two don't fit.
+  suffixWraps: { flexWrap: "wrap", maxWidth: "100%" },
 });

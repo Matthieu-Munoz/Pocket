@@ -13,9 +13,15 @@ import {
 import { overIncome, planOf } from "./copy";
 import type { GroupSection } from "./plan-data";
 
-/** _Logement, 2 lignes, 848 euros prévus._ (the expanded state is the control's own). */
-export function groupLabel(section: GroupSection): string {
-  const n = section.lines.length;
+/**
+ * _Logement, 2 lignes, 848 euros prévus._ (the expanded state is the
+ * control's own). The count is the rows shown, a yearly line not due this
+ * month included (_Transport, 2 lignes, 80 euros prévus._).
+ */
+export function groupLabel(
+  section: Pick<GroupSection, "group" | "total" | "rows">,
+): string {
+  const n = section.rows.length;
   const count = `${n} ligne${n > 1 ? "s" : ""}`;
   return `${section.group.name}, ${count}, ${spokenMoney(section.total, { planned: true })}.`;
 }
