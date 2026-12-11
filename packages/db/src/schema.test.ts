@@ -87,9 +87,11 @@ describe("row types match the domain schemas field for field", () => {
     expectTypeOf<
       typeof s.carriedEntries.$inferSelect
     >().toEqualTypeOf<CarriedEntry>();
-    expectTypeOf<
-      typeof s.monthCloses.$inferSelect
-    >().toEqualTypeOf<MonthClose>();
+    // `lateChangesIn` has no column: the legacy store never froze late
+    // changes (local-first's import rebuilds them).
+    expectTypeOf<typeof s.monthCloses.$inferSelect>().toEqualTypeOf<
+      Omit<MonthClose, "lateChangesIn">
+    >();
     expectTypeOf<typeof s.checkIns.$inferSelect>().toEqualTypeOf<CheckIn>();
     expectTypeOf<
       typeof s.closedMonthEdits.$inferSelect

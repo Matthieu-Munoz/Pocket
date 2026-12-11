@@ -77,7 +77,7 @@ import {
 } from "@/server/api";
 import { ensureAutomaticLogged } from "./automatic";
 import { deleteClosedMonthEdits } from "./closed-month-edits";
-import { firstBudgetMonth, loadWithRules } from "./months";
+import { firstBudgetMonth, legacyClose, loadWithRules } from "./months";
 import { requireRules } from "./settings";
 import { availableIn, lockPots } from "./transactions";
 import { potOverdrawnMessage } from "./transfers";
@@ -173,7 +173,7 @@ async function lockCloseRow(
     .from(monthCloses)
     .where(sql`${monthCloses.month} = ${month}`)
     .for("update");
-  return row;
+  return row && legacyClose(row);
 }
 
 /** What a close answers: its leftover transfer and its carries into the next month. */
@@ -455,7 +455,7 @@ export async function closeMonth(
           .values({ id: newId(), month, createdAt: at, ...values })
           .returning();
     if (!close) throw new Error(`No close for ${month}`);
-    return closeResponse(tx, close);
+    return closeResponse(tx, legacyClose(close));
   });
 }
 
@@ -530,7 +530,7 @@ export async function reopenMonth(
       .where(sql`${monthCloses.id} = ${row.id}`)
       .returning();
     if (!close) throw new Error(`No close for ${month}`);
-    return { close };
+    return { close: legacyClose(close) };
   });
 }
 
