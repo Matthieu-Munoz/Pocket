@@ -410,6 +410,26 @@ Web ahead and reports: decision 3 (`getGroupsReport` on a closed month from the 
 
 Android: decision 1 (Activity's filter, its chip, the summary's line opens it); decision 2 (_Réessayer_ in step 2's note); decision 5; decision 6; decision 7 (read the shared `CLOSE_COPY`); the leftover choice as outlined cards with the pot select inside the card (month-close.md step 3); a partial cover's summary names the cover and what was carried; the shared `closedMonthStatus` fixed for reclose covers (or removed if nothing uses it); ahead.md's motion (bars grow in a 20 ms stagger, the shared axis X between _Lignes_ and _À venir_, reduced motion respected); `incomeText` / `expensesText` used by the row, or dropped; the plan-week nit (an error slot under _Jour_). Emulator check of each under the lock.
 
+### Outcome of wave 5d (11 December)
+
+`pocket-wave` run `wf_847e73e4-a6a`, the first on the new script (`workflow-economy`, merged `f22d54b`). Both agent types loaded; all 10 agents returned structured reports, starting at 10–14k tokens. `wave-cost.py`: **total: weighted 12.00M (cache read 86.93M, cache write 1.28M, output 0.34M), 10 agents** (implement 10.66M, review 0.86M, fix 0.27M, re-review 0.21M).
+
+Before the wave, the gate fixes (`e63fc9e`): report 1 at compact is one row per month (reports.md), so nothing scrolls and axe passes at 375 and 600; step 3's pot line is the pot's balance after the move on both apps, through the shared `potAfterMoveText`.
+
+- **close-web-fix** (merged `2cc477d`): decisions 1, 6 and 7 on the web: Activity's _Ajoutée après clôture_ filter (`afterClose`, rows created or edited after `closedAt`, deleted ones left out) with its chip, summary row and the three links (summary, month switcher, Home's hero as an on-brand text button); _0,00 €_ with _Rien dépensé_; the shared `CLOSE_COPY` (keys added, none renamed) with the singular _Le dernier élément restant ne sera pas compté._; and every web nit of wave 5c and the gate.
+- **ahead-web-fix** (merged `43d8231`): decision 3 (report 2 on a closed month from its snapshot; on the seed, novembre reads _2 106,43 € sur 1 663,48 € prévus_), the year grid's single-line groups as their own rows, the `onlyBeyond` test, the reports page at 600 px.
+- **mobile-fix** (merged `309da74`): decisions 1, 2, 5, 6; the leftover choice as outlined cards with the pot select inside; a partial cover's summary; `closedMonthStatus` removed (unused); ahead.md's motion; the _Jour_ error slot; checked on the emulator except what needs motion or a failed op.
+- **Last fix round, outside the workflow** (reviewers' remaining nits; owner: "fix every finding"):
+  - web (`2db3d01`, `413db2b`): close focus moves scoped to the URL (`?reopened=1`, read once); the close replaces its history entry and returns only to app screens; tests for a closed Plan's carried amounts, the read-only selects while saving, report 2's pot cover; **report 1 and report 2 count a closed month's late changes row by row** through the shared `lateChangeRows`, so a late income no longer lowers _Dépenses_ or _Hors plan_ and the two reports agree; Home's banner keeps its room from the server render (the page jumped 96 px at hydration, which made a click on the hero miss: the cause of a flaky `home.spec` and `close.spec`).
+  - Android (`04f4eef`): the close reads the shared `CLOSE_COPY`; the coming month bars morph to a changed plan; back to _Lignes_ plays only the slide; step 2's _Réessayer_ is the sync sheet's (shared `retryPending`, busy state); the pot select expands inside its card; TalkBack's hint on _Modifié après clôture_ (added to 09-content, `b9a6f33`); the filter lists a row an unsent edit moved out of the closed month.
+
+**Decisions and limits recorded:**
+
+- Decision 3 kept on the owner's word (`94cb7d6`).
+- **An operation moved out of a closed month** stays in _Ajoutée après clôture_ only until its edit syncs: the server keeps no record that it left (the close stores figures, not operation ids; a lateChange entry has no operation). Listing it for good needs a per-operation late-change log on the server, or the close's operation ids. **Carried to Phase 6** (data), with the roadmap.
+
+**CI on the lanes:** each lane's `check.sh` green (web+shared 2331, mobile+shared 2425, all three 3838 at `8867f34`) and the close, reports, plan and home E2E specs green.
+
 ## Orchestrator, after wave 5c
 
 Merge (web-close before web-ahead), fix what the reviewers left (one worktree each, test first), `pnpm verify --docker` in a clean worktree, the gate checks (emulator and web screenshots by a subagent that returns a verdict), _Outcome of wave 5c_ and _Gate_ sections. Show the screenshots to the owner and ask before pushing `phase-5`, merging into `main`, deploying (a backup first: migration `0006` adds a column with a default and an index) and publishing the APK. After the ship: check production (health, the routes, row counts unchanged, `effects` present), write _Shipped_, add the roadmap's **Shipped** line, then the owner's real close on the phone (the roadmap's gate) and the loans check.
