@@ -40,7 +40,17 @@ function monthWord(month: MonthKey): string {
 }
 
 /**
- * _Début du mois_'s value: _Le 5 (5 déc. → 4 janv.)_, the current budget
+ * The month the chosen day is read on: the current budget month, or the
+ * first month a pending change sets.
+ */
+function shownMonth(rules: MonthStartRule[], today: IsoDate): MonthKey {
+  const current = budgetMonthOf(today, rules);
+  const latest = latestRule(rules);
+  return latest && latest.fromMonth > current ? latest.fromMonth : current;
+}
+
+/**
+ * _Début du mois_'s value:_Le 5 (5 déc. → 4 janv.)_, the current budget
  * month's range. A change made this month (in force from the month after
  * next) shows from the first month it sets: what was chosen, and when.
  */
@@ -48,12 +58,8 @@ export function startDayRow(
   rules: MonthStartRule[],
   today: IsoDate,
 ): { day: number; value: string; spoken: string } {
-  const current = budgetMonthOf(today, rules);
-  const latest = latestRule(rules);
-  const day = latest?.startDay ?? 1;
-  const shown =
-    latest && latest.fromMonth > current ? latest.fromMonth : current;
-  const range = budgetMonthRange(shown, rules);
+  const day = latestRule(rules)?.startDay ?? 1;
+  const range = budgetMonthRange(shownMonth(rules, today), rules);
   return {
     day,
     value: `Le ${dayWord(day)} (${formatRange(range)})`,
@@ -76,7 +82,9 @@ function shortSpokenRange(range: DateRange): string {
  * month (engine `changeStartDay`): _Janvier ira du 5 janvier au 31 janvier._
  * and _Décembre garde ses dates. Janvier ira du 5 au 31 janvier, puis chaque
  * mois commencera le 1er._ `changes` is false when the day is the one
- * already chosen: nothing to save.
+ * already chosen: nothing to save, and the sentence reads the month the
+ * row shows (_Décembre ira du 5 décembre au 4 janvier._, settings.md
+ * § Start day).
  */
 export function startDayPreview(
   rules: MonthStartRule[],
@@ -87,9 +95,14 @@ export function startDayPreview(
   const next = changeStartDay(rules, today, day);
   const transition = addMonths(current, 1);
   const range = budgetMonthRange(transition, next);
+  const changes = latestRule(rules)?.startDay !== day;
+  const shown = shownMonth(rules, today);
+  const sentence = changes
+    ? `${monthWord(transition)} ira ${spokenRange(range)}.`
+    : `${monthWord(shown)} ira ${spokenRange(budgetMonthRange(shown, rules))}.`;
   return {
-    changes: latestRule(rules)?.startDay !== day,
-    sentence: `${monthWord(transition)} ira ${spokenRange(range)}.`,
+    changes,
+    sentence,
     dialogBody: `${monthWord(current)} garde ses dates. ${monthWord(transition)} ira ${shortSpokenRange(range)}, puis chaque mois commencera le ${dayWord(day)}.`,
   };
 }

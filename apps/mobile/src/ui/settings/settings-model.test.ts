@@ -74,7 +74,16 @@ describe("startDayPreview", () => {
   it("changes nothing with the day already set", () => {
     const p = startDayPreview(fifth, today, 5);
     expect(p.changes).toBe(false);
-    expect(p.sentence).toBe("Janvier ira du 5 janvier au 4 février.");
+    // settings.md § Start day: the seed's sheet reads the current month.
+    expect(p.sentence).toBe("Décembre ira du 5 décembre au 4 janvier.");
+  });
+
+  it("reads a pending change's first month when its day is picked again", () => {
+    // As the row does: février is the first month on the 1st.
+    const rules = [rule("2026-01", 5), rule("2027-02", 1)];
+    const p = startDayPreview(rules, today, 1);
+    expect(p.changes).toBe(false);
+    expect(p.sentence).toBe("Février ira du 1er février au 28 février.");
   });
 
   it("compares with a pending change, not the current month's day", () => {
