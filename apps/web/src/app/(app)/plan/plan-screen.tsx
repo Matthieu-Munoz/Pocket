@@ -78,6 +78,7 @@ import { Dialog } from "@/ui/system/dialog";
 import { IconButton } from "@/ui/system/icon-button";
 import type { IconName } from "@/ui/system/icon-names";
 import {
+  contextMenuHandler,
   Menu,
   type MenuHandle,
   type MenuItem,
@@ -836,8 +837,11 @@ export function PlanScreen(props: PlanScreenProps) {
         onKeyDown={onRowKeyDown(id)}
         onContextMenu={
           oneLine && !row.line.archivedAt
-            ? (event: MouseEvent<HTMLElement>) =>
-                contextMenus.current.get(id)?.openAt(event)
+            ? contextMenuHandler(
+                { sections: lineMenu(row.line, null) },
+                (event: MouseEvent<HTMLElement>) =>
+                  contextMenus.current.get(id)?.openAt(event),
+              )
             : undefined
         }
       />

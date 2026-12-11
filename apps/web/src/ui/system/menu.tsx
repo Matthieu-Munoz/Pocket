@@ -114,6 +114,19 @@ export function menuLayout({
   };
 }
 
+/**
+ * A row's right-click for a `contextOnly` menu: opens it at the pointer
+ * (`open`, the menu's `openAt`), or undefined when the menu has no item to
+ * show (offline, every write left out), so the browser's own menu stays
+ * instead of an empty popover.
+ */
+export function contextMenuHandler<E extends MenuPointerEvent>(
+  menu: Pick<MenuProps, "items" | "sections">,
+  open: (event: E) => void,
+): ((event: E) => void) | undefined {
+  return menuLayout(menu).drawn.length > 0 ? open : undefined;
+}
+
 export type MenuKeyAction =
   | { kind: "move"; index: number }
   | { kind: "close"; returnFocus: boolean };
@@ -230,7 +243,8 @@ export function Menu({
   useImperativeHandle(ref, () => ({
     openAt(event) {
       const menu = menuRef.current;
-      if (!menu) return;
+      // Nothing to show: the browser's own menu stays.
+      if (!menu || layout.drawn.length === 0) return;
       event.preventDefault?.();
       const target =
         event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
