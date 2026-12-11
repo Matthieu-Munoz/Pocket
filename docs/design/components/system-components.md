@@ -57,7 +57,7 @@ Buttons, icon buttons, the Add button (the old FAB), segmented buttons, chips, t
 | Item icon               | 20dp leading, `onSurfaceVariant`                                                                                                                                                                                     |
 | Selected item (selects) | `secondaryContainer` fill, `onSecondaryContainer` label, trailing `check`                                                                                                                                            |
 | Destructive item        | _Supprimer_ label in `error`, icon `delete` in `error`, always last, separated by a `HorizontalDivider`                                                                                                              |
-| Width                   | `size.menuMinWidth` (112) to `size.menuMaxWidth` (280); web select fills the field width                                                                                                                             |
+| Width                   | `size.menuMinWidth` (112) to `size.menuMaxWidth` (280); a select's menu (web and Android) is as wide as its field                                                                                                    |
 | Trigger                 | The Pocket select trigger ([Text field family](pocket-controls.md#text-field-family)), trailing `expand_more`, rotates 180° when open (`spring.spatial.fast`)                                                        |
 
 ### States

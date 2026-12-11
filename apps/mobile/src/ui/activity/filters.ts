@@ -78,6 +78,18 @@ export function afterCloseFilters(
   };
 }
 
+/**
+ * The _Ajoutée après clôture_ filter for a month, from its standing close;
+ * null when the month has none (never closed, or reopened since).
+ */
+export function afterCloseFiltersFor(
+  closes: readonly Pick<MonthClose, "month" | "closedAt" | "reopenedAt">[],
+  month: MonthKey,
+): ActivityFilters | null {
+  const close = closes.find((c) => c.month === month && c.reopenedAt === null);
+  return close ? afterCloseFilters(close) : null;
+}
+
 export const PERIODS: readonly Period[] = [
   "thisMonth",
   "lastMonth",

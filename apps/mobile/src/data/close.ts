@@ -69,7 +69,18 @@ export function queuedAtCloseText(n: number): string {
     : `${n} opérations pas encore envoyées seront comptées à l’envoi.`;
 }
 
-/** The `ApiError` code of that refusal. */
+/**
+ * The reopen's refusal for the same reason: _[n] opérations pas encore
+ * envoyées : envoie-les avant de rouvrir._ (09-content § Month close),
+ * offered with _Réessayer_.
+ */
+export function queuedAtReopenText(n: number): string {
+  return n === 1
+    ? "1 opération pas encore envoyée : envoie-la avant de rouvrir."
+    : `${n} opérations pas encore envoyées : envoie-les avant de rouvrir.`;
+}
+
+/** The `ApiError` code of either refusal. */
 export const QUEUED_AT_CLOSE = "queued";
 
 /**

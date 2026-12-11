@@ -27,6 +27,7 @@ import {
   plannedAmount,
   spokenMoney,
 } from "@pocket/shared";
+import { space } from "@pocket/tokens";
 import { aheadFor, comingMonthsInput } from "@/data/close";
 import type { LocalData } from "@/data/view";
 import { arrivalDelay } from "../plan/choreography";
@@ -149,14 +150,19 @@ export function barFirstEdges(bar: BarGeometry, reduced: boolean): BarEdges {
 /**
  * How a bar moves to its edges: on first display it grows after its row's
  * stagger; a later change (a plan edit) morphs at once; reduced motion:
- * null, it sits at its value.
+ * null, it sits at its value. `"wait"`: the first grow waits for the row's
+ * measure (`measured`), since the bar stays clipped to nothing until then:
+ * started on mount, the grow ran out unseen and the bars popped in nearly
+ * grown (the gate's second pass, 11 December).
  */
 export function barAnimation(
   first: boolean,
   reduced: boolean,
   index: number,
-): { delay: number } | null {
+  measured: boolean,
+): { delay: number } | "wait" | null {
   if (reduced) return null;
+  if (first && !measured) return "wait";
   return { delay: first ? barGrowDelay(index) : 0 };
 }
 
@@ -193,6 +199,16 @@ export function barLayers(
     slide: { transform: [{ translateX: px(slide) }] },
     cap: { transform: [{ translateX: px(-slide) }] },
   };
+}
+
+/**
+ * The bar's width before its row's layout event: the list spans the window
+ * and the row has `space.4` each side. The grow starts on it with the row;
+ * the layout event only corrects it (and was answered late by a busy JS
+ * thread, so a grow waiting for it ran seconds late, gate 5c).
+ */
+export function barWidthEstimate(windowWidth: number): number {
+  return Math.max(0, windowWidth - 2 * space[4]);
 }
 
 /** Bars grow `stagger-list` apart, rows after the eighth with the eighth. */

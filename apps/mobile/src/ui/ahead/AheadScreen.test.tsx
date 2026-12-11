@@ -45,6 +45,10 @@ vi.mock("../plan/OverflowMenu", () => ({
   OverflowMenu: () => null,
 }));
 vi.mock("../system/IconButton", () => ({ IconButton: () => null }));
+// Pull to refresh is Compose's: its children render as they are.
+vi.mock("../system/Refreshable", () => ({
+  Refreshable: ({ children }: { children: ReactNode }) => children,
+}));
 vi.mock("../system/Screen", async () => {
   const { View, Text } = await import("@/test/native-host");
   return {

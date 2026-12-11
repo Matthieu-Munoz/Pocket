@@ -2,8 +2,6 @@
 import type { Id, MonthClose, MonthKey } from "@pocket/shared";
 import { router } from "expo-router";
 import { sharedMonth } from "../shared-month";
-import { afterCloseFilters } from "./filters";
-import { showFilters } from "./session";
 
 /** Add (expense), from the Add button or the empty month's _Ajouter une dépense_. */
 export function openAdd(): void {
@@ -40,13 +38,15 @@ export const PENDING_SECTION = "virements";
 
 /**
  * Activity filtered to _Ajoutée après clôture_ for a closed month (wave 5d,
- * decision 1): the closed summary's _Modifié après clôture_ line.
+ * decision 1): the closed summary's _Modifié après clôture_ line. Pushed
+ * over the summary (`/after-close/[month]`), so Back returns to it as on the
+ * web; the Activity tab's own search is left alone.
  */
-export function openAfterClose(
-  close: Pick<MonthClose, "month" | "closedAt">,
-): void {
-  showFilters(afterCloseFilters(close));
-  router.navigate("/activity");
+export function openAfterClose(close: Pick<MonthClose, "month">): void {
+  router.push({
+    pathname: "/after-close/[month]",
+    params: { month: close.month },
+  });
 }
 
 /**

@@ -24,6 +24,7 @@ import { useOnline } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
+import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -84,56 +85,58 @@ export function AheadScreen() {
           </>
         }
       >
-        <ScreenScrollView>
-          <PlanViewSegment value="ahead" />
-          <Animated.View entering={enter}>
-            {view === null ? (
-              <AheadSkeleton />
-            ) : view.kind === "empty" ? (
-              <EmptyState
-                icon="calendar_view_month"
-                title={AHEAD_COPY.empty}
-                action={
-                  <Button
-                    variant="tonal"
-                    label={AHEAD_COPY.addLine}
-                    onPress={guard(newLine)}
-                  />
-                }
-              />
-            ) : (
-              <View style={styles.list}>
-                <View style={styles.heading}>
-                  <Text
-                    accessibilityRole="header"
-                    style={[
-                      textStyle("titleMedium"),
-                      { color: theme.colors.onSurface },
-                    ]}
-                  >
-                    {AHEAD_COPY.title}
-                  </Text>
-                  <Text
-                    style={[
-                      textStyle("bodySmall"),
-                      { color: theme.pocket.pencil },
-                    ]}
-                  >
-                    {AHEAD_COPY.subtitle}
-                  </Text>
+        <Refreshable>
+          <ScreenScrollView nestedScrollEnabled>
+            <PlanViewSegment value="ahead" />
+            <Animated.View entering={enter}>
+              {view === null ? (
+                <AheadSkeleton />
+              ) : view.kind === "empty" ? (
+                <EmptyState
+                  icon="calendar_view_month"
+                  title={AHEAD_COPY.empty}
+                  action={
+                    <Button
+                      variant="tonal"
+                      label={AHEAD_COPY.addLine}
+                      onPress={guard(newLine)}
+                    />
+                  }
+                />
+              ) : (
+                <View style={styles.list}>
+                  <View style={styles.heading}>
+                    <Text
+                      accessibilityRole="header"
+                      style={[
+                        textStyle("titleMedium"),
+                        { color: theme.colors.onSurface },
+                      ]}
+                    >
+                      {AHEAD_COPY.title}
+                    </Text>
+                    <Text
+                      style={[
+                        textStyle("bodySmall"),
+                        { color: theme.pocket.pencil },
+                      ]}
+                    >
+                      {AHEAD_COPY.subtitle}
+                    </Text>
+                  </View>
+                  {view.rows.map((row, index) => (
+                    <ComingMonthRow
+                      key={row.month}
+                      row={row}
+                      index={index}
+                      onOpen={openComingMonth}
+                    />
+                  ))}
                 </View>
-                {view.rows.map((row, index) => (
-                  <ComingMonthRow
-                    key={row.month}
-                    row={row}
-                    index={index}
-                    onOpen={openComingMonth}
-                  />
-                ))}
-              </View>
-            )}
-          </Animated.View>
-        </ScreenScrollView>
+              )}
+            </Animated.View>
+          </ScreenScrollView>
+        </Refreshable>
       </Screen>
       <OverflowMenu
         open={menuOpen}
