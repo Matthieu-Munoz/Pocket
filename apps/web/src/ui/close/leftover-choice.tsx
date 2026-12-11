@@ -75,8 +75,11 @@ export function LeftoverChoice({
             key={option.value}
             className={cx(
               "flex flex-col gap-3 rounded-large p-4",
+              // Dark: secondaryContainer is a near-neutral grey on the navy
+              // page; a selection that isn't a row takes primaryContainer
+              // (02-color § Dark theme), so the card stays in the palette.
               selected
-                ? "bg-secondary-container text-on-secondary-container"
+                ? "bg-secondary-container text-on-secondary-container dark:bg-primary-container dark:text-on-primary-container"
                 : "border border-outline-variant bg-object text-on-surface",
             )}
           >

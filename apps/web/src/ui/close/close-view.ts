@@ -5,6 +5,7 @@
 // page computes it from the preview or the stored snapshot.
 import {
   addMonths,
+  alreadySentText,
   type Cents,
   formatMoney,
   type HomeBanner,
@@ -45,6 +46,35 @@ export function closeHref(month: MonthKey): string {
   return `/close/${month}`;
 }
 
+/**
+ * _Modifié après clôture_'s link (wave 5d, decision 1): Activity on the
+ * closed month's operations added or edited after its close.
+ */
+export function lateChangeHref(month: MonthKey): string {
+  return `/activity?month=${month}&afterClose=1`;
+}
+
+/**
+ * Where the screen goes after closing (month-close.md § Step 3: "returns
+ * to where it was opened"): the previous history entry's path when it is
+ * one of the app's pages other than a close, else Home. `previous` is that
+ * entry's URL (the Navigation API), null when unknown.
+ */
+export function returnAfterClose(
+  previous: string | null,
+  origin: string,
+): string {
+  if (!previous) return "/";
+  let url: URL;
+  try {
+    url = new URL(previous);
+  } catch {
+    return "/";
+  }
+  if (url.origin !== origin || url.pathname.startsWith("/close")) return "/";
+  return `${url.pathname}${url.search}`;
+}
+
 // ---- the table ----
 
 export type DifferenceView = { text: string; icon: "redo" | null };
@@ -74,7 +104,7 @@ export function differenceText(
 export type CloseRowView = {
   lineId: Id;
   name: string;
-  /** _141,30 €_, or _–_ when nothing was spent on a spending line. */
+  /** _141,30 €_; _0,00 €_ when nothing was spent. */
   real: string;
   /** Pencil: _150 €_. */
   planned: string;
@@ -140,10 +170,8 @@ export function closeTable(
       const view: CloseRowView = {
         lineId: row.lineId as Id,
         name: line?.name ?? "",
-        real:
-          kind === "spending" && row.actual === 0
-            ? "–"
-            : formatMoney(row.actual, ALWAYS),
+        // Nothing spent reads 0,00 € with _Rien dépensé_ (wave 5d, decision 6).
+        real: formatMoney(row.actual, ALWAYS),
         planned: formatMoney(row.planned),
         difference: diff.text,
         icon: diff.icon,
@@ -216,7 +244,10 @@ export type LeftoverChoiceView = {
   /** What is chosen: the leftover less what a done transfer already sent. */
   amount: Cents;
   title: string;
-  /** _Déjà mis dans la poche Voyage : 126,40 €_; null when nothing was sent. */
+  /**
+   * _Déjà mis dans la poche Voyage : 126,40 €_ (an earlier cover: _Déjà
+   * couvert par la poche Voyage : 150,00 €_); null when nothing moved.
+   */
   alreadySent: string | null;
   /** In order; empty when the amount is 0. */
   options: LeftoverOption[];
@@ -242,9 +273,7 @@ export function leftoverChoiceView(input: {
   const next = monthWord(addMonths(month, 1));
   const sentPot = sent ? input.pots.find((p) => p.id === sent.potId) : null;
   const alreadySent =
-    sent && sent.amount !== 0 && sentPot
-      ? `Déjà mis dans la poche ${sentPot.name}${NBSP}: ${formatMoney(sent.amount, ALWAYS)}`
-      : null;
+    sent && sentPot ? alreadySentText(sentPot.name, sent.amount) : null;
   const pots =
     amount < 0 ? input.pots.filter((p) => p.available > 0) : [...input.pots];
   const noPots = pots.length === 0;

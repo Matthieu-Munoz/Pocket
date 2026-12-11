@@ -2,6 +2,7 @@
 
 import {
   CLOSE_COPY,
+  closeMenuLabel,
   closedOnText,
   closeFirstText,
   closeSnackbar,
@@ -20,8 +21,9 @@ import {
   spokenMoney,
   upcomingView,
 } from "@pocket/shared";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { validateCorrection } from "@/ui/home/home-view";
 import { restoreOverrides } from "@/ui/home/undo";
@@ -54,8 +56,10 @@ import {
   closeTable,
   explanation,
   keptOrSentText,
+  lateChangeHref,
   leftoverChoiceView,
   remainingNotCounted,
+  returnAfterClose,
   stepsOf,
 } from "./close-view";
 import { LeftoverChoice, type LeftoverSelection } from "./leftover-choice";
@@ -105,6 +109,33 @@ export function closeFirstProps(month: OpenData["month"], first: string) {
   };
 }
 
+/** The page's h1: focus goes there after a reopen (the menu that opened it is gone). */
+const titleId = "close-title";
+
+/**
+ * Set by the summary's reopen: the steps that replace it put focus on their
+ * h1, since the overflow that opened the dialog no longer exists.
+ */
+let focusTitleOnMount = false;
+
+/**
+ * The page the close was opened from, by the Navigation API's previous
+ * entry (Chromium, Firefox, Safari 26); null where it is missing.
+ */
+function previousEntryUrl(): string | null {
+  const nav = (
+    window as {
+      navigation?: {
+        currentEntry?: { index: number } | null;
+        entries?: () => { url: string | null }[];
+      };
+    }
+  ).navigation;
+  const index = nav?.currentEntry?.index;
+  if (!nav?.entries || index === undefined || index < 1) return null;
+  return nav.entries()[index - 1]?.url ?? null;
+}
+
 function Header({
   title,
   sub,
@@ -126,7 +157,11 @@ function Header({
         </span>
       ) : null}
       <span className="flex min-w-0 flex-col gap-1">
-        <h1 className="flex items-center gap-2 text-headline-large text-on-surface">
+        <h1
+          id={titleId}
+          tabIndex={-1}
+          className="flex items-center gap-2 text-headline-large text-on-surface focus:outline-none"
+        >
           {title}
         </h1>
         {step ? (
@@ -227,6 +262,31 @@ export function CloseScreen({ data }: { data: OpenData }) {
   };
   const shown = (name: string) => steps.indexOf(name) === current;
 
+  // The last due item left step 1 (validated or skipped): its section goes,
+  // so focus moves to the next step's heading instead of the page's body.
+  const dueCount = preview.unresolved.length;
+  const hadDue = useRef(dueCount > 0);
+  useEffect(() => {
+    if (hadDue.current && dueCount === 0) {
+      requestAnimationFrame(() => {
+        if (
+          document.activeElement === null ||
+          document.activeElement === document.body
+        ) {
+          document.getElementById("close-lines")?.focus();
+        }
+      });
+    }
+    hadDue.current = dueCount > 0;
+  }, [dueCount]);
+
+  // Just reopened from the summary: focus on the page's title.
+  useEffect(() => {
+    if (!focusTitleOnMount) return;
+    focusTitleOnMount = false;
+    document.getElementById(titleId)?.focus();
+  }, []);
+
   const close = async () => {
     let leftoverChoice: LeftoverChoiceValue | null = null;
     if (choice.options.length > 0) {
@@ -249,7 +309,9 @@ export function CloseScreen({ data }: { data: OpenData }) {
       snackbar.show(
         closeSnackbar(month, result.pendingTransfer?.amount ?? null),
       );
-      router.push("/");
+      // Back where the close was opened (Home in most cases), fetched anew:
+      // the close banner is gone (month-close.md § Step 3).
+      router.push(returnAfterClose(previousEntryUrl(), window.location.origin));
       refresh();
     } catch (failure) {
       setClosing(false);
@@ -558,10 +620,10 @@ function DueSection({
           );
         })}
       </ul>
+      {next}
       {left ? (
         <p className="text-body-medium text-on-surface-variant">{left}</p>
       ) : null}
-      {next}
       <ValidateDialog
         target={validating}
         today={data.today}
@@ -602,6 +664,7 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
     setReopening(true);
     try {
       await api.reopenMonth({ params: { month } });
+      focusTitleOnMount = true;
       setAsking(false);
       startTransition(() => router.refresh());
     } catch (failure) {
@@ -643,13 +706,19 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
         />
         {/* At the window's end edge: the tooltip opens end-aligned. */}
         <span className={cx("shrink-0", TOOLTIPS_END)}>
-          <Menu items={items} label={CLOSE_TEXT.more} />
+          <Menu items={items} label={closeMenuLabel(month)} />
         </span>
       </div>
       {late ? (
-        <p className="-mt-4 flex items-center gap-1 text-label-small text-on-surface-variant">
-          <Icon name="edit_calendar" size={18} />
-          {late}
+        // Opens Activity on what changed (_Ajoutée après clôture_, decision 1).
+        <p className="-mt-4 flex">
+          <Link
+            href={lateChangeHref(month)}
+            className="state-layer -mx-1 flex min-h-6 items-center gap-1 rounded-small px-1 text-label-small text-on-surface-variant underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <Icon name="edit_calendar" size={18} />
+            {late}
+          </Link>
         </p>
       ) : null}
       <div className="flex flex-col gap-1">
