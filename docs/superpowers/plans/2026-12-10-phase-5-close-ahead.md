@@ -404,7 +404,7 @@ Web close, Plan and Activity: the overflow's label (_Plus d’actions pour [mois
 
 ### Lane ahead-web-fix (wave 5d)
 
-Web ahead and reports: decision 3 (`getGroupsReport` on a closed month from the snapshot, with a route test on the seed's novembre); the year grid's `onlyBeyond` rule gets its test; a group with a single line shows as its own row in the year grid (not indented under the group above), per ahead.md; reports E2E on novembre for report 2.
+Web ahead and reports: decision 3 (`getGroupsReport` on a closed month from the snapshot, with a route test on the seed's novembre); the year grid's `onlyBeyond` rule gets its test; a group with a single line shows as its own row in the year grid (not indented under the group above), per ahead.md; reports E2E on novembre for report 2. At 600 px the reports page scrolls 9 px sideways: report 2's month switcher's hidden _Mois suivant_ tooltip; fix it and check the whole page width at 600.
 
 ### Lane mobile-fix (wave 5d)
 
