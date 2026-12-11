@@ -317,12 +317,16 @@ describe("heroView's biggest contributor (M1)", () => {
     ],
   };
   const f900 = leftToSpend(withExpense, TODAY);
-  const named = (p: LineProgress) => ({ ...p, name: line(p.lineId).name });
-  const lines900 = lineProgress(withExpense, TODAY).map(named);
+  const lines900 = lineProgress(withExpense, TODAY);
+  const lineNames = W.lines.map((l) => ({ id: l.id, name: l.name }));
+  const amount = (cents: number) => ({ amount: cents as Cents });
 
   it("the 900 € hors plan world: _114,35 € de plus que le plan ce mois-ci, dont 900,00 € hors plan._", () => {
     expect(f900.leftToSpend).toBe(-11435);
-    const v = hero({ lines: lines900, unplanned: 90000 as Cents }, f900);
+    const v = hero(
+      { lines: lines900, unplanned: amount(90000), lineNames },
+      f900,
+    );
     expect(v.sentence).toBe(
       `114,35${NB}€ de plus que le plan ce mois-ci, dont 900,00${NB}€ hors plan.`,
     );
@@ -341,24 +345,31 @@ describe("heroView's biggest contributor (M1)", () => {
   it("hors plan counts its whole month: with décembre's other 42,50 € it reads 942,50 €", () => {
     // Hors plan's total, as Home's _Hors plan_ row shows it (42,50 € in 3
     // expenses before the 900 €). No line is over its plan by as much.
-    const unplanned = (4250 + 90000) as Cents;
+    const unplanned = 4250 + 90000;
     expect(Math.max(...lines900.map((l) => l.over))).toBeLessThan(unplanned);
-    const v = hero({ lines: lines900, unplanned }, f900);
+    const v = hero(
+      { lines: lines900, unplanned: amount(unplanned), lineNames },
+      f900,
+    );
     expect(v.contributor?.text).toBe(`dont 942,50${NB}€ hors plan`);
   });
 
-  const sorties = { lineId: L.sorties, name: "Sorties", over: 2000 as Cents };
+  it("names nothing until the caller gives the lines' names (the apps opt in in wave B)", () => {
+    const v = hero({ lines: lines900, unplanned: amount(90000) }, f900);
+    expect(v.contributor).toBeNull();
+    expect(v.sentence).toBe(`114,35${NB}€ de plus que le plan ce mois-ci.`);
+  });
+
+  const sorties = { lineId: L.sorties, over: 2000 as Cents };
+  const courses = (over: number) => ({
+    lineId: L.courses,
+    over: over as Cents,
+  });
   const negative = { leftToSpend: -4800, perDay: 0, leftThisWeek: 0 };
 
   it("a line over by more than hors plan: that line", () => {
     const v = hero(
-      {
-        lines: [
-          { lineId: L.courses, name: "Courses", over: 500 as Cents },
-          sorties,
-        ],
-        unplanned: 1500 as Cents,
-      },
+      { lines: [courses(500), sorties], unplanned: amount(1500), lineNames },
       negative,
     );
     expect(v.sentence).toBe(
@@ -371,31 +382,26 @@ describe("heroView's biggest contributor (M1)", () => {
   });
 
   it("a tie goes to the line: hors plan only when larger", () => {
-    const v = hero({ lines: [sorties], unplanned: 2000 as Cents }, negative);
+    const v = hero(
+      { lines: [sorties], unplanned: amount(2000), lineNames },
+      negative,
+    );
     expect(v.contributor?.target).toBe(L.sorties);
   });
 
   it("of two lines over by as much, the first in plan order", () => {
-    const v = hero(
-      {
-        lines: [
-          { lineId: L.courses, name: "Courses", over: 2000 as Cents },
-          sorties,
-        ],
-      },
-      negative,
-    );
+    const v = hero({ lines: [courses(2000), sorties], lineNames }, negative);
     expect(v.contributor?.target).toBe(L.courses);
   });
 
   it("nothing over and no hors plan: no contributor, the sentence as before", () => {
-    const v = hero({ lines: [], unplanned: 0 as Cents }, negative);
+    const v = hero({ lines: [], unplanned: amount(0), lineNames }, negative);
     expect(v.contributor).toBeNull();
     expect(v.sentence).toBe(`48${NB}€ de plus que le plan ce mois-ci.`);
   });
 
   it("only the current month's negative hero: positive, future, past open and closed say nothing", () => {
-    const extra = { lines: [sorties], unplanned: 90000 as Cents };
+    const extra = { lines: [sorties], unplanned: amount(90000), lineNames };
     expect(hero(extra).contributor).toBeNull();
     expect(
       hero({ ...extra, kind: "future", month: JAN, plannedMargin: -2000 })

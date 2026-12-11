@@ -154,19 +154,19 @@ export type HeroInput = Pick<
   /** For the closed status line (_envoyé à la poche Voyage_). */
   pots: { id: Id; name: string }[];
   /**
-   * The month's lines with how far each is over its plan (`LineProgress`,
-   * in plan order) and its name, for a negative hero's biggest contributor
-   * (M1). Optional until both apps pass it (audit round wave B); without
-   * it the hero names no contributor.
+   * For a negative hero's biggest contributor (M1): the month's lines with
+   * how far each is over its plan (`MonthSummary.lines`, in plan order) and
+   * hors plan (`MonthSummary.unplanned`), in the summary's own shapes so a
+   * caller can spread the summary in.
    */
-  lines?: readonly HeroLine[];
-  /** Hors plan's total this month (`MonthSummary.unplanned.amount`). */
-  unplanned?: Cents;
-};
-
-/** A line as the hero's contributor reads it. */
-export type HeroLine = Pick<LineProgress, "lineId" | "over"> & {
-  name: string;
+  lines?: readonly Pick<LineProgress, "lineId" | "over">[];
+  unplanned?: Pick<UnplannedSummary, "amount">;
+  /**
+   * The lines' names. The contributor is named only when these are given:
+   * the apps opt in with them in the audit round's wave B, so a caller that
+   * spreads the summary today keeps its sentence.
+   */
+  lineNames?: readonly { id: Id; name: string }[];
 };
 
 /**
@@ -230,17 +230,22 @@ export type HeroView = {
 /**
  * The line most over its plan (the first in plan order on a tie), or hors
  * plan when its total is larger; null when nothing is over and nothing is
- * hors plan.
+ * hors plan, or without `lineNames` (the caller hasn't opted in). A line
+ * with no name given can't be named, so it isn't a candidate.
  */
 function biggestContributor(
   input: HeroInput,
   lead: string,
 ): HeroContributor | null {
-  let top: HeroLine | null = null;
+  const names = input.lineNames;
+  if (names === undefined) return null;
+  let top: { lineId: Id; over: Cents; name: string } | null = null;
   for (const line of input.lines ?? []) {
-    if (line.over > 0 && (top === null || line.over > top.over)) top = line;
+    const name = names.find((n) => n.id === line.lineId)?.name;
+    if (name === undefined || line.over <= 0) continue;
+    if (top === null || line.over > top.over) top = { ...line, name };
   }
-  const unplanned = input.unplanned ?? 0;
+  const unplanned = input.unplanned?.amount ?? 0;
   if (unplanned > 0 && unplanned > (top?.over ?? 0)) {
     return {
       target: "unplanned",
