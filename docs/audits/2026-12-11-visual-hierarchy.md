@@ -43,6 +43,9 @@ Answered on 11 December. Each decision is repeated as a **Decision** line on its
 | P11 Editor field order  | Existing line: _Montant_ and _Fréquence_ first, _Genre_ collapsed to one row with _Changer_. A new line keeps the full radio group first.                                         |
 | D1 Add wording          | Keep _reste 13 €_. Overspend in words: _20 € de plus que prévu_.                                                                                                                  |
 | P12 Form results        | A live result strip pinned just above _Enregistrer_.                                                                                                                              |
+| P2 Mixed-kind group     | A group goes in the band of its first line's kind; an empty group in _Dépenses courantes_. (Asked when the spec was written.)                                                     |
+| M1 Biggest contributor  | The line with the largest overspend, or _hors plan_ if its total is larger; the link opens Activity filtered on it.                                                               |
+| C5 Close step 1         | One sentence replaces the two: _Pas encore confirmés. Si tu clôtures sans les valider, ils comptent pour 0 €._                                                                    |
 
 ---
 
@@ -568,7 +571,7 @@ The sums are right: with the example world entered by hand, step 5 shows _Marge 
 
 ### Spec changes (decided, not made)
 
-Decided by the owner on 11 December, except where marked _open_. None has been written into the design docs yet.
+Decided by the owner on 11 December, except where marked _open_. Written into the design docs the same day, with the three later answers above (mixed-kind group, the biggest contributor, C5's sentence). Still open, and not in the docs: P8, P10, S1, S3, P15's result sentence and R1.
 
 - [plan.md](../design/screens/plan.md) § Content hierarchy and layouts: _Marge prévue_ leads as a receipt (income, expenses, rule, margin); groups banded by kind with subtotals, the owner's order inside each band (_open_: where a mixed-kind group goes); a one-line group is one row; the editor puts _Montant_ and _Fréquence_ first for an existing line, with _Genre_ collapsed; instalment and set-aside results pinned above _Enregistrer_. Also, not yet decided: the web detail pane with no line selected (P8), the editor's summary naming this month's amount (P10), yearly lines shown with their month when not due (S3), the override sheet's weekly label and result sentence (P15).
 - [README.md § Decisions](../design/screens/README.md#decisions) 11: _Ajouter une ligne_ stays in every group, in `onSurfaceVariant`; containers separate groups.

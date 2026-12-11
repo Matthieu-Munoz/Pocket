@@ -48,8 +48,8 @@ Up to three steps, one per screen, in the order of [Month close](../patterns.md#
 │     Étape 1 sur 3                        │ subtitle: labelMedium, onSurfaceVariant
 │                                          │
 │  Toujours à valider                      │ titleMedium
-│  Ces éléments comptent encore au montant │ bodyMedium
-│  prévu.                                  │
+│  Pas encore confirmés. Si tu clôtures    │ bodyMedium: what closing does to them,
+│  sans les valider, ils comptent pour 0 €.│ the step's one sentence
 │                                          │
 │  ┊◎┊ Électricité                 68 €    │ Upcoming row, due date passed:
 │      Prévu le 10, à valider              │ dashed ring, pencil amount
@@ -60,7 +60,7 @@ Up to three steps, one per screen, in the order of [Month close](../patterns.md#
 ```
 
 - Each item is an [Upcoming row](../components/pocket-components.md#upcoming-row) with two text buttons. _Valider_ opens the confirm sheet (amount editable). _Pas ce mois-ci_ records that the line didn't happen this month (a month override to 0 for that month), with undo.
-- _Continuer_ is always enabled. Items still unresolved count as _Pas ce mois-ci_ for the closed month: under the button, _Les [n] éléments restants ne seront pas comptés._ If one was actually paid, logging it later goes through _modifié après clôture_ and its difference is carried into the open month ([patterns.md](../patterns.md#month-close)).
+- _Continuer_ is always enabled. Items still unresolved count as _Pas ce mois-ci_ for the closed month, which is what the step's one sentence says up front: _Pas encore confirmés. Si tu clôtures sans les valider, ils comptent pour 0 €._ No second line under the button: it said the opposite of the first, about another moment (owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), C5). In step 2 they're rows of their kind, _Pas ce mois-ci_ (§ Step 2). If one was actually paid, logging it later goes through _modifié après clôture_ and its difference is carried into the open month ([patterns.md](../patterns.md#month-close)).
 - This keeps the snapshot real: a planned amount never enters a closed month's actual figures.
 
 ### Step 2: Lignes
@@ -312,6 +312,6 @@ Steps slide in from the right (shared axis X). The closed moment: a filled `task
 
 ## Copy
 
-From [09-content.md](../09-content.md): _Clôture_, _Clôturer novembre_, _Clôturé_, _Reste du mois_, _Mettre dans une poche_, _Garder pour décembre_, _Couvrir avec une poche_, _Rouvrir_, _Rouvrir novembre ?_ dialog, _Modifié après clôture : −12 €_, _Novembre clôturé_, _Novembre clôturé. Virement à faire : 126,40 €._, _Novembre est terminé_, _Clôture-le en 10 secondes._, _Étape 1 sur 3_, _Toujours à valider_, _Ces éléments comptent encore au montant prévu._, _Les [n] éléments restants ne seront pas comptés._, _Pas ce mois-ci_, _3,20 € de plus que prévu_, _8,70 € de moins que prévu_, _Rien dépensé_, _Comme prévu_, _30 € reportés sur décembre_, _Ligne_, _Réel_, _Prévu_, _Différence_, _Que faire des 126,40 € ?_, _Comment couvrir ces 150 € ?_, _Un virement à faire du compte courant vers la poche._, _Un virement à faire de la poche vers le compte courant._, _126,40 € de plus à dépenser en décembre._, _150 € de moins à dépenser en décembre._, _Rien à reporter._, _Choisis quoi faire du reste_, _Déjà mis dans la poche Voyage : 126,40 €_, _Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant._, _Couvert par la poche Voyage, virement ignoré : la poche a gardé son argent._, _Clôture d’abord octobre._, _Disponible en ligne_, _Hors plan_, _Valider_, _Continuer_, _rien de prévu_, _Reporté de [mois]_.
+From [09-content.md](../09-content.md): _Clôture_, _Clôturer novembre_, _Clôturé_, _Reste du mois_, _Mettre dans une poche_, _Garder pour décembre_, _Couvrir avec une poche_, _Rouvrir_, _Rouvrir novembre ?_ dialog, _Modifié après clôture : −12 €_, _Novembre clôturé_, _Novembre clôturé. Virement à faire : 126,40 €._, _Novembre est terminé_, _Clôture-le en 10 secondes._, _Étape 1 sur 3_, _Toujours à valider_, _Pas encore confirmés. Si tu clôtures sans les valider, ils comptent pour 0 €._, _Pas ce mois-ci_, _3,20 € de plus que prévu_, _8,70 € de moins que prévu_, _Rien dépensé_, _Comme prévu_, _30 € reportés sur décembre_, _Ligne_, _Réel_, _Prévu_, _Différence_, _Que faire des 126,40 € ?_, _Comment couvrir ces 150 € ?_, _Un virement à faire du compte courant vers la poche._, _Un virement à faire de la poche vers le compte courant._, _126,40 € de plus à dépenser en décembre._, _150 € de moins à dépenser en décembre._, _Rien à reporter._, _Choisis quoi faire du reste_, _Déjà mis dans la poche Voyage : 126,40 €_, _Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant._, _Couvert par la poche Voyage, virement ignoré : la poche a gardé son argent._, _Clôture d’abord octobre._, _Disponible en ligne_, _Hors plan_, _Valider_, _Continuer_, _rien de prévu_, _Reporté de [mois]_.
 
 Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Clôture de novembre_, _Lignes_, _Toutes les lignes_, _156,40 € restaient le 4 décembre, moins 30 € reportés sur Cadeaux._, _Voyage : 1 800,00 € sur 3 000 €_, _Clôturé le 5 déc._, _Mis dans la poche Voyage_, _Calcul du mois…_, _Décembre se termine le 4 janvier._, _Crée d’abord une poche_, _Inclut ce qui s’est passé avant Pocket._, _Reporté de novembre_, _Reporté sur décembre_, _68 € d’habitude_.
