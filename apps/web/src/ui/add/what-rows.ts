@@ -12,6 +12,7 @@ import {
   type Line,
   lineLeft,
   NARROW_NBSP,
+  overChoice,
   searchKey,
   spokenMoney,
   type WhatSuggestion,
@@ -52,8 +53,12 @@ export type WhatRow = {
    * nothing to add.
    */
   subtitle: string | null;
-  /** What is left on the row's line this period (pencil when over), or a due line's plan in pencil. */
-  trailing: { text: string; pencil: boolean } | null;
+  /**
+   * What is left on the row's line this period (_reste 13 €_); over its
+   * plan (`over`), the overspend tag's _20 € de plus_ (round 2, item 7); a
+   * due line's plan in pencil.
+   */
+  trailing: { text: string; pencil: boolean; over?: true } | null;
   avatar: RowAvatar;
   /** The row's accessible name: _Carrefour, Courses, reste 13 euros, enregistrer_. */
   spoken: string;
@@ -293,14 +298,12 @@ export function whatRows(input: {
       trailingSpoken = spokenMoney(pick.planned, { planned: true });
     } else if (progress && pick.kind !== "none") {
       const left = lineLeft(progress);
-      trailing =
-        left >= 0
-          ? { text: `reste ${formatMoney(left)}`, pencil: false }
-          : { text: formatMoney(left), pencil: true };
-      trailingSpoken =
-        left >= 0
-          ? `reste ${spokenMoney(left)}`
-          : `${spokenMoney(-left)} de dépassement`;
+      // Over its plan: the overspend tag, _20 € de plus_ (round 2, item 7).
+      const over = overChoice(-left);
+      trailing = over
+        ? { text: over.text, pencil: false, over: true }
+        : { text: `reste ${formatMoney(left)}`, pencil: false };
+      trailingSpoken = over ? over.spoken : `reste ${spokenMoney(left)}`;
     }
 
     const group = line

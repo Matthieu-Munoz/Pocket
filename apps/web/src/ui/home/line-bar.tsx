@@ -3,9 +3,10 @@ import {
   type GroupColor,
   OVER_HATCH,
   OVER_SWATCH_CORNER,
+  OVER_TAG_PADDING_Y,
   PLAN_MARK,
 } from "@pocket/shared";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { GROUP_COLOR_CLASSES } from "@/ui/plan/group-style";
 import { cx } from "@/ui/system/cx";
 import { barGeometry } from "./home-view";
@@ -40,6 +41,34 @@ export function OverSwatch({ className }: { className?: string }) {
       className={cx("inline-block size-3 shrink-0 bg-over-track", className)}
       style={{ ...STRIPES, borderRadius: OVER_SWATCH_CORNER }}
     />
+  );
+}
+
+/**
+ * The overspend tag: `amount.small` weight 600 in `pocket.over` on
+ * `surfaceContainerHigh`, `corner.small`, 1px × 6px. Home's line row:
+ * `+20 €` before _sur 60 €_. Add's line choice: led by the swatch,
+ * _20 € de plus_ (`swatch`: 4px before it, as drawn). Not spoken on its
+ * own: the row's label says it.
+ */
+export function OverTag({
+  children,
+  swatch = false,
+}: {
+  children: ReactNode;
+  swatch?: boolean;
+}) {
+  return (
+    <span
+      className={cx(
+        "rounded-small bg-surface-container-high pe-1.5 text-amount-small font-semibold num-ink text-over",
+        swatch ? "inline-flex items-center gap-1 ps-1" : "ps-1.5",
+      )}
+      style={{ paddingBlock: OVER_TAG_PADDING_Y }}
+    >
+      {swatch ? <OverSwatch /> : null}
+      {children}
+    </span>
   );
 }
 

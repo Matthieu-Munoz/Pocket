@@ -5,7 +5,6 @@ import {
   HOME_COPY,
   type Line,
   type LineProgressView,
-  OVER_TAG_PADDING_Y,
 } from "@pocket/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -14,7 +13,7 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { splitFigures } from "./home-view";
-import { LineBar, OverSwatch } from "./line-bar";
+import { LineBar, OverSwatch, OverTag } from "./line-bar";
 
 /** The row's state layer and inset focus ring (pocket-components § Line row, States). */
 export const ROW_TARGET =
@@ -42,14 +41,7 @@ function Trailing({ view }: { view: LineProgressView }) {
       </span>
       {view.plan ? (
         <span className="flex items-center gap-1 whitespace-nowrap text-amount-small num-pencil text-pencil font-(--pencil-amount-small-font-weight)">
-          {view.overTag ? (
-            <span
-              className="rounded-small bg-surface-container-high px-1.5 text-amount-small font-semibold num-ink text-over"
-              style={{ paddingBlock: OVER_TAG_PADDING_Y }}
-            >
-              {view.overTag}
-            </span>
-          ) : null}
+          {view.overTag ? <OverTag>{view.overTag}</OverTag> : null}
           {view.plan}
           {view.rollover ? (
             <Icon name="redo" size={18} className="text-pencil" />

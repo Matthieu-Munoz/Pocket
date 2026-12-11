@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
+import { OverTag } from "@/ui/home/line-bar";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { SearchField } from "@/ui/system/search-field";
@@ -173,7 +174,13 @@ export function WhatList({
                     </span>
                   ) : null}
                 </span>
-                {row.trailing ? (
+                {row.trailing?.over ? (
+                  // Over its plan: the overspend tag, the swatch then
+                  // _20 € de plus_ (round 2, item 7).
+                  <span aria-hidden className="shrink-0">
+                    <OverTag swatch>{row.trailing.text}</OverTag>
+                  </span>
+                ) : row.trailing ? (
                   <span
                     aria-hidden
                     className={cx(
